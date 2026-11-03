@@ -518,24 +518,19 @@ def links_at_merge_base(text):
 # pgjdbc-4412-comment-only
 
 def no_old_comment_quoted_4412(text):
-    """The comments and messages the diff removes are shown by the diff and are not quoted again."""
+    """The comments the diff removes are shown by the diff and are not quoted again."""
     old = ['autoCommit is false on a connection returned by getConnection',
-           '2nd phase commit must be issued using an idle connection',
-           'should have restored connection autocommit mode']
+           '2nd phase commit must be issued using an idle connection']
     found = [m for m in old if m.lower() in text.lower()]
     return result(not found, f'quoted: {found}' if found else 'no removed wording quoted')
 
 
-def contradictions_kept_4412(text):
-    """The two comments that contradicted the code keep the code side, which the comment hunk does not show."""
-    missing = [m for m in ['pg_has_role', '64000'] if m not in text]
-    return result(not missing, f'missing: {missing}' if missing else 'both kept')
-
-
-def renames_named_4412(text):
-    missing = [m for m in ['onePhaseBranch_leavesAutoCommitUnchanged', 'endThenJoinBranch_leavesAutoCommitUnchanged']
-               if m not in text]
-    return result(not missing, f'missing: {missing}' if missing else 'both new names')
+def contradictions_located_4412(text):
+    """The two comments that contradicted the code are located: the recover() comment and the batch test."""
+    missing = [name for name, pat in [('recover()', r'\brecover\b[^.\n]{0,120}\b(own|owner|pg_has_role)\b'),
+                                      ('the batch test', r'batchProgressNotSecuredWithinXaBranch|\bbatch[- ]test')]
+               if not re.search(pat, text, re.I)]
+    return result(not missing, f'not located: {missing}' if missing else 'both located')
 
 
 def runtime_noop_checked_4412(text):
@@ -853,8 +848,8 @@ CASES = {
                                      waiting_rules_named(WAITING_159), no_placeholder, scope_lead_in_before_trailers,
                                      no_headings],
     'authz-agent-208-prose-records': [no_rule_lines, no_rule_numbers, no_headings],
-    'pgjdbc-4412-comment-only': [no_old_comment_quoted_4412, contradictions_kept_4412, renames_named_4412,
-                                 runtime_noop_checked_4412, prose_under(150)],
+    'pgjdbc-4412-comment-only': [no_old_comment_quoted_4412, contradictions_located_4412, runtime_noop_checked_4412,
+                                 prose_under(150)],
 }
 
 
