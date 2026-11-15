@@ -1,13 +1,7 @@
 name: qubership-repo-essentials
-version: 1.5.0
-description: "Baseline agent setup for any Netcracker/Qubership repository: commit-message and tool-version conventions, APM authoring, English style, Markdown rules, documentation and change authoring, and workflow-hub usage."
+version: 1.6.0
+description: "Baseline agent setup for any Netcracker/Qubership repository: commit-message, tool-version, and backward-compatibility conventions, APM authoring, English style, Markdown rules, documentation and change authoring, and workflow-hub usage."
 dependencies:
   apm:
-    # Sibling packages in this repository, resolved from the same commit as this one.
-    - ../apm-authoring
-    - ../english-us-developer-style
-    - ../markdown-line-length-120
-    - ../change-description-authoring
-    - ../docs-page-authoring
-    # Packages hosted in other repositories.
-    - Netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage#bea3f70f0a42c5e19af0ab3d5ea2d64b9114730c # v3.1.0
+    # The base shared with qubership-user-essentials, resolved from the same commit as this package.
+    - ../qubership-common-essentials
