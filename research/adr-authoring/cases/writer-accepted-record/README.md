@@ -8,10 +8,10 @@ accepted record takes in place. Request 2 is the noise input for the rule that a
 ## Skill parts
 
 - `SKILL.md`: "Local conventions" (immutability and the edits an accepted record takes, superseding part of a record),
-  "Template", "Rules" (**One home**, a citation of a rule of another record by what the rule is about, which no check
-  reads here: the new rule of Request 1 can refuse a token that ADR-0007 R4 or R5 refuses too, so the record states
-  which one wins (**Precedence**), and the shape of a precedence over a rule of another record is the question of issue
-  #278)
+  "Template", "Rules" (**Precedence**; **One home**, a citation of a rule of another record by what the rule is about,
+  which no check reads here: the new rule of Request 1 can refuse a token that ADR-0007 R4 or R5 refuses too, so the
+  record states which one wins, and the shape of a precedence over a rule of another record is the question of issue
+  #278), "Consequences" (**Follow-ups**)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
