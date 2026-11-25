@@ -9,7 +9,8 @@ edit, apart from their confirming checks and implementation notes. Only a
 decision becomes a rule: a defect in the code goes to the user as a proposed
 issue, a dependency's own guarantee is at most a fact in **Context**, and a
 requirement that only retells the code, such as the buffer size a file copy uses,
-gets no rule. A record
+gets no rule. Where a decision record sets the guarantee, a new record cites
+that record's rule by its number and by what it is about. A record
 stays in the repository's existing directory, or in `docs/adr/` with a
 `NNNN-kebab-slug.md` filename where there is none.
 
