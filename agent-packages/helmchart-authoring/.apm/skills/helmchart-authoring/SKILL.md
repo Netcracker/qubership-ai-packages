@@ -1,0 +1,244 @@
+---
+name: helmchart-authoring
+description: "Load before writing, editing, or reviewing a Helm chart: a template under `templates/`, a helper in `_helpers.tpl`, `values.yaml` or a values file the chart ships, or `values.schema.json`. A coding task reaches this point as soon as it adds, renames, or removes a values key, changes how a template renders a value, or adds or moves a volume mount: load it before the first template line. Also load to judge whether a chart change breaks an install that upgrades with its own values files, or to add a render check for a chart in CI."
+---
+
+# Authoring Helm charts
+
+The reader of a chart is the operator who installs and upgrades it with values files of their own, often several
+merged together, and who never reads the templates. Two properties serve that reader: a value the operator sets
+either reaches the manifest as set or fails the render with a message naming the key, and an upgrade never changes
+what an existing values file means without a failure or a release note saying so. The rules below hold for every
+template, helper, values file, and schema of a chart, whether you write it or review it.
+
+Wording of comments, schema descriptions, and `fail` messages belongs to the developer-style skill of the language they
+are written in (`english-developer-style` for English). What a `fail` or `required` message carries belongs to
+`telemetry-authoring`.
+
+## 1. Render each scalar through a function that fixes its YAML type
+
+A template writes a value into YAML through a function that decides the type of the result, never by pasting text
+between hand-written quotes and never bare.
+
+| The field takes | Write |
+| --- | --- |
+| a string | `{{ .Values.serviceName \| quote }}` |
+| a string built from values | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
+| an integer the schema types as `integer` and lists in `required` | `{{ .Values.replicas \| int }}` |
+| such an integer, in a string field such as an `env` value or an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
+| an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
+| a map or a list | `{{- toYaml .Values.resources \| nindent 12 }}` |
+| a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
+| a value with no usable default | `{{ required "auth.issuerURL must be set when auth.mode is oidc" .Values.auth.issuerURL \| quote }}` |
+
+Why the other forms fail:
+
+- `'{{ .Values.x }}'` and `"{{ .Values.x }}"` end the YAML scalar wherever the value holds that quote character. The
+  render then fails with a YAML parse error such as `did not find expected key`, naming the template file and a line
+  of the rendered output but not the key; where a space and `#` follow the quote character, the render succeeds and
+  drops the rest of the value as a comment. With `quote`, the render succeeds, and a value the field cannot hold is
+  rejected by the API server with a message that names the field.
+- A bare `{{ .Values.x }}` fails the render on a value holding a colon followed by a space, silently drops everything
+  after a space followed by `#`, and turns a string such as `0123` or `1e3` into a number.
+- Helm reads a number in a values file as a float and prints 1000000 and above in exponent form: `num: 1000000` renders
+  as `1e+06` through `quote` or bare interpolation, while `--set num=1000000` renders `1000000`. `int64` prints decimal
+  digits whichever way the value came in, exactly up to 2^53 (9007199254740992); a larger integer reaches the chart
+  exactly only as a string or through `--set`.
+- `printf "%s"` renders an unset value as `%!s(<nil>)` and a number as `%!s(float64=1.25)`, where `quote` and bare
+  interpolation render nothing and `1.25`. Use `%v`. Pass a value that has to be set through `required` before
+  `printf`. Do not reach for `default ""` to hide an unset value: `default` also replaces `false` and `0`, so an
+  operator's `false` renders as an empty string. Where `false` or `0` is a valid value, test whether the key is set
+  with `hasKey`.
+
+`int` and `int64` turn a value they cannot parse, such as `2s`, into `0`, and an unset key into `0` as well. A values
+file that sets a key to `null` removes it before the schema is checked. So a cast is enough only where the schema types
+the key as `integer` and lists it in `required`; otherwise check the value in a helper that `fail`s with the key's
+name.
+
+A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
+or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
+template runs, and `quote` renders `"1.1"`; with the type, the render fails and names the key.
+
+Two static checks find the commonest breaks of this section, a `.Values` reference inside hand-written quotes and a
+bare `.Values` reference, with no list of keys. They miss a bare `{{ $v }}`, `{{ .name }}` inside `range`, or `{{ index
+.Values "a-b" }}`, which review still has to catch. Run them in CI:
+
+```bash
+templates="${chart}/templates"
+# A value interpolated inside a quoted YAML scalar ends the scalar when it holds the quote character.
+if found="$(grep -rnE --include='*.yaml' --include='*.tpl' "(:|-)[[:space:]]+['\"][^'\"]*\{\{" "${templates}")"; then
+  printf 'write {{ ... | quote }} instead of {{ ... }} inside quotes:\n%s\n' "${found}" >&2
+  exit 1
+fi
+# A bare value breaks or truncates the YAML on ': ' or ' #', and a number-like string turns into a number.
+if found="$(grep -rnE --include='*.yaml' --include='*.tpl' \
+    '\{\{-?[[:space:]]*\$?\.Values\.[A-Za-z0-9_.]+[[:space:]]*-?\}\}' "${templates}")"; then
+  printf 'end each bare .Values reference with | quote, | int, or another conversion:\n%s\n' "${found}" >&2
+  exit 1
+fi
+```
+
+## 2. Join a base URL and a path in one helper
+
+Where a template appends a path to a URL from the values, join them in one helper that leaves exactly one slash between
+the two, and call it from every place that builds such a URL:
+
+```yaml
+{{- define "mychart.joinURL" -}}
+{{- $base := regexReplaceAll "/+$" (index . 0 | toString) "" -}}
+{{- $path := regexReplaceAll "^/+" (index . 1 | toString) "" -}}
+{{- printf "%v/%v" $base $path -}}
+{{- end -}}
+```
+
+```yaml
+url: {{ include "mychart.joinURL" (list (required "auth.issuerURL must be set" .Values.auth.issuerURL) "/token") | quote }}
+```
+
+`printf "%s/path"` at each call site doubles the slash when the operator's value ends in one, and two call sites drift
+apart as soon as one of them trims it. Keep `required` on the base at each call site: an unset base renders
+`<nil>/path` and an empty one `/path`, both renders succeed, and the application fails at start. A path cannot follow a
+query or a fragment, so give the base URL's key `"pattern": "^[^?#]*$"` in the schema.
+
+## 3. Mounts
+
+**When an application reads a whole directory and refuses entries it does not recognize, back that directory with a
+volume that adds no entries of its own.** Never mount the root of a file system on a disk volume there. The root of an
+ext4 file system holds `lost+found`, and the file-system check that runs after an unclean shutdown recreates it even
+after someone deletes it, so the application stops starting right after a crash. A ConfigMap, Secret, or projected
+volume holds only `..data`, a `..<timestamp>` directory, and a symlink per key: mount it whole where the application
+skips names that start with a dot and follows symlinks. Otherwise mount each file through `subPath`, or a subdirectory
+of a persistent volume through `subPath`. A directory the application only writes to, or reads by fixed file names,
+needs none of this.
+
+**A path the chart mounts comes from one source.** The template writes the path in `mountPath` and passes the same
+value to the application, if the application takes it at all. A values key that reaches only the application, or only
+the mount, makes the application read a file that does not exist; give the path no values key, or render the one key
+into both places.
+
+**Know when a mounted file changes under a running container.**
+
+- A ConfigMap or Secret mounted whole is updated in every running Pod after the kubelet's next sync, including the
+  old Pods of a rollout. A container that restarts in an old Pod reads the new files.
+- A file mounted through `subPath`, and a value passed through `env` or `envFrom`, stays as it was when the container
+  started. A container that restarts in an old Pod reads the current ConfigMap or Secret, so during a rollout old
+  replicas can start with the new configuration. Where the old revision cannot read the new configuration, give the
+  ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it readable by
+  both revisions.
+- A file that an init container or an entrypoint copies into an `emptyDir` lives as long as the Pod, not the container.
+  A Secret entry removed later stays in the copy across container restarts, so text that tells the operator how to
+  apply a change says to recreate the Pod (`kubectl rollout restart`), not to restart the container.
+
+Where the application reads a mounted ConfigMap only at start, or reads it through `subPath` or `env`, put a checksum of
+the rendered content on the Pod template, so that an upgrade that changes the file rolls the Pods:
+
+```yaml
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+```
+
+The path form resolves against the chart being rendered; a named template in a library chart hashes the output of the
+library's own named template instead, `{{ include "mylib.configmap" . | sha256sum }}`. Do not hash the rendered data of
+a Secret: anyone who can read the Pod template can test guesses of a short password against the digest. Roll the Pods
+on a Secret change with a value the operator changes with the secret, such as a revision key, with a digest of values
+that are not secret, such as the name of an externally managed Secret, or with a reloader. A digest of a Secret is
+acceptable only where every value in it is generated with high entropy, such as a random key.
+
+An application that watches a file mounted whole and reloads it needs no checksum. A StatefulSet or DaemonSet with
+`updateStrategy: OnDelete` keeps its Pods when the Pod template changes; text that tells the operator how to apply a
+change to one says to delete its Pods, one at a time where availability matters.
+
+## 4. Values: keys, defaults, and their descriptions
+
+**Every key the chart documents reaches a template.** A key in `values.yaml`, in the schema, or in the chart's README
+that no template renders is accepted and has no effect, and nothing tells the operator that their setting was ignored.
+Check a new key by rendering the chart twice, with the toggles that guard the key on, once with the key at its default
+and once at another valid value of its type, and compare the two renders; they differ at the resource and field the key
+controls:
+
+```bash
+diff <(helm template . --set metrics.enabled=true) \
+     <(helm template . --set metrics.enabled=true --set metrics.port=9191)
+```
+
+**A removed or renamed key fails the render.** A values file that still sets the old key otherwise renders with the
+chart's default in its place, and an upgrade silently changes what that install gets, such as a memory limit that drops
+to the default. `additionalProperties: false` rejects an unknown key only on the object that declares it, so close the
+object that held the key, whether that is the root or an object below it. Helm validates the root after it merges the
+dependencies into it, so a closed root declares every key Helm puts there: `global` (`{"type": "object"}`), which Helm
+passes to every chart; the name, or the alias, of each dependency, under which Helm validates the subchart's values;
+`tags`, where a dependency lists tags; and each key an `import-values` entry copies into the parent. A render with the
+default values fails on a dependency name or an imported key the root leaves out. Where the object cannot be closed,
+such as a map passed through `toYaml` or a root that a platform adds keys to, add a helper that lists the removed keys
+by their full path and `fail`s naming each one that is set and the key that replaced it. Include it from a template that
+every render evaluates and that renders no manifest, such as `templates/validate-values.yaml` holding only the include.
+A library chart renders no file of its own, only the named templates other charts include, so there the guard is a named
+template that each of the library's entry-point helpers includes.
+
+A key that keeps its name and changes its shape, a list that becomes a map or the reverse, is removed too: rename it, or
+type it in the schema so that a values file in the old shape fails naming it. The release note of a removed key tells an
+operator who upgrades with `--reuse-values` to use `--reset-then-reuse-values` or to pass their values files again:
+`--reuse-values` keeps the old chart's defaults, the removed key among them, and the render then fails for every
+install, including the ones that never set the key.
+
+**Shape a new value that the operator overrides in parts as a map keyed by name, not as a list,** where the order of
+the entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and replaces a
+list whole, so an operator who changes one entry of a list has to repeat every other entry, and a later values file
+drops what an earlier one added. An operator removes a default entry of such a map with `name: null`; an empty map
+`{}` keeps every default, where an empty list cleared them, so the key's comment and schema description say how to
+remove an entry. `range` over a map visits the keys in sorted order, so an ordered chain stays a list: `args`, a list
+of filters, and `env` where a value refers to another variable through `$(NAME)`, which Kubernetes resolves only
+against the entries before it.
+
+**The comment and the schema description of a values key change in the same commit as the template.** They are what
+the operator reads, and a parameter UI that renders the schema shows only the description. Text that still describes
+removed behavior is an install instruction someone follows. For a key with a default, the text names the situation
+that calls for another value and what the operator observes when the value is wrong (the render error, the Pod state,
+or the log line); a key whose default always fits needs only a description of what it sets. Helm takes defaults only
+from `values.yaml` and ignores a `default` in the schema, which a parameter UI still shows, so the schema gives a key no
+`default` or the one `values.yaml` has.
+
+**A default that keeps its spelling and changes its meaning is a breaking change.** An install that never set the key
+gets the new behavior on upgrade. Name the key, the old and new behavior, and the step that restores the old one in
+the release note; what the note carries is `change-description-authoring`.
+
+## 5. A check in the chart does not replace one in the application
+
+Where the chart and the application it deploys are maintained together, a `required`, a `fail`, or a schema rule
+rejects a mistake at render, earlier than the application would. A deployment without the chart runs none of them, and
+one with `--skip-schema-validation` skips the schema. So a chart change does not remove or relax a check in the
+application because the chart now makes it, and a template does not apply a default or a normalization that the
+application depends on, such as a trailing slash trimmed in a helper, unless the application applies it too. A value
+that the chart computes for its own manifests and never passes to the application is outside this rule.
+
+## 6. Check the chart
+
+- **Every `fail` and `required` guard has a render test that expects the failure,** and every values file the
+  repository ships (resource profiles, examples, test values) has a test that it still renders. A guard's test starts
+  from values that render, changes only the key the guard checks, and asserts text of the guard's own message, so that
+  the test fails when the guard is deleted and another guard or the schema still rejects the input. Where the schema
+  rejects that value too, Helm reports the schema error before any template runs, so render with
+  `--skip-schema-validation`, the mode in which the guard is the only check. `helm lint` and
+  schema validation say nothing when a guard is deleted or edited into a no-op, and only the render of a shipped
+  values file shows a guard that rejects a key the chart still uses.
+- **Render each branch that a toggle in the values selects,** including the ones no CI job installs, and compare the
+  render with the toggle on against the render with it off, as §4 compares a key's values: a branch that renders
+  nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,
+  or a schema.
+- **Run the static checks of §1** over `templates/`.
+- **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
+  `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
+  first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
+  included, fail with `unable to get pod`.
+
+Which of these checks a change owes, and at which level, is `test-authoring`.
+
+## Related skills
+
+- `adr-authoring`: a decision record about what an operator can and cannot configure through a chart's values.
+- `qubership-templates-guide` and `qubership-workflow-conventions`, from the `qubership-workflow-hub-usage` package: the
+  GitHub Actions workflows that lint, test, and release a chart, starting from the catalog templates for chart lint and
+  chart release.
+- `test-authoring`: which tests a chart change owes.
+- `telemetry-authoring`: what a `fail` or `required` message carries.
+- `change-description-authoring`: the release note of a breaking change to the values.
