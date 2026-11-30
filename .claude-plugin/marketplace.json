@@ -206,6 +206,20 @@
       "source": "./agent-packages/enable-renovate-automerge"
     },
     {
+      "name": "helmchart-authoring",
+      "description": "Rules for writing and reviewing Helm charts: how a template renders a value, how volumes are mounted, how values keys are added and removed without silent upgrades, and how a chart is checked.",
+      "version": "1.0.0",
+      "tags": [
+        "topic:devops",
+        "stack:kubernetes",
+        "stack:helm",
+        "activity:authoring",
+        "activity:code-review",
+        "audience:public"
+      ],
+      "source": "./agent-packages/helmchart-authoring"
+    },
+    {
       "name": "adr-authoring",
       "description": "Author Architecture Decision Records that follow the ADR contract used across Qubership repositories.",
       "version": "2.1.0",

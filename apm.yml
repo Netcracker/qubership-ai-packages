@@ -126,6 +126,12 @@ marketplace:
       version: 2.0.0
       tags: ["topic:devops", "topic:dependencies", "stack:github-actions", "activity:maintenance", "audience:public"]
 
+    - name: helmchart-authoring
+      description: "Rules for writing and reviewing Helm charts: how a template renders a value, how volumes are mounted, how values keys are added and removed without silent upgrades, and how a chart is checked."
+      source: ./agent-packages/helmchart-authoring
+      version: 1.0.0
+      tags: ["topic:devops", "stack:kubernetes", "stack:helm", "activity:authoring", "activity:code-review", "audience:public"]
+
     - name: adr-authoring
       description: Author Architecture Decision Records that follow the ADR contract used across Qubership repositories.
       source: ./agent-packages/adr-authoring
