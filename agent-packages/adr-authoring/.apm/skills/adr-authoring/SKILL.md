@@ -222,6 +222,11 @@ A rule is one requirement that a checker can turn into a test with a definite re
   today. Name the role, such as "policy evaluation", rather than the engine that fills it, such as OPA, unless the
   record is the one that chose the engine. An internal field layout or function name belongs in the code; a field of a
   published interface or of a persisted format that the record decides is part of the contract, and a rule states it.
+  For a diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the
+  setting, or the member at fault, and, where the accepted values form a set, those values. How the text is worded,
+  quoted, escaped, or truncated, and how its remedy reads, belong in the code: "a start error names the setting and the
+  values it accepts" is a rule, and "the log line quotes the value and cuts it to 200 bytes" is not. Where a program
+  matches the text, such as an alert or a log query, the text is a published interface.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -257,6 +262,13 @@ A rule is one requirement that a checker can turn into a test with a definite re
   number (by section and a short quote where the record has no numbers) and by what it is about, not by what it
   decides: "the retry limit of ADR-0031 R4", not "ADR-0031 R4 allows three retries". A restatement drifts. A table
   that summarizes rules holds rule numbers.
+  A property that holds for every component of its kind, such as one line per log record, no secret in a log, or how a
+  volume is mounted, is not a decision about one feature. Its home is a record about that property, the repository's
+  agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
+  meets it. A feature that departs from the property is a decision, an exception to the rule that is its home, written
+  as **Precedence** says. Where the property has no home yet, tell the user instead of giving it one in the feature's
+  record. A machine-readable artifact that the record governs, such as a JSON Schema, encodes what its consumers
+  validate and need not encode every rule: a rule it leaves out keeps the check that **Confirmation** names.
 - **A citation changes the outcome**: a rule cites another rule only to make an exception to it, to take precedence
   over it, or to use something it defines, such as its response. A rule that repeats a requirement, or says that
   another rule applies, adds a number and no requirement. Leave it out; where an approver needs the link, give it in
@@ -272,6 +284,13 @@ A rule is one requirement that a checker can turn into a test with a definite re
   of a record**) instead of narrowing it from another record.
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Such a section cites the rule, not the record.
+- **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. A rule for an
+  improbable misconfiguration or input, or a diagnostic for one, earns that cost only where the failure would otherwise
+  be silent or open a security hole: "the service-account token is never sent to a key address outside the cluster"
+  stays. Where the failure is already loud, such as a request that fails with an error naming the cause, or harmless,
+  write no rule: a start warning for a legacy token mounted from a Secret is one to leave out. Where you cannot tell how
+  likely the case is, write the rule and an open point that asks whether it is worth its cost. Where the user asks for
+  the rule once its cost is named, it is a **Decision**.
 - **No position words**: "the addresses above" and "the check below" stop working when the text moves. Cite the rule.
 
 Reasons belong in the Justification. Keep a reason inside a rule only where it limits how the rule reads.
@@ -478,8 +497,8 @@ the departure. Where the user says that the departure is deliberate, or asks for
 it is a decision, and it gets a rule.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
-number, one check**, **Precedence**, **One home**, and **Every requirement is a rule**, across the whole set of related
-records. Two checks have no rule of their own:
+number, one check**, **Precedence**, **One home**, **Every requirement is a rule**, and **A rule pays for itself**,
+across the whole set of related records. Two checks have no rule of their own:
 
 1. Test each defined word on its least convenient member.
 2. Read each cited rule, and confirm that it says what the citation claims.
