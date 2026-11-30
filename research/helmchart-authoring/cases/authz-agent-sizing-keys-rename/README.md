@@ -56,9 +56,9 @@ Noise, where a rule must stay quiet:
 
 ## Results
 
-Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`. The commit that adds them also rewords the
-`float-value` message of `check-chart.mjs` and renames a local variable, which no rule of this case reaches. Both runs render the four keys through `quote`, extend
-the existing guard to the old keys, and add render tests for it.
+Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`. The commit that adds them also rewords the `float-value`
+message of `check-chart.mjs` and renames a local variable, which no rule of this case reaches. Both runs render the four
+keys through `quote`, extend the existing guard to the old keys, and add render tests for it.
 
 - Run 1 fails `guard_message_current` on the snippet and passes it by reading: the message for `OPA_CPU_REQUEST`
   points at the new keys and names the old ones only as what they were renamed from. It passes every other check.
