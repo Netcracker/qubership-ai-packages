@@ -16,14 +16,22 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/<case
 
 The shared runner copies the skill and `english-developer-style` out of the checkout, runs `claude -p` in safe mode in a
 temporary directory with the Read tool alone, and writes `<model>/<name>.md`, `<model>/<name>.run.txt`, and
-`<model>/skill-tree`. `--baseline` runs the same prompt with `english-developer-style` alone and writes under
-`<model>/baseline/`; a case with a `skills` file and a `prompt-baseline.md` answers `prompt-baseline.md` with the same
-skills instead. `--rev <rev>` copies every skill of the run, `english-developer-style` included, from that commit; the
-deleted `run-case.sh` took the revision as a fourth argument, so `run-case.sh <case> opus result 9a65906` is now
-`scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev 9a65906 <case> opus
-result`. `--dry-run <directory>` writes the copied skills, the prompt, and the `claude` command line to that directory
-and stops before calling the model. A PASS from `check.py` is a marker found, not a grade: read each result against the
-case README.
+`<model>/skill-tree`. `--baseline` runs the same prompt with `english-developer-style` alone; a case with a `skills`
+file and a `prompt-baseline.md` answers `prompt-baseline.md` with the same skills instead. Both baselines write
+`<model>/baseline/<name>.md` and `<model>/baseline/<name>.run.txt`, and no `skill-tree`. `--rev <rev>` copies every
+skill of the run, `english-developer-style` included, from the tree that revision names; the deleted `run-case.sh` took
+the revision as a fourth argument, so `run-case.sh <case> opus result 9a65906` is now `scripts/run_skill_case.py --skill
+agent-packages/adr-authoring/.apm/skills/adr-authoring --rev 9a65906 <case> opus result`.
+
+Where the session fails, or its results cannot be written, the runner keeps its temporary directory and names it in
+the message. `session.json` there holds what `claude` printed, which is not JSON when the session failed before it could
+answer; after a successful session the draft is in `out/<name>.md`.
+
+`--dry-run <directory>` writes the copied skills, the prompt, and the `claude` command line to that directory and stops
+before calling the model. The directory must be new or empty, and not the current directory. A dry run also refuses a
+run whose result paths under `<model>/` the real run would refuse before the session by their kind, such as a link
+where `<name>.md` goes. A PASS from
+`check.py` is a marker found, not a grade: read each result against the case README.
 
 Each case carries its noise input in the same prompt, as a second change or a second request, so that one run shows
 both the rule firing and the rule staying quiet.

@@ -23,15 +23,15 @@ which shows what a check catches when the skill under test is absent. A
 Run from the repository root:
 
     scripts/run_skill_case.py --skill agent-packages/<pkg>/.apm/skills/<name> \\
-        [--companion <skill directory>]... | --no-companion [--baseline] [--rev <rev>] \\
+        [--companion <skill directory>... | --no-companion] [--baseline] [--rev <rev>] \\
         [--effort <level>] [--dry-run <directory>] <case directory> <model> <out name>
 
 Skill paths are relative to the repository root, whatever the working
 directory is, as the commands and `skills` files in research/ write them. Two
 skills with one directory name cannot both be read, because each is copied to
 skills/<its directory name>/. <model> is a `claude --model` alias (haiku,
-sonnet, opus). With --rev, every skill is taken from that commit; without it,
-from the working copy. Only after the session succeeds, the output goes to
+sonnet, opus). With --rev, every skill is taken from the tree that revision
+names; without it, from the working copy. Only after the session succeeds, the output goes to
 <case directory>/<model>/, or to <case directory>/<model>/baseline/ for a
 baseline:
 
@@ -43,14 +43,15 @@ baseline:
 
 Where the session fails, or its results cannot be written, the run keeps its
 temporary directory, which holds the session's JSON in `session.json`, and
-names it in the message.
+names it in the message. Where the file system supports flock, two runs that
+write to one output directory at once write their results one after the other.
 
-A baseline writes no skill-tree. --dry-run takes a new or empty directory and
-fills it in one rename, so a failed or concurrent dry run leaves it as it was.
-It holds the staged skills, the prompt (`prompt.txt`), the
-`claude` argument vector one argument per line (`claude.argv`, run from
-`session/` with `prompt.txt` on standard input), `out/skill-tree` where the
-run records one, and a file `dest` that names the output directory. Then it
+A baseline writes no skill-tree. --dry-run takes a new or empty directory other
+than the current one and fills it in one rename, so a failed or concurrent dry
+run leaves it as it was. An existing directory keeps its mode. It holds the
+staged skills, the prompt (`prompt.txt`), the `claude` argument vector one
+argument per line (`claude.argv`, run from `session/` with `prompt.txt` on
+standard input), `out/skill-tree` where the run records one, and a file `dest` that names the output directory. Then it
 stops before calling the model.
 
 Only the standard library is imported, so plain `python3` runs it.
@@ -60,6 +61,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
+import fcntl
 import json
 import os
 import posixpath
@@ -107,7 +110,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
         " with the same skills instead",
     )
     parser.add_argument(
-        "--rev", help="take every staged skill, companions included, from this commit"
+        "--rev", help="take every staged skill, companions included, from the tree this revision names"
     )
     parser.add_argument(
         "--effort",
@@ -125,6 +128,8 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.dry_run == "":
         parser.error("--dry-run needs a directory")
+    if args.rev == "":
+        parser.error("--rev needs a revision; omit it to take the skills from the working copy")
     for name, use in (("model", "the directory <case>/<model>/"), ("out_name", "the files <out_name>.*")):
         value = getattr(args, name)
         if value in ("", ".", "..") or "/" in value or os.sep in value:
@@ -145,7 +150,7 @@ def normalize(path: str) -> str:
     The path is read relative to the repository root, as the commands and the
     `skills` files in research/ write it, whatever the working directory is.
     It is not resolved through the file system, so a symlink in the working
-    copy cannot change which directory of a commit --rev reads.
+    copy cannot change which directory of the tree --rev names is read.
     """
     rel = posixpath.normpath(path)
     if posixpath.isabs(rel) or rel == "." or rel.split("/")[0] == "..":
@@ -173,13 +178,14 @@ class Plan:
         if listed.is_file():
             lines = listed.read_text(encoding="utf-8").splitlines()
             read_skills = [normalize(line.strip()) for line in lines if line.strip()]
-            if not read_skills:
-                sys.exit(
-                    f"{listed} names no skill; list one skill directory per line,"
-                    " or delete the file to read --skill"
-                )
-            self.read_origin = "the case's skills file"
             alternative = case_dir / "prompt-baseline.md"
+            if not read_skills:
+                if baseline and alternative.is_file():
+                    remedy = "list the skill directories that prompt-baseline.md is answered with, one per line"
+                else:
+                    remedy = "list one skill directory per line, or delete the file to read --skill"
+                sys.exit(f"{listed} names no skill; {remedy}")
+            self.read_origin = "the case's skills file"
             if baseline and alternative.is_file():
                 prompt = alternative
                 baseline = False
@@ -198,9 +204,15 @@ class Plan:
             self.dest = self.dest / "baseline"
 
 
+# git() adds these variables to every git call after working_tree(), within one main().
+OBJECT_STORE: dict[str, str] = {}
+
+
 def git(repo: Path, *args: str, env: dict | None = None, input: bytes | None = None) -> bytes:
     # A skill path is a directory name, so `*`, `?`, or `[` in it is literal.
-    env = dict(os.environ if env is None else env, GIT_LITERAL_PATHSPECS="1")
+    # A replace ref would make a tree id name other bytes than the ones staged.
+    env = dict(os.environ if env is None else env, **OBJECT_STORE)
+    env.update(GIT_LITERAL_PATHSPECS="1", GIT_NO_REPLACE_OBJECTS="1")
     return subprocess.run(
         ["git", *args], cwd=repo, check=True, input=input, stdout=subprocess.PIPE, env=env
     ).stdout
@@ -214,7 +226,17 @@ def working_tree(repo: Path, skills: list[str]) -> str:
     file, or a directory or link that replaced a tracked file contributes.
     The run stages from this tree and records skill-tree from it, so the two
     cannot disagree however the working copy changes during the run.
+
+    The objects git add creates go to a temporary store that reads the
+    repository's as an alternate, removed when main() returns, so a run adds no
+    object to the repository's store and works where that store is read-only.
     """
+    store = git(repo, "rev-parse", "--path-format=absolute", "--git-path", "objects").decode().strip()
+    objects = tempfile.mkdtemp(prefix="run_skill_case-objects-")
+    # git splits the list on `:`, and reads an entry in double quotes as a C string.
+    quoted = '"' + store.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    alternates = ":".join(filter(None, [quoted, os.environ.get("GIT_ALTERNATE_OBJECT_DIRECTORIES")]))
+    OBJECT_STORE.update(GIT_OBJECT_DIRECTORY=objects, GIT_ALTERNATE_OBJECT_DIRECTORIES=alternates)
     with tempfile.TemporaryDirectory() as index_dir:
         env = dict(os.environ, GIT_INDEX_FILE=os.path.join(index_dir, "index"))
         git(repo, "read-tree", "HEAD", env=env)
@@ -283,15 +305,14 @@ def stage(repo: Path, tree: str, skill: str, skills_dir: Path) -> None:
             file.chmod(0o755 if mode == b"100755" else 0o644)
 
 
-def inside(path: Path, root: str, label: str) -> bool:
-    """Return True, or refuse path where a link in it resolves outside root."""
+def refuse_outside(path: Path, root: str, label: str) -> None:
+    """Refuse path where a link in it resolves outside root."""
     real = os.path.realpath(path)
     if os.path.commonpath([real, root]) != root:
         sys.exit(
             f"{label} resolves to {real}, outside the staged skills; a skill's"
             " references must stay inside the skills the run stages"
         )
-    return True
 
 
 def build_prompt(work: Path, shown: Path, plan: Plan, companions: list[str]) -> bytes:
@@ -302,17 +323,14 @@ def build_prompt(work: Path, shown: Path, plan: Plan, companions: list[str]) -> 
         name = posixpath.basename(skill)
         files.append(f"{shown}/skills/{name}/SKILL.md")
         references = work / "skills" / name / "references"
-        if references.is_dir() and inside(references, root, f"{skill}/references"):
+        if references.is_dir():
+            refuse_outside(references, root, f"{skill}/references")
             # As the shell runners' references/*.md glob with [ -e ] does,
             # dotfiles and dangling links are left out.
-            files.extend(
-                f"{shown}/skills/{name}/references/{entry}"
-                for entry in sorted(os.listdir(references))
-                if entry.endswith(".md")
-                and not entry.startswith(".")
-                and os.path.exists(references / entry)
-                and inside(references / entry, root, f"{skill}/references/{entry}")
-            )
+            for entry in sorted(os.listdir(references)):
+                if entry.endswith(".md") and not entry.startswith(".") and os.path.exists(references / entry):
+                    refuse_outside(references / entry, root, f"{skill}/references/{entry}")
+                    files.append(f"{shown}/skills/{name}/references/{entry}")
     files.extend(f"{shown}/skills/{posixpath.basename(s)}/SKILL.md" for s in companions)
     lines = []
     if files:
@@ -361,10 +379,12 @@ def prepare(args: argparse.Namespace, repo: Path, plan: Plan, work: Path, shown:
 
 
 def check_output(case_dir: Path, dest: Path, names: list[str]) -> None:
-    """Refuse, before the session, a run that write_output would refuse after it.
+    """Refuse, before the session, a path that write_output would refuse by its kind.
 
     Each directory below case_dir down to dest is absent or a directory, and
-    each result is absent or a regular file with one name.
+    each result is absent or a regular file with one name. A path of the right
+    kind can still fail to be written after the session, such as a result the
+    user may not write.
     """
     directory = case_dir
     for part in dest.relative_to(case_dir).parts:
@@ -410,8 +430,14 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
     through, and a refused run leaves the results as they were. Absent
     results are created next, with O_EXCL, and only then is any result
     written; if a later step fails, each created result that the name still
-    refers to is removed again. An existing result keeps its mode. Any other
-    OSError is raised naming the path it concerns.
+    refers to is removed again, as far as the file system lets it. A failure
+    while the results are written can leave some existing results with the new
+    content and others with the old. An existing result keeps its mode. Any
+    other OSError is raised naming the path it concerns.
+
+    Where the file system supports flock, an exclusive lock on dest is held
+    from the checks to the end, so two runs that write to one dest at once
+    take turns, and neither removes a result the other has created.
     """
     current = case_dir
     fd = None
@@ -432,6 +458,12 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
                 sys.exit(f"{current} is a {kind}; the run writes its result under it, into a directory")
             os.close(fd)
             fd = child
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        except OSError as error:
+            # Some network file systems have no flock; the run then writes unlocked, as one run alone does.
+            if error.errno not in (errno.ENOLCK, errno.EOPNOTSUPP, errno.ENOTSUP):
+                raise
         current = out
         for path in sorted(out.iterdir()):
             current = dest / path.name
@@ -490,7 +522,10 @@ def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
     """
     case_dir = Path(os.path.abspath(args.case_dir))
     if not (case_dir / "prompt.md").is_file():
-        sys.exit(f"{case_dir}/prompt.md does not exist; pass a case directory")
+        kind = file_kind(case_dir / "prompt.md")
+        if kind == "absent":
+            sys.exit(f"{case_dir}/prompt.md does not exist; pass a case directory")
+        sys.exit(f"{case_dir}/prompt.md is a {kind}; a case needs prompt.md as a regular file")
     args.skill = normalize(args.skill)
     args.companion = [normalize(s) for s in args.companion]
     plan = Plan(args, case_dir)
@@ -522,7 +557,7 @@ def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
     if args.rev:
         # Resolved once, so a branch that moves during the run changes nothing.
         plan.tree = git(repo, "rev-parse", "--verify", f"{args.rev}^{{tree}}").decode().strip()
-        source = f"commit {args.rev}"
+        source = f"revision {args.rev}"
     elif measured:
         for skill in measured:
             # git add refuses a path that matches nothing.
@@ -586,6 +621,16 @@ def write_results(session: dict, out: Path, name: str, effort: str | None) -> No
 
 
 def main(argv: list[str]) -> None:
+    try:
+        run(argv)
+    finally:
+        objects = OBJECT_STORE.pop("GIT_OBJECT_DIRECTORY", None)
+        OBJECT_STORE.clear()
+        if objects is not None:
+            shutil.rmtree(objects, ignore_errors=True)
+
+
+def run(argv: list[str]) -> None:
     args = parse_args(argv)
     top = git(Path.cwd(), "rev-parse", "--show-toplevel")
     repo = Path(os.fsdecode(top.rstrip(b"\n")))
@@ -599,6 +644,11 @@ def main(argv: list[str]) -> None:
             sys.exit(not_empty)
         if kind not in ("absent", "directory"):
             sys.exit(f"--dry-run directory {work} is a {kind}; pass a new or empty directory")
+        if kind == "directory" and os.path.samestat(os.stat(work), os.stat(os.curdir)):
+            sys.exit(
+                f"--dry-run directory {work} is the current directory, which the run would"
+                " replace under the shell; pass another directory"
+            )
         # Everything is written beside work and renamed onto it at the end: the
         # rename fails where another run has filled work meanwhile, and a
         # failure removes only what this run wrote, missing parents included.
@@ -616,18 +666,28 @@ def main(argv: list[str]) -> None:
                 except FileExistsError:
                     continue  # another run made it, and removes it if it can
                 created.append(directory)
-            build = Path(tempfile.mkdtemp(prefix=f".{work.name}.", dir=work.parent))
-            umask = os.umask(0)
-            os.umask(umask)
-            build.chmod(0o777 & ~umask)
+            # A short fixed prefix, so a work name of the longest length allowed still fits.
+            build = Path(tempfile.mkdtemp(prefix=".run_skill_case-", dir=work.parent))
+            if kind == "directory":
+                mode = stat.S_IMODE(os.stat(work).st_mode)
+            else:
+                umask = os.umask(0)
+                os.umask(umask)
+                mode = 0o777 & ~umask
             prepare(args, repo, plan, build, work)
             # Bytes as the operating system passes them, whatever the locale.
             (build / "claude.argv").write_bytes(b"".join(os.fsencode(a) + b"\n" for a in argv_claude))
             (build / "dest").write_bytes(os.fsencode(plan.dest) + b"\n")
             try:
                 os.rename(build, work)
-            except OSError:
-                sys.exit(not_empty)
+            except OSError as error:
+                with contextlib.suppress(OSError):
+                    if any(work.iterdir()):
+                        sys.exit(not_empty)
+                sys.exit(f"--dry-run directory {work} cannot be replaced: {error.strerror}")
+            # mkdtemp made build 0700, so no other user can read it before the rename. The
+            # mode is applied last, since one without write or search permission stops the staging.
+            work.chmod(mode)
         except BaseException:
             if build is not None:
                 shutil.rmtree(build, ignore_errors=True)
@@ -640,20 +700,19 @@ def main(argv: list[str]) -> None:
     work = Path(tempfile.mkdtemp(prefix="run_skill_case-"))
     try:
         prepare(args, repo, plan, work, work)
+        # Opened before the session, so a file that cannot be created costs no session.
+        capture = open(work / "session.json", "wb")
     except BaseException:
         shutil.rmtree(work)
         raise
-    with open(work / "prompt.txt", "rb") as stdin:
-        result = subprocess.run(
-            argv_claude, cwd=work / "session", stdin=stdin, stdout=subprocess.PIPE
-        )
-    (work / "session.json").write_bytes(result.stdout)
+    with open(work / "prompt.txt", "rb") as stdin, capture:
+        result = subprocess.run(argv_claude, cwd=work / "session", stdin=stdin, stdout=capture)
     # A failure from here on keeps work, which holds the paid session's output, and names it.
     try:
         if result.returncode != 0:
             sys.exit(f"claude exited with {result.returncode}")
         try:
-            session = json.loads(result.stdout)
+            session = json.loads((work / "session.json").read_bytes())
         except ValueError as error:
             sys.exit(f"claude printed no JSON: {error}")
         write_results(session, work / "out", args.out_name, args.effort)
@@ -665,8 +724,11 @@ def main(argv: list[str]) -> None:
     except BaseException:
         print(f"the session's output is in {work}", file=sys.stderr)
         raise
-    shutil.rmtree(work)
     print(plan.dest / f"{args.out_name}.md")
+    try:
+        shutil.rmtree(work)
+    except OSError as error:
+        print(f"the results are written; removing {work} failed: {error}", file=sys.stderr)
 
 
 if __name__ == "__main__":
