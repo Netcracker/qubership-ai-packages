@@ -206,6 +206,7 @@ Each axis is a file under `references/axes/`.
 | Simplicity | `simplicity.md` | code |
 | Least surprise | `least-surprise.md` | behavior a user or caller sees |
 | Formats | `formats.md` | a format a person writes by hand or through a chart: a configuration file, its schema, chart values |
+| Helm charts | `helm-charts.md` | a Helm chart: a template, a helper, a values file the chart ships, `values.schema.json`; and `helmchart-authoring` is installed |
 | Change reach | `change-reach.md` | a member of a set, a documented command, a remedy |
 | Tests | `tests.md` | code or tests |
 | Comments | `comments.md` | added or changed doc comments or inline comments |
@@ -218,7 +219,8 @@ Output text is the text the program shows its users, as *Output text* in `refere
 change that only updates the program's text that tests or golden files expect touches output text.
 
 Run every axis that applies, plus the ones the user added, minus the ones the user excluded. Record every axis in `axes`
-with `ran`, or `skipped` and the reason ("no comments changed", "excluded by the request").
+with `ran`, or `skipped` and the reason ("no comments changed", "excluded by the request", "helmchart-authoring is not
+installed").
 
 ## Plan the subagents
 
@@ -254,8 +256,8 @@ Order the axes that run before choosing which to shard and which to group. Where
    description makes, a path the change alters, a contract it touches.
 2. Then the other axes in this order, which ranks them by the verified findings of earlier reviews: tests, change
    description and branch, comments, correctness, naive reader, change reach, reliability, architecture, documentation
-   pages, intent and scope, vocabulary, telemetry, security, least surprise, compatibility, formats, performance,
-   simplicity.
+   pages, intent and scope, vocabulary, telemetry, security, least surprise, compatibility, formats, Helm charts,
+   performance, simplicity.
 
 The shardable axes to shard are the first two in this order. The other axes keep their order and fill the remaining
 slots of the profile. Where `<previous>` exists, at `high` and `medium`, an axis with a `major` finding in its yield

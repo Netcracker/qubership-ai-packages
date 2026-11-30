@@ -1,0 +1,38 @@
+# Axis: Helm charts
+
+Does every value an operator sets in the chart reach the manifest as set, or fail the render with a message naming the
+key, and does an upgrade with the operator's own values files keep meaning what it meant? Load `helmchart-authoring`;
+its rules are this axis's rulebook.
+
+Some of those rules belong to other axes, and this axis leaves them there. The shape of the values (member names, a map
+or a list), the keywords of `values.schema.json`, and an old key that a values file still sets and the chart accepts
+silently belong to formats. Whether a released key may be removed or change its meaning at all belongs to
+compatibility. What a `fail` or `required` message carries belongs to telemetry, and which render tests the change owes
+belongs to tests.
+
+## Check
+
+Run the other rules of `helmchart-authoring` over the templates, helpers, and values files the change adds or changes,
+and over the templates that render a values key the change adds, renames, or removes:
+
+- Render the chart with `helm template` and the values files the repository ships, and once more for each branch that
+  a toggle added by the change selects. Quote the rendered lines a finding rests on.
+- Run the static checks of the skill over `templates/`, and read each changed `{{ }}` the checks cannot see.
+- For each values key the change adds, renames, or removes, find every template, schema description, comment, and
+  README entry that names it.
+- For each volume mount the change adds or moves, find what the application reads in that directory and where it takes
+  the path from.
+
+## Not a finding
+
+A chart the change does not touch. A template line the change leaves as it was, unless the change makes it render a
+value it did not render before. Where the change follows a break that the chart's existing templates repeat
+throughout, record one finding for the pattern, not one per template.
+
+## Severity
+
+A value the operator sets that reaches a running Pod other than as set, with no render failure, is `major`: a string
+rendered as a number or truncated, a documented key no template renders, a config change that leaves the Pods running
+the old file. So is a mount of a volume root in a directory the application reads whole and refuses unknown entries in.
+A render that fails in YAML parsing, with no message naming the key, is `minor`. A URL joined at its call site is
+`minor`, and `major` where a value the chart ships or documents ends in a slash.

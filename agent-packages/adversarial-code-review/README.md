@@ -5,7 +5,7 @@ finds and verifies; it does not publish. Rendering and publishing the findings i
 [`review-delivery`](../review-delivery/README.md)'s, which this package depends on. It also installs the authoring
 skills its axes load: the doc-comment skills, `test-authoring`, `telemetry-authoring`, `docs-page-authoring`, and
 `change-description-authoring`. A developer-style skill is not among them; install the one for the language the
-repository writes in.
+repository writes in. Nor is `helmchart-authoring`; the Helm charts axis is skipped without it.
 
 How a review runs:
 
@@ -17,10 +17,11 @@ How a review runs:
 3. Run the review axes that apply to the change in subagents, as the profile below decides. The axes are files under
    [`references/axes/`](.apm/skills/adversarial-code-review/references/axes/): intent and scope, correctness,
    compatibility, security, reliability, telemetry, performance, architecture, simplicity, least surprise, formats,
-   change reach, tests, comments, vocabulary, naive reader, documentation pages, and change description and branch. The
-   request can add axes, narrow to some, and put surfaces out of scope. Where the build reports diff coverage and
-   mutation testing (cribro, for example), one more subagent runs the changed modules' tests and the mutation tool
-   alongside the first axes, and the tests and correctness axes start once it reports. This runs the request's code.
+   Helm charts, change reach, tests, comments, vocabulary, naive reader, documentation pages, and change description and
+   branch. The request can add axes, narrow to some, and put surfaces out of scope. Where the build reports diff
+   coverage and mutation testing (cribro, for example), one more subagent runs the changed modules' tests and the
+   mutation tool alongside the first axes, and the tests and correctness axes start once it reports. This runs the
+   request's code.
 
    Every profile orders the axes first: the two the reviewer judges most likely to find a `major` finding in this
    change, then a fixed order ranked by the findings of earlier reviews. The default profile, `medium`, runs the first
