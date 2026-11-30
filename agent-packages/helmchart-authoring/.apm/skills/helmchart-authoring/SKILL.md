@@ -18,7 +18,13 @@ are written in (`english-developer-style` for English). What a `fail` or `requir
 ## 1. Render each scalar through a function that fixes its YAML type
 
 A template writes a value into YAML through a function that decides the type of the result, never by pasting text
-between hand-written quotes and never bare.
+between hand-written quotes and never bare. The rule covers YAML scalars. Text inside a block scalar (`|` or `>`) is a
+file of another format, such as a properties file or a JSON document, and a value there follows that format's rules:
+`toJson` for a value in JSON. In a properties file a backslash starts an escape, a line break ends the entry, and
+leading whitespace is dropped, and Helm has no function that escapes a value for that format, so give the key a schema
+`pattern` that admits none of the three; where the reader decodes the file as ISO-8859-1, as
+`Properties.load(InputStream)` does, the pattern admits only ASCII, since a UTF-8 character such as `é` reads back as
+two other characters. `quote` there writes quote characters into the file.
 
 | The field takes | Write |
 | --- | --- |
@@ -29,7 +35,13 @@ between hand-written quotes and never bare.
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
 | a map or a list | `{{- toYaml .Values.resources \| nindent 12 }}` |
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
-| a value with no usable default | `{{ required "auth.issuerURL must be set when auth.mode is oidc" .Values.auth.issuerURL \| quote }}` |
+| a value with no usable default | `{{ required "auth.issuerURL must be set" .Values.auth.issuerURL \| quote }}` |
+
+`required` over a nested key reports its message only where every map above the key exists: with no `auth` in the
+values, `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`. So `values.yaml`
+keeps the parent map, empty if need be, and `values.schema.json` lists each map above the key in the `required` of the
+map that holds it, since an operator's `auth: null` removes the map before the template runs and the schema then fails
+naming `auth`. A key that only one mode needs is required inside the `if` of that mode.
 
 Why the other forms fail:
 
@@ -37,13 +49,15 @@ Why the other forms fail:
   render then fails with a YAML parse error such as `did not find expected key`, naming the template file and a line
   of the rendered output but not the key; where a space and `#` follow the quote character, the render succeeds and
   drops the rest of the value as a comment. With `quote`, the render succeeds, and a value the field cannot hold is
-  rejected by the API server with a message that names the field.
+  rejected by the API server with a message that names the field. An unset key renders `""` between hand-written
+  quotes and nothing through `quote`, which YAML reads as null; where an install may leave unset a key the schema
+  types as string and the field rejects null, write `{{ .Values.x | default "" | quote }}`.
 - A bare `{{ .Values.x }}` fails the render on a value holding a colon followed by a space, silently drops everything
   after a space followed by `#`, and turns a string such as `0123` or `1e3` into a number.
-- Helm reads a number in a values file as a float and prints 1000000 and above in exponent form: `num: 1000000` renders
-  as `1e+06` through `quote` or bare interpolation, while `--set num=1000000` renders `1000000`. `int64` prints decimal
-  digits whichever way the value came in, exactly up to 2^53 (9007199254740992); a larger integer reaches the chart
-  exactly only as a string or through `--set`.
+- Helm reads a number in a values file as a float and prints 1000000 and above, and a fraction below 0.0001, in exponent
+  form: `num: 1000000` renders as `1e+06` and `num: 0.00001` as `1e-05` through `quote` or bare interpolation, while
+  `--set num=1000000` renders `1000000`. `int64` prints decimal digits whichever way the value came in, exactly up to
+  2^53 (9007199254740992); a larger integer reaches the chart exactly only as a string or through `--set`.
 - `printf "%s"` renders an unset value as `%!s(<nil>)` and a number as `%!s(float64=1.25)`, where `quote` and bare
   interpolation render nothing and `1.25`. Use `%v`. Pass a value that has to be set through `required` before
   `printf`. Do not reach for `default ""` to hide an unset value: `default` also replaces `false` and `0`, so an
@@ -60,26 +74,30 @@ or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `ta
 template runs, and `quote` renders `"1.1"`; with the type, the render fails and names the key.
 
 `scripts/check-chart.mjs`, in the directory that holds this file, checks the templates of a chart for this section
-and §2. It needs only Node 18 or later:
+and §2. It needs only Node 22 or later:
 
 ```bash
 node <directory of this skill>/scripts/check-chart.mjs [--json] [<chart directory or template file>...]
 ```
 
 With no path, it checks every chart under the current directory, outside directories whose names start with a dot,
-`node_modules`, and symlinked directories. A chart brings every file Helm reads as its templates, those of the subcharts
-kept unpacked under `charts/` included, except `NOTES.txt` and the paths `.helmignore` matches. The script prints each
-finding as `file:line:col: rule: action`, then once for each rule that fired, what goes wrong and the fix; `--json`
-prints one record per finding with the whole message. It exits 1 on a finding, and 2 on a usage error or a file it
-cannot read. It reports:
+`node_modules`, and symlinked directories. A chart is a directory that holds a `Chart.yaml`, or werf's main chart, a
+`.helm` directory with `templates/` that may have none. A chart brings every file Helm reads as its templates, those of
+the subcharts kept unpacked under `charts/` included, except `NOTES.txt` and the paths `.helmignore` matches. A packaged
+subchart under `charts/` and a chart in a directory whose name starts with a dot, such as werf's `.helm`, are not read,
+and the script names each on stderr; unpack the one and pass the other as a path. The script prints each finding as
+`file:line:col: rule: action`, then once for each rule that fired, what goes wrong and the fix; `--json` prints one
+record per finding with the whole message. It exits 1 on a finding, and 2 on a usage error, a file it cannot read, or a
+packaged chart passed as a path. It reports:
 
 - an action between hand-written quotes, unless the action prints only a string literal without that quote character,
   such as the escape `{{ "{{" }}`;
-- an action that is a whole YAML value or key and whose last function is not one of these: a function of the table
-  above, a function that returns an integer or a boolean (`int`, `len`, `add`, `eq`), a digest or base64 function
-  (`sha256sum`, `b64enc`), or `nindent` or `indent` over one of them or over `include`, `tpl`, `.Files.Get`, or a
-  `.AsConfig` or `.AsSecrets` of `.Files.Glob`. Any of those also passes on a line of its own. A result of `float64`,
-  `round`, or `ceil` is reported with a message of its own;
+- an action that is a whole YAML value or key and whose last function is not one of these: a function of the table above
+  other than `toYaml`, a function that returns an integer or a boolean (`int`, `len`, `add`, `eq`), a digest or base64
+  function (`sha256sum`, `b64enc`), `indent` over one of them, or `nindent` over one of them or over YAML text:
+  `toYaml`, `include`, `tpl`, `.Files.Get`, or a `.AsConfig` or `.AsSecrets` of `.Files.Glob`. YAML text, and `indent`
+  over it, also passes on a line of its own. A result of `float64`, `round`, `ceil`, `floor`, or a float arithmetic
+  function such as `addf` is reported with a message of its own;
 - an action inside a longer plain scalar, such as `--level={{ .Values.level }}`, unless it prints an integer or a
   boolean;
 - a `printf` verb other than `%v` over an argument whose type the script cannot show the verb takes. A field of
@@ -90,11 +108,20 @@ cannot read. It reports:
 
 Review still has to catch what the script skips: the YAML rules skip the lines of a block scalar (`|` or `>`), whose
 content is another format; the lines of a helper that build a string outside any YAML field; a URL in a value whose name
-holds none of those words, such as `issuer`; and a path that a nested call builds, such as `(printf "/%v" .Values.p)`. A
-line that holds `{{/* check-chart:ignore: <reason> */}}` is exempt; each rule names the one condition under which its
-line may be marked. In CI, run the same file on Node 18 or later (on GitHub Actions, after `actions/setup-node`), either
-copied into the repository, or from where `apm install` deploys the skill, such as
-`.claude/skills/helmchart-authoring/scripts/check-chart.mjs` for Claude Code, in a job that runs `apm install` first.
+holds none of those words, such as `issuer`; and a path that a nested call builds, such as `(printf "/%v" .Values.p)`.
+
+A line that holds `{{/* check-chart:ignore <rule>: <reason> */}}` is exempt from the rules the mark names, separated by
+commas, and from no other; a mark that names no rule, an unknown one, one that cannot be marked (`unparsed-action`,
+`float-value`, `ignore-mark`), or no reason is reported. Each other rule's message names the one restriction in
+`values.schema.json` under which its line may be marked, and the reason names that restriction. For the YAML rules it is
+an `enum` whose every member renders unchanged, or, between quotes, a `pattern` of plain characters such as
+`^[A-Za-z0-9._/:-]*$`; for `printf-verb` and `url-printf` it is the type, `required`, or `pattern` the message states. A
+pattern that excludes only the characters known to break a value misses others, and the value is whatever the operator
+writes, so a belief about the values in use is not a reason. A deployment that renders with `--skip-schema-validation`
+(§5) does not apply the schema, so there the line is fixed, not marked. In CI, run the same file on Node 22 or later (on
+GitHub Actions, after `actions/setup-node`), either copied into the repository, or from where `apm install` deploys the
+skill, such as `.claude/skills/helmchart-authoring/scripts/check-chart.mjs` for Claude Code, in a job that runs `apm
+install` first.
 
 ## 2. Join a base URL and a path in one helper
 
@@ -148,7 +175,9 @@ into both places.
   apply a change says to recreate the Pod (`kubectl rollout restart`), not to restart the container.
 
 Where the application reads a mounted ConfigMap only at start, or reads it through `subPath` or `env`, put a checksum of
-the rendered content on the Pod template, so that an upgrade that changes the file rolls the Pods:
+the rendered content on the Pod template, so that an upgrade that changes the file rolls the Pods. This holds for a
+ConfigMap that can change; one with `immutable: true` rejects the update whatever the Pod carries, so give it a new name
+with each change, as above, and the Pod template changes with the name:
 
 ```yaml
       annotations:
@@ -243,7 +272,10 @@ that the chart computes for its own manifests and never passes to the applicatio
   render with the toggle on against the render with it off, as §4 compares a key's values: a branch that renders
   nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,
   or a schema.
-- **Run `scripts/check-chart.mjs` of §1** over the chart.
+- **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes. A finding
+  on a line the change does not touch is reported, in the change description or an issue, and neither fixed nor marked
+  in passing; where such findings keep the script out of CI, fail the job only on findings the base commit does not
+  have: run it with `--json` on both and compare the records by rule and action text.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2

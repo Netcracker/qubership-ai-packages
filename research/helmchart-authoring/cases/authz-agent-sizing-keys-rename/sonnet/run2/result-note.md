@@ -1,21 +1,15 @@
-**Reviewer note**
+The four sizing keys are now `CPU_REQUEST`, `CPU_LIMIT`, `MEMORY_REQUEST` and `MEMORY_LIMIT`. Nothing is committed. `test/scripts/test-chart-render.sh` passes, `helm lint` is clean, and `check-chart.mjs` reports nothing on the lines I wrote.
 
-**What changed**
-- I renamed the four sizing keys in `helm-templates/authz-agent`:
-  - `AUTHZ_AGENT_CPU_REQUEST` is now `CPU_REQUEST`.
-  - `AUTHZ_AGENT_CPU_LIMIT` is now `CPU_LIMIT`.
-  - `AUTHZ_AGENT_MEM_REQUEST` is now `MEM_REQUEST`.
-  - `AUTHZ_AGENT_MEM_LIMIT` is now `MEM_LIMIT`.
-- The rename touches `values.yaml`, `values.schema.json`, `resource-profiles/dev.yaml` and `prod.yaml`, and `templates/deployment.yaml`. The ephemeral-storage and autoscaler keys are unchanged.
-- In `deployment.yaml` I also changed the four renamed lines from hand-written `'{{ … }}'` to `{{ … | quote }}`, as the skill's §1 asks. The rendered values are the same.
-- The old resource profiles are the upgrade risk. The root schema has `additionalProperties: true`, so an install that still passes the old `AUTHZ_AGENT_*` names would render with the chart defaults. For example, prod would drop from a 13Gi memory limit to 700Mi, and nothing would tell the operator. To prevent that, `authz-agent.validateValues` in `_helpers.tpl` now fails the render. The message lists each old key still set, with its replacement, for example `AUTHZ_AGENT_MEM_LIMIT -> MEM_LIMIT`.
-- I also updated the existing "five-container" guard message so it points at the new names.
-- `test/scripts/test-chart-render.sh` has new checks:
-  - `dev.yaml` and `prod.yaml` render, and their `CPU_LIMIT` and `MEM_LIMIT` reach the Pod.
-  - Each of the four old keys fails the render and names its replacement.
-- I ran `test/scripts/test-chart-render.sh` and it passes. I also ran the skill's `check-chart.mjs`. It still reports findings that were there before this change, such as `quoted-interpolation` in `_helpers.tpl` and on the ephemeral-storage lines. I fixed the one `printf "%s"` my change had added.
+**What changed** (all under `helm-templates/authz-agent` unless noted)
+- **Keys:** I renamed them in `values.yaml`, `values.schema.json` (property names, `$id`s and titles), `resource-profiles/dev.yaml` and `resource-profiles/prod.yaml`. The values are unchanged. The ephemeral-storage and autoscaler keys are untouched.
+- **Template:** `templates/deployment.yaml` reads the new keys. I switched those four lines from hand-written quotes to `| quote`. The rendered output is `cpu: "350m"` where it was `'350m'`, which is the same string.
+- **Old keys now fail the render:** the schema has `additionalProperties: true`, so an installation's own copy of an old profile would otherwise render with this chart's defaults and drop the prod memory limit from 13Gi to 700Mi. `authz-agent.validateValues` now fails on any old `AUTHZ_AGENT_CPU_*` or `AUTHZ_AGENT_MEM_*` key. The message names the replacement, for example `AUTHZ_AGENT_MEM_LIMIT was renamed to MEMORY_LIMIT`. It also says that an upgrade with `--reuse-values` should use `--reset-then-reuse-values` or pass the values files again. The existing "five containers" guard message pointed at the old names, so I updated it to the new ones.
+- **Tests:** `test/scripts/test-chart-render.sh` now has these checks:
+  - The prod profile's sizing reaches the container.
+  - The dev profile renders.
+  - Each of the four old keys fails with a message naming its replacement.
 
 **Proposed, not done**
-- The release note needs to say this is a breaking change. Operators on `--reuse-values` also need to know that the old keys stay in the stored release values, so the render fails until they use `--reset-then-reuse-values` or pass their values files again. I didn't write the note.
-- The schema `description` for these four keys still says "single service container". I left it alone.
-- I didn't commit.
+- **Release note:** this breaks existing installs. They must rename the four keys in their profiles, and nothing in the repo carries a release note for it.
+- **Unmarked lines:** `check-chart.mjs` still reports three older lines I didn't touch. The two ephemeral-storage lines in `deployment.yaml` are in quotes, and `READONLY_CONTAINER_FILE_SYSTEM_ENABLED` is rendered bare. I left them because you said to leave the ephemeral-storage keys alone.
+- **Schema pattern:** `integerOrString` has no pattern. A large plain-integer byte count written as a number in a values file would render in exponent form through `quote`. Quantity strings such as `13Gi` are unaffected.

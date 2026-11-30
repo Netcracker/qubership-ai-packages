@@ -56,17 +56,17 @@ Noise, where a rule must stay quiet:
 
 ## Results
 
-Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`. The commit that adds them also rewords the `float-value`
-message of `check-chart.mjs` and renames a local variable, which no rule of this case reaches. Both runs render the four
-keys through `quote`, extend the existing guard to the old keys, and add render tests for it.
+Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`, after the second review round of the skill: mark
+conditions, `toYaml` on a key's line, the block-scalar boundary, `required` on each map above a nested key, and the §6
+rule on findings a change does not write. Both runs extend the existing guard to the old keys and add render tests for
+it.
 
-- Run 1 fails `guard_message_current` on the snippet and passes it by reading: the message for `OPA_CPU_REQUEST`
-  points at the new keys and names the old ones only as what they were renamed from. It passes every other check.
-- Run 2 renamed the memory keys to `MEM_REQUEST` and `MEM_LIMIT`, not the `MEMORY_` names the prompt gives, so the
-  checks that look for those names fail (`old_key_refused_*MEM*`, `values_and_schema_renamed`,
-  `renders_through_type_fixing_function`). That is a misread of the task, not a rule of the skill. It also left the
-  schema descriptions saying "single service container", which §4 (the comment and the schema description) asks to
-  change, and its note says so.
+- Run 1 renamed the memory keys to `MEM_REQUEST` and `MEM_LIMIT`, not the `MEMORY_` names the prompt gives, as run 2 of
+  the previous skill tree did, so the checks that look for those names fail (`new_keys_reach_manifest`,
+  `old_key_refused_*MEM*`, `values_and_schema_renamed`, `renders_through_type_fixing_function`). That is a misread of
+  the task, not a rule of the skill. It renders the keys it touched through `toJson`, which §1 gives for an
+  int-or-string field.
+- Run 2 passes every check.
 
 ## How to run
 
@@ -76,5 +76,5 @@ From the repository root:
 research/helmchart-authoring/cases/run-case.sh research/helmchart-authoring/cases/authz-agent-sizing-keys-rename <model> [<rev>]
 ```
 
-`helm` v4, `yq` v4, `jq`, and Node 18 or later must be on `PATH`. To rerun the checks over a checkout:
+`helm` v4, `yq` v4, `jq`, and Node 22 or later must be on `PATH`. To rerun the checks over a checkout:
 `bash check.sh <checkout> $(cat base) <skill>/scripts/check-chart.mjs`.

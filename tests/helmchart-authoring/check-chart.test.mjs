@@ -32,6 +32,9 @@ describe("check-chart", () => {
       "e: {{ .Values.e | quote }}",
       "# f: '{{ .Values.f }}'",
       "g: it's {{ .Values.g }}",
+      'h: "say \\"hi\\" {{ .Values.h }}"',
+      "i: 'it''s {{ .Values.i }}'",
+      '{"j":"{{ .Values.j }}"}',
     ].join("\n");
     assert.deepEqual(findings(template), [
       "a: '{{ .Values.a }}' → quoted-interpolation",
@@ -41,6 +44,9 @@ describe("check-chart", () => {
       'd: ["{{ .Values.d }}"] → quoted-interpolation',
       '{{ .Values.k }}" → quoted-interpolation',
       "g: it's {{ .Values.g }} → bare-in-scalar",
+      'h: "say \\"hi\\" {{ .Values.h }}" → quoted-interpolation',
+      "i: 'it''s {{ .Values.i }}' → quoted-interpolation",
+      '{"j":"{{ .Values.j }}"} → quoted-interpolation',
     ]);
   });
 
@@ -190,15 +196,17 @@ describe("check-chart", () => {
       "c: {{ round .Values.c 2 }}",
       "d: {{ .Values.d | float64 | toJson }}",
       "e: {{ .Values.e | float64 | int }}",
+      "f: {{ add1f .Values.f }}",
     ].join("\n");
     assert.deepEqual(findings(template), [
       "a: {{ .Values.a | float64 }} → float-value",
       "b: {{ .Values.b | ceil }} → float-value",
       "c: {{ round .Values.c 2 }} → float-value",
+      "f: {{ add1f .Values.f }} → float-value",
     ]);
   });
 
-  test("text indented by nindent or indent keeps the type of what reaches it, through the pipe or as its argument", () => {
+  test("nindent makes YAML text a field value and indent keeps the kind of what it indents, through the pipe or as its argument", () => {
     const template = [
       "a: {{- toYaml .Values.a | nindent 4 }}",
       "b: {{- .Values.b | toYaml | nindent 4 }}",
@@ -223,6 +231,12 @@ describe("check-chart", () => {
       '  {{- (.Files.Glob "s/*").AsSecrets | nindent 2 }}',
       "other:",
       '{{ (.Files.Glob "conf/*").Other | indent 2 }}',
+      "l: {{ toYaml .Values.l }}",
+      "m: {{ .Values.m | mustToYaml }}",
+      'n: {{ include "mychart.labels" . | indent 4 }}',
+      "o: {{ .Values.o | toJson | indent 2 }}",
+      "resources:",
+      "{{ toYaml .Values.resources | indent 2 }}",
     ].join("\n");
     assert.deepEqual(findings(template), [
       "h: {{- .Values.h | nindent 4 }} → bare-value",
@@ -230,6 +244,9 @@ describe("check-chart", () => {
       "j: {{- nindent 4 .Values.j }} → bare-value",
       'k: {{- toJson .Values.k | trimAll "\\"" | nindent 4 }} → bare-value',
       '{{ (.Files.Glob "conf/*").Other | indent 2 }} → bare-value',
+      "l: {{ toYaml .Values.l }} → bare-value",
+      "m: {{ .Values.m | mustToYaml }} → bare-value",
+      'n: {{ include "mychart.labels" . | indent 4 }} → bare-value',
     ]);
   });
 
@@ -362,6 +379,8 @@ describe("check-chart", () => {
       'v3: {{ printf "%v%#v" .Values.issuerURL "/token" | quote }}',
       'v4: {{ printf "%v%4s" .Values.issuerURL "/t😀" | quote }}',
       'v5: {{ printf "%v%#s" .Values.issuerURL "/token" | quote }}',
+      '{{- $token := printf "%v/auth/token" .Values.issuerURL }}',
+      '{{- with $u := printf "%v/auth" .Values.issuerURL }}{{ end }}',
     ].join("\n");
     assert.deepEqual(findings(template), [
       'a: {{ printf "%v/auth/token" .Values.issuerURL | quote }} → url-printf',
@@ -378,20 +397,62 @@ describe("check-chart", () => {
       'u: {{ printf "%v%*v" .Values.issuerURL $w "/token" | quote }} → url-printf',
       'u: {{ printf "%v%*v" .Values.issuerURL $w "/token" | quote }} → printf-verb',
       'v5: {{ printf "%v%#s" .Values.issuerURL "/token" | quote }} → url-printf',
+      '{{- $token := printf "%v/auth/token" .Values.issuerURL }} → url-printf',
+      '{{- with $u := printf "%v/auth" .Values.issuerURL }}{{ end }} → url-printf',
     ]);
   });
 
-  test("the ignore mark with a reason exempts only the line that holds it", () => {
+  test("an ignore mark exempts only the rules it names, on the line that holds it", () => {
     const template = [
-      "a: '{{ .Values.a }}' {{/* check-chart:ignore: a DNS label holds no quote */}}",
+      "a: '{{ .Values.a }}' {{/* check-chart:ignore quoted-interpolation: the schema pattern ^[a-z0-9-]*$ */}}",
       "b: '{{ .Values.b }}'",
-      "c: '{{ .Values.c }}' {{/* check-chart:ignore */}}",
-      "d: '{{ .Values.d }}' # check-chart:ignore: in a YAML comment",
+      "c: '{{ .Values.c }}' {{/* check-chart:ignore bare-value: names another rule */}}",
+      "e: '{{ printf \"%s\" .Values.e }}' {{/* check-chart:ignore quoted-interpolation: a schema pattern */}}",
+      "f: '{{ printf \"%s\" .Values.f }}' {{/* check-chart:ignore quoted-interpolation, printf-verb: a string pattern */}}",
+      "d: '{{ .Values.d }}' # check-chart:ignore quoted-interpolation: in a YAML comment",
     ].join("\n");
     assert.deepEqual(findings(template), [
       "b: '{{ .Values.b }}' → quoted-interpolation",
-      "c: '{{ .Values.c }}' {{/* check-chart:ignore */}} → quoted-interpolation",
-      "d: '{{ .Values.d }}' # check-chart:ignore: in a YAML comment → quoted-interpolation",
+      "c: '{{ .Values.c }}' {{/* check-chart:ignore bare-value: names another rule */}} → quoted-interpolation",
+      "e: '{{ printf \"%s\" .Values.e }}' {{/* check-chart:ignore quoted-interpolation: a schema pattern */}} → printf-verb",
+      "d: '{{ .Values.d }}' # check-chart:ignore quoted-interpolation: in a YAML comment → quoted-interpolation",
+    ]);
+  });
+
+  test("a mark that names no rule, a rule that cannot be marked, or no reason is reported and exempts nothing", () => {
+    const template = [
+      "a: '{{ .Values.a }}' {{/* check-chart:ignore quoted-interpolation: the schema pattern ^[a-z0-9-]*$ */}}",
+      "g: '{{ .Values.g }}' {{/* check-chart:ignore: names no rule */}}",
+      "h: '{{ .Values.h }}' {{/* check-chart:ignore quoted-interpolation */}}",
+      "i: '{{ .Values.i }}' {{/* check-chart:ignore unparsed-action: cannot be marked */}}",
+      "k: {{ .Values.k | float64 }} {{/* check-chart:ignore float-value: cannot be marked */}}",
+      "j: '{{ .Values.j }}' {{/* check-chart:ignore no-such-rule: unknown */}}",
+      "l: '{{ .Values.l }}' {{/* check-chart:ignore quoted-interpolation: */}}",
+    ].join("\n");
+    assert.deepEqual(findings(template), [
+      "g: '{{ .Values.g }}' {{/* check-chart:ignore: names no rule */}} → quoted-interpolation",
+      "g: '{{ .Values.g }}' {{/* check-chart:ignore: names no rule */}} → ignore-mark",
+      "h: '{{ .Values.h }}' {{/* check-chart:ignore quoted-interpolation */}} → quoted-interpolation",
+      "h: '{{ .Values.h }}' {{/* check-chart:ignore quoted-interpolation */}} → ignore-mark",
+      "i: '{{ .Values.i }}' {{/* check-chart:ignore unparsed-action: cannot be marked */}} → quoted-interpolation",
+      "i: '{{ .Values.i }}' {{/* check-chart:ignore unparsed-action: cannot be marked */}} → ignore-mark",
+      "k: {{ .Values.k | float64 }} {{/* check-chart:ignore float-value: cannot be marked */}} → float-value",
+      "k: {{ .Values.k | float64 }} {{/* check-chart:ignore float-value: cannot be marked */}} → ignore-mark",
+      "j: '{{ .Values.j }}' {{/* check-chart:ignore no-such-rule: unknown */}} → quoted-interpolation",
+      "j: '{{ .Values.j }}' {{/* check-chart:ignore no-such-rule: unknown */}} → ignore-mark",
+      "l: '{{ .Values.l }}' {{/* check-chart:ignore quoted-interpolation: */}} → quoted-interpolation",
+      "l: '{{ .Values.l }}' {{/* check-chart:ignore quoted-interpolation: */}} → ignore-mark",
+    ]);
+  });
+
+  test("two marks on one line exempt the rules of both", () => {
+    const template = [
+      "a: x-{{ .Values.a }}-{{ printf \"%d\" .Values.n }} {{/* check-chart:ignore bare-in-scalar: enum */}}" +
+        " {{/* check-chart:ignore printf-verb: required integer */}}",
+      "b: x-{{ .Values.b }}-{{ printf \"%d\" .Values.n }} {{/* check-chart:ignore bare-in-scalar: enum */}}",
+    ].join("\n");
+    assert.deepEqual(findings(template).map((f) => f.split(" → ")[1] + " on " + f.slice(0, 2)), [
+      "printf-verb on b:",
     ]);
   });
 
@@ -555,7 +616,7 @@ describe("check-chart command", () => {
     ]);
   });
 
-  test("with no path, every chart under the current directory is checked, except under a dot directory", (t) => {
+  test("with no path, every chart under the current directory is checked, and a dot directory holding a chart is named on stderr", (t) => {
     const bare = "a: {{ .Values.a }}\n";
     const dir = tree(t, {
       "deploy/app/Chart.yaml": CHART_YAML,
@@ -567,6 +628,10 @@ describe("check-chart command", () => {
     });
     const result = run(dir, []);
     assert.equal(result.status, 1, result.stderr);
+    assert.equal(
+      result.stderr,
+      "check-chart: .hidden is not searched, as its name starts with a dot; pass it as a path to check it\n",
+    );
     assert.deepEqual(reported(result.stdout), [
       "deploy/app/templates/cm.yaml:1:4: bare-value",
       "deploy/app/examples/inner/templates/cm.yaml:1:4: bare-value",
@@ -598,7 +663,116 @@ describe("check-chart command", () => {
     const dir = tree(t, { "README.md": "" });
     const result = run(dir, ["."]);
     assert.equal(result.status, 2, result.stderr);
-    assert.match(result.stderr, /no Chart\.yaml under \.; pass a chart directory or a template file/);
+    assert.equal(
+      result.stderr,
+      "check-chart: no Chart.yaml under . outside directories whose names start with a dot, node_modules, and " +
+        "symlinked directories; pass a chart directory, such as werf's .helm, or a template file\n",
+    );
+  });
+
+  test("werf's .helm with templates/ and no Chart.yaml is a chart: named on stderr from the root, checked as a path or from inside", (t) => {
+    const dir = tree(t, {
+      ".helm/templates/cm.yaml": "a: {{ .Values.a }}\n",
+      ".other/templates/cm.yaml": "a: {{ .Values.a }}\n",
+      "app/templates/cm.yaml": "a: {{ .Values.a }}\n",
+      "chart/Chart.yaml": CHART_YAML,
+      "chart/templates/cm.yaml": "a: {{ .Values.a | quote }}\n",
+    });
+    const fromRoot = run(dir, []);
+    assert.equal(fromRoot.status, 0, fromRoot.stderr);
+    assert.equal(
+      fromRoot.stderr,
+      "check-chart: .helm is not searched, as its name starts with a dot; pass it as a path to check it\n",
+    );
+    assert.deepEqual(reported(run(dir, [".helm"]).stdout), [".helm/templates/cm.yaml:1:4: bare-value"]);
+    assert.deepEqual(reported(run(join(dir, ".helm"), []).stdout), ["templates/cm.yaml:1:4: bare-value"]);
+    assert.equal(run(dir, ["app"]).status, 2);
+  });
+
+  test("a template file passed as a path is checked alone, as the template of a chart", (t) => {
+    const dir = tree(t, {
+      "chart/Chart.yaml": CHART_YAML,
+      "chart/templates/cm.yaml": "a: {{ .Values.a }}\n",
+      "chart/templates/other.yaml": "b: {{ .Values.b }}\n",
+    });
+    const result = run(dir, ["--json", "chart/templates/cm.yaml"]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).map((r) => [r.file, r.rule, r.line, r.col]), [
+      ["chart/templates/cm.yaml", "bare-value", 1, 4],
+    ]);
+  });
+
+  test("a packaged chart passed as a path exits 2 and says to unpack it", (t) => {
+    const dir = tree(t, { "chart-0.1.0.tgz": "not read" });
+    const result = run(dir, ["chart-0.1.0.tgz"]);
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(
+      result.stderr,
+      "check-chart: chart-0.1.0.tgz is a packaged chart; unpack it with tar -xzf and pass the directory\n",
+    );
+  });
+
+  test("a packaged subchart is named on stderr as not read unless .helmignore excludes it, and the chart's own templates are checked", (t) => {
+    const dir = tree(t, {
+      "chart/Chart.yaml": CHART_YAML,
+      "chart/templates/cm.yaml": "a: {{ .Values.a }}\n",
+      "chart/charts/sub-0.1.0.tgz": "not read",
+      "chart/charts/legacy-1.0.0.tgz": "ignored",
+      "chart/.helmignore": "charts/legacy-1.0.0.tgz\n",
+    });
+    const result = run(dir, ["chart"]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(
+      result.stderr,
+      "check-chart: chart/charts/sub-0.1.0.tgz is a packaged subchart; unpack it to check its templates\n",
+    );
+    assert.deepEqual(reported(result.stdout), ["chart/templates/cm.yaml:1:4: bare-value"]);
+  });
+
+  test("each message names the fix, and the condition for a mark on every rule a mark may name", (t) => {
+    const dir = tree(t, {
+      "chart/Chart.yaml": CHART_YAML,
+      "chart/templates/cm.yaml": [
+        "a: '{{ .Values.a }}'",
+        "b: {{ .Values.b }}",
+        "c: x-{{ .Values.c }}",
+        "d: {{ .Values.d | float64 }}",
+        'e: {{ printf "%d" .Values.e | quote }}',
+        'f: {{ printf "%v/token" .Values.issuerURL | quote }}',
+        "g: {{ .Values.g | quote) }}",
+        "h: {{ .Values.h | quote }} {{/* check-chart:ignore: names no rule */}}",
+        'i: {{ template "x.name" . }}',
+      ].join("\n"),
+    });
+    const result = run(dir, ["--json", "chart"]);
+    assert.equal(result.status, 1, result.stderr);
+    const fix = {
+      "quoted-interpolation": 'write {{ .Values.x | default "" | quote }}',
+      "bare-value": "write include with the same arguments, and pipe that",
+      "bare-in-scalar": "Render the whole scalar in one action",
+      "float-value": "End it with | toJson",
+      "printf-verb": "convert the argument first: toString for %s, int64 for %d",
+      "url-printf": "Join the two in the one helper of helmchart-authoring §2",
+      "unparsed-action": "helm template reports the exact error",
+      "ignore-mark": "{{/* check-chart:ignore bare-value: <reason> */}}",
+    };
+    // The restriction a mark rests on, for each rule a mark may name; the other rules carry no mark sentence.
+    const mark = {
+      "quoted-interpolation": "admits only strings that render unchanged between the quotes",
+      "bare-value": "gives the key an enum and each member renders unchanged",
+      "bare-in-scalar": "gives every key in the scalar an enum",
+      "printf-verb": "lists it, and each map above it, in required",
+      "url-printf": "a pattern that rejects a trailing slash",
+    };
+    const records = JSON.parse(result.stdout);
+    assert.deepEqual([...new Set(records.map((r) => r.rule))], Object.keys(fix));
+    // For each rule, the expected text its message lacks, and a mark sentence where it should have none.
+    const missing = Object.fromEntries(records.map((r) => [r.rule, [
+      ...[fix[r.rule], ...(r.rule in mark ? ["Mark the line only where", mark[r.rule]] : [])]
+        .filter((text) => !r.message.includes(text)),
+      ...(!(r.rule in mark) && r.message.includes("Mark the line only where") ? ["(unexpected mark sentence)"] : []),
+    ]]));
+    assert.deepEqual(missing, Object.fromEntries(Object.keys(fix).map((rule) => [rule, []])));
   });
 
   test("an unknown flag exits 2 with the usage line", (t) => {
