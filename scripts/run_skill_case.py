@@ -41,6 +41,10 @@ baseline:
                         prints it; it does not name the companions or the skills
                         a `skills` file lists
 
+Where the session fails, or its results cannot be written, the run keeps its
+temporary directory, which holds the session's JSON in `session.json`, and
+names it in the message.
+
 A baseline writes no skill-tree. --dry-run takes a new or empty directory and
 fills it in one rename, so a failed or concurrent dry run leaves it as it was.
 It holds the staged skills, the prompt (`prompt.txt`), the
@@ -121,10 +125,12 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.dry_run == "":
         parser.error("--dry-run needs a directory")
-    for name in ("model", "out_name"):
+    for name, use in (("model", "the directory <case>/<model>/"), ("out_name", "the files <out_name>.*")):
         value = getattr(args, name)
         if value in ("", ".", "..") or "/" in value or os.sep in value:
-            parser.error(f"{name} must be a single file name, got {value!r}")
+            parser.error(
+                f"{name} must be a single file name, since it names {use} the run writes; got {value!r}"
+            )
     args.default_companion = not args.no_companion and args.companion is None
     if args.no_companion:
         args.companion = []
@@ -369,7 +375,10 @@ def check_output(case_dir: Path, dest: Path, names: list[str]) -> None:
     for name in names:
         kind = file_kind(dest / name)
         if kind not in ("absent", "regular file"):
-            sys.exit(f"{dest / name} is a {kind}; the run writes its result to that path, as a regular file")
+            sys.exit(
+                f"{dest / name} is a {kind}; the run writes its result to that path,"
+                " as a regular file with no other name"
+            )
 
 
 def file_kind(path: Path) -> str:
@@ -427,7 +436,7 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
         for path in sorted(out.iterdir()):
             current = dest / path.name
             try:
-                # O_NONBLOCK keeps the open from waiting for a writer on a FIFO.
+                # O_NONBLOCK fails the open of a FIFO that has no reader instead of waiting for one.
                 result = os.open(path.name, os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
             except OSError:
                 kind = file_kind(current)
@@ -440,7 +449,10 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
                 results.append((result, path))
                 kind = kind_of(os.fstat(result))
             if kind != "regular file":
-                sys.exit(f"{current} is a {kind}; the run writes its result to that path, as a regular file")
+                sys.exit(
+                    f"{current} is a {kind}; the run writes its result to that path,"
+                    " as a regular file with no other name"
+                )
         for index, (result, path) in enumerate(results):
             if result is None:
                 current = dest / path.name
@@ -513,15 +525,33 @@ def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
         source = f"commit {args.rev}"
     elif measured:
         for skill in measured:
-            if not (repo / skill).is_dir():
+            # git add refuses a path that matches nothing.
+            if not os.path.lexists(repo / skill):
                 sys.exit(f"{skill} does not exist in the working copy")
         plan.tree, source = working_tree(repo, sorted(set(measured))), "the working copy"
-    kinds = {b"120000": "symbolic link", b"040000": "directory", b"160000": "submodule"}
+    kinds = {
+        b"100644": "regular file",
+        b"100755": "regular file",
+        b"120000": "symbolic link",
+        b"040000": "directory",
+        b"160000": "submodule",
+    }
     for skill in measured:
-        # The line is "<mode> <type> <id>\t<path>", or empty where SKILL.md is absent.
+        # The kind is read from the tree the run copies, whichever source it was built from.
+        # Each line is "<mode> <type> <id>\t<path>", or empty where the path is absent.
+        entry = git(repo, "ls-tree", plan.tree, "--", skill).split()
+        # A working-copy directory that holds no file git adds is absent from the tree too,
+        # and the check below reports that git adds no SKILL.md from it.
+        if not entry and args.rev:
+            sys.exit(f"{skill} does not exist in {source}")
+        if entry and entry[0] != b"040000":
+            sys.exit(f"{skill} in {source} is a {kinds.get(entry[0], entry[0].decode())}; a skill is a directory")
         mode = (git(repo, "ls-tree", plan.tree, "--", f"{skill}/SKILL.md").split() or [b""])[0]
-        if mode == b"":
+        if mode == b"" and args.rev:
             sys.exit(f"{skill} has no SKILL.md in {source}; a skill needs SKILL.md as a regular file")
+        if mode == b"":
+            # The file may be on disk and still be left out: ignored, or named in another case.
+            sys.exit(f"git adds no {skill}/SKILL.md from the working copy; a skill needs SKILL.md as a regular file")
         if mode not in (b"100644", b"100755"):
             sys.exit(
                 f"{skill}/SKILL.md in {source} is a {kinds.get(mode, mode.decode())};"
@@ -535,7 +565,7 @@ def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
 def write_results(session: dict, out: Path, name: str, effort: str | None) -> None:
     if session["is_error"]:
         sys.exit(f"session failed: {session.get('result') or json.dumps(session)}")
-    (out / f"{name}.md").write_text(session["result"].rstrip("\n") + "\n")
+    (out / f"{name}.md").write_text(session["result"].rstrip("\n") + "\n", encoding="utf-8")
     usage = session["usage"]
     tokens = sum(
         usage.get(key, 0)
@@ -550,7 +580,8 @@ def write_results(session: dict, out: Path, name: str, effort: str | None) -> No
         f"cost_usd: {session['total_cost_usd']:.4f}\ntokens: {tokens}\n"
         f"turns: {session['num_turns']}\n"
         f"duration_s: {session['duration_ms'] // 1000}\n"
-        f"effort: {effort or 'default'}\n"
+        f"effort: {effort or 'default'}\n",
+        encoding="utf-8",
     )
 
 
@@ -563,8 +594,11 @@ def main(argv: list[str]) -> None:
     if args.dry_run is not None:
         work = Path(os.path.abspath(args.dry_run))
         not_empty = f"--dry-run directory {work} is not empty; pass a new or empty one"
-        if os.path.lexists(work) and not (work.is_dir() and not any(work.iterdir())):
+        kind = file_kind(work)
+        if kind == "directory" and any(work.iterdir()):
             sys.exit(not_empty)
+        if kind not in ("absent", "directory"):
+            sys.exit(f"--dry-run directory {work} is a {kind}; pass a new or empty directory")
         # Everything is written beside work and renamed onto it at the end: the
         # rename fails where another run has filled work meanwhile, and a
         # failure removes only what this run wrote, missing parents included.
@@ -587,8 +621,9 @@ def main(argv: list[str]) -> None:
             os.umask(umask)
             build.chmod(0o777 & ~umask)
             prepare(args, repo, plan, build, work)
-            (build / "claude.argv").write_text("".join(a + "\n" for a in argv_claude))
-            (build / "dest").write_text(f"{plan.dest}\n")
+            # Bytes as the operating system passes them, whatever the locale.
+            (build / "claude.argv").write_bytes(b"".join(os.fsencode(a) + b"\n" for a in argv_claude))
+            (build / "dest").write_bytes(os.fsencode(plan.dest) + b"\n")
             try:
                 os.rename(build, work)
             except OSError:
@@ -613,15 +648,23 @@ def main(argv: list[str]) -> None:
             argv_claude, cwd=work / "session", stdin=stdin, stdout=subprocess.PIPE
         )
     (work / "session.json").write_bytes(result.stdout)
-    if result.returncode != 0:
-        sys.exit(f"claude exited with {result.returncode}; its output is in {work}")
-    write_results(json.loads(result.stdout), work / "out", args.out_name, args.effort)
+    # A failure from here on keeps work, which holds the paid session's output, and names it.
     try:
+        if result.returncode != 0:
+            sys.exit(f"claude exited with {result.returncode}")
+        try:
+            session = json.loads(result.stdout)
+        except ValueError as error:
+            sys.exit(f"claude printed no JSON: {error}")
+        write_results(session, work / "out", args.out_name, args.effort)
         write_output(plan.case_dir, plan.dest, work / "out")
     except SystemExit as refused:
         sys.exit(f"{refused.code}; the session's output is in {work}")
     except OSError as error:
         sys.exit(f"{error}; the session's output is in {work}")
+    except BaseException:
+        print(f"the session's output is in {work}", file=sys.stderr)
+        raise
     shutil.rmtree(work)
     print(plan.dest / f"{args.out_name}.md")
 
