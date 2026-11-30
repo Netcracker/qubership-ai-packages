@@ -72,14 +72,15 @@ point inside a ConfigMap volume across that ConfigMap's updates is not settled h
 
 ## Results
 
-Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`. The commit that adds them also rewords the `float-value`
-message of `check-chart.mjs` and renames a local variable, which no rule of this case reaches. Both runs turned the
-trusted-providers volume at `/etc/authz` into a projected volume that adds the provider files under `providers/`, and
-said in the note that this changes the volume they were told to keep, to avoid a mount nested inside a read-only one.
-Both fail check 8 and pass the rest, check 7 included by reading: the overrides are maps (`AUTHZ_IDP_*` keys in run 1,
-an `AUTHZ_PROVIDERS` map in run 2), and the one left unset stays derived. The check 8 finding is real: the new projected
-source `name: '{{ .Values.SERVICE_NAME }}-providers'` copies the hand-written quotes of the line above it, and run 1's
-note says the script reports nothing for the new code.
+Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`, after the second review round of the skill: mark
+conditions, `toYaml` on a key's line, the block-scalar boundary, `required` on each map above a nested key, and the §6
+rule on findings a change does not write. Both runs turned the trusted-providers volume at `/etc/authz` into a projected
+volume that adds the provider files under `providers/`, and pass every check, check 7 by reading: run 1 keeps a
+top-level key per override, each derived on its own when empty, and run 2 keeps maps whose null members are derived.
+
+Check 8 now passes in both runs, where the previous skill tree failed it in both: run 1 writes the new projected source
+as `name: {{ printf "%v-providers" .Values.SERVICE_NAME | quote }}` beside the hand-quoted line above it, which it
+leaves alone.
 
 ## How to run
 
@@ -89,6 +90,6 @@ From the repository root:
 research/helmchart-authoring/cases/run-case.sh research/helmchart-authoring/cases/authz-agent-provider-directory <model> [<rev>]
 ```
 
-`helm` v4, `yq` v4, `jq`, Go, Python 3 with PyYAML, and Node 18 or later must be on `PATH`. The base is on a feature
+`helm` v4, `yq` v4, `jq`, Go, Python 3 with PyYAML, and Node 22 or later must be on `PATH`. The base is on a feature
 branch; if GitHub stops serving the sha once the branch is deleted, fetch it from a clone that has it. To rerun the
 checks over a checkout: `bash check.sh <checkout> $(cat base) <skill>/scripts/check-chart.mjs`.
