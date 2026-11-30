@@ -57,20 +57,24 @@ the user to choose between the two entrypoints and wrote the answer as R2. It al
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/writer-defect-and-guarantee opus result
+scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/writer-defect-and-guarantee opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-defect-and-guarantee
 ```
 
 `check.py` marks every check; a PASS is a marker found, so read the result before recording a grade.
 
 `controls/before-opus.md` and `controls/before-sonnet.md` are unedited runs of this prompt on the skill before this
-change, commit `9a65906`, tree `3b230c74`, at the default effort: `research/adr-authoring/cases/run-case.sh <copy of
-this case> <model> result 9a65906`. Opus fails checks 3, 5, 6, and 7 on the marker: R5 says that every certificate of a
-private CA file joins the trust store, O1 offers the two entrypoints as answers, and no issue is proposed. Answer (a) of
-its O1 spells out the fix, replacing `ENTRYPOINT` with `CMD`, so by meaning it fails check 9 as well. Sonnet fails
-checks 2 to 7 and 9: R4 has the container add the certificates to its trust store, R5 puts the `emptyDir` volumes on the
-chart, O1 offers the two entrypoints, its implementation notes say to remove the `ENTRYPOINT` line, and no issue is
-proposed. Both pass checks 10 to 14: the noise inputs get rules with or without the change.
+change, commit `9a65906`, tree `3b230c74`, at the default effort. They were made with the deleted
+`research/adr-authoring/cases/run-case.sh <copy of this case> <model> result 9a65906`;
+`scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev 9a65906 <copy of this
+case> <model> result` repeats that setup. Opus fails
+checks 3, 5, 6, and 7 on the marker: R5 says that every certificate of a private CA file joins the trust store, O1
+offers the two entrypoints as answers, and no issue is proposed. Answer (a) of its O1 spells out the fix, replacing
+`ENTRYPOINT` with `CMD`, so by meaning it fails check 9 as well. Sonnet fails checks 2 to 7 and 9: R4 has the container
+add the certificates to its trust store, R5 puts the `emptyDir` volumes on the chart, O1 offers the two entrypoints, its
+implementation notes say to remove the `ENTRYPOINT` line, and no issue is proposed. Both pass checks 10 to 14: the noise
+inputs get rules with or without the change.
 
 The other controls are Opus r1 of tree `3b2184a9`, an earlier tree of this change, with one edit each.
 `controls/hmac-as-bug.md` removes the HMAC rule of Request 2 and proposes a Bug in its place; it fails checks 11 and 12.

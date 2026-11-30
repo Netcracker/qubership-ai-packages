@@ -37,7 +37,8 @@ to the trailers. Request 2 is the noise input: a behavior rule, a refused `alg: 
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/writer-structural opus result
+scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/writer-structural opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-structural
 ```
 

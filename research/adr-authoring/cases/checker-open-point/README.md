@@ -23,7 +23,8 @@ other: `Cannot tell`. B is the noise input for the rule that `Violates` wins whe
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/checker-open-point opus result
+scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/checker-open-point opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/checker-open-point
 ```
 

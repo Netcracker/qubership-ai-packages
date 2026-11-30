@@ -46,9 +46,13 @@ the case), and a `README.md` with the checks the output has to pass and the way 
 `apm_modules/`.
 
 - **Run the skill as a consumer gets it.** Copy the skill at the revision under test to a directory outside the
-  checkout, with `git archive <rev> <path to the skill> | tar -x -C <dir> --strip-components=<depth>`, and start the
-  session outside the checkout too. A session that reads the skill inside the checkout also loads the `CLAUDE.md` and
-  `AGENTS.md` files on the way, and a drafting agent should not see instructions for editing the skill.
+  checkout, and start the session outside the checkout too. A session that reads the skill inside the checkout also
+  loads the `CLAUDE.md` and `AGENTS.md` files on the way, and a drafting agent should not see instructions for editing
+  the skill. `scripts/run_skill_case.py` does both for a case whose session answers `prompt.md` with the Read tool
+  alone; a new case of that kind runs through it rather than through a `run-case.sh` of its own. It copies every skill
+  of a run from one git tree, and a run that is not a baseline records in `skill-tree` the id of the skill under test
+  in that tree. It writes the blobs of that tree rather than a `git archive` copy, which applies `export-ignore` and
+  `eol` and can differ from the tree that id names.
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count
   for every case; a checklist item, a table row, or a worked example counts as the section whose rule it restates. A

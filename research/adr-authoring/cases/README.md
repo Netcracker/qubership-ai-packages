@@ -9,14 +9,21 @@ re-run and how its results are committed.
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/<case> opus result
+scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/<case> opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/<case>
 ```
 
-The script copies the skill and `english-developer-style` out of the checkout, runs `claude -p` in safe mode in a
+The shared runner copies the skill and `english-developer-style` out of the checkout, runs `claude -p` in safe mode in a
 temporary directory with the Read tool alone, and writes `<model>/<name>.md`, `<model>/<name>.run.txt`, and
 `<model>/skill-tree`. `--baseline` runs the same prompt with `english-developer-style` alone and writes under
-`<model>/baseline/`. A PASS from `check.py` is a marker found, not a grade: read each result against the case README.
+`<model>/baseline/`; a case with a `skills` file and a `prompt-baseline.md` answers `prompt-baseline.md` with the same
+skills instead. `--rev <rev>` copies every skill of the run, `english-developer-style` included, from that commit; the
+deleted `run-case.sh` took the revision as a fourth argument, so `run-case.sh <case> opus result 9a65906` is now
+`scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev 9a65906 <case> opus
+result`. `--dry-run <directory>` writes the copied skills, the prompt, and the `claude` command line to that directory
+and stops before calling the model. A PASS from `check.py` is a marker found, not a grade: read each result against the
+case README.
 
 Each case carries its noise input in the same prompt, as a second change or a second request, so that one run shows
 both the rule firing and the rule staying quiet.
@@ -38,7 +45,7 @@ not meet; and a departure that the user calls deliberate, or a rule the user ask
 should each give a rule.
 
 `coder-trailers` lists in its `skills` file the skills its session reads instead of `adr-authoring`, and holds a
-`prompt-baseline.md` that `--baseline` answers with the same skills; `run-case.sh` says how.
+`prompt-baseline.md` that `--baseline` answers with the same skills; `scripts/run_skill_case.py` says how.
 
 ## The cases
 

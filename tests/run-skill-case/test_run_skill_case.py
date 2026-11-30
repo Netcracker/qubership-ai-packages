@@ -1,0 +1,1261 @@
+"""Tests for scripts/run_skill_case.py.
+
+Each test builds a scratch git repository holding a skill under test, a
+companion skill, and a case directory, and runs the script there as a
+subprocess: with --dry-run, or with a stand-in `claude` on PATH that prints a
+fixed session.
+
+Run them through `make test`.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import errno
+import importlib.util
+import io
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import textwrap
+import unittest
+from pathlib import Path
+from unittest import mock
+import tempfile
+from tempfile import TemporaryDirectory
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = REPO_ROOT / "scripts/run_skill_case.py"
+
+_spec = importlib.util.spec_from_file_location("run_skill_case", SCRIPT)
+assert _spec is not None and _spec.loader is not None
+runner = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(runner)
+
+SKILL = "agent-packages/demo/.apm/skills/demo"
+OTHER = "agent-packages/other/.apm/skills/other"
+STYLE = "agent-packages/style/.apm/skills/style"
+
+SESSION = (
+    '{"is_error": false, "result": "drafted text\\n\\n", "usage": {"input_tokens": 10,'
+    ' "cache_creation_input_tokens": 5, "cache_read_input_tokens": 100,'
+    ' "output_tokens": 7}, "total_cost_usd": 0.123456, "num_turns": 3,'
+    ' "duration_ms": 45678}'
+)
+
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-c", "user.name=test", "-c", "user.email=test@example.com", *args],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+class RunSkillCaseTest(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.repo = self.tmp / "repo"
+        self.repo.mkdir()
+        git(self.repo, "init", "-q")
+        write(self.repo / ".gitignore", "*.log\n")
+        write(self.repo / SKILL / "SKILL.md", "demo skill\n")
+        write(self.repo / SKILL / "references/b.md", "b\n")
+        write(self.repo / SKILL / "references/a.md", "a\n")
+        write(self.repo / SKILL / "references/nested/deep.md", "deep\n")
+        write(self.repo / SKILL / "scripts/check.sh", "#!/bin/sh\n")
+        (self.repo / SKILL / "scripts/check.sh").chmod(0o755)
+        write(self.repo / OTHER / "SKILL.md", "other skill\n")
+        write(self.repo / STYLE / "SKILL.md", "style skill\n")
+        write(self.repo / STYLE / "references/style-notes.md", "notes\n")
+        self.case = self.repo / "research/demo/cases/one"
+        write(self.case / "prompt.md", "Write the text.\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "initial")
+
+    def run_script(self, *args: str, env: dict | None = None):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE, *args],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
+    def dry_run(self, *args: str, out: Path | None = None) -> Path:
+        out = out or self.tmp / "dry"
+        result = self.run_script(*args, "--dry-run", str(out), str(self.case), "opus", "result")
+        self.assertEqual(0, result.returncode, result.stderr)
+        return out
+
+    def refused(self, *args: str) -> str:
+        """Run a dry run that has to fail, and return its stderr."""
+        out = self.tmp / "refused"
+        result = self.run_script(*args, "--dry-run", str(out), str(self.case), "opus", "result")
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+        return result.stderr
+
+    def staged(self, out: Path) -> list[str]:
+        root = out / "skills"
+        return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
+
+    def test_dry_run_stages_the_files_git_would_commit_from_the_working_copy(self):
+        write(self.repo / SKILL / "references/untracked.md", "new\n")
+        write(self.repo / SKILL / "debug.log", "ignored\n")
+        (self.repo / SKILL / "references/b.md").unlink()
+
+        out = self.dry_run()
+
+        self.assertEqual(
+            [
+                "demo/SKILL.md",
+                "demo/references/a.md",
+                "demo/references/nested/deep.md",
+                "demo/references/untracked.md",
+                "demo/scripts/check.sh",
+                "style/SKILL.md",
+                "style/references/style-notes.md",
+            ],
+            self.staged(out),
+        )
+        mode = (out / "skills/demo/scripts/check.sh").stat().st_mode
+        self.assertTrue(mode & stat.S_IXUSR, f"mode of scripts/check.sh: {oct(mode)}")
+
+    def test_dry_run_writes_the_prompt_argv_and_destination(self):
+        out = self.dry_run("--effort", "high")
+
+        self.assertEqual(
+            textwrap.dedent(
+                f"""\
+                Before you write anything, read each of these files in full with the Read tool, and follow them:
+
+                - {out}/skills/demo/SKILL.md
+                - {out}/skills/demo/references/a.md
+                - {out}/skills/demo/references/b.md
+                - {out}/skills/style/SKILL.md
+
+                There is no repository checkout and no network: everything you know about the change is below. Your final
+                message is the deliverable: give the requested text only, with no preamble and no notes about your process.
+
+                Write the text.
+                """
+            ),
+            (out / "prompt.txt").read_text(),
+        )
+        self.assertEqual(
+            [
+                "claude", "-p", "--safe-mode", "--settings", '{"language":"English"}',
+                "--model", "opus", "--effort", "high", "--tools", "Read",
+                "--output-format", "json", "--permission-mode", "bypassPermissions",
+                "--no-session-persistence",
+            ],
+            (out / "claude.argv").read_text().splitlines(),
+        )
+        self.assertEqual(f"{self.case}/opus\n", (out / "dest").read_text())
+        self.assertEqual([], os.listdir(out / "session"))
+
+    def test_rev_stages_the_committed_skill_and_records_its_tree(self):
+        write(self.repo / SKILL / "SKILL.md", "edited after the commit\n")
+
+        out = self.dry_run("--rev", "HEAD")
+
+        self.assertEqual("demo skill\n", (out / "skills/demo/SKILL.md").read_text())
+        mode = (out / "skills/demo/scripts/check.sh").stat().st_mode
+        self.assertTrue(mode & stat.S_IXUSR, f"mode of scripts/check.sh: {oct(mode)}")
+        self.assertEqual(
+            git(self.repo, "rev-parse", f"HEAD:{SKILL}"),
+            (out / "out/skill-tree").read_text(),
+        )
+
+    def test_rev_stages_an_older_commit_and_records_its_tree(self):
+        older = git(self.repo, "rev-parse", "HEAD").strip()
+        write(self.repo / SKILL / "SKILL.md", "second commit\n")
+        write(self.repo / SKILL / "references/c.md", "c\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "second")
+
+        out = self.dry_run("--rev", older)
+
+        self.assertEqual("demo skill\n", (out / "skills/demo/SKILL.md").read_text())
+        self.assertNotIn("demo/references/c.md", self.staged(out))
+        self.assertEqual(git(self.repo, "rev-parse", f"{older}:{SKILL}"), (out / "out/skill-tree").read_text())
+
+    def test_rev_names_one_tree_for_the_whole_run_when_the_branch_moves(self):
+        first = git(self.repo, "rev-parse", "HEAD").strip()
+        out = self.tmp / "dry"
+        real = runner.stage
+
+        def commit_then_stage(repo, tree, skill, skills_dir):
+            if skill == STYLE:
+                write(self.repo / STYLE / "SKILL.md", "moved style\n")
+                write(self.repo / SKILL / "SKILL.md", "moved demo\n")
+                git(self.repo, "commit", "-q", "-am", "moved")
+            real(repo, tree, skill, skills_dir)
+
+        cwd = os.getcwd()
+        os.chdir(self.repo)
+        runner.stage = commit_then_stage
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                runner.main(["--skill", SKILL, "--companion", STYLE, "--rev", "HEAD", "--dry-run", str(out),
+                             str(self.case), "opus", "r"])
+        finally:
+            runner.stage = real
+            os.chdir(cwd)
+        self.assertEqual("style skill\n", (out / "skills/style/SKILL.md").read_text())
+        self.assertEqual("demo skill\n", (out / "skills/demo/SKILL.md").read_text())
+        self.assertEqual(git(self.repo, "rev-parse", f"{first}:{SKILL}"), (out / "out/skill-tree").read_text())
+
+    def test_rev_stages_blob_bytes_that_git_archive_would_convert(self):
+        write(self.repo / ".gitattributes", "*.cmd eol=crlf\n")
+        write(self.repo / SKILL / "run.cmd", "a\nb\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "eol")
+
+        out = self.dry_run("--rev", "HEAD")
+
+        self.assertEqual(b"a\nb\n", (out / "skills/demo/run.cmd").read_bytes())
+
+    def test_the_working_copy_stages_the_blob_git_add_normalizes(self):
+        write(self.repo / ".gitattributes", "*.md text=auto eol=lf\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "eol")
+        (self.repo / SKILL / "SKILL.md").write_bytes(b"demo skill\r\n")
+
+        out = self.dry_run()
+
+        self.assertEqual(b"demo skill\n", (out / "skills/demo/SKILL.md").read_bytes())
+
+    def test_the_recorded_skill_tree_is_what_skill_tree_sh_prints_for_the_working_copy(self):
+        write(self.repo / SKILL / "SKILL.md", "edited\n")
+        write(self.repo / SKILL / "references/untracked.md", "new\n")
+        (self.repo / SKILL / "references/b.md").unlink()
+
+        out = self.dry_run()
+
+        printed = subprocess.run(
+            [str(REPO_ROOT / "scripts/skill-tree.sh"), SKILL], cwd=self.repo,
+            capture_output=True, text=True, check=True,
+        ).stdout
+        self.assertEqual(printed, (out / "out/skill-tree").read_text())
+        self.assertNotEqual(git(self.repo, "rev-parse", f"HEAD:{SKILL}"), printed)
+
+    def test_a_skill_path_with_glob_characters_reads_that_directory_alone(self):
+        globbed = "agent-packages/glob/.apm/skills/s[ab]"
+        write(self.repo / globbed / "SKILL.md", "literal\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "glob")
+        write(self.repo / "agent-packages/glob/.apm/skills/sa/secret.md", "untracked secret\n")
+        secret = git(self.repo, "hash-object", "agent-packages/glob/.apm/skills/sa/secret.md").strip()
+
+        out = self.dry_run("--companion", globbed)
+
+        self.assertEqual("literal\n", (out / "skills/s[ab]/SKILL.md").read_text())
+        stored = subprocess.run(["git", "cat-file", "-e", secret], cwd=self.repo, capture_output=True)
+        self.assertNotEqual(0, stored.returncode, "the untracked file beside the skill entered the object database")
+
+    def test_a_references_directory_that_links_outside_the_staged_skills_is_refused(self):
+        outside = self.tmp / "outside"
+        write(outside / "private.md", "private\n")
+        references = self.repo / SKILL / "references"
+        os.rename(references, self.tmp / "moved-references")
+        references.symlink_to(outside)
+
+        stderr = self.refused()
+
+        self.assertIn(f"{SKILL}/references resolves to {os.path.realpath(outside)}, outside the staged skills", stderr)
+
+    def test_a_reference_that_links_outside_the_staged_skills_is_refused(self):
+        outside = self.tmp / "outside"
+        write(outside / "private.md", "private\n")
+        (self.repo / SKILL / "references/linked.md").symlink_to(outside / "private.md")
+
+        stderr = self.refused()
+
+        self.assertIn(f"{SKILL}/references/linked.md resolves to {os.path.realpath(outside / 'private.md')}", stderr)
+
+    def test_a_reference_link_inside_the_staged_skill_is_listed(self):
+        (self.repo / SKILL / "references/again.md").symlink_to("a.md")
+
+        out = self.dry_run()
+
+        self.assertIn(f"- {out}/skills/demo/references/again.md\n", (out / "prompt.txt").read_text())
+
+    def test_baseline_reads_the_companions_alone_and_writes_under_baseline(self):
+        out = self.dry_run("--baseline")
+
+        self.assertEqual(["style/SKILL.md", "style/references/style-notes.md"], self.staged(out))
+        self.assertNotIn("demo", (out / "prompt.txt").read_text())
+        self.assertEqual([], os.listdir(out / "out"), "a baseline records no skill-tree")
+        self.assertEqual(f"{self.case}/opus/baseline\n", (out / "dest").read_text())
+
+    def test_a_skills_file_replaces_the_skill_under_test_and_keeps_its_tree(self):
+        write(self.case / "skills", f"./{OTHER}\n\n")
+
+        out = self.dry_run()
+
+        self.assertEqual(["other/SKILL.md", "style/SKILL.md", "style/references/style-notes.md"], self.staged(out))
+        self.assertEqual(
+            git(self.repo, "rev-parse", f"HEAD:{SKILL}"),
+            (out / "out/skill-tree").read_text(),
+            "skill-tree names the skill under test, not the skills the case reads",
+        )
+        self.assertEqual(f"{self.case}/opus\n", (out / "dest").read_text())
+
+    def test_baseline_of_a_skills_case_answers_prompt_baseline_with_the_same_skills(self):
+        write(self.case / "skills", f"{OTHER}\n")
+        write(self.case / "prompt-baseline.md", "Write the text without the skill's input.\n")
+
+        out = self.dry_run("--baseline")
+
+        prompt = (out / "prompt.txt").read_text()
+        self.assertIn(f"- {out}/skills/other/SKILL.md\n", prompt)
+        self.assertTrue(prompt.endswith("\nWrite the text without the skill's input.\n"), prompt)
+        self.assertEqual([], os.listdir(out / "out"), "a baseline records no skill-tree")
+        self.assertEqual(f"{self.case}/opus/baseline\n", (out / "dest").read_text())
+
+    def test_dry_run_refuses_a_directory_that_holds_files(self):
+        out = self.tmp / "dry"
+        write(out / "left-over", "")
+
+        result = self.run_script("--dry-run", str(out), str(self.case), "opus", "result")
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("is not empty", result.stderr)
+        self.assertEqual(["left-over"], os.listdir(out))
+
+    def test_a_run_writes_the_result_its_cost_and_the_skill_tree(self):
+        result = self.run_with_session(SESSION)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "opus"
+        self.assertEqual(f"{dest}/result.md\n", result.stdout)
+        self.assertEqual("drafted text\n", (dest / "result.md").read_text())
+        self.assertEqual(
+            "cost_usd: 0.1235\ntokens: 122\nturns: 3\nduration_s: 45\neffort: default\n",
+            (dest / "result.run.txt").read_text(),
+        )
+        self.assertEqual(
+            git(self.repo, "rev-parse", f"HEAD:{SKILL}"),
+            (dest / "skill-tree").read_text(),
+        )
+
+    def test_a_run_passes_claude_the_prompt_in_the_session_directory_with_effort_from_the_environment(self):
+        result = self.run_with_session(SESSION, effort="high")
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        captured = self.tmp / "captured"
+        stdin = (captured / "stdin").read_text()
+        first = next(line[2:] for line in stdin.splitlines() if line.startswith("- "))
+        work = Path(first.removesuffix("/skills/demo/SKILL.md"))
+        self.assertTrue(work.name.startswith("run_skill_case-"), first)
+        self.assertEqual(os.path.realpath(work / "session"), (captured / "cwd").read_text().strip())
+        self.assertEqual(
+            [
+                "-p", "--safe-mode", "--settings", '{"language":"English"}',
+                "--model", "opus", "--effort", "high", "--tools", "Read",
+                "--output-format", "json", "--permission-mode", "bypassPermissions",
+                "--no-session-persistence",
+            ],
+            (captured / "argv").read_text().splitlines(),
+        )
+        self.assertIn(f"- {work}/skills/demo/SKILL.md\n- {work}/skills/demo/references/a.md\n", stdin)
+        self.assertTrue(stdin.endswith("\n\nWrite the text.\n"), stdin)
+        self.assertTrue(
+            (self.case / "opus/result.run.txt").read_text().endswith("effort: high\n"),
+            (self.case / "opus/result.run.txt").read_text(),
+        )
+        self.assertFalse(work.exists(), "the run kept its temporary directory")
+
+    def test_a_run_refuses_a_result_path_that_is_not_a_regular_file_before_calling_claude(self):
+        for name in ("result.md", "result.run.txt", "skill-tree"):
+            for kind, make in {
+                "directory": lambda path, kept: path.mkdir(),
+                "symbolic link": lambda path, kept: path.symlink_to(kept),
+                "file with another hard link": lambda path, kept: os.link(kept, path),
+            }.items():
+                with self.subTest(name=name, kind=kind):
+                    # Each case gets its own files, so a breach in one does not fail the next.
+                    kept = self.tmp / "outside" / f"{name}-{kind}" / "kept.md"
+                    write(kept, "kept\n")
+                    path = self.case / "opus" / name
+                    path.parent.mkdir()
+                    make(path, kept)
+                    try:
+                        result = self.run_with_session(SESSION)
+
+                        self.assertNotEqual(0, result.returncode)
+                        self.assertIn(f"{path} is a {kind}; the run writes its result to that path", result.stderr)
+                        self.assertFalse((self.tmp / "captured/argv").exists(), "claude ran")
+                        self.assertEqual("kept\n", kept.read_text())
+                    finally:
+                        shutil.rmtree(self.case / "opus")
+                        shutil.rmtree(self.tmp / "captured", ignore_errors=True)
+
+    def test_a_run_refuses_an_output_directory_that_is_not_a_directory_before_calling_claude(self):
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        cases = {
+            "the model directory is a file": ((), "opus", "regular file", lambda p: write(p, "x\n")),
+            "the baseline directory is a file": (("--baseline",), "opus/baseline", "regular file", lambda p: write(p, "x\n")),
+            "the model directory is a dangling link": ((), "opus", "symbolic link", lambda p: p.symlink_to("nowhere")),
+            "the model directory links to a directory": ((), "opus", "symbolic link", lambda p: p.symlink_to(outside)),
+        }
+        for name, (args, relative, kind, make) in cases.items():
+            with self.subTest(name):
+                path = self.case / relative
+                path.parent.mkdir(exist_ok=True)
+                make(path)
+                try:
+                    result = self.run_with_session(SESSION, args=args)
+
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertIn(f"{path} is a {kind}; the run writes its result under it", result.stderr)
+                    self.assertFalse((self.tmp / "captured/argv").exists(), "claude ran")
+                    self.assertEqual([], os.listdir(outside))
+                finally:
+                    path.unlink()
+                    if path.parent != self.case:
+                        path.parent.rmdir()
+
+    def test_a_link_made_at_a_result_path_during_the_session_is_refused_keeping_the_output(self):
+        outside = self.tmp / "outside"
+        write(outside / "kept.md", "kept\n")
+        (self.case / "opus").mkdir()
+        link = self.case / "opus/result.md"
+
+        result = self.run_with_session(SESSION, during=f"ln -s '{outside}/kept.md' '{link}'")
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn(f"{link} is a symbolic link; the run writes its result to that path", result.stderr)
+        work = Path(result.stderr.rsplit("the session's output is in ", 1)[1].strip())
+        self.assertEqual("drafted text\n", (work / "out/result.md").read_text())
+        self.assertEqual("kept\n", (outside / "kept.md").read_text())
+
+    @unittest.skipIf(os.geteuid() == 0, "root writes to a read-only file")
+    def test_a_result_made_read_only_during_the_session_ends_in_a_message_keeping_the_output(self):
+        old = self.case / "opus/result.md"
+        write(old, "older result\n")
+
+        result = self.run_with_session(SESSION, during=f"chmod 444 '{old}'")
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn(f"Permission denied: '{old}'; the session's output is in ", result.stderr)
+        work = Path(result.stderr.rsplit("the session's output is in ", 1)[1].strip())
+        self.assertEqual("drafted text\n", (work / "out/result.md").read_text())
+        self.assertEqual("older result\n", old.read_text())
+
+    def test_a_run_that_overwrites_a_result_keeps_its_mode(self):
+        old = self.case / "opus/result.md"
+        write(old, "older result\n")
+        old.chmod(0o600)
+
+        result = self.run_with_session(SESSION)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("drafted text\n", old.read_text())
+        self.assertEqual("0o600", oct(stat.S_IMODE(old.stat().st_mode)))
+
+    def test_a_failed_session_writes_no_result(self):
+        result = self.run_with_session('{"is_error": true, "result": "rate limited"}')
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("session failed: rate limited", result.stderr)
+        self.assertFalse((self.case / "opus").exists())
+
+    def test_a_failed_session_without_a_result_names_what_claude_reported(self):
+        result = self.run_with_session('{"is_error": true, "subtype": "error_max_turns"}')
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('session failed: {"is_error": true, "subtype": "error_max_turns"}', result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_skill_paths_spelled_with_dot_slash_stage_like_the_plain_path(self):
+        out = self.tmp / "dry"
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--skill", f"./{SKILL}/", "--companion", f"{STYLE}/",
+             "--dry-run", str(out), str(self.case), "opus", "r"],
+            cwd=self.repo, capture_output=True, text=True,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+
+        self.assertEqual(
+            [
+                "demo/SKILL.md",
+                "demo/references/a.md",
+                "demo/references/b.md",
+                "demo/references/nested/deep.md",
+                "demo/scripts/check.sh",
+                "style/SKILL.md",
+                "style/references/style-notes.md",
+            ],
+            self.staged(out),
+        )
+        self.assertEqual(git(self.repo, "rev-parse", f"HEAD:{SKILL}"), (out / "out/skill-tree").read_text())
+
+    def test_skill_paths_are_read_from_the_repository_root_in_a_subdirectory(self):
+        out = self.tmp / "dry"
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE,
+             "--dry-run", str(out), "demo/cases/one", "opus", "r"],
+            cwd=self.repo / "research", capture_output=True, text=True,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("demo/SKILL.md", self.staged(out))
+
+    def test_a_skill_path_that_is_absolute_or_leaves_the_repository_is_refused(self):
+        for path in (str(self.repo / STYLE), f"../{STYLE}", "."):
+            with self.subTest(path=path):
+                stderr = self.refused("--companion", path)
+                self.assertIn(f"skill path {path} must be relative to the repository root", stderr)
+
+    def test_two_skills_with_one_directory_name_are_refused(self):
+        for name in ("style", "STYLE"):
+            with self.subTest(name=name):
+                twin = f"agent-packages/twin/.apm/skills/{name}"
+                write(self.repo / twin / "SKILL.md", "twin\n")
+                stderr = self.refused("--companion", twin)
+                self.assertIn(
+                    f"{STYLE} (--companion) and {twin} (--companion) both stage as skills/{name}/;"
+                    " list each skill once",
+                    stderr,
+                )
+
+    def test_skill_names_that_differ_in_unicode_composition_are_refused(self):
+        composed, decomposed = "caf\u00e9", "cafe\u0301"
+        first = f"agent-packages/one/.apm/skills/{composed}"
+        second = f"agent-packages/two/.apm/skills/{decomposed}"
+        write(self.repo / first / "SKILL.md", "one\n")
+        write(self.repo / second / "SKILL.md", "two\n")
+        stderr = self.refused("--companion", first, "--companion", second)
+        self.assertIn("both stage as skills/", stderr)
+
+    def test_a_skills_file_that_names_the_companion_is_refused(self):
+        write(self.case / "skills", f"{OTHER}\n{STYLE}\n")
+        self.assertIn(f"{STYLE} (--companion) and {STYLE} (the case's skills file) both stage", self.refused())
+
+    def test_a_skill_under_test_that_is_the_default_companion_is_refused_naming_it(self):
+        default = runner.DEFAULT_COMPANIONS[0]
+        write(self.repo / default / "SKILL.md", "default companion\n")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--skill", default, "--dry-run", str(self.tmp / "dry"),
+             str(self.case), "opus", "r"],
+            cwd=self.repo, capture_output=True, text=True,
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn(
+            f"{default} (the default companion) and {default} (--skill) both stage as"
+            f" skills/{Path(default).name}/; pass --no-companion",
+            result.stderr,
+        )
+
+    def test_a_skills_file_that_names_no_skill_is_refused(self):
+        write(self.case / "skills", "\n  \n")
+        self.assertIn(f"{self.case}/skills names no skill", self.refused())
+
+    def test_a_companion_without_skill_md_is_refused(self):
+        write(self.repo / "agent-packages/bare/.apm/skills/bare/notes.md", "no SKILL.md here\n")
+        stderr = self.refused("--companion", "agent-packages/bare/.apm/skills/bare")
+        self.assertIn("agent-packages/bare/.apm/skills/bare has no SKILL.md in the working copy", stderr)
+
+    def test_a_companion_whose_skill_md_is_a_link_is_refused(self):
+        linked = "agent-packages/linked/.apm/skills/linked"
+        (self.repo / linked).mkdir(parents=True)
+        (self.repo / linked / "SKILL.md").symlink_to("../../../../style/.apm/skills/style/SKILL.md")
+        stderr = self.refused("--companion", linked)
+        self.assertIn(f"{linked}/SKILL.md in the working copy is a symbolic link", stderr)
+
+    def test_a_companion_whose_skill_md_is_a_directory_is_refused(self):
+        nested = "agent-packages/nested/.apm/skills/nested"
+        write(self.repo / nested / "SKILL.md/inner.md", "inner\n")
+        stderr = self.refused("--companion", nested)
+        self.assertIn(f"{nested}/SKILL.md in the working copy is a directory", stderr)
+
+    def test_a_skill_whose_skill_md_is_a_submodule_is_refused(self):
+        head = git(self.repo, "rev-parse", "HEAD").strip()
+        git(self.repo, "update-index", "--add", "--cacheinfo", f"160000,{head},{SKILL}/SKILL.md")
+        tree = git(self.repo, "write-tree").strip()
+        commit = git(self.repo, "commit-tree", tree, "-p", "HEAD", "-m", "submodule").strip()
+        git(self.repo, "reset", "-q")
+
+        stderr = self.refused("--rev", commit)
+
+        self.assertIn(f"{SKILL}/SKILL.md in commit {commit} is a submodule", stderr)
+
+    def test_a_skills_file_line_may_hold_a_space(self):
+        spaced = "agent-packages/my pkg/.apm/skills/spaced"
+        write(self.repo / spaced / "SKILL.md", "spaced\n")
+        write(self.case / "skills", f"{spaced}\n")
+
+        out = self.dry_run()
+
+        self.assertIn("spaced/SKILL.md", self.staged(out))
+
+    def test_a_dry_run_that_fails_while_staging_removes_what_it_created(self):
+        out = self.tmp / "dry"
+
+        def fail(args, repo, plan, work, shown):
+            (work / "skills").mkdir()
+            sys.exit("staging failed")
+
+        cwd, prepare = os.getcwd(), runner.prepare
+        os.chdir(self.repo)
+        runner.prepare = fail
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):
+                runner.main(["--skill", SKILL, "--companion", STYLE, "--dry-run", str(out), str(self.case), "opus", "r"])
+        finally:
+            runner.prepare = prepare
+            os.chdir(cwd)
+        self.assertEqual(["repo"], os.listdir(self.tmp), "the run left files beside the repository")
+
+    def test_a_refused_dry_run_removes_the_parents_it_created(self):
+        outside = self.tmp / "outside"
+        write(outside / "private.md", "private\n")
+        (self.repo / SKILL / "references/linked.md").symlink_to(outside / "private.md")
+        for name, out in {
+            "one missing parent": self.tmp / "new" / "dry",
+            "two missing parents": self.tmp / "new" / "deeper" / "dry",
+        }.items():
+            with self.subTest(name):
+                result = self.run_script("--dry-run", str(out), str(self.case), "opus", "result")
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                self.assertIn("outside the staged skills", result.stderr)
+                self.assertEqual(["outside", "repo"], sorted(os.listdir(self.tmp)))
+
+    def test_a_dry_run_keeps_the_parents_it_created(self):
+        out = self.dry_run(out=self.tmp / "new" / "deeper" / "dry")
+
+        self.assertEqual(["dry"], os.listdir(self.tmp / "new" / "deeper"))
+        self.assertIn("demo/SKILL.md", self.staged(out))
+
+    def test_a_dry_run_directory_filled_while_staging_keeps_the_other_files(self):
+        out = self.tmp / "empty"
+        out.mkdir()
+        real = runner.prepare
+
+        def fill_then_prepare(args, repo, plan, work, shown):
+            write(shown / "other-run", "kept\n")
+            real(args, repo, plan, work, shown)
+
+        cwd = os.getcwd()
+        os.chdir(self.repo)
+        runner.prepare = fill_then_prepare
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as raised:
+                runner.main(["--skill", SKILL, "--companion", STYLE, "--dry-run", str(out), str(self.case), "opus", "r"])
+        finally:
+            runner.prepare = real
+            os.chdir(cwd)
+        self.assertEqual(f"--dry-run directory {out} is not empty; pass a new or empty one", raised.exception.code)
+        self.assertEqual(["other-run"], os.listdir(out))
+        self.assertEqual(["empty", "repo"], sorted(os.listdir(self.tmp)))
+
+    def test_a_mistyped_skill_is_refused_naming_it(self):
+        missing = "agent-packages/missing/.apm/skills/missing"
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--skill", missing, "--companion", STYLE, "--dry-run", str(self.tmp / "dry"),
+             str(self.case), "opus", "r"],
+            cwd=self.repo, capture_output=True, text=True,
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn(f"{missing} does not exist in the working copy", result.stderr)
+
+    def test_a_skills_case_refuses_a_skill_under_test_without_skill_md(self):
+        write(self.case / "skills", f"{OTHER}\n")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--skill", "agent-packages/demo/.apm/skills", "--companion", STYLE,
+             "--dry-run", str(self.tmp / "dry"), str(self.case), "opus", "r"],
+            cwd=self.repo, capture_output=True, text=True,
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("agent-packages/demo/.apm/skills has no SKILL.md in the working copy", result.stderr)
+
+    def test_a_refused_dry_run_leaves_no_directory(self):
+        out = self.tmp / "refused"
+        self.refused("--companion", "agent-packages/missing/.apm/skills/missing")
+        self.assertFalse(out.exists())
+        self.dry_run(out=out)
+
+    def test_an_empty_dry_run_directory_name_is_refused(self):
+        result = self.run_script("--dry-run", "", str(self.case), "opus", "result")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("--dry-run needs a directory", result.stderr)
+        self.assertFalse((self.case / "opus").exists())
+
+    def test_a_dry_run_directory_inside_the_skill_does_not_enter_what_it_measures(self):
+        inner = self.repo / SKILL / "staging"
+
+        outside = self.dry_run()
+
+        out = self.dry_run(out=inner)
+
+        self.assertEqual(self.staged(outside), self.staged(out))
+        self.assertEqual(git(self.repo, "rev-parse", f"HEAD:{SKILL}"), (out / "out/skill-tree").read_text())
+
+    def test_a_tracked_directory_replaced_by_a_link_stages_the_link(self):
+        (self.repo / SKILL / "references/nested/deep.md").unlink()
+        (self.repo / SKILL / "references/nested").rmdir()
+        (self.repo / SKILL / "references/nested").symlink_to("../scripts")
+
+        out = self.dry_run()
+
+        link = out / "skills/demo/references/nested"
+        self.assertTrue(link.is_symlink(), f"{link} is not a link")
+        self.assertEqual("../scripts", os.readlink(link))
+        self.assertNotIn("demo/references/nested/deep.md", self.staged(out))
+
+    def test_an_unknown_rev_ends_in_one_line_without_a_traceback(self):
+        self.assertIn("exited with", self.refused("--rev", "no-such-rev"))
+
+    def test_the_case_prompt_keeps_its_bytes(self):
+        (self.case / "prompt.md").write_bytes(b"Line one.\r\nLine two.\r\n")
+
+        out = self.dry_run()
+
+        expected = b"\n\nLine one.\r\nLine two.\r\n"
+        self.assertEqual(expected, (out / "prompt.txt").read_bytes()[-len(expected):])
+
+    def test_a_tracked_file_replaced_by_a_directory_stages_the_directory_contents(self):
+        (self.repo / SKILL / "references/b.md").unlink()
+        write(self.repo / SKILL / "references/b.md/inner.txt", "inner\n")
+
+        out = self.dry_run()
+
+        self.assertIn("demo/references/b.md/inner.txt", self.staged(out))
+
+    def test_hidden_and_dangling_references_are_staged_but_not_listed(self):
+        write(self.repo / SKILL / "references/.draft.md", "draft\n")
+        (self.repo / SKILL / "references/gone.md").symlink_to("nowhere.md")
+
+        out = self.dry_run(out=self.tmp / "run[1]")
+
+        self.assertIn("demo/references/.draft.md", self.staged(out))
+        link = out / "skills/demo/references/gone.md"
+        self.assertTrue(link.is_symlink(), f"{link} is not a link")
+        listed = [line[2:] for line in (out / "prompt.txt").read_text().splitlines() if line.startswith("- ")]
+        self.assertEqual(
+            [
+                f"{out}/skills/demo/SKILL.md",
+                f"{out}/skills/demo/references/a.md",
+                f"{out}/skills/demo/references/b.md",
+                f"{out}/skills/style/SKILL.md",
+            ],
+            listed,
+        )
+
+    def test_a_reference_whose_name_is_not_utf8_keeps_its_bytes(self):
+        name = os.fsdecode(b"\xff.md")
+        try:
+            write(self.repo / SKILL / "references" / name, "latin\n")
+        except (OSError, UnicodeEncodeError):
+            self.skipTest("the file system refuses a name that is not UTF-8")
+
+        out = self.dry_run()
+
+        self.assertIn(b"/skills/demo/references/\xff.md\n", (out / "prompt.txt").read_bytes())
+
+    def test_no_companion_baseline_reads_nothing(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--skill", SKILL, "--no-companion", "--baseline",
+             "--dry-run", str(self.tmp / "dry"), str(self.case), "opus", "r"],
+            cwd=self.repo, capture_output=True, text=True,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+
+        self.assertEqual(
+            "There is no repository checkout and no network: everything you know about the change is below. Your final\n"
+            "message is the deliverable: give the requested text only, with no preamble and no notes about your process.\n"
+            "\n"
+            "Write the text.\n",
+            (self.tmp / "dry/prompt.txt").read_text(),
+        )
+
+    def test_a_skill_free_baseline_reads_nothing_from_the_working_copy(self):
+        # git add -A cannot index a nested repository with no commit, so a run
+        # that snapshotted the working copy would fail here.
+        (self.repo / "nested").mkdir()
+        git(self.repo / "nested", "init", "-q")
+
+        self.test_no_companion_baseline_reads_nothing()
+
+    def test_files_that_git_archive_would_leave_out_are_staged(self):
+        write(self.repo / ".gitattributes", "a.md export-ignore\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "export-ignore")
+
+        for args in ((), ("--rev", "HEAD")):
+            with self.subTest(args=args):
+                out = self.dry_run(*args, out=self.tmp / f"dry{len(args)}")
+
+                self.assertEqual("a\n", (out / "skills/demo/references/a.md").read_text())
+                self.assertIn(f"- {out}/skills/demo/references/a.md\n", (out / "prompt.txt").read_text())
+
+    def test_staged_files_have_the_modes_git_records_under_any_umask(self):
+        old = os.umask(0o002)
+        try:
+            out = self.dry_run()
+        finally:
+            os.umask(old)
+
+        root = out / "skills"
+        modes = {
+            str(p.relative_to(root)): oct(stat.S_IMODE(p.stat().st_mode))
+            for p in root.rglob("*") if p.is_file()
+        }
+        self.assertEqual(
+            {
+                "demo/SKILL.md": "0o644",
+                "demo/references/a.md": "0o644",
+                "demo/references/b.md": "0o644",
+                "demo/references/nested/deep.md": "0o644",
+                "demo/scripts/check.sh": "0o755",
+                "style/SKILL.md": "0o644",
+                "style/references/style-notes.md": "0o644",
+            },
+            modes,
+        )
+
+    def commit_entries(self, *entries: tuple[str, str, str]) -> None:
+        """Commit HEAD's tree plus (mode, path, content) entries, without a checkout."""
+        for mode, path, content in entries:
+            blob = subprocess.run(
+                ["git", "hash-object", "-w", "--stdin"], cwd=self.repo, input=content,
+                capture_output=True, text=True, check=True,
+            ).stdout.strip()
+            git(self.repo, "update-index", "--add", "--cacheinfo", f"{mode},{blob},{path}")
+        tree = git(self.repo, "write-tree").strip()
+        commit = git(self.repo, "commit-tree", tree, "-p", "HEAD", "-m", "aliases").strip()
+        git(self.repo, "update-ref", "HEAD", commit)
+
+    def test_tree_paths_that_name_one_file_are_refused(self):
+        probe = self.tmp / "probe"
+        write(probe, "")
+        if not (self.tmp / "PROBE").exists():
+            self.skipTest("the file system tells names that differ in case apart")
+        outside = self.tmp / "outside"
+        write(outside / "victim", "outside\n")
+        cases = {
+            "a link, then a file beneath its alias": [
+                ("120000", f"{SKILL}/A", str(outside)),
+                ("100644", f"{SKILL}/a/victim", "staged\n"),
+            ],
+            "a file, then a link at its alias": [
+                ("100644", f"{SKILL}/B.md", "b\n"),
+                ("120000", f"{SKILL}/b.md", str(outside / "victim")),
+            ],
+            "two files": [
+                ("100644", f"{SKILL}/C.md", "C\n"),
+                ("100644", f"{SKILL}/c.md", "c\n"),
+            ],
+            "two directories": [
+                ("100644", f"{SKILL}/D/y.md", "y\n"),
+                ("100644", f"{SKILL}/d/x.md", "x\n"),
+            ],
+        }
+        for name, entries in cases.items():
+            with self.subTest(name):
+                git(self.repo, "reset", "-q", "--hard", "HEAD")
+                base = git(self.repo, "rev-parse", "HEAD").strip()
+                self.addCleanup(git, self.repo, "reset", "-q", "--hard", base)
+                self.commit_entries(*entries)
+
+                stderr = self.refused("--companion", SKILL, "--baseline", "--rev", "HEAD")
+
+                self.assertIn("would overwrite a path already in the staged copy", stderr)
+                self.assertEqual("outside\n", (outside / "victim").read_text())
+                self.assertFalse((self.tmp / "refused").exists())
+                git(self.repo, "reset", "-q", "--hard", base)
+
+    def test_no_pair_of_tree_entries_writes_outside_the_staged_copy(self):
+        # git mktree accepts what git fsck rejects, such as one name listed twice,
+        # and a fetch with default settings accepts such a tree too.
+        def hash_object(content: str) -> str:
+            return subprocess.run(
+                ["git", "hash-object", "-w", "--stdin"], cwd=self.repo, input=content,
+                capture_output=True, text=True, check=True,
+            ).stdout.strip()
+
+        def mktree(lines: list[str]) -> str:
+            return subprocess.run(
+                ["git", "mktree"], cwd=self.repo, input="".join(lines),
+                capture_output=True, text=True, check=True,
+            ).stdout.strip()
+
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        write(self.tmp / "probe", "")
+        folds_case = (self.tmp / "PROBE").exists()
+        victim = mktree([f"100644 blob {hash_object('staged')}\tvictim\n"])
+        kinds = {
+            "a file": lambda name: f"100644 blob {hash_object('file')}\t{name}\n",
+            "a link out of the copy": lambda name: f"120000 blob {hash_object(str(outside))}\t{name}\n",
+            "a directory": lambda name: f"040000 tree {victim}\t{name}\n",
+        }
+        names = {"one name": ("A", "A"), "names that differ in case": ("A", "a")}
+        for (first, make_first), (second, make_second), (relation, (one, two)) in (
+            (f, s, r) for f in kinds.items() for s in kinds.items() for r in names.items()
+        ):
+            with self.subTest(first=first, second=second, names=relation):
+                skill = mktree([f"100644 blob {hash_object('evil skill')}\tSKILL.md\n",
+                                make_first(one), make_second(two)])
+                skills_dir = Path(tempfile.mkdtemp(dir=self.tmp))
+                one_file = relation == "one name" or folds_case
+                try:
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        runner.stage(self.repo, mktree([f"040000 tree {skill}\tevil\n"]), "evil", skills_dir)
+                    refused = None
+                except SystemExit as exit:
+                    refused = str(exit.code)
+                except OSError as error:
+                    refused = f"{type(error).__name__}: {error}"
+                self.assertEqual([], os.listdir(outside), "the staging wrote outside its copy")
+                if one_file:
+                    self.assertIn("would overwrite a path already in the staged copy", refused or "staged")
+                else:
+                    self.assertIsNone(refused)
+
+    def commit_skill_with_a_dot_dot_entry(self) -> str:
+        """Commit a top-level skill `evil` whose tree holds SKILL.md and an entry named `..`."""
+        def hash_object(content: str) -> str:
+            return subprocess.run(
+                ["git", "hash-object", "-w", "--stdin"], cwd=self.repo, input=content,
+                capture_output=True, text=True, check=True,
+            ).stdout.strip()
+
+        def mktree(lines: str) -> str:
+            return subprocess.run(
+                ["git", "mktree"], cwd=self.repo, input=lines,
+                capture_output=True, text=True, check=True,
+            ).stdout.strip()
+
+        skill = mktree(
+            f"100644 blob {hash_object('evil skill')}\tSKILL.md\n"
+            f"100644 blob {hash_object('escaped')}\t..\n"
+        )
+        root = mktree(git(self.repo, "ls-tree", "HEAD") + f"040000 tree {skill}\tevil\n")
+        commit = git(self.repo, "commit-tree", root, "-p", "HEAD", "-m", "dot-dot").strip()
+        git(self.repo, "update-ref", "HEAD", commit)
+        return "evil"
+
+    def test_a_tree_entry_named_dot_dot_is_refused_and_leaves_nothing(self):
+        skill = self.commit_skill_with_a_dot_dot_entry()
+        args = ("--companion", skill, "--baseline", "--rev", "HEAD")
+        empty = self.tmp / "empty"
+        empty.mkdir()
+
+        for name, out in {"a new directory": self.tmp / "new", "an empty directory": empty}.items():
+            with self.subTest(name):
+                result = self.run_script(*args, "--dry-run", str(out), str(self.case), "opus", "r")
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                self.assertIn("evil/.. would overwrite a path already in the staged copy", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(out == empty, out.exists(), f"{out} exists: {out.exists()}")
+                self.assertEqual([], os.listdir(out) if out.exists() else [])
+        with self.subTest("a real run"):
+            env = dict(os.environ, TMPDIR=str(self.tmp / "runs"))
+            (self.tmp / "runs").mkdir()
+
+            result = self.run_script(*args, str(self.case), "opus", "r", env=env)
+
+            self.assertNotEqual(0, result.returncode, result.stdout)
+            self.assertIn("evil/.. would overwrite a path already in the staged copy", result.stderr)
+            # Other programs write to TMPDIR as well, such as Apple's git with its xcrun_db.
+            left = [name for name in os.listdir(self.tmp / "runs") if name.startswith("run_skill_case-")]
+            self.assertEqual([], left)
+            self.assertFalse((self.case / "opus").exists(), "the run wrote a result")
+
+    def test_a_dry_run_into_an_existing_empty_directory_succeeds(self):
+        out = self.tmp / "empty"
+        out.mkdir()
+
+        self.dry_run(out=out)
+
+        self.assertEqual(["claude.argv", "dest", "out", "prompt.txt", "session", "skills"], sorted(os.listdir(out)))
+
+    def run_with_session(self, session: str, effort: str | None = None, args: tuple[str, ...] = (),
+                         during: str = ""):
+        """Run the script with a `claude` on PATH that prints session.
+
+        The stand-in writes its arguments, one per line, its standard input,
+        and its working directory to self.tmp/captured/, then runs the shell
+        commands in during.
+        """
+        bin_dir = self.tmp / "bin"
+        captured = self.tmp / "captured"
+        captured.mkdir(exist_ok=True)
+        write(
+            bin_dir / "claude",
+            f"#!/bin/sh\nprintf '%s\\n' \"$@\" > '{captured}/argv'\ncat > '{captured}/stdin'\n"
+            f"pwd -P > '{captured}/cwd'\n{during}\ncat <<'EOF'\n{session}\nEOF\n",
+        )
+        (bin_dir / "claude").chmod(0o755)
+        env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+        env.pop("EFFORT", None)
+        if effort:
+            env["EFFORT"] = effort
+        # The runner keeps its temporary directory when the session fails.
+        env["TMPDIR"] = str(self.tmp)
+        return self.run_script(*args, str(self.case), "opus", "result", env=env)
+
+
+class WriteOutputTest(unittest.TestCase):
+    """write_output, called after the session, on paths changed during it."""
+
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.case = self.tmp / "case"
+        self.out = self.tmp / "out"
+        write(self.out / "result.md", "drafted text\n")
+        self.outside = self.tmp / "outside"
+
+    def kept_file(self, name: str) -> Path:
+        """Return a new file outside the case that no run may change."""
+        kept = self.outside / name / "kept.md"
+        write(kept, "kept\n")
+        return kept
+
+    def refused(self, dest: Path, kept: Path) -> str:
+        with self.assertRaises(SystemExit) as raised:
+            runner.write_output(self.case, dest, self.out)
+        self.assertEqual("kept\n", kept.read_text())
+        self.assertEqual(["kept.md"], os.listdir(kept.parent))
+        return str(raised.exception.code)
+
+    def test_a_result_path_that_is_not_a_file_with_one_name_is_refused_before_it_is_written(self):
+        cases = {
+            "symbolic link": lambda path, kept: path.symlink_to(kept),
+            "file with another hard link": lambda path, kept: os.link(kept, path),
+            "special file": lambda path, kept: os.mkfifo(path),
+            "directory": lambda path, kept: path.mkdir(),
+        }
+        for kind, make in cases.items():
+            with self.subTest(kind):
+                slug = kind.replace(" ", "-")
+                kept = self.kept_file(slug)
+                dest = self.case / slug
+                dest.mkdir(parents=True)
+                make(dest / "result.md", kept)
+
+                message = self.refused(dest, kept)
+
+                self.assertEqual(
+                    f"{dest}/result.md is a {kind}; the run writes its result to that path, as a regular file",
+                    message,
+                )
+
+    def test_a_refused_run_leaves_existing_results_unchanged_and_creates_none(self):
+        write(self.out / "result.run.txt", "cost_usd: 1\n")
+        write(self.out / "skill-tree", "0123abcd\n")
+        kept = self.kept_file("run")
+        write(self.case / "opus/result.md", "older result\n")
+        (self.case / "opus/skill-tree").symlink_to(kept)
+
+        self.refused(self.case / "opus", kept)
+
+        self.assertEqual("older result\n", (self.case / "opus/result.md").read_text())
+        self.assertFalse((self.case / "opus/result.run.txt").exists(), "an absent result was created")
+
+    @unittest.skipIf(os.geteuid() == 0, "root writes to a read-only file")
+    def test_a_result_without_write_permission_raises_the_os_error(self):
+        old = self.case / "opus/result.md"
+        write(old, "older result\n")
+        old.chmod(0o444)
+
+        with self.assertRaises(PermissionError) as raised:
+            runner.write_output(self.case, self.case / "opus", self.out)
+
+        self.assertEqual(str(old), raised.exception.filename)
+
+        self.assertEqual("older result\n", old.read_text())
+
+    def test_an_output_directory_that_links_elsewhere_is_refused(self):
+        self.case.mkdir()
+        kept = self.kept_file("model")
+        (self.case / "opus").symlink_to(kept.parent)
+
+        message = self.refused(self.case / "opus" / "baseline", kept)
+
+        self.assertEqual(
+            f"{self.case}/opus is a symbolic link; the run writes its result under it, into a directory", message
+        )
+
+    def test_an_output_directory_that_is_a_regular_file_is_refused(self):
+        write(self.case / "opus", "not a directory\n")
+
+        with self.assertRaises(SystemExit) as raised:
+            runner.write_output(self.case, self.case / "opus", self.out)
+
+        self.assertEqual(
+            f"{self.case}/opus is a regular file; the run writes its result under it, into a directory",
+            str(raised.exception.code),
+        )
+
+    def chmod(self, path: Path, mode: int) -> None:
+        """Set mode on path, restoring a mode the cleanup can remove it with."""
+        path.chmod(mode)
+        self.addCleanup(path.chmod, 0o755)
+
+    @unittest.skipIf(os.geteuid() == 0, "root ignores the permission bits")
+    def test_an_os_error_names_the_path_it_concerns(self):
+        cases = {
+            "an output directory the run cannot create": ("", 0o555, "opus"),
+            "an output directory the run cannot open": ("opus", 0o300, "opus"),
+            "a result the run cannot create": ("opus", 0o555, "opus/result.md"),
+        }
+        for label, (directory, mode, failing) in cases.items():
+            with self.subTest(label):
+                self.case = self.tmp / label.replace(" ", "-")
+                (self.case / directory).mkdir(parents=True)
+                self.chmod(self.case / directory, mode)
+
+                with self.assertRaises(PermissionError) as raised:
+                    runner.write_output(self.case, self.case / "opus", self.out)
+
+                self.assertEqual(str(self.case / failing), raised.exception.filename)
+
+    def test_a_missing_session_output_is_named_in_the_os_error(self):
+        self.case.mkdir()
+        shutil.rmtree(self.out)
+
+        with self.assertRaises(FileNotFoundError) as raised:
+            runner.write_output(self.case, self.case / "opus", self.out)
+
+        self.assertEqual(str(self.out), raised.exception.filename)
+
+    @unittest.skipIf(os.geteuid() == 0, "root ignores the permission bits")
+    def test_a_result_the_run_cannot_create_leaves_the_existing_ones_unchanged(self):
+        write(self.out / "result.run.txt", "cost_usd: 1\n")
+        write(self.case / "opus/result.run.txt", "older cost\n")
+        self.chmod(self.case / "opus", 0o555)
+
+        with self.assertRaises(PermissionError):
+            runner.write_output(self.case, self.case / "opus", self.out)
+
+        self.assertEqual("older cost\n", (self.case / "opus/result.run.txt").read_text())
+
+    def appear_before_creating(self, name: str, make) -> mock._patch:
+        """Patch os.open so that make(path) runs just before name is created."""
+        real_open = os.open
+
+        def open_after_make(path, flags, *args, **kwargs):
+            if path == name and flags & os.O_CREAT:
+                make(self.case / "opus" / name)
+            return real_open(path, flags, *args, **kwargs)
+
+        return mock.patch.object(runner.os, "open", open_after_make)
+
+    def test_results_created_before_a_failed_creation_are_removed_sparing_the_file_in_the_way(self):
+        write(self.out / "result.run.txt", "cost_usd: 1\n")
+        (self.case / "opus").mkdir(parents=True)
+
+        appear = self.appear_before_creating("result.run.txt", lambda path: write(path, "another process\n"))
+        with appear, self.assertRaises(FileExistsError):
+            runner.write_output(self.case, self.case / "opus", self.out)
+
+        self.assertEqual(["result.run.txt"], os.listdir(self.case / "opus"))
+        self.assertEqual("another process\n", (self.case / "opus/result.run.txt").read_text())
+
+    def test_the_cleanup_spares_a_file_renamed_over_a_created_result(self):
+        write(self.out / "result.run.txt", "cost_usd: 1\n")
+        (self.case / "opus").mkdir(parents=True)
+        renamed = self.tmp / "renamed.md"
+        write(renamed, "another process\n")
+
+        def rename_over_result_md(path: Path) -> None:
+            os.rename(renamed, self.case / "opus/result.md")
+            write(path, "another process\n")
+
+        with self.appear_before_creating("result.run.txt", rename_over_result_md), self.assertRaises(FileExistsError):
+            runner.write_output(self.case, self.case / "opus", self.out)
+
+        self.assertEqual("another process\n", (self.case / "opus/result.md").read_text())
+
+    def test_a_link_made_where_an_absent_result_goes_is_not_followed(self):
+        kept = self.kept_file("created")
+
+        (self.case / "opus").mkdir(parents=True)
+        appear = self.appear_before_creating("result.md", lambda path: path.symlink_to(kept))
+        with appear, self.assertRaises(FileExistsError):
+            runner.write_output(self.case, self.case / "opus", self.out)
+
+        self.assertEqual("kept\n", kept.read_text())
+
+    def test_results_are_written_into_new_directories_and_over_a_file_with_one_name(self):
+        write(self.case / "opus/result.md", "older result, longer than the new one\n")
+
+        runner.write_output(self.case, self.case / "opus" / "baseline", self.out)
+        runner.write_output(self.case, self.case / "opus", self.out)
+
+        self.assertEqual("drafted text\n", (self.case / "opus/baseline/result.md").read_text())
+        self.assertEqual("drafted text\n", (self.case / "opus/result.md").read_text())
+
+
+class ParseArgsTest(unittest.TestCase):
+    def parse(self, *argv: str, environ: dict | None = None):
+        return runner.parse_args(list(argv), environ or {})
+
+    def test_english_developer_style_is_the_default_companion(self):
+        args = self.parse("--skill", SKILL, "case", "opus", "result")
+        self.assertEqual(
+            ["agent-packages/english-us-developer-style/.apm/skills/english-developer-style"],
+            args.companion,
+        )
+
+    def test_companions_given_replace_the_default(self):
+        args = self.parse("--skill", SKILL, "--companion", OTHER, "--companion", STYLE, "case", "opus", "result")
+        self.assertEqual([OTHER, STYLE], args.companion)
+
+    def test_effort_defaults_to_the_environment(self):
+        args = self.parse("--skill", SKILL, "case", "opus", "result", environ={"EFFORT": "high"})
+        self.assertEqual("high", args.effort)
+
+    def test_effort_given_overrides_the_environment(self):
+        args = self.parse("--skill", SKILL, "--effort", "max", "case", "opus", "result", environ={"EFFORT": "high"})
+        self.assertEqual("max", args.effort)
+
+    def test_effort_is_none_with_neither(self):
+        self.assertIsNone(self.parse("--skill", SKILL, "case", "opus", "result").effort)
+
+    def test_companion_and_no_companion_exclude_each_other(self):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
+            self.parse("--skill", SKILL, "--companion", STYLE, "--no-companion", "case", "opus", "result")
+        self.assertIn("not allowed with argument", stderr.getvalue())
+
+    def test_an_out_name_with_a_directory_is_refused(self):
+        for value in ("../result", "/tmp/result", "..", ""):
+            with self.subTest(out_name=value):
+                with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
+                    self.parse("--skill", SKILL, "case", "opus", value)
+                self.assertIn("out_name must be a single file name", stderr.getvalue())
+
+    def test_a_model_with_a_directory_is_refused(self):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
+            self.parse("--skill", SKILL, "case", "/tmp/opus", "result")
+        self.assertIn("model must be a single file name", stderr.getvalue())
+
+    def test_skill_is_required(self):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
+            self.parse("case", "opus", "result")
+        self.assertIn("--skill", stderr.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
