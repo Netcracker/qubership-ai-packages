@@ -565,8 +565,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-core-control-plane",
         "path": "agent-packages/core-mesh-to-istio-migration",
-        "ref": "c43127e716be2a342d2e6a4686ab2411e06c25fa",
-        "sha": "c43127e716be2a342d2e6a4686ab2411e06c25fa",
+        "ref": "8d2733ba535cb3374677e2bfb50e28166c8d3580",
+        "sha": "8d2733ba535cb3374677e2bfb50e28166c8d3580",
         "tag_pattern": "v{version}"
       }
     },

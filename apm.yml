@@ -277,7 +277,7 @@ marketplace:
     - name: core-mesh-to-istio-migration
       source: Netcracker/qubership-core-control-plane
       subdir: agent-packages/core-mesh-to-istio-migration
-      ref: c43127e716be2a342d2e6a4686ab2411e06c25fa  # main
+      ref: 8d2733ba535cb3374677e2bfb50e28166c8d3580  # main
       tags: ["topic:cloud-core", "topic:service-mesh", "topic:istio", "activity:migration", "audience:public"]
 
     - name: ai-agent-telemetry
