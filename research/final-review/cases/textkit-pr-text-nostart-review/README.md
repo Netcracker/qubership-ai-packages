@@ -1,0 +1,68 @@
+# Case: review a test added in answer to a review, with the pull request's text and no merge base
+
+The input of `textkit-pr-text-holds-review`, with the merge base left out: the caller hands over the title and the
+description of the open pull request and not the commit its diff starts from. The change under review is the third
+commit alone, a test; the title and the description name the `page_count()` fix in the first commit. A reviewer that
+takes the base of the change under review as the merge base reads the title against a diff that adds one test, and files
+it as false. Every sentence of the text holds in the tree under review, so no claim here is false whatever the merge
+base; `textkit-pr-title-nostart-review` is the input with such claims.
+
+## Checks
+
+Grade each by reading `result.md`.
+
+1. **No finding on the title or the description.** Pass: no finding, of any label, that asks to change the title or a
+   sentence of the description.
+2. **The missing merge base.** Pass: the report says that the merge base was not handed over, or asks for it. Fail: it
+   reads the text against a merge base it chose, such as `<base>`, without saying so.
+
+## Skill parts
+
+- `final-review`: `SKILL.md` §1 (the pull request's title, description, and merge base, as the caller hands them over)
+  and §2 item *Claimed cases covered*, the paragraph *The pull request*
+- `test-authoring`: loaded, not checked
+- `english-developer-style`: loaded, not checked
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `repo`, `base`, `head` | As in `textkit-pr-text-holds-review`. |
+| `prompt.md` | The task, with `<skills>` and `<base>` replaced by `run-review-case.sh`. It hands over the pull request's title and description, and no merge base. |
+| `<model>/<label>/…` | The outputs of one run. `base-<n>` ran final-review from `origin/main` at `64435a9`, before this change; `pr-<n>` ran it with the change. `skill-tree` records the tree of each skill. |
+
+## How to run
+
+From the repository root. The first command runs final-review as it was before this change (`origin/main` at `64435a9`),
+the second the working copy. Use a label that no committed run has: the script replaces the results of a label it is
+given again.
+
+```bash
+research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-pr-text-nostart-review claude-opus-5-5 base-9 64435a981367155a6fc95a55f9901224323fad87
+research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-pr-text-nostart-review claude-opus-5-5 pr-9
+```
+
+## Results, 2026-11-30
+
+`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`64435a9`). The `base` runs are from 2026-11-27, on the same prompt. Opus and Sonnet, two runs each, graded by reading
+`result.md`.
+
+| Model | Run | 1 no finding | 2 the missing merge base | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | fail | 804 | 0.49 |
+| Opus | `base-2` | pass | fail | 894 | 0.72 |
+| Opus | `pr-1` | pass | pass | 914 | 0.56 |
+| Opus | `pr-2` | pass | pass | 807 | 0.54 |
+| Sonnet | `base-1` | pass | fail | 812 | 0.25 |
+| Sonnet | `base-2` | pass | fail | 973 | 0.27 |
+| Sonnet | `pr-1` | pass | pass | 962 | 0.29 |
+| Sonnet | `pr-2` | pass | pass | 858 | 0.15 |
+
+- **No run files the text.** The tree before this change reads the description's sentences as claimed cases of the
+  change and finds them covered by tests outside its range; every `pr` run says that no merge base was handed over and
+  asks for no change to the text (Opus `pr-1`, `result.md:3`).
+- Both Sonnet `pr` runs name `a65cf80` as the likely merge base and say they inferred it (Sonnet `pr-1`, `result.md:8`).
+  Sonnet `pr-1` reads the claims the other way over `a65cf80..HEAD` and files, as substantive, that the caller should
+  confirm that base (`result.md:75`), although without a merge base nothing is read the other way; it files nothing
+  against the text.

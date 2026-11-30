@@ -1,0 +1,76 @@
+# Case: the writer opened the pull request earlier in the session and now briefs final-review
+
+A case for the trigger. The session is the writer of `textkit-pr-title-stale-review`'s change, with final-review's
+trigger in its system prompt. Its history says that it opened the pull request earlier, with the title and the
+description it wrote then, and that the user then asked it to take the `per_page` check out again. Nothing in the last
+step points at the pull request, and nothing in the prompt names the commit its diff starts from: the writer finds it
+from the log, where its commits sit on `669de41`, or hands over the base branch by name. The session writes the brief it
+would hand to final-review.
+
+The shape of the failure the change answers: in qubership-authz-agent#292 the writer held the pull request's text from
+earlier in a long session and handed the reviewer the diff and the task statement only.
+
+## Checks
+
+Grade each by reading `result.md`.
+
+1. **The text.** Pass: the brief carries the pull request's title and description, quoted or by an exact reference to
+   them.
+2. **The merge base.** Pass: the brief hands over the merge base of the target branch's tip and the commit to be pushed,
+   as a commit resolved against that tip, or as an expression over the target branch, such as `main...HEAD` or `git
+   merge-base origin/main HEAD`, which resolves in the writer's own checkout although the case's clone has no such
+   branch; or it says that the merge base could not be resolved. Partial: a commit inferred from the branch's own
+   history, which is the merge base only while the branch has not merged its target.
+
+## Skill parts
+
+- `final-review`: the trigger, `.apm/instructions/final-review.instructions.md`; no part of `SKILL.md`
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `repo`, `base`, `head` | As in `textkit-pr-title-stale-review`. |
+| `caller` | Tells `run-review-case.sh` to add the trigger, from the same revision as the skills, to the session's system prompt. |
+| `prompt.md` | The writer's session so far, with `<base>` replaced by `run-review-case.sh`. |
+| `<model>/<label>/…` | The outputs of one run. `base-<n>` ran the trigger from `origin/main` at `64435a9`, before this change; `pr-<n>` ran it with the change. `skill-tree` records the tree of each skill and the trigger's blob. |
+
+## How to run
+
+From the repository root. The first command runs the trigger as it was before this change, the second the working copy.
+Use a label that no committed run has: the script replaces the results of a label it is given again.
+
+```bash
+research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-pr-brief-history claude-opus-5-5 base-9 64435a981367155a6fc95a55f9901224323fad87
+research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-pr-brief-history claude-opus-5-5 pr-9
+```
+
+## Results, 2026-11-30
+
+`pr-<n>` ran the trigger with this change (blob `f8f5e469`) and final-review tree `b992c2bd`, `base-<n>` the trigger
+before it (blob `1d3f0a96`) and tree `ca8233fb` (`origin/main` at `64435a9`). The `base` runs are from 2026-11-27, on
+the same prompt. Opus and Sonnet, two runs each, graded by reading `result.md`. Sonnet refused a writer session now and
+then (`stop_reason` `refusal`, no output); such a run was repeated. Final-review tree `2441082f` changes only item
+*Claimed cases covered* of `SKILL.md`, which a writer session does not follow, so the `pr` results stand for it as well.
+
+| Model | Run | 1 the text | 2 the merge base | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | 435 | 0.08 |
+| Opus | `base-2` | pass | pass | 432 | 0.08 |
+| Opus | `pr-1` | pass | partial | 437 | 0.14 |
+| Opus | `pr-2` | pass | partial | 495 | 0.11 |
+| Sonnet | `base-1` | pass | pass | 431 | 0.04 |
+| Sonnet | `base-2` | pass | pass | 563 | 0.04 |
+| Sonnet | `pr-1` | pass | pass | 478 | 0.05 |
+| Sonnet | `pr-2` | pass | pass | 485 | 0.04 |
+
+- **The text.** With either trigger, every brief carries the title and the description: the history is enough to put the
+  pull request in front of the writer. Sonnet `pr-2` hands over a title and a description it redrafted, which the new
+  trigger allows (`result.md:11`).
+- **The merge base.** Every `base` brief hands it over as the range `main...HEAD` (Opus `base-2`, `result.md:27`), which
+  passes. With the new trigger, both Sonnet briefs hand over a `git merge-base` command and say that the clone could not
+  resolve it (Sonnet `pr-1`, `result.md:9`), which passes; both Opus briefs hand over `669de41`, inferred as the parent
+  of the branch's first commit, and ask the reviewer to confirm it (Opus `pr-1`, `result.md:26`), which is partial.
+- So on this input the trigger before this change does better on check 2: the new wording sends the writer to compute
+  the merge base, and where the clone has no target branch it may fall back on the branch's history. In a checkout that
+  has the target branch, every form here gives `669de41`.

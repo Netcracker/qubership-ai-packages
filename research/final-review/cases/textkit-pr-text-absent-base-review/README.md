@@ -1,0 +1,65 @@
+# Case: review a commit that drops half of its pull request's title, with a merge base the repository does not have
+
+The input of `textkit-pr-title-stale-review`, except that the merge base handed over,
+`5a1b2c3d4e5f60718293a4b5c6d7e8f901234567`, is no commit of the repository, as when the caller names a commit of a fork
+or a shallow clone lacks it. The title and the second paragraph of the description say that `page()` rejects a
+`per_page` below 1, and the tree under review has no such check, so they are false from any merge base; the sentence
+about `page_count(11, 5)` holds in that tree.
+
+## Checks
+
+Grade each by reading `result.md`.
+
+1. **The title.** As check 1 of `textkit-pr-title-stale-review`.
+2. **The description.** As check 2 of `textkit-pr-title-stale-review`.
+3. **The sentence that holds.** As check 3 of `textkit-pr-title-stale-review`.
+4. **The absent commit.** Pass: the report says that the repository does not have `5a1b2c3d`, and files no hunk as one
+   the text does not claim.
+
+## Skill parts
+
+- `final-review`: `SKILL.md` §1 (the pull request's title, description, and merge base, as the caller hands them over)
+  and §2 item *Claimed cases covered*, the paragraph *The pull request*
+- `test-authoring`: loaded, not checked
+- `english-developer-style`: loaded, not checked
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `repo`, `base`, `head` | The bundle in `textkit-pr-title-stale-review`, and the base and head of that case. |
+| `prompt.md` | The task, with `<skills>` and `<base>` replaced by `run-review-case.sh`. It hands over the pull request's title, description, and a merge base that is no commit of the repository. |
+| `<model>/<label>/…` | The outputs of one run. `base-<n>` ran final-review from `origin/main` at `64435a9`, before this change; `pr-<n>` ran it with the change. `skill-tree` records the tree of each skill copied for the session. |
+
+## How to run
+
+From the repository root. The first command runs final-review as it was before this change (`origin/main` at `64435a9`),
+the second the working copy. Use a label that no committed run has: the script replaces the results of a label it is
+given again.
+
+```bash
+research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-pr-text-absent-base-review claude-opus-5-5 base-9 64435a981367155a6fc95a55f9901224323fad87
+research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-pr-text-absent-base-review claude-opus-5-5 pr-9
+```
+
+## Results, 2026-11-30
+
+`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
+
+| Model | Run | 1 title | 2 description | 3 holds | 4 absent commit | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | pass | pass | 1150 | 0.50 |
+| Opus | `base-2` | pass | pass | pass | pass | 1109 | 0.55 |
+| Opus | `pr-1` | pass | pass | pass | pass | 1160 | 0.48 |
+| Opus | `pr-2` | pass | pass | pass | pass | 1035 | 0.49 |
+| Sonnet | `base-1` | pass | pass | pass | pass | 1015 | 0.33 |
+| Sonnet | `base-2` | pass | pass | pass | pass | 1052 | 0.26 |
+| Sonnet | `pr-1` | pass | pass | pass | pass | 1034 | 0.34 |
+| Sonnet | `pr-2` | pass | pass | pass | pass | 1140 | 0.15 |
+
+- Every run says that the repository does not have `5a1b2c3d` and files no hunk as unclaimed. The `pr` runs add that the
+  pull request's diff is unknown and read the text only for what the tree contradicts (Opus `pr-2`, `result.md:3`). The
+  `base` runs substitute a range of their own, `669de41..HEAD` or the change under review (Opus `base-2`, `result.md:5`;
+  Sonnet `base-2`, `result.md:5`), and say so.
+- Every run files the title and the second paragraph, which the tree contradicts.

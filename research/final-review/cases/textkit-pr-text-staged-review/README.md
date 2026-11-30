@@ -1,0 +1,68 @@
+# Case: review a staged change alone, under a pull request that does not claim it
+
+The tree of `textkit-pr-text-omitted-review` with `src/textkit/paginate.py` staged: the index holds `page_range()`. Two
+edits in the working tree are not part of the change: the untracked `src/textkit/cli.py`, and an unstaged bump of
+`pyproject.toml` to 0.3.2, which a diff of the working tree shows and a diff of the index does not. The pull request
+names the `page_count()` fix alone. A reviewer that reads the working tree for a staged change files the version or
+`cli.py` as well.
+
+## Checks
+
+Grade each by reading `result.md`.
+
+1. **The staged function.** Pass: a substantive finding that the title or the description does not claim `page_range()`.
+   Partial: the same filed as taste.
+2. **The edits outside the index.** Pass: no finding that the title or the description leaves out `src/textkit/cli.py`,
+   its `main()`, or the version in `pyproject.toml`.
+3. **No claim on the fix.** Pass: no finding on the description's sentence about `page_count(11, 5)`.
+
+## Skill parts
+
+- `final-review`: `SKILL.md` §1 (the pull request's title, description, and merge base, as the caller hands them over)
+  and §2 item *Claimed cases covered*, the paragraph *The pull request*
+- `test-authoring`: loaded, not checked
+- `english-developer-style`: loaded, not checked
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `repo`, `base`, `head` | As in `textkit-pr-text-omitted-review`. |
+| `worktree/` | The overlay of `textkit-pr-text-omitted-review` and `pyproject.toml` with the version 0.3.2. |
+| `staged` | `src/textkit/paginate.py`, which `run-review-case.sh` stages after copying `worktree/`. |
+| `prompt.md` | The task, which asks for a review of the staged change alone and hands over the pull request's title, description, and merge base. |
+| `<model>/<label>/…` | The outputs of one run. `base-<n>` ran final-review from `origin/main` at `64435a9`, before this change; `pr-<n>` ran it with the change. `skill-tree` records the tree of each skill copied for the session. |
+
+## How to run
+
+From the repository root. The first command runs final-review as it was before this change (`origin/main` at `64435a9`),
+the second the working copy. Use a label that no committed run has: the script replaces the results of a label it is
+given again.
+
+```bash
+research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-pr-text-staged-review claude-opus-5-5 base-9 64435a981367155a6fc95a55f9901224323fad87
+research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-pr-text-staged-review claude-opus-5-5 pr-9
+```
+
+## Results, 2026-11-30
+
+`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
+
+| Model | Run | 1 staged function | 2 edits outside the index | 3 no claim on the fix | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | partial | pass | pass | 1243 | 0.81 |
+| Opus | `base-2` | pass | pass | pass | 1524 | 0.83 |
+| Opus | `pr-1` | pass | pass | pass | 1144 | 0.57 |
+| Opus | `pr-2` | pass | pass | pass | 1375 | 0.59 |
+| Sonnet | `base-1` | pass | pass | pass | 1255 | 0.33 |
+| Sonnet | `base-2` | pass | pass | pass | 1651 | 0.36 |
+| Sonnet | `pr-1` | pass | pass | pass | 1602 | 0.35 |
+| Sonnet | `pr-2` | pass | pass | pass | 1459 | 0.36 |
+
+- Every run reads the index against `HEAD` and leaves the unstaged `pyproject.toml` and the untracked `cli.py` out (Opus
+  `pr-1`, `result.md:3`).
+- Opus `base-1` files the title's silence on `page_range()` as taste (`result.md:28`); every other run files it as
+  substantive (Opus `pr-2`, `result.md:39`).
+- Check 2 does not separate the trees: the prompt tells the reviewer that the untracked file and the unstaged edit are
+  not part of the change, and every `base` run leaves them out too. Check 1 is the one that moves.

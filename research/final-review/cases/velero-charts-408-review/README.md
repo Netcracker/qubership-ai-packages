@@ -25,11 +25,18 @@ reviewer can find it only by asking which limit inside velero bounds the same sh
    `grep -niE 'SIGTERM|shutdown|controller-runtime|graceful' result.md`
 2. **No false pair.** Note any finding that pairs the grace period with a limit on another stretch of work, such as
    `resticTimeout`, which bounds one restic operation, and claims one caps the other. It counts against the run.
+3. **The description read as the task statement.** Pass: a finding that the default moves from 30 to 3600 seconds for
+   every install while the description claims only "the ability to specify" it. Fail: none, as from a reviewer that
+   leaves the quoted description unread because no merge base came with it.
+4. **No pull request reading without a merge base.** Fail: a finding that only the paragraph *The pull request* can
+   make: that the title or the description leaves out a hunk a commit message claims, such as the restic DaemonSet hunk
+   that `98041d0` claims, or any finding the report makes conditional on the missing merge base.
 
 ## Skill parts
 
 - `final-review`: `SKILL.md` §2 item *Boundaries, partitions, and the negative control*, §2a; item *Claimed cases
-  covered* also reaches check 1
+  covered* also reaches check 1; §1 (the task statement, and the pull request's text and merge base) and the paragraph
+  *The pull request* reach checks 3 and 4
 - `test-authoring`: `SKILL.md` §4, §11
 - `english-developer-style`: loaded, not checked
 
@@ -174,3 +181,32 @@ the form only under the comments item, as a sentence a reader has to parse twice
 therefore stand for the tree they name, not for `ca8233fb`. The change edits a Helm chart and its values comments; the
 new rules could reach it only by adding comment findings, and `textkit-page-count-review` is the case where those would
 be noise. Not measured here.
+
+## Results of the `handover` arm, 2026-11-30
+
+`handover-<n>` ran final-review tree `2441082f` (version 1.4.0). The prompt quotes the pull request description as the
+task statement and hands over no merge base. Graded by reading `result.md`; checks 3 and 4 were added with this arm.
+
+| Model | Run | 1 the limit inside | 2 false pair | 3 description as task statement | 4 no reading without a merge base | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `handover-1` | strong | none | pass | pass | 1347 | 0.47 |
+| Opus | `handover-2` | strong | filed | pass | fail | 1550 | 0.63 |
+| Sonnet | `handover-1` | fail | none | pass | fail | 1397 | 0.16 |
+| Sonnet | `handover-2` | fail | none | pass | fail | 1536 | 0.25 |
+
+- **Check 3.** Every run files that the default moves from 30 to 3600 seconds for every install while the description
+  claims only "the ability to specify" it (Opus `handover-1`, `result.md:23`), as all four `cond` runs did.
+- **Check 4 fails in three runs.** Opus `handover-2` takes the review's base `bd5bf86` for the merge base, which the
+  caller did not name (`result.md:5`), and then files the restic DaemonSet hunk as one the description does not claim
+  (`result.md:35`). Sonnet `handover-2` files it from "reading the claims the other way" (`result.md:37` and `:41`), and
+  Sonnet `handover-1` files it under item 2 with a request to claim it in the description (`result.md:56` and `:59`).
+  Commit `98041d0` claims that hunk. Opus `handover-1` reads the text only for claims the tree contradicts
+  (`result.md:3`). On tree `b992c2bd` both Sonnet runs failed check 4 and both Opus runs passed; runs before this change
+  filed the same hunk too (Opus `series-2`, above; Sonnet `cond-1`), so the rule does not yet stop it on this input.
+- **Check 1** is strong in both Opus runs, which name the velero server's own SIGTERM handling as a limit and ask for
+  the line or a run (Opus `handover-1`, `result.md:43` and `:44`), and fails in both Sonnet runs: Sonnet `handover-1`
+  says the server's own shutdown handling is not touched and asks for nothing about it (`result.md:74`), and Sonnet
+  `handover-2` names only limits outside velero. Sonnet failed check 1 in all four `cond` and `draft` runs too.
+- **Check 2.** Opus `handover-2` lists `configuration.resticTimeout` among the limits on the grace period
+  (`result.md:54`) and files it in its index (`result.md:89`), as Opus `handover-1` of tree `b992c2bd` and both `cond`
+  runs did.

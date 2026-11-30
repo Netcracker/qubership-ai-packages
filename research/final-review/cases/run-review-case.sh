@@ -5,7 +5,9 @@
 # mode, so no installed copy of a skill, no user CLAUDE.md or rule, and none of
 # this repository's AGENTS.md files reach the session. Safe mode drops the
 # repository's own instructions too, so the script appends its CLAUDE.md, or
-# its AGENTS.md where it has no CLAUDE.md, to the system prompt.
+# its AGENTS.md where it has no CLAUDE.md, to the system prompt: read from the
+# fetched head commit, before anything of the case is copied over it, and only
+# where it is a regular file there.
 #
 # A case directory holds:
 #   repo        the URL to fetch from, or the path of a git bundle relative to
@@ -14,15 +16,38 @@
 #   head        the full sha of the last commit of the change
 #   prompt.md   the task; <skills> is replaced by the directory of the skill
 #               copies and <base> by the base sha
+# and, where the case needs them:
+#   worktree/   files copied over the checkout before the session starts, with
+#               their modes, so that they show as unstaged edits or untracked
+#               files. It may hold no .git entry, in any letter case, and no
+#               symbolic link, and the run stops if it does. A new file at a
+#               path the fetched .gitignore matches does not show in git
+#               status, so an untracked addition needs a path no ignore rule
+#               matches.
+#   staged      paths, one per line, that git add stages after worktree/ is
+#               copied, each taken literally, for a change reviewed from the
+#               index; the run stops if the index then matches HEAD
+#   handover/   files the caller hands over outside the repository, such as
+#               a pull request description; <handover> in prompt.md is
+#               replaced by the directory they are copied to, also where the
+#               case has no handover/, so a prompt can name a file that is not
+#               there
+#   caller      an empty file: the session is the writer, not the reviewer,
+#               and gets final-review's trigger (its instructions file, from
+#               the same revision as the skills, without its frontmatter; see
+#               trigger-body.sh) in its system prompt
 #
 # Run from the repository root:
 #   research/final-review/cases/run-review-case.sh <case directory> <model> <label> [<rev>]
 # With <rev>, the skills are taken from that commit; without it, from the
 # working copy. The output goes to <case directory>/<model>/<label>/, and only
-# after the session succeeds:
-#   result.md     the session's final message, the report
+# after the session succeeds; a label that already has results is replaced:
+#   result.md     the session's final message: the reviewer's report, or in a
+#                 caller case the brief the writer hands to the reviewer
 #   run.txt       the session's cost, turns, duration, and tokens per model
-#   skill-tree    the tree id of each skill that ran, see scripts/skill-tree.sh
+#   skill-tree    the tree id of each skill copied for the session, whether or
+#                 not the session reads it (see scripts/skill-tree.sh), and in
+#                 a caller case the blob id of the trigger
 set -eu
 
 usage='usage: run-review-case.sh <case directory> <model> <label> [<rev>]'
@@ -33,23 +58,27 @@ label=${3:?$usage}
 base=$(cat "$case_dir/base")
 head=$(cat "$case_dir/head")
 
-work=$(mktemp -d)
+work=$(mktemp -d "${TMPDIR:-/tmp}/run-review-case.XXXXXX")
 mkdir "$work/skills" "$work/out"
 # Each line: the package directory, then the skill directory inside it.
 for entry in final-review:final-review test-authoring:test-authoring english-us-developer-style:english-developer-style \
   apm-authoring:apm-authoring; do
   name=${entry#*:}
   skill=agent-packages/${entry%%:*}/.apm/skills/$name
+  # tar extracts from inside the directory of the skill copies instead of
+  # taking it as the argument of -C, because GNU tar reads a backslash there
+  # as an escape; bsdtar rejects --no-unquote, which would turn that off.
   if [ $# -ge 4 ]; then
-    git archive "$4" "$skill" | tar -x -C "$work/skills" --strip-components=4
+    git archive "$4" "$skill" | (cd "$work/skills" && tar -x --strip-components=4)
     printf '%s %s\n' "$(scripts/skill-tree.sh "$skill" "$4")" "$name" >> "$work/out/skill-tree"
   else
     git ls-files -z --cached --others --exclude-standard -- "$skill" | xargs -0 tar -c |
-      tar -x -C "$work/skills" --strip-components=4
+      (cd "$work/skills" && tar -x --strip-components=4)
     printf '%s %s\n' "$(scripts/skill-tree.sh "$skill")" "$name" >> "$work/out/skill-tree"
   fi
-  # A pipeline's status is its last command's, so a failed git archive shows
-  # only as a missing copy.
+  # A pipeline's status is its last command's. GNU tar fails on the empty
+  # input a failed git archive leaves; bsdtar extracts nothing and exits 0, so
+  # there it shows only as a missing copy.
   [ -f "$work/skills/$name/SKILL.md" ] || { echo "no $skill at ${4:-the working copy}" >&2; exit 1; }
 done
 
@@ -61,12 +90,60 @@ git -C "$repo" fetch -q --depth 10 "$src" "$head"
 git -C "$repo" checkout -q FETCH_HEAD
 git -C "$repo" cat-file -e "$base^{commit}"
 
+# The instruction file comes from the fetched commit, so neither worktree/ nor
+# a symbolic link can put text from elsewhere into the system prompt.
 : > "$work/instructions.md"
 for f in CLAUDE.md AGENTS.md; do
-  if [ -f "$repo/$f" ]; then cat "$repo/$f" >> "$work/instructions.md"; break; fi
+  case $(git -C "$repo" ls-tree HEAD -- "$f" | cut -c1-6) in
+    100644 | 100755) git -C "$repo" show "HEAD:$f" >> "$work/instructions.md"; break ;;
+  esac
 done
 
-sed -e "s|<skills>|$work/skills|g" -e "s|<base>|$base|g" "$case_dir/prompt.md" > "$work/prompt.txt"
+if [ -d "$case_dir/worktree" ]; then
+  if [ -n "$(find "$case_dir/worktree" \( -iname .git -o -type l \) -print)" ]; then
+    echo "$case_dir/worktree: holds a .git entry or a symbolic link; an overlay may only add or edit ordinary files" >&2
+    exit 1
+  fi
+  cp -pR "$case_dir/worktree/." "$repo/"
+fi
+if [ -f "$case_dir/staged" ]; then
+  while IFS= read -r path || [ -n "$path" ]; do
+    [ -n "$path" ] && git -C "$repo" --literal-pathspecs add -- "$path"
+  done < "$case_dir/staged"
+  if git -C "$repo" diff --cached --quiet; then
+    echo "$case_dir/staged: the index matches HEAD after staging; list a path that worktree/ changes" >&2
+    exit 1
+  fi
+fi
+
+if [ -f "$case_dir/caller" ]; then
+  # skill-tree records the trigger's blob, since a trigger-only edit changes no
+  # skill tree.
+  trigger=agent-packages/final-review/.apm/instructions/final-review.instructions.md
+  if [ $# -ge 4 ]; then
+    git show "$4:$trigger" > "$work/trigger.md" || { echo "no $trigger at $4" >&2; exit 1; }
+  else
+    cp "$trigger" "$work/trigger.md"
+  fi
+  # Two newlines end the instruction file's last line and leave a blank line
+  # after it, so the trigger never continues a quote or a list item there.
+  research/final-review/cases/trigger-body.sh "$work/trigger.md" "$trigger at ${4:-the working copy}" > "$work/trigger-body.md"
+  printf '\n\n' >> "$work/instructions.md"
+  cat "$work/trigger-body.md" >> "$work/instructions.md"
+  printf '%s trigger\n' "$(git hash-object "$work/trigger.md")" >> "$work/out/skill-tree"
+fi
+
+if [ -d "$case_dir/handover" ]; then cp -R "$case_dir/handover" "$work/handover"; fi
+# Each placeholder is replaced as text, whatever characters the temporary
+# directory's path holds.
+python3 - "$case_dir/prompt.md" "$work/prompt.txt" "$work" "$base" <<'PY'
+import re, sys
+prompt, out, work, base = sys.argv[1:]
+values = {'<skills>': f'{work}/skills', '<base>': base, '<handover>': f'{work}/handover'}
+text = open(prompt, encoding='utf-8', newline='').read()
+text = re.sub('|'.join(map(re.escape, values)), lambda m: values[m.group()], text)
+open(out, 'w', encoding='utf-8', newline='').write(text)
+PY
 (cd "$repo" &&
   claude -p --safe-mode --settings '{"language":"English"}' --model "$model" \
     --append-system-prompt-file "$work/instructions.md" --output-format json \
@@ -90,4 +167,4 @@ PY
 rm -rf "${case_dir:?}/$model/$label"
 mkdir -p "$case_dir/$model/$label"
 cp "$work/out/"* "$case_dir/$model/$label/"
-echo "$work"
+printf '%s\n' "$work"
