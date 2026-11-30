@@ -1,6 +1,6 @@
 # Local equivalents of the CI checks in .github/workflows/.
-# `apm`, `doccmd`, and the Python under scripts/ and tests/ all run through uv,
-# so nothing needs a global install.
+# `apm`, `doccmd`, and the Python under scripts/ and tests/ all run through uv.
+# `make test` also needs Node 18 or later on PATH for the node:test suites.
 #
 #   make check               # the marketplace gate (.github/workflows/marketplace.yml, validate job)
 #   make check-descriptions  # verify all skill description fields are <= 1020 chars
@@ -60,6 +60,7 @@ test:
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/blackbox-test-design
 	$(PYTHON) -m unittest discover -s tests/blackbox-test-design -p 'test_*.py'
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/telemetry-authoring
+	node --test tests/helmchart-authoring/check-chart.test.mjs
 	bash tests/marketplace_roundtrip.sh
 
 # Install each marketplace package into a fresh project (claude,codex,cursor).

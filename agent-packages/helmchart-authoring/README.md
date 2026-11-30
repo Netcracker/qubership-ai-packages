@@ -7,8 +7,8 @@ application it deploys do not each restate them.
 ## What it governs
 
 - How a template renders a scalar into YAML: `quote`, `int`, `int64 | quote`, `toYaml | nindent`, `toJson`, and
-  `required`, never a value pasted between hand-written quotes or left bare, with two `grep` checks for the commonest
-  breaks.
+  `required`, never a value pasted between hand-written quotes or left bare, with a script that checks the
+  templates for it.
 - Joining a base URL from the values with a path, in one helper.
 - Mounts: a directory that the application reads whole and checks for unknown entries comes from a ConfigMap, a
   Secret, or a projected volume where the application skips names that start with a dot and follows symlinks, and
@@ -28,6 +28,8 @@ application it deploys do not each restate them.
   `ci/production.yaml`, does not load it. APM deploys it as a path-scoped rule, which Claude Code reads from
   `.claude/rules/`.
 - `.apm/skills/helmchart-authoring/SKILL.md`: the rules.
+- `.apm/skills/helmchart-authoring/scripts/check-chart.mjs`: the template check of §1 and §2, on Node alone; its tests
+  are in `tests/helmchart-authoring/`.
 
 ## Pairs with
 

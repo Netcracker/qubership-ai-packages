@@ -36,6 +36,17 @@ how a case is named. A file covers one major version and assumes the latest mino
 a test is written differently under each. Every failure message a file quotes is measured and recorded in
 `research/test-authoring/framework_output.md`.
 
+## Scripts a skill ships
+
+A new script that a skill ships for the agent to run, where the script parses or computes, such as a check or a
+report, is one `.mjs` file under the skill's `scripts/` directory that imports only Node's built-in modules, such as
+`node:fs`, `node:path`, and `node:process`, so that `node <script>` runs it with no install step. Node is more often
+present on a machine that runs an agent, and at a predictable version, than a given Python with the packages a script
+needs, and a shell script depends on the shell and on whether the system tools are BSD or GNU. A few calls of a CLI
+the task already uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the
+runtime that has one. The script's tests use `node:test` under `tests/<package>/` and run from `make test`. An existing
+Python or shell script moves to `.mjs` when a change replaces most of its body.
+
 ## Testing a skill against its cases
 
 A skill can have regression cases under `research/<package>/cases/<case>/`: the input in `prompt.md` (frozen notes, or
