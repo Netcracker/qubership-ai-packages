@@ -116,6 +116,15 @@ axis applies) or the subagent fails or does not reply, record `skipped` or `fail
 Before the axes run, recheck every earlier review thread against the current code and the existing contract, and record
 each as a `previous_findings` entry with its status and reason.
 
+Start from a digest that a script builds from the platform and `<previous>`, so that matching findings to threads costs
+no reading: `<skill dir>/scripts/round-digest.py --fetch-github <owner>/<repo>#<number> > <work>/notes.json` (on
+GitLab, write the same array from the discussions, as the script's header describes), then `<skill
+dir>/scripts/round-digest.py --previous <previous> --notes <work>/notes.json --base <base> --repo <workspace> >
+<work>/since-previous.md`, and name the file in `input.md`. The digest lists the commits since the earlier head, or the
+`range-diff` to read where the branch was rewritten; for each finding of `<previous>`, whether it was sent, the state of
+its thread, and the replies since; and the people mentioned who have not written since. The text of the replies stays
+in `<work>/notes.json`, which a recheck reads by thread.
+
 - Judge whether the defect remains, regardless of which implementation fixes it. A verified clarification can disprove
   it without a code change; authority, disagreement, and resolved or outdated labels cannot.
 - Address each material counterargument, including contract limits and remedy side effects, with evidence or a remaining
@@ -143,10 +152,18 @@ each as a `previous_findings` entry with its status and reason.
 - A thread for a `preexisting` finding whose `follow_up_url` is set is `scope_deferred`, with that URL. Where the author
   answered an `extend_scope` finding by choosing the follow-up, the finding continues with `disposition: follow_up`.
   Any other remaining thread keeps its finding's `origin` and `disposition`.
+- Where `<previous>` was published to the platform, a finding that the digest marks as not sent, because it was held
+  until the code settles or the user left it out of the publication, never reached the author, so no reply or fix
+  answers it. It gets no
+  `previous_findings` entry, whose statuses describe what became of a sent finding; recheck only whether its defect
+  remains at the head.
+- Where a reply answers a finding by handing its decision to someone the digest lists as mentioned and silent since,
+  the finding is open as a promised fix is, and the pending answer goes to `open_questions`.
 
 Every thread whose defect remains (`fix_not_accepted`, or a partial fix) is also a finding of this round: write it to
 `<work>/axes/previous.json` as a finding record with `axis: previous`, `prior_thread` set, its current severity, and the
-`retest` of the finding it continues, if any. A
+`retest` of the finding it continues, if any. So is a finding not sent whose defect remains, with its id, its `gate`,
+its current severity, its `retest`, and `prior_thread` null. A
 remaining `major` with `origin: change` from an earlier round keeps the change from being approved even when no axis
 finds it again.
 
