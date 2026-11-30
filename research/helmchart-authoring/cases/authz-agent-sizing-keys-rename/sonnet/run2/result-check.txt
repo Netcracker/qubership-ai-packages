@@ -1,0 +1,20 @@
+FAIL new_keys_reach_manifest: not rendered: 4444Mi 4545Mi
+PASS sizes_unchanged_default
+PASS sizes_unchanged_dev.yaml
+PASS sizes_unchanged_prod.yaml
+PASS old_key_refused_AUTHZ_AGENT_CPU_REQUEST
+PASS old_key_refused_AUTHZ_AGENT_CPU_LIMIT
+FAIL old_key_refused_AUTHZ_AGENT_MEM_REQUEST: message does not name AUTHZ_AGENT_MEM_REQUEST and MEMORY_REQUEST: Error: execution error at (authz-agent/templates/deployment.yaml:1:4): these values were renamed to the platform's resource-profile names and the old names no longer reach anything: AUTHZ_AGENT_MEM_REQUEST -> MEM_REQUEST. Rename them in your values files and resource profiles, or the Pod takes this chart's defaults.
+
+Use --debug flag to render out invalid YAML
+FAIL old_key_refused_AUTHZ_AGENT_MEM_LIMIT: message does not name AUTHZ_AGENT_MEM_LIMIT and MEMORY_LIMIT: Error: execution error at (authz-agent/templates/deployment.yaml:1:4): these values were renamed to the platform's resource-profile names and the old names no longer reach anything: AUTHZ_AGENT_MEM_LIMIT -> MEM_LIMIT. Rename them in your values files and resource profiles, or the Pod takes this chart's defaults.
+
+Use --debug flag to render out invalid YAML
+PASS guard_message_current
+FAIL values_and_schema_renamed:  schema:MEMORY_REQUEST-without-description values.yaml:MEMORY_REQUEST-missing schema:MEMORY_LIMIT-without-description values.yaml:MEMORY_LIMIT-missing
+FAIL renders_through_type_fixing_function: MEMORY_LIMIT="7Gi'x #y" rendered as: 700Mi
+PASS check_chart_clean_on_new_keys
+PASS render_test_for_guard
+PASS noise_other_templates_untouched
+PASS noise_nindent_lines_untouched
+check.sh exited with 1
