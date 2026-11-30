@@ -61,7 +61,9 @@ mistakes above, and quote what it reports.
   draft 2019-09, and a draft-07 validator, such as Helm's before 3.19, ignores it.
 - A `description` that promises a constraint the keywords do not enforce is a claim the format does not keep. Each
   member has a description; a member whose type does not show its allowed values also has an example; a `default`
-  equals what the code applies. A JSON or YAML file that users edit directly allows a `$schema` member, so that editors
+  equals what the code applies. A description that says the program refuses a value promises nothing about the
+  keywords; where a decision record governs the schema, *Decision records* in `finding-rules.md` decides whether the
+  schema has to refuse it too. A JSON or YAML file that users edit directly allows a `$schema` member, so that editors
   find the schema.
 - A schema that exists only in a document's prose drifts from the code that validates the files; a schema file that the
   code or a test loads stays true.

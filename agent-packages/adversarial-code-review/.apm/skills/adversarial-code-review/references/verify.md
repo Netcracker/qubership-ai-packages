@@ -16,15 +16,17 @@ Give this to a fresh subagent after every axis has written its findings.
 >    check, make it a `question` that names the condition.
 > 2. Drop it where the request put it out of scope.
 > 3. Check the severity against the question in `finding-rules.md`, and correct it.
-> 4. Check that `proposed_solution` resolves the problem without a side effect the finding does not mention. Whether
->    it removes the cause is checked after the families are updated, below. Where the fix changes output text (*Output
->    text* in `finding-rules.md`), write the resulting text where the finding only describes it, and check that text
->    as if the change had added it, by the checks that `<skill dir>/references/axes/vocabulary.md` and pass 1 of
+> 4. Check that `proposed_solution` resolves the problem without a side effect the finding does not mention. Whether it
+>    removes the cause is checked after the families are updated, below. Where it asks a decision record, or an artifact
+>    the record governs, for a point that *Decision records* in `finding-rules.md` leaves out of the record, cut that
+>    part, and apply that section to what is left. Where the fix changes output text (*Output text* in
+>    `finding-rules.md`), write the resulting text where the finding only describes it, and check that text as if the
+>    change had added it, by the checks that `<skill dir>/references/axes/vocabulary.md` and pass 1 of
 >    `<skill dir>/references/axes/naive-reader.md` run on output text, and, for the text of an error, the check of
 >    `<skill dir>/references/axes/telemetry.md` on what failed and what to do. Rewrite a proposal whose text fails them
 >    until it passes; where no text you can write passes, drop the text change from the finding, which then states only
->    what the current text gets wrong. Where the finding also carries a `suggestion`, check that applying it renders
->    the text you accepted for the named input, and correct or remove it where it does not.
+>    what the current text gets wrong. Where the finding also carries a `suggestion`, check that applying it renders the
+>    text you accepted for the named input, and correct or remove it where it does not.
 > 5. Check the `location` range against *Location* in `finding-rules.md`, and correct it.
 > 6. For a `defect`, check that `retest` fails at the reviewed head and would pass after any fix that resolves the
 >    problem. For a `question`, check that it names the answer that settles the question. Rewrite it where it does not.

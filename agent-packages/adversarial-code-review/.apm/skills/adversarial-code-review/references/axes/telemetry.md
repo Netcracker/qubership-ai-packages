@@ -18,7 +18,8 @@ Run the skill's *Review checklist* over the diff, and record every item in the c
   `references/finding-rules.md`): whether a reader who holds only that text can tell what failed and what to do. Where
   the axis runs sharded, the shard that holds the code building a message reads its samples wherever they are, and the
   shard listed first in `<work>/shards/PLAN.md` reads a changed message that no shard's code builds, such as one in a
-  message catalog.
+  message catalog. Where a decision record in the change prescribes such text, *Decision records* in
+  `references/finding-rules.md` decides what the record owes; the text the code emits is still checked here.
 - Every thread, task, or goroutine the change starts, and every outbound call that takes a context: whether the
   caller's context crosses it.
 - A published signal the change removes or renames, in a service a metric or a record the default configuration emits:
