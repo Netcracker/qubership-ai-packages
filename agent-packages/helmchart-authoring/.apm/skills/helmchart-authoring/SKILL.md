@@ -59,24 +59,42 @@ A key whose field takes a string and whose value an operator may write as a numb
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
 template runs, and `quote` renders `"1.1"`; with the type, the render fails and names the key.
 
-Two static checks find the commonest breaks of this section, a `.Values` reference inside hand-written quotes and a
-bare `.Values` reference, with no list of keys. They miss a bare `{{ $v }}`, `{{ .name }}` inside `range`, or `{{ index
-.Values "a-b" }}`, which review still has to catch. Run them in CI:
+`scripts/check-chart.mjs`, in the directory that holds this file, checks the templates of a chart for this section
+and §2. It needs only Node 18 or later:
 
 ```bash
-templates="${chart}/templates"
-# A value interpolated inside a quoted YAML scalar ends the scalar when it holds the quote character.
-if found="$(grep -rnE --include='*.yaml' --include='*.tpl' "(:|-)[[:space:]]+['\"][^'\"]*\{\{" "${templates}")"; then
-  printf 'write {{ ... | quote }} instead of {{ ... }} inside quotes:\n%s\n' "${found}" >&2
-  exit 1
-fi
-# A bare value breaks or truncates the YAML on ': ' or ' #', and a number-like string turns into a number.
-if found="$(grep -rnE --include='*.yaml' --include='*.tpl' \
-    '\{\{-?[[:space:]]*\$?\.Values\.[A-Za-z0-9_.]+[[:space:]]*-?\}\}' "${templates}")"; then
-  printf 'end each bare .Values reference with | quote, | int, or another conversion:\n%s\n' "${found}" >&2
-  exit 1
-fi
+node <directory of this skill>/scripts/check-chart.mjs [--json] [<chart directory or template file>...]
 ```
+
+With no path, it checks every chart under the current directory, outside directories whose names start with a dot,
+`node_modules`, and symlinked directories. A chart brings every file Helm reads as its templates, those of the subcharts
+kept unpacked under `charts/` included, except `NOTES.txt` and the paths `.helmignore` matches. The script prints each
+finding as `file:line:col: rule: action`, then once for each rule that fired, what goes wrong and the fix; `--json`
+prints one record per finding with the whole message. It exits 1 on a finding, and 2 on a usage error or a file it
+cannot read. It reports:
+
+- an action between hand-written quotes, unless the action prints only a string literal without that quote character,
+  such as the escape `{{ "{{" }}`;
+- an action that is a whole YAML value or key and whose last function is not one of these: a function of the table
+  above, a function that returns an integer or a boolean (`int`, `len`, `add`, `eq`), a digest or base64 function
+  (`sha256sum`, `b64enc`), or `nindent` or `indent` over one of them or over `include`, `tpl`, `.Files.Get`, or a
+  `.AsConfig` or `.AsSecrets` of `.Files.Glob`. Any of those also passes on a line of its own. A result of `float64`,
+  `round`, or `ceil` is reported with a message of its own;
+- an action inside a longer plain scalar, such as `--level={{ .Values.level }}`, unless it prints an integer or a
+  boolean;
+- a `printf` verb other than `%v` over an argument whose type the script cannot show the verb takes. A field of
+  `.Values`, a variable, the dot inside `with` or `range`, and `index` are all of unknown type; literals, the functions
+  above, and the fields of `.Release`, `.Chart`, and `.Template` have a known one;
+- a `printf` or `print` that appends `/` and a path, written in the format or as a string literal, to a value whose last
+  name holds the word `url`, `uri`, or `endpoint`, outside the helper of §2.
+
+Review still has to catch what the script skips: the YAML rules skip the lines of a block scalar (`|` or `>`), whose
+content is another format; the lines of a helper that build a string outside any YAML field; a URL in a value whose name
+holds none of those words, such as `issuer`; and a path that a nested call builds, such as `(printf "/%v" .Values.p)`. A
+line that holds `{{/* check-chart:ignore: <reason> */}}` is exempt; each rule names the one condition under which its
+line may be marked. In CI, run the same file on Node 18 or later (on GitHub Actions, after `actions/setup-node`), either
+copied into the repository, or from where `apm install` deploys the skill, such as
+`.claude/skills/helmchart-authoring/scripts/check-chart.mjs` for Claude Code, in a job that runs `apm install` first.
 
 ## 2. Join a base URL and a path in one helper
 
@@ -225,7 +243,7 @@ that the chart computes for its own manifests and never passes to the applicatio
   render with the toggle on against the render with it off, as §4 compares a key's values: a branch that renders
   nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,
   or a schema.
-- **Run the static checks of §1** over `templates/`.
+- **Run `scripts/check-chart.mjs` of §1** over the chart.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
