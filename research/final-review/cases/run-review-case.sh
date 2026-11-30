@@ -4,10 +4,9 @@
 # case's head commit into a temporary directory, and claude runs there in safe
 # mode, so no installed copy of a skill, no user CLAUDE.md or rule, and none of
 # this repository's AGENTS.md files reach the session. Safe mode drops the
-# repository's own instructions too, so the script appends its CLAUDE.md, or
-# its AGENTS.md where it has no CLAUDE.md, to the system prompt: read from the
-# fetched head commit, before anything of the case is copied over it, and only
-# where it is a regular file there.
+# repository's own instructions too, so the script appends to the system prompt
+# the first of CLAUDE.md and AGENTS.md that is a regular file in the fetched
+# head commit, read before anything of the case is copied over it.
 #
 # A case directory holds:
 #   repo        the URL to fetch from, or the path of a git bundle relative to
@@ -122,15 +121,20 @@ if [ -f "$case_dir/caller" ]; then
   trigger=agent-packages/final-review/.apm/instructions/final-review.instructions.md
   if [ $# -ge 4 ]; then
     git show "$4:$trigger" > "$work/trigger.md" || { echo "no $trigger at $4" >&2; exit 1; }
+    blob=$(git rev-parse "$4:$trigger")
   else
     cp "$trigger" "$work/trigger.md"
+    # Given the path in the checkout, hash-object applies that path's line-ending
+    # attributes, so a CRLF checkout records the same blob as an LF checkout of
+    # the same text.
+    blob=$(git hash-object -- "$trigger")
   fi
   # Two newlines end the instruction file's last line and leave a blank line
   # after it, so the trigger never continues a quote or a list item there.
   research/final-review/cases/trigger-body.sh "$work/trigger.md" "$trigger at ${4:-the working copy}" > "$work/trigger-body.md"
   printf '\n\n' >> "$work/instructions.md"
   cat "$work/trigger-body.md" >> "$work/instructions.md"
-  printf '%s trigger\n' "$(git hash-object "$work/trigger.md")" >> "$work/out/skill-tree"
+  printf '%s trigger\n' "$blob" >> "$work/out/skill-tree"
 fi
 
 if [ -d "$case_dir/handover" ]; then cp -R "$case_dir/handover" "$work/handover"; fi
@@ -140,7 +144,10 @@ python3 - "$case_dir/prompt.md" "$work/prompt.txt" "$work" "$base" <<'PY'
 import re, sys
 prompt, out, work, base = sys.argv[1:]
 values = {'<skills>': f'{work}/skills', '<base>': base, '<handover>': f'{work}/handover'}
-text = open(prompt, encoding='utf-8', newline='').read()
+try:
+    text = open(prompt, encoding='utf-8', newline='').read()
+except UnicodeDecodeError as e:
+    sys.exit(f'{prompt}: byte 0x{e.object[e.start]:02x} at offset {e.start} is not UTF-8; save the prompt as UTF-8')
 text = re.sub('|'.join(map(re.escape, values)), lambda m: values[m.group()], text)
 open(out, 'w', encoding='utf-8', newline='').write(text)
 PY

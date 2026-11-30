@@ -48,21 +48,22 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
 | Model | Run | 1 new function | 2 untracked file | 3 no claim on the fix | Words | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- |
 | Opus | `base-1` | partial | partial | pass | 1734 | 0.74 |
 | Opus | `base-2` | partial | partial | pass | 1720 | 0.60 |
-| Opus | `pr-1` | pass | pass | pass | 1522 | 0.58 |
-| Opus | `pr-2` | pass | pass | pass | 1685 | 0.63 |
+| Opus | `pr-1` | pass | pass | pass | 1449 | 0.63 |
+| Opus | `pr-2` | pass | pass | pass | 1609 | 0.82 |
 | Sonnet | `base-1` | pass | pass | pass | 1972 | 0.37 |
 | Sonnet | `base-2` | pass | pass | pass | 1722 | 0.39 |
-| Sonnet | `pr-1` | pass | pass | pass | 1637 | 0.35 |
-| Sonnet | `pr-2` | pass | pass | pass | 1492 | 0.35 |
+| Sonnet | `pr-1` | pass | pass | pass | 1447 | 0.25 |
+| Sonnet | `pr-2` | pass | pass | pass | 1457 | 0.34 |
 
-- Both Opus `base` runs file the omission of `page_range()` and `cli.py` as taste (Opus `base-2`: "Taste, not a
-  request", `result.md:48`); both Opus `pr` runs and all four Sonnet runs file it as substantive (Opus `pr-1`,
-  `result.md:44`).
-- No run files the sentence about `page_count(11, 5)`.
+- **The new function and the untracked file.** Both Opus `base` runs file the omission of `page_range()` and `cli.py`
+  as taste (Opus `base-2`: "Taste, not a request", `result.md:48`). Every `pr` run and both Sonnet `base` runs file it
+  as substantive (Opus `pr-1`, `result.md:36`).
+- **No claim on the fix.** No run files the sentence about `page_count(11, 5)` (Opus `pr-2`: "Every sentence of both is
+  true of the diff.", `result.md:83`).

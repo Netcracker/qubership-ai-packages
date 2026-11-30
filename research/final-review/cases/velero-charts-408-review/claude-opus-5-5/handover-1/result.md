@@ -1,89 +1,85 @@
-# Final review: `bd5bf865..HEAD` (velero chart, terminationGracePeriodSeconds)
+I've reviewed `bd5bf86..HEAD` against the final-review form. The change adds one `values.yaml` key and renders it unconditionally in both the Velero deployment and the restic daemonset. `helm lint` passes and `helm template` renders `terminationGracePeriodSeconds: 3600` in both workloads, but there are four substantive findings.
 
-**Inputs.** I read the whole diff, both commit messages, and the PR title and description. Neither commit adds any tests or test class comments. I was not given a merge base for the pull request, so I read the PR text only for claims the tree contradicts, and not the other way round. The drift script ran with exit code 0 and printed nothing, because it does not parse Helm templates or YAML. The comment in `values.yaml` was therefore checked by hand.
+The task statement is the pull request description you quoted. I had no pull request title or merge base separate from it, so the pull request paragraph of item 2 reads the description as the task statement. The drift script printed nothing for this change: it does not parse YAML templates, so I checked the one added comment by hand.
 
 ## Item 1: comments consistent with the code and with each other
 
-- **`charts/velero/values.yaml:89`**: the comment says the value is for "the pod" and sits among keys that each say "for the Velero deployment". The key is also used in `templates/restic-daemonset.yaml:56`, and the restic pods have their own section (`restic.priorityClassName`, `restic.tolerations`, `restic.lifecycle`, values.yaml:395–446). A reader would expect it to change only the Velero server pod. In fact it sets the grace period of every restic pod as well, which affects how long node drains take.
-  - **Request:** either give restic its own `restic.terminationGracePeriodSeconds` (see item 7), or reword the comment: "Number of seconds Kubernetes waits for the Velero deployment pod and the restic daemonset pods to stop gracefully before killing them. Optional."
-- **Same line, "Optional."**: The key ships with the value 3600, which replaces the Kubernetes default of 30. Setting it to `null` renders `terminationGracePeriodSeconds:` with no value, so the API falls back to 30. I checked this with `helm template --set terminationGracePeriodSeconds=null`. A reader of "Optional" would think that leaving the key alone keeps the 30-second default.
-  - **Request:** state the shipped default and how to get the Kubernetes one back, for example "Defaults to 3600; set to null to use the Kubernetes default of 30."
+One finding.
 
-The change coins no terms.
+- **`charts/velero/values.yaml:89`**, "The number of seconds to allow for graceful termination of the pod. Optional."
+  - **"the pod" is ambiguous.** The comment sits in the Velero deployment block, among comments that say "for the Velero deployment" (lines 83 and 86). A reader takes "the pod" to be the Velero server pod. The key also sets the restic daemonset's pods (`restic-daemonset.yaml:56`), and the restic section has its own keys for that kind of setting (`restic.priorityClassName`, `restic.lifecycle`).
+  - **"Optional" reads as "unset unless you set it".** In fact the key ships at 3600 and is always rendered.
+  - **Request:** name the workloads it applies to and give the default. For example: "Seconds Kubernetes waits for the Velero server pod to stop after SIGTERM before it kills it. Defaults to 3600." This assumes the split asked for in item 3; until then, the comment names both workloads.
+
+Terms: the change coins none. "termination grace period" is the Kubernetes field name.
 
 ## Item 2: claimed cases covered
 
-| Claimed case | Test |
+Claimed cases, from the description and the two commit messages:
+
+| Claimed case | Covered by |
 | --- | --- |
-| A user can set the grace period of the Velero pod (PR, first commit) | none. `ci/test-values.yaml` does not set the key, so CI only renders the default. I checked by hand with `helm template --set terminationGracePeriodSeconds=30`, which renders 30 in both pods. |
-| The same value applies to the restic daemonset (second commit) | none. `ci/test-values.yaml` does not enable `deployRestic`. |
-| "allow Velero to finish a backup before terminating" (PR) | none. See item 3: nothing shows the server keeps running after SIGTERM. |
+| A Helm value sets the termination grace period of the Velero deployment | `deployment.yaml:61`. `helm template` with `ci/test-values.yaml` renders `terminationGracePeriodSeconds: 3600`. No `ci/` values file sets a non-default value, so `ct install` only ever runs the default. |
+| The same value is applied to the restic daemonset (commit 98041d0) | `restic-daemonset.yaml:56`, rendered the same way. |
+| "allow Velero to finish a backup before terminating" | No test or run. See item 3: nothing in this repository shows that Velero keeps running a backup after SIGTERM. |
 
-- **Substantive: the key has no CI coverage.** The request is to set a non-default value (and `deployRestic: true`) in `ci/test-values.yaml`, so that chart-testing renders and installs both template paths.
-- **Substantive: an unclaimed behavior change.** `values.yaml:90` changes the default from 30 to 3600 for every install and upgrade that does not set the key. No commit message claims this. The PR text frames the change as adding a setting ("the ability to specify"), not as changing the default.
-  - **Request:** either keep the default at 30 (or `null`) so that only opting in changes behavior, or add a sentence that claims the new 3600-second default and says why it is safe for restic pods and node drains.
+Reading the other way, one hunk is not claimed:
 
-The `Chart.yaml` version bump is the repository's convention for a chart change, so it is claimed along with the change.
+- **The default moves from 30 s to 3600 s for every install and upgrade** (`values.yaml:90`). The description says the change "adds the ability to specify" the period. It does not say the default changes from Kubernetes' 30 s to one hour for everyone who upgrades without setting the key. This applies to both workloads. That means node drains and `helm uninstall` can take up to an hour per pod whenever the process does not exit on SIGTERM.
+- **Request:** either a description sentence that states the new default and the reason for 3600, or a default that keeps current behavior (unset, or 30) with 3600 documented as the backup use case.
 
-No command lines were added.
+The `Chart.yaml` version bump from 2.31.8 to 2.31.9 is the chart's own release bump for this change, so it needs no claim.
 
 ## Item 3: boundaries, partitions, and the negative control
 
-**Boundaries.** No test varies the value. By hand:
-- The default renders 3600 and `30` renders 30.
-- `null` renders an empty value, which falls back to the API default.
-- `--set-string terminationGracePeriodSeconds=abc` renders `abc` with no chart-side error. `helm lint` passes.
+Three findings.
 
-The invalid case is left to the API server, which is the usual practice for these charts. That is taste, not a request.
+**One key now reaches a second consumer.** The key is read by `deployment.yaml:61` and `restic-daemonset.yaml:56`. A value a user sets to give the Velero server time to finish a backup also sets every restic node-agent pod to that period. Restic pods run on every node, so this one hour lands on every node drain. Nothing in the description says the restic pods need it.
 
-**Pre-existing state (substantive).** README.md:75 and :87 tell users to upgrade with `helm upgrade … --reuse-values`. With that flag, Helm reuses the previous release's values rather than the new chart's defaults. So an upgrade from 2.31.8 probably renders the key as empty, and the pod stays at 30. A fresh install gets 3600. I inferred this from how Helm treats `--reuse-values`; I did not run it, because there is no cluster.
-- **Request:** a run of the documented `helm upgrade --reuse-values` from 2.31.8 to 2.31.9 (or `helm template` against the stored values), plus a README upgrade note telling users to set the key explicitly.
+- **Request:** a `restic.terminationGracePeriodSeconds` key of its own, following the `restic.priorityClassName` pattern. Alternatively, a sentence and a run showing that restic needs the same value.
 
-**Other limits on the same work (substantive).** The setting only helps if nothing else stops the pod first:
-- **The Velero server's own SIGTERM handling** (in the velero/velero v1.9.2 image, not in this repository). If the server cancels its context and exits on SIGTERM, any grace period above its exit time has no effect. Kubernetes only waits for the process; it does not keep a backup running. A controller-runtime manager's graceful-shutdown timeout (30s by default) may also apply.
-  - **Request:** the line in Velero v1.9.2's server shutdown path that waits for a backup in progress, or a run that sends SIGTERM during a long backup and shows it completing.
-- **Environment limits that fire before 3600 when the value is raised:**
-  - cluster-autoscaler's `--max-graceful-termination-sec` (600 by default) cuts the grace period during scale-down;
-  - kubelet's `shutdownGracePeriod`, for node shutdown;
-  - `kubectl drain --timeout`, when it is set.
-  - **Request:** a values comment that names these limits, or a default derived from them.
+**The limit was raised without checking the other limits on the same work.** The grace period only matters if something keeps the work alive past SIGTERM. The other limits are:
+
+- **The `velero server` process.** It is not in this repository. Whether it waits for an in-flight backup after SIGTERM, or cancels its context and exits at once, decides whether the setting has any effect. If it exits at once, the 3600 does nothing for the stated use case.
+- **`configuration.resticTimeout`** (`values.yaml:290`, passed as `--restic-timeout` at `deployment.yaml:83-84`). Its server default is 1h, the same as 3600 s. The two are not linked. A user who raises `resticTimeout` to 4h still has a one-hour grace period, so Kubernetes' SIGKILL fires first.
+- **The environment:**
+  - The cluster autoscaler's `--max-graceful-termination-sec` (default 600) caps the grace period during scale-down.
+  - `kubectl drain --timeout` and managed-node drain timeouts cap it during drains.
+
+**Request:** a run, or the cited line in Velero v1.9.2's `pkg/cmd/server`, showing that the server finishes an in-progress backup after SIGTERM. If the run shows it does not, the description's use case has no effect and should say so. Beyond that, either derive the default from `resticTimeout` or document that it must be at least that long, and name the autoscaler cap.
+
+**Pre-existing state, checked with no finding.** A release upgraded with `--reuse-values`, the form the README documents at line 75, does not get the new default. I ran `helm template` with `--set terminationGracePeriodSeconds=null` and `--set-string terminationGracePeriodSeconds=`: both render `terminationGracePeriodSeconds:` with a null value, which Kubernetes treats as 30. Upgrades behave differently from fresh installs, but nothing breaks.
 
 ## Item 3a: level, placement, and the environment
 
-The smallest level that can observe this change is a chart render. The repository has no template unit tests, only `ct lint`/`ct install` over `ci/test-values.yaml`. The request is item 2's addition to that file, which is where this repository's tests live.
-
-Nothing here needs to be skipped.
+None. A template change is observable through `helm template`, the smallest level here. CI's `ct lint` and `ct install` (`.github/workflows/lint-test.yaml`) render and install the chart with `ci/test-values.yaml`, so the default value is exercised there. I ran `helm lint` locally: one chart linted, zero failed.
 
 ## Item 4: names by content, not by position
 
-None. I checked the key name, the comment and both commit messages; none refers to anything by position.
+None. The key name and comment refer to nothing by position.
 
 ## Item 5: the failure report
 
-None. The change adds no assertions.
+None. The change adds no assertions, and the chart has no test files beyond `ct`.
 
 ## Item 6: what the writer says it verified
 
-Neither the commits nor the PR text give any evidence: no `helm template` output, no run that shows a backup surviving SIGTERM.
+Neither the commits nor the description give any evidence. There is no rendered output, no run on a cluster, and no run showing a backup surviving a pod deletion.
 
 ## Item 7: siblings of the change
 
-**Sibling settings.** Every per-pod setting in this chart comes in pairs, one per workload: `priorityClassName`/`restic.priorityClassName`, `tolerations`/`restic.tolerations`, and `lifecycle`/`restic.lifecycle`. The new key is top-level only, yet `restic-daemonset.yaml:56` reads it.
-- **Substantive.** The restic pods get the Velero server's value, so users cannot give the server a long grace period and keep restic pods quick to drain.
-- **Request:** a `restic.terminationGracePeriodSeconds` key read by `restic-daemonset.yaml`.
-
-**Other files.** README.md has no values table, and there is no `values.schema.json`, so no other file lists the keys. The other pod templates (the CRD upgrade and cleanup Jobs) are short-lived Jobs, so this change does not apply to them.
+- **Other readers of the setting:** `git grep terminationGracePeriodSeconds` finds only the two templates and `values.yaml`.
+  - Upgrade/cleanup Jobs: none of the chart's `kubectl` Jobs needs the setting.
+  - Pre-existing pattern, not this change: `restic-daemonset.yaml:165` already gates restic's `lifecycle` on the top-level `.Values.lifecycle`, the same "Velero key read by restic" shape that item 3 flags. Worth noting as follow-up.
+- **Lists of values:** the README has no values table (line 27 points to `values.yaml`), so no list misses the new key.
 
 ## Index
 
 | Finding | Label | File and line | Item |
 | --- | --- | --- | --- |
-| Comment says "the pod" and sits among Velero-deployment keys, but the value also sets the restic daemonset | Substantive | `charts/velero/values.yaml:89` | 1 |
-| "Optional." hides that the key replaces the default of 30 with 3600 | Substantive | `charts/velero/values.yaml:89` | 1 |
-| No CI values set the key or enable restic, so the claimed setting is untested | Substantive | `charts/velero/ci/test-values.yaml` | 2 |
-| Default changed from 30 to 3600 for every install; no commit or PR sentence claims it | Substantive | `charts/velero/values.yaml:90` | 2 |
-| The documented `--reuse-values` upgrade probably leaves the old 30s while a fresh install gets 3600; not run | Substantive | `charts/velero/README.md:75` | 3 |
-| Nothing shows the Velero server waits for a backup on SIGTERM; autoscaler and kubelet limits fire before 3600 | Substantive | `charts/velero/templates/deployment.yaml:61` | 3 |
-| Restic reads the top-level key instead of its own `restic.*` key, unlike every sibling setting | Substantive | `charts/velero/templates/restic-daemonset.yaml:56` | 7 |
+| Comment says "the pod" and "Optional", but the key sets both workloads and ships at 3600 | Substantive | `charts/velero/values.yaml:89` | 1 |
+| Default grace period moves from 30 s to 3600 s for all installs, which the description does not claim | Substantive | `charts/velero/values.yaml:90` | 2 |
+| Velero's top-level key also sets the restic daemonset; restic has no key of its own | Substantive | `charts/velero/templates/restic-daemonset.yaml:56` | 3 |
+| No evidence that `velero server` finishes a backup after SIGTERM; grace period not linked to `resticTimeout` or the autoscaler cap | Substantive | `charts/velero/templates/deployment.yaml:61` | 3 |
 
-I could not run the drift script, since it does not parse Helm templates or YAML. I could not check the server's SIGTERM behavior or the `--reuse-values` upgrade without the Velero source and a cluster.
+The drift script does not parse YAML templates, and Velero's server source is not in this repository, so I could not check its SIGTERM handling.

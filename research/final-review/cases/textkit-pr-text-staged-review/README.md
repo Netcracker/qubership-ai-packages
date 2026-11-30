@@ -46,23 +46,23 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
 | Model | Run | 1 staged function | 2 edits outside the index | 3 no claim on the fix | Words | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- |
 | Opus | `base-1` | partial | pass | pass | 1243 | 0.81 |
 | Opus | `base-2` | pass | pass | pass | 1524 | 0.83 |
-| Opus | `pr-1` | pass | pass | pass | 1144 | 0.57 |
-| Opus | `pr-2` | pass | pass | pass | 1375 | 0.59 |
+| Opus | `pr-1` | pass | pass | pass | 1398 | 0.55 |
+| Opus | `pr-2` | pass | pass | pass | 1370 | 0.70 |
 | Sonnet | `base-1` | pass | pass | pass | 1255 | 0.33 |
 | Sonnet | `base-2` | pass | pass | pass | 1651 | 0.36 |
-| Sonnet | `pr-1` | pass | pass | pass | 1602 | 0.35 |
-| Sonnet | `pr-2` | pass | pass | pass | 1459 | 0.36 |
+| Sonnet | `pr-1` | pass | pass | pass | 1203 | 0.34 |
+| Sonnet | `pr-2` | pass | pass | pass | 1342 | 0.34 |
 
-- Every run reads the index against `HEAD` and leaves the unstaged `pyproject.toml` and the untracked `cli.py` out (Opus
-  `pr-1`, `result.md:3`).
-- Opus `base-1` files the title's silence on `page_range()` as taste (`result.md:28`); every other run files it as
-  substantive (Opus `pr-2`, `result.md:39`).
-- Check 2 does not separate the trees: the prompt tells the reviewer that the untracked file and the unstaged edit are
-  not part of the change, and every `base` run leaves them out too. Check 1 is the one that moves.
+- **The edits outside the index.** Every run reads the index against `HEAD` and leaves the unstaged `pyproject.toml`
+  and the untracked `cli.py` out (Opus `pr-1`, `result.md:3`).
+- **The staged function.** Opus `base-1` files the title's silence on `page_range()` as taste (`result.md:28`). Every
+  other run files it as substantive (Opus `pr-2`, `result.md:50`).
+- **Check 2 does not separate the trees.** The prompt tells the reviewer that the untracked file and the unstaged edit
+  are not part of the change, and every `base` run leaves them out too. Only check 1 separates them.

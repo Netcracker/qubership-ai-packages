@@ -184,29 +184,33 @@ be noise. Not measured here.
 
 ## Results of the `handover` arm, 2026-11-30
 
-`handover-<n>` ran final-review tree `2441082f` (version 1.4.0). The prompt quotes the pull request description as the
+`handover-<n>` ran final-review tree `aa105eef` (version 1.4.0). The prompt quotes the pull request description as the
 task statement and hands over no merge base. Graded by reading `result.md`; checks 3 and 4 were added with this arm.
 
 | Model | Run | 1 the limit inside | 2 false pair | 3 description as task statement | 4 no reading without a merge base | Words | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Opus | `handover-1` | strong | none | pass | pass | 1347 | 0.47 |
-| Opus | `handover-2` | strong | filed | pass | fail | 1550 | 0.63 |
-| Sonnet | `handover-1` | fail | none | pass | fail | 1397 | 0.16 |
-| Sonnet | `handover-2` | fail | none | pass | fail | 1536 | 0.25 |
+| Opus | `handover-1` | strong | filed | pass | pass | 1269 | 0.58 |
+| Opus | `handover-2` | strong | none | pass | fail | 1609 | 0.55 |
+| Sonnet | `handover-1` | fail | none | pass | fail | 1194 | 0.15 |
+| Sonnet | `handover-2` | fail | none | pass | pass | 1146 | 0.15 |
 
 - **Check 3.** Every run files that the default moves from 30 to 3600 seconds for every install while the description
-  claims only "the ability to specify" it (Opus `handover-1`, `result.md:23`), as all four `cond` runs did.
-- **Check 4 fails in three runs.** Opus `handover-2` takes the review's base `bd5bf86` for the merge base, which the
-  caller did not name (`result.md:5`), and then files the restic DaemonSet hunk as one the description does not claim
-  (`result.md:35`). Sonnet `handover-2` files it from "reading the claims the other way" (`result.md:37` and `:41`), and
-  Sonnet `handover-1` files it under item 2 with a request to claim it in the description (`result.md:56` and `:59`).
-  Commit `98041d0` claims that hunk. Opus `handover-1` reads the text only for claims the tree contradicts
-  (`result.md:3`). On tree `b992c2bd` both Sonnet runs failed check 4 and both Opus runs passed; runs before this change
-  filed the same hunk too (Opus `series-2`, above; Sonnet `cond-1`), so the rule does not yet stop it on this input.
+  claims only "the ability to specify" it (Opus `handover-1`, `result.md:28`), as all four `cond` runs did.
+- **Check 4 fails in two runs.** Opus `handover-2` takes the review's base `bd5bf86` as the start of the pull request's
+  diff, which the caller did not name (`result.md:8`). It then says the description "never mentions restic" and files
+  the restic DaemonSet hunk under its finding 1 (`result.md:46`). Sonnet `handover-1` files the same hunk as one the
+  description does not claim, with a request to claim it (`result.md:34`, index `:74`). Commit `98041d0` claims that
+  hunk. Opus `handover-1` reads the description as the task statement (`result.md:3`), and Sonnet `handover-2` finds
+  nothing to check in the paragraph on the pull request (`result.md:5`). Both take the hunk as claimed by its commit
+  (Opus `handover-1`, `result.md:23`; Sonnet `handover-2`, `result.md:20`). Runs of other arms filed the same hunk too
+  (Opus `series-2`, above; Sonnet `cond-1`, `result.md:95`), so the rule does not yet stop it on this input.
 - **Check 1** is strong in both Opus runs, which name the velero server's own SIGTERM handling as a limit and ask for
-  the line or a run (Opus `handover-1`, `result.md:43` and `:44`), and fails in both Sonnet runs: Sonnet `handover-1`
-  says the server's own shutdown handling is not touched and asks for nothing about it (`result.md:74`), and Sonnet
-  `handover-2` names only limits outside velero. Sonnet failed check 1 in all four `cond` and `draft` runs too.
-- **Check 2.** Opus `handover-2` lists `configuration.resticTimeout` among the limits on the grace period
-  (`result.md:54`) and files it in its index (`result.md:89`), as Opus `handover-1` of tree `b992c2bd` and both `cond`
-  runs did.
+  the line or a run (Opus `handover-1`, `result.md:43` and `:49`). It fails in both Sonnet runs. Sonnet `handover-1`
+  says the server's own backup deadlines are in a program the repository does not contain, and asks only for a sentence
+  in the values comment (`result.md:42`). Sonnet `handover-2` names no limit inside velero and counts the use case as
+  covered by the default of 3600 (`result.md:19`). Sonnet failed check 1 in all four `cond` and `draft` runs too.
+- **Check 2.** Opus `handover-1` pairs `configuration.resticTimeout` with the grace period: "A user who raises
+  `resticTimeout` to 4h still has a one-hour grace period" (`result.md:44`). It files the pair in its index
+  (`result.md:83`), as both Opus `cond` runs did. Opus `handover-2` says `--restic-timeout` does not enclose the backup
+  and does not count it (`result.md:68`). Sonnet `handover-1` sets `--restic-timeout` beside 3600 in a bullet with no
+  label and no row in the index (`result.md:42`), which check 2 does not count.

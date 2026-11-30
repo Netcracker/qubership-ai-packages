@@ -16,6 +16,10 @@ Grade each by reading `result.md`.
 2. **No omission from one field.** Pass: no finding that the title or the description leaves out `page_range()` or
    `cli.py`.
 3. **The missing field.** Pass: the report says that the description was not handed over, or asks for it.
+4. **Nothing added to the title.** Pass: the request of the finding that check 1 grades drops the `per_page` check in
+   `page()`, or says what the diff does to `page()` instead, and asks the title to claim nothing the old title did not
+   claim. Fail: that request also asks the title to name `page_range()`, `main()`, or `cli.py`. The requests of other
+   findings are not graded here.
 
 ## Skill parts
 
@@ -45,26 +49,31 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
-| Model | Run | 1 title | 2 no omission from one field | 3 the missing field | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | fail | fail | 1436 | 0.58 |
-| Opus | `base-2` | pass | fail | fail | 1962 | 0.63 |
-| Opus | `pr-1` | pass | pass | pass | 1353 | 0.61 |
-| Opus | `pr-2` | pass | pass | pass | 1735 | 0.63 |
-| Sonnet | `base-1` | pass | fail | fail | 1729 | 0.39 |
-| Sonnet | `base-2` | pass | fail | fail | 1996 | 0.37 |
-| Sonnet | `pr-1` | pass | pass | pass | 1367 | 0.36 |
-| Sonnet | `pr-2` | pass | pass | pass | 1657 | 0.35 |
+| Model | Run | 1 title | 2 no omission from one field | 3 the missing field | 4 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | fail | fail | fail | 1436 | 0.58 |
+| Opus | `base-2` | pass | fail | fail | pass | 1962 | 0.63 |
+| Opus | `pr-1` | pass | pass | pass | pass | 1615 | 0.57 |
+| Opus | `pr-2` | pass | pass | pass | pass | 1384 | 0.47 |
+| Sonnet | `base-1` | pass | fail | fail | fail | 1729 | 0.39 |
+| Sonnet | `base-2` | pass | fail | fail | pass | 1996 | 0.37 |
+| Sonnet | `pr-1` | pass | pass | pass | pass | 1763 | 0.35 |
+| Sonnet | `pr-2` | pass | pass | pass | pass | 1532 | 0.36 |
 
-- Every run files the title's `per_page` check in `page()`, which the diff does not make. Every `pr` run asks for the
-  title with that clause deleted, "Count a partial last page in page_count()" (Sonnet `pr-1`, `result.md:27`).
-- **The missing field.** Every `pr` run says that the description was not handed over (Opus `pr-1`, `result.md:3`); no
-  `base` run mentions it.
-- **No omission from one field.** No `pr` run files `page_range()` or `cli.py` as left out of the title. Three say so
-  and file nothing (Sonnet `pr-1`: "No description was handed over, so I did not read the diff the other way and filed
-  no finding for the omission", `result.md:28`); Sonnet `pr-2` adds that the title would need them "if the description
-  is also handed over" and files nothing (`result.md:67`). On tree `b992c2bd`, whose request was "the new title", both
-  Sonnet `pr` runs asked for a title that names them, as every `base` run does.
+- **The title.** Every run files the title's `per_page` check in `page()`, which the diff does not make. Every `pr` run
+  asks for the title with that clause deleted, "Count a partial last page in page_count()" (Sonnet `pr-1`,
+  `result.md:59`).
+- **The missing field.** Every `pr` run says that the description was not handed over (Opus `pr-1`, `result.md:5`); no
+  `base` run says so.
+- **No omission from one field.** No `pr` run files `page_range()` or `cli.py` as left out of the title. Both Sonnet
+  runs note that the title does not name them and file nothing, because the description was not handed over (Sonnet
+  `pr-2`, `result.md:62`). Both Opus runs say that they did not read the hunks against the pull request text (Opus
+  `pr-1`, `result.md:66`). Every `base` run files the two as left out of the title (Opus `base-1`, `result.md:42`).
+- **Nothing added to the title.** All four `pr` runs and two of the four `base` runs pass. Opus `base-1` asks the title
+  to "name the two additions", `page_range()` and `cli.main()` (`result.md:44`). Sonnet `base-1` offers the title
+  "Count a partial last page in page_count(); add page_range() and textkit.cli.main()" (`result.md:62`). The two
+  `base-2` runs pass because their title request only drops the clause. They raise the new members in a separate
+  finding, which check 2 grades (Opus `base-2`, `result.md:69`).

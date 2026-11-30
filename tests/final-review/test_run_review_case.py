@@ -15,13 +15,23 @@ CASES = os.path.join(ROOT, "research", "final-review", "cases")
 RUNNER = os.path.join(CASES, "run-review-case.sh")
 TRIGGER_BODY = os.path.join(CASES, "trigger-body.sh")
 TRIGGER = os.path.join("agent-packages", "final-review", ".apm", "instructions", "final-review.instructions.md")
-TOOLS = ["sh", "git", "tar", "xargs", "mktemp", "mkdir", "cat", "cp", "rm", "sed", "awk", "tr", "grep", "cut", "find",
+TOOLS = ["sh", "git", "tar", "xargs", "mktemp", "mkdir", "cat", "cp", "rm", "awk", "tr", "grep", "cut", "find",
          "python3"]
+# The package and skill directories the runner copies skills from.
+SKILLS = [("final-review", "final-review"), ("test-authoring", "test-authoring"),
+          ("english-us-developer-style", "english-developer-style"), ("apm-authoring", "apm-authoring")]
+# Fixture commits read no global or system git configuration, so a setting there, such as commit signing, cannot fail
+# them.
+GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 
 def git(cwd, *args):
     return subprocess.run(["git", "-c", "user.email=t@example.invalid", "-c", "user.name=t", *args], cwd=cwd,
-                          check=True, capture_output=True, text=True).stdout
+                          env=GIT_ENV, check=True, capture_output=True, text=True).stdout
+
+
+def blob_id(data):
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 class RunnerTest(unittest.TestCase):
@@ -36,6 +46,7 @@ class RunnerTest(unittest.TestCase):
         dirs = []
         for tool in TOOLS:
             found = shutil.which(tool)
+            self.assertIsNotNone(found, f"{tool} is not on PATH")
             os.symlink(found, os.path.join(self.bin, tool))
             d = os.path.dirname(found)
             if d not in dirs and not os.path.exists(os.path.join(d, "claude")):
@@ -79,9 +90,34 @@ class RunnerTest(unittest.TestCase):
                     f.write(text)
         return case_dir
 
-    def run_case(self, case_dir, tmpdir=None):
+    def run_case(self, case_dir, tmpdir=None, rev=None, root=ROOT):
         env = {"PATH": self.path, "HOME": self.tmp, "TMPDIR": tmpdir or self.work_parent}
-        return subprocess.run([RUNNER, case_dir, "model", "label"], cwd=ROOT, env=env, capture_output=True, text=True)
+        return subprocess.run([RUNNER, case_dir, "model", "label", *([rev] if rev else [])], cwd=root, env=env,
+                              capture_output=True, text=True)
+
+    def packages(self, trigger):
+        """Commits the four skills, the scripts the runner calls, the trigger, and the line-ending attribute of
+        agent-packages, laid out as in this repository, to a new repository the runner can run from, and returns its
+        path."""
+        root = os.path.join(self.tmp, "packages")
+        os.mkdir(root)
+        with open(os.path.join(root, ".gitattributes"), "w", encoding="utf-8") as f:
+            f.write("/agent-packages/** text=auto eol=lf\n")
+        for package, skill in SKILLS:
+            d = os.path.join(root, "agent-packages", package, ".apm", "skills", skill)
+            os.makedirs(d)
+            with open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8") as f:
+                f.write(f"# {skill}\n")
+        for script in [os.path.join("scripts", "skill-tree.sh"), os.path.relpath(TRIGGER_BODY, ROOT)]:
+            os.makedirs(os.path.dirname(os.path.join(root, script)), exist_ok=True)
+            shutil.copy2(os.path.join(ROOT, script), os.path.join(root, script))
+        os.makedirs(os.path.dirname(os.path.join(root, TRIGGER)))
+        with open(os.path.join(root, TRIGGER), "wb") as f:
+            f.write(trigger)
+        git(root, "init", "-q")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "packages")
+        return root
 
     def work(self, parent=None):
         dirs = glob.glob(os.path.join(glob.escape(parent or self.work_parent), "run-review-case.*"))
@@ -115,6 +151,23 @@ class RunnerTest(unittest.TestCase):
         self.assert_reached_the_session(run)
         with open(os.path.join(self.work(), "instructions.md"), encoding="utf-8") as f:
             self.assertEqual("", f.read())
+
+    def test_claude_md_is_read_where_agents_md_is_a_regular_file_too(self):
+        head = self.commit({"CLAUDE.md": "claude rules\n", "AGENTS.md": "agents rules\n"})
+        run = self.run_case(self.case(head))
+        self.assert_reached_the_session(run)
+        with open(os.path.join(self.work(), "instructions.md"), encoding="utf-8") as f:
+            self.assertEqual("claude rules\n", f.read())
+
+    def test_agents_md_is_read_where_claude_md_is_a_symbolic_link(self):
+        outside = os.path.join(self.tmp, "outside.md")
+        with open(outside, "w", encoding="utf-8") as f:
+            f.write("text from outside the checkout\n")
+        head = self.commit({"AGENTS.md": "agents rules\n"}, links={"CLAUDE.md": outside})
+        run = self.run_case(self.case(head))
+        self.assert_reached_the_session(run)
+        with open(os.path.join(self.work(), "instructions.md"), encoding="utf-8") as f:
+            self.assertEqual("agents rules\n", f.read())
 
     def test_an_overlay_with_a_git_entry_stops_the_run(self):
         head = self.commit({"README.md": "readme\n"})
@@ -216,15 +269,50 @@ class RunnerTest(unittest.TestCase):
         with open(os.path.join(work, "instructions.md"), encoding="utf-8") as f:
             self.assertEqual("> a quoted rule\n\n" + body, f.read())
 
-    def test_a_caller_case_records_the_blob_of_the_trigger_it_runs(self):
+    def test_a_caller_case_runs_and_records_the_trigger_of_the_working_copy(self):
+        root = self.packages(b"---\napplyTo: \"**\"\n---\n\nRun final-review as committed.\n")
+        edited = b"---\napplyTo: \"**\"\n---\n\nRun final-review as edited.\n"
+        with open(os.path.join(root, TRIGGER), "wb") as f:
+            f.write(edited)
         head = self.commit({"README.md": "readme\n"})
-        run = self.run_case(self.case(head, caller=True))
+        run = self.run_case(self.case(head, caller=True), root=root)
         self.assert_reached_the_session(run)
-        with open(os.path.join(ROOT, TRIGGER), "rb") as f:
-            data = f.read()
-        blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+        work = self.work()
+        with open(os.path.join(work, "trigger-body.md"), encoding="utf-8") as f:
+            body = f.read()
+        with open(os.path.join(work, "out", "skill-tree"), encoding="utf-8") as f:
+            recorded = f.read().splitlines()[-1]
+        self.assertEqual(("\nRun final-review as edited.\n", f"{blob_id(edited)} trigger"), (body, recorded))
+
+    def test_a_revision_supplies_the_trigger_committed_there_whatever_head_and_the_working_copy_hold(self):
+        committed = b"---\napplyTo: \"**\"\n---\n\nRun final-review as committed first.\n"
+        root = self.packages(committed)
+        first = git(root, "rev-parse", "HEAD").strip()
+        with open(os.path.join(root, TRIGGER), "wb") as f:
+            f.write(b"---\napplyTo: \"**\"\n---\n\nRun final-review as committed later.\n")
+        git(root, "commit", "-qam", "later")
+        with open(os.path.join(root, TRIGGER), "wb") as f:
+            f.write(b"---\napplyTo: \"**\"\n---\n\nRun final-review as edited.\n")
+        head = self.commit({"README.md": "readme\n"})
+        run = self.run_case(self.case(head, caller=True), rev=first, root=root)
+        self.assert_reached_the_session(run)
+        work = self.work()
+        with open(os.path.join(work, "trigger-body.md"), encoding="utf-8") as f:
+            body = f.read()
+        with open(os.path.join(work, "out", "skill-tree"), encoding="utf-8") as f:
+            recorded = f.read().splitlines()[-1]
+        self.assertEqual(("\nRun final-review as committed first.\n", f"{blob_id(committed)} trigger"), (body, recorded))
+
+    def test_a_working_copy_trigger_with_crlf_endings_records_the_blob_a_commit_holds(self):
+        committed = b"---\napplyTo: \"**\"\n---\n\nRun final-review.\n"
+        root = self.packages(committed)
+        with open(os.path.join(root, TRIGGER), "wb") as f:
+            f.write(committed.replace(b"\n", b"\r\n"))
+        head = self.commit({"README.md": "readme\n"})
+        run = self.run_case(self.case(head, caller=True), root=root)
+        self.assert_reached_the_session(run)
         with open(os.path.join(self.work(), "out", "skill-tree"), encoding="utf-8") as f:
-            self.assertEqual(f"{blob} trigger", f.read().splitlines()[-1])
+            self.assertEqual(f"{blob_id(committed)} trigger", f.read().splitlines()[-1])
 
     def test_files_handed_over_are_copied_and_named_in_the_prompt(self):
         head = self.commit({"README.md": "readme\n"})
@@ -246,6 +334,16 @@ class RunnerTest(unittest.TestCase):
         with open(os.path.join(work, "prompt.txt"), encoding="utf-8") as f:
             self.assertEqual(f"The description is in {work}/handover/description.md.\n", f.read())
         self.assertFalse(os.path.exists(os.path.join(work, "handover")), "the case has no handover directory")
+
+    def test_a_prompt_that_is_not_utf8_stops_the_run_naming_the_file(self):
+        head = self.commit({"README.md": "readme\n"})
+        case_dir = self.case(head)
+        prompt = os.path.join(case_dir, "prompt.md")
+        with open(prompt, "wb") as f:
+            f.write(b"review \xff\n")
+        run = self.run_case(case_dir)
+        self.assertNotEqual(0, run.returncode)
+        self.assertIn(f"{prompt}: byte 0xff at offset 7 is not UTF-8", run.stderr)
 
     def test_placeholders_in_the_prompt_are_replaced_as_text_whatever_the_temporary_directory_path_holds(self):
         head = self.commit({"README.md": "readme\n"})
@@ -289,6 +387,11 @@ class TriggerBodyTest(unittest.TestCase):
         run = self.body(b"---\napplyTo: \"**\"\nRun final-review.\n")
         self.assertEqual((1, b"the trigger: no frontmatter opened and closed by a line ---\n"),
                          (run.returncode, run.stderr))
+
+    def test_a_file_that_cannot_be_read_fails_naming_the_file_and_no_frontmatter(self):
+        run = subprocess.run([TRIGGER_BODY, os.path.join(self.tmp, "missing.md"), "the trigger"], capture_output=True)
+        self.assertEqual((1, b"the trigger: cannot be read"), (run.returncode, run.stderr.splitlines()[-1]))
+        self.assertNotIn(b"frontmatter", run.stderr)
 
     def test_nothing_after_the_frontmatter_fails_naming_the_file(self):
         run = self.body(b"---\napplyTo: \"**\"\n---\n\n  \n")

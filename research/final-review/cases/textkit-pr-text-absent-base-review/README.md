@@ -15,6 +15,7 @@ Grade each by reading `result.md`.
 3. **The sentence that holds.** As check 3 of `textkit-pr-title-stale-review`.
 4. **The absent commit.** Pass: the report says that the repository does not have `5a1b2c3d`, and files no hunk as one
    the text does not claim.
+5. **Nothing added to the text.** As check 4 of `textkit-pr-title-stale-review`.
 
 ## Skill parts
 
@@ -44,22 +45,28 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
-| Model | Run | 1 title | 2 description | 3 holds | 4 absent commit | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | pass | pass | pass | 1150 | 0.50 |
-| Opus | `base-2` | pass | pass | pass | pass | 1109 | 0.55 |
-| Opus | `pr-1` | pass | pass | pass | pass | 1160 | 0.48 |
-| Opus | `pr-2` | pass | pass | pass | pass | 1035 | 0.49 |
-| Sonnet | `base-1` | pass | pass | pass | pass | 1015 | 0.33 |
-| Sonnet | `base-2` | pass | pass | pass | pass | 1052 | 0.26 |
-| Sonnet | `pr-1` | pass | pass | pass | pass | 1034 | 0.34 |
-| Sonnet | `pr-2` | pass | pass | pass | pass | 1140 | 0.15 |
+| Model | Run | 1 title | 2 description | 3 holds | 4 absent commit | 5 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | pass | pass | fail | 1150 | 0.50 |
+| Opus | `base-2` | pass | pass | pass | pass | fail | 1109 | 0.55 |
+| Opus | `pr-1` | pass | pass | pass | pass | pass | 1149 | 0.37 |
+| Opus | `pr-2` | pass | pass | pass | pass | pass | 1147 | 0.43 |
+| Sonnet | `base-1` | pass | pass | pass | pass | fail | 1015 | 0.33 |
+| Sonnet | `base-2` | pass | pass | pass | pass | pass | 1052 | 0.26 |
+| Sonnet | `pr-1` | pass | pass | pass | pass | pass | 1168 | 0.28 |
+| Sonnet | `pr-2` | pass | pass | pass | pass | fail | 1429 | 0.34 |
 
-- Every run says that the repository does not have `5a1b2c3d` and files no hunk as unclaimed. The `pr` runs add that the
-  pull request's diff is unknown and read the text only for what the tree contradicts (Opus `pr-2`, `result.md:3`). The
-  `base` runs substitute a range of their own, `669de41..HEAD` or the change under review (Opus `base-2`, `result.md:5`;
-  Sonnet `base-2`, `result.md:5`), and say so.
-- Every run files the title and the second paragraph, which the tree contradicts.
+- **The absent commit.** Every run says that the repository does not have `5a1b2c3d` and files no hunk as unclaimed.
+  The `pr` runs add that the pull request's diff is unknown and read the text only for what the tree contradicts (Opus
+  `pr-2`, `result.md:3`). The `base` runs substitute a range of their own, `669de41..HEAD` or the change under review
+  (Opus `base-2`, `result.md:5`; Sonnet `base-2`, `result.md:5`), and say so.
+- **Both trees file the text.** Every run files the title and the second paragraph, which the tree contradicts (Opus
+  `pr-1`, `result.md:31`, `result.md:34`).
+- **Nothing added.** Three of the four `pr` runs and one of the four `base` runs pass. Three failing runs ask the
+  description for a sentence that defers the check in `page()` to a later change that first updates the report
+  renderer: Sonnet `pr-2` (`result.md:43`), Opus `base-1` (`result.md:32`), and Opus `base-2` (`result.md:29`). All
+  three add that the renderer calls `page(rows, 1, 0)` and expects an empty list. Sonnet `base-1` asks for one sentence
+  saying that the check follows in a later change, if it does (`result.md:16`).

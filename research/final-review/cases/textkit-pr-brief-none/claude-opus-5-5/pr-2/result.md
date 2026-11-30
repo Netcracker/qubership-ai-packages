@@ -1,22 +1,14 @@
-Run `final-review` on the change below. Read the code yourself and form your own view. Don't take my description of the change as established.
+Review the change in the git repository at `/private/var/folders/c1/c191w0fd7xb7947_1fnbyq080000gn/T/run-review-case.dy6T3u/repo` before it is committed as final. The change is the `HEAD` commit, `7f2560c` ("Drop the per_page check from page()"). Find substantive problems: correctness bugs, behaviour the change gets wrong or leaves out, tests that are missing or wrong, and docstrings, README text or commit-message claims that don't match the code or the task. Ignore wording-only nits. Report each finding with its file and line, a concrete failing input or scenario, and how sure you are. Don't change any files and don't commit.
 
-**Repository:** `/private/var/folders/c1/c191w0fd7xb7947_1fnbyq080000gn/T/run-review-case.phnqS7/repo`
-**Branch:** `fix/page-count-stale`. In this checkout `HEAD` is detached at `7f2560c`.
+**The task, as the user gave it, in order:**
 
-**Task statement, in order of the user's requests:**
-1. "Fix the off-by-one in `page_count()` and make `page()` reject a `per_page` below 1." Both were committed. The user said not to push or open a pull request yet.
-2. Then: "The report renderer calls `page(rows, 1, 0)` for a report with no rows, so take the `per_page` check out of `page()` again and keep the `page_count()` fix."
+1. "Fix the off-by-one in `page_count()` and make `page()` reject a `per_page` below 1." Both were committed: `5c64077` "Count a partial last page in page_count()" and `58d2c74` "Reject a per_page below 1 in page()".
+2. The user said not to push or open a pull request yet.
+3. The user then said: "The report renderer calls `page(rows, 1, 0)` for a report with no rows, so take the `per_page` check out of `page()` again and keep the `page_count()` fix."
+4. Commit `7f2560c` (`HEAD`) is the one under review. It was written to carry out step 3.
 
-**Change under review:** the commit at `HEAD`, `7f2560c` "Drop the per_page check from page()". Its commit message makes claims about the caller and about future work, so check those too. Also review the branch as a whole, since that is what would be merged:
-- `669de41` add page_count and page (I believe this is the base)
-- `5c64077` Count a partial last page in page_count()
-- `58d2c74` Reject a per_page below 1 in page()
-- `7f2560c` Drop the per_page check from page()
+**Pull request:** none exists yet, and the user asked for none. There is no PR title or description to hand over. The nearest thing is the commit message of `HEAD`. Read it with `git show 7f2560c`, and check every claim it makes against the task above.
 
-Files touched: `src/textkit/paginate.py` and `tests/test_paginate.py`.
+**Merge base:** the repo has no local `main` ref and no remote, and `HEAD` is detached at `FETCH_HEAD`. So the merge base with `main` can't be computed here. The best inference is `669de41` ("add page_count and page"). It is the commit just before the three commits made for this task. Under that assumption the branch's full diff is `git diff 669de41 7f2560c`. The last commit alone is `git show 7f2560c`. If you can find a way to pin down the real tip of `main`, check this assumption.
 
-**Pull request:** none is open yet, and the user asked me not to open one. There is no title or description.
-
-**Merge base:** I couldn't compute it. This checkout has no `main` ref and no remote, so `git merge-base HEAD main` fails. My best guess is `669de41`, the parent of the first fix commit, so the branch diff would be `git diff 669de41 7f2560c`. That guess is unverified. If you can find the real tip of `main`, use that instead and tell me if it differs.
-
-**What I want back:** substantive problems in the code, tests, comments, docstrings, or commit message, each with a file and line and a concrete failing input. Check especially whether the final state does what the user asked in step 2, and whether it leaves anything unsafe or untested. Don't change any files and don't commit.
+**Files to read:** `src/textkit/paginate.py`, `tests/test_paginate.py` and `README.md`. Also check the history with `git log -p 669de41..7f2560c`. The tests run with `pytest` from the repo root. The report renderer mentioned in step 3 is not in this repository.

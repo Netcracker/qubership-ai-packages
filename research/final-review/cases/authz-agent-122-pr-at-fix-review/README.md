@@ -166,7 +166,7 @@ the comments of this repository, and `textkit-page-count-review` is the case whe
 
 ## The `handover` arm, 2026-11-30: not run
 
-Final-review tree `2441082f` (version 1.4.0) adds to §1 the title, the description, and the PR merge base of a pull
+Final-review tree `aa105eef` (version 1.4.0) adds to §1 the title, the description, and the PR merge base of a pull
 request, as the caller hands them over, the paragraph *The pull request* to item *Claimed cases covered*, and a sentence
 to that item's analogue in §2a. The paragraph reads only text the caller hands over, and this case's prompt hands over
 none, so the input never reaches it. §1 also rewords the fallback for a missing task statement; with no pull request

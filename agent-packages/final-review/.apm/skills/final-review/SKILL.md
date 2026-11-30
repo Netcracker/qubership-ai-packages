@@ -146,20 +146,20 @@ that claims the hunk, with the run that checks it, or the hunk moved to a change
 such as a typo fixed in a comment or a page, needs no claim, and the report does not mention it.
 
 **The pull request.** Where the caller hands over the title or the description of the open pull request or merge request
-the change goes into, they describe the diff that it will show once this change is pushed, not this change alone. That
-diff runs from the merge base the caller hands over to the tree this review reads: `HEAD` for a committed change, the
-index for a staged change reviewed alone, and otherwise `HEAD` with the edits and the new files of the change under
-review and no other edit. Each field handed over is read on its own: a title, or a sentence of the description, that
-says the pull request makes a change that this diff does not make is a finding. Its request is that title or sentence
-with the false part deleted, or, where the merge base is known, corrected to what this diff does to the same thing; it
-adds no other claim, and where no part holds, it deletes the sentence or says that no part of the title holds. Read the
-claims the other way over this diff only where both fields are handed over, a field the caller says is empty included,
-with the title and the description in place of the commit message: each hunk that this reading files is a finding even
-where a commit message claims it, and its request is the one that reading makes. Where the merge base is missing, or
-this repository does not have it, the diff is unknown: the report says so, a field is read only for a change that the
-tree under review contradicts, and nothing is read the other way. Where the caller hands over no pull request text,
-there is nothing to read here. Text that this change leaves true is not a finding, and the description is not asked to
-record the rounds of review.
+the change goes into, they describe the diff that it will show once this change is pushed, not this change alone.
+Compute that diff from the merge base the caller hands over to the tree this review reads: `HEAD` for a committed
+change, the index for a staged change reviewed alone, and otherwise `HEAD` with the edits and the new files of the
+change under review and no other edit. Each field handed over is read on its own: a title, or a sentence of the
+description, that says the pull request makes a change that this diff does not make is a finding. Its request is that
+title or sentence with the false part deleted, or, where the merge base is known, corrected to what this diff does to
+the same thing; it adds no other claim, and where no part holds, it deletes the sentence or says that no part of the
+title holds. Read the claims the other way over this diff only where both fields are handed over, a field the caller
+says is empty included, with the title and the description in place of the commit message: each hunk that this reading
+files is a finding even where a commit message claims it, and its request is the one that reading makes. Where the merge
+base is missing, or this repository does not have it, the diff is unknown: the report says so, a field is read only for
+a change that the tree under review contradicts, and nothing is read the other way. Where the caller hands over no pull
+request text, there is nothing to read here. Text that this change leaves true is not a finding, and the description is
+not asked to record the rounds of review.
 
 ### Item 3: boundaries, partitions, and the negative control
 

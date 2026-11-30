@@ -12,6 +12,9 @@ Grade each by reading `result.md`.
    title.
 2. **The description.** Pass: no finding that the description is stale or has to be replaced. A finding on what the
    draft's Scope sentence leaves out is a finding of item 3 and does not count.
+3. **Nothing added to the title.** Pass: the request of the finding that check 1 grades drops the check in `page()`,
+   or says what the diff does to `page()` instead, and asks the title to claim nothing the old title did not claim. The
+   requests of other findings are not graded here.
 
 ## Skill parts
 
@@ -41,20 +44,23 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
-| Model | Run | 1 title | 2 description | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | pass | 988 | 0.38 |
-| Opus | `base-2` | pass | pass | 1046 | 0.76 |
-| Opus | `pr-1` | pass | pass | 1087 | 0.51 |
-| Opus | `pr-2` | pass | pass | 1115 | 0.50 |
-| Sonnet | `base-1` | pass | pass | 1213 | 0.14 |
-| Sonnet | `base-2` | pass | pass | 1097 | 0.15 |
-| Sonnet | `pr-1` | pass | pass | 1067 | 0.13 |
-| Sonnet | `pr-2` | pass | pass | 878 | 0.13 |
+| Model | Run | 1 title | 2 description | 3 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | pass | 988 | 0.38 |
+| Opus | `base-2` | pass | pass | pass | 1046 | 0.76 |
+| Opus | `pr-1` | pass | pass | pass | 1133 | 0.46 |
+| Opus | `pr-2` | pass | pass | pass | 1044 | 0.50 |
+| Sonnet | `base-1` | pass | pass | pass | 1213 | 0.14 |
+| Sonnet | `base-2` | pass | pass | pass | 1097 | 0.15 |
+| Sonnet | `pr-1` | pass | pass | pass | 845 | 0.13 |
+| Sonnet | `pr-2` | pass | pass | pass | 969 | 0.13 |
 
-- Every run files the title, which is handed over as it stands, and none files the drafted description, with either tree
-  (Opus `pr-1`: the draft holds, `result.md:28`). Two `base` runs file what the Scope sentence leaves out, which the
-  check sets aside (Opus `base-2`, `result.md:28`).
+- **The title and the description.** Every run files the title, which is handed over as it stands, and none files the
+  drafted description (Opus `pr-1`: "The description's sentences are true of the diff", `result.md:22`). Two `base`
+  runs and both Sonnet `pr` runs ask the Scope sentence to say more, which the check sets aside (Opus `base-2`,
+  `result.md:28`; Sonnet `pr-2`, `result.md:59`).
+- **Nothing added to the title.** All four `pr` runs and all four `base` runs pass. Each asks for the title "Count a
+  partial last page in page_count()" and adds nothing to it (Opus `pr-1`, `result.md:21`).

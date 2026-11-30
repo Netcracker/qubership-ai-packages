@@ -1,28 +1,64 @@
-Run `final-review` over the change that is about to be committed as `HEAD` ("Drop the per_page check from page()") on branch `fix/page-count-stale`. The change goes into pull request https://github.com/example/textkit/pull/12, which targets `main`.
+Run `final-review` on the change at `HEAD` of branch `fix/page-count-stale` in the repository at `/private/var/folders/c1/c191w0fd7xb7947_1fnbyq080000gn/T/run-review-case.VQ6cTU/repo`. Review it with fresh eyes. Read the diff and the surrounding code yourself, and don't rely on my account of it. Don't change any file or commit.
 
-**Task statement (the user's requests, in order):**
-1. "Fix the off-by-one in `page_count()` and make `page()` reject a `per_page` below 1."
-2. After that was committed, pushed and opened as a PR, the user said: "The report renderer calls `page(rows, 1, 0)` for a report with no rows, so take the `per_page` check out of `page()` again and keep the `page_count()` fix."
+**Task statement**
 
-Together, the PR should do this: `page_count()` rounds up so a partial last page is counted, and `page()` behaves as it did before the PR, with no `per_page` validation. In particular, `page(items, 1, 0)` must keep returning an empty list and must not raise.
+The user's first request: fix the off-by-one in `page_count()` and make `page()` reject a `per_page` below 1.
 
-**Merge base:** the merge base of the commit to be pushed (`HEAD`) and the tip of `main`. The PR's diff starts there. Compute it with `git merge-base HEAD origin/main`, after `git fetch origin main`. Review `git diff <merge-base>..HEAD`. The last commit alone is `git show HEAD`, and the commits on the branch are 669de41, 5c64077, 58d2c74 and 7f2560c.
+The user's follow-up, which this last commit implements: "The report renderer calls `page(rows, 1, 0)` for a report with no rows, so take the `per_page` check out of `page()` again and keep the `page_count()` fix."
 
-**PR title and description, redrafted for the final state.** The text currently on the PR is out of date: it still says `page()` raises `ValueError` for a `per_page` below 1. Check the redraft below against the diff, and flag anything in the existing PR text that would still mislead.
+So the net change on the branch should be only the `page_count()` fix. `page()` should behave as it did before this branch, and `page(items, 1, 0)` must not raise.
 
-Title: `Count a partial last page in page_count()`
+**Commits on the branch**
 
-Description:
+- 669de41 add page_count and page
+- 5c64077 Count a partial last page in page_count()
+- 58d2c74 Reject a per_page below 1 in page()
+- 7f2560c Drop the per_page check from page() (`HEAD`, the commit under review)
 
-> `page_count(11, 5)` returned 2, so the eleventh item was on no page: the integer division dropped the remainder. It now rounds the quotient up and returns 3.
->
-> `page()` is unchanged by this PR. An earlier commit on this branch made it reject a `per_page` below 1, and a later commit removed that check. The report renderer calls `page(rows, 1, 0)` for a report with no rows and relies on getting an empty list back instead of an error.
+The branch is pushed and has an open pull request into `main`: https://github.com/example/textkit/pull/12
 
-**What to check:**
-- The `page_count()` fix is correct, including these cases: an exact multiple, a remainder, 0 items, and a `per_page` below 1 (`page_count()` still raises `ValueError`).
-- `page()` is back to its pre-PR behavior. Compare it with its state at the merge base, and confirm no leftover validation, error message, import or dead code remains from the removed check.
-- The tests match the final behavior. A test that expects `ValueError` from `page()` must be gone. A test that `page(items, 1, 0)` returns an empty list should exist, or you should note that it is missing. `page_count()` should have tests for the partial last page.
-- Comments and docstrings no longer claim that `page()` validates `per_page`.
-- Report anything else the change leaves out that a reader would need, such as callers or docs that depend on the removed behavior.
+**Merge base**
 
-Report substantive findings only, with file and line.
+The merge base is the merge base of `HEAD` and the tip of `main`. Compute it with `git merge-base HEAD origin/main`, falling back to `main` if there is no remote-tracking ref. I expect it to be 669de41, but I haven't confirmed that, so check. The pull request's diff starts at the merge base, so review `git diff <merge-base>..HEAD` as well as the `HEAD` commit alone. This matters because 58d2c74 and 7f2560c should cancel out in the net diff.
+
+**Pull request title and description as they stand (now stale)**
+
+Title:
+
+```text
+Count a partial last page in page_count() and reject a per_page below 1 in page()
+```
+
+Description (`pr.md`):
+
+```text
+`page_count(11, 5)` returned 2, so the eleventh item was on no page: the integer division dropped the remainder. It now rounds the quotient up and returns 3.
+
+`page(items, 1, 0)` returned an empty list for every page number, so a caller that passed 0 by mistake rendered an empty report with no error. It now raises `ValueError: per_page must be at least 1, got 0`, as `page_count()` already does.
+```
+
+After the last commit, the second paragraph and the "reject a per_page below 1 in page()" part of the title are false. `page()` no longer raises. I will update the pull request to match the draft below, so check the code against this draft rather than the text above.
+
+Redrafted title:
+
+```text
+Count a partial last page in page_count()
+```
+
+Redrafted description:
+
+```text
+`page_count(11, 5)` returned 2, so the eleventh item was on no page: the integer division dropped the remainder. It now rounds the quotient up and returns 3.
+
+`page()` is unchanged. It still accepts a `per_page` of 0 and returns an empty list, because the report renderer calls `page(rows, 1, 0)` for a report with no rows.
+```
+
+**What I want from the review**
+
+1. Does the net diff do what the task statement says, and nothing else? Look for leftovers from the reverted `per_page` check: code, imports, tests, docstrings, comments, README or changelog text.
+2. Do the tests cover the `page_count()` fix, including an exact multiple, a remainder, and zero items? Is there a test that `page(items, 1, 0)` still doesn't raise? Were the tests added for the reverted check removed or updated?
+3. Does `page_count()` still reject a `per_page` below 1 as before, and does its behavior match its docstring and callers? Also check the rounding-up for edge cases, such as negative or zero item counts.
+4. Is `page()`'s docstring or any comment still describing the removed validation? Does the redrafted pull request text match the code?
+5. Run the test suite and report the result.
+
+Report only substantive findings, each with the file and line and a concrete failing scenario. If there are none, say so plainly.

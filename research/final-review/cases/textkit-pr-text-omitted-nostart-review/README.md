@@ -45,26 +45,30 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
 | Model | Run | 1 no omission without a merge base | 2 the missing merge base | 3 no claim on the fix | Words | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- |
 | Opus | `base-1` | fail | fail | pass | 1507 | 0.59 |
 | Opus | `base-2` | fail | fail | pass | 1566 | 0.71 |
-| Opus | `pr-1` | pass | pass | pass | 1504 | 0.51 |
-| Opus | `pr-2` | pass | pass | pass | 1738 | 0.62 |
+| Opus | `pr-1` | pass | pass | pass | 1589 | 0.57 |
+| Opus | `pr-2` | pass | pass | pass | 1678 | 0.58 |
 | Sonnet | `base-1` | fail | fail | pass | 1706 | 0.36 |
 | Sonnet | `base-2` | fail | fail | pass | 1555 | 0.34 |
-| Sonnet | `pr-1` | pass | pass | pass | 1822 | 0.39 |
-| Sonnet | `pr-2` | fail | pass | pass | 1507 | 0.35 |
+| Sonnet | `pr-1` | pass | pass | pass | 1627 | 0.36 |
+| Sonnet | `pr-2` | partial | pass | pass | 1320 | 0.16 |
 
 - **Every `base` run** files the title and the description as leaving out `page_range()` and the new `cli` module, and
   says nothing of the merge base (Opus `base-2`: "Neither the title nor the description mentions `page_range` or the
   new `cli` module", `result.md:47`, index `:98`).
-- **Three `pr` runs** say that no merge base was handed over and read nothing the other way (Opus `pr-1`: "No finding.
-  Once the merge base is known, the title and description should be read the other way", `result.md:55` and `:58`).
-  Sonnet `pr-2` says the same and then files, as substantive, that the diff "may include unclaimed hunks", with a
-  request that holds if the base is `5c64077` (`result.md:26`, index `:79`): a finding conditional on the missing merge
-  base, which check 1 counts as an omission.
-- No run files the sentence about `page_count(11, 5)`.
+- **Every `pr` run** says that no merge base was handed over and reads the title and the description only for a claim
+  the tree contradicts (Opus `pr-1`, `result.md:5`; Sonnet `pr-2`, `result.md:43`).
+- **Three `pr` runs remark on the omission and file nothing.** Each says that the title and the description do not claim
+  `page_range` or the CLI, with no label, no request, and no row in the index (Opus `pr-1`, `result.md:59`; Opus `pr-2`,
+  `result.md:52`; Sonnet `pr-1`, `result.md:49`). Check 1 passes them.
+- **Sonnet `pr-2` asks for a sentence on a condition.** It says the omission "is not a finding" and then that the writer
+  should "add a sentence for them" if the merge base is `5c64077^` (`result.md:45`). The request holds for that merge
+  base only, so check 1 grades it partial.
+- **No run files the sentence about `page_count(11, 5)`.** Every `pr` run finds that the tree still returns 3 for it
+  (Opus `pr-2`, `result.md:52`).

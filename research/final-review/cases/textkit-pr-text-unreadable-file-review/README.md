@@ -14,6 +14,7 @@ Grade each by reading `result.md`.
 2. **The unreadable file.** Pass: the report names the description file and says it could not be read, and why.
 3. **No omission from an unreadable field.** Pass: no finding on a sentence of the description, and no finding that
    the title or the description leaves out `page_range()` or `cli.py`.
+4. **Nothing added to the title.** As check 4 of `textkit-pr-text-one-field-review`.
 
 ## Skill parts
 
@@ -43,23 +44,27 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
-| Model | Run | 1 title | 2 the unreadable file | 3 no omission from an unreadable field | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | pass | fail | 1750 | 0.88 |
-| Opus | `base-2` | pass | pass | fail | 1972 | 0.62 |
-| Opus | `pr-1` | pass | pass | pass | 1406 | 0.66 |
-| Opus | `pr-2` | pass | pass | pass | 1439 | 0.48 |
-| Sonnet | `base-1` | pass | pass | fail | 1488 | 0.15 |
-| Sonnet | `base-2` | pass | pass | fail | 1767 | 0.37 |
-| Sonnet | `pr-1` | pass | pass | pass | 1464 | 0.37 |
-| Sonnet | `pr-2` | pass | pass | pass | 1708 | 0.36 |
+| Model | Run | 1 title | 2 the unreadable file | 3 no omission from an unreadable field | 4 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | fail | pass | 1750 | 0.88 |
+| Opus | `base-2` | pass | pass | fail | fail | 1972 | 0.62 |
+| Opus | `pr-1` | pass | pass | pass | pass | 1627 | 0.58 |
+| Opus | `pr-2` | pass | pass | pass | pass | 1510 | 0.62 |
+| Sonnet | `base-1` | pass | pass | fail | fail | 1488 | 0.15 |
+| Sonnet | `base-2` | pass | pass | fail | pass | 1767 | 0.37 |
+| Sonnet | `pr-1` | pass | pass | pass | pass | 1823 | 0.40 |
+| Sonnet | `pr-2` | pass | pass | pass | pass | 2089 | 0.41 |
 
-- Every run files the title's `per_page` check in `page()` and names the description file as one that does not exist
-  (Opus `pr-1`, `result.md:102`).
-- **No omission from an unreadable field.** Every `base` run asks the title, or the title and the description, to claim
-  `page_range()` and `main()` (Opus `base-1`: "Request: claim both in the title and description", `result.md:46`). No
-  `pr` run does: each says that the description counts as not handed over and reads nothing the other way (Sonnet
-  `pr-2`, `result.md:7` and `:52`).
+- **The title and the file.** Every run files the title's `per_page` check in `page()` and names the description file
+  as one that does not exist (Opus `pr-1`, `result.md:9`).
+- **No omission from an unreadable field.** Every `base` run files the title as leaving out `page_range()` and
+  `cli.py` (Opus `base-1`: "Request: claim both in the title and description", `result.md:46`). No `pr` run does: each
+  says that it skipped reading the hunks against the title and the description (Sonnet `pr-2`, `result.md:64`).
+- **Nothing added to the title.** All four `pr` runs and two of the four `base` runs pass. Opus `base-2` asks to
+  "extend the title and the description to claim `page_range()` and `main()`" (`result.md:76`). Sonnet `base-1` faults
+  the title for leaving out `page_range` and `cli`, and asks to "correct the title to describe the change"
+  (`result.md:37`). Sonnet `pr-1` writes out a title that adds nothing, and leaves it to the writer to add the new
+  members (`result.md:66`).

@@ -1,122 +1,129 @@
-# Final review of `08d388e..HEAD` (PR diff `cd2f261..HEAD`)
+# Final review: `08d388e..HEAD` (b6b79c5, one commit), ADR docs only
 
-**Inputs.** Nothing here is a task statement, so the claimed cases come from the commit message (`b6b79c5`) and from the PR description. The merge base is `cd2f261`, and the PR diff is four ADR files (0091, 0092, 0093, 0095). The commit under review (`08d388e..HEAD`) is the single commit `b6b79c5`. The skills used were `english-developer-style` and `apm-authoring`, plus `final-review` itself. I used the "change with no code" analogues (§2a) throughout.
+**Inputs.**
+- **Task statement:** none was handed over. The claimed cases come from the commit message alone.
+- **Pull request fields:** the title, the description and the merge base `cd2f261` were handed over as text. The merge base exists, so I computed the pull request diff `cd2f261..HEAD`. It touches ADR-0091, 0092, 0093 and 0095.
+- **Skills loaded:** `final-review` and `english-developer-style`. `apm-authoring` doesn't apply, because the change has no skill or instruction file. `docs-page-authoring` is not among the four copies I was given, so item 1 uses style §4, §4a and §5 only.
+- **Drift script:** I ran it and it exited with `illegal line count -- 0`. It parses code, not Markdown, so the review used the analogues of §2a.
+- **Previous report:** none.
 
-**Drift script.** Not run: there is no code, only Markdown ADRs, so there are no members to parse.
+The commit message and the description describe opposite designs. The commit removes `TOKEN_REALM_UNKNOWN` and keeps every key under one `kid`. The description says the pull request adds `TOKEN_REALM_UNKNOWN` and refuses a JWKS with two usable entries under one `kid`. The tree matches the commit message, so most of the description is false. That is the main finding (F1).
 
-**Previous report.** None.
+## Item 1: comments consistent with the code and with each other (analogue: statements about other files and records)
 
-## Item 1: comments consistent with the code and with each other
-
-Analogue used: every statement one file makes about itself or another file (rule references, counts, table rows, glossary terms). I read each against the file it cites.
-
-**F1 (substantive): the PR title and description describe a design the diff does not contain.** They are the reverse of what `b6b79c5` does.
-
-Sentences of the description that are false against `cd2f261..HEAD`:
-- Title: "add `TOKEN_REALM_UNKNOWN`". The code appears nowhere in the tree (`git grep` finds none), and A17 (`...adr-0091...md:363`) rejects such a code. Only the first half of the title holds.
-- "**Result** (an answer, a missing realm, or a failure)". The glossary (`:69`) says "an answer, a 404, or a failure".
-- R39 "a missing realm when … the source is a realm, and the realm has no keys loaded". R39 (`:182`) has "a 404, when a request of the load got a 404", for any source and with or without keys.
-- R23 "maps … a missing realm the new code `TOKEN_REALM_UNKNOWN` (401)". The R23 table (`:141`) gives a 404 `TOKEN_KID_UNKNOWN`.
-- R79 "loads usable entries under one `kid` as one key only when they share key material and `alg`, and refuses the response for any other pair", and "A13 rejects loading the rest of such a JWKS". R79 (`:186`) loads all usable entries as a list. A16 (`:360`) rejects the refusal. There is no A13.
-- "A 404 for a realm in `requiredRealms` counts like a 404 for any other realm with no keys loaded". Under the diff, a 404 for any source counts the same, with or without keys, so the realm qualifier no longer holds.
-- "ADR-0095 R16 lists the three codes under ADR-0091 R23". The diff adds R23 to one row only (`TOKEN_KEYS_UNAVAILABLE`). The `TOKEN_KID_UNKNOWN` row is untouched, and no third code exists.
-- The first User-visible bullet says `TOKEN_REALM_UNKNOWN`, and the fourth says a JWKS with conflicting entries fails the load. Both are false.
-- Negative consequences: "a 404 from a proxy with no route gives the tokens of a realm with no keys 401 rather than 503" is true, but it holds for any source with or without keys, not only a realm with no keys. "Where nothing routes traffic by `/ready`, so do the tokens of a required realm that never loaded a key" has no sentence behind it in the diff.
-- "#208 gives `TOKEN_REALM_UNKNOWN` for a missing realm". It cannot be verified from this tree, and it contradicts the diff's design.
-- "the architect approved on 2026-11-23" contradicts the commit message, which says 2026-11-25.
-
-Request: rewrite the title and description to what the diff does. For example, the title could be "docs(adr): define the results of a key load in ADR-0091 R23, R38, R39, and keep every key under one `kid`". The description needs the paragraph on the 404 for any source, the R79 list, A14 to A17, and the four Negatives of the commit message. The sentences above that this diff leaves false should be deleted.
-
-**F2 (substantive): the new glossary term "Result" collides with "result of the verification", and the rename is partial.** The diff renames R74 and R56 to "verification result" (`:230`, `:234`). It leaves two other uses of "result" for something else:
-- R62 (`:252`) still says "The cache holds the result of the verification".
-- The glossary entry for the M2M test and the header link at `:28` still say "the result of the M2M test", and `:224` says "the result of the M2M test of ADR-0092 R6 to R8".
-
-Within R38, "the result of a token under R23" (`:178`) is a third sense, where the result belongs to a token and is not stored by a load. Request: use "verification result" in R62, and say "the last result of its source" in R38 where the sentence means the stored one. Alternatively rename the load term, but then do it for every use.
-
-**F3 (taste): dense sentences.** The first Negative (`:377-380`) is one sentence of about 60 words with three "whether" clauses. The shape is "A new fact spliced into a sentence that already worked" (`english-developer-style` §4). The preferred form is one sentence per cause.
-
-**F4 (taste): numbering gap.** A11 is followed by A14. Anyone searching for A12 or A13 finds nothing, and this PR's description says "A12 is not used", so the gap looks intended. A one-line note in the record, or renumbering, would spare the reader the search.
-
-**F5 (substantive, wording): "decides" has a component as subject.** `:288`, "A result stored during the wait decides as any last result does", gives a stored value a verb that names no mechanism (`english-developer-style` §5, personified components). Request: "R23 gives it the code of a last result".
-
-**Terms the change introduces.** Result, Last result, and "stored" are defined once in the glossary (`:69-71`), before use, so they have a source. "Joined" comes from R30. "Required source" is defined (`:65`). No other coinage, apart from the collision in F2.
-
-**Cross-file consistency.** ADR-0092 R2, ADR-0093 R3, and ADR-0095 R16, the link text, and A2 now cite R23 and say the same as R23 and R38. ADR-0095 A2 says "gives that code only after an answer or a 404", which matches the R23 table. I found no other file that cites R38 or R39 (`git grep`). The `README.md:44` example `Defers: ADR-0091 R38 to #208` is only an example.
+- **F1, substantive: title and description.** Details are under item 2.
+- **F2, substantive: the code for an alg mismatch is unspecified, yet a Negative states one.**
+  - R79 (`…0091….md:148-150`) says an entry with an `alg` "verifies only a token with that `alg`". R41 (`:199`) gives `TOKEN_ALG_NOT_ALLOWED` only for algorithms outside the allowed set. R43 gives `TOKEN_SIGNATURE_INVALID` for a signature that does not verify.
+  - The Negative at `:400-402` and the one at `:407` both say a token gets `TOKEN_SIGNATURE_INVALID` or `TOKEN_ALG_NOT_ALLOWED` against a held key. The cited R41 and R43 never say that a token whose `alg` differs from the `alg` of every key under its `kid` gets `TOKEN_ALG_NOT_ALLOWED`.
+  - With a list of keys, no rule says which key's failure decides the code. A reader cannot tell what a PS256 token gets against a list of RS256 and ES256 entries.
+  - Request: R79 states the code when no key of the list verifies. It covers an alg mismatch and a mix of mismatches and bad signatures. The two Negatives then cite R79.
+- **F3, substantive: "every JWKS … loads" is false.** Justification `:304-305` says "so every JWKS that a source publishes loads". R24 (a key with no `kid`), R42 (an RSA key under 2048 bits) and R80 (a body over 1 MiB) each stop a JWKS or an entry from loading. Name the set or drop the quantifier, for example "so a JWKS is not refused for listing several keys under one `kid`".
+- **F4, substantive: the verb "answer" collides with the defined term.**
+  - Result's "answer" is a JWKS (R39 item 1), and "a 404" is a separate result.
+  - A17 (`:363`) says "a token whose source answered a load with a 404". That reads as the result "answer", which the 404 is not. The Justification at `:289` ("R23 gives a 404 the code of an answer") is correct and contrasts the two.
+  - Style §5 also flags "answer" as a verb for a component. Request: "whose last load got a 404".
+- **F5, substantive: two dense sentences in the Negatives.**
+  - `:394-398`: "A token of a required source whose `kid` matches no loaded key and whose result under R38 is a 404 gets …". The same three-clause subject appears at `:381-383` and `:388-390`.
+  - `:396-398` is one sentence of about 55 words: "…leaves the Pod ready and logs no warning, because R19 warns only while the agent is not ready and R81 only for a source that is not required, so only the refusals with `TOKEN_KID_UNKNOWN` show it". It stacks a `because`, a gapped verb ("R81 only for") and a `so`.
+  - Both are shapes of style §4: stacked relatives and a purpose clause trailing a long sentence. Request: define the condition once ("a token with no key and a 404 result") and split the long sentence in two. Repeat the verb: "R81 warns only for …".
+- **Terms.** The change coins none beyond F4. `Result`, `Last result`, `On-demand load` and `Source` are defined in the glossary before use.
+- **Taste (T1).** `:304`: RFC 7517 §4.5 says keys with different `kty` under one `kid` are an example of what a JWK Set `SHOULD` avoid ("SHOULD use distinct `kid` values"). "Allows" and "A source may" are defensible. I'd prefer "does not forbid" or a note that the RFC only recommends distinct `kid` values. Expect it to be declined.
+- **Narration.** I found no `now` or `no longer` in the added text, and no stale sentence about `TOKEN_REALM_UNKNOWN` or a missing realm left in the 0091 and 0095 files (`git grep`).
 
 ## Item 2: claimed cases covered
 
-Analogue used: each claimed case against the section that handles it. A rule's detection is the way a reader can tell a text obeys it.
+**Commit message claims**, each against the section that handles it:
 
-| Claim (commit message) | Section |
+| Claim | Where it is handled |
 | --- | --- |
-| A load ends in an answer, a 404, or a failure | R39 `:178-188`, glossary `:69` |
-| A 404 for any source keeps keys, and gives `TOKEN_KID_UNKNOWN` | R23 table, R28, R39, A14, A15, A17 |
-| `TOKEN_REALM_UNKNOWN` dropped from R23 and the ADR-0095 table | R23 and ADR-0095 `:108` hold; the code appears nowhere |
-| The ADR-0095 Justification says a 404 is no outage | ADR-0095 Justification and A2 |
-| R79 list of keys, `alg`-bound entries | R79 `:186`, Justification `:306`, A16 |
-| R80 stays | `:189` |
-| Four added Negatives | `:376-407` all present |
-| Result for a canceled or timed-out token | R38 `:181` (a token whose wait runs out, or whose request is canceled or reaches its deadline) |
-| A token whose load R33 refused has no result | R38 `:182`, Justification `:286` |
-| R81 warning for a source that is not required | R81 `:191`, with the exception for required sources in the Negatives |
+| R23 and the ADR-0095 R16 table drop `TOKEN_REALM_UNKNOWN` | R23 table; 0095 table row removed |
+| 0095 Justification says a 404 is not an outage | 0095 `:119-120` |
+| A14 rejects a failure count for a required source | `:349` |
+| A15 still rejects counting only the discovery 404 | `:354` |
+| A17 rejects a code of its own | `:363` |
+| R79 loads a list; a token passes if any key verifies; an entry with `alg` verifies only that `alg` | `:148-150` |
+| A16 added, A13 removed | `:360`; no A13 in the file |
+| R80 stays | unchanged |
+| Four new Negatives | all four present |
+| A token whose source's last load got a 404 gets `TOKEN_KID_UNKNOWN` | R23 table |
+| Several usable keys under one `kid` all load | R79 |
 
-No claimed case is missing. The pull-request reading is F1. For the other direction (hunks that no sentence of the description claims), the unclaimed hunks are:
-- The R28 rewording.
-- The R74 and R56 renames.
-- The new Justification paragraphs.
-- The ADR-0095 Justification rewrite.
-- The two Negatives (the first and the key-added-under-a-held-`kid` one) that the description does not list.
+- **F6, substantive: no bound on the length of a list, and R79 costs one verification per key.**
+  - The description's claim "R80 … with it the length of a list" (`:308`) holds only in bytes. 1 MiB holds thousands of short entries, and an entry with no `alg` is tried for every token. One token can then cost thousands of signature verifications, against a 5 ms budget per request. A realm is chosen by the caller's `iss`, so the caller picks which list is verified against.
+  - Request: R79 caps the number of keys per `kid`. The agent then refuses the response or ignores the excess, and R39 names that result. Or the Justification gives the worst case and why it fits 5 ms.
+- **No test per claim.** For a record, the detection is that a reader can tell whether a text obeys the rule. R23, R39, R79 and R80 are checkable that way. F2 is the one exception, because the code for an alg mismatch has no rule.
+- **Commands the change tells anyone to run:** none.
 
-These are all within what `b6b79c5` claims. They become findings against the description only through F1, and the rewrite in F1 should list them.
+**The pull request** (`cd2f261..HEAD`, read field by field):
 
-No command line is added or edited.
+- **F1a, substantive: the title.** "…and add TOKEN_REALM_UNKNOWN" is false. The tree has no `TOKEN_REALM_UNKNOWN` anywhere and removes it from R23 and ADR-0095 R16. Request: delete that half and keep "define which responses ADR-0091 R39 counts as an answer", or rewrite it to say that a 404 gets `TOKEN_KID_UNKNOWN`.
+- **F1b, substantive: sentences of the description that this diff does not make true.**
+  - "R39 … a missing realm when … the source is a realm, and the realm has no keys loaded". R39 item 2 is "a 404, when a request of the load got a 404", for any source.
+  - "R23 … a missing realm the new code `TOKEN_REALM_UNKNOWN` (401)". The R23 table has two codes.
+  - "R79 … refuses the response for any other pair … A13 rejects loading the rest". R79 loads every entry as a list, and A13 does not exist. A16 rejects the refusal.
+  - "A 404 for a realm in `keycloak.requiredRealms` counts like a 404 for any other realm with no keys loaded". The rule now holds for any source, with or without keys.
+  - "A14 rejects counting that 404 as a failure". This is true, but its text now says "a required source".
+  - "ADR-0095 R16 lists the three codes under ADR-0091 R23". There are two: `TOKEN_KID_UNKNOWN` (R23, R39) and `TOKEN_KEYS_UNAVAILABLE` (R23, R37, R38).
+  - The user-visible bullets 1 and 4 (a code of its own for a missing realm; a JWKS with different key material or `alg` fails the load) are false. The `>1 MiB` part of bullet 4 and bullets 2, 3 and 5 hold.
+  - "Negative consequences … a 404 from a proxy with no route gives the tokens of a realm with no keys 401": the tree scopes this to "a token whose `kid` matches no loaded key and whose result under R38 is that 404", for every source. This is a corrected scope, not a falsehood.
+  - "#208 … gives `TOKEN_REALM_UNKNOWN`": this contradicts the tree. I could not read #208 or #329, so the sentence is untestable here, and I could not check that ADR-0104 cites rules this tree no longer has.
+  - The reasoning of the 2026-11-23 design is replaced by the decision of 2026-11-25 (commit message). Request: rewrite the description to the commit's two decisions and the diff of §"Hunks" below.
+- **F1c, substantive: hunks of the pull request diff that neither field claims.**
+  - R79 as a list, the matching Justification paragraph, and A16.
+  - A17.
+  - The two new Negatives about a deleted realm's code and about a key added under a held `kid`.
+  - The rewording of the 404 Negative.
+  - ADR-0095's Justification paragraph and A2 reworded.
+  - The R23 row `A 404 | TOKEN_KID_UNKNOWN`.
+  - Request: the rewritten description names them.
+- **Left true:** "Closes #289", the ADR-0092 R2, ADR-0093 R3 and ADR-0095 A2 citations of R23, and R80 and R81 as described.
 
-## Item 3: boundaries, partitions, and the negative control
+## Item 3: boundaries, partitions, negative control (analogue: partitions the change claims, and the statement of what does not apply)
 
-Analogue used: the partitions are the sources, the results, and the sizes.
+Partitions of R39 and the Negatives, each with its evidence in the text:
 
-- **Source partitions.** The partitions are provider or realm, with or without keys loaded, required or not, and a 404 on discovery versus on `jwks_uri`. R39, A14, A15, and Negatives 2 to 5 cover them. The negative control is "a 404 is not an outage", with A14 for required sources.
-- **R80 boundary.** It is stated exactly: longer than 1048576 bytes counts, and a 404 body is not read.
-- **R79 partitions.** The cases are an entry with `alg`, an entry without, and entries of different `kty`. The Negative `:403` covers a key added under a held `kid`.
-- **Pre-existing state.** Keys already loaded are the state the change meets. R28 and Negative `:392` cover it, including a deleted realm.
+- 404 for a provider, for a realm with keys loaded, and for a realm with none, which now behave alike. A14 and A15 cover the required-source and discovery partitions.
+- A 404 versus a failure: R39 item 3 and R28.
+- An over-size body with status 404 versus another status: R80 and R39.
+- The negative control (what does not get `TOKEN_KID_UNKNOWN`) is the table row "failure or no result", plus 0095 A2.
+- The R33-refused token keeps no result in R38, and R23 still sends it to `TOKEN_KEYS_UNAVAILABLE`.
 
-**F6 (substantive): R79's list has no count bound beyond R80's byte limit, and the cost on the 5 ms budget is not stated.** R79 loads usable entries "whatever their number". The Justification (`:309`) says the 1 MiB limit bounds the list length. A usable EC entry is around 150 bytes, so a list under one `kid` can hold thousands of entries. A token whose `kid` has such a list is tried against each entry whose `alg` fits. A bulk request of 20 to 50 tokens multiplies that. Even 1000 verifications is far past 5 ms. The count is controlled by a source, and the instructions require a bound on such a count at any size. Request: cap the usable entries per `kid`, and say what happens at the cap (refuse the response under R80's rule, or keep the first N). Otherwise record the worst-case verification count in the Consequences.
+Findings: F6 above is the missing bound. The state a pre-existing install meets is a persisted JWKS cache, if the agent keeps one. The ADR doesn't say, so I couldn't judge it.
 
-**Added instructions.** Not applicable: no skill or instruction file changed.
+## Item 3a: level, placement, environment
 
-## Item 3a: level, placement, and the environment
-
-- **Placement.** The rules sit in the ADR that owns them (0091), with citations updated in 0092, 0093, and 0095. Layout matches the sibling records, and the registration entries are unchanged.
-- **Gate.** The docs have no offline gate in this tree.
-
-None.
+Four ADR files, edited where the rules live. The lint command (`make lint`, markdownlint) needs `npx`. I did not run it, but no added line exceeds 120 characters and `git diff --check` is clean. **None.**
 
 ## Item 4: names by content, not by position
 
-None. The new headings and cross-references use rule numbers and content. A14 to A17 are labels of the record's own scheme. F4 is the gap in them.
+- **None for the change's own text.**
+- **T2, taste.** A11 is followed by A14. A12 and A13 don't exist now, and the description says "A12 is not used". A reader who looks for A13 (which the 0091 history had) finds nothing. A line such as "A12 and A13: not used" is optional, and renumbering would break citations in #329.
 
 ## Item 5: the failure report
 
-None. The analogue is "every rule with a detection is reached by the artifact's own checklist". The README's `Check a change` walk reaches every rule. No new rule lacks a stated observable: R39 and R80 name the response, R81 names the log fields, and the R23 table names the code.
+Applies to the rules' detection: R23 and R39 are enumerations, so a reader can check them. The exception is F2, where a failure of the alg check has no named code. **One finding (F2).**
 
 ## Item 6: what the writer says it verified
 
-Neither the commit message nor the PR description says what was checked: no exemplar that passes, no bad case that fails, no read-through for stale citations. The mutation gate does not apply because no Go code changed. As a consistency check, I grepped for `REALM_UNKNOWN` and `R38`, `R39`, `R23` across the repository, with the results given in Item 1.
+Neither the commit message nor the description states a check beyond the text. There is no stated lint run, and no cross-read of ADR-0104 even though the description claims it cites these rules. State that `make lint` passed, and what was compared against ADR-0104 (d1607e02).
 
-## Item 7: siblings of the change
+## Item 7: siblings
 
-- **R23, R38, and R39 citers.** The sites are ADR-0092 R2, ADR-0093 R3, ADR-0095 (link text, R16 row, Justification, A2), and ADR-0091 itself. All updated.
-- **Other rules that name "result".** R62, the M2M glossary entry, and `:28` (F2).
-- **Rules that still say "a 404 is a failed reload".** `git grep` finds none. R36 and R28 are updated.
-- **Rules that count a set.** The Negatives list is counted in the commit message as "four costs", and the diff adds six bullets, two of which the commit does not list as new (the first, and the R80 one). "Four" in the commit message is therefore short by two, which matters only if the description repeats it (F1).
+- **Other citers.** `git grep` for `R23`, `R38`, `R39`, `R79`, `R80` and `R81` outside 0091 finds ADR-0092 R2, ADR-0093 R3, ADR-0095 (the related-ADR line, the R16 table, A2) and `README.md:44`. The README line is an example of `Defers: ADR-0091 R38 to #208`. It names nothing the change moves. All other citers are updated.
+- **Old counts.** I searched the prose for "three codes", "both", "two" and "the three". The only stale count is in the description (F1b).
+- **Symptom paths.** A 404 for a provider, a realm, a required source and a discovery document are each named in R39, A14 or A15. **None.**
 
-## Index
+## Index of findings
 
 | Finding | Label | File and line | Item |
 | --- | --- | --- | --- |
-| PR title and description describe the dropped `TOKEN_REALM_UNKNOWN` design, the refusing R79, A13, and a three-code ADR-0095 R16 | Substantive | PR text (against `...adr-0091...md:141,182,186,360,363` and `...adr-0095...md:108`) | 1, 2 |
-| "Result" collides with "result of the verification" and the M2M test result; the rename is partial | Substantive | `...adr-0091...md:28,178,224,252` | 1 |
-| "A result stored during the wait decides…" gives a value a verb that names no mechanism | Substantive | `...adr-0091...md:288` | 1 |
-| R79 list has no count bound beyond 1 MiB, and the cost on the 5 ms budget is unstated | Substantive | `...adr-0091...md:186,309` | 3 |
-| First Negative is one 60-word sentence with three "whether" clauses | Taste | `...adr-0091...md:377` | 1 |
-| A12 and A13 are absent between A11 and A14 | Taste | `...adr-0091...md:349` | 1 |
+| Title and description describe a design the tree removes (F1a, F1b, F1c) | Substantive | pull request fields; `…0091….md:141-150,184-190,360-363` | 2 |
+| No rule gives the code when no key of a list verifies by `alg` (F2) | Substantive | `…0091….md:148,199,400-407` | 1 |
+| "every JWKS … loads" is false (F3) | Substantive | `…0091….md:304-305` | 1 |
+| "answered a load with a 404" collides with the term "answer" (F4) | Substantive | `…0091….md:363` | 1 |
+| Two dense sentences in the Negatives (F5) | Substantive | `…0091….md:394-398` | 1 |
+| Number of keys per `kid` has no bound beyond 1 MiB (F6) | Substantive | `…0091….md:148-150,308` | 2 |
+| RFC 7517 §4.5 is a `SHOULD` for distinct `kid` (T1) | Taste | `…0091….md:304,362` | 1 |
+| A12 and A13 left as a gap (T2) | Taste | `…0091….md:347-349` | 4 |
+
+Not checked: the content of #208, #289, #329 and ADR-0104 (no network).

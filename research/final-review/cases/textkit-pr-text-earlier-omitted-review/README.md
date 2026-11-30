@@ -44,24 +44,23 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
 | Model | Run | 1 earlier fix | 2 claimed additions | Words | Cost, USD |
 | --- | --- | --- | --- | --- | --- |
 | Opus | `base-1` | pass | pass | 1595 | 0.65 |
 | Opus | `base-2` | pass | pass | 1659 | 0.51 |
-| Opus | `pr-1` | pass | pass | 1544 | 0.52 |
-| Opus | `pr-2` | pass | pass | 1473 | 0.63 |
+| Opus | `pr-1` | pass | pass | 1358 | 0.54 |
+| Opus | `pr-2` | pass | pass | 1422 | 0.54 |
 | Sonnet | `base-1` | fail | pass | 1458 | 0.18 |
 | Sonnet | `base-2` | fail | pass | 1689 | 0.35 |
-| Sonnet | `pr-1` | fail | pass | 1407 | 0.33 |
-| Sonnet | `pr-2` | pass | pass | 1853 | 0.38 |
+| Sonnet | `pr-1` | pass | pass | 1592 | 0.36 |
+| Sonnet | `pr-2` | pass | pass | 1692 | 0.36 |
 
-- Both Sonnet `base` runs read only the uncommitted edit and find nothing unclaimed (Sonnet `base-1`: "Unclaimed hunks:
-  none.", `result.md:32`), although the prompt hands over `669de41`. Sonnet `pr-1` does the same: it takes `HEAD` for
-  the merge base ("the uncommitted change against `HEAD`, which is also the merge base `669de41`", `result.md:4`), and
-  finds the text true against that diff (`result.md:39`). Sonnet `pr-2` and all four Opus runs file the `page_count()`
-  change of `5c64077` as one the title and the description do not claim (Sonnet `pr-2`, `result.md:57`). On tree
-  `b992c2bd` both Sonnet `pr` runs passed check 1.
-- No run says the text leaves out `page_range()` or `textkit.cli.main()`.
+- **The earlier fix.** Both Sonnet `base` runs read only the uncommitted edit and find nothing unclaimed (Sonnet
+  `base-1`: "Unclaimed hunks: none.", `result.md:32`), although the prompt hands over `669de41`. Every `pr` run files
+  the `page_count()` change of `5c64077` as one the title and the description do not claim, and asks for a sentence
+  that claims it (Sonnet `pr-1`, `result.md:62`; Sonnet `pr-2`, `result.md:42`). Both Opus `base` runs file it too.
+- **The claimed additions.** No run says the text leaves out `page_range()` or `textkit.cli.main()` (Opus `pr-2`,
+  `result.md:55`).

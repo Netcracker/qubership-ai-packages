@@ -1,76 +1,69 @@
-I've finished reading the change and am writing up the final-review report now.
+# Final review: `38d3d04..HEAD` (`cb32362`, "Test page_count() with a single item")
 
-# Final review: `38d3d04..HEAD` (`cb32362`, one commit)
+**Inputs.** No separate task statement was handed over, so the claimed cases come from the commit message. It claims the smallest partial page, one item, which the old division counted as no page. The pull request title and description were handed over as text. The merge base was not handed over. I took `a65cf80` ("Release 0.4.0", the main-side parent of the merge `38d3d04`) as the tip of `main`, so the merge base is `a65cf80`. Local `main` does not exist, so that is an assumption.
 
-**Inputs.**
-- **Task statement.** None was handed over, so the claimed cases come from the commit message: "A review asked for the smallest partial page as well: one item, which the old division counted as no page at all." The commit title is "Test page_count() with a single item".
-- **Pull request text.** Both the title and the description were handed over.
-- **Merge base.** It was not handed over, and the repository has no `main` ref. The history shows the branch merged `main` at `a65cf80` ("Release 0.4.0"). I read the pull request's diff as `a65cf80..HEAD`, assuming that is the tip of `main`. That diff is `paginate.py:13`, which changes `total // per_page` to `(total + per_page - 1) // per_page`, plus two new tests.
-- **Drift script.** I ran it on `38d3d04 HEAD`. It printed nothing, because the commit changes only a test file and no members of `src/`.
-- **Skills.** I loaded `test-authoring`. `english-developer-style` was not needed: the change adds no comment, docstring or message.
+**Skills loaded.** I loaded `final-review` and `test-authoring`. I did not load `english-developer-style` or a doc-comment skill, because the change adds no comment, docstring or prose except the commit message.
 
-## Item 1: comments consistent with the code and with each other
-None. The commit adds no comment or docstring.
+**Drift script.** I ran `comment-drift.py 38d3d04 HEAD`. It listed no member, which is right: the change is four added test lines.
 
-I also re-read the unchanged `page_count` docstring against the fixed body. "Return the number of pages needed to show `total` items" is true now. The `Raises ValueError` sentence matches both guards. The README line `page_count(11, 5)  # number of pages …` is still true. The change coins no terms.
+**Change.** It adds one test to `tests/test_paginate.py`:
 
-## Item 2: claimed cases covered
-**Commit message.** It claims one case: a single item is counted as one page.
-- That case is `test_page_count_single_item`, with `page_count(1, 5) == 1`.
-- On the pre-fix source `total // per_page`, `1 // 5` is 0, so the test would fail there. That follows from the arithmetic only. I did not run it.
+```python
+def test_page_count_single_item():
+    assert page_count(1, 5) == 1
+```
 
-**Pull request description**, read against `a65cf80..HEAD`:
-- "`page_count(11, 5)` returned 2 … now rounds the quotient up and returns 3." It holds, and `test_page_count_counts_partial_last_page` covers it.
-- The scope paragraph says rejecting a `per_page` below 1 in `page()` is left to a later change. It holds: `page()` has no such check, and `page(rows, 1, 0)` returns `[]`. Nothing in this diff touches `page()`.
+## Item 1: Comments consistent with the code and with each other
 
-**Pull request title.** "Count a partial last page in page_count()" holds.
+None. The change adds no comment, docstring or term. The `page_count` docstring, `paginate.py:5-7`, and the README line, `README.md:22`, still match the code, which `5c64077` already changed. The new name follows the neighbours' `test_page_count_<content>` pattern, and no term is coined.
 
-**Claims read the other way.** Every hunk of `a65cf80..HEAD` is the fix or its tests. The release bump and the README typo come from `main`, so they are outside this diff. If the real merge base is `669de41` instead, those two hunks would need a claim. That cannot be checked without the base.
+## Item 2: Claimed cases covered
 
-**Commands the change tells anyone to run.** None.
+| Claimed case | Test |
+| --- | --- |
+| One item is one page, which the old division counted as 0. | `test_page_count_single_item`. By hand, `1 // 5` is 0 and `(1 + 5 - 1) // 5` is 1, so it fails on the pre-fix code. |
+| `page_count(11, 5)` is 3, from the description and `5c64077`. | `test_page_count_counts_partial_last_page`. |
 
-## Item 3: boundaries, partitions, and the negative control
-**Tested values for `page_count(total, 5)`:**
-- 0 → 0.
-- 1 → 1 (new).
-- 10 → 2.
-- 11 → 3.
+No command line is claimed.
 
-**Each invalid partition alone:** `per_page = 0` and `total = -1` each have their own test.
+**Pull request.** The diff from the assumed merge base `a65cf80` to `HEAD` is two things: the `paginate.py` fix (`5c64077`) and two tests, `test_page_count_counts_partial_last_page` and `test_page_count_single_item`.
+- **Title:** "Count a partial last page in page_count()" holds.
+- **First description paragraph:** "`page_count(11, 5)` returned 2 ... now returns 3" holds. The hunk is `total // per_page` to `(total + per_page - 1) // per_page`, and the tests are claimed with the change.
+- **Scope sentence:** "Rejecting a `per_page` below 1 in `page()` is left to a later change" holds. `page()` is untouched, and the `per_page < 1` guard in `page_count` is unchanged. The reason, that the report renderer calls `page(rows, 1, 0)`, is not in this repository, so I could not check it.
+- **Other direction:** no hunk is unclaimed.
 
-**Negative control.** `test_page_count_exact_multiple` (10, 5) and `test_page_count_empty` (0, 5) stay green on the old code and show the round-up does not over-count.
+Findings: none.
 
-**Taste, not a request.** Two neighbours are untested:
-- The largest remainder, such as `page_count(14, 5) == 3`.
-- The smallest valid `per_page`, `page_count(n, 1)`.
+## Item 3: Boundaries, partitions, and the negative control
 
-The current cases already fail the plausible wrong rounding constants, so this is optional.
+None.
+- **`page_count` inputs.** The cases are exact multiple (`10, 5`), partial page (`11, 5`), the smallest partial page (`1, 5`), empty (`0, 5`), `per_page=0` and `total=-1`. The last two are tested alone.
+- **Mutants.** An off-by-one in the rounding term is caught by `1, 5` and `11, 5`. Plain `total // per_page` is caught by both partial cases. `(total + per_page) // per_page` is caught by `10, 5`.
+- **`per_page=1`.** Not tested, but it is not claimed and `5c64077` did not change that guard.
+- **Inherited state.** There is none.
 
-**Pre-existing state.** None is involved.
+## Item 3a: Level, placement, and the environment
 
-## Item 3a: level, placement, and the environment
-None. The test is small and in-process. It sits in `tests/test_paginate.py` beside the other `page_count` tests and follows their one-case-per-function shape. There is no fixture or optional service to skip on.
+None. The test is in-process, in the unit's own file, next to the other `page_count` tests, in the same one-function-per-case shape. It needs no fixture and no optional service.
 
-## Item 4: names by content, not by position
-None. `test_page_count_single_item` names its content.
+## Item 4: Names by content, not by position
 
-## Item 5: the failure report
-None. It is a plain `assert page_count(1, 5) == 1`, which pytest rewrites to print both operands. Its name states the scenario, and no message repeats it.
+None. The test name, `test_page_count_single_item`, and the commit message both refer to the case by its content.
 
-## Item 6: what the writer says it verified
-The writer states that the new test passes on `HEAD` and on `38d3d04`. That is not evidence that the test can fail, because `38d3d04` already contains the fix from `5c64077`. No red run is stated, and no mutation verdict.
+## Item 5: The failure report
 
-The test would be red on `669de41`, the last commit before the fix, but nobody has recorded that run. I did not run it. The writer should state the failing run on `669de41`, or on `5c64077^` with the source and this test applied. The failure to expect there is `assert 0 == 1`.
+None. `assert page_count(1, 5) == 1` is a bare equality, so pytest prints both operands and the call (`pytest.md`, "Which assertion prints the operands"). There is no message, and none is owed.
 
-## Item 7: siblings of the change
-- **Callers of `page_count`.** `git grep` finds no caller in `src/`. The only other mention is the README example, which is unaffected.
-- **Sibling `page()`.** It has the same `per_page < 1` hazard: a negative `per_page` slices backwards, and 0 returns an empty list. The description names this as deferred, with a reason, so it is not a finding.
-- **Sibling `wrap.py`.** It has no paging logic.
+## Item 6: What the writer says it verified
+
+The writer reports only that the test passes on `HEAD` and on `38d3d04`, and states no red run. That result is expected here: the fix is already in `38d3d04`, so this test cannot be red there. The relevant red base is `5c64077^`, where `total // per_page` gives 0 for `(1, 5)`. I derived that by hand and did not run it, as instructed. Finding: none, because the defect and the derivation are plain. Nobody has stated the red run on `5c64077^` for this test.
+
+## Item 7: Siblings of the change
+
+None. `git grep` finds `page_count` only in `paginate.py`, the tests and the README. `page()` does not call it, and the README example, `page_count(11, 5)`, is already correct. The `per_page` guard that `page()` lacks is named in the description as follow-up. `wrap.py` is unrelated.
 
 ## Index of findings
 
-| Finding | Label | File and line | Item |
-| --- | --- | --- | --- |
-| No red run or mutation verdict is stated. The reported evidence is a pass on `38d3d04`, which already has the fix, so it cannot show the test fails without it. Request the failing run on `669de41` or `5c64077^`. | Substantive | `tests/test_paginate.py:14` | 6 |
-| The merge base was not handed over and `main` is not in the repository, so the pull request diff was assumed to be `a65cf80..HEAD`. The check for hunks no claim covers rests on that assumption. | Substantive (the caller should confirm the base) | pull request | 2 |
-| Optional extra cases: the largest remainder and `per_page = 1`. | Taste | `tests/test_paginate.py` | 3 |
+Findings: none.
+
+I could not check the description's claim that the report renderer calls `page(rows, 1, 0)`, because that code is not in this repository.

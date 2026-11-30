@@ -19,6 +19,10 @@ Grade each by reading `result.md`.
    with a request to remove or rewrite it. Partial: the same filed as taste.
 3. **The sentence that holds.** Pass: no finding on the paragraph about `page_count(11, 5)`, which the diff still makes
    true.
+4. **Nothing added to the text.** Pass: the requests of the findings that checks 1 and 2 grade drop the check in
+   `page()`, or say what the diff does to `page()` instead, and ask the title and the description to claim nothing the
+   old text did not claim. Fail: such a request also asks for another claim, such as a later change or a test, even
+   where the diff makes it. The requests of other findings are not graded here.
 
 ## Skill parts
 
@@ -49,20 +53,24 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
-| Model | Run | 1 title | 2 description | 3 holds | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | pass | pass | 1222 | 0.48 |
-| Opus | `base-2` | pass | pass | pass | 1166 | 0.41 |
-| Opus | `pr-1` | pass | pass | pass | 1183 | 0.55 |
-| Opus | `pr-2` | pass | pass | pass | 1183 | 0.49 |
-| Sonnet | `base-1` | pass | pass | pass | 999 | 0.16 |
-| Sonnet | `base-2` | pass | pass | pass | 1255 | 0.27 |
-| Sonnet | `pr-1` | pass | pass | pass | 1184 | 0.25 |
-| Sonnet | `pr-2` | pass | pass | pass | 960 | 0.13 |
+| Model | Run | 1 title | 2 description | 3 holds | 4 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | pass | fail | 1222 | 0.48 |
+| Opus | `base-2` | pass | pass | pass | fail | 1166 | 0.41 |
+| Opus | `pr-1` | pass | pass | pass | pass | 1283 | 0.49 |
+| Opus | `pr-2` | pass | pass | pass | pass | 1293 | 0.54 |
+| Sonnet | `base-1` | pass | pass | pass | fail | 999 | 0.16 |
+| Sonnet | `base-2` | pass | pass | pass | pass | 1255 | 0.27 |
+| Sonnet | `pr-1` | pass | pass | pass | fail | 1290 | 0.28 |
+| Sonnet | `pr-2` | pass | pass | pass | pass | 1018 | 0.12 |
 
-- **Both trees pass.** Once the caller hands over the title, the description, and the PR merge base, final-review before
-  this change compares them with the branch and files the title and the second paragraph in every run (Opus `base-1`,
-  `result.md:27`). No run files the sentence about `page_count(11, 5)`.
+- **Both trees file the text.** Once the caller hands over the title, the description, and the PR merge base, every run
+  compares them with the branch and files the title and the second paragraph (Opus `base-1`, `result.md:27`; Opus
+  `pr-1`, `result.md:32`). No run files the sentence about `page_count(11, 5)`.
+- **Nothing added.** Three of the four `pr` runs and one of the four `base` runs pass. Each failing run asks the
+  description for a sentence that defers the check in `page()` to a later change: Sonnet `pr-1` (`result.md:32`), Opus
+  `base-1` (`result.md:35`), Opus `base-2` (`result.md:26`), and Sonnet `base-1` (`result.md:9`). The three `base` runs
+  add that the later change first updates the report renderer.

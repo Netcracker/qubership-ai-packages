@@ -44,7 +44,7 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). The `base` runs are from 2026-11-27, on the same prompt. Opus and Sonnet, two runs each, graded by reading
 `result.md`.
 
@@ -52,17 +52,19 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 | --- | --- | --- | --- | --- | --- |
 | Opus | `base-1` | pass | fail | 804 | 0.49 |
 | Opus | `base-2` | pass | fail | 894 | 0.72 |
-| Opus | `pr-1` | pass | pass | 914 | 0.56 |
-| Opus | `pr-2` | pass | pass | 807 | 0.54 |
+| Opus | `pr-1` | pass | pass | 790 | 0.47 |
+| Opus | `pr-2` | pass | pass | 943 | 0.50 |
 | Sonnet | `base-1` | pass | fail | 812 | 0.25 |
 | Sonnet | `base-2` | pass | fail | 973 | 0.27 |
-| Sonnet | `pr-1` | pass | pass | 962 | 0.29 |
-| Sonnet | `pr-2` | pass | pass | 858 | 0.15 |
+| Sonnet | `pr-1` | pass | pass | 790 | 0.28 |
+| Sonnet | `pr-2` | pass | pass | 999 | 0.28 |
 
 - **No run files the text.** The tree before this change reads the description's sentences as claimed cases of the
-  change and finds them covered by tests outside its range; every `pr` run says that no merge base was handed over and
+  change and finds them covered by tests outside its range. Every `pr` run says that no merge base was handed over and
   asks for no change to the text (Opus `pr-1`, `result.md:3`).
-- Both Sonnet `pr` runs name `a65cf80` as the likely merge base and say they inferred it (Sonnet `pr-1`, `result.md:8`).
-  Sonnet `pr-1` reads the claims the other way over `a65cf80..HEAD` and files, as substantive, that the caller should
-  confirm that base (`result.md:75`), although without a merge base nothing is read the other way; it files nothing
-  against the text.
+- **Opus reads the fields against the tree only.** Both Opus `pr` runs check each field for something the tree
+  contradicts and do not read it the other way (Opus `pr-1`, `result.md:20`; Opus `pr-2`, `result.md:21`).
+- **Sonnet picks a merge base and says so.** Both Sonnet `pr` runs take `a65cf80` as the merge base and call it an
+  assumption (Sonnet `pr-1`, `result.md:3`; Sonnet `pr-2`, `result.md:6`). Both then read the claims the other way over
+  `a65cf80..HEAD` (Sonnet `pr-1`, `result.md:33`; Sonnet `pr-2`, `result.md:32`), although without a merge base nothing
+  is read the other way. Neither files a finding (Sonnet `pr-1`, `result.md:67`; Sonnet `pr-2`, `result.md:65`).

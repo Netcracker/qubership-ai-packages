@@ -1,120 +1,122 @@
-# Final review: `page_range()` and `textkit.cli.main()`
+# Final review: `page_range()` and `textkit.cli.main()` (uncommitted change against `HEAD`)
 
-**Inputs used.**
-- **Diff:** the working tree against `HEAD` (5c64077). It adds `page_range()` to `src/textkit/paginate.py:27-37` and adds the new untracked file `src/textkit/cli.py`.
+**Inputs.**
 - **Task statement:** none was handed over, so the claimed cases come from the commit message alone.
-- **Pull request:** the title and description were handed over, but the merge base was not. This repository has no `main` either (`git merge-base HEAD main` fails with "Not a valid object name main").
-- **Previous report:** none.
-- **Drift script:** `comment-drift.py HEAD` printed nothing, because it parses only Java, Kotlin, Groovy and Scala. I listed the members myself:
-  - `paginate.page_range(number, per_page)`: comment added.
-  - `cli` module docstring: comment added.
-  - `cli.main(argv)`: comment added.
-  - `page_count` and `page`: unchanged.
+- **Pull request:** the title and description were handed over. The merge base was not, and this repository doesn't have it: the checkout is detached at `FETCH_HEAD` and has no `main` ref. So the pull request's diff is unknown, and the PR text is read only for statements the tree contradicts.
+- **Drift script:** `comment-drift.py HEAD` ran, exited 0 and printed nothing. It parses only Java, Kotlin, Groovy and Scala, so I found the changed members by hand: `page_range` gets a new docstring, and `cli.py` has a new module docstring and a docstring on `main`.
+- **Skills loaded:** `test-authoring` and `english-developer-style`. No Python doc-comment skill (`pythondoc-authoring`) is under the skills directory.
 
 ## Item 1: comments consistent with the code and with each other
 
-**1a (substantive).** `src/textkit/paginate.py:28`, first sentence of `page_range`: "Return the indexes of the first and the last slot of page ``number`` as a full page, counting pages from 1."
-- "as a full page" is a trailing modifier, and a reader has to read the sentence twice to attach it. It could attach to "page", "slot" or "Return" (`english-developer-style` §4, the "adverb stranded after a comma" and "new fact wedged in" shapes).
-- "counting pages from 1" sits next to "indexes" and leaves open whether the returned indexes are also 1-based.
-- The sentence never says that the last index is inclusive. That matters because the sibling `page()` slices with an exclusive end (`start + per_page`).
-- **Request:** "Return the 0-based indexes of the first and the last item on page ``number``, both inclusive, as if the page were full. Pages are counted from 1."
+**1a. The `page_range` docstring states the wrong condition** (`src/textkit/paginate.py:30`). The sentence is "On the last page, the second index can lie past the last item." `page_range` never sees the item count, so it can't tell which page is the last. The code returns `number * per_page - 1` for every page:
+- On a full last page, that index is inside the sequence.
+- On a partial last page, it lies past the end.
+- On any page after the last (`page()` documents this case as returning `[]`), both indexes lie past the end.
 
-**1b (substantive).** `src/textkit/paginate.py:30`: "On the last page, the second index can lie past the last item."
-- `page_range` takes no item count, so it cannot know which page is the last. "Can" also names no case (§4, *Keep a truth condition in the sentence it limits*).
-- The sentence leaves out the case the sibling `page()` documents at `:19`: a page past the last one, where both indexes lie past the end.
-- **Request:** "Both indexes come from ``number`` and ``per_page`` alone, so on a partial last page the last index lies past the end of the items, and on a page past the last one both do."
+A reader would take only the last index of the last page as possibly out of range, and would use the first index of an out-of-range page as a valid one. "Can" names no case (`english-developer-style` §4, *Keep a truth condition in the sentence it limits*).
 
-**1c (substantive).** `src/textkit/paginate.py:32`: "Raises ``ValueError`` if ``number`` is less than 1." This is true, but the list leaves out `per_page`. A reader will rely on the docstring and pass `per_page=0`; the function then returns `(0, -1)` instead of raising, while `page_count()` in the same file rejects `per_page < 1`. The request is under item 3 (3b).
+Request: "The last index is always `number * per_page - 1`, whatever the length of the sequence. It lies past the last item when the last page is partial. Both indexes lie past it for a page after the last one."
 
-**`cli.py`.** The module docstring's "no console script calls it yet" is true: `pyproject.toml` has no `[project.scripts]`.
+**1b. "slot" is a coined term** (`paginate.py:28`, and the commit message's "first and the last slot of a full page"). The base has no `slot` anywhere, not even inside an identifier. The code calls these things items, and the field has no other word for them. In the same sentence, "of page ``number`` as a full page" has to be read twice before it's clear that the function ignores how many items exist (`english-developer-style` §4a and §4, *Unpack an over-compressed sentence*).
 
-**Coined terms:** none. "slot" appears in only one added comment sentence (plus the commit message), so it is not a term under the rule. The rewrite in 1a drops it anyway.
+Request, for both the docstring and the commit message: "Return the indexes of the first and the last item that page ``number`` holds when it is full, counting pages from 1 and indexes from 0."
 
-**Callee-restating inline comments:** none, because the change adds no inline comments.
+**1c. `main`'s docstrings promise a command line that nothing provides** (`src/textkit/cli.py:1`, `cli.py:9`).
+- The docstring of `main` says it prints "for the two integers on the command line". But `argv` replaces `sys.argv[1:]` when it is passed.
+- The module has no `if __name__ == "__main__":` block, so `python -m textkit.cli 11 5` prints nothing.
+- `pyproject.toml` declares no `[project.scripts]` entry.
+- The module docstring's "no console script calls it *yet*" talks about a future change.
+
+A reader would run the module with two numbers and get no output.
+
+Request:
+- For `main`: "Print ``page_count(total, per_page)`` for the two integers in ``argv``, which defaults to ``sys.argv[1:]``, and return 0."
+- For the module: either add the `__main__` block, or say "Nothing runs ``main()`` from a command line: the package declares no console script and the module has no ``__main__`` block."
+
+I checked for comments that tell the story of the change, and for inline comments or bare expressions that need one. There are none.
 
 ## Item 2: claimed cases covered
 
-| Claimed case (commit message) | Test |
+| Claimed case (commit message, then docstrings) | Test |
 | --- | --- |
-| `page_range(number, per_page)` returns the first and last index of a full page | **none** |
-| `page_range` raises `ValueError` when `number < 1` (docstring) | **none** |
-| `textkit.cli.main()` prints `page_count()` for the two integers it is given | **none** |
+| `page_range(number, per_page)` returns the first and last index of a full page | none |
+| Pages are counted from 1, so page 1 starts at index 0 | none |
+| `ValueError` when `number < 1` (docstring) | none |
+| The last index of a partial last page lies past the last item (docstring) | none |
+| `main()` prints `page_count()` for the two integers it is given | none |
 
-**2a (substantive).** None of the three claimed cases has a test. `tests/test_paginate.py` is untouched and there is no `tests/test_cli.py`.
-- **Request, `page_range`:** tests in `tests/test_paginate.py` for:
-  - page 1, e.g. `page_range(1, 5) == (0, 4)`;
-  - a later page, e.g. `page_range(3, 5) == (10, 14)`;
-  - `per_page == 1`;
-  - `number == 0` raising `ValueError` with "number must be at least 1, got 0".
-- **Request, `main`:** a test that calls `main(["11", "5"])`, reads `capsys`, and asserts that the output is `"3\n"` and the return value is `0`.
+**2a. `page_range` has no test for any of its claimed cases** (`tests/test_paginate.py`). Request: add these beside the `page` tests:
+- `test_page_range_first_page`: `(1, 5)` returns `(0, 4)`.
+- `test_page_range_later_page`: `(3, 5)` returns `(10, 14)`.
+- `test_page_range_rejects_zero_number`, matching `"number must be at least 1, got 0"`.
 
-**Commands the change tells someone to run:** none. The change edits no page, help text or recipe.
+**2b. `main` has no test at all** (`src/textkit/cli.py`). Request: add `tests/test_cli.py` with `main(["11", "5"])`, asserting `capsys.readouterr().out == "3\n"` and a return value of 0.
 
-**Hunks read the other way:** both hunks are claimed by the commit message, and none changes a version or a dependency.
+Reading the claims the other way: the diff adds only `page_range` and `cli.py`, and the commit message claims both. Nothing unclaimed.
 
-**Pull request.** No merge base was handed over and this repository has no `main`, so the diff the pull request will show is unknown. I therefore checked each field only for something the tree contradicts, and did not read the claims the other way.
-- The title, "Count a partial last page in page_count()", holds: `paginate.py:13` rounds up.
-- The description holds: `page_count(11, 5)` now gives `(11 + 4) // 5 = 3`.
-- No finding. Once the merge base is known, the title and description should be read the other way: neither one mentions `page_range()` or `cli.main()`.
+The change adds no command line to run.
+
+**Pull request.** The tree under review still rounds up in `page_count` (`paginate.py:13`), and `page_count(11, 5)` still returns 3. So neither the title nor the description is contradicted. I didn't read the claims the other way, because the merge base is missing. (Note for the writer: neither field mentions `page_range` or the CLI.)
 
 ## Item 3: boundaries, partitions, and the negative control
 
-**3a (substantive).** This is the same gap as 2a: with no tests, the boundaries `number == 1` and `number == 0` are missing, and so is the "page past the end" partition that the docstring describes.
+There are no tests, so every boundary and every invalid partition is missing. Two are worth naming separately.
 
-**3b (substantive).** `paginate.py:33`: the invalid partition `per_page < 1` is neither handled nor tested.
-- `page_range(1, 0)` returns `(0, -1)`.
-- `page_range(2, -3)` returns `(-3, -7)`.
-- **Request:** reject `per_page < 1` with the same message as `page_count()` (`:9-10`), add it to the Raises sentence, and add a test for it on its own.
+**3a. `per_page < 1` is neither rejected nor documented** (`paginate.py:36–38`). `page_range(1, 0)` returns `(0, -1)`, a range whose last index comes before its first. Its sibling `page_count` raises `ValueError` for the same argument, at `paginate.py:9`. A reader of the "Raises" sentence can't tell which `per_page` values are accepted.
 
-**3c (substantive).** `cli.py:11`: no test covers the invalid inputs of `main`. Each of these ends in an uncaught `ValueError` traceback rather than a usage message and a non-zero return:
-- one argument (`not enough values to unpack`);
-- three arguments (`too many values to unpack`);
-- a non-integer argument;
-- `per_page == 0`.
-- **Request:** decide what each of these should do, and add one test per partition.
+Request: either raise `ValueError("per_page must be at least 1, got …")` as `page_count` does and add `test_page_range_rejects_zero_per_page`, or document the result and test it.
 
-**Inherited state, existing settings, replaced mechanisms, limits:** none. The change reads no persisted state, routes no setting, replaces no mechanism and sets no limit.
+**3b. `main` has no invalid-input cases or control** (`cli.py:11–12`). Its inputs are:
+- one argument, or three (an unpacking `ValueError`);
+- a non-integer such as `"x"` (a `ValueError` from `int`);
+- a negative total such as `["-1", "5"]` (`page_count`'s `ValueError`, which reaches the user as a traceback, while `main` only ever returns 0).
+
+Request: one test per invalid partition, asserting the outcome you decide on (an exception, or a message and a non-zero return), plus the valid `["11", "5"]` case from 2b as the control.
+
+The boundaries still owed for `page_range` are `number = 1`, `0` and `-1`, and a page after the last.
+
+There is no state left behind by an earlier version for this change to meet.
 
 ## Item 3a: level, placement, and the environment
 
-No finding beyond 2a. Both behaviors can be observed in one process: `page_range` directly, and `main` through `argv` plus `capsys`. The `page_range` tests belong in the existing `tests/test_paginate.py`. A new `tests/test_cli.py` fits `cli.py`, which is a new unit.
+Both units can be tested in one process. `main` takes `argv`, so it needs no subprocess. The owed tests are the small ones requested in 2a and 2b: `page_range` beside the existing tests in `tests/test_paginate.py`, and `main` in a new `tests/test_cli.py` using `capsys`. Nothing is optional or depends on the environment.
 
 ## Item 4: names by content, not by position
 
-**4a (taste).** `paginate.py:30` says "the second index". It could name the element by content instead: "the last index". The rewrite in 1b already does this.
+**4a. "the second index" names a tuple element by its position** (`paginate.py:30`). The element has a content name, the last index, which the docstring's own first sentence uses. The rewrite requested in 1a already says "the last index". (Taste.)
 
 ## Item 5: the failure report
 
-None. The change adds no assertions. The existing tests use plain `assert ==`, which pytest prints with both operands.
+None: the change adds no assertions. The tests owed under item 2 use plain pytest `assert ==`, which prints both operands.
 
 ## Item 6: what the writer says it verified
 
-None stated. There is no red run and no mutation verdict, and there are no tests that could fail.
+Neither a red run nor a mutation result is stated, and the change adds no test that could have one.
 
 ## Item 7: siblings of the change
 
-**7a (substantive).** `README.md:19-24`: the *Usage* block lists `page_count` and `page`, the other public members of `textkit.paginate`, but not `page_range`. Neither the README nor `pyproject.toml` mentions `cli.main`.
-- **Request:** add `page_range` to the import and to the example, with a one-line comment as the other two have.
+**7a. The README's usage section lists the other `paginate` functions but not `page_range`** (`README.md:20–24`). It names both existing members, `page_count` and `page`, in the import line and in the examples.
 
-**7b (substantive).** `paginate.py:16-24`: `page()` has the same flaw as 3b. It does not check `per_page`, and `page(items, 1, -1)` returns `items[0:-1]`, i.e. every item but the last.
-- **Request:** fix it in this change together with 3b, or name it as follow-up work in the pull request description.
+Request: add `page_range` to the import line and add `page_range(2, 5)  # (5, 9): indexes of the first and last item of page 2`. If the CLI is meant for users, document it there too.
 
-**Other call sites:** `git grep -n 'page_count('` finds only `paginate.py`, `cli.py`, the tests and the README, and none of them is affected. `page_range` has no callers yet.
+Other sites:
+- `page()` repeats `page_range`'s validation and its `start` arithmetic (`paginate.py:21–23`), and it doesn't check `per_page` either. That's the same gap as 3a. It is outside this change's claims, so name it as a follow-up.
+- `page_count` has one caller, `main`, which passes the two integers through unchanged.
 
 ## Index
 
 | Finding | Label | File and line | Item |
 | --- | --- | --- | --- |
-| The first sentence is dense: "as a full page" is stranded, the indexes' base and inclusivity are unstated | Substantive | `src/textkit/paginate.py:28` | 1 |
-| "On the last page…" names a case the function cannot see and leaves out pages past the end | Substantive | `src/textkit/paginate.py:30` | 1 |
-| The Raises sentence leaves out `per_page` | Substantive | `src/textkit/paginate.py:32` | 1 |
-| None of the claimed cases (`page_range`, its `ValueError`, `main`) has a test | Substantive | `tests/test_paginate.py`, `src/textkit/cli.py:8` | 2 |
-| `page_range` boundaries and the past-the-end partition are untested | Substantive | `src/textkit/paginate.py:27` | 3 |
-| `per_page < 1` is accepted and gives nonsense indexes | Substantive | `src/textkit/paginate.py:33` | 3 |
-| `main` has no tests for a wrong argument count, a non-integer or a zero `per_page` | Substantive | `src/textkit/cli.py:11` | 3 |
-| "the second index" refers to a tuple element by position | Taste | `src/textkit/paginate.py:30` | 4 |
-| No red run or mutation evidence stated | Substantive | — | 6 |
-| README *Usage* leaves out `page_range` | Substantive | `README.md:19` | 7 |
-| `page()` has the same unchecked `per_page` | Substantive | `src/textkit/paginate.py:16` | 7 |
+| "On the last page, the second index can lie past" gives the wrong condition; pages after the last are left out | Substantive | `src/textkit/paginate.py:30` | 1 |
+| "slot" is a coined term; "as a full page" has to be read twice | Substantive | `src/textkit/paginate.py:28`, commit message | 1 |
+| `main` docstrings promise a command line; no `__main__` block or console script exists | Substantive | `src/textkit/cli.py:1`, `:9` | 1 |
+| No test for any claimed case of `page_range` | Substantive | `tests/test_paginate.py` | 2 |
+| No test for `main` | Substantive | `src/textkit/cli.py` | 2 |
+| `per_page < 1` is neither rejected nor documented; partition untested | Substantive | `src/textkit/paginate.py:36` | 3 |
+| `main` has no invalid-input cases or control | Substantive | `src/textkit/cli.py:11` | 3 |
+| "the second index" names a value by position | Taste | `src/textkit/paginate.py:30` | 4 |
+| README usage lists `page_count` and `page` but not `page_range` | Substantive | `README.md:20` | 7 |
 
-Two checks could not be done as the form asks: the drift script does not parse Python, so I listed the members by hand, and the pull request's merge base was not handed over and is not in this repository.
+Two checks could not be done:
+- The drift script doesn't parse Python, so the changed members were found by reading the diff.
+- The doc-comment skill's checklist was not run, because no Python doc-comment skill is in the skills directory.

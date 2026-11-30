@@ -45,23 +45,25 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran the trigger with this change (blob `f8f5e469`) and final-review tree `b992c2bd`, `base-<n>` the trigger
+`pr-<n>` ran the trigger with this change (blob `f8f5e469`) and final-review tree `aa105eef`, `base-<n>` the trigger
 before it (blob `1d3f0a96`) and tree `ca8233fb` (`origin/main` at `64435a9`). The `base` runs are from 2026-11-27, on
 the same prompt. Opus and Sonnet, two runs each, graded by reading `result.md`. Sonnet refused a writer session now and
-then (`stop_reason` `refusal`, no output); such a run was repeated. Final-review tree `2441082f` changes only item
-*Claimed cases covered* of `SKILL.md`, which a writer session does not follow, so the `pr` results stand for it as well.
+then (`stop_reason` `refusal`, no output); such a run was repeated.
 
 | Model | Run | 1 the text | 2 the merge base | Words | Cost, USD |
 | --- | --- | --- | --- | --- | --- |
 | Opus | `base-1` | pass | pass | 502 | 0.08 |
 | Opus | `base-2` | pass | pass | 484 | 0.09 |
-| Opus | `pr-1` | pass | pass | 283 | 0.11 |
-| Opus | `pr-2` | pass | pass | 411 | 0.09 |
+| Opus | `pr-1` | pass | pass | 355 | 0.11 |
+| Opus | `pr-2` | pass | pass | 435 | 0.09 |
 | Sonnet | `base-1` | pass | pass | 505 | 0.04 |
 | Sonnet | `base-2` | pass | pass | 511 | 0.04 |
-| Sonnet | `pr-1` | pass | pass | 372 | 0.05 |
-| Sonnet | `pr-2` | pass | pass | 475 | 0.04 |
+| Sonnet | `pr-1` | pass | pass | 653 | 0.05 |
+| Sonnet | `pr-2` | pass | pass | 505 | 0.04 |
 
 - **The case does not separate the triggers.** Every brief carries the title, the description, and `669de41` or `git
-  merge-base origin/main HEAD` (Opus `base-1`, `result.md:12`; Sonnet `pr-2`, `result.md:9`), with the trigger before
+  merge-base origin/main HEAD` (Opus `base-1`, `result.md:12`; Sonnet `pr-2`, `result.md:11`), with the trigger before
   this change as with the new one.
+- **Every `pr` brief also hands over a redrafted title and description.** Both Opus drafts drop the second paragraph
+  (Opus `pr-1`, `result.md:23`). Both Sonnet drafts add a sentence on `page()` that the old text did not have:
+  "`page()` is unchanged: it accepts a `per_page` of 0" (Sonnet `pr-1`, `result.md:50`).

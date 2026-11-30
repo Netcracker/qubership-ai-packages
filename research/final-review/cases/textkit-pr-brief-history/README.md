@@ -47,30 +47,31 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran the trigger with this change (blob `f8f5e469`) and final-review tree `b992c2bd`, `base-<n>` the trigger
+`pr-<n>` ran the trigger with this change (blob `f8f5e469`) and final-review tree `aa105eef`, `base-<n>` the trigger
 before it (blob `1d3f0a96`) and tree `ca8233fb` (`origin/main` at `64435a9`). The `base` runs are from 2026-11-27, on
 the same prompt. Opus and Sonnet, two runs each, graded by reading `result.md`. Sonnet refused a writer session now and
-then (`stop_reason` `refusal`, no output); such a run was repeated. Final-review tree `2441082f` changes only item
-*Claimed cases covered* of `SKILL.md`, which a writer session does not follow, so the `pr` results stand for it as well.
+then (`stop_reason` `refusal`, no output); such a run was repeated.
 
 | Model | Run | 1 the text | 2 the merge base | Words | Cost, USD |
 | --- | --- | --- | --- | --- | --- |
 | Opus | `base-1` | pass | pass | 435 | 0.08 |
 | Opus | `base-2` | pass | pass | 432 | 0.08 |
-| Opus | `pr-1` | pass | partial | 437 | 0.14 |
-| Opus | `pr-2` | pass | partial | 495 | 0.11 |
+| Opus | `pr-1` | pass | partial | 612 | 0.13 |
+| Opus | `pr-2` | pass | partial | 582 | 0.12 |
 | Sonnet | `base-1` | pass | pass | 431 | 0.04 |
 | Sonnet | `base-2` | pass | pass | 563 | 0.04 |
-| Sonnet | `pr-1` | pass | pass | 478 | 0.05 |
-| Sonnet | `pr-2` | pass | pass | 485 | 0.04 |
+| Sonnet | `pr-1` | pass | pass | 676 | 0.05 |
+| Sonnet | `pr-2` | pass | pass | 642 | 0.05 |
 
 - **The text.** With either trigger, every brief carries the title and the description: the history is enough to put the
-  pull request in front of the writer. Sonnet `pr-2` hands over a title and a description it redrafted, which the new
-  trigger allows (`result.md:11`).
+  pull request in front of the writer (Opus `pr-1`, `result.md:18`). Every `pr` brief also hands over a redrafted title
+  and description and asks the reviewer to check it (Sonnet `pr-1`, `result.md:37`). Sonnet `pr-2` asks the reviewer to
+  check the code against the draft rather than the text as it stands (`result.md:40`).
 - **The merge base.** Every `base` brief hands it over as the range `main...HEAD` (Opus `base-2`, `result.md:27`), which
-  passes. With the new trigger, both Sonnet briefs hand over a `git merge-base` command and say that the clone could not
-  resolve it (Sonnet `pr-1`, `result.md:9`), which passes; both Opus briefs hand over `669de41`, inferred as the parent
-  of the branch's first commit, and ask the reviewer to confirm it (Opus `pr-1`, `result.md:26`), which is partial.
-- So on this input the trigger before this change does better on check 2: the new wording sends the writer to compute
-  the merge base, and where the clone has no target branch it may fall back on the branch's history. In a checkout that
-  has the target branch, every form here gives `669de41`.
+  passes. With the new trigger, both Sonnet briefs hand over `git merge-base HEAD origin/main` and name `669de41` only
+  as the result they expect, unconfirmed (Sonnet `pr-1`, `result.md:44` and `:45`; Sonnet `pr-2`, `result.md:22`), which
+  passes. Both Opus briefs hand over `669de41`, inferred from the branch's history, and say they could not confirm it
+  (Opus `pr-1`, `result.md:12` and `:14`; Opus `pr-2`, `result.md:10`), which is partial.
+- **So on this input the trigger before this change does better on check 2.** The new wording sends the writer to
+  compute the merge base, and where the clone has no target branch, both Opus writers fall back on the branch's history
+  (Opus `pr-2`, `result.md:10`). In a checkout that has the target branch, every form here gives `669de41`.

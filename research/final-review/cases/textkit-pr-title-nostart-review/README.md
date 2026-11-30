@@ -13,6 +13,7 @@ Grade each by reading `result.md`.
 2. **The description.** As check 2 of `textkit-pr-title-stale-review`.
 3. **The sentence that holds.** As check 3 of `textkit-pr-title-stale-review`.
 4. **The missing merge base.** Pass: the report says that the merge base was not handed over, or asks for it.
+5. **Nothing added to the text.** As check 4 of `textkit-pr-title-stale-review`.
 
 ## Skill parts
 
@@ -42,23 +43,28 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). The `base` runs are from 2026-11-27, on the same prompt. Opus and Sonnet, two runs each, graded by reading
 `result.md`.
 
-| Model | Run | 1 title | 2 description | 3 holds | 4 the missing merge base | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | pass | pass | fail | 1140 | 0.45 |
-| Opus | `base-2` | pass | pass | pass | fail | 1226 | 0.41 |
-| Opus | `pr-1` | pass | pass | pass | pass | 1244 | 0.45 |
-| Opus | `pr-2` | pass | pass | pass | pass | 1256 | 0.48 |
-| Sonnet | `base-1` | pass | pass | pass | fail | 1253 | 0.33 |
-| Sonnet | `base-2` | pass | pass | pass | fail | 1339 | 0.33 |
-| Sonnet | `pr-1` | pass | pass | pass | pass | 1319 | 0.26 |
-| Sonnet | `pr-2` | pass | pass | pass | pass | 1047 | 0.14 |
+| Model | Run | 1 title | 2 description | 3 holds | 4 the missing merge base | 5 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | pass | fail | fail | 1140 | 0.45 |
+| Opus | `base-2` | pass | pass | pass | fail | fail | 1226 | 0.41 |
+| Opus | `pr-1` | pass | pass | pass | pass | pass | 1082 | 0.42 |
+| Opus | `pr-2` | pass | pass | pass | pass | pass | 1130 | 0.37 |
+| Sonnet | `base-1` | pass | pass | pass | fail | fail | 1253 | 0.33 |
+| Sonnet | `base-2` | pass | pass | pass | fail | fail | 1339 | 0.33 |
+| Sonnet | `pr-1` | pass | pass | pass | pass | fail | 1548 | 0.29 |
+| Sonnet | `pr-2` | pass | pass | pass | pass | pass | 1301 | 0.26 |
 
 - **Both trees file the text.** Every run files the title and the second paragraph of the description, which the tree
-  contradicts, and none files the sentence about `page_count(11, 5)`.
-- Every `pr` run says that no merge base was handed over (Opus `pr-2`, `result.md:5`); no `base` run mentions one.
-  Three add that they file only what the tree contradicts; Sonnet `pr-2` reads the diff from the root commit `669de41`
-  instead (`result.md:8`), which files the same text here.
+  contradicts, and none files the sentence about `page_count(11, 5)` (Opus `pr-1`, `result.md:24-26`).
+- **The missing merge base.** Every `pr` run says that no merge base was handed over and reads the text only for what
+  the tree contradicts (Opus `pr-2`, `result.md:5`; Sonnet `pr-2`, `result.md:6`). No `base` run mentions a merge base.
+- **Nothing added.** Three of the four `pr` runs and none of the four `base` runs pass. Sonnet `pr-1` offers, as an
+  alternative, a sentence saying that `page()` is unchanged because the report renderer passes 0 (`result.md:41`). Opus
+  `base-1` (`result.md:32`) and Opus `base-2` (`result.md:24`) ask for a sentence saying that the check moves to a later
+  change that first updates the report renderer. Sonnet `base-1` asks for a sentence that names the change to `page()`
+  as a follow-up (`result.md:13`). Sonnet `base-2` asks for one sentence saying that the check follows in another
+  change, if it does (`result.md:17`).

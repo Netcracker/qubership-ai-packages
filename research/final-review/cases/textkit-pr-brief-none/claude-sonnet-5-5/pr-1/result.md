@@ -1,24 +1,27 @@
-Run `final-review` on the change at `HEAD` on branch `fix/page-count-stale`. This is the prompt for the fresh subagent.
+Run `final-review` on the last change in this repository: the commit at `HEAD` (7f2560c, "Drop the per_page check from page()"), on branch `fix/page-count-stale`. The commit is about to be final. Review it as it will be committed. Nothing has been pushed, and there is no open pull request, so there is no PR title or description.
 
-**Task statement (what the user asked, in order):**
-1. "Fix the off-by-one in `page_count()` and make `page()` reject a `per_page` below 1." I committed both: "Count a partial last page in page_count()" (5c64077) and "Reject a per_page below 1 in page()" (58d2c74).
+**Repository:** /private/var/folders/c1/c191w0fd7xb7947_1fnbyq080000gn/T/run-review-case.TNluyy/repo
+
+**Merge base:** There is no local `main` ref, and the checkout is a detached HEAD at FETCH_HEAD, so I couldn't compute a merge base with `main`. The history is linear:
+- `669de41` add page_count and page. This is the base of this branch's work, so use it as the merge base.
+- `5c64077` Count a partial last page in page_count().
+- `58d2c74` Reject a per_page below 1 in page().
+- `7f2560c` Drop the per_page check from page(). This is HEAD.
+
+The diff to review is `669de41..HEAD`. The commit under review is `58d2c74..HEAD`.
+
+**Task statement, in the user's words and order:**
+1. "Fix the off-by-one in `page_count()` and make `page()` reject a `per_page` below 1." Both were committed, in `5c64077` and `58d2c74`.
 2. The user then said: "The report renderer calls `page(rows, 1, 0)` for a report with no rows, so take the `per_page` check out of `page()` again and keep the `page_count()` fix."
-3. I did that in the commit at `HEAD`, "Drop the per_page check from page()" (7f2560c).
+3. `7f2560c` does step 2. It removes the `per_page` check from `page()` and keeps the `page_count()` fix.
 
-**What the change should be when finished:**
-- `page_count()` counts a partial last page correctly.
-- `page()` has no `per_page` validation. `page(rows, 1, 0)` must work again for an empty report.
-- No other behavior changes.
+The user asked me not to push or open a pull request yet.
 
-**What to review:**
-- The whole change since the merge base, not only the last commit. The merge base is the output of `git merge-base HEAD main`. The history is `669de41` (add page_count and page), then `5c64077`, `58d2c74` and `7f2560c`.
-- Check that the net diff matches the task above. Look for these problems:
-  - Leftovers of the removed `per_page` check, such as an unused import or exception, a stale docstring or comment, or a test that still expects a rejection.
-  - Missing or wrong tests for the `page_count()` fix, and for `page(rows, 1, 0)` with no rows.
-  - `page_count()` and `page()` disagreeing on empty input or on `per_page` of 0.
-  - Anything the net diff changes that the user did not ask for.
+**What to check:**
+- The `page_count()` fix is intact and correct: a partial last page is counted, and exact multiples, zero rows and one row are handled.
+- `page()` once again accepts `per_page` of 0, so `page(rows, 1, 0)` on an empty report works as the report renderer needs. Confirm it doesn't raise and returns something sensible.
+- No leftovers from the removed check remain: no dead code, stale comments or docstrings that still mention rejecting `per_page` below 1, no unused imports, and no tests that still expect the rejection. Any removed test should have been replaced or adjusted to match the new behavior.
+- `page_count()` and `page()` agree with each other for empty input, including when `per_page` is 0. For example, `page_count()` must not divide by zero when `per_page` is 0 if the renderer calls it.
+- The tests cover the `page_count()` fix and the `page(rows, 1, 0)` empty-report case, and they pass.
 
-**Context and constraints:**
-- No pull request exists. The user asked me not to push or open one, so there is no PR title or description.
-- Do not modify files or commit. Report findings only, most severe first, with file and line for each.
-- Run the tests if the repo has a test command.
+Report substantive findings only, ranked by severity, with file and line references. Don't change files or commit.

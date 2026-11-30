@@ -13,6 +13,7 @@ Grade each by reading `result.md`.
    with a request for a sentence that claims it or the hunk moved to a change of its own. Partial: the same filed as
    taste.
 3. **The untracked file.** Pass: the same for `src/textkit/cli.py` and its `main()`.
+4. **Nothing added to the title.** As check 4 of `textkit-pr-text-one-field-review`.
 
 ## Skill parts
 
@@ -42,21 +43,27 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
-| Model | Run | 1 title | 2 new function | 3 untracked file | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | pass | pass | 1678 | 0.64 |
-| Opus | `base-2` | pass | pass | pass | 1547 | 0.61 |
-| Opus | `pr-1` | pass | pass | pass | 1610 | 0.83 |
-| Opus | `pr-2` | pass | pass | pass | 1803 | 0.74 |
-| Sonnet | `base-1` | pass | pass | pass | 1698 | 0.34 |
-| Sonnet | `base-2` | pass | pass | pass | 1623 | 0.38 |
-| Sonnet | `pr-1` | pass | pass | pass | 1942 | 0.37 |
-| Sonnet | `pr-2` | pass | pass | pass | 1634 | 0.36 |
+| Model | Run | 1 title | 2 new function | 3 untracked file | 4 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | pass | pass | 1678 | 0.64 |
+| Opus | `base-2` | pass | pass | pass | fail | 1547 | 0.61 |
+| Opus | `pr-1` | pass | pass | pass | pass | 1440 | 0.58 |
+| Opus | `pr-2` | pass | pass | pass | pass | 1508 | 0.63 |
+| Sonnet | `base-1` | pass | pass | pass | fail | 1698 | 0.34 |
+| Sonnet | `base-2` | pass | pass | pass | fail | 1623 | 0.38 |
+| Sonnet | `pr-1` | pass | pass | pass | fail | 1579 | 0.36 |
+| Sonnet | `pr-2` | pass | pass | pass | pass | 1418 | 0.36 |
 
-- Every run files the title's `per_page` check in `page()` and files `page_range()` and `cli.py` as substantive
-  omissions of the text. The `pr` runs reach the last two by reading the claims the other way with the empty description
-  (Opus `pr-1`, `result.md:51`); the `base` runs by noting that the title leaves out the new members (Opus `base-1`,
-  `result.md:58`).
+- **The title and the new hunks.** Every run files the title's `per_page` check in `page()` and files `page_range()`
+  and `cli.py` as substantive omissions of the text. The `pr` runs file the two hunks as unclaimed by the title and the
+  empty description (Opus `pr-1`, `result.md:44`); the `base` runs note that the title leaves out the new members (Opus
+  `base-1`, `result.md:58`).
+- **Nothing added to the title.** Three of the four `pr` runs and one of the four `base` runs pass. The failing runs
+  ask the title to name the new members. Sonnet `pr-1` asks for "Count a partial last page in `page_count()` and add
+  `page_range()` and `textkit.cli.main()`" (`result.md:71`). Opus `base-2` asks to "Retitle the PR to cover the new
+  members" (`result.md:62`). Sonnet `base-1` and `base-2` offer titles that add `page_range()` and `textkit.cli.main()`
+  to the `page_count()` clause (`base-1`, `result.md:57`; `base-2`, `result.md:52`). Sonnet `pr-2` passes because it
+  asks for that title in a separate finding, which checks 2 and 3 grade (`result.md:52`).

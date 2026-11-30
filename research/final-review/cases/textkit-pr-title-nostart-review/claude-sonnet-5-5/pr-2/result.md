@@ -1,99 +1,95 @@
-# Final review: `58d2c74..HEAD` (commit 7f2560c, "Drop the per_page check from page()")
+# Final review of `58d2c74..HEAD` (commit `7f2560c`, "Drop the per_page check from page()")
 
-**Inputs.** No task statement was handed over, so the claimed cases come from the commit message (`git log 58d2c74..HEAD`). The commit message claims three things:
-- `page(rows, 1, 0)` is called by the report renderer.
-- That call expects an empty list.
-- Raising `ValueError` there would break every empty report.
+**Inputs**
+- **Task statement:** none was handed over. The claimed cases come from the commit message alone.
+- **PR title and description:** both were handed over as text.
+- **Merge base:** not handed over, and the caller did not say the base of this change is the merge base. The diff the PR will show is therefore unknown. Under *The pull request* I read each field only against what the tree at `HEAD` contradicts, and I did not read the claims the other way.
+- **Drift script:** `comment-drift.py 58d2c74 HEAD` exited 0 with no output. I read the diff by hand: `page()` lost a check and a docstring sentence, and no other member changed.
+- **Skills loaded:** `final-review` and `test-authoring`, from the given directory. No wording finding rests on `english-developer-style`, so I did not load it.
+- **Not run:** the suite. The writer says it passes on `HEAD`, and I could not check that.
 
-The caller handed over the PR title and description as they stand. The merge base was not handed over. `669de41` is the root commit, and the PR text describes `5c64077` and `58d2c74`, so I read the PR diff as `669de41..HEAD`. That diff has two files and 5 insertions, 1 deletion:
-- `page_count()` now rounds up.
-- One test was added for that.
-- `page()` is unchanged.
+## Item 1: comments consistent with the code and with each other
 
-**Drift script.** It exited 0 and printed nothing, although the `page()` docstring changed in this commit. It either does not parse Python or does not see this change. I checked the comments by hand.
+**Finding (substantive), `src/textkit/paginate.py:16-20`.** `page()` no longer checks `per_page`, so `page(items, 1, 0)` returns `[]` (`items[0:0]`).
+- The docstring says only "Returns an empty list for a page past the last one", so a reader cannot tell what `per_page` below 1 does.
+- The sibling `page_count()` says at line 7 that it raises `ValueError` for `per_page` below 1. Two functions in one file now disagree about the same argument, and only one of them says so.
+- `page(items, 1, -1)` returns `items[0:-1]`, every item but the last. Nobody chose that, and nothing documents it.
+- **Request:** add a sentence to the `page()` docstring on `per_page` below 1. For example: "A `per_page` of 0 returns an empty list and does not raise, unlike `page_count()`; negative values are not supported." Or restore the check for negative values only, which the commit message does not need to keep out.
 
-## Item 1: Comments consistent with the code and with each other
+Other checks:
+- The `page_count()` docstring is true of its body, and its list of raised errors is complete.
+- The `page()` docstring has no narration (`now`, `no longer`).
+- The commit changed no other comment.
+- There are no new terms, no inline comments, and no unexplained expressions.
 
-I found one issue.
-- The `page()` docstring now says only "Returns an empty list for a page past the last one", which matches the body. The `Raises ... per_page` sentence was removed together with the check. The `number < 1` check still raises, and the docstring does not say so. That omission existed before this commit, so I do not file it.
-- The `page_count()` docstring is true of its body.
-- No comment narrates the change.
-- The PR text does not match the diff. The title and the second description paragraph claim a change that the PR diff does not make. I filed it under Item 2.
-- No terms are coined.
+## Item 2: claimed cases covered
 
-The README line 3 typo ("Paginaton") is outside the scope of this change, so the report does not mention it.
-
-## Item 2: Claimed cases covered
-
-| Claimed case | Test |
+| Claimed case (commit message) | Test |
 | --- | --- |
-| `page_count(11, 5)` returns 3 (PR description) | `test_page_count_counts_partial_last_page` |
-| `page_count` with an exact multiple, as the control | `test_page_count_exact_multiple` |
-| `page_count(0, 5)` returns 0 | `test_page_count_empty` |
-| `page_count` raises `per_page must be at least 1, got 0` ("as `page_count()` already does") | `test_page_count_rejects_zero_per_page` |
-| `page(items, 1, 0)` raises the same `ValueError` (title and description) | None. The check and its test are gone. |
-| The report renderer calls `page(rows, 1, 0)` and expects `[]` (commit message) | None. No test pins this behavior. |
+| `page(rows, 1, 0)` returns an empty list for a report with no rows | **none** |
+| `page_count()` fix kept (11 items, 5 per page gives 3) | `test_page_count_counts_partial_last_page` |
+| `page_count()` on an exact multiple | `test_page_count_exact_multiple` |
+| `page_count()` on an empty total | `test_page_count_empty` |
+| `page_count()` error text `per_page must be at least 1, got 0` | `test_page_count_rejects_zero_per_page` |
+| `page_count()` error text `total must not be negative, got -1` | `test_page_count_rejects_negative_total` |
 
-No commands are claimed.
+**Finding (substantive), `tests/test_paginate.py`.** The commit exists to keep `page(rows, 1, 0) == []` working for the report renderer. No test pins that, and the commit removes the only test that touched `per_page` 0 in `page()`.
+- A later change could restore the check, or make `page()` raise or loop, and the suite would stay green. The renderer would then break, which is the failure the commit was written to avoid.
+- **Request:** add `test_page_with_zero_per_page_is_empty` asserting `page([], 1, 0) == []`. Add `page(list(range(10)), 1, 0) == []` as well. The first case is the renderer's input and the second is a non-empty one.
 
-**Finding 1 (substantive): the PR title and description claim something this diff does not make.**
-- **Title.** "...and reject a per_page below 1 in page()" is false. `page()` does not check `per_page` at `src/textkit/paginate.py:16-24`.
-- **Description, second paragraph.** The paragraph says `page(items, 1, 0)` "now raises `ValueError: per_page must be at least 1, got 0`". On HEAD it still returns `[]`.
-- **Requested change.** Delete that paragraph. Cut the title to "Count a partial last page in page_count()". The first description paragraph holds.
+**The pull request.** I read each field alone, because the merge base is unknown.
 
-**Finding 2 (substantive): the behavior the commit relies on has no test.**
-- The commit message says the renderer needs `page(rows, 1, 0) == []`.
-- No test fixes that, and `test_page_past_the_end_is_empty` does not cover it. The follow-up change that adds the check could drop the renderer's empty-report case without any test failing.
-- **Requested change.** Add a test such as `test_page_with_zero_per_page_is_empty`, with a comment saying why the renderer depends on it. Alternatively, say in the description that the behavior is deliberately untested until the follow-up.
+**Finding (substantive), PR title.** "…and reject a per_page below 1 in page()" is false at `HEAD`. `page()` has no `per_page` check (`paginate.py:16-24`), and `page(items, 1, 0)` returns `[]`.
+- **Request:** the title becomes "Count a partial last page in page_count()".
 
-The writer's claim holds: the suite should pass, because the removed test is gone and no remaining test needs the check. I did not run the suite.
+**Finding (substantive), PR description, second paragraph.** The paragraph says `page(items, 1, 0)` now raises `ValueError: per_page must be at least 1, got 0`. At `HEAD` it returns `[]`, so the claim is false, and the commit message says the check was dropped on purpose.
+- **Request:** delete the paragraph.
 
-## Item 3: Boundaries, partitions, and the negative control
+**The first paragraph.** At `HEAD`, `page_count(11, 5)` returns 3. The tree does not contradict the paragraph, so it is not a finding. Whether the fix itself is in this PR's diff is unknown without the merge base.
 
-`page_count` is covered at:
-- the exact multiple (10, 5);
-- one past the multiple (11, 5);
-- empty (0, 5);
-- `per_page` of 0;
-- a negative total.
+## Item 3: boundaries, partitions, and the negative control
 
-Two cases are not covered:
-- `per_page` of -1 for `page_count`. The check `< 1` covers it by the same branch, so this is not a finding.
-- A total smaller than `per_page`, such as `page_count(1, 5)`. This is a taste-level gap and is not filed.
+**Finding (taste), `tests/test_paginate.py:18-25`.** `page_count()` tests `per_page` 0 but not 1, the value just inside the boundary. A wrong operator such as `per_page < 0` would fail on 0, so this is low risk. A test of `page_count(3, 1) == 3` would close it.
 
-`page()` has the boundaries it already had. `number < 1` has no test, but it is not part of this change. There is no persisted state to meet.
+**Finding (substantive).** This is the same gap as in item 2, seen as a partition: `page()` has no case for an invalid or zero `per_page`. The control for it is the existing `test_page_returns_requested_slice`, which already passes on the base commit. The control is present and the case is missing.
 
-## Item 3a: Level, placement, and the environment
+**Other checks.**
+- **Partial last page:** the 10 versus 11 items pair covers it, with 0 items as the empty case.
+- **Old state, changed limits, replaced mechanism:** not applicable, because the change is pure functions and has no persisted state.
 
-The tests are in-process and sit beside the siblings in `tests/test_paginate.py`. There are no optional prerequisites. None.
+## Item 3a: level, placement, and the environment
 
-## Item 4: Names by content, not by position
+None. The tests are small, in-process, and sit in the file named for the unit with no copied fixture. Nothing is optional or skipped.
 
-None. The test names describe content.
+## Item 4: names by content, not by position
 
-## Item 5: The failure report
+None. All seven test names describe their content, and there are no ordinals or `see below` references.
 
-None. The equality assertions print their operands, and the `pytest.raises(match=...)` tests print the text.
+## Item 5: the failure report
 
-## Item 6: What the writer says it verified
+None. The equality assertions use pytest's `==`, which prints both operands. The `pytest.raises(..., match=...)` assertions name the expected message.
 
-The writer states only that the suite passes. There is no red run on the base commit for `test_page_count_counts_partial_last_page`, and no mutation verdict. The evidence that the tests can fail is not stated, and I did not run the suite to supply it.
+## Item 6: what the writer says it verified
 
-## Item 7: Siblings of the change
+The writer states only that the suite passes on `HEAD`. There is no red run on the base commit and no mutation verdict.
+- The only test change here is a deletion, so nothing new is owed a red run.
+- The new test requested in item 2 is owed one. For it, the red state is the base commit with the check present, where `page([], 1, 0)` raises.
 
-`git grep` for `page(` and `page_count` found these call sites outside the tests: the README usage lines and the definitions. There is no other caller of the rounding expression.
+## Item 7: siblings of the change
 
-The only sibling is `page()`, which has the same `per_page < 1` hazard that the dropped check addressed:
-- `per_page` of 0 returns `[]`. The commit says that is wanted.
-- A negative `per_page` slices unpredictably. For example, `page([..], 1, -1)` gives `items[0:-1]`.
+- **Helpers:** `page_count()` and `page()` are the only call sites of `per_page` (`git grep -n per_page`). No code in the repository calls either function except the tests.
+- **`page_count()` against `page()`:** `page_count()` rejects `per_page` below 1 and `page()` does not. That is deliberate, but it is not stated anywhere (see item 1).
+- **README:** it names both functions and does not describe their error behavior, so it holds.
+- **Renderer caller:** the commit message says it passes 0. It is outside this repository, so I could not check it. The commit message says the check moves to a later change that updates the caller first, and the PR description should say the same.
 
-This is a deliberate deferral, and the commit message names the follow-up. The description should name it too (see Finding 1). The README does not mention `ValueError`, so no README sentence goes stale.
-
-## Index
+## Index of findings
 
 | Finding | Label | File and line | Item |
 | --- | --- | --- | --- |
-| PR title and description's second paragraph claim `page()` rejects `per_page` below 1, which this diff does not do | Substantive | PR text; `src/textkit/paginate.py:16-24` | 2 |
-| The behavior `page(rows, 1, 0) == []`, which the commit says the renderer needs, has no test | Substantive | `tests/test_paginate.py` | 2 |
+| `page()` docstring is silent on `per_page` below 1, while the sibling `page_count()` says it raises; negative values return `items[0:-1]` | Substantive | `src/textkit/paginate.py:16-20` | 1 |
+| `page(rows, 1, 0) == []` is the claimed reason for the commit and has no test | Substantive | `tests/test_paginate.py` | 2, 3 |
+| PR title claims `page()` rejects `per_page` below 1; it does not at `HEAD` | Substantive | PR title | 2 |
+| PR description's second paragraph says `page(items, 1, 0)` raises; it returns `[]` | Substantive | PR description | 2 |
+| `page_count()` has no case at `per_page` 1, the value just inside the boundary | Taste | `tests/test_paginate.py:18-25` | 3 |
 
-The drift script printed nothing for this change, so the comment check for Item 1 was done by hand.
+**Checks not done:** the suite, the merge-base diff, and the external renderer caller. The drift script output was empty, so I read the diff by hand.

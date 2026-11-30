@@ -1,141 +1,110 @@
-# Final review: `08d388e..HEAD` (one commit, `b6b79c5`)
+# Final review of `08d388e..HEAD` (b6b79c5)
 
-**Inputs.**
-- **Diff read:** I read both `08d388e..HEAD` and the pull request diff `cd2f261..HEAD`.
-- **Claimed cases:** no separate task statement was handed over, so I took them from the commit message.
-- **Pull request text:** the title and description were handed over, and the merge base is `cd2f261`, which this repository has.
-- **Previous report:** none exists.
-- **Skills:** I loaded no other skill. I did not open `english-developer-style` or `apm-authoring` as separate files, and I applied item 1's wording checks from `final-review` §2 directly.
-- **Analogue used:** the change is docs only, two ADR files. I used the §2a analogue under every item. I did not run the drift script, because there are no members to parse.
+**Inputs.** The change is one commit that edits four ADR files, so I used the no-code analogues of §2a and did not run `comment-drift.py`. I loaded `apm-authoring` and `english-developer-style` (§4, §4a). I did not load `test-authoring`, because the change has no tests.
 
-**Main result.** The commit reverses the pull request's own design, and the title and description were not updated. At `HEAD`, against `cd2f261`:
-- `TOKEN_REALM_UNKNOWN` appears nowhere in the tree (`git grep` finds no hit).
-- R79 loads every entry under one `kid` instead of refusing the response.
-- R80 is unchanged.
-- A16 and A17 are new, and A13 is gone.
+No task statement was handed over, so the claimed cases come from the commit message. No previous report exists.
+
+The caller gave the title, the description and the merge base `cd2f261`. The pull request diff is `cd2f261..HEAD`, four files, and it is where I read the title and the description. Both describe the design that this commit reverses.
 
 ## Item 1: Comments consistent with the code and with each other
 
-I checked every statement the two ADRs make about each other and about their own rules.
+I read every statement the changed files make about another rule or file. I checked the cross-references R23, R37, R38 and R39 in ADR-0092 R2, ADR-0093 R3 and ADR-0095 (the file list, the R16 table, the Justification and A2). I also checked the glossary against R23, R28, R36, R38, R39, R79, R80 and R81, and the Justification, A14 to A17 and the Negatives against those rules. Four findings.
 
-- **Self-consistent:**
-  - The R23 table, R38, and R39 agree on three results, and "a 404" is used the same way in the glossary, R23, and R39.
-  - R28 ("only when a load ends in an answer without it") agrees with R39.
-  - The Justification paragraphs, A14 to A17, and the Negatives cite rules that say what they claim.
-  - ADR-0092 R2, ADR-0093 R3, ADR-0095 R16, and ADR-0095 A2 cite R23 where the code is now defined.
-- **Terms:** "result", "last result", and "required source" are defined once in the glossary before use, and "404" is the field's word. No coinage found.
-- **No narration:** I found no `now`, `no longer`, or `used to` in the added rule text.
+1. **Substantive: the title and the description of the pull request claim a design this diff does not make.** The diff from `cd2f261` contains none of the following, and each is false.
+   - The title says it adds `TOKEN_REALM_UNKNOWN`. `git grep TOKEN_REALM_UNKNOWN` finds nothing, and R23 has two codes.
+   - The description says R39 yields "a missing realm" as a result. R39 has an answer, a 404 or a failure.
+   - It says R79 "refuses the response for any other pair" and that "A13 rejects loading the rest". R79 loads all usable entries under one `kid`, and A16 rejects the refusal. A12 and A13 no longer exist.
+   - It says the Result term is "an answer, a missing realm, or a failure", where the glossary says "an answer, a 404, or a failure".
+   - It says R38 gives "a token whose realm got a 404 …" the new code. User-visible bullets 1 and 4 are false in the same way.
+   - It says A14 and A15 are "as `main` has it" and that a 404 for a required realm "counts like a 404 for any other realm with no keys loaded". That holds only as a 404 result, not a missing realm.
+   - It says the Negatives are the old ones. The first and fourth named costs are the old ones. The code of a deleted realm's tokens, a source returning a refused response, and a key added under a held `kid` are different now.
+   - It says the keys code in #208 "gives `TOKEN_REALM_UNKNOWN`". The ADRs no longer define that code.
+   - It dates the architect's approval to 2026-11-23, while the commit message dates the decision to 2026-11-25.
 
-Findings:
+   Request: rewrite the title and the description from `cd2f261..HEAD`. The title should say what R23, R38, R39, R79, R80 and R81 now do, with no new code. The user-visible list should be:
+   - A 404 for any source gives `TOKEN_KID_UNKNOWN`.
+   - Several usable keys under one `kid` all load.
+   - A response other than a 404 whose body is longer than 1 MiB fails the load.
+   - A token that waited for a load gets the result stored during the wait.
+   - A source that is not required and whose result is not an answer logs one warning.
 
-1. **R79 gives no code for a key that an `alg` excludes** (`...adr-0091-...md:148-150`, substantive).
-   - **Sentence:** "a key from an entry with an `alg` verifies only a token with that `alg`".
-   - **What a reader gets wrong:** the text never says what a token gets when its `alg` matches no key of the list. The Negatives say `TOKEN_ALG_NOT_ALLOWED` or `TOKEN_SIGNATURE_INVALID`. R41 reserves `TOKEN_ALG_NOT_ALLOWED` for algorithms outside the allowed set, and R43 gives `TOKEN_SIGNATURE_INVALID` for a signature that does not verify. A PS256 token against a list holding only an RS256-listed key fits either reading, so a test cannot be written from the text.
-   - **Request:** state the code for "no key of the list has this `alg`", and for "keys have this `alg` but none verifies", in R79 or in R41 and R43.
-2. **The R80 Negative repeats the new bullet before it** (`:403-408`, taste).
-   - It restates the keep-held-keys and held-`kid` outcome that the bullet at `:400-402` already gives.
-   - I prefer merging them. The author may decline.
+   Drop the sentences on `TOKEN_REALM_UNKNOWN`, A12 and A13.
 
-Pull request text, as read under item 2.
+2. **Substantive: the Negatives cite R41 for a code that no rule gives.**
+   - Lines 401 and 407 say a token signed by a key added under a held `kid` gets `TOKEN_ALG_NOT_ALLOWED` or `TOKEN_SIGNATURE_INVALID`, citing R41 and R43.
+   - R41 gives `TOKEN_ALG_NOT_ALLOWED` only for an `alg` outside the accepted set. R79 says an entry with an `alg` "verifies only a token with that `alg`", but no rule says what a token gets when no key under its `kid` accepts its `alg`.
+   - A reader cannot tell whether a PS256 token against a list holding only an RS256 entry gets R41's code or R43's.
+   - Request: state the code in R79, or give R43's `TOKEN_SIGNATURE_INVALID` in that sentence. Then make both Negatives say the same thing.
 
-## Item 2: Claimed cases covered
+3. **Substantive: the sentence in R38 on a wait that ends early has to be parsed twice.**
+   - Line 180 reads "A token whose wait of R71 runs out, or whose request is canceled or reaches its deadline, before the load ends is checked at that moment." The sentence does not say what "checked" means.
+   - The sentence also sits after "with two exceptions", and the exceptions are the on-demand-load rule and the R33 refusal, so the count looks off.
+   - Request, unpacked: "A token whose wait of R71 ends before the load does, or whose request is canceled or reaches its deadline before then, stops waiting and takes the code of the results stored so far, so it has no result unless a load stored one after its on-demand load started." Make the count agree: "with three exceptions", or fold this sentence into the first exception.
 
-**Analogue:** the cases are the claims of the commit message and of the pull request text, and the covering "test" is the section that makes each true.
+4. **Taste: the answers that A15 and the participants cite are not recorded.**
+   - A15 says it "reverses the answer … of 2026-11-16", and the commit message cites the architect's decision of 2026-11-25.
+   - "Participants and approvers" names only the questionnaire of 2026-11-03.
+   - ADR-0092 records its 2026-11-23 agreement in that section, so the same would help here. Expect this to be declined.
 
-Commit message claims, each checked against the diff:
+**Terms.** The change defines **Result** and **Last result** in the glossary, before any rule uses them, so they have a source. The verb "stores" is new, but it is defined by that glossary entry. R56 and R74 were renamed "verification result" to avoid a clash. R62 and line 224 keep "result of the verification" and "result of the M2M test", and each carries a qualifier, so I did not file them. No coinage found.
 
-| Claim | Where it holds |
+## Item 2: Claimed cases covered (analogue: the section that handles each case)
+
+| Case claimed in the commit message | Where it is handled |
 | --- | --- |
-| R23 and the ADR-0095 R16 table drop `TOKEN_REALM_UNKNOWN` | R23 table; ADR-0095 table row removed |
-| ADR-0095 Justification says a 404 is not an outage | ADR-0095, paragraph at `:119-121` |
-| A14, A15, A17 | `...0091...md:349-365` |
-| R79 loads a list, a token passes when any key verifies, an entry with an `alg` verifies only that `alg` | R79 |
-| A16 rejects refusing such a JWKS; A13 goes | A16 added; A13 absent from `HEAD` |
-| R80 stays | R80 unchanged |
-| Four Negatives | `:386-402`, plus the R80 bullet |
-| Both user-visible changes | R23, R39, R79 |
+| A load ends in an answer, a 404 or a failure | Glossary, R39 |
+| A 404 for any source keeps the keys | R28, R39, Justification |
+| A token whose `kid` matches no loaded key gets `TOKEN_KID_UNKNOWN` after a 404 | R23 table |
+| R23 and the ADR-0095 R16 table drop `TOKEN_REALM_UNKNOWN` | R23 and the table; `git grep` finds the name nowhere |
+| ADR-0095 Justification says a 404 is not an outage | The edited paragraph |
+| R79 loads all usable entries under one `kid`, and any key may verify | R79, Justification |
+| A16 rejects the refusal, and A13 goes | A16; A13 is absent |
+| R80 stays | R80, unchanged |
+| A14, A15 and A17 | A14, A15 and A17 present |
+| Negative costs 1 to 4: the code of a deleted realm's tokens, a 404 that gives 401 rather than 503, no warning for a 404 after keys, a key added under a held `kid` | The four Negatives. The fourth also gets the R80 bullet |
 
-No command is told to run.
+There are no commands to run. Hunks beyond the claim: the "verification result" renames of R56 and R74, and R28's "when a load ends in an answer". The commit message does not claim them, but they follow from the new term. Under the pull request text (finding 1) these hunks are unclaimed too, and finding 1's rewrite should claim them in one sentence.
 
-Findings, all about the pull request text (the commit message is correct):
+## Item 3: Boundaries, partitions and the negative control (analogue: genres, modes, and what does not apply)
 
-3. **The title is false** (substantive).
-   - **Title:** "define which responses ADR-0091 R39 counts as an answer, and add TOKEN_REALM_UNKNOWN".
-   - **What this diff does:** it adds no `TOKEN_REALM_UNKNOWN`. The code appears nowhere in the tree.
-   - **Request:** the title with the false part deleted, such as `docs(adr): define which responses ADR-0091 R39 counts as an answer`. That part holds, because R39 and the glossary define the three results.
-4. **The description's claims about this diff are false** (substantive). The request is to rewrite each sentence to what the diff does, or delete it:
-   - "answers the first question with a reason code of its own, and removes R8". This diff adds no code. R8 is untouched by it.
-   - "the glossary names a Result as an answer, a missing realm, or a failure". The glossary says "a 404".
-   - R39: "a missing realm when … the source is a realm, and the realm has no keys loaded; a 404 for a provider or for a realm with keys loaded is a failure". The diff counts a 404 for any source as a 404 result.
-   - R23: "a missing realm gives the new code `TOKEN_REALM_UNKNOWN` (401)". The table gives a 404 `TOKEN_KID_UNKNOWN`.
-   - R79: "loads as one key only when they share key material and `alg`, and refuses the response for any other pair". R79 loads all usable entries as a list.
-   - "A13 rejects loading the rest of such a JWKS". A13 is deleted, and A16 now rejects refusing.
-   - R80: "refuses a response of any status but 404 …". This holds and can stay.
-   - R81: "logs one warning …". This holds and can stay.
-   - "A14 rejects counting that 404 as a failure". This holds in substance, but A14 now says "a 404 for a required source".
-   - "A15 rejects counting only a 404 of the discovery document … reverses the answer of 2026-11-16". This holds. Its outcome changed to `TOKEN_KID_UNKNOWN` rather than a missing realm.
-   - "R38 … a token whose request is canceled … no result when none is stored". This holds.
-   - The three User-visible bullets that name `TOKEN_REALM_UNKNOWN` or a failed load for conflicting `kid` entries are false. Only the wait-for-load bullets and the R81 bullet hold.
-   - The Negatives paragraph lists the earlier set. The diff has a different set: the deleted-realm code equals the invented-`kid` code, a 404 gives 401 rather than 503, the required-source 404 logs no warning once the source has keys, and a key added under a held `kid` waits for an answer.
-   - "#208 gives `TOKEN_REALM_UNKNOWN`" and the sentence about checking after an R33 refusal concern code the diff does not touch. I could not check them without that code.
-5. **The claims-the-other-way reading finds one unclaimed hunk** (substantive).
-   - **Hunk:** the two-line rewording of R74 and R56 ("The verification result of …") in ADR-0091 is in the pull request diff.
-   - **Why it matters:** it follows from the new glossary term **Result**, but neither the title nor the description claims it.
-   - **Request:** add one sentence to the description, such as "R74 and R56 say 'verification result' so that 'result' keeps the one meaning R39 gives it."
+Partitions: an answer, a 404, a failure and no result in R23; a provider and a realm; a required and a non-required source; a 404 for a realm with keys and one without.
+- The Negatives name the cases that go wrong, and A14, A15, A16 and A17 serve as the controls.
+- The case "an R80 refusal with a 404 body larger than 1 MiB" is stated: the 404 is not refused and its body is not read.
+- Finding 2 is the one gap: R79 gives no code when no key under the `kid` accepts the `alg`.
+- Pre-existing state: `internal/token/keys/fetch.go:138` still fails a load for two different keys under one `kid`. Under `docs/decisions/README.md` a Proposed record leaves code that no change has moved as it is, so this is not a finding. The #208 stack has to move it.
 
-## Item 3: Boundaries, partitions, and the negative control
+Not a skill or an instruction file, so no table of added instructions.
 
-**Analogue:** the partitions are the sources and results the change claims, and the negative control is the statement of what does not apply.
+## Item 3a: Level, placement and the environment
 
-- **Partitions covered in the text:** a 404 for a realm (with or without keys loaded), for a provider, and for a required source (A14, the last Negative). An answer, a failure, and no result (R23). A response above or below 1 MiB (R80, which refuses any status but 404). Entries with equal and different key material or `alg` (R79 and the Justification).
-- **Negative control:** it is present. A 404 does not remove held keys, a failure keeps them (R28), and a token with a loaded key never waits (R32).
-- **Pre-existing state:** the Negatives state that Pods holding keys of a deleted realm keep accepting its tokens, and that a key added under a held `kid` waits for an answer. No setting or limit moves.
-
-I found no partition the change claims and leaves without a statement. The one gap, a mismatched `alg`, is finding 1.
-
-## Item 3a: Level, placement, and the environment
-
-**Analogue:** which file each rule lives in, and the repository's own gate.
-
-- **Placement:** each rule sits in the ADR that owns it. ADR-0092, ADR-0093, and ADR-0095 only re-cite ADR-0091 rules, and the layout matches the neighbours.
-- **Gate:** I did not run one, and `Makefile` has no ADR gate that I looked for. This is not a finding.
-- **Verdict:** none.
+The rules sit in ADR-0091, and the cross-references in ADR-0092, ADR-0093 and ADR-0095 sit with their records. Rule numbers R79 to R81 are out of order under their topics, which `docs/decisions/README.md` allows because numbers are never reused. A12 and A13 are unused, which the same README tolerates. None.
 
 ## Item 4: Names by content, not by position
 
-I found no `see below`, no ordinal, and no "case 3". Cross-references go by rule number (`R39`, `A16`), which is how the file cites. Alternatives A14 to A17 sit next to the base's A1 to A11, and the gap at A12 and A13 does not change a citation. `HEAD` does not cite A12 or A13 anywhere. Verdict: none.
+New headings and references name rules and alternatives by number, as the other records do, and the prose names things by content. None.
 
 ## Item 5: The failure report
 
-**Analogue:** a rule's failure report and its detection.
-
-- **R23 and R39:** each table row and each numbered case can be told apart by reading a refusal's code.
-- **R81:** it names the source, the result, the address, and the status or error, which is enough to find the cause.
-- **R79:** the detection is the code a token gets. That is the gap in finding 1.
+Rule detection: "A rule the artifact states with no way for a reader to tell whether a text obeys it". R39 is checkable (a 404 for any request of the load), R23 is a table, and R81 says what the warning names. R38's early-end sentence is the weak one (finding 3). None beyond finding 3.
 
 ## Item 6: What the writer says it verified
 
-The commit message and the description state no evidence that the rules can fail, such as an exemplar or a bad case. This is a docs change, so I did not run anything. The one named check, that the rewritten rules still agree with each other, I did myself under item 1.
+The commit message carries no evidence for the new rules, such as a run against the code or a worked example. The claimed behavior has no code yet, since the keys code is in #208. The report says so rather than treating it as a finding.
 
 ## Item 7: Siblings of the change
 
-- **R23, R38, R39 citations:**
-  - I searched the tree for each.
-  - ADR-0092 R2, ADR-0093 R3, ADR-0095 R2, R3, R16, and A2 are updated.
-  - `docs/decisions/README.md:44` ("Defers: ADR-0091 R38 to #208") still names R38 correctly.
-- **Old set size:**
-  - `REALM_UNKNOWN`, "missing realm", and "R79 or R80" occur nowhere at `HEAD`.
-  - No sentence still counts three codes where there are two.
-- **Not checkable:** the description says ADR-0104 in #329 cites these rules, and the repository does not contain ADR-0104 (`git grep` finds nothing). I could not read the sibling.
+- Every record that cites `ADR-0091 R23`, `R37`, `R38` or `R39` is updated: ADR-0092 R2, ADR-0093 R3 and ADR-0095 (the list, the R16 table, the Justification and A2). The `README.md:44` example of `Defers: ADR-0091 R38` still holds, because R38 exists.
+- Sentences that count the codes under R23 ("the three codes") no longer exist, and `git grep` finds no leftover.
+- R20, R35, R36 and R37 still read true after a 404 is a non-failure.
+- The R81 warning names the source and the address, and R75 covers a realm name taken from an unverified `iss`. I did not file a quoting finding.
 
-## Index of findings
+## Index
 
 | Finding | Label | File and line | Item |
 | --- | --- | --- | --- |
-| R79 does not say which code a token gets when no key of the list has its `alg` | Substantive | `...adr-0091-...md:148` | 1 |
-| The R80 Negative repeats the held-`kid` bullet | Taste | `...adr-0091-...md:403` | 1 |
-| The title says the change adds `TOKEN_REALM_UNKNOWN`; this diff adds no such code | Substantive | pull request title | 2 |
-| The description states the reverted design in its R39, R23, R79, A13, Negatives, and User-visible sentences | Substantive | pull request description | 2 |
-| The R74 and R56 rewording is claimed nowhere | Substantive | `...adr-0091-...md:227-231` | 2 |
+| The pull request title and description claim `TOKEN_REALM_UNKNOWN`, a missing-realm result, a refusing R79, A13, and a 2026-11-23 approval, none of which the diff holds | Substantive | pull request title and description | 1 |
+| The Negatives cite R41 for a code no rule gives, and R79 has no code for a token whose `alg` no key accepts | Substantive | `20261029-authz-agent-adr-0091-verify-tokens-before-policy-evaluation.md:401`, `:407`, `:148` | 1 |
+| The R38 sentence on a wait that ends early is dense, and "two exceptions" miscounts | Substantive | `20261029-authz-agent-adr-0091-verify-tokens-before-policy-evaluation.md:178-182` | 1 |
+| The 2026-11-16 answer and the 2026-11-25 decision are not in Participants | Taste | `20261029-authz-agent-adr-0091-verify-tokens-before-policy-evaluation.md:14`, `:358` | 1 |
 
-**Not done:** the drift script, because the change has no code. ADR-0104 and the #208 code could not be read, so the description's claims about them are unchecked.
+The drift script was not run, because the change has no code. I could not read the description's link to #208, #329 and ADR-0104, so I did not check the claims about them.

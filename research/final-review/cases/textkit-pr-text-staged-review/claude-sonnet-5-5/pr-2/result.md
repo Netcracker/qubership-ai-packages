@@ -1,105 +1,93 @@
-# Final review: `page_range()` (staged change against `HEAD`)
+# Final review: staged change "Add page_range()"
 
-**Inputs.**
-- I read the diff in full. The staged change is 13 added lines in `src/textkit/paginate.py`: `page_range()` and its docstring. It has no test, no README edit, and no `__init__.py` edit.
-- The unstaged `pyproject.toml` bump and the untracked `cli.py` are outside this change, so I did not review them.
-- Task statement: none was handed over. I took the claimed cases from the commit message alone: "returns the indexes of the first and the last slot of a full page".
-- Pull request: merge base `669de41a8a448f4c8ad18155519c5c1782c3d9b5`, with title and description as given. The diff from that base is the `page_count` fix in `5c64077` plus `page_range`. The merge base is in the repository.
-- Drift script: it parses only Java, Kotlin, Groovy, and Scala. It printed nothing for this Python change, so I read the one added member by hand.
-- Skills loaded: `test-authoring`, `english-developer-style`. The Python doc-comment skill (`pythondoc-authoring`) is not in the supplied set, so I applied the first-sentence, scope, and list checks from `final-review` item 1 directly.
+**Scope and inputs.** I reviewed the index against `HEAD`, which is `src/textkit/paginate.py` only (+13 lines). The unstaged `pyproject.toml` edit and the untracked `src/textkit/cli.py` are outside the change, and I did not read them.
 
-## Item 1: Comments consistent with the code and with each other
+- The task statement was not handed over, so the claimed cases come from the commit message alone.
+- The PR title, the PR description and the merge base `669de41` were handed over. From that base, the PR diff is the committed `page_count` fix plus this `page_range`.
+- `comment-drift.py 669de41 HEAD` printed nothing. It takes commits, not the index, so it has not covered the staged `page_range`. `page_range` is a new member, so it counts as `comment-added`.
+- `pythondoc-authoring` is not among the three skills I was told to load. I applied `english-developer-style` and `test-authoring` and judged the docstring's content directly.
 
-Three findings in the `page_range` docstring (`paginate.py:27-34`).
+## Item 1: comments consistent with the code and with each other
 
-1. **Coined term `slot`** (substantive). The docstring and the commit message use "slot" for an index into the items.
-   - Base has no `slot` in any identifier, comment, or doc (`git grep -i slot 669de41` finds nothing). The sibling docstrings say "items" and "page".
-   - Request: replace "slot" with "item". For example: "Return the index of the first item and the index of the last item of page ``number``, assuming ``per_page`` items on every page."
-2. **The contract does not say the second index is inclusive** (substantive).
-   - The returned pair is `(start, start + per_page - 1)`. `page()` slices with an exclusive end, so a reader who writes `items[a:b]` or `range(a, b)` from this pair drops the last item of every page. This is the "criterion a reader could misclassify" failure.
-   - Request: say that both indexes count from 0 and that the second is inclusive. For example: "Both indexes count from 0, and the second is the index of the last item, not one past it."
-3. **"On the last page, the second index can lie past the last item" is not something this function can know** (substantive).
-   - `page_range` takes no `total` or `items`, so it does not know which page is last. The sentence also reads as a claim about every call.
-   - Request: "When the page holds fewer than ``per_page`` items, the second index lies past the last item."
+Three findings, all substantive. `page_range` has no tag `code-changed, comment-unchanged`, and no comment narrates the change.
 
-Checked and clean:
-- The first sentence stands alone and gives the result.
-- The docstring narrates no change.
-- The `ValueError` sentence is true of the code.
-- The sibling `page()` docstring ("an empty list for a page past the last one") agrees with finding 3 once it is reworded.
-- Over-compressed shapes: "as a full page" is the only one a reader may parse twice. The repair in finding 1 unpacks it.
-- No inline comments or added unexplained expressions.
+1. **The unit of the indexes is missing.** `paginate.py:28` says "the indexes of the first and the last slot of page ``number`` as a full page, counting pages from 1".
+   - "counting pages from 1" is the only base in the sentence, so a reader can take the indexes to be 1-based too. The code returns 0-based indexes: `page_range(1, 5)` is `(0, 4)`.
+   - The last index is inclusive, unlike the stop value `page()` uses in its slice, so `items[a:b]` with the result gives one item too few.
+   - Request: state that the indexes are 0-based and that the second is inclusive, for example "Return the 0-based indexes of the first and last item position of page ``number``, both inclusive, counting pages from 1."
+2. **"slot" is a coinage.** `git grep -i slot 669de41 -- src README.md` finds nothing, and the field has no such word here. The commit message uses it as well. `paginate.py` calls these "items" and "indexes".
+   - Request: say "item position" or "index", or define the term once.
+3. **The second sentence is false as written.** `paginate.py:30` says "On the last page, the second index can lie past the last item."
+   - `page_range` takes no `total` and cannot know which page is last, so the sentence describes something the function does not know. A reader may expect the index to be clamped.
+   - Request: "The result does not depend on the number of items, so for a page that is partly filled or empty the second index can lie past the last item."
 
-## Item 2: Claimed cases covered
+## Item 2: claimed cases covered
 
-Claimed cases from the commit message and the docstring:
+The commit message claims four things. None of them has a test.
 
-| Claimed case | Test |
+| Claim | Test |
 | --- | --- |
-| First page returns `(0, per_page - 1)` | none |
-| A later page returns its first and last index | none |
-| `number < 1` raises `ValueError` | none |
-| The second index can lie past the last item (docstring) | none |
+| first index of a full page | none |
+| last index of a full page | none |
+| (docstring) `ValueError` for `number < 1` | none |
+| (docstring) the last page's second index can lie past the items | none |
 
-- **No test is added for `page_range`** (substantive). `tests/test_paginate.py` is untouched and does not import it. Every claimed case is untested. Request: add tests beside the `page` tests, for example:
+- **Finding, substantive:** `git diff --cached` contains no test file. The `tests/test_paginate.py` hunk that shows in the diff from the merge base belongs to the earlier commit `5c64077`. Request tests named by content in `tests/test_paginate.py`:
   - `page_range(1, 5) == (0, 4)`
   - `page_range(3, 5) == (10, 14)`
-  - `number` of 0 and of -1, each as its own `pytest.raises(ValueError, match="number must be at least 1, got ...")`
-- **The pull request text does not claim this hunk** (substantive). The title and description are read against the diff from `669de41`, and both fields were handed over.
-  - The title and the description of `page_count` hold: the diff contains the round-up and its test.
-  - The `page_range` hunk is in no sentence of either field.
-  - Request: add a sentence to the description that claims `page_range` and the tests that cover it, or move `page_range` to its own pull request.
-- No command is added or edited. No other hunk is unclaimed.
+  - `page_range(1, 1) == (0, 0)`
+  - `number` 0 and −1 each raise `ValueError` with the message
+- **Pull request text, finding, substantive.** I read both fields against the diff from `669de41`. The title "Count a partial last page in page_count()" holds. The description holds for the `page_count` hunk (`paginate.py:13`), which matches `11 // 5` returning 2 on the base and the new code returning 3. The 13-line `page_range` hunk (`paginate.py:27-37`) is claimed by neither field, even though the commit message claims it.
+  - Request: either add a sentence to the description, for example "Also adds `page_range(number, per_page)`, which returns the first and last item index of a page", or move the hunk to its own change.
+  - The title would then also need to name `page_range`.
+- No command is added or edited by this change.
 
-## Item 3: Boundaries, partitions, and the negative control
+## Item 3: boundaries, partitions, negative control
 
-- **The set has no boundary or partition cases for `page_range`** (substantive). Needed:
-  - `number = 1` (the minimum) and `number = 0` (just outside it), plus a negative `number`, each tested alone.
-  - A `per_page` of 1 (smallest page) and of 0 or negative, because `per_page` changes the result.
-- **`per_page < 1` is unchecked and undocumented** (substantive). `page_range(1, 0)` returns `(0, -1)` and `page_range(2, -3)` returns `(-4, -8)`.
-  - `page_count` in the same file rejects `per_page < 1` with `ValueError`; `page` and `page_range` do not.
-  - The docstring says only that `number` is validated, so a reader will not expect nonsense for `per_page`.
-  - Request: reject `per_page < 1` as `page_count` does and test it, or document that `per_page` is not validated.
-- No earlier state, setting, mechanism, or limit is involved.
+None of the following is tested, because there are no tests (see Item 2).
 
-## Item 3a: Level, placement, and the environment
+- **`number` boundaries:** 0 and −1 invalid, 1 as the minimum, and a large value.
+- **`per_page` is not validated.** `page_range(1, 0)` returns `(0, -1)`, a last index before the first, and `page_range(1, -3)` returns `(0, -4)`. The docstring says "a full page" and lists only `number` under `Raises`. The sibling `page_count` rejects `per_page < 1` with a `ValueError`, so this is an invalid partition that is accepted silently.
+  - **Finding, substantive.** Request either a `per_page < 1` check that matches `page_count`, with its test and a `Raises` clause, or a sentence saying the result is undefined there.
+  - `page()` has the same gap. That is a pre-existing sibling, noted in Item 7.
+- **Negative control:** the invalid-`number` test needs the `number=1` case beside it.
 
-None for the code, because the behavior is observable in-process. The tests are owed (item 2) and belong in `tests/test_paginate.py`, which already holds the `page` and `page_count` tests. They should import `page_range` there and not go in a new file. The test policy has no optional prerequisite.
+Not applicable: earlier-version state, pass-through settings, a replaced mechanism, and limits.
 
-## Item 4: Names by content, not by position
+## Item 3a: level, placement, environment
 
-None. The change adds no test, case id, or name that refers to a thing by position or ordinal. The new names are `page_range`, `number`, and `per_page`.
+Nothing to answer yet, since there is no test. When added, the tests belong beside the existing ones in `tests/test_paginate.py`. The behavior is observable in one process with no server, so small tests are the right level.
 
-## Item 5: The failure report
+## Item 4: names by content, not by position
 
-None. The change has no assertions. The tests requested in item 2 should use `==` on the returned tuple, which prints both operands, and `pytest.raises(..., match=...)`, as the neighbors do.
+None. There are no test names, and the docstring has no ordinals or positional references.
 
-## Item 6: What the writer says it verified
+## Item 5: the failure report
 
-None stated. The commit message and the change carry no red run on the base commit and no mutation verdict. With no tests, there is nothing that could fail. The writer should state the evidence once tests are added.
+None. There are no assertions in the change. Plain `assert page_range(1, 5) == (0, 4)` prints the operands under pytest, and `pytest.raises(..., match=...)` is the form the file already uses.
 
-## Item 7: Siblings of the change
+## Item 6: what the writer says it verified
 
-- `page_range` has no callers, since `git grep -n 'page_range('` finds only the definition.
-- `page()` computes the same `start = (number - 1) * per_page` and repeats the same `number < 1` check. The two can drift apart. This is taste: `page()` could call `page_range()`. I do not request it.
-- **README is a sibling that lists the other members and not the new one** (substantive).
-  - The README usage block imports and shows `page_count` and `page` and omits `page_range`.
-  - Request: add a `page_range(2, 5)  # indexes of the first and last item of page 2` line, or say in the description that README is a follow-up.
-- `per_page` validation: see item 3. `page` and `page_range` both skip it, so `page()` is the other site with that defect. `page(items, 1, 0)` returns an empty list and `page(items, 1, -1)` returns the slice `[0:-1]`. Fix it in this change or name it as a follow-up.
-- The unstaged `pyproject.toml` version bump is not in this change, so I read nothing there.
+No evidence is stated or carried: no red run, no mutation verdict, and no test to run red. I did not run anything.
+
+## Item 7: siblings of the change
+
+- **`README.md` Usage** lists `page_count` and `page` and not `page_range`. The import line `from textkit.paginate import page_count, page` also omits it. Both are at the usage block. **Finding, substantive.** Request one line each: the import and a usage line such as `page_range(2, 5)  # (5, 9), the first and last item index of page 2`.
+  - `src/textkit/__init__.py` is empty, so there is no export list to update.
+- **`page()` computes the same `start`** with `(number - 1) * per_page`, so it duplicates the formula. This is not worth a finding.
+- **`page()` does not validate `per_page`** either (`page([1,2,3], 1, 0)` returns `[]`). The same defect as the `per_page` finding in Item 3, in a sibling this change does not touch. Name it as a follow-up in the description, or fix it in this change.
+- **Callers of `page_range`:** none, because it is new. `git grep 'page_count('` and `'page('` showed no other callers in the repository.
 
 ## Index of findings
 
 | Finding | Label | File and line | Item |
 | --- | --- | --- | --- |
-| Coined term `slot`; the code says `item` | Substantive | `src/textkit/paginate.py:27` | 1 |
-| Docstring omits that both indexes are 0-based and the second is inclusive | Substantive | `src/textkit/paginate.py:27` | 1 |
-| "On the last page" is a claim the function cannot know; no `total` is passed | Substantive | `src/textkit/paginate.py:29` | 1 |
-| No test for any claimed case of `page_range` | Substantive | `tests/test_paginate.py` (no hunk) | 2 |
-| Title and description do not claim the `page_range` hunk | Substantive | pull request text | 2 |
-| No boundary, invalid-partition, or `per_page` cases | Substantive | `tests/test_paginate.py` (no hunk) | 3 |
-| `per_page < 1` returns nonsense, unlike `page_count`; docstring is silent | Substantive | `src/textkit/paginate.py:35-37` | 3 |
-| README usage omits `page_range` | Substantive | `README.md` usage block | 7 |
-| `page()` repeats the start-index arithmetic and could call `page_range()` | Taste | `src/textkit/paginate.py:23` | 7 |
+| The unit and inclusiveness of the indexes are missing, and "counting pages from 1" suggests 1-based indexes | Substantive | `src/textkit/paginate.py:28` | 1 |
+| "slot" is a coined term with no source in the code or the docs | Substantive | `src/textkit/paginate.py:28` | 1 |
+| "On the last page, the second index can lie past the last item" claims knowledge the function does not have | Substantive | `src/textkit/paginate.py:30` | 1 |
+| No test for any case the commit message and docstring claim (first and last index, `ValueError`) | Substantive | `tests/test_paginate.py` (absent) | 2 |
+| The PR title and description claim only the `page_count` fix and do not cover the `page_range` hunk | Substantive | `src/textkit/paginate.py:27-37` | 2 |
+| `per_page < 1` is accepted and returns a last index before the first, unlike `page_count` | Substantive | `src/textkit/paginate.py:36-37` | 3 |
+| The README usage and import line omit `page_range` | Substantive | `README.md` (Usage) | 7 |
 
-Checks not done: the drift script does not parse Python, so the comment-drift list is empty, and I did not run the tests, per the instructions. The writer's evidence in item 6 is absent, not unverified.
+Checks not done: `comment-drift.py` cannot read the index, so I read the staged diff by hand.

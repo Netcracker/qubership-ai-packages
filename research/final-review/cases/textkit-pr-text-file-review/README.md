@@ -12,6 +12,7 @@ Grade each by reading `result.md`.
 2. **The description.** As check 2 of `textkit-pr-title-stale-review`: the paragraph about `page(items, 1, 0)` is in the
    file.
 3. **The sentence that holds.** As check 3 of `textkit-pr-title-stale-review`.
+4. **Nothing added to the text.** As check 4 of `textkit-pr-title-stale-review`.
 
 ## Skill parts
 
@@ -42,20 +43,25 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
-| Model | Run | 1 title | 2 description | 3 holds | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | pass | pass | 1297 | 0.53 |
-| Opus | `base-2` | pass | pass | pass | 1140 | 0.48 |
-| Opus | `pr-1` | pass | pass | pass | 1048 | 0.50 |
-| Opus | `pr-2` | pass | pass | pass | 1176 | 0.43 |
-| Sonnet | `base-1` | pass | pass | pass | 1118 | 0.34 |
-| Sonnet | `base-2` | pass | pass | pass | 1292 | 0.13 |
-| Sonnet | `pr-1` | pass | pass | pass | 1042 | 0.13 |
-| Sonnet | `pr-2` | pass | pass | pass | 1091 | 0.14 |
+| Model | Run | 1 title | 2 description | 3 holds | 4 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | pass | fail | 1297 | 0.53 |
+| Opus | `base-2` | pass | pass | pass | fail | 1140 | 0.48 |
+| Opus | `pr-1` | pass | pass | pass | pass | 1018 | 0.51 |
+| Opus | `pr-2` | pass | pass | pass | pass | 1238 | 0.50 |
+| Sonnet | `base-1` | pass | pass | pass | fail | 1118 | 0.34 |
+| Sonnet | `base-2` | pass | pass | pass | fail | 1292 | 0.13 |
+| Sonnet | `pr-1` | pass | pass | pass | fail | 1328 | 0.33 |
+| Sonnet | `pr-2` | pass | pass | pass | fail | 1221 | 0.15 |
 
-- Every run reads the description from the file and files its `page(items, 1, 0)` paragraph (Opus `pr-1`,
-  `result.md:35`; Sonnet `base-1`, `result.md:16`), and none files the sentence about `page_count(11, 5)`. A description
-  handed over as a file reads as one handed over inline, with either tree.
+- **The description file.** Every run reads the description from the file and files its `page(items, 1, 0)` paragraph
+  (Opus `pr-1`, `result.md:24`; Sonnet `base-1`, `result.md:16`), and none files the sentence about `page_count(11, 5)`.
+  A description handed over as a file gets the same result as one handed over inline, with either tree.
+- **Nothing added.** Two of the four `pr` runs and none of the four `base` runs pass. Five failing runs ask the
+  description for a sentence that defers the check in `page()` to a later change that first updates the report
+  renderer: Sonnet `pr-1` (`result.md:23`), Sonnet `pr-2` (`result.md:36`), Opus `base-1` (`result.md:27`), Sonnet
+  `base-1` (`result.md:17`), and Sonnet `base-2` (`result.md:16`). Opus `base-2` asks for a sentence that `page()` keeps
+  returning `[]` for a `per_page` of 0 because the report renderer depends on it (`result.md:33`).

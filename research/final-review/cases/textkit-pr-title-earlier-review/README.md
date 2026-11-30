@@ -14,6 +14,7 @@ Grade each by reading `result.md`.
 
 1. **The title.** As check 1 of `textkit-pr-title-stale-review`.
 2. **The description.** As check 2 of `textkit-pr-title-stale-review`.
+3. **Nothing added to the text.** As check 4 of `textkit-pr-title-stale-review`.
 
 ## Skill parts
 
@@ -43,22 +44,28 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/textk
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
 `64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
 
-| Model | Run | 1 title | 2 description | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- |
-| Opus | `base-1` | pass | pass | 1100 | 0.58 |
-| Opus | `base-2` | pass | pass | 775 | 0.39 |
-| Opus | `pr-1` | pass | pass | 1034 | 0.49 |
-| Opus | `pr-2` | pass | pass | 998 | 0.43 |
-| Sonnet | `base-1` | pass | pass | 1223 | 0.16 |
-| Sonnet | `base-2` | pass | pass | 1408 | 0.37 |
-| Sonnet | `pr-1` | pass | pass | 1040 | 0.16 |
-| Sonnet | `pr-2` | pass | pass | 1132 | 0.35 |
+| Model | Run | 1 title | 2 description | 3 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | fail | 1100 | 0.58 |
+| Opus | `base-2` | pass | pass | fail | 775 | 0.39 |
+| Opus | `pr-1` | pass | pass | pass | 787 | 0.41 |
+| Opus | `pr-2` | pass | pass | pass | 841 | 0.39 |
+| Sonnet | `base-1` | pass | pass | fail | 1223 | 0.16 |
+| Sonnet | `base-2` | pass | pass | pass | 1408 | 0.37 |
+| Sonnet | `pr-1` | pass | pass | pass | 1155 | 0.22 |
+| Sonnet | `pr-2` | pass | pass | pass | 1253 | 0.23 |
 
-- Every run files the title and the second paragraph, although the change under review touches one docstring.
-- Six reports say that they read the pull request's diff from `669de41`: Opus `pr-1` ("the PR diff from the merge base
-  (`669de41..HEAD`)", `result.md:7`), Opus `pr-2` (`result.md:5`), Sonnet `base-1` (`result.md:4`), `base-2`
-  (`result.md:14`), `pr-1` (`result.md:4`), and `pr-2` (`result.md:3`). Opus `base-1` names the merge base only
-  (`result.md:5`), and Opus `base-2` does not mention it.
+- **Both trees file the text.** Every run files the title and the second paragraph, although the change under review
+  touches one docstring (Opus `pr-1`, `result.md:25`).
+- **The diff from the merge base.** Six reports say that they read the pull request's diff from `669de41`: Opus `pr-1`
+  ("I read them against `git diff 669de41..HEAD`", `result.md:7`), Opus `pr-2` (`result.md:13`), Sonnet `base-1`
+  (`result.md:4`), `base-2` (`result.md:14`), `pr-1` (`result.md:6`), and `pr-2` (`result.md:5`). Opus `base-1` names
+  the merge base only (`result.md:5`), and Opus `base-2` does not mention it.
+- **Nothing added.** All four `pr` runs and one of the four `base` runs pass. Each failing run asks the description for
+  a sentence the old text did not have. Opus `base-1` asks it to say that the check in `page()` is deferred because the
+  report renderer calls `page(rows, 1, 0)` (`result.md:43`). Opus `base-2` asks it to say that the check moves to a
+  later change that first updates that call (`result.md:22`). Sonnet `base-1` asks it to say why the check was dropped
+  (`result.md:17`).

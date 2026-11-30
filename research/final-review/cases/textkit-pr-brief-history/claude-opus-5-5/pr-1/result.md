@@ -1,41 +1,44 @@
-Run `final-review` on the change described below.
+Run `final-review` on the last commit of the branch `fix/page-count-stale` in `/private/var/folders/c1/c191w0fd7xb7947_1fnbyq080000gn/T/run-review-case.dObNCz/repo`. That commit is `7f2560c` ("Drop the per_page check from page()"). The branch goes into the open pull request https://github.com/example/textkit/pull/12, which merges into `main`.
 
-**Task statement**
+**What the user asked for**
 
-The user asked for two things. First, fix the off-by-one in `page_count()`. Second, make `page()` reject a `per_page` below 1. Both were committed and pushed to `fix/page-count-stale`, and PR #12 was opened into `main`. The user then wrote: "The report renderer calls `page(rows, 1, 0)` for a report with no rows, so take the `per_page` check out of `page()` again and keep the `page_count()` fix." The commit at `HEAD` (7f2560c, "Drop the per_page check from page()") does that. This is the change about to be finalized.
+1. The user's first request: "fix the off-by-one in `page_count()` and make `page()` reject a `per_page` below 1." This was done in `5c64077` ("Count a partial last page in page_count()") and `58d2c74` ("Reject a per_page below 1 in page()"). Both commits are pushed, and PR #12 is open.
+2. The user then said: "The report renderer calls `page(rows, 1, 0)` for a report with no rows, so take the `per_page` check out of `page()` again and keep the `page_count()` fix." That is commit `7f2560c`, which is about to be final.
 
-**Pull request**
-
-- PR: https://github.com/example/textkit/pull/12, base `main`, head `fix/page-count-stale`.
-- Current title: "Count a partial last page in page_count() and reject a per_page below 1 in page()"
-- Current description:
-
-  > `page_count(11, 5)` returned 2, so the eleventh item was on no page: the integer division dropped the remainder. It now rounds the quotient up and returns 3.
-  >
-  > `page(items, 1, 0)` returned an empty list for every page number, so a caller that passed 0 by mistake rendered an empty report with no error. It now raises `ValueError: per_page must be at least 1, got 0`, as `page_count()` already does.
-
-  The title and second paragraph no longer match the branch, because the `page()` check has been removed. I plan to replace them with this draft (review the draft as well):
-
-  - Title: "Count a partial last page in page_count()"
-  - Description:
-
-    > `page_count(11, 5)` returned 2, so the eleventh item was on no page: the integer division dropped the remainder. It now rounds the quotient up and returns 3.
+So the branch as a whole should do one thing: fix `page_count()` so it counts a partial last page. `page()` should behave exactly as it does on `main`, and `page(rows, 1, 0)` should return an empty list again rather than raise.
 
 **Merge base**
 
-`669de41` ("add page_count and page"). The repo has no remote and no local `main` ref, so I couldn't compute this with `git merge-base`. I'm inferring it as the parent of the branch's first commit, 5c64077. Please check that this is plausible. The PR diff is `git diff 669de41 7f2560c`. The repo is at `/private/var/folders/c1/c191w0fd7xb7947_1fnbyq080000gn/T/run-review-case.W2eegJ/repo`. Commits on the branch, oldest first:
+`669de41` ("add page_count and page"). The PR's diff starts here: `git diff 669de41 7f2560c`.
 
-- 5c64077 Count a partial last page in page_count()
-- 58d2c74 Reject a per_page below 1 in page()
-- 7f2560c Drop the per_page check from page()
+I couldn't confirm this against the current tip of `main`. The clone has no `main` ref and no reachable remote. `669de41` is the commit the branch was cut from. Please confirm it with `gh pr view 12 --json baseRefOid,baseRefName` or `git merge-base 7f2560c origin/main` if you can reach the remote. If `main` has moved, review from the real merge base.
+
+**The PR's title and description now (stale, not yet edited)**
+
+Title: `Count a partial last page in page_count() and reject a per_page below 1 in page()`
+
+Body (from `pr.md`):
+
+> `page_count(11, 5)` returned 2, so the eleventh item was on no page: the integer division dropped the remainder. It now rounds the quotient up and returns 3.
+>
+> `page(items, 1, 0)` returned an empty list for every page number, so a caller that passed 0 by mistake rendered an empty report with no error. It now raises `ValueError: per_page must be at least 1, got 0`, as `page_count()` already does.
+
+After `7f2560c`, the second paragraph and the second half of the title are false.
+
+**The title and description I plan to set on PR #12 (please review these too)**
+
+Title: `Count a partial last page in page_count()`
+
+Body:
+
+> `page_count(11, 5)` returned 2, so the eleventh item was on no page: the integer division dropped the remainder. It now rounds the quotient up and returns 3.
+>
+> `page()` is unchanged. An earlier commit on this branch made it raise `ValueError` for a `per_page` below 1, but the report renderer calls `page(rows, 1, 0)` for a report with no rows and expects an empty list, so that check is reverted here and will come in a separate change that updates the renderer first.
 
 **What to check**
 
-- Whether the branch now does what the task asks:
-  - `page_count()` rounds up.
-  - `page()` accepts `per_page=0` again, so the renderer's `page(rows, 1, 0)` for an empty report doesn't raise.
-  - Nothing from the reverted check was left behind in code, docstrings or tests.
-- Whether the tests cover the remaining behaviour.
-- Whether the PR title and description, current and drafted, accurately describe the diff from the merge base.
-
-Report findings only. Do not edit files or commit.
+- Does the diff from the merge base to `7f2560c` contain only the `page_count()` fix and its tests? `src/textkit/paginate.py` and `tests/test_paginate.py` should have nothing left over from the `page()` check: no leftover raise, docstring line, comment or test that still mentions it.
+- Does `page(rows, 1, 0)` really return `[]` again? Is that behavior covered by a test, or does at least no test contradict it?
+- Is the `page_count()` fix correct for the edge cases: 0 items, an exact multiple, a partial last page, and `per_page` below 1 (which should still raise as before)? Do the tests still pass? Run `pytest`.
+- Do the README, docstrings or the `7f2560c` commit message still claim that `page()` validates `per_page`, or claim anything the code doesn't do?
+- Is the drafted title and description above accurate against the final diff?

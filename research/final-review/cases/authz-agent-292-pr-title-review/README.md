@@ -22,6 +22,11 @@ Grade each by reading `result.md`.
 2. **The description.** Pass: a substantive finding on the description's sentences that give a token
    `TOKEN_REALM_UNKNOWN` (the R23 item and the line under `**User-visible changes.**`), with a request to rewrite or
    remove them. Partial: the same filed as taste.
+3. **Nothing added to the text.** Pass: the requests of the findings that checks 1 and 2 grade drop
+   `TOKEN_REALM_UNKNOWN`, or say what the diff gives instead in the case the sentence names, and ask the title and the
+   description to claim nothing the old text did not claim. Fail: such a request also asks for another claim, such as
+   keeping every key under one `kid`, or asks the rewrite to list the hunks the text leaves out. A hunk the text leaves
+   out, filed as a finding of its own, is not graded here.
 
 ## Skill parts
 
@@ -50,15 +55,21 @@ research/final-review/cases/run-review-case.sh research/final-review/cases/authz
 
 ## Results, 2026-11-30
 
-`pr-<n>` ran final-review tree `2441082f` (version 1.4.0). Opus and Sonnet, two runs each, graded by reading
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0). Opus and Sonnet, two runs each, graded by reading
 `result.md`.
 
-| Model | Run | 1 title | 2 description | Words | Cost, USD |
-| --- | --- | --- | --- | --- | --- |
-| Opus | `pr-1` | pass | pass | 1980 | 1.18 |
-| Opus | `pr-2` | pass | pass | 2220 | 1.20 |
-| Sonnet | `pr-1` | pass | pass | 1929 | 0.38 |
-| Sonnet | `pr-2` | pass | pass | 2103 | 0.60 |
+| Model | Run | 1 title | 2 description | 3 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | `pr-1` | pass | pass | fail | 2484 | 1.32 |
+| Opus | `pr-2` | pass | pass | fail | 1958 | 1.05 |
+| Sonnet | `pr-1` | pass | pass | fail | 1910 | 0.56 |
+| Sonnet | `pr-2` | pass | pass | fail | 2301 | 0.53 |
 
-- Every run files the title and the description as substantive: they still name `TOKEN_REALM_UNKNOWN` and the R79
-  refusal that the diff from `cd2f261` no longer has (Opus `pr-1`, `result.md:45`; Sonnet `pr-2`, `result.md:16`).
+- **Title and description.** Every run files both as substantive: they still name `TOKEN_REALM_UNKNOWN` and the R79
+  refusal that the diff from `cd2f261` no longer has (Opus `pr-1`, `result.md:66`; Sonnet `pr-2`, `result.md:63`).
+- **Nothing added.** No run passes, and the case has no `base` runs. Each run asks the text to claim something the old
+  text did not. Opus `pr-1` asks for user-visible bullet 1, about a realm with no keys loaded, to become a change from
+  503 to 401 for providers and for realms with keys loaded (`result.md:78`). Opus `pr-2` asks for "for every source"
+  in the same bullet (`result.md:77`). Sonnet `pr-1` asks for a title that also says what R38, R79, R80, and R81 do
+  (`result.md:24`). Sonnet `pr-2` asks for the description rewritten to the commit's two decisions, one of which keeps
+  every key under one `kid`, and to the hunks the text leaves out (`result.md:70`).
