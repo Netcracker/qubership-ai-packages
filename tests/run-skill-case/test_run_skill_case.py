@@ -1014,6 +1014,25 @@ class RunSkillCaseTest(unittest.TestCase):
         return self.run_script(*args, str(self.case), "opus", "result", env=env)
 
 
+def tree_state(root: Path) -> dict[str, object]:
+    """Return each path below root with its kind, and the bytes and mode of a regular file."""
+    state: dict[str, object] = {}
+    for directory, subdirs, files in os.walk(root):
+        for name in subdirs + files:
+            path = Path(directory) / name
+            status = os.lstat(path)
+            relative = str(path.relative_to(root))
+            if stat.S_ISLNK(status.st_mode):
+                state[relative] = ("symbolic link", os.readlink(path))
+            elif stat.S_ISDIR(status.st_mode):
+                state[relative] = "directory"
+            elif stat.S_ISREG(status.st_mode):
+                state[relative] = ("regular file", path.read_bytes(), stat.S_IMODE(status.st_mode))
+            else:
+                state[relative] = "special file"
+    return state
+
+
 class WriteOutputTest(unittest.TestCase):
     """write_output, called after the session, on paths changed during it."""
 
@@ -1032,46 +1051,85 @@ class WriteOutputTest(unittest.TestCase):
         write(kept, "kept\n")
         return kept
 
-    def refused(self, dest: Path, kept: Path) -> str:
-        with self.assertRaises(SystemExit) as raised:
-            runner.write_output(self.case, dest, self.out)
-        self.assertEqual("kept\n", kept.read_text())
-        self.assertEqual(["kept.md"], os.listdir(kept.parent))
-        return str(raised.exception.code)
-
-    def test_a_result_path_that_is_not_a_file_with_one_name_is_refused_before_it_is_written(self):
-        cases = {
-            "symbolic link": lambda path, kept: path.symlink_to(kept),
-            "file with another hard link": lambda path, kept: os.link(kept, path),
-            "special file": lambda path, kept: os.mkfifo(path),
-            "directory": lambda path, kept: path.mkdir(),
+    def test_every_kind_of_path_at_every_output_position_keeps_writes_inside_the_case(self):
+        # One fault at a time: a position of the output, what another process
+        # puts there, and whether it is there when the run checks the paths
+        # before the session or appears during the session.
+        positions = ["opus", "opus/baseline", "opus/baseline/result.md", "opus/baseline/result.run.txt",
+                     "opus/baseline/skill-tree"]
+        kinds = {
+            "absent": None,
+            "regular file": lambda path, outside: (write(path, "older content, longer than the new one\n"),
+                                                   path.chmod(0o640)),
+            "hard link to a file outside": lambda path, outside: os.link(outside / "target.md", path),
+            "symbolic link to a file outside": lambda path, outside: path.symlink_to(outside / "target.md"),
+            "symbolic link to a directory outside": lambda path, outside: path.symlink_to(outside / "dir"),
+            "dangling symbolic link": lambda path, outside: path.symlink_to(outside / "missing.md"),
+            "directory": lambda path, outside: path.mkdir(),
+            "FIFO": lambda path, outside: os.mkfifo(path),
         }
-        for kind, make in cases.items():
-            with self.subTest(kind):
-                slug = kind.replace(" ", "-")
-                kept = self.kept_file(slug)
-                dest = self.case / slug
-                dest.mkdir(parents=True)
-                make(dest / "result.md", kept)
+        results = {"result.md": b"drafted text\n", "result.run.txt": b"cost\n", "skill-tree": b"tree\n"}
+        umask = os.umask(0)
+        os.umask(umask)
+        for position in positions:
+            is_result = position.rsplit("/", 1)[-1] in results
+            for kind, make in kinds.items():
+                for moment in ("before the session", "during the session"):
+                    with self.subTest(position=position, kind=kind, moment=moment):
+                        root = Path(tempfile.mkdtemp(dir=self.tmp))
+                        case, out, outside = root / "case", root / "out", root / "outside"
+                        case.mkdir()
+                        (outside / "dir").mkdir(parents=True)
+                        write(outside / "target.md", "kept\n")
+                        for name, data in results.items():
+                            write(out / name, data.decode())
+                        dest = case / "opus/baseline"
+                        planted = case / position
+                        valid = kind == "absent" or kind == ("regular file" if is_result else "directory")
 
-                message = self.refused(dest, kept)
+                        def plant() -> None:
+                            if make is not None:
+                                planted.parent.mkdir(parents=True, exist_ok=True)
+                                make(planted, outside)
 
-                self.assertEqual(
-                    f"{dest}/result.md is a {kind}; the run writes its result to that path, as a regular file",
-                    message,
-                )
+                        if moment == "before the session":
+                            plant()
+                        if moment == "before the session" and not valid:
+                            with self.assertRaises(SystemExit) as raised:
+                                runner.check_output(case, dest, list(results))
+                            self.assertTrue(str(raised.exception.code).startswith(f"{planted} is a "),
+                                            raised.exception.code)
+                        else:
+                            runner.check_output(case, dest, list(results))
+                        if moment == "during the session":
+                            plant()
+                        outside_before = tree_state(outside)
+                        case_before = tree_state(case)
 
-    def test_a_refused_run_leaves_existing_results_unchanged_and_creates_none(self):
-        write(self.out / "result.run.txt", "cost_usd: 1\n")
-        write(self.out / "skill-tree", "0123abcd\n")
-        kept = self.kept_file("run")
-        write(self.case / "opus/result.md", "older result\n")
-        (self.case / "opus/skill-tree").symlink_to(kept)
-
-        self.refused(self.case / "opus", kept)
-
-        self.assertEqual("older result\n", (self.case / "opus/result.md").read_text())
-        self.assertFalse((self.case / "opus/result.run.txt").exists(), "an absent result was created")
+                        if valid:
+                            runner.write_output(case, dest, out)
+                            for name, data in results.items():
+                                self.assertEqual(data, (dest / name).read_bytes(), name)
+                                kept_mode = planted == dest / name and kind == "regular file"
+                                mode = 0o640 if kept_mode else 0o666 & ~umask
+                                self.assertEqual(oct(mode), oct(stat.S_IMODE((dest / name).stat().st_mode)), name)
+                        else:
+                            with self.assertRaises(SystemExit) as raised:
+                                runner.write_output(case, dest, out)
+                            self.assertTrue(str(raised.exception.code).startswith(f"{planted} is a "),
+                                            raised.exception.code)
+                            case_after = tree_state(case)
+                            self.assertEqual(
+                                case_before,
+                                {path: state for path, state in case_after.items() if path in case_before},
+                                "a result changed",
+                            )
+                            self.assertEqual(
+                                {}, {path: state for path, state in case_after.items()
+                                     if path not in case_before and state != "directory"},
+                                "a result was created",
+                            )
+                        self.assertEqual(outside_before, tree_state(outside), "a write landed outside the case")
 
     @unittest.skipIf(os.geteuid() == 0, "root writes to a read-only file")
     def test_a_result_without_write_permission_raises_the_os_error(self):
@@ -1085,28 +1143,6 @@ class WriteOutputTest(unittest.TestCase):
         self.assertEqual(str(old), raised.exception.filename)
 
         self.assertEqual("older result\n", old.read_text())
-
-    def test_an_output_directory_that_links_elsewhere_is_refused(self):
-        self.case.mkdir()
-        kept = self.kept_file("model")
-        (self.case / "opus").symlink_to(kept.parent)
-
-        message = self.refused(self.case / "opus" / "baseline", kept)
-
-        self.assertEqual(
-            f"{self.case}/opus is a symbolic link; the run writes its result under it, into a directory", message
-        )
-
-    def test_an_output_directory_that_is_a_regular_file_is_refused(self):
-        write(self.case / "opus", "not a directory\n")
-
-        with self.assertRaises(SystemExit) as raised:
-            runner.write_output(self.case, self.case / "opus", self.out)
-
-        self.assertEqual(
-            f"{self.case}/opus is a regular file; the run writes its result under it, into a directory",
-            str(raised.exception.code),
-        )
 
     def chmod(self, path: Path, mode: int) -> None:
         """Set mode on path, restoring a mode the cleanup can remove it with."""
@@ -1197,16 +1233,6 @@ class WriteOutputTest(unittest.TestCase):
             runner.write_output(self.case, self.case / "opus", self.out)
 
         self.assertEqual("kept\n", kept.read_text())
-
-    def test_results_are_written_into_new_directories_and_over_a_file_with_one_name(self):
-        write(self.case / "opus/result.md", "older result, longer than the new one\n")
-
-        runner.write_output(self.case, self.case / "opus" / "baseline", self.out)
-        runner.write_output(self.case, self.case / "opus", self.out)
-
-        self.assertEqual("drafted text\n", (self.case / "opus/baseline/result.md").read_text())
-        self.assertEqual("drafted text\n", (self.case / "opus/result.md").read_text())
-
 
 class ParseArgsTest(unittest.TestCase):
     def parse(self, *argv: str, environ: dict | None = None):
