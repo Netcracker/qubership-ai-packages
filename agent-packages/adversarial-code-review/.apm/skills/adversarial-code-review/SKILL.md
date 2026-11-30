@@ -122,8 +122,8 @@ GitLab, write the same array from the discussions, as the script's header descri
 dir>/scripts/round-digest.py --previous <previous> --notes <work>/notes.json --base <base> --repo <workspace> >
 <work>/since-previous.md`, and name the file in `input.md`. The digest lists the commits since the earlier head, or the
 `range-diff` to read where the branch was rewritten; for each finding of `<previous>`, whether it was sent, the state of
-its thread, and the replies since; and the people mentioned who have not written since. The text of the replies stays
-in `<work>/notes.json`, which a recheck reads by thread.
+its thread, and the replies since; the findings sent at other heads; and the people mentioned who have not written
+since. The text of the replies stays in `<work>/notes.json`, which a recheck reads by thread.
 
 - Judge whether the defect remains, regardless of which implementation fixes it. A verified clarification can disprove
   it without a code change; authority, disagreement, and resolved or outdated labels cannot.
@@ -154,9 +154,10 @@ in `<work>/notes.json`, which a recheck reads by thread.
   Any other remaining thread keeps its finding's `origin` and `disposition`.
 - Where `<previous>` was published to the platform, a finding that the digest marks as not sent, because it was held
   until the code settles or the user left it out of the publication, never reached the author, so no reply or fix
-  answers it. It gets no
-  `previous_findings` entry, whose statuses describe what became of a sent finding; recheck only whether its defect
-  remains at the head.
+  answers it. It gets no `previous_findings` entry, whose statuses describe what became of a sent finding; recheck only
+  whether its defect remains at the head. A finding whose id the digest lists as sent at another head is not one of
+  these where it continues that finding: recheck it in the thread or body listed there. It gets a `previous_findings`
+  entry, and where its defect remains, `prior_thread` is that thread, or null for a body.
 - Where a reply answers a finding by handing its decision to someone the digest lists as mentioned and silent since,
   the finding is open as a promised fix is, and the pending answer goes to `open_questions`.
 

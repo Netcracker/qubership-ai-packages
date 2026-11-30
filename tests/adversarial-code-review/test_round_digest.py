@@ -81,15 +81,30 @@ class SentTest(RoundDigestTest):
                       commit=self.earlier),
             self.note("2026-01-01T00:00:04Z", "See **F4** later", thread="t4", commit=self.earlier),
         ]
-        self.assertEqual({"F1": "thread", "F2": "body", "F3": "no", "F4": "no", "F5": "no"},
-                         sent_column(self.digest([finding(f"F{i}") for i in range(1, 6)], notes)))
+        digest = self.digest([finding(f"F{i}") for i in range(1, 6)], notes)
+        self.assertEqual({"F1": "thread", "F2": "body", "F3": "no", "F4": "no", "F5": "no"}, sent_column(digest))
+        self.assertEqual(["no, the id was sent at another head", "no"], [row(digest, "F3")[3], row(digest, "F5")[3]])
 
-    def test_a_thread_opened_at_another_head_is_listed_apart(self):
+    def test_a_finding_sent_at_another_head_is_listed_apart(self):
         self.commit("fix", {"a.txt": "c\n"})
-        notes = [self.note("2026-01-01T00:00:00Z", "**F3 minor** at the round before", thread="t3",
-                           commit=self.base)]
+        notes = [
+            self.note("2026-01-01T00:00:00Z", "**F3 minor** at the round before", thread="t3", commit=self.base),
+            self.note("2026-01-01T00:00:01Z", "**F4 minor** in that round's body", commit=self.base),
+            self.note("2026-01-02T00:00:00Z", "F4 is fixed.", author="author"),
+        ]
+        digest = self.digest([finding("F3"), finding("F4")], notes)
+        other = digest.split("## Findings sent at other heads")[1]
         self.assertIn(f"| F3 | {self.base[:8]} | [thread](https://example.test/2026-01-01T00:00:00Z) | open | none |",
-                      self.digest([finding("F3")], notes))
+                      other)
+        self.assertIn(f"| F4 | {self.base[:8]} | [body](https://example.test/2026-01-01T00:00:01Z) | | 1, last by "
+                      "author on 2026-01-02 (https://example.test/2026-01-02T00:00:00Z) |", other)
+        self.assertEqual("no, the id was sent at another head", row(digest, "F4")[3])
+
+    def test_the_severity_the_author_saw_is_shown_where_it_differs(self):
+        self.commit("fix", {"a.txt": "c\n"})
+        notes = [self.note("2026-01-01T00:00:00Z", "**F1 major** first\n\n**F2 minor** second", commit=self.earlier)]
+        digest = self.digest([finding("F1"), finding("F2")], notes)
+        self.assertEqual(["minor, sent as major", "minor"], [row(digest, "F1")[1], row(digest, "F2")[1]])
 
 
     def test_only_a_tag_with_a_severity_marks_a_finding_sent(self):

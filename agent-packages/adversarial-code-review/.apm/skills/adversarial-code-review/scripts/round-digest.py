@@ -14,9 +14,11 @@ in the form review-delivery records in a finding's `prior_thread`, since the two
 The second form reads the earlier round's review.json and the notes, and prints a Markdown digest. <repo> is a checkout
 that holds both heads, the current directory by default, and <head> defaults to its HEAD. A note with no `commit` is
 placed at the head its `Reviewed at` line names, as review-delivery ends a general comment. A finding counts as sent
-where a line of a note placed at the earlier head opens with its tag, `**<id> <severity>`, as review-delivery writes
-it, in the first note of a thread or in a note outside any thread; or where its `prior_thread` is the URL of a note in
-a thread, since review-delivery posts such a finding as a reply in that thread.
+where a line of a note placed at the earlier head opens with its tag, `**<id> <severity>`, as review-delivery writes it,
+in the first note of a thread or in a note outside any thread; or where its `prior_thread` is the URL of a note in a
+thread, since review-delivery posts such a finding as a reply in that thread. A finding whose tag opens a line of such a
+note placed at another head is listed apart, unless it counts as sent. The severity shown is the one in review.json,
+with the one the tag carried where the two differ.
 """
 import argparse
 import json
@@ -25,7 +27,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-FINDING_TAG = re.compile(r"^\*\*(F\d+) (?:major|minor|nit)\b", re.M)
+FINDING_TAG = re.compile(r"^\*\*(F\d+) (major|minor|nit)\b", re.M)
 REVIEWED_AT = re.compile(r"^Reviewed at \[?`?([0-9a-fA-F]{7,40})\b", re.M)
 CODE = re.compile(r"^```.*?^```[^\n]*$|`[^`\n]*`", re.M | re.S)
 MENTION = re.compile(r"(?<![\w/])@([A-Za-z0-9][A-Za-z0-9-]*)")
@@ -128,8 +130,8 @@ def placed_at(note):
 
 
 def tags(note):
-    """Return the finding ids whose tag opens a line of the note, outside code blocks and code spans."""
-    return FINDING_TAG.findall(CODE.sub("", note["body"] or ""))
+    """Map each finding id whose tag opens a line of the note, outside code blocks and code spans, to its severity."""
+    return dict(reversed(FINDING_TAG.findall(CODE.sub("", note["body"] or ""))))
 
 
 def thread_state(root):
@@ -144,6 +146,24 @@ def replies(later, author):
         return "none"
     last = others[-1]
     return f"{len(others)}, last by {last['author']} on {last['created_at'][:10]} ({last['url']})"
+
+
+def table_row(*cells):
+    """Return a Markdown table row, with an empty cell written as one space."""
+    return "|" + "|".join(f" {c} " if c else " " for c in cells) + "|"
+
+
+def citing(notes, note, fid):
+    """Return the notes after note whose text names fid."""
+    return [n for n in notes if n["created_at"] > note["created_at"] and re.search(rf"\b{fid}\b", n["body"] or "")]
+
+
+def where(note, notes, threads, fid):
+    """Return the Sent, State, and Replies cells of a finding the note carried."""
+    if note["thread"]:
+        ns = threads[note["thread"]]
+        return f"[thread]({note['url']})", thread_state(ns[0]), replies(ns[ns.index(note) + 1:], note["author"])
+    return f"[body]({note['url']})", "", replies(citing(notes, note, fid), note["author"])
 
 
 def digest(previous, notes, repo, base, head):
@@ -176,12 +196,12 @@ def digest(previous, notes, repo, base, head):
     thread_of_url = {n["url"]: n["thread"] for n in notes if n["thread"]}
     roots = [ns[0] for ns in threads.values()] + [n for n in notes if not n["thread"]]
     sent = {}  # finding id -> the note the author last saw it in
-    older = []  # (id, root) for threads opened at another head
+    older = []  # (id, note) for a note placed at another head that opens with the finding's tag
     for root in roots:
         for fid in tags(root):
             if same_commit(placed_at(root), prev_head):
                 sent.setdefault(fid, root)
-            elif root["thread"]:
+            else:
                 older.append((fid, root))
     for f in previous["findings"]:
         thread = thread_of_url.get(f.get("prior_thread"))
@@ -198,30 +218,26 @@ def digest(previous, notes, repo, base, head):
     out += ["## Findings of the earlier round", "",
             "| Finding | Severity | Gate | Sent | State | Replies since | File changed since |",
             "| --- | --- | --- | --- | --- | --- | --- |"]
+    older = [(fid, root) for fid, root in older if fid not in sent]
     for f in previous["findings"]:
         fid, path = f["id"], (f.get("location") or {}).get("path")
         file_changed = "no file" if not path else "yes" if path in changed else "no"
-        note = sent.get(fid)
+        severity, note = f["severity"], sent.get(fid)
+        tagged = note and tags(note).get(fid)
+        if tagged and tagged != severity:
+            severity += f", sent as {tagged}"
         if not note:
-            out.append(f"| {fid} | {f['severity']} | {f.get('gate') or 'none'} | no | | | {file_changed} |")
-        elif note["thread"]:
-            ns = threads[note["thread"]]
-            out.append(f"| {fid} | {f['severity']} | {f.get('gate') or 'none'} | [thread]({note['url']}) | "
-                       f"{thread_state(ns[0])} | {replies(ns[ns.index(note) + 1:], note['author'])} | "
-                       f"{file_changed} |")
+            elsewhere = ", the id was sent at another head" if any(fid == o for o, _ in older) else ""
+            cells = (f"no{elsewhere}", "", "")
         else:
-            cites = [n for n in notes if n["created_at"] > note["created_at"]
-                     and re.search(rf"\b{fid}\b", n["body"] or "")]
-            out.append(f"| {fid} | {f['severity']} | {f.get('gate') or 'none'} | [body]({note['url']}) | | "
-                       f"{replies(cites, note['author'])} | {file_changed} |")
+            cells = where(note, notes, threads, fid)
+        out.append(table_row(fid, severity, f.get("gate") or "none", *cells, file_changed))
 
-    older = [(fid, root) for fid, root in older if fid not in sent]
     if older:
-        out += ["", "## Threads opened at other heads", "",
-                "| Finding | Head | Thread | State | Replies |", "| --- | --- | --- | --- | --- |"]
+        out += ["", "## Findings sent at other heads", "",
+                "| Finding | Head | Sent | State | Replies |", "| --- | --- | --- | --- | --- |"]
         for fid, root in older:
-            out.append(f"| {fid} | {(root['commit'] or '?')[:8]} | [thread]({root['url']}) | {thread_state(root)} | "
-                       f"{replies(threads[root['thread']][1:], root['author'])} |")
+            out.append(table_row(fid, (placed_at(root) or "?")[:8], *where(root, notes, threads, fid)))
 
     open_mentions = []
     for i, n in enumerate(notes):
