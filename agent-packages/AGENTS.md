@@ -53,7 +53,13 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   runs every case through that runner until the skill moves onto the shared one, so that all results of one skill come
   from one runner. The shared runner copies every skill of a run from one git tree, and a run that is not a baseline
   records in `skill-tree` the id of the skill under test in that tree. It writes the blobs of that tree rather than a
-  `git archive` copy, which applies `export-ignore` and `eol` and can differ from the tree that id names.
+  `git archive` copy, which applies `export-ignore`, `export-subst`, and `eol` and can differ from the tree that id
+  names. A case the shared runner does not cover, such as one whose session runs in a repository checkout or uses a tool
+  other than Read, runs through its skill's own runner, which copies the skill its own way; a skill with no runner
+  gets one for that case. A runner that needs the copy the shared runner makes can take it from
+  `scripts/run_skill_case.py --skill <skill> [--companion <skill>... | --no-companion] --dry-run <dir> <case> <model>
+  <out name>`, which writes the skills under `<dir>/skills/` from the tree's blobs, and the tree id of the `--skill`
+  skill to `<dir>/out/skill-tree`, without starting `claude`.
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count
   for every case; a checklist item, a table row, or a worked example counts as the section whose rule it restates. A

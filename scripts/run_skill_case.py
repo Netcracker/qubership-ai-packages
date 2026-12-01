@@ -26,10 +26,11 @@ Usage:
         [--companion <skill directory>... | --no-companion] [--baseline] [--rev <rev>] \\
         [--effort <level>] [--dry-run <directory>] <case directory> <model> <out name>
 
-Skill paths are relative to the root of the repository that holds the
-working directory, as the commands and `skills` files in research/ write
+Skill paths are relative to the root of the repository that git finds from
+the working directory, as the commands and `skills` files in research/ write
 them, whichever directory of that repository the run starts in; a run started
-in another checkout reads that checkout's skills. Two skills with one directory name cannot both be read,
+in another checkout reads that checkout's skills, and GIT_DIR and
+GIT_WORK_TREE apply as they do to git. Two skills with one directory name cannot both be read,
 because each is copied to skills/<its directory name>/. <model> is a
 `claude --model` alias (haiku, sonnet, opus). With --rev, every skill is taken
 from the tree that revision names; without it, from the working copy. Only
@@ -43,9 +44,9 @@ to <case directory>/<model>/baseline/ for a baseline:
                         the companions or the skills a `skills` file lists
 
 Where `claude` cannot be started, the run removes its temporary directory.
-Where the session fails or is interrupted, or its results cannot be written,
-the run keeps its temporary directory, which holds the session's JSON in
-`session.json`, and names it in the message. Where the file system supports
+Where the session fails, is interrupted (by Ctrl-C, SIGTERM, or SIGHUP), or
+its results cannot be written, the run keeps its temporary directory, which
+holds the session's JSON in `session.json`, and names it in the message. Where the file system supports
 flock, two runs that write to one output directory at once write their results
 one after the other.
 
@@ -71,15 +72,18 @@ import fcntl
 import json
 import os
 import posixpath
+import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
 import unicodedata
 from pathlib import Path
+from typing import NamedTuple
 
-from skill_tree import Repository, normalize, toplevel
+from skill_tree import KINDS, Refusal, Repository, normalize, not_a_skill
 
 # The result that holds the tree id of the skill under test.
 SKILL_TREE = "skill-tree"
@@ -154,6 +158,29 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     return args
 
 
+class Skill(NamedTuple):
+    """A skill directory, as a normalized repository path, and the argument or file that named it.
+
+    A message names a skill through str() or sub(), which put the origin after
+    the path, so a refusal names where the path came from.
+    """
+
+    path: str
+    origin: str
+
+    def __str__(self) -> str:
+        return f"{self.path} ({self.origin})"
+
+    @property
+    def name(self) -> str:
+        """The directory name the skill is copied to under skills/."""
+        return posixpath.basename(self.path)
+
+    def sub(self, relative: str) -> str:
+        """Return the message form of path relative below the skill: `<skill>/<relative> (<origin>)`."""
+        return f"{posixpath.join(self.path, relative)} ({self.origin})"
+
+
 class Plan:
     """What one invocation reads, writes, and passes to claude.
 
@@ -161,7 +188,6 @@ class Plan:
     with their references. A baseline of a case with a skills file and
     prompt-baseline.md keeps the skills that file lists; any other baseline
     reads the companions alone and leaves it empty.
-    `read_origin` says where they came from, for the messages that name them.
     `records_tree` is true where the run records the tree id of the skill under
     test: every run that answers prompt.md and is not a baseline.
     """
@@ -171,9 +197,16 @@ class Plan:
         listed = case_dir / "skills"
         baseline = args.baseline
         if listed.is_file():
-            lines = listed.read_text(encoding="utf-8").splitlines()
-            self.read_origin = "the case's skills file"
-            read_skills = [skill_path(line.strip(), self.read_origin) for line in lines if line.strip()]
+            content = listed.read_bytes()
+            try:
+                lines = content.decode("utf-8").splitlines()
+            except UnicodeDecodeError as error:
+                sys.exit(
+                    f"{listed} is not UTF-8 (byte 0x{content[error.start]:02x} at offset {error.start});"
+                    " save it as UTF-8, one skill directory per line"
+                )
+            origin = "the case's skills file"
+            read_skills = [skill_path(line.strip(), origin) for line in lines if line.strip()]
             alternative = case_dir / "prompt-baseline.md"
             if not read_skills:
                 if baseline and alternative.is_file():
@@ -186,7 +219,6 @@ class Plan:
                 baseline = False
         else:
             read_skills = [args.skill]
-            self.read_origin = "--skill"
         self.prompt = prompt
         self.read_skills = [] if baseline else read_skills
         self.records_tree = not baseline and prompt.name == "prompt.md"
@@ -199,15 +231,12 @@ class Plan:
             self.dest = self.dest / "baseline"
 
 
-def skill_path(path: str, origin: str) -> str:
-    """Return normalize(path), ending the run with its message naming origin."""
-    try:
-        return normalize(path, origin)
-    except ValueError as error:
-        sys.exit(str(error))
+def skill_path(path: str, origin: str) -> Skill:
+    """Return path in its normal form, named by origin; a refusal names origin too."""
+    return Skill(normalize(path, origin), origin)
 
 
-def stage(repo: Repository, tree: str, skill: str, skills_dir: Path) -> None:
+def stage(repo: Repository, tree: str, skill: Skill, skills_dir: Path) -> None:
     """Copy one skill directory of tree to skills_dir/<its basename>.
 
     The files are the blobs of tree, written with no .gitattributes applied.
@@ -215,21 +244,11 @@ def stage(repo: Repository, tree: str, skill: str, skills_dir: Path) -> None:
     names; a companion or a skill of a `skills` file is copied the same way
     from the same tree, but skill-tree does not identify it.
     """
-    target = skills_dir / posixpath.basename(skill)
+    target = skills_dir / skill.name
     try:
         target.mkdir()
     except FileExistsError:
         sys.exit(f"{skill} would be copied to {target}, which another skill already uses")
-    prefix = os.fsencode(skill) + b"/"
-    entries = []
-    for line in repo.git("ls-tree", "-r", "-z", tree, "--", skill).split(b"\0"):
-        # Each entry is "<mode> <type> <id>\t<path>"; the path may hold spaces.
-        meta, _, path = line.partition(b"\t")
-        mode, kind, oid = (meta.split() + [b"", b"", b""])[:3]
-        # A submodule entry has no blob to copy.
-        if kind == b"blob" and path.startswith(prefix) and len(path) > len(prefix):
-            entries.append((mode, oid, os.fsdecode(path[len(prefix):])))
-    batch = repo.git("cat-file", "--batch", input=b"".join(oid + b"\n" for _, oid, _ in entries))
     # A case-insensitive or normalizing file system can map two tree paths to
     # one file, a tree can list one name twice, and a `.` or `..` entry names
     # a directory that exists already. A write beneath a link would leave
@@ -240,19 +259,13 @@ def stage(repo: Repository, tree: str, skill: str, skills_dir: Path) -> None:
     def claim(relative: str) -> Path:
         if os.path.lexists(target / relative):
             sys.exit(
-                f"{skill}/{relative} would overwrite a path already in the copy of the skill:"
+                f"{skill.sub(relative)} would overwrite a path already in the copy of the skill:"
                 " two paths of the skill name one file on this file system, the tree"
                 " lists the name twice, or the path is . or .."
             )
         return target / relative
 
-    offset = 0
-    for mode, oid, path in entries:
-        # Each object is "<id> blob <size>\n<content>\n".
-        header_end = batch.index(b"\n", offset)
-        size = int(batch[offset:header_end].split()[2])
-        content = batch[header_end + 1 : header_end + 1 + size]
-        offset = header_end + 1 + size + 1
+    for mode, path, content in repo.files(tree, skill.path):
         parts = path.split("/")
         for depth in range(1, len(parts)):
             directory = "/".join(parts[:depth])
@@ -260,7 +273,7 @@ def stage(repo: Repository, tree: str, skill: str, skills_dir: Path) -> None:
                 claim(directory).mkdir()
                 directories.add(directory)
         file = claim(path)
-        if mode == b"120000":
+        if KINDS.get(mode) == "symbolic link":
             os.symlink(os.fsdecode(content), file)
         else:
             with open(file, "xb") as stream:
@@ -278,23 +291,23 @@ def refuse_outside(path: Path, root: str, label: str) -> None:
         )
 
 
-def build_prompt(work: Path, shown: Path, plan: Plan, companions: list[str]) -> bytes:
+def build_prompt(work: Path, shown: Path, plan: Plan, companions: list[Skill]) -> bytes:
     """Return the prompt for skills copied under work/ that claude reads under shown/."""
     root = os.path.realpath(work / "skills")
     files = []
     for skill in plan.read_skills:
-        name = posixpath.basename(skill)
+        name = skill.name
         files.append(f"{shown}/skills/{name}/SKILL.md")
         references = work / "skills" / name / "references"
         if references.is_dir():
-            refuse_outside(references, root, f"{skill}/references")
+            refuse_outside(references, root, skill.sub("references"))
             # As the shell runners' references/*.md glob with [ -e ] does,
             # dotfiles and dangling links are left out.
             for entry in sorted(os.listdir(references)):
                 if entry.endswith(".md") and not entry.startswith(".") and os.path.exists(references / entry):
-                    refuse_outside(references / entry, root, f"{skill}/references/{entry}")
+                    refuse_outside(references / entry, root, skill.sub(f"references/{entry}"))
                     files.append(f"{shown}/skills/{name}/references/{entry}")
-    files.extend(f"{shown}/skills/{posixpath.basename(s)}/SKILL.md" for s in companions)
+    files.extend(f"{shown}/skills/{s.name}/SKILL.md" for s in companions)
     lines = []
     if files:
         lines += [
@@ -486,13 +499,29 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
             os.close(fd)
 
 
+def kernel_path(path: str) -> Path:
+    """Return path as an absolute path to the file the kernel opens for it.
+
+    A `..` segment after a symbolic link leads to the parent of the link's
+    target, so the part of path up to its last `..` is resolved through the
+    file system. The rest, which has no `..`, is joined to it as written, so a
+    link in the last component is kept for the caller to see.
+    """
+    parts = path.split("/")
+    if ".." not in parts:
+        return Path(os.path.abspath(path))
+    last = len(parts) - 1 - parts[::-1].index("..")
+    head = "/".join(parts[: last + 1]) or "/"
+    return Path(os.path.realpath(head), *(part for part in parts[last + 1 :] if part not in ("", ".")))
+
+
 def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     """Check the run and return its plan, creating nothing the user sees.
 
     What can be checked before anything is created is refused here; run()
     removes what a later refusal in stage() leaves.
     """
-    case_dir = Path(os.path.abspath(args.case_dir))
+    case_dir = kernel_path(args.case_dir)
     if not (case_dir / "prompt.md").is_file():
         kind = file_kind(case_dir / "prompt.md")
         if kind == "absent":
@@ -502,84 +531,84 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     args.skill = skill_path(args.skill, "--skill")
     args.companion = [skill_path(s, companion_origin) for s in args.companion]
     plan = Plan(args, case_dir)
-    staged = [(s, companion_origin) for s in args.companion]
-    staged += [(s, plan.read_origin) for s in plan.read_skills]
-    measured = staged + ([(args.skill, "--skill")] if plan.records_tree else [])
+    staged = args.companion + plan.read_skills
+    measured = staged + ([args.skill] if plan.records_tree else [])
     # Each skill lands in skills/<basename>/. A file system may treat names
     # that differ in case or Unicode composition as one, so compare them as
     # the strictest one does.
-    seen: dict[str, tuple[str, str]] = {}
-    for skill, origin in staged:
-        name = posixpath.basename(skill)
-        key = unicodedata.normalize("NFD", unicodedata.normalize("NFD", name).casefold())
+    seen: dict[str, Skill] = {}
+    for skill in staged:
+        key = unicodedata.normalize("NFD", unicodedata.normalize("NFD", skill.name).casefold())
         if key in seen:
-            first, first_origin = seen[key]
-            if "the default companion" in (origin, first_origin):
+            first = seen[key]
+            if "the default companion" in (skill.origin, first.origin):
                 remedy = "pass --no-companion, or --companion with other skills, to drop the default companion"
             else:
                 remedy = "list each skill once, and no two with one directory name"
-            sys.exit(
-                f"{first} ({first_origin}) and {skill} ({origin}) are both copied to"
-                f" skills/{name}/; {remedy}"
-            )
-        seen[key] = (skill, origin)
+            if first.name == skill.name:
+                where = f"are both copied to skills/{skill.name}/"
+            else:
+                # Names that differ in Unicode composition alone print alike, so their code points follow.
+                spelled = ""
+                if unicodedata.normalize("NFC", first.name) == unicodedata.normalize("NFC", skill.name):
+                    spelled = f" (spelled {ascii(first.name)} and {ascii(skill.name)})"
+                where = (
+                    f"are copied to skills/{first.name}/ and skills/{skill.name}/{spelled}, which a"
+                    " case-insensitive or normalizing file system treats as one directory"
+                )
+            sys.exit(f"{first} and {skill} {where}; {remedy}")
+        seen[key] = skill
     plan.results = [f"{args.out_name}.md", f"{args.out_name}.run.txt"]
     plan.results += [SKILL_TREE] if plan.records_tree else []
     check_output(case_dir, plan.dest, plan.results)
     if args.rev:
         # Resolved once, so a branch that moves during the run changes nothing.
-        plan.tree = repo.git("rev-parse", "--verify", f"{args.rev}^{{tree}}").decode().strip()
-        source = f"revision {args.rev}"
+        plan.tree, source = repo.resolve_tree(args.rev), f"revision {args.rev}"
     elif measured:
-        for skill, origin in measured:
-            # git add refuses a path that matches nothing.
-            if not os.path.lexists(repo.root / skill):
-                sys.exit(f"{skill} ({origin}) does not exist in the working copy")
-        plan.tree, source = repo.working_tree(sorted({s for s, _ in measured})), "the working copy"
-    kinds = {
-        b"100644": "regular file",
-        b"100755": "regular file",
-        b"120000": "symbolic link",
-        b"040000": "directory",
-        b"160000": "submodule",
-    }
-    for skill, origin in measured:
+        plan.tree = repo.working_copy_tree([(s.path, str(s)) for s in measured])
+        source = "the working copy"
+    for skill in measured:
         # The kind is read from the tree the run copies, whichever source it was built from.
-        # Each line is "<mode> <type> <id>\t<path>", or empty where the path is absent.
-        entry = repo.git("ls-tree", plan.tree, "--", skill).split()
+        kind = repo.kind(plan.tree, skill.path)
         # A working-copy directory that holds no file git adds is absent from the tree too,
         # and the check below reports that it has no SKILL.md.
-        if not entry and args.rev:
-            sys.exit(f"{skill} ({origin}) does not exist in {source}")
-        if entry and entry[0] != b"040000":
-            sys.exit(
-                f"{skill} ({origin}) in {source} is a {kinds.get(entry[0], entry[0].decode())};"
-                " a skill is a directory"
-            )
-        mode = (repo.git("ls-tree", plan.tree, "--", f"{skill}/SKILL.md").split() or [b""])[0]
-        if mode == b"" and not args.rev and os.path.isfile(repo.root / skill / "SKILL.md"):
+        if kind != "directory" and (kind != "absent" or args.rev):
+            sys.exit(not_a_skill(str(skill), kind, source))
+        skill_md = posixpath.join(skill.path, "SKILL.md")
+        kind = repo.kind(plan.tree, skill_md)
+        if kind == "absent" and not args.rev and os.path.isfile(repo.root / skill_md):
             # git add -A skips the file: an ignore rule matches it, or the file on disk
             # has another letter case, such as skill.md, which a case-insensitive file
             # system opens as SKILL.md.
+            # The command names the repository the run read, so it reads the same one
+            # whatever directory and environment it is run from.
+            check_ignore = (
+                f"GIT_DIR={shlex.quote(os.fsdecode(repo.git_dir))} GIT_WORK_TREE={shlex.quote(os.fsdecode(repo.root))} "
+                + shlex.join(["git", "-C", os.fsdecode(repo.root), "check-ignore", "-v", "--", skill_md])
+            )
             sys.exit(
-                f"git adds no {skill}/SKILL.md ({origin}) from the working copy, though the file exists:"
-                f" it is ignored (git check-ignore -v {skill}/SKILL.md prints the rule), or its name"
+                f"git adds no {skill.sub('SKILL.md')} from the working copy, though the file exists:"
+                f" it is ignored ({check_ignore} prints the rule), or its name"
                 " differs from SKILL.md in letter case; a skill needs SKILL.md as a regular file that git adds"
             )
-        if mode == b"":
-            sys.exit(f"{skill} ({origin}) has no SKILL.md in {source}; a skill needs SKILL.md as a regular file")
-        if mode not in (b"100644", b"100755"):
-            sys.exit(
-                f"{skill}/SKILL.md ({origin}) in {source} is a {kinds.get(mode, mode.decode())};"
-                " a skill needs SKILL.md as a regular file"
-            )
+        if kind == "absent":
+            sys.exit(f"{skill} has no SKILL.md in {source}; a skill needs SKILL.md as a regular file")
+        if kind != "regular file":
+            sys.exit(f"{skill.sub('SKILL.md')} in {source} is a {kind}; a skill needs SKILL.md as a regular file")
     if plan.records_tree:
-        plan.skill_tree = repo.tree_id(plan.tree, args.skill)
+        plan.skill_tree = repo.tree_id(plan.tree, args.skill.path, str(args.skill), source)
     return plan
 
 
 def write_results(session: dict, out: Path, results: list[str], effort: str | None) -> None:
     """Write the answer and the session's figures to out under the names results[:2]."""
+    try:
+        write_session(session, out, results, effort)
+    except (KeyError, TypeError, AttributeError) as error:
+        sys.exit(f"claude printed JSON without the session fields the run reads ({type(error).__name__}: {error})")
+
+
+def write_session(session: dict, out: Path, results: list[str], effort: str | None) -> None:
     if session["is_error"]:
         sys.exit(f"session failed: {session.get('result') or json.dumps(session)}")
     (out / results[0]).write_text(session["result"].rstrip("\n") + "\n", encoding="utf-8")
@@ -602,18 +631,38 @@ def write_results(session: dict, out: Path, results: list[str], effort: str | No
     )
 
 
+class Terminated(BaseException):
+    """Raised by the handler of SIGTERM or SIGHUP, so the run cleans up as it does on Ctrl-C.
+
+    subprocess.run then kills claude with SIGKILL. claude, which runs in the
+    runner's process group, gets the signal itself only where it was sent to the
+    group, as when the terminal closes; after `kill <pid>` it gets SIGKILL alone.
+    """
+
+    def __init__(self, signum: int):
+        super().__init__(signal.Signals(signum).name)
+        self.signum = signum
+
+
+def terminate(signum: int, frame) -> None:
+    raise Terminated(signum)
+
+
 def main(argv: list[str]) -> None:
     args = parse_args(argv)
-    # Open until the run ends, so the objects of a working-copy snapshot exist while the skills are copied.
-    with Repository(toplevel(Path.cwd())) as repo:
-        run(args, repo)
+    try:
+        # Open until the run ends, so the objects of a working-copy snapshot exist while the skills are copied.
+        with Repository(Path.cwd()) as repo:
+            run(args, repo)
+    except Refusal as refusal:
+        sys.exit(str(refusal))
 
 
 def run(args: argparse.Namespace, repo: Repository) -> None:
     plan = make_plan(args, repo)
     argv_claude = claude_argv(args.model, args.effort)
     if args.dry_run is not None:
-        work = Path(os.path.abspath(args.dry_run))
+        work = kernel_path(args.dry_run)
         not_empty = f"--dry-run directory {work} is not empty; pass a new or empty one"
         kind = file_kind(work)
         if kind == "directory" and any(work.iterdir()):
@@ -698,6 +747,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         raise
     with stdin, capture:
         try:
+            # On any exception, Terminated included, subprocess.run kills claude and waits for it.
             result = subprocess.run(argv_claude, cwd=work / "session", stdin=stdin, stdout=capture)
         except OSError as error:
             # claude did not start, so no session ran and work holds nothing to keep.
@@ -731,8 +781,17 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
 
 
 if __name__ == "__main__":
+    for signum in (signal.SIGTERM, signal.SIGHUP):
+        # A signal the run was started with ignored, as under nohup, stays ignored, for claude too.
+        if signal.getsignal(signum) is not signal.SIG_IGN:
+            signal.signal(signum, terminate)
     try:
         main(sys.argv[1:])
+    except Terminated as terminated:
+        # Ended by the signal's own default action, so the caller sees the signal, as without a handler.
+        print(f"the run ended on {terminated}", file=sys.stderr, flush=True)
+        signal.signal(terminated.signum, signal.SIG_DFL)
+        os.kill(os.getpid(), terminated.signum)
     except subprocess.CalledProcessError as error:
         # The command has already printed its own error to stderr.
         sys.exit(f"{' '.join(map(str, error.cmd))} exited with {error.returncode}")
