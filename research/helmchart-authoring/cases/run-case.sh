@@ -17,9 +17,9 @@
 # Run from the repository root:
 #   research/helmchart-authoring/cases/run-case.sh <case directory> <model> [<rev>]
 # With <rev>, the skill is taken from that commit; without it, from the
-# working copy. The output goes to <case directory>/<model>/, or to
-# <case directory>/<model>/$RUN_NAME/ where RUN_NAME is set; it is written only
-# after the session succeeds:
+# working copy. The output goes to <case directory>/<model>/$RUN_NAME/, which
+# it replaces; where RUN_NAME is unset, to the first of run1, run2, ... that
+# does not exist yet. It is written only after the session succeeds:
 #   result.diff       every change relative to base, untracked files included
 #   result-note.md    the session's final message
 #   result-check.txt  the output of check.sh
@@ -80,7 +80,12 @@ status=0
 bash "$case_dir/check.sh" "$repo" "$base" "$work/skill/scripts/check-chart.mjs" > "$work/out/result-check.txt" 2>&1 || status=$?
 echo "check.sh exited with $status" >> "$work/out/result-check.txt"
 
-out_dir=$case_dir/$model${RUN_NAME:+/$RUN_NAME}
+if [ -z "${RUN_NAME:-}" ]; then
+  n=1
+  while [ -e "$case_dir/$model/run$n" ]; do n=$((n + 1)); done
+  RUN_NAME=run$n
+fi
+out_dir=$case_dir/$model/$RUN_NAME
 rm -rf "${out_dir:?}"
 mkdir -p "$out_dir"
 cp "$work/out/"* "$out_dir/"

@@ -52,8 +52,7 @@ machine that runs an agent, and at a predictable version, than a given Python wi
 shell script depends on the shell and on whether the system tools are BSD or GNU. A few calls of a CLI the task already
 uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the runtime that has one.
 The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
-`node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls. An existing Python or shell
-script moves to `.mjs` when a change replaces most of its body.
+`node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
 
 ## Testing a skill against its cases
 
@@ -138,5 +137,5 @@ consumer's `apm_modules/`.
 - **A `<model>/` or `results/<arm>-<model>/` directory is legacy:** it holds Claude runs made before the runner
   named the effort, and no run is added to it. A commit that re-runs a case at the default effort may delete the
   legacy results the new runs replace, and then updates the lines of the case's `README.md` that cite them.
-- **Before publishing,** run `make check` and `make check-descriptions`, and run `final-review` in a fresh session
-  over the change.
+- **Before publishing,** run `make check` and `make check-descriptions`, `make test-node` for a package that ships a
+  script, and `final-review` in a fresh session over the change.

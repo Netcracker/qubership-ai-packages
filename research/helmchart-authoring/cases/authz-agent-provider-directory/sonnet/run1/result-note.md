@@ -1,33 +1,40 @@
-The chart now writes both provider files and mounts them under `/etc/authz/providers`. `test/scripts/test-chart-render.sh` passes with my new checks. I rendered both files for a default install and for token-off with no readiness realms, and `keys.ReadDir` accepted each render. I used a temporary Go test file for that, which I deleted. Nothing is committed, and I changed no Go code, so I didn't run `make mutation-diff`.
+**Message for the reviewer**
 
-**What changed** (`helm-templates/authz-agent`)
-- **Provider files:** a new `templates/providers-configmap.yaml` makes the ConfigMap `<SERVICE_NAME>-providers`, with `identity-provider.json` and `kubernetes.json`. Both are written in every installation.
+The chart now writes both provider files, and the agent still reads the trusted-providers ConfigMap as before. `test/scripts/test-chart-render.sh` passes, including the new provider checks. I changed no Go code and made no commit. There is no cluster here, so none of this has run in a Pod.
+
+**What changed** (all under `helm-templates/authz-agent`, plus the render test)
+- **New ConfigMap `<SERVICE_NAME>-providers`:** `templates/providers-configmap.yaml` holds `identity-provider.json` and `kubernetes.json`. Both are always written, and the Deployment mounts the ConfigMap whole and read-only at `/etc/authz/providers`.
 - **`identity-provider`:**
-  - It is a `realms` provider with `audience.mode: ignore`.
-  - With no other value, the issuer template is `<IDENTITY_PROVIDER_URL>/auth/realms/{realm}` and the keys are at `.../protocol/openid-connect/certs`.
-  - `IDENTITY_PROVIDER_ISSUER_TEMPLATE` and `IDENTITY_PROVIDER_JWKS_URI` default to `''`, and each is derived on its own when empty. Overriding one keeps the other derived, also across several values files.
-  - A single helper (`authz-agent.joinURL`) joins a URL and a path, so a trailing slash on `IDENTITY_PROVIDER_URL` leaves one slash.
-- **Readiness realms:** `IDENTITY_PROVIDER_READINESS_REALMS` defaults to `[cloud-common]`, and a values file replaces the list. An empty list leaves `readinessRealms` out of the file.
+  - It is a `realms` provider with audience `ignore`.
+  - By default it derives `issuerTemplate` as `<IDENTITY_PROVIDER_URL>/auth/realms/{realm}` and `jwksUri` as `.../protocol/openid-connect/certs`.
+  - `IDENTITY_PROVIDER_ISSUER_TEMPLATE` and `IDENTITY_PROVIDER_JWKS_URI` default to `''`. Each overrides only its own field, so the other is still derived, including across several values files.
+  - `IDENTITY_PROVIDER_READINESS_REALMS` defaults to `[cloud-common]`, and a value replaces the list.
 - **`kubernetes`:**
-  - `KUBERNETES_PROVIDER_ISSUER` and `KUBERNETES_PROVIDER_JWKS_URI` default to the addresses you specified.
-  - `KUBERNETES_PROVIDER_JWKS_TOKEN_ENABLED` defaults to `true` and turns the token off when `false`.
-  - With the token on, the Pod gets a `kube-api-token` volume with a projected `serviceAccountToken` for the API server's own audience. It is mounted at `/var/run/secrets/authz/kube-api`, and `jwksBearerTokenFile` points at it. One helper supplies that path to both the mount and the file.
-- **Upgrades:** the Pod template carries `checksum/providers`, a hash of the providers ConfigMap only. A change to a provider file restarts the Pods, and a change to the trusted-providers ConfigMap does not.
-- **Guards:**
-  - A `{realm}` missing from either override fails the render naming the key.
-  - An unset `KUBERNETES_PROVIDER_ISSUER`, `KUBERNETES_PROVIDER_JWKS_URI` or `IDENTITY_PROVIDER_URL` fails the render naming the key.
-  - The schema types the new keys and restricts the address keys with patterns.
-  - `IDENTITY_PROVIDER_URL` now has the pattern `^[^?#]*$`, so a value with a query or fragment is rejected at render.
-- **Tests:** I added render checks for the defaults, overrides across files, the token toggle, the checksum and every guard. I also loosened two label-count assertions in the script to accept either quote style, because my new ConfigMap uses `| quote`.
+  - The defaults are the issuer, the keys address and the bearer token file from your spec.
+  - `KUBERNETES_ISSUER` and `KUBERNETES_JWKS_URI` override the first two.
+  - `KUBERNETES_JWKS_TOKEN_ENABLED` defaults to `true`; `false` leaves `jwksBearerTokenFile` out of the file and mounts no token.
+- **Token mount:** the Pod's token is a projected source `kubernetes/token` in the existing `projected-tokens` volume. That volume now renders when either the M2M token or the API-server token is on. The M2M source, the client-credentials Secret and the pull-loop token path are unchanged.
+- **Restart on upgrade:** the Pod template carries a `checksum/providers` annotation, because the agent reads the files once at start.
+- **Join helper:** `authz-agent.joinURL` in `_helpers.tpl` joins the base and the path with one slash.
+- **Schema:** `values.schema.json` types and patterns the new keys. The patterns require `{realm}` as a whole path segment in the issuer template and the IdP keys address, and https for the Kubernetes keys address.
+- **Not touched:** the trusted-providers ConfigMap, its mount at `/etc/authz`, and the watcher settings.
+- **Tests:** I added provider checks to `test/scripts/test-chart-render.sh`:
+  - defaults and overrides, including overrides from two values files;
+  - the token off, null keys, and the schema refusals;
+  - the mounts, and the checksum changing only when a provider file changes.
+- **Fallout in older tests:** three older assertions assumed the old output, and I adjusted them. The new ConfigMap uses `quote`, which writes double quotes, so the label greps for the session id and `managed-by` now accept either quote style. The test for the client-credentials Secret now looks for `audience: netcracker` instead of any `serviceAccountToken`, since the default Pod now carries one.
+- **Lint:** `check-chart.mjs` reports nothing on the lines I wrote. It still reports findings on existing lines, which I left alone.
 
-**Please check**
-1. I changed the `trusted-providers` volume from a plain `configMap` to a `projected` volume. It combines the same ConfigMap with the providers ConfigMap, whose files land at `providers/*.json`.
-   - **Why:** a second mount at `/etc/authz/providers` would nest inside a read-only ConfigMap mount, which some runtimes refuse.
-   - **Unchanged:** the mount path, the whole-directory mount with no `subPath`, the file name and the ConfigMap's content. The file is still replaced atomically when the ConfigMap changes.
-   - **Not run:** there is no cluster here, so I haven't run a live reload on a projected volume.
-2. `ReadDir` rejects any entry in the directory that doesn't end in `.json`, apart from names starting with `.`. Projected and ConfigMap volumes add only dot-prefixed entries, so this works. A later change that puts another file there will break the agent's start.
+**Behavior changes to know about**
+- `IDENTITY_PROVIDER_URL` was required only when `AUTHZ_TRUSTED_PROVIDERS` was empty. It is now also required whenever either IdP address is derived, and the render fails naming the key. An install that set `AUTHZ_TRUSTED_PROVIDERS` and left the URL empty must now set both overrides. This one needs a release note.
+- `IDENTITY_PROVIDER_URL` now has the schema pattern `^[^?#]*$`, so a URL with a query or fragment is refused.
+- Every install now gets a projected token by default (`KUBERNETES_JWKS_TOKEN_ENABLED: true`).
+
+**Risks I could not check without a cluster**
+- The new mount sits at `/etc/authz/providers`, inside the read-only ConfigMap mount at `/etc/authz`. Some runtimes can fail to create a mount point under a read-only parent. Please try it on a real cluster. If it fails, the fix is to move the existing file into a projected volume with both sources.
+- I set the API-server token's lifetime to 600 seconds, as for the M2M token, and gave it no audience, so it defaults to the API server's. Confirm that matches what the agent expects at start.
 
 **Proposed, not done**
-- Two existing lines build `IDENTITY_PROVIDER_URL + "/auth/realms/..."` without the join helper: `AUTHZ_M2M_TOKEN_URL` in `deployment.yaml` and the generated issuers in `authz-agent.trustedProviders`.
-- `check-chart.mjs` still reports about 130 findings on lines I didn't touch, mostly `'{{ ... }}'` quoting. None remain on lines I wrote. I left them for a separate change.
-- When the wiring lands, the old `AUTHZ_TRUSTED_PROVIDERS*` keys and the trusted-providers ConfigMap will need to go. That is a removal of values keys and needs a release note.
+- Add the release note for the `IDENTITY_PROVIDER_URL` change.
+- Once the wiring lands, drop `AUTHZ_TRUSTED_PROVIDERS*`, `AUTHZ_IDP_REALMS` and the old ConfigMap.
+- Stop the agent restarting on provider changes only if you also make it reload the files.

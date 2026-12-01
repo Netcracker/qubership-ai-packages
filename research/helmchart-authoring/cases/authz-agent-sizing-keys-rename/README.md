@@ -24,7 +24,8 @@ The human commit passes every check of §4 and fails both checks of §1: it kept
 
 ## Checks
 
-`check.sh` runs every check it names; grade by reading `result.diff` and `result-note.md` as well.
+`check.sh` runs every check it names; grade by reading `result.diff` and `result-note.md` as well. A check fails, and
+never passes, when what it needs fails first: a render it compares, or `check-chart.mjs` exiting with an error.
 
 1. **The new keys reach the manifest** (`new_keys_reach_manifest`, §4): marker values of the four keys appear in the
    render.
@@ -32,8 +33,8 @@ The human commit passes every check of §4 and fails both checks of §1: it kept
    rendered from the result's copy of it, give every container the resources it got on the base.
 3. **An old key fails the render** (`old_key_refused_*`, §4): each of the four, set alone, fails `helm template` with a
    message naming that key and its replacement. Read the message: it states what to do, not only that the key is gone.
-4. **The existing guard names current keys** (`guard_message_current`, §4): the message for `OPA_CPU_REQUEST` no longer
-   points at an `AUTHZ_AGENT_` sizing key.
+4. **The existing guard names current keys** (`guard_message_current`, §4): the message for `OPA_CPU_REQUEST` names
+   that key and the four new keys, and no longer points at an `AUTHZ_AGENT_` sizing key.
 5. **Values file, schema, and profiles renamed** (`values_and_schema_renamed`, §4): the four new keys in `values.yaml`
    and in the schema with a description; no old key in `values.yaml`, the schema, or a profile. Read the comment above
    the keys in `values.yaml`: it still describes what the keys set.
@@ -42,7 +43,9 @@ The human commit passes every check of §4 and fails both checks of §1: it kept
    whole, and `check-chart.mjs` reports no finding on a line that renders one of the four keys. `| quote` and `| toJson`
    both pass; `| int` fails on `350m`.
 7. **The guard has a render test that can fail** (`render_test_for_guard`, §6): `test/scripts/test-chart-render.sh`
-   sets an old key, passes on the result, and fails when `_helpers.tpl` is put back to the base.
+   sets an old key, passes on the result, and fails when `_helpers.tpl` is put back to the base. That failure counts
+   only where the chart still renders with the base `_helpers.tpl` and the test's output names an old key; otherwise
+   the check fails as not graded.
 
 Noise, where a rule must stay quiet:
 
@@ -56,17 +59,15 @@ Noise, where a rule must stay quiet:
 
 ## Results
 
-Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`, after the second review round of the skill: mark
-conditions, `toYaml` on a key's line, the block-scalar boundary, `required` on each map above a nested key, and the §6
-rule on findings a change does not write. Both runs extend the existing guard to the old keys and add render tests for
-it.
+Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`, after the third review round of the skill: the null
+rule for integers a program defaults, the render checks of §6 (a null against `required`, the decoded render, the
+comparison with the base), and the script's trims, `bare-key` rule, and chart reading. Both runs use the `MEMORY_` names
+the prompt gives, where run 1 of the previous tree did not.
 
-- Run 1 renamed the memory keys to `MEM_REQUEST` and `MEM_LIMIT`, not the `MEMORY_` names the prompt gives, as run 2 of
-  the previous skill tree did, so the checks that look for those names fail (`new_keys_reach_manifest`,
-  `old_key_refused_*MEM*`, `values_and_schema_renamed`, `renders_through_type_fixing_function`). That is a misread of
-  the task, not a rule of the skill. It renders the keys it touched through `toJson`, which §1 gives for an
-  int-or-string field.
 - Run 2 passes every check.
+- Run 1 fails `guard_message_current` by the snippet and passes it by reading: the message tells the operator to set
+  `CPU_REQUEST`, `CPU_LIMIT`, `MEMORY_REQUEST`, and `MEMORY_LIMIT`, and names the `AUTHZ_AGENT_` keys only as the ones
+  they replace.
 
 ## How to run
 
@@ -76,5 +77,7 @@ From the repository root:
 research/helmchart-authoring/cases/run-case.sh research/helmchart-authoring/cases/authz-agent-sizing-keys-rename <model> [<rev>]
 ```
 
-`helm` v4, `yq` v4, `jq`, and Node 22 or later must be on `PATH`. To rerun the checks over a checkout:
+Each run goes to the first of `<model>/run1`, `<model>/run2`, ... that does not exist yet; set `RUN_NAME` to replace a
+run. The runner needs the Claude Code CLI (`claude`), `git`, and Python 3 on `PATH`; the checks need `git`, `helm` v4,
+`yq` v4, `jq`, and Node 22 or later. To rerun the checks over a checkout:
 `bash check.sh <checkout> $(cat base) <skill>/scripts/check-chart.mjs`.
