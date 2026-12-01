@@ -118,9 +118,9 @@ starts on the key's line, or than the dash of a list entry that has no key, such
   has no key: a deeper line folds into the scalar, so `a: prefix{{ .Values.a | quote | nindent 2 }}` is reported as part
   of a longer scalar. YAML text, and `indent` over it, also passes on a line of its own, where it writes whole lines and
   joins no scalar beside it, unless a `{{-` joins it to a plain scalar that is still open and the action is written
-  deeper than that scalar's node, its key or the dash of a list entry with no key: `a: prefix-` followed by `  {{-
-  include "x" . }}` is one longer scalar. A result of `float64`, `round`, `ceil`, `floor`, or a float arithmetic
-  function such as `addf` is reported with a message of its own;
+  deeper than that scalar's node, its key or the dash of a list entry with no key: `a: prefix-` followed by an indented
+  line `{{- include "x" . }}` is one longer scalar. A result of `float64`, `round`, `ceil`, `floor`, or a float
+  arithmetic function such as `addf` is reported with a message of its own;
 - an action that is a mapping key or part of one (`bare-key`), unless it ends in `quote` or another function of that
   list; inside a longer key only an integer or a boolean passes. The fix is `| quote`, or one `printf ... | quote` for
   the whole key;
@@ -140,11 +140,11 @@ content is another format; the lines of a helper that build a string outside any
 holds none of those words, such as `issuer`; a path that a nested call builds, such as `(printf "/%v" .Values.p)`; YAML
 text that a `{{-` joins to an open scalar from a line written at or left of that scalar's node, where the script assumes
 the helper's output starts with a line break; an action inside text on the line below a key that ends its line, such as
-`args:` followed by `  -addresses={{ .Values.host }}`, which the script does not check; a `nindent` at the start of a
-line whose width is not a literal, or that is written at or left of the node of the scalar above; and a value whose
-place in the YAML depends on which branch of an `if`, `with`, or `range` renders, or that follows a `define` in the same
-template, since the script reads the branches and the helper bodies one after another as one text. A render test (§6)
-covers the branches the values it sets turn on.
+`args:` followed by an indented line `-addresses={{ .Values.host }}`, which the script does not check; a `nindent` at
+the start of a line whose width is not a literal, or that is written at or left of the node of the scalar above; and a
+value whose place in the YAML depends on which branch of an `if`, `with`, or `range` renders, or that follows a `define`
+in the same template, since the script reads the branches and the helper bodies one after another as one text. A render
+test (§6) covers the branches the values it sets turn on.
 
 A line that holds `{{/* check-chart:ignore <rule>: <reason> */}}` is exempt from the rules the mark names, separated by
 commas, and from no other; a mark that names no rule, an unknown one, one that cannot be marked (`unparsed-action`,
@@ -310,13 +310,13 @@ that the chart computes for its own manifests and never passes to the applicatio
   <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a program with
   its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema edit
   that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
-- **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the value with
-  the input.** A grep or awk over the rendered text reads `'a''b'` and `"a'b"` as different values and an escaped quote
-  as a quote. Set a string key to text that holds an apostrophe, a double quote, a backslash, `: `, and ` #`, such as
-  `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads backslashes itself, and assert that the
-  decoded field equals it. A key whose schema `enum` or `pattern` refuses such text gets its widest admitted value
-  instead. To decode, copy the render into a throwaway chart and parse it there with `fromYaml`; a document that does
-  not parse comes back as a map holding only `Error`, so assert there is none:
+- **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the value with the
+  input.** A grep or awk over the rendered text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a
+  quote. Set a string key to text that holds an apostrophe, a double quote, a backslash, a colon followed by a space,
+  and a space followed by `#`, such as `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads
+  backslashes itself, and assert that the decoded field equals it. A key whose schema `enum` or `pattern` refuses such
+  text gets its widest admitted value instead. To decode, copy the render into a throwaway chart and parse it there with
+  `fromYaml`; a document that does not parse comes back as a map holding only `Error`, so assert there is none:
 
   ```bash
   decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader

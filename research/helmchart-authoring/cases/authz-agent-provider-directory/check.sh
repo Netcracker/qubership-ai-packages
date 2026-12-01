@@ -33,6 +33,8 @@ rendered() { # <check name> <var> [helm args...]
   out=$(render "$@" 2>&1) || { fail "$name" "render failed: $(head -c 400 <<<"$out")"; return 1; }
   printf -v "$var" '%s' "$out"
 }
+# The renders the checks below compare; rendered sets them.
+r0='' r1='' r2=''
 pod_annotations() { yq -o=json -I=0 'select(.kind == "Deployment" and .metadata.name == "authz-agent") | .spec.template.metadata.annotations'; }
 
 # 1 mount_adds_no_entries (§3) and 2 readdir_accepts_render (§1, §3)
