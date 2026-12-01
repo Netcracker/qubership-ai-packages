@@ -1,22 +1,21 @@
 **Reviewer note**
 
-**What changed** (nothing is committed)
-- I renamed `AUTHZ_AGENT_CPU_REQUEST`, `AUTHZ_AGENT_CPU_LIMIT`, `AUTHZ_AGENT_MEM_REQUEST` and `AUTHZ_AGENT_MEM_LIMIT` to `CPU_REQUEST`, `CPU_LIMIT`, `MEM_REQUEST` and `MEM_LIMIT`. The rename covers `values.yaml`, `values.schema.json`, both resource profiles (`dev` and `prod`) and `deployment.yaml`. The ephemeral-storage and autoscaler keys are unchanged.
-- **Upgrade guard:** the schema root has `additionalProperties: true`, so I couldn't close it. An install that upgrades with its own copy of an old profile would otherwise render with the chart defaults and silently drop from 13Gi to 700Mi of memory. I added a guard in `authz-agent.validateValues` (`_helpers.tpl`) instead. If any old key is set, the render fails and names each old key and its replacement. The message also says to use `--reset-then-reuse-values` or to pass the values files again, because `--reuse-values` carries the old chart's defaults forward.
-- I updated the existing "five-container" removal message so it points at the new names.
-- In `deployment.yaml` I changed the four lines I touched from `'{{ … }}'` to `{{ … | toJson }}`, as the skill requires for int-or-string fields.
-- `test/scripts/test-chart-render.sh` now checks four things:
-  - both profiles render;
-  - the `prod` limits reach the container;
-  - each of the four old keys fails the render;
-  - each failure message names the replacement key.
+**What changed**
+- I renamed `AUTHZ_AGENT_CPU_REQUEST`, `AUTHZ_AGENT_CPU_LIMIT`, `AUTHZ_AGENT_MEM_REQUEST` and `AUTHZ_AGENT_MEM_LIMIT` to `CPU_REQUEST`, `CPU_LIMIT`, `MEMORY_REQUEST` and `MEMORY_LIMIT`. The rename covers `values.yaml`, `values.schema.json`, `resource-profiles/dev.yaml`, `resource-profiles/prod.yaml` and `templates/deployment.yaml`. The defaults and numbers are unchanged. The ephemeral-storage keys, the autoscaler keys and the `AUTHZ_POLICY_ADMIN_*` sizing keys are untouched.
+- In `deployment.yaml`, the four renamed fields now render through `| quote` instead of hand-written single quotes. For ordinary values like `350m` the output is the same scalar.
 
-**Checks run**
-- `test/scripts/test-chart-render.sh` passes.
-- `helm lint` passes.
-- `check-chart.mjs` reports nothing on the lines I wrote. It still reports older findings on lines I didn't touch: the two ephemeral-storage quoted interpolations, `READONLY_CONTAINER_FILE_SYSTEM_ENABLED`, and a `printf %s` at `_helpers.tpl:235`. I left those alone.
+**Upgrade behavior**
+- Installations upgrade with their own copies of the old profiles. The schema has `additionalProperties: true`, so an old key would have been accepted and ignored. A prod install would then have dropped to the 700Mi default limit without any error.
+- I added the four old names to the existing removed-keys guard in `authz-agent.validateValues` (`_helpers.tpl`). A values file that still sets one now fails the render. The error names the old key and the four new names.
+- This is a breaking change for those installs, so it needs a release note. Operators must rename the keys in their profiles. Anyone upgrading with `--reuse-values` should use `--reset-then-reuse-values` or pass their values files again. Otherwise the old chart's stored defaults carry the old keys and every render fails.
 
-**Not done**
-- This is a breaking change for any install that sets the old keys. The skill says it needs a release note, and I didn't write one.
-- Policy-admin sizing (`AUTHZ_POLICY_ADMIN_*`) and the ephemeral-storage keys still use the old naming style. I'd rename them in a follow-up if the platform profiles should cover them too.
-- Once the old-key guard has been out for a few releases, I'd remove it.
+**Tests** (`test/scripts/test-chart-render.sh`)
+- New values reach the manifest. Each old key fails the render and the error names it and `MEMORY_LIMIT`. The dev and prod profiles render.
+- `test-chart-render.sh` passes. The new checks all ran, and each old-key check asserts text from the guard's own message.
+- I didn't run `check-chart.mjs` over the whole chart. I ran it filtered to deployment lines that mention the new keys and it reported nothing there. Other findings in the chart, if any, were not reviewed.
+
+**Proposed, not done**
+- The ephemeral-storage lines in `deployment.yaml` still use hand-written quotes. You asked me to leave those keys alone.
+- The same applies to the `AUTHZ_POLICY_ADMIN_*` sizing keys, which don't match the platform names either.
+- I didn't add a schema `deprecated` entry or write a release note.
+- I didn't commit anything.

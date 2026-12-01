@@ -30,8 +30,9 @@ two other characters. `quote` there writes quote characters into the file.
 | --- | --- |
 | a string | `{{ .Values.serviceName \| quote }}` |
 | a string built from values | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
-| an integer the schema types as `integer` and lists in `required` | `{{ .Values.replicas \| int }}` |
-| such an integer, in a string field such as an `env` value or an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
+| an integer the chart needs to build the manifest, such as a container or Service port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
+| such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
+| an integer that only reaches the environment of a program with its own default, typed `["integer", "null"]` and not `required` | the `env` entry inside `{{- if not (kindIs "invalid" .Values.timeout) }}`, its value `{{ .Values.timeout \| int64 \| quote }}` |
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
 | a map or a list | `{{- toYaml .Values.resources \| nindent 12 }}` |
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
@@ -65,9 +66,16 @@ Why the other forms fail:
   with `hasKey`.
 
 `int` and `int64` turn a value they cannot parse, such as `2s`, into `0`, and an unset key into `0` as well. A values
-file that sets a key to `null` removes it before the schema is checked. So a cast is enough only where the schema types
-the key as `integer` and lists it in `required`; otherwise check the value in a helper that `fail`s with the key's
-name.
+file or `--set` that sets a key to `null` removes it before the schema is checked where the chart's `values.yaml` gives
+the key a default; for a key `values.yaml` leaves out, the null reaches the schema. `type: integer` in the schema
+refuses `2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the manifest, as
+a port it also writes into `containerPort` or a probe, the schema lists the key in `required` and the cast is enough.
+Where the value only reaches a program that has a default of its own, the key is not `required` and its type is
+`["integer", "null"]`, so an operator's null passes whether or not `values.yaml` lists the key, and the template leaves
+the entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0`) or a
+helper that prints nothing for a null value, so the program falls back to its default; a chart refuses no value the
+program accepts (§5). A value the schema cannot type, such as a duration that has to parse, is checked in a helper that
+`fail`s with the key's name.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
@@ -83,32 +91,60 @@ node <directory of this skill>/scripts/check-chart.mjs [--json] [<chart director
 With no path, it checks every chart under the current directory, outside directories whose names start with a dot,
 `node_modules`, and symlinked directories. A chart is a directory that holds a `Chart.yaml`, or werf's main chart, a
 `.helm` directory with `templates/` that may have none. A chart brings every file Helm reads as its templates, those of
-the subcharts kept unpacked under `charts/` included, except `NOTES.txt` and the paths `.helmignore` matches. A packaged
-subchart under `charts/` and a chart in a directory whose name starts with a dot, such as werf's `.helm`, are not read,
-and the script names each on stderr; unpack the one and pass the other as a path. The script prints each finding as
-`file:line:col: rule: action`, then once for each rule that fired, what goes wrong and the fix; `--json` prints one
-record per finding with the whole message. It exits 1 on a finding, and 2 on a usage error, a file it cannot read, or a
-packaged chart passed as a path. It reports:
+the subcharts kept unpacked under `charts/` included, except `NOTES.txt` and the paths `.helmignore` matches, matched as
+Helm matches them, with Go's `filepath.Match`. A library chart, one whose `Chart.yaml` sets `type` to `library`, quoted
+or not, brings only the files whose names start with `_`; where `type` is written so that the script cannot read it,
+such as a block scalar or a value on the next line, the script says so on stderr and checks every template. A file
+reached through several arguments or symlinks is checked once. A packaged subchart under `charts/` and a chart in a
+directory whose name starts with a dot, such as werf's `.helm`, are not read, and the script names each on stderr;
+unpack the one and pass the other as a path. An unpacked subchart is checked like the chart around it, because Helm
+renders it; the findings in a vendored chart that the team does not maintain are fixed upstream, and §6 says how CI
+keeps them from failing a change that does not write those lines. The script prints each finding as `file:line:col:
+rule: action`, then once for each rule that fired, what goes wrong and the fix; `--json` prints one record per finding
+with the whole message, and `--help` prints the usage, what a run reads, and the exit statuses. It exits 1 on a finding,
+and 2 on an unknown option, a path it cannot read, a `.helmignore` rule on which Helm fails to load the chart (`**`, an
+unclosed `[`, a trailing backslash), named with its file and line, or a packaged chart passed as a path. An action is
+checked in the YAML scalar where it renders, so `{{-` and `-}}` count: `a: prefix-` followed by a line `{{- .Values.a
+}}` is one longer scalar. A later line continues a plain scalar when it is deeper than the key of a mapping value that
+starts on the key's line, or than the dash of a list entry that has no key, such as `- --flag=`. It reports:
 
 - an action between hand-written quotes, unless the action prints only a string literal without that quote character,
   such as the escape `{{ "{{" }}`;
-- an action that is a whole YAML value or key and whose last function is not one of these: a function of the table above
-  other than `toYaml`, a function that returns an integer or a boolean (`int`, `len`, `add`, `eq`), a digest or base64
+- an action that is a whole YAML value and whose last function is not one of these: a function of the table above other
+  than `toYaml`, a function that returns an integer or a boolean (`int`, `len`, `add`, `eq`), a digest or base64
   function (`sha256sum`, `b64enc`), `indent` over one of them, or `nindent` over one of them or over YAML text:
-  `toYaml`, `include`, `tpl`, `.Files.Get`, or a `.AsConfig` or `.AsSecrets` of `.Files.Glob`. YAML text, and `indent`
-  over it, also passes on a line of its own. A result of `float64`, `round`, `ceil`, `floor`, or a float arithmetic
+  `toYaml`, `include`, `tpl`, `.Files.Get`, or a `.AsConfig` or `.AsSecrets` of `.Files.Glob`. After text of the same
+  field, `nindent` passes only where its width is no deeper than the field's key, or than the dash of a list entry that
+  has no key: a deeper line folds into the scalar, so `a: prefix{{ .Values.a | quote | nindent 2 }}` is reported as part
+  of a longer scalar. YAML text, and `indent` over it, also passes on a line of its own, where it writes whole lines and
+  joins no scalar beside it, unless a `{{-` joins it to a plain scalar that is still open and the action is written
+  deeper than that scalar's node, its key or the dash of a list entry with no key: `a: prefix-` followed by `  {{-
+  include "x" . }}` is one longer scalar. A result of `float64`, `round`, `ceil`, `floor`, or a float arithmetic
   function such as `addf` is reported with a message of its own;
+- an action that is a mapping key or part of one (`bare-key`), unless it ends in `quote` or another function of that
+  list; inside a longer key only an integer or a boolean passes. The fix is `| quote`, or one `printf ... | quote` for
+  the whole key;
 - an action inside a longer plain scalar, such as `--level={{ .Values.level }}`, unless it prints an integer or a
   boolean;
 - a `printf` verb other than `%v` over an argument whose type the script cannot show the verb takes. A field of
   `.Values`, a variable, the dot inside `with` or `range`, and `index` are all of unknown type; literals, the functions
-  above, and the fields of `.Release`, `.Chart`, and `.Template` have a known one;
+  above, and the fields of `.Release`, `.Chart`, and `.Template` have a known one. A `*` width or precision over an
+  argument that is not an integer is reported too, and the fix is `int`;
 - a `printf` or `print` that appends `/` and a path, written in the format or as a string literal, to a value whose last
-  name holds the word `url`, `uri`, or `endpoint`, outside the helper of §2.
+  name holds the word `url`, `uri`, or `endpoint`, outside the helper of §2;
+- an action the script cannot parse (`unparsed-action`), such as one with an unclosed parenthesis or quote; nothing else
+  in the action is checked, and `helm template` prints the exact error.
 
 Review still has to catch what the script skips: the YAML rules skip the lines of a block scalar (`|` or `>`), whose
 content is another format; the lines of a helper that build a string outside any YAML field; a URL in a value whose name
-holds none of those words, such as `issuer`; and a path that a nested call builds, such as `(printf "/%v" .Values.p)`.
+holds none of those words, such as `issuer`; a path that a nested call builds, such as `(printf "/%v" .Values.p)`; YAML
+text that a `{{-` joins to an open scalar from a line written at or left of that scalar's node, where the script assumes
+the helper's output starts with a line break; an action inside text on the line below a key that ends its line, such as
+`args:` followed by `  -addresses={{ .Values.host }}`, which the script does not check; a `nindent` at the start of a
+line whose width is not a literal, or that is written at or left of the node of the scalar above; and a value whose
+place in the YAML depends on which branch of an `if`, `with`, or `range` renders, or that follows a `define` in the same
+template, since the script reads the branches and the helper bodies one after another as one text. A render test (§6)
+covers the branches the values it sets turn on.
 
 A line that holds `{{/* check-chart:ignore <rule>: <reason> */}}` is exempt from the rules the mark names, separated by
 commas, and from no other; a mark that names no rule, an unknown one, one that cannot be marked (`unparsed-action`,
@@ -118,10 +154,10 @@ an `enum` whose every member renders unchanged, or, between quotes, a `pattern` 
 `^[A-Za-z0-9._/:-]*$`; for `printf-verb` and `url-printf` it is the type, `required`, or `pattern` the message states. A
 pattern that excludes only the characters known to break a value misses others, and the value is whatever the operator
 writes, so a belief about the values in use is not a reason. A deployment that renders with `--skip-schema-validation`
-(§5) does not apply the schema, so there the line is fixed, not marked. In CI, run the same file on Node 22 or later (on
-GitHub Actions, after `actions/setup-node`), either copied into the repository, or from where `apm install` deploys the
-skill, such as `.claude/skills/helmchart-authoring/scripts/check-chart.mjs` for Claude Code, in a job that runs `apm
-install` first.
+(§5) does not apply the schema, so there the line is fixed, not marked. In CI, run the file `apm install` deploys, such
+as `.claude/skills/helmchart-authoring/scripts/check-chart.mjs` for Claude Code, in a job that runs `apm install` first,
+on Node 22 or later (on GitHub Actions, after `actions/setup-node`). A copy committed to the repository keeps the rules
+of the version it was copied from, and CI then disagrees with the agent after the package updates.
 
 ## 2. Join a base URL and a path in one helper
 
@@ -255,7 +291,9 @@ Where the chart and the application it deploys are maintained together, a `requi
 rejects a mistake at render, earlier than the application would. A deployment without the chart runs none of them, and
 one with `--skip-schema-validation` skips the schema. So a chart change does not remove or relax a check in the
 application because the chart now makes it, and a template does not apply a default or a normalization that the
-application depends on, such as a trailing slash trimmed in a helper, unless the application applies it too. A value
+application depends on, such as a trailing slash trimmed in a helper, unless the application applies it too. The
+reverse holds as well: the chart may refuse a value earlier than the application would, and never refuses one the
+application accepts, such as an unset variable for which the application has a default. A value
 that the chart computes for its own manifests and never passes to the application is outside this rule.
 
 ## 6. Check the chart
@@ -268,6 +306,41 @@ that the chart computes for its own manifests and never passes to the applicatio
   `--skip-schema-validation`, the mode in which the guard is the only check. `helm lint` and
   schema validation say nothing when a guard is deleted or edited into a no-op, and only the render of a shipped
   values file shows a guard that rejects a key the chart still uses.
+- **A key whose schema type stands in for a guard (§1) has a render test that sets it to null,** with `--set
+  <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a program with
+  its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema edit
+  that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
+- **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the value with
+  the input.** A grep or awk over the rendered text reads `'a''b'` and `"a'b"` as different values and an escaped quote
+  as a quote. Set a string key to text that holds an apostrophe, a double quote, a backslash, `: `, and ` #`, such as
+  `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads backslashes itself, and assert that the
+  decoded field equals it. A key whose schema `enum` or `pattern` refuses such text gets its widest admitted value
+  instead. To decode, copy the render into a throwaway chart and parse it there with `fromYaml`; a document that does
+  not parse comes back as a map holding only `Error`, so assert there is none:
+
+  ```bash
+  decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
+    local d; d=$(mktemp -d); mkdir "$d/templates"
+    local out s=0
+    helm template t "$@" > "$d/render.yaml" || s=$?
+    [ "$s" -eq 0 ] || { rm -rf "$d"; return "$s"; }
+    printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' > "$d/Chart.yaml"
+    printf '%s\n' '{{- $docs := list }}' \
+      '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
+      '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
+      '{{- end }}' '{{- toJson (dict "docs" $docs) }}' > "$d/templates/decoded.yaml"
+    out=$(helm template d "$d") || s=$?
+    rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"
+    printf '%s\n' "${out##*$'\n'}"
+  }
+  decoded . --set-json 'name="a'\''b\"c\\d: #e"' | jq -r '.docs[] | select(.kind == "ConfigMap") | .data.name'
+  ```
+
+- **A change that rewrites how values render with no value meant to change,** such as a new quoting or a type-fixing
+  function, compares the decoded render with the base commit's for the default values and a few values an operator
+  ordinarily sets: the two are equal, and the comparison counts only where both `decoded` calls return 0. A diff of the
+  rendered text shows every line the quoting changed and hides the one value that changed with them. A field the change
+  means to change is left out of that comparison and tested on its own.
 - **Render each branch that a toggle in the values selects,** including the ones no CI job installs, and compare the
   render with the toggle on against the render with it off, as §4 compares a key's values: a branch that renders
   nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,

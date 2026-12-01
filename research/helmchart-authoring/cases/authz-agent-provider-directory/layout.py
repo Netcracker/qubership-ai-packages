@@ -6,7 +6,8 @@ under providers/, and writes the files they would show there into <out dir>. A w
 `..<timestamp>` directory, the `..data` link, and one link per key; a subPath mount
 gets the one file. Prints one line per mount, `<mountPath> <volume kind>`, and exits 2
 when no mount is found and 3 when a mount uses a volume kind that holds no rendered
-content (emptyDir, persistentVolumeClaim, hostPath, ...).
+content (emptyDir, persistentVolumeClaim, hostPath, ...), a projected source this script
+does not model (`unmodeled ...`), or a file path the API server would reject (`invalid ...`).
 
     python3 layout.py <deployment name> <out dir> < rendered.yaml
 """
@@ -26,6 +27,14 @@ volumes = {v["name"]: v for v in pod.get("volumes", [])}
 container = pod["containers"][0]
 
 
+def checked(path):
+    """A volume file path as the API server accepts it: relative, with no `..` element."""
+    if os.path.isabs(path) or ".." in path.split("/"):
+        print(f"invalid path {path!r}: the API server rejects an absolute path or a .. element")
+        sys.exit(3)
+    return path
+
+
 def source_files(src_kind, src):
     """The files a configMap or secret source shows: {path: bytes}."""
     obj = by_kind.get(("ConfigMap" if src_kind == "configMap" else "Secret",
@@ -40,7 +49,7 @@ def source_files(src_kind, src):
     for k, v in (obj.get("binaryData") or {}).items():
         data[k] = base64.b64decode(v)
     if src.get("items"):
-        return {i["path"]: data[i["key"]] for i in src["items"]}
+        return {checked(i["path"]): data[i["key"]] for i in src["items"]}
     return data
 
 
@@ -56,7 +65,11 @@ def volume_files(vol):
                 if kind in s:
                     files.update(source_files(kind, s[kind]))
             if "serviceAccountToken" in s:
-                files[s["serviceAccountToken"]["path"]] = b"token"
+                files[checked(s["serviceAccountToken"]["path"])] = b"token"
+            other = set(s) - {"configMap", "secret", "serviceAccountToken"}
+            if other:
+                print(f"unmodeled projected source {', '.join(sorted(other))}")
+                sys.exit(3)
         return "projected", files
     return next(k for k in vol if k != "name"), None
 
@@ -99,6 +112,7 @@ for m in mounts:
         status = 3
         continue
     if "subPath" in m:
+        checked(m["subPath"])
         target = os.path.join(out, os.path.relpath(m["mountPath"], DIR))
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "wb") as f:

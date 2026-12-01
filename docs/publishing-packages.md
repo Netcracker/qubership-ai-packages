@@ -188,6 +188,8 @@ unreachable.
 ## What to commit
 
 - A package in this repository: `agent-packages/<name>/` (the source), `apm.yml` (the entry), and `.claude-plugin/marketplace.json`.
+- A package that ships a script: its tests under `tests/<name>/` and their line in the `test-node` target of the
+  `Makefile`, as well.
 - A package from another repository: `apm.yml` (the entry) and `.claude-plugin/marketplace.json` — no package source.
 
 Keep `.claude-plugin/marketplace.json` tracked: if `*.json` is gitignored, add `!.claude-plugin/marketplace.json`.

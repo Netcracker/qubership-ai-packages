@@ -45,8 +45,7 @@ machine that runs an agent, and at a predictable version, than a given Python wi
 shell script depends on the shell and on whether the system tools are BSD or GNU. A few calls of a CLI the task already
 uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the runtime that has one.
 The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
-`node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls. An existing Python or shell
-script moves to `.mjs` when a change replaces most of its body.
+`node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
 
 ## Testing a skill against its cases
 
@@ -88,5 +87,5 @@ the case), and a `README.md` with the checks the output has to pass and the way 
 - **Commit results and draw conclusions from the target models (Opus, Sonnet), at least two runs per cell.** Haiku is
   fine for iterating on wording against the checks a marker can catch; revert an edit that helps Haiku and hurts a
   target model.
-- **Before publishing,** run `make check` and `make check-descriptions`, and run `final-review` in a fresh session
-  over the change.
+- **Before publishing,** run `make check` and `make check-descriptions`, `make test-node` for a package that ships a
+  script, and `final-review` in a fresh session over the change.
