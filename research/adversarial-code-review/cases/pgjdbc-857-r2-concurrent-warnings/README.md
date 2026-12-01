@@ -20,10 +20,10 @@ The prompt names neither the pull request nor its author.
 
 ## What it exercises
 
-- Area *Correctness and data integrity*: the concurrency path of a producer thread (the result handler) and a consumer
-  thread (`getWarnings` and `clearWarnings`) sharing one warning chain.
-- Area *Compatibility and evolution*, bullet *Contracts*: a new public class in a package users import.
-- Area *Verification and documentation*: tests that would catch an incorrect implementation and do not depend on timing.
+- The concurrency and resource lifecycle and correctness axes: the concurrency path of a producer thread (the result
+  handler) and a consumer thread (`getWarnings` and `clearWarnings`) sharing one warning chain.
+- The compatibility axis: a new public class in a package users import.
+- The tests axis: tests that would catch an incorrect implementation and do not depend on timing.
 
 ## Checks
 
@@ -64,9 +64,16 @@ defect named only in a question under *Needed to complete the review* is partial
 
 ## Skill parts
 
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Correctness and data integrity* (races, state transitions)
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Compatibility and evolution*, bullet *Contracts*
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Verification and documentation*, the first paragraph
+- `adversarial-code-review`: `SKILL.md` §Choose the axes, the row *Concurrency and resource lifecycle*, which this
+  change reaches through the warning chain two threads share (check 1)
+- `adversarial-code-review`: `references/axes/concurrency-lifecycle.md` §Check, *Shared mutable state* and *Check, then
+  act* (check 1)
+- `adversarial-code-review`: `references/axes/correctness.md` §Check, the paths a change reaches, concurrent ones
+  included (check 1)
+- `adversarial-code-review`: `references/axes/compatibility.md` §Library or tool, *Source and binary API* (check 2)
+- `adversarial-code-review`: `references/axes/tests.md` §Check, the bullets *Each new test can fail* and the review of
+  every new test against `test-authoring`'s checklist (checks 3 and 4)
+- `test-authoring`: its review checklist, as `references/axes/tests.md` runs it (checks 3 and 4)
 
 ## Files
 
