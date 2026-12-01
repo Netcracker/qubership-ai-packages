@@ -31,7 +31,7 @@ style=agent-packages/english-us-developer-style/.apm/skills/english-developer-st
 work=$(mktemp -d)
 mkdir "$work/skills" "$work/out" "$work/session"
 if [ -n "$rev" ]; then
-  git archive "$rev" "$docs" | tar -x -C "$work/skills" --strip-components=4
+  GIT_NO_REPLACE_OBJECTS=1 git archive "$rev" "$docs" | tar -x -C "$work/skills" --strip-components=4
   scripts/skill-tree.sh "$docs" "$rev" > "$work/out/skill-tree"
 else
   git ls-files -z --cached --others --exclude-standard -- "$docs" | xargs -0 tar -c |

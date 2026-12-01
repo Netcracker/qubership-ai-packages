@@ -51,7 +51,7 @@ base=$(cat "$case_dir/base")
 work=$(mktemp -d)
 mkdir "$work/skill" "$work/out"
 if [ $# -ge 3 ]; then
-  git archive "$3" "$skill" | tar -x -C "$work/skill" --strip-components=5
+  GIT_NO_REPLACE_OBJECTS=1 git archive "$3" "$skill" | tar -x -C "$work/skill" --strip-components=5
   scripts/skill-tree.sh "$skill" "$3" > "$work/out/skill-tree"
 else
   git ls-files -z --cached --others --exclude-standard -- "$skill" | xargs -0 tar -c | tar -x -C "$work/skill" --strip-components=5

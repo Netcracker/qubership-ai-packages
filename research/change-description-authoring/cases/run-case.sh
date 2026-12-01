@@ -36,7 +36,7 @@ mkdir "$work/skills" "$work/out" "$work/session"
 copy() {
   # $1 is the skill directory; it lands under $work/skills/<its basename>.
   if [ -n "${rev:-}" ]; then
-    git archive "$rev" "$1" | tar -x -C "$work/skills" --strip-components=4
+    GIT_NO_REPLACE_OBJECTS=1 git archive "$rev" "$1" | tar -x -C "$work/skills" --strip-components=4
   else
     git ls-files -z --cached --others --exclude-standard -- "$1" | xargs -0 tar -c | tar -x -C "$work/skills" --strip-components=4
   fi

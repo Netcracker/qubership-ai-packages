@@ -30,8 +30,9 @@ answer; after a successful session the draft is in `out/<name>.md`.
 `--dry-run <directory>` writes the copied skills, the prompt, and the `claude` command line to that directory and stops
 before calling the model. The directory must be new or empty, and not the current directory. A dry run also refuses a
 run whose result paths under `<model>/` the real run would refuse before the session by their kind, such as a link
-where `<name>.md` goes. A PASS from
-`check.py` is a marker found, not a grade: read each result against the case README.
+where `<name>.md` goes.
+
+A PASS from `check.py` is a marker found, not a grade: read each result against the case README.
 
 Each case carries its noise input in the same prompt, as a second change or a second request, so that one run shows
 both the rule firing and the rule staying quiet.

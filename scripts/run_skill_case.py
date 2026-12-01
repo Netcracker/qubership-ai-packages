@@ -20,7 +20,7 @@ Without `prompt-baseline.md`, --baseline reads the companion skills alone,
 which shows what a check catches when the skill under test is absent. A
 `skills` file that names no skill is refused.
 
-Run from the repository root:
+Usage:
 
     scripts/run_skill_case.py --skill agent-packages/<pkg>/.apm/skills/<name> \\
         [--companion <skill directory>... | --no-companion] [--baseline] [--rev <rev>] \\
@@ -38,23 +38,27 @@ baseline:
     <out name>.md       the session's final message
     <out name>.run.txt  the session's cost, tokens, turns, duration, and effort
     skill-tree          the tree id of the skill under test, as scripts/skill-tree.sh
-                        prints it; it does not name the companions or the skills
-                        a `skills` file lists
+                        prints it for the same path and revision; it does not name
+                        the companions or the skills a `skills` file lists
 
-Where the session fails, or its results cannot be written, the run keeps its
-temporary directory, which holds the session's JSON in `session.json`, and
-names it in the message. Where the file system supports flock, two runs that
-write to one output directory at once write their results one after the other.
+Where `claude` cannot be started, the run removes its temporary directory.
+Where the session fails or is interrupted, or its results cannot be written,
+the run keeps its temporary directory, which holds the session's JSON in
+`session.json`, and names it in the message. Where the file system supports
+flock, two runs that write to one output directory at once write their results
+one after the other.
 
 A baseline writes no skill-tree. --dry-run takes a new or empty directory other
 than the current one and fills it in one rename, so a failed or concurrent dry
-run leaves it as it was. An existing directory keeps its mode. It holds the
-staged skills, the prompt (`prompt.txt`), the `claude` argument vector one
-argument per line (`claude.argv`, run from `session/` with `prompt.txt` on
-standard input), `out/skill-tree` where the run records one, and a file `dest` that names the output directory. Then it
-stops before calling the model.
+run leaves it as it was, and an existing directory keeps its mode. The
+directory holds the copied skills, the prompt (`prompt.txt`), the `claude`
+argument vector one argument per line (`claude.argv`, run from `session/` with
+`prompt.txt` on standard input), `out/skill-tree` where the run records one,
+and a file `dest` that names the output directory. The dry run then stops
+before calling the model.
 
-Only the standard library is imported, so plain `python3` runs it.
+Only the standard library and scripts/skill_tree.py, which sits beside this
+file, are imported, so plain `python3` runs it.
 """
 
 from __future__ import annotations
@@ -73,6 +77,8 @@ import sys
 import tempfile
 import unicodedata
 from pathlib import Path
+
+from skill_tree import Repository, normalize, toplevel
 
 DEFAULT_COMPANIONS = [
     "agent-packages/english-us-developer-style/.apm/skills/english-developer-style"
@@ -110,7 +116,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
         " with the same skills instead",
     )
     parser.add_argument(
-        "--rev", help="take every staged skill, companions included, from the tree this revision names"
+        "--rev", help="copy every skill, companions included, from the tree this revision names"
     )
     parser.add_argument(
         "--effort",
@@ -120,7 +126,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     parser.add_argument(
         "--dry-run",
         metavar="DIR",
-        help="stage into DIR, write the prompt and the claude argv, and stop",
+        help="copy the skills into DIR, write the prompt and the claude argv, and stop",
     )
     parser.add_argument("case_dir", help="the case directory, holding prompt.md")
     parser.add_argument("model", help="a claude --model alias")
@@ -144,23 +150,6 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     return args
 
 
-def normalize(path: str) -> str:
-    """Return a repository-relative skill path in its normal form.
-
-    The path is read relative to the repository root, as the commands and the
-    `skills` files in research/ write it, whatever the working directory is.
-    It is not resolved through the file system, so a symlink in the working
-    copy cannot change which directory of the tree --rev names is read.
-    """
-    rel = posixpath.normpath(path)
-    if posixpath.isabs(rel) or rel == "." or rel.split("/")[0] == "..":
-        sys.exit(
-            f"skill path {path} must be relative to the repository root and name a"
-            " directory below it, such as agent-packages/<pkg>/.apm/skills/<name>"
-        )
-    return rel
-
-
 class Plan:
     """What one invocation reads, writes, and passes to claude.
 
@@ -177,7 +166,8 @@ class Plan:
         baseline = args.baseline
         if listed.is_file():
             lines = listed.read_text(encoding="utf-8").splitlines()
-            read_skills = [normalize(line.strip()) for line in lines if line.strip()]
+            self.read_origin = "the case's skills file"
+            read_skills = [skill_path(line.strip(), self.read_origin) for line in lines if line.strip()]
             alternative = case_dir / "prompt-baseline.md"
             if not read_skills:
                 if baseline and alternative.is_file():
@@ -185,7 +175,6 @@ class Plan:
                 else:
                     remedy = "list one skill directory per line, or delete the file to read --skill"
                 sys.exit(f"{listed} names no skill; {remedy}")
-            self.read_origin = "the case's skills file"
             if baseline and alternative.is_file():
                 prompt = alternative
                 baseline = False
@@ -195,7 +184,7 @@ class Plan:
         self.prompt = prompt
         self.read_skills = [] if baseline else read_skills
         self.records_tree = not baseline and prompt.name == "prompt.md"
-        self.tree = ""  # the id of the tree the skills are staged from
+        self.tree = ""  # the id of the tree the skills are copied from
         self.skill_tree: bytes | None = None  # what skill-tree holds, if recorded
         self.case_dir = case_dir
         self.results: list[str] = []  # the file names the run writes to dest
@@ -204,47 +193,15 @@ class Plan:
             self.dest = self.dest / "baseline"
 
 
-# git() adds these variables to every git call after working_tree(), within one main().
-OBJECT_STORE: dict[str, str] = {}
+def skill_path(path: str, origin: str) -> str:
+    """Return normalize(path), ending the run with its message naming origin."""
+    try:
+        return normalize(path, origin)
+    except ValueError as error:
+        sys.exit(str(error))
 
 
-def git(repo: Path, *args: str, env: dict | None = None, input: bytes | None = None) -> bytes:
-    # A skill path is a directory name, so `*`, `?`, or `[` in it is literal.
-    # A replace ref would make a tree id name other bytes than the ones staged.
-    env = dict(os.environ if env is None else env, **OBJECT_STORE)
-    env.update(GIT_LITERAL_PATHSPECS="1", GIT_NO_REPLACE_OBJECTS="1")
-    return subprocess.run(
-        ["git", *args], cwd=repo, check=True, input=input, stdout=subprocess.PIPE, env=env
-    ).stdout
-
-
-def working_tree(repo: Path, skills: list[str]) -> str:
-    """Return the id of HEAD's tree with the working copy of skills added.
-
-    This is what scripts/skill-tree.sh hashes: the files `git add -A` would
-    commit. So git, not this script, decides what a deleted file, an ignored
-    file, or a directory or link that replaced a tracked file contributes.
-    The run stages from this tree and records skill-tree from it, so the two
-    cannot disagree however the working copy changes during the run.
-
-    The objects git add creates go to a temporary store that reads the
-    repository's as an alternate, removed when main() returns, so a run adds no
-    object to the repository's store and works where that store is read-only.
-    """
-    store = git(repo, "rev-parse", "--path-format=absolute", "--git-path", "objects").decode().strip()
-    objects = tempfile.mkdtemp(prefix="run_skill_case-objects-")
-    # git splits the list on `:`, and reads an entry in double quotes as a C string.
-    quoted = '"' + store.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    alternates = ":".join(filter(None, [quoted, os.environ.get("GIT_ALTERNATE_OBJECT_DIRECTORIES")]))
-    OBJECT_STORE.update(GIT_OBJECT_DIRECTORY=objects, GIT_ALTERNATE_OBJECT_DIRECTORIES=alternates)
-    with tempfile.TemporaryDirectory() as index_dir:
-        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(index_dir, "index"))
-        git(repo, "read-tree", "HEAD", env=env)
-        git(repo, "add", "-A", "--", *skills, env=env)
-        return git(repo, "write-tree", env=env).decode().strip()
-
-
-def stage(repo: Path, tree: str, skill: str, skills_dir: Path) -> None:
+def stage(repo: Repository, tree: str, skill: str, skills_dir: Path) -> None:
     """Copy one skill directory of tree to skills_dir/<its basename>.
 
     The files are the blobs of tree, written with no .gitattributes applied.
@@ -256,17 +213,17 @@ def stage(repo: Path, tree: str, skill: str, skills_dir: Path) -> None:
     try:
         target.mkdir()
     except FileExistsError:
-        sys.exit(f"{skill} stages as {target}, which another skill already uses")
+        sys.exit(f"{skill} would be copied to {target}, which another skill already uses")
     prefix = os.fsencode(skill) + b"/"
     entries = []
-    for line in git(repo, "ls-tree", "-r", "-z", tree, "--", skill).split(b"\0"):
+    for line in repo.git("ls-tree", "-r", "-z", tree, "--", skill).split(b"\0"):
         # Each entry is "<mode> <type> <id>\t<path>"; the path may hold spaces.
         meta, _, path = line.partition(b"\t")
         mode, kind, oid = (meta.split() + [b"", b"", b""])[:3]
         # A submodule entry has no blob to copy.
         if kind == b"blob" and path.startswith(prefix) and len(path) > len(prefix):
             entries.append((mode, oid, os.fsdecode(path[len(prefix):])))
-    batch = git(repo, "cat-file", "--batch", input=b"".join(oid + b"\n" for _, oid, _ in entries))
+    batch = repo.git("cat-file", "--batch", input=b"".join(oid + b"\n" for _, oid, _ in entries))
     # A case-insensitive or normalizing file system can map two tree paths to
     # one file, a tree can list one name twice, and a `.` or `..` entry names
     # a directory that exists already. A write beneath a link would leave
@@ -277,7 +234,7 @@ def stage(repo: Path, tree: str, skill: str, skills_dir: Path) -> None:
     def claim(relative: str) -> Path:
         if os.path.lexists(target / relative):
             sys.exit(
-                f"{skill}/{relative} would overwrite a path already in the staged copy:"
+                f"{skill}/{relative} would overwrite a path already in the copy of the skill:"
                 " two paths of the skill name one file on this file system, the tree"
                 " lists the name twice, or the path is . or .."
             )
@@ -310,13 +267,13 @@ def refuse_outside(path: Path, root: str, label: str) -> None:
     real = os.path.realpath(path)
     if os.path.commonpath([real, root]) != root:
         sys.exit(
-            f"{label} resolves to {real}, outside the staged skills; a skill's"
-            " references must stay inside the skills the run stages"
+            f"{label} resolves to {real}, outside the copied skills; a skill's"
+            " references must stay inside the skills the run copies"
         )
 
 
 def build_prompt(work: Path, shown: Path, plan: Plan, companions: list[str]) -> bytes:
-    """Return the prompt for skills staged under work/ that claude reads under shown/."""
+    """Return the prompt for skills copied under work/ that claude reads under shown/."""
     root = os.path.realpath(work / "skills")
     files = []
     for skill in plan.read_skills:
@@ -362,8 +319,8 @@ def claude_argv(model: str, effort: str | None) -> list[str]:
     return argv
 
 
-def prepare(args: argparse.Namespace, repo: Path, plan: Plan, work: Path, shown: Path) -> None:
-    """Stage the skills under work/ and write work/prompt.txt and work/out/.
+def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, shown: Path) -> None:
+    """Copy the skills under work/ and write work/prompt.txt and work/out/.
 
     work/out/ holds skill-tree where the run records one, and the empty
     work/session/ is the directory claude runs in. The prompt names the files
@@ -427,10 +384,13 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
     relative to its parent with O_NOFOLLOW. Every existing result is opened
     the same way and checked before any result is written, so a link or a
     hard link made during the session is refused rather than written
-    through, and a refused run leaves the results as they were. Absent
-    results are created next, with O_EXCL, and only then is any result
-    written; if a later step fails, each created result that the name still
-    refers to is removed again, as far as the file system lets it. A failure
+    through, and a refused run leaves the results as they were. The session
+    takes minutes, and the user's own work in the checkout meanwhile, such as
+    a `git checkout` of a branch with a link or another file at a result
+    path, can change what check_output saw. Absent results are created next,
+    with O_EXCL, and only then is any result written; if a later step fails,
+    each created result that the name still refers to is removed again, as far
+    as the file system lets it. A failure
     while the results are written can leave some existing results with the new
     content and others with the old. An existing result keeps its mode. Any
     other OSError is raised naming the path it concerns.
@@ -514,10 +474,10 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
             os.close(fd)
 
 
-def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
+def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     """Check the run and return its plan, creating nothing the user sees.
 
-    What can be checked before anything is created is refused here; main
+    What can be checked before anything is created is refused here; run()
     removes what a later refusal in stage() leaves.
     """
     case_dir = Path(os.path.abspath(args.case_dir))
@@ -526,13 +486,13 @@ def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
         if kind == "absent":
             sys.exit(f"{case_dir}/prompt.md does not exist; pass a case directory")
         sys.exit(f"{case_dir}/prompt.md is a {kind}; a case needs prompt.md as a regular file")
-    args.skill = normalize(args.skill)
-    args.companion = [normalize(s) for s in args.companion]
-    plan = Plan(args, case_dir)
     companion_origin = "the default companion" if args.default_companion else "--companion"
+    args.skill = skill_path(args.skill, "--skill")
+    args.companion = [skill_path(s, companion_origin) for s in args.companion]
+    plan = Plan(args, case_dir)
     staged = [(s, companion_origin) for s in args.companion]
     staged += [(s, plan.read_origin) for s in plan.read_skills]
-    measured = [s for s, _ in staged] + ([args.skill] if plan.records_tree else [])
+    measured = staged + ([(args.skill, "--skill")] if plan.records_tree else [])
     # Each skill lands in skills/<basename>/. A file system may treat names
     # that differ in case or Unicode composition as one, so compare them as
     # the strictest one does.
@@ -547,7 +507,7 @@ def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
             else:
                 remedy = "list each skill once, and no two with one directory name"
             sys.exit(
-                f"{first} ({first_origin}) and {skill} ({origin}) both stage as"
+                f"{first} ({first_origin}) and {skill} ({origin}) are both copied to"
                 f" skills/{name}/; {remedy}"
             )
         seen[key] = (skill, origin)
@@ -556,14 +516,14 @@ def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
     check_output(case_dir, plan.dest, plan.results)
     if args.rev:
         # Resolved once, so a branch that moves during the run changes nothing.
-        plan.tree = git(repo, "rev-parse", "--verify", f"{args.rev}^{{tree}}").decode().strip()
+        plan.tree = repo.git("rev-parse", "--verify", f"{args.rev}^{{tree}}").decode().strip()
         source = f"revision {args.rev}"
     elif measured:
-        for skill in measured:
+        for skill, origin in measured:
             # git add refuses a path that matches nothing.
-            if not os.path.lexists(repo / skill):
-                sys.exit(f"{skill} does not exist in the working copy")
-        plan.tree, source = working_tree(repo, sorted(set(measured))), "the working copy"
+            if not os.path.lexists(repo.root / skill):
+                sys.exit(f"{skill} ({origin}) does not exist in the working copy")
+        plan.tree, source = repo.working_tree(sorted({s for s, _ in measured})), "the working copy"
     kinds = {
         b"100644": "regular file",
         b"100755": "regular file",
@@ -571,29 +531,38 @@ def make_plan(args: argparse.Namespace, repo: Path) -> Plan:
         b"040000": "directory",
         b"160000": "submodule",
     }
-    for skill in measured:
+    for skill, origin in measured:
         # The kind is read from the tree the run copies, whichever source it was built from.
         # Each line is "<mode> <type> <id>\t<path>", or empty where the path is absent.
-        entry = git(repo, "ls-tree", plan.tree, "--", skill).split()
+        entry = repo.git("ls-tree", plan.tree, "--", skill).split()
         # A working-copy directory that holds no file git adds is absent from the tree too,
-        # and the check below reports that git adds no SKILL.md from it.
+        # and the check below reports that it has no SKILL.md.
         if not entry and args.rev:
-            sys.exit(f"{skill} does not exist in {source}")
+            sys.exit(f"{skill} ({origin}) does not exist in {source}")
         if entry and entry[0] != b"040000":
-            sys.exit(f"{skill} in {source} is a {kinds.get(entry[0], entry[0].decode())}; a skill is a directory")
-        mode = (git(repo, "ls-tree", plan.tree, "--", f"{skill}/SKILL.md").split() or [b""])[0]
-        if mode == b"" and args.rev:
-            sys.exit(f"{skill} has no SKILL.md in {source}; a skill needs SKILL.md as a regular file")
+            sys.exit(
+                f"{skill} ({origin}) in {source} is a {kinds.get(entry[0], entry[0].decode())};"
+                " a skill is a directory"
+            )
+        mode = (repo.git("ls-tree", plan.tree, "--", f"{skill}/SKILL.md").split() or [b""])[0]
+        if mode == b"" and not args.rev and os.path.isfile(repo.root / skill / "SKILL.md"):
+            # git add -A skips the file: an ignore rule matches it, or the file on disk
+            # has another letter case, such as skill.md, which a case-insensitive file
+            # system opens as SKILL.md.
+            sys.exit(
+                f"git adds no {skill}/SKILL.md ({origin}) from the working copy, though the file exists:"
+                f" it is ignored (git check-ignore -v {skill}/SKILL.md prints the rule), or its name"
+                " differs from SKILL.md in letter case; a skill needs SKILL.md as a regular file that git adds"
+            )
         if mode == b"":
-            # The file may be on disk and still be left out: ignored, or named in another case.
-            sys.exit(f"git adds no {skill}/SKILL.md from the working copy; a skill needs SKILL.md as a regular file")
+            sys.exit(f"{skill} ({origin}) has no SKILL.md in {source}; a skill needs SKILL.md as a regular file")
         if mode not in (b"100644", b"100755"):
             sys.exit(
-                f"{skill}/SKILL.md in {source} is a {kinds.get(mode, mode.decode())};"
+                f"{skill}/SKILL.md ({origin}) in {source} is a {kinds.get(mode, mode.decode())};"
                 " a skill needs SKILL.md as a regular file"
             )
     if plan.records_tree:
-        plan.skill_tree = git(repo, "rev-parse", f"{plan.tree}:{args.skill}")
+        plan.skill_tree = repo.tree_id(plan.tree, args.skill)
     return plan
 
 
@@ -621,19 +590,13 @@ def write_results(session: dict, out: Path, name: str, effort: str | None) -> No
 
 
 def main(argv: list[str]) -> None:
-    try:
-        run(argv)
-    finally:
-        objects = OBJECT_STORE.pop("GIT_OBJECT_DIRECTORY", None)
-        OBJECT_STORE.clear()
-        if objects is not None:
-            shutil.rmtree(objects, ignore_errors=True)
-
-
-def run(argv: list[str]) -> None:
     args = parse_args(argv)
-    top = git(Path.cwd(), "rev-parse", "--show-toplevel")
-    repo = Path(os.fsdecode(top.rstrip(b"\n")))
+    # Open until the run ends, so the objects of a working-copy snapshot exist while the skills are copied.
+    with Repository(toplevel(Path.cwd())) as repo:
+        run(args, repo)
+
+
+def run(args: argparse.Namespace, repo: Repository) -> None:
     plan = make_plan(args, repo)
     argv_claude = claude_argv(args.model, args.effort)
     if args.dry_run is not None:
@@ -646,8 +609,8 @@ def run(argv: list[str]) -> None:
             sys.exit(f"--dry-run directory {work} is a {kind}; pass a new or empty directory")
         if kind == "directory" and os.path.samestat(os.stat(work), os.stat(os.curdir)):
             sys.exit(
-                f"--dry-run directory {work} is the current directory, which the run would"
-                " replace under the shell; pass another directory"
+                f"--dry-run directory {work} is the current directory; the run replaces the directory with a"
+                " new one, which would leave the shell in a removed directory; pass another directory"
             )
         # Everything is written beside work and renamed onto it at the end: the
         # rename fails where another run has filled work meanwhile, and a
@@ -702,11 +665,20 @@ def run(argv: list[str]) -> None:
         prepare(args, repo, plan, work, work)
         # Opened before the session, so a file that cannot be created costs no session.
         capture = open(work / "session.json", "wb")
+        stdin = open(work / "prompt.txt", "rb")
     except BaseException:
         shutil.rmtree(work)
         raise
-    with open(work / "prompt.txt", "rb") as stdin, capture:
-        result = subprocess.run(argv_claude, cwd=work / "session", stdin=stdin, stdout=capture)
+    with stdin, capture:
+        try:
+            result = subprocess.run(argv_claude, cwd=work / "session", stdin=stdin, stdout=capture)
+        except OSError as error:
+            # claude did not start, so no session ran and work holds nothing to keep.
+            shutil.rmtree(work, ignore_errors=True)
+            sys.exit(f"cannot start claude: {error}; the run starts claude from PATH")
+        except BaseException:
+            print(f"the session's output is in {work}", file=sys.stderr)
+            raise
     # A failure from here on keeps work, which holds the paid session's output, and names it.
     try:
         if result.returncode != 0:

@@ -44,7 +44,7 @@ mkdir "$work/skills" "$work/out"
 name=adversarial-code-review
 skill=agent-packages/$name/.apm/skills/$name
 if [ $# -ge 4 ]; then
-  git archive "$4" "$skill" | tar -x -C "$work/skills" --strip-components=4
+  GIT_NO_REPLACE_OBJECTS=1 git archive "$4" "$skill" | tar -x -C "$work/skills" --strip-components=4
   printf '%s %s\n' "$(scripts/skill-tree.sh "$skill" "$4")" "$name" > "$work/out/skill-tree"
 else
   git ls-files -z --cached --others --exclude-standard -- "$skill" | xargs -0 tar -c |
