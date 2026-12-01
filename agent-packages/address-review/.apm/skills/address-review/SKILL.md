@@ -1,6 +1,6 @@
 ---
 name: address-review
-description: Use when the user asks to address, fix, or work through the review findings of a pull or merge request they own — a review.json or ledger from a review skill, a pasted review report, or the open review threads on the request. Assesses each finding, groups them by root cause, builds a check that finds a recurring class whole, fixes each group at the right layer, then runs an independent review (cross-review where installed) and a final-review that checks every finding against the ledger.
+description: Use when the user asks to address, fix, or work through the review findings of a pull or merge request they own — a review.json or ledger from a review skill, a pasted review report, or the open review threads on the request. Assesses each finding, asks the user first for the merge bar and the answers about intent, groups the findings by root cause, removes each class's cause at the layer that owns it before any single finding is fixed, builds a check that finds a recurring class whole, splits large work into waves over disjoint files, then runs an independent review (cross-review where installed) and a final-review that checks every finding against the ledger.
 ---
 
 # Address the findings of a review
@@ -48,7 +48,8 @@ rows and their statuses, and add rows for new findings.
 
 Read the code each finding cites at the current head, and decide one of:
 
-- **valid**: the defect is there; it will be fixed;
+- **valid**: the defect is there; it is fixed, or, where the merge bar below lets it wait, deferred with the user's
+  consent and a tracked follow-up;
 - **already fixed**: a later commit fixed it; name the commit;
 - **disputed**: the finding is wrong, or its remedy would break something the change needs. Write the evidence: the
   code, a run, the specification, or an earlier agreement in the discussion it contradicts;
@@ -64,11 +65,30 @@ member whose fix does not need the cause, such as a wrong comment beside it, is 
 A finding from a person outweighs a finding from a review skill where they conflict; say so rather than silently
 choosing. Do not dispute a finding to avoid work: a dispute needs evidence a reviewer can check.
 
+Before step 3, send the user one chat message that asks for the merge bar and the questions about intent below, each
+only where this run needs it. Where it needs neither, send nothing.
+
+- **The merge bar:** which findings block the merge, and which go to the last stage of step 4 or to a tracked follow-up
+  with the user's consent. Ask for it where the review has a major or minor finding beside findings that could wait, or
+  more work than one run will finish; a review of nits that will all be fixed needs none. Propose one. A usual bar
+  blocks on a major that changes behavior on a path users run, and on a performance major that breaks a limit the
+  project states. It puts last a major that only asks for tests or a comment, every nit, and the description. Without a
+  bar, every finding blocks.
+- **Questions about intent,** where one is open: findings of kind `question`, the review's `open_questions`, and
+  findings whose fix depends on what the project intends rather than on what the code does. Ask them in chat. Do not
+  post a question of your own to the review threads; a reply to a reviewer's question is drafted by step 7 from the
+  user's answer.
+
+Do not wait for the answers. Go on with the work that does not depend on them, and hold each fix that does until its
+answer comes.
+
 ## 3. Group by root cause
 
-Group the valid findings into classes: findings that one change at one place would resolve together. Where
-`review.json` has classes, start from them and check them; a class whose findings need different fixes is split, and
-two classes with one cause are merged.
+Group the valid findings into classes: findings that one change at one place would resolve together. Where `review.json`
+has classes, start from them and check them; a class whose findings need different fixes is split, and two classes with
+one cause are merged. Where the class's `root_cause`, or the other members' `proposed_solution`, points to one member
+whose fix is the root cause of the class, the class's fix starts from that member's fix: its `proposed_solution`, or,
+where that is empty, its `title` and `suggestion`.
 
 For each class write, before any code:
 
@@ -78,15 +98,19 @@ For each class write, before any code:
 - the axes along which the case varies: the position of the expression, the kind of expression, the kind of
   declaration, the configuration, the call path, the kind of comment. The reviewer's reproducer is one point in that
   space, and the other points the request's code reaches are the finding's cousins;
-- the layer where the fix belongs: the module that owns the concept, the shared helper every caller goes through, the
-  contract or type that would make the wrong state unrepresentable. A fix at the place each finding was reported is
-  right only where the cause is local to it. It is never local for a finding in a `recurring` family, or in a family
-  that has had an `adds_case` fix: there the fix changes how the family's property is computed, or takes out of the
-  change the decisions that depend on it, and adds no branch, exemption, or list entry for the inputs the finding
-  names. A `split_out` finding's `In this change:` line is that narrowing. That fix replaces what the earlier fixes of
-  the family added at its sites, the commits its `rounds[].fixes` name, and does not run beside it: every branch,
-  exemption, or helper they added for particular inputs is removed. A test of theirs stays where the new computation
-  gives its input the same result, and otherwise states the new result, or, after a narrowing, the known gap;
+- the layer where the fix belongs. Where no other place computes the property and the cousin search below finds none,
+  that is the function that computes it, which is already its owner. Otherwise take the first that the class's rule
+  allows: a type, schema, or contract in which the wrong state cannot be built; one owner of the computation that every
+  place goes through, such as one function, one table, or one constructor; the shared helper every caller already uses.
+  The first two are a fix by construction: after such a fix, no place outside the owner decides the property. A fix at
+  the place each finding was reported is right only in that first case. It is never local for a finding in a `recurring`
+  family, or in a family that has had an `adds_case` fix: there the fix changes how the family's property is computed,
+  or takes out of the change the decisions that depend on it, and adds no branch, exemption, or list entry for the
+  inputs the finding names. A `split_out` finding's `In this change:` line is that narrowing. That fix replaces what the
+  earlier fixes of the family added at its sites, the commits its `rounds[].fixes` name, and does not run beside it:
+  every branch, exemption, or helper they added for particular inputs is removed. A test of theirs stays where the new
+  computation gives its input the same result, and otherwise states the new result, or, after a narrowing, the known
+  gap;
 - the findings it resolves, by id;
 - the combinations the fix must cover and the boundary where the rule must not apply, each with the test or the run
   that shows it.
@@ -95,10 +119,13 @@ A class that changes no behavior, such as a typo or a stale comment, needs the r
 axes or tests: "every comment that describes the changed method states the behavior after the fix".
 
 Search each class's axes for cousins before going on: the other callers, the sibling overload, the other kind of
-expression in the same position, the twin build target, the other copy of the text. Reviewers report where they
-looked; the cause is wherever it is. The search covers the code and behavior the request changes, not the whole
-repository. A cousin inside it belongs to the class and is fixed with it. A cousin in older code the request does not
-reach is out of scope, and goes to step 2's deferral: the user's consent and a tracked follow-up.
+expression in the same position, the twin build target, the other copy of the text. A place that computes the class's
+property elsewhere is a cousin even where it computes it right today, since a fix by construction moves it to the owner.
+Start from the places the review already found, the `sites` of the class's family and any list of places a finding
+gives. Do not search those places again; search the axes beyond them. Reviewers report where they looked; the cause is
+wherever it is. The search covers the code and behavior the request changes, not the whole repository. A cousin inside
+it belongs to the class and is fixed with it. A cousin in older code the request does not reach is out of scope, and
+goes to step 2's deferral: the user's consent and a tracked follow-up.
 
 A class whose defect the code has already produced more than once is considered for a check: a program that finds its
 members, so that the next one is caught before a review has to find it. That is a class with two or more members, at
@@ -112,15 +139,13 @@ members it could still find, as when the fix deletes the code the members were i
 implementation kept only for it. The plan gives the reason in a line, and step 4 fixes the class as usual. Otherwise,
 take the first of these that applies:
 
-1. **By construction.** Where the layer the class names can make the wrong state unrepresentable (a type the wrong
-   value cannot be built in, a schema or contract the compiler or loader enforces, one function that owns the
-   computation), that fix is the answer. The check is then whatever keeps code from going around it, such as a lint
-   rule or an architecture test that rejects computing the owned value outside its owner. Every place that computes
-   that value elsewhere is a member of the class, whether or not it computes it right today; a use of the same
-   primitive for another value is not, and serves as the check's control. Where the language already forbids the
-   bypass, no check is needed. For example, three findings that each round a price at a different call site are one
-   class. The fix is one owner of price rounding, and a lint rule that rejects rounding a price anywhere else also
-   finds a fourth site the review missed.
+1. **By construction.** Where the layer the class names is a fix by construction (the layer bullet above), that fix
+   is the answer. The check is then whatever keeps code from going around it, such as a lint rule or an architecture
+   test that rejects computing the owned value outside its owner. Its members are the cousins that compute that value
+   elsewhere; a use of the same primitive for another value is not one, and serves as the check's control. Where the
+   language already forbids the bypass, no check is needed. For example, three findings that each round a price at a
+   different call site are one class. The fix is one owner of price rounding, and a lint rule that rejects rounding a
+   price anywhere else also finds a fourth site the review missed.
 2. **Mechanically.** Otherwise, a check over the class's axes: a linter or static-analysis rule where the rule shows in
    the source (a call, a pattern, a missing argument); a property-based test that generates inputs along the axes; a
    metamorphic test, where a known change of the input relates the results in a known way, equality included; a
@@ -143,7 +168,33 @@ before it is fixed.
 
 ## 4. Fix
 
-Fix one class at a time, in the order of the highest severity in each.
+Work in three stages, and within a stage by the highest severity each piece of work resolves:
+
+1. Each class that changes behavior and that the merge bar (step 2) does not put last: its check, its fix at the
+   layer the plan names, and its tests, by the rest of this step. A member whose fix needs its class's cause waits for
+   that fix.
+2. The classes that change no behavior, such as a stale comment, that the bar does not put last.
+3. Last: what the bar puts last, each class by the rules of the stage it would otherwise be in.
+
+The findings with `gate: code_settled`, which ask to squash, reorder, or reword commits, are applied in step 7.
+
+A fix round adds only behavior that some finding requires. An improvement noticed on the way goes to a tracked
+follow-up with the user's consent, or is dropped. An owner, a type, or a check that a fix by construction adds is
+not new behavior.
+
+Where the plan has several classes whose fixes touch disjoint sets of files, and the agent can start workers (agent
+sessions or subagents) that each work in a worktree of their own, run each stage as one or more waves. In a wave each
+worker owns a set of files that no other worker touches, and takes the classes whose fixes stay inside them. A class
+whose fix crosses two sets goes to one worker, which owns both sets for that wave, and so does a check that covers
+classes of two workers. A worker does not ask the user or write the ledger: it reports the cousins it found, the check
+failures outside its files or outside the request, and its open questions to the session that started it. That session
+updates the ledger, asks the user, puts new classes through step 3, and gives them to the next wave. It also merges the
+workers' branches, builds and tests the merged result before the next wave, and runs steps 5 and 6 once over the whole.
+A plan with fewer than three classes that change behavior stays in one session, where merging costs more than it saves.
+
+A long run already going on the request's code, such as mutation testing, a full test suite, or a benchmark, is left to
+finish: do not stop or restart it to free the machine, and do not edit the files it reads until it ends. Work that does
+not need its result goes on in another worktree or on other files, and its result is input to the tests below.
 
 Build a class's check (step 3) before any of its fixes, or, for a check that covers several classes, before the first of
 them. Run it on the unfixed code: it must fail on every member within its reach, the findings and the cousins step 3
@@ -180,8 +231,13 @@ For each class:
   rule where it must not apply is a new defect.
 - Add or change the tests the class owes (by `test-authoring`, where installed): a test that fails before the fix for
   each combination the class changes that its check does not cover, and a control case at the boundary that passes
-  before and after. Their cases are the combinations step 3 lists for the class's rule, and the reviewer's reproducer
-  is one of them, not the whole test.
+  before and after. Their cases are the combinations step 3 lists for the class's rule, and the reviewer's reproducer is
+  one of them, not the whole test. Where the project has a reference for the rule, such as golden answers or an
+  executable specification, the expected values come from it rather than from the fix. Where a defect in `review.json`
+  has a `retest`, which is an input with the result it must give or a test that must fail without the fix, that `retest`
+  is one of these cases. A question's `retest` is settled by the user's answer (step 2). A surviving mutant in a class's
+  code, from any mutation run, is a combination its tests do not cover yet, where its line still exists at the current
+  head.
 - Update comments and documentation the fix makes wrong. A stale comment is a class too: check every comment that
   describes the changed behavior, not only the one the reviewer flagged.
 - Add each cousin you find to the ledger as a row of its own (step 7).
@@ -219,8 +275,10 @@ property where it belongs, take out of the change the decisions that depend on i
 Run `final-review` in a fresh context (a subagent, or a new agent session) over the whole change against its base,
 handing it, as the task statement, the request's task statement followed by the ledger. Ask it, in addition to its form,
 to answer for every ledger row: is the finding fixed in the diff (name the hunk or the test), deferred with a follow-up,
-or disputed with evidence the reader can check? A row with none of the three is a substantive finding. Act on its
-substantive findings, then rerun it if anything changed.
+or disputed with evidence the reader can check? A row with none of the three is a substantive finding. Ask it also, for
+every class of the plan that changes behavior: does any place outside the layer the plan names still decide the class's
+property, and does a test cover the class's combinations rather than only the reported inputs? A yes to the first or a
+no to the second is a substantive finding. Act on its substantive findings, then rerun it if anything changed.
 
 ## 7. The ledger and the hand-back
 
@@ -241,11 +299,13 @@ search went and where it stopped.
 Statuses: `fixed`, `already fixed`, `deferred` (with the follow-up), `disputed` (with the evidence). Every finding has
 a row.
 
-Commit by the repository's rules. Push, replies to reviewers, and filing a follow-up issue are outward actions: do them
-only when the user asked in this session. Where they asked for replies, draft one per thread from the ledger row (what
-changed and where, or the evidence for a dispute). Where `review-delivery` is installed, its write protocol and
-authorization rules govern posting; otherwise show the drafts and post the ones the user approves. A reply never
-resolves a thread someone else opened.
+Commit by the repository's rules. Apply the findings with `gate: code_settled` after step 6, once every major and minor
+finding has a ledger status: fixed, already fixed, deferred, or disputed. Push, replies to reviewers, and filing a
+follow-up issue are outward actions: do them only when the user asked in this session. Where they asked for replies,
+draft one per thread from the ledger row (what changed and where, or the evidence for a dispute). Where
+`review-delivery` is installed, its write protocol and authorization rules govern posting; otherwise show the drafts and
+post the ones the user approves. A reply never resolves a thread someone else opened.
 
-End with the plan as carried out, any checks it added with the cousins each found, the ledger, the independent-review
-rounds it took and which reviewer ran them, and final-review's verdict.
+End with the merge bar and the user's answers about intent, where step 2 asked for them, the plan as carried out with
+the layer that now owns each class's property, any checks it added with the cousins each found, the ledger, the
+independent-review rounds it took and which reviewer ran them, and final-review's verdict.
