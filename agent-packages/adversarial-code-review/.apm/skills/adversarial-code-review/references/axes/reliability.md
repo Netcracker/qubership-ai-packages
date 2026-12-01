@@ -2,7 +2,8 @@
 
 ## Check
 
-Timeouts, retries, recovery, failure isolation, resource cleanup, and safe operator controls. What the change logs,
+Timeouts, retries, recovery, failure isolation, and safe operator controls. Which code owns and releases a resource
+belongs to the concurrency and resource lifecycle axis. What the change logs,
 measures, or traces, and the text of its errors, belong to the telemetry axis, except what a replaced mechanism prints
 when it fails, which the check below compares. What a stop or a retry does to stored data belongs to the compatibility
 axis.

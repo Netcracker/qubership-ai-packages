@@ -85,8 +85,15 @@ Each round gets a subdirectory, `round-<n>-<head:8>/`, numbered after the highes
 6. Under a *References* heading, what the change must agree with beyond its own tests: a specification, an executable
    specification or golden suite, the implementation the change replaces. Take them from the description, the linked
    work, the repository's agent rules, and the documents the verified findings of `<previous>` were judged against.
-   Record where each lives and, for one that runs, the command, and nothing of what the findings said. A change that
-   names none and implements nothing outside the repository has none.
+   Record where each lives and, for one that runs, the command, and nothing of what the findings said. A document of
+   domain invariants that the agent rules link, such as what each value the program reports means, is a reference of
+   every change, read at the base revision (*Prepare an isolated Git workspace*): the result fidelity and correctness
+   axes check against it. A change that names none and implements
+   nothing outside the repository has none.
+7. Under a *Related work* heading, where the change links an issue or claims a benefit to users, the other open
+   requests and the open or recently closed issues that address the same need, found by searching the platform for the
+   linked issue's number and for the key terms of the title. Record each one's URL, state, and, in one line, the route
+   it takes or the measurement it reports.
 
 Record any material metadata, discussion, or content the platform cannot supply. When the platform marks content as
 collapsed, too large, unavailable, stale, or unpositioned, record the exact material and path; preserve any thread body,
@@ -100,6 +107,15 @@ repository's active checkout. Record its path in `input.md`.
 Read the repository's agent rules: `AGENTS.md` and `CLAUDE.md` at the root and on the changed paths, and the files they
 include. Follow their review-relevant rules (how tests are run, what the changelog looks like, coding conventions), and
 list them in `input.md` for the subagents.
+
+The agent rules may name **repository axes**: axis files in the format of `references/axes/`, each with a line that
+says when it applies, for invariants that only this project has. Read the repository axes, the domain-invariants
+document of *Collect the review input*, and the agent rules that name either, at the base revision (`git -C <workspace>
+show <base>:<path>`), never at the head: a change does not choose the checks it is reviewed by. A path an agent-rules
+file names is relative to that file's directory. An axis or a document the change adds or edits applies as the base has
+it, or not at all where the base has none; the axes review the edited file as they review any other changed file. Name
+each repository axis `local-` followed by its file's name without `.md`, copy it to `<work>/local-axes/<axis>.md`, and
+list the copies in `input.md`.
 
 ## Measure the changed lines
 
@@ -196,8 +212,11 @@ Each axis is a file under `references/axes/`.
 | Axis | File | Applies when the change touches |
 | --- | --- | --- |
 | Intent and scope | `intent-scope.md` | always |
+| Problem fit | `problem-fit.md` | code whose description claims a benefit to users (speed, memory, capacity, usability), or that answers a feature request |
 | Correctness | `correctness.md` | code |
 | Compatibility | `compatibility.md` | a public API, behavior callers see, configuration, stored data, a deployment |
+| Result fidelity | `result-fidelity.md` | code that computes, records, or emits a value users read as a result: a measurement, a query result, a converted value, a diagnostic, a report |
+| Concurrency and resource lifecycle | `concurrency-lifecycle.md` | threads, executors, locks, shared state, shutdown, or which code owns and releases a resource |
 | Security | `security.md` | a trust boundary, input handling, secrets, dependencies |
 | Reliability | `reliability.md` | timeouts, retries, limits, a replaced mechanism |
 | Telemetry | `telemetry.md` | logs, metrics, spans, error text, started tasks, a failure, retry, or fallback branch |
@@ -214,6 +233,7 @@ Each axis is a file under `references/axes/`.
 | Naive reader | `naive-reader.md` | added or changed doc comments, or output text |
 | Documentation pages | `docs-pages.md` | user-visible behavior, options, errors, or the pages themselves |
 | Change description and branch | `change-description.md` | always |
+| A repository axis | `<work>/local-axes/<axis>.md` | what its own line says (*Prepare an isolated Git workspace*) |
 
 Output text is the text the program shows its users, as *Output text* in `references/finding-rules.md` defines it: a
 change that only updates the program's text that tests or golden files expect touches output text.
@@ -243,8 +263,9 @@ top-level declarations, and the changed files that use them. A change is large w
 than 4000 lines. Map every change, large or not: *Check what the axes read* compares the axes' coverage with the map.
 
 An axis is shardable where it reads the code a function body at a time: correctness, tests, security, reliability,
-performance, telemetry, and simplicity. The other axes read the comments, which `extract-comments.py` already lists, or
-judge the change as a whole, and are never sharded. All sharded axes share one plan of the shards and one seam reviewer.
+performance, telemetry, simplicity, and concurrency and resource lifecycle. The other axes read the comments, which
+`extract-comments.py` already lists, or judge the change as a whole, and are never sharded. All sharded axes share one
+plan of the shards and one seam reviewer.
 
 Where the change has more than 1000 changed lines, generated and lock files not counted, run `medium` in place of `low`,
 and say so in the chat. On a change of 4700 lines, `low` found none of the three `major` findings that `high` found.
@@ -257,7 +278,8 @@ Order the axes that run before choosing which to shard and which to group. Where
 2. Then the other axes in this order, which ranks them by the verified findings of earlier reviews: tests, change
    description and branch, comments, correctness, naive reader, change reach, reliability, architecture, documentation
    pages, intent and scope, vocabulary, telemetry, security, least surprise, compatibility, formats, Helm charts,
-   performance, simplicity.
+   performance, simplicity, then the axes with no record yet: problem fit, result fidelity, concurrency and resource
+   lifecycle, and the repository axes in the order the agent rules name them.
 
 The shardable axes to shard are the first two in this order. The other axes keep their order and fill the remaining
 slots of the profile. Where `<previous>` exists, at `high` and `medium`, an axis with a `major` finding in its yield
@@ -303,7 +325,8 @@ Fill in every placeholder of the briefs (here, in `references/measure.md`, `refe
 from the isolated workspace, `<base>` and `<head>` from `revision`, `<exclusions>` from the request, `<skill dir>` as
 the directory this file is in, and `<schema>` as `schema/review.schema.json` in the installed `review-delivery` skill's
 directory (installed skills sit side by side, so look next to `<skill dir>`, following symbolic links by name rather
-than by target). Paths are absolute.
+than by target). For a repository axis, `<axis>` is its `local-` name and `<skill dir>/references/axes/<axis>.md` is
+`<work>/local-axes/<axis>.md`. Paths are absolute.
 
 Run one subagent per axis or per group, in two waves:
 
@@ -376,12 +399,12 @@ named as unread in `reason`.
 ## Check what the axes read
 
 After the second wave, for each shardable axis (correctness, tests, security, reliability, performance, telemetry,
-simplicity), compute what it left unread: the added ranges of `<work>/shards/map.md` minus the ranges its coverage files
-report, over the code files, and the test files too for the tests axis. Where more than a quarter of those lines are
-unread, at profile `high` or `medium`, run the axis once more over the unread ranges only, by *Retry the unread ranges*
-in the sharding reference. Retry at most the first two such axes in the order of *Plan the subagents*, and each once per
-review. Name what stays unread in the axis's `reason`, such as "not read: internal/render/sql.go 400-900"; at profile
-`low`, only name it.
+simplicity, concurrency and resource lifecycle), compute what it left unread: the added ranges of
+`<work>/shards/map.md` minus the ranges its coverage files report, over the code files, and the test files too for the
+tests axis. Where more than a quarter of those lines are unread, at profile `high` or `medium`, run the axis once more
+over the unread ranges only, by *Retry the unread ranges* in the sharding reference. Retry at most the first two such
+axes in the order of *Plan the subagents*, and each once per review. Name what stays unread in the axis's `reason`, such
+as "not read: internal/render/sql.go 400-900"; at profile `low`, only name it.
 
 ## Verify and group
 

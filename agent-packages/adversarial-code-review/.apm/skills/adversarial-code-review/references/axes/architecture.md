@@ -20,6 +20,12 @@ compute each property it depends on rather than list the inputs it has met?
 - **The fixes so far.** Where `input.md` names `families.json`, read every family whose `sites` the change touches. For
   a `recurring` family, or one whose latest fix is `adds_case`, try the neighbors of the inputs that fix named, as
   above: the family's next member is usually one of them.
+- **The next step.** Name the step that is likely to follow this change, from the linked issue, a roadmap the
+  repository keeps, the open requests under *Related work* in `input.md`, or a follow-up the description promises.
+  Check that the shape the change chooses does not block it: a global switch where the issue already asks for a
+  per-test-plan or per-connection setting, a public static utility where callers will need to override the behavior, a
+  compatibility shim with no version or condition for its removal where the issue plans to drop the old path. Where no
+  next step is named, there is nothing to check.
 - A refactor must reduce the number of concepts or branches a reader tracks, not merely move them.
 
 Repeated conditionals, feature logic in shared modules, gratuitous casts or fallbacks, and growth of an already-large
@@ -42,5 +48,6 @@ simplicity axis, and a single failing input with no list behind it to the correc
 A reimplemented helper that already diverges from the original, or a fix at a layer that leaves the same defect
 reachable elsewhere, is `major`. A case list with two or more failing neighbors, or a `recurring` family with a failing
 neighbor, is `major` where a neighbor gives a wrong result, and one step above the neighbors' own severity where they
-give a worse message or a missing detail. A case list with one failing neighbor takes that neighbor's severity. A real
-but undemonstrated maintainability benefit is `minor` or `nit`.
+give a worse message or a missing detail. A case list with one failing neighbor takes that neighbor's severity. A
+shape that blocks a next step the issue or a sibling request already asks for is `minor`, and `major` where undoing it
+later breaks a public API or stored data. A real but undemonstrated maintainability benefit is `minor` or `nit`.

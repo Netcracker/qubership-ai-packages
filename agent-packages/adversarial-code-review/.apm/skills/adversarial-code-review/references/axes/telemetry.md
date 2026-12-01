@@ -22,6 +22,10 @@ Run the skill's *Review checklist* over the diff, and record every item in the c
   `references/finding-rules.md` decides what the record owes; the text the code emits is still checked here.
 - Every thread, task, or goroutine the change starts, and every outbound call that takes a context: whether the
   caller's context crosses it.
+- Every wait, worker, or scheduler the change adds or replaces: whether a stuck run stays diagnosable with the tools
+  the project's users already have. Where a thread dump stops listing the worker threads, or the stack trace of a
+  query that moved onto an event loop ends in the loop instead of the caller, name the tool and what it no longer
+  shows, and ask how a user finds the stuck work now.
 - A published signal the change removes or renames, in a service a metric or a record the default configuration emits:
   ask where a dashboard, an alert, or a parser reads it.
 

@@ -9,19 +9,21 @@ repository writes in. Nor is `helmchart-authoring`; the Helm charts axis is skip
 
 How a review runs:
 
-1. Collect the request, its revision, its discussions, the repository's agent rules (`AGENTS.md`, `CLAUDE.md`), and
-   what the change must agree with beyond its own tests, such as a specification, a golden suite, or the
-   implementation it replaces, into a work directory.
+1. Collect the request, its revision, its discussions, the repository's agent rules (`AGENTS.md`, `CLAUDE.md`), what
+   the change must agree with beyond its own tests, such as a specification, a golden suite, or the implementation it
+   replaces, and the other open requests and issues that address the same need, into a work directory.
 2. Recheck every earlier review thread against the current code: the `major` findings first, then the findings that
    share a root cause, one cause at a time.
 3. Run the review axes that apply to the change in subagents, as the profile below decides. The axes are files under
    [`references/axes/`](.apm/skills/adversarial-code-review/references/axes/): intent and scope, correctness,
    compatibility, security, reliability, telemetry, performance, architecture, simplicity, least surprise, formats,
-   Helm charts, change reach, tests, comments, vocabulary, naive reader, documentation pages, and change description and
-   branch. The request can add axes, narrow to some, and put surfaces out of scope. Where the build reports diff
-   coverage and mutation testing (cribro, for example), one more subagent runs the changed modules' tests and the
-   mutation tool alongside the first axes, and the tests and correctness axes start once it reports. This runs the
-   request's code.
+   Helm charts, change reach, tests, comments, vocabulary, naive reader, documentation pages, change description and
+   branch, problem fit, result fidelity, and concurrency and resource lifecycle. A repository adds axes of its own by
+   naming axis files in its agent rules (`AGENTS.md`, `CLAUDE.md`); the review reads them, and the rules that name
+   them, at the base revision, so a change cannot rewrite the checks it is reviewed by. The request can add axes,
+   narrow to some, and put surfaces out of scope. Where the build reports diff coverage and mutation testing (cribro,
+   for example), one more subagent runs the changed modules' tests and the mutation tool alongside the first axes, and
+   the tests and correctness axes start once it reports. This runs the request's code.
 
    Every profile orders the axes first: the two the reviewer judges most likely to find a `major` finding in this
    change, then a fixed order ranked by the findings of earlier reviews. The default profile, `medium`, runs the first

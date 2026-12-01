@@ -10,6 +10,14 @@ switch over the enum. Search for two existing members by name, or for the one wh
 that names both: a list there without the new member is a finding. Then search the prose for the set's old size, in
 digits and in words (`both`, `two`, `the three`): a sentence that still counts the members as before is a finding.
 
+**Extension points.** Where the change adds behavior to one implementation of an interface, a plugin point, or a
+service-provider contract, list the other implementations: those in the repository, and the third-party ones its
+documentation names as supported. For each, say whether it gets the behavior, needs it, or is unaffected. A database
+driver adds a read timeout to its default socket factory, and a factory a user plugs in still blocks forever. A
+nullness checker adds a library model to its built-in handler, and a handler that a third-party plugin registers still
+returns the old answer. An implementation that needs the behavior and does not get it is a finding, unless the
+description says why it is left out.
+
 **Commands.** For every command the change adds or edits in a page, a comment, a help text, or a recipe, and every
 command whose outcome depends on a configuration the change creates, find the script, build target, or CI job that runs
 that exact form, flags included; a form that differs by a flag, a tool, or a version does not count. Where none does,
@@ -24,4 +32,5 @@ is where this is missed: the comment names one path, and the fix covers that one
 ## Severity
 
 A missing member in a list that code reads (a switch, a schema, a CI matrix) is `major`; in a page or a help text,
-`minor`.
+`minor`. An implementation of an extension point that users reach and that silently lacks the behavior is `major` where
+the change's claim names that path, and `minor` otherwise.
