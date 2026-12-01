@@ -20,8 +20,12 @@ one is absent:
    with the briefs of *Run the axes* filled in;
 4. `measure/README.md`, by the measurement subagent, unless the user said not to run anything or neither the tests nor
    the correctness axis applies;
-5. `review-head.json`, by this context, and `review.json`, by the verifier subagent, or by this context where *Verify
-   and group* records the verifier as failed.
+5. `shards/unread.md`, by `scripts/unread.py`, and `axes/gap-<n>.json` with its coverage file, by each subagent of the
+   read-gap pass (*Check what the axes read*);
+6. `review-head.json`, by this context, and `review.json`, by the verifier subagent, or by this context where *Verify
+   and group* records the verifier as failed;
+7. `sweeps/<name>.json` with its site table, by one subagent per sweep that *Sweep recurring families* selects, and
+   `review.json` again, by the merge pass that follows them; nothing where no sweep runs.
 
 The chat report is what `review-delivery` renders from `review.json` (*Hand over*). A user who asks for this review asks
 for these subagents, and their cost is the cost of the review. Some harnesses advise doing a handful of tool calls
@@ -306,10 +310,11 @@ commits since the earlier round's head:
   finding count for none;
 
 The yield adds subagents, and every axis that applies still runs (*Choose the axes*). It decides where reviewers look,
-never what they look for. No brief, and nothing this step adds to `input.md` or `PLAN.md`, names an earlier finding, its
-class, or why a file is hot: a reviewer handed the earlier defects confirms them and stops looking for new ones. The
-threads stay in `input.md` as *Collect the review input* gathers them, and the families reach the architecture axis by
-*Track defect families*; the earlier defects themselves are checked by *Reassess previous findings* and the verifier.
+never what they look for. No brief of an axis, a shard, or the seam reviewer, and nothing this step adds to `input.md`
+or `PLAN.md`, names an earlier finding, its class, or why a file is hot: a reviewer handed the earlier defects confirms
+them and stops looking for new ones. The threads stay in `input.md` as *Collect the review input* gathers them, and the
+families reach the architecture axis by *Track defect families*; the earlier defects themselves are checked by *Reassess
+previous findings* and the verifier.
 
 For each class of `<previous>`, and each finding in no class, whose root cause is that two code paths disagree on what
 they must agree on, such as a check and the filter that must admit no more than it, or a writer and the reader of its
@@ -381,30 +386,75 @@ axis file requires:
   section, or the section has fewer list entries than the checklist has items and does not say that the axis covered
   nothing the checklist runs over. The seam reviewer writes no such section.
 
-Give the new run its own brief: the one-axis brief for an axis that ran alone or in a group, the shard or
-retry brief with the same `<name>` for a shard or a retry, and the seam reviewer's brief for the seam reviewer. The new
+Give the new run its own brief: the one-axis brief for an axis that ran alone or in a group, the shard or read-gap brief
+with the same `<name>` for a shard or a read-gap shard, and the seam reviewer's brief for the seam reviewer. The new
 run's files replace the old ones; for an axis that ran in a group, remove its findings and its coverage sections from
 the group's files. Where the second run again leaves out a required skill, treat that subagent as failed, by the
-paragraph below. Where it leaves out only the checklist record, keep its findings, and write in the axis's `reason`
-that its checklist record is incomplete.
+paragraph below. Where it leaves out only the checklist record, keep its findings, and write in the axis's `reason` that
+its checklist record is incomplete.
 
 Where a subagent fails, returns invalid JSON, or could not be spawned, every axis it held is recorded as `failed`, and
 its file and coverage file are removed, so the code it held counts as unread. A failed axis that applies to a
 risk-bearing part of the change makes the result `review_incomplete`. A sharded axis whose every shard failed is
 `failed`; one with some shards left is `ran`, and the ranges of its failed shards go through *Check what the axes read*
 like any other unread code. A failed seam reviewer leaves every sharded axis `ran`, with the seams of `PLAN.md` named in
-`reason` as not reviewed. A failed retry leaves its axis as the first pass recorded it, with the ranges the retry held
-named as unread in `reason`.
+`reason` as not reviewed. A failed read-gap shard leaves its axes as the first pass recorded them, and its ranges stay
+unread.
 
 ## Check what the axes read
 
-After the second wave, for each shardable axis (correctness, tests, security, reliability, performance, telemetry,
-simplicity, concurrency and resource lifecycle), compute what it left unread: the added ranges of
-`<work>/shards/map.md` minus the ranges its coverage files report, over the code files, and the test files too for the
-tests axis. Where more than a quarter of those lines are unread, at profile `high` or `medium`, run the axis once more
-over the unread ranges only, by *Retry the unread ranges* in the sharding reference. Retry at most the first two such
-axes in the order of *Plan the subagents*, and each once per review. Name what stays unread in the axis's `reason`, such
-as "not read: internal/render/sql.go 400-900"; at profile `low`, only name it.
+When every subagent of both waves (the axes, the shards, and the seam reviewer), and every new run of *Run the axes*,
+has replied or failed, measure what each shardable axis left unread:
+
+```bash
+<skill dir>/scripts/unread.py --map <work>/shards/map.md --coverage <work>/axes --seam-axes '<sharded axes>' \
+  > <work>/shards/unread.md
+```
+
+`<sharded axes>` is the comma-separated list of the axes that ran sharded, and `''` where none did. The script counts
+every coverage file in `<work>/axes/`, the seam reviewer's included, so a count taken while a subagent is still running
+reports its lines as unread. Per axis it gives the added lines read, only scanned (searched for a pattern, as the
+coverage format lets an entry say), and unread, and per file the ranges.
+
+Then read the gaps of the axes whose findings decide whether the change merges, in one more wave:
+
+- correctness and security, over every range they left unread or only scanned: a wrong computation in a function is
+  found by reading the function, not by a search for a pattern;
+- performance and reliability, over the ranges they left unread, of which the reader reads in full only the code that
+  runs per request or per item, handles a failure, enforces a limit, or parses input from outside the process.
+
+The other shardable axes get no read-gap pass, and a grouped run of them reads part of a large change by design. For
+tests, where *Measure the changed lines* ran a coverage or mutation tool, its reports name the changed lines that no
+test checks; where it ran none, nothing does, and the tests `reason` says so. Telemetry and concurrency and resource
+lifecycle look for constructs that a search finds, such as a log call, a lock, or a started task, and their coverage
+records such a search as `scanned`. Simplicity ranks last of the axes that the order of *Plan the subagents* ranks by
+verified findings.
+
+| Profile | Read-gap shards |
+| --- | --- |
+| `high` | every range |
+| `medium` | at most four, and none for a kind of fewer than 200 lines |
+| `low` | none |
+
+Cut the shards with the same script: `<skill dir>/scripts/unread.py --map <work>/shards/map.md --coverage <work>/axes
+--seam-axes '<sharded axes>' --gaps --full-axes '<full axes>' --path-axes '<path axes>' [--plan <work>/shards/PLAN.md]
+[--max-shards 4 --min-lines 200] > <work>/shards/GAPS.md`, with `--plan` where an axis ran sharded and the caps at
+`medium`. `<full axes>` names correctness and security, and `<path axes>` performance and reliability, each only where
+the axis applies to the change: the script counts an axis with no coverage, such as one whose subagent failed, as wholly
+unread, and cannot tell it from an axis that does not apply. Correctness and security share shards of at most 3000
+lines; performance and reliability share shards of at most 6000, since their reader reads only part of them: 61% for
+performance and 26% for reliability on the change that set these numbers. Give each shard of `GAPS.md` the read-gap
+brief of the sharding reference, all in one message. The brief lists the findings this round's reviewers have reported,
+and none of an earlier round (*Plan from the earlier round*), so that the shard does not report again what another axis
+found in or beside its lines. On the change that set these numbers, eight such shards, over the code that correctness
+had left unread (20%), security (11%), performance (70%), and reliability (79%), found five `major` findings the first
+pass had missed; three of the eight found nothing.
+
+When they reply or fail, run the first command again, and append to the `reason` that *Plan the subagents* gave each
+shardable axis that applies its lines left unread and only scanned after the pass, as counts and a share, and a pointer
+to `shards/unread.md`: "not read: 568 of 25732 lines (2%), scanned only: 0, shards/unread.md". An axis the pass did not
+cover says why: "not in the read-gap pass", "profile low", "read-gap cap reached", or "under the 200-line minimum of
+profile medium".
 
 ## Verify and group
 
@@ -420,6 +470,38 @@ the verifier dropped: if you have evidence it holds that the verifier did not se
 and let the user decide.
 
 Keep in `open_questions` only what the review needs to finish, each with why it can change the result.
+
+## Sweep recurring families
+
+A family whose fixes add cases yields a new member each round until one fix computes its property at every site (*Track
+defect families*). Each member points the author at one site; a sweep finds them all. Read `families` in `review.json`.
+A family qualifies for a sweep where it is `recurring`, or has two or more members in this round's entry. A recurring
+family that a sweep of an earlier round already swept (an entry with `swept`), and that has had no member since, does
+not qualify: the author holds the list of its sites. Order the families that qualify: those with a `major` member in
+this round first, then those with any member in this round, then the rest, and by the number of members within each. Two
+families that name a site in common, directly or through another family, go to one sweep, which counts once below.
+
+| Profile | Sweeps |
+| --- | --- |
+| `high` | every family that qualifies |
+| `medium` | the first three |
+| `low` | none |
+
+On the change that set these numbers, four sweeps found nine `major` findings that the axes and the read-gap pass had
+not, and wrote root-cause findings for the families that had yielded a `major` in every round since the third, in place
+of one more per-site fix each.
+
+Where no family is swept, skip the rest of this section but the record in `axes`. Otherwise copy `review.json` to
+`<work>/review-verified.json`, and spawn in one message one subagent per sweep with the brief in
+[the sweep reference](references/sweep.md). When they reply or fail, spawn one fresh subagent with the merge brief in
+[the verifier's reference](references/verify.md); it writes `review.json` again. If the merge pass fails, run it once
+more; if it fails again, copy `review-verified.json` back to `review.json`. Then read `review.json` as *Verify and
+group* says.
+
+Record the step in `axes` as `family-sweep`: `ran`, with a `reason` that names each family swept with its root-cause
+finding, each family whose sweep failed, and each family that qualified and was not, with why ("over the cap of profile
+medium"); `skipped` where no family qualified or the profile is `low`; `failed` where every sweep or the merge pass
+failed. A failed sweep leaves its family as the verifier wrote it.
 
 ## Review a stack
 
@@ -443,7 +525,8 @@ Choose one result in this order and write it to `review.json`:
 
 1. `review_incomplete` when missing material context prevents review of a risk-bearing path, an axis that applies to one
    failed, or a stable revision cannot be reviewed after the pinned one changed. Set `coverage_gap` to the exact
-   material. The `measurements` entry in `axes` is not an axis here: a failed measurement does not count.
+   material. The `measurements` and `family-sweep` entries in `axes` are not axes here: a failed measurement or sweep
+   does not count.
 2. `request_changes` when at least one `major` finding with `origin: change` remains.
 3. `approve` otherwise.
 

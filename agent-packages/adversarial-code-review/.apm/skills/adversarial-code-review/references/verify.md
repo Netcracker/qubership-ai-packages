@@ -1,4 +1,6 @@
-# Verifier's brief
+# Verifying the findings
+
+## Verifier's brief
 
 Give this to a fresh subagent after every axis has written its findings.
 
@@ -50,9 +52,11 @@ Give this to a fresh subagent after every axis has written its findings.
 >   or shows a consequence the thread did not consider. Keep such a finding as a continuation of the thread: set its
 >   `prior_thread` to the entry's `thread_url`, and the entry's `status` to `fix_not_accepted`, with a `reason` that
 >   says what the evidence adds.
-> - Merge findings from different axes, or from the shards, retries, and seam reviewer of one axis
->   (`<axis>--<shard>.json`, `<axis>--retry-<n>.json`, `seams.json`), that ask for the same change; keep the higher
->   severity, the evidence of both, and any `prior_thread`.
+> - Merge findings from different axes, or from the shards, read-gap shards, and seam reviewer of one axis
+>   (`<axis>--<shard>.json`, `gap-<n>.json`, `seams.json`), that ask for the same change; keep the higher severity, the
+>   evidence of both, and any `prior_thread`.
+> - Each entry of `<work>/axes/gap-<n>-known.md` says that a finding of another file is wrong or reaches further than it
+>   says. Check its evidence as you check a `fact`, and drop, narrow, or widen that finding by it.
 > - Set the `origin`, `introduced_by`, and `disposition` of every remaining finding by `origin.md`, so that each defect
 >   is traced once; a finding from `axes/previous.json` keeps the ones it carries, unless it now meets the rule for
 >   `split_out`, which is decided in the family step below. Rewrite the `proposed_solution` and `retest` of a claimed
@@ -82,3 +86,42 @@ Give this to a fresh subagent after every axis has written its findings.
 > Write `<work>/review.json` by `<schema>`: every field of `<work>/review-head.json` as it is, except the
 > `previous_findings` entries changed above, plus `findings`, `classes`, and `families`. Reply with: findings kept per
 > severity, findings dropped with a one-line reason each, the classes, and the recurring families.
+
+## Merge brief
+
+After the sweeps of *Sweep recurring families* in `SKILL.md` reply or fail, give this to one fresh subagent. `<name>`
+in it stands for the name of each sweep, as the sweep reference defines it, so the brief names every sweep's files:
+
+> You verify the results of family sweeps and merge them into a pull request review. Read
+> `<skill dir>/references/verify.md`, `<skill dir>/references/finding-rules.md`, and
+> `<skill dir>/references/origin.md` first.
+> The verified review is `<work>/review-verified.json`. The sweeps wrote `<work>/sweeps/<name>.json` (findings),
+> `<name>-sites.md` (the sites of each family's property, right and wrong), and, where they found that a finding of the
+> review is wrong or reaches further, `<name>-known.md`. The review input is `<work>/input.md`; the code at the reviewed
+> head is in `<workspace>`; the change is `git diff <base>...<head>`. Out of scope: `<exclusions or "nothing">`. The
+> earlier round's result, if any, is `<previous>`. To run anything, add your own worktree first
+> (`git -C <workspace> worktree add <work>/merge-wt <sha>`) and run there, never in `<workspace>`.
+>
+> 1. Check every finding of the sweeps by steps 1–7 of the verifier's brief in `verify.md`, and set its `origin`,
+>    `introduced_by`, and `disposition` by `origin.md`.
+> 2. Merge a sweep finding that asks for the same change as a finding of the review into that finding: it keeps its id,
+>    the higher severity, and the evidence of both. Check each entry of a `<name>-known.md` file as you check a `fact`,
+>    and drop, narrow, or widen the finding it names by it. Where you drop or merge a finding, remove its id, or put in
+>    the id it merged into, wherever this round's review names it: a class, the members and `root_cause` of a family's
+>    entry for this head, and the `finding_id` of a `previous_findings` entry; entries for earlier heads stay as they
+>    are. Where a dropped finding continued a thread, also set that entry's `status` and `reason` by the evidence that
+>    dropped it: `fix_accepted` where the defect is gone at the head, `unable_to_verify` where the evidence cannot tell.
+> 3. For each root-cause finding, the one whose `proposed_solution` lists every site of a property: check the list
+>    against the site table, and check that the mechanism it proposes computes the property right at every wrong
+>    site. Put it and the members of its family that this round keeps into one class, the class most of them already
+>    share or a new one, with a `root_cause` that names it, and rewrite the members' `proposed_solution` by the class
+>    rule of the verifier's brief.
+> 4. Add the new findings to the family's entry for this round's head in `families`, which you add where the family has
+>    none, with the members the sweep found, possibly none. Add to the family's `sites` the symbols of the site table
+>    that it lacks, set the entry's `swept` to `true`, and its `root_cause` to the id of the root-cause finding of its
+>    property, where the sweep wrote one.
+> 5. Give each new finding the next id after the highest that `<work>/review-verified.json` and `<previous>` use.
+>
+> Write `<work>/review.json` by `<schema>`: `<work>/review-verified.json` with these changes. Reply with the findings
+> kept per severity and family, the merges, the findings changed by a `<name>-known.md` entry, and the findings dropped
+> with a one-line reason each.

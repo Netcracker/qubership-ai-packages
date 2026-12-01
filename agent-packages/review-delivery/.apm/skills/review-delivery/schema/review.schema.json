@@ -240,6 +240,14 @@
                     }
                   },
                   "description": "Fixes of earlier members made before this round's head."
+                },
+                "swept": {
+                  "type": "boolean",
+                  "description": "A sweep of this round searched the head for every site that computes the family's property."
+                },
+                "root_cause": {
+                  "type": "string",
+                  "description": "The id of the finding a sweep of this round wrote for the family's root cause: the one mechanism that would compute the property at every site."
                 }
               }
             }

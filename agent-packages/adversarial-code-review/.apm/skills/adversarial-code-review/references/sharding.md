@@ -73,8 +73,8 @@ that hold these files: `<hot files>`." Give the list only, with no reason for it
 
 ## Coverage format
 
-Every axis subagent, single, grouped, shard, or retry, writes what it read in this format, one section per axis it
-holds; the seam reviewer writes one section per seam:
+Every axis subagent, single, grouped, shard, or read-gap shard, writes what it read in this format, one section per axis
+it holds; the seam reviewer writes one section per seam:
 
 ```markdown
 ## correctness
@@ -84,8 +84,19 @@ holds; the seam reviewer writes one section per seam:
 - src/export/cli.py: none
 ```
 
-List every changed file the axis is responsible for. `all` means every added range of the file; ranges are line
-numbers at the reviewed head.
+List every changed file the axis is responsible for. `all` means every added range of the file; ranges are line numbers
+at the reviewed head. Lines you searched for a pattern or a construct rather than read line by line are `scanned`, with
+what the search looked for, so that a reader can judge what it could miss:
+
+```markdown
+- src/export/report.py: 1-120; scanned 121-400 for loops over rows and calls that read a file
+```
+
+A line you neither read nor scanned is left out, not marked read: `scripts/unread.py` counts what this format lists, and
+the read-gap pass reads what it does not (*Check what the axes read* in `SKILL.md`). Write each part of an entry as
+`all`, `none`, a list of ranges, or `scanned` with `all` or ranges and what the search looked for, with no other note:
+the script cannot tell a note that limits a part, such as `all (except 20-30)`, from one that does not, and credits no
+line of an entry that has one.
 
 An axis whose file has you run a skill's review checklist also writes a section `## <axis> checklist`, a list with
 one entry for every item of that checklist, in the skill's order: the item in a few words and its section, the answer,
@@ -148,9 +159,36 @@ One seam reviewer runs per review, for all the sharded axes, in the same wave as
 > writes outside `<work>`, and post nothing. Reply with the number of findings per seam and severity, and the skills you
 > loaded.
 
-## Retry the unread ranges
+## Read-gap brief
 
-*Check what the axes read* in `SKILL.md` decides which axis gets a second reader. Cut its unread ranges into
-assignments of at most 3500 lines, keeping the ranges of one file together where they fit, and give each assignment
-the shard brief with its ranges written in place of the `PLAN.md` shard, and `<name>` set to `<axis>--retry-<n>`, so
-that no file of the first pass is overwritten. A retry has no minimum size, no plan, and no seam reviewer.
+*Check what the axes read* in `SKILL.md` cuts the shards of the read-gap pass into `<work>/shards/GAPS.md`. Give each
+shard this brief. A shard's heading reads `## gap-<n> (<kind>: <axes>)`: `<name>` is its `gap-<n>`, and `<axes of the
+shard>` the axes after the colon.
+
+> You are one reviewer of a pull request, responsible for the axes `<axes of the shard>` over the shard `<name>` of
+> `<work>/shards/GAPS.md` only: per file, the lines each axis left unread in the first pass. Read
+> `<skill dir>/references/finding-rules.md` and `<skill dir>/references/axes/<axis>.md` for each of your axes first,
+> and follow them. For correctness and security, read every function that holds a listed line, fully, and the tests
+> that exercise it. For performance and reliability, read fully the functions that run per request or per item, handle
+> a failure, enforce a limit, or parse input from outside the process, and record the rest of your lines as `scanned`
+> for that question. Read outside the shard to understand a caller or a type, but report findings only about code in
+> it. The review input is `<work>/input.md`; the code at the reviewed head is in `<workspace>`; the change is
+> `git diff <base>...<head>`. Where `<work>/measure/` exists, its `README.md` says what was measured. Out of scope:
+> `<exclusions or "nothing">`.
+>
+> Other reviewers have already reported findings: the `title` and `location` of each record in `<work>/axes/*.json`
+> other than `previous.json` and the `gap-*.json` of this pass. Read that list first and do not report one of them
+> again. Where you find that one of them is wrong, or reaches further than it says, such as more inputs or more places,
+> write that, with your evidence, to `<work>/axes/<name>-known.md`, one entry per finding, naming its file and title; it
+> is not a finding of yours.
+>
+> To run anything, add your own worktree first (`git -C <workspace> worktree add <work>/axes/<name>-wt <sha>`) and run
+> there, never in `<workspace>`. Where a `major` finding can be shown by a test, show it in your worktree and put the
+> test in `reproducer`. Write your findings as a JSON array of finding records (the `finding` definition in `<schema>`,
+> without `id` and `class`), each with `axis` set to the axis that found it, to `<work>/axes/<name>.json`, and `[]` if
+> there are none, and what you read to `<work>/axes/<name>-coverage.md`, one section per axis, in the coverage format of
+> `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside `<work>`, and post
+> nothing. Reply with the number of findings per axis and severity, the number of entries in `<name>-known.md`, and the
+> skills you loaded.
+
+A read-gap shard has no plan and no seam reviewer.

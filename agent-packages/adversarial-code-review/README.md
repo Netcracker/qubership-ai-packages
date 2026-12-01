@@ -39,8 +39,11 @@ How a review runs:
    that read code a function at a time, such as correctness and tests: a script maps the changed files and the
    declarations they share, two planners on the cheapest model split the code into parts of 1500–3500 lines, one
    subagent per part holds the axis, and a seam reviewer checks the contracts between the parts, with differential tests
-   where it can. Every axis reports the line ranges it read; at `medium` and `high`, the first two axes that read
-   function bodies and left more than a quarter of their added code unread run once more over the unread ranges. On a
+   where it can. Every axis reports the line ranges it read, and the ranges it only searched for a pattern; a script
+   counts what each axis left unread, all of its parts and the seam reviewer included. A read-gap pass then reads those
+   ranges for the axes whose findings decide a merge: correctness and security in full, and performance and
+   reliability where the code runs per request or per item, handles a failure, enforces a limit, or parses outside
+   input. It holds at most four subagents at `medium`, every range at `high`, and none at `low`. On a
    pull request that added 19000 lines to one package, the single correctness subagent read about 2% of it; the same
    axis in six parts with a seam reviewer found seven `major` defects the review had missed, for about 1.8 million
    tokens with the verifier. The script outlines declarations with `sb` from
@@ -58,8 +61,14 @@ How a review runs:
    than one round, an axis that found a `major` finding in one round found one in the next in 14 of 61 cases; an axis
    that had found none did so in 23 of 592.
 4. A fresh subagent verifies every finding against the code, merges duplicates, and groups the rest into root-cause
-   classes.
-5. The result, `review.json`, goes to `review-delivery`: a chat report and a ledger by default, or an email, a GitHub
+   classes and into defect families: findings, across rounds, that compute one property wrongly.
+5. Where a family recurs, because its fixes each added a case, or has two members in this round, one subagent per
+   family, or per group of families that share a site, searches the whole code for every site that computes the
+   property, checks each, and writes the wrong sites it finds and one finding for the root cause, which lists every site
+   for one fix. A second verifier pass merges these into the review. `medium` runs up to three sweeps, `high` every one,
+   `low` none. On a change that added 26000 lines of code, in its fifth round, four sweeps found nine `major` findings
+   that the axes and the read-gap pass had not.
+6. The result, `review.json`, goes to `review-delivery`: a chat report and a ledger by default, or an email, a GitHub
    review, or GitLab discussions on request.
 
 Severity is `major`, `minor`, or `nit`, decided by what happens if the author does not fix the finding: the change does
