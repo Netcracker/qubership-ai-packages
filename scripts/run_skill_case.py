@@ -26,14 +26,15 @@ Usage:
         [--companion <skill directory>... | --no-companion] [--baseline] [--rev <rev>] \\
         [--effort <level>] [--dry-run <directory>] <case directory> <model> <out name>
 
-Skill paths are relative to the repository root, whatever the working
-directory is, as the commands and `skills` files in research/ write them. Two
-skills with one directory name cannot both be read, because each is copied to
-skills/<its directory name>/. <model> is a `claude --model` alias (haiku,
-sonnet, opus). With --rev, every skill is taken from the tree that revision
-names; without it, from the working copy. Only after the session succeeds, the output goes to
-<case directory>/<model>/, or to <case directory>/<model>/baseline/ for a
-baseline:
+Skill paths are relative to the root of the repository that holds the
+working directory, as the commands and `skills` files in research/ write
+them, whichever directory of that repository the run starts in; a run started
+in another checkout reads that checkout's skills. Two skills with one directory name cannot both be read,
+because each is copied to skills/<its directory name>/. <model> is a
+`claude --model` alias (haiku, sonnet, opus). With --rev, every skill is taken
+from the tree that revision names; without it, from the working copy. Only
+after the session succeeds, the output goes to <case directory>/<model>/, or
+to <case directory>/<model>/baseline/ for a baseline:
 
     <out name>.md       the session's final message
     <out name>.run.txt  the session's cost, tokens, turns, duration, and effort
@@ -79,6 +80,9 @@ import unicodedata
 from pathlib import Path
 
 from skill_tree import Repository, normalize, toplevel
+
+# The result that holds the tree id of the skill under test.
+SKILL_TREE = "skill-tree"
 
 DEFAULT_COMPANIONS = [
     "agent-packages/english-us-developer-style/.apm/skills/english-developer-style"
@@ -154,7 +158,9 @@ class Plan:
     """What one invocation reads, writes, and passes to claude.
 
     `read_skills` are the skills listed before the companions in the prompt,
-    with their references; empty for every run that stays a baseline.
+    with their references. A baseline of a case with a skills file and
+    prompt-baseline.md keeps the skills that file lists; any other baseline
+    reads the companions alone and leaves it empty.
     `read_origin` says where they came from, for the messages that name them.
     `records_tree` is true where the run records the tree id of the skill under
     test: every run that answers prompt.md and is not a baseline.
@@ -331,7 +337,7 @@ def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, 
     for skill in args.companion + plan.read_skills:
         stage(repo, plan.tree, skill, work / "skills")
     if plan.skill_tree is not None:
-        (work / "out" / "skill-tree").write_bytes(plan.skill_tree)
+        (work / "out" / SKILL_TREE).write_bytes(plan.skill_tree)
     (work / "prompt.txt").write_bytes(build_prompt(work, shown, plan, args.companion))
 
 
@@ -397,7 +403,8 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
 
     Where the file system supports flock, an exclusive lock on dest is held
     from the checks to the end, so two runs that write to one dest at once
-    take turns, and neither removes a result the other has created.
+    take turns, and neither removes a result the other has created. A run
+    that has to wait says so first, naming out, which holds its results.
     """
     current = case_dir
     fd = None
@@ -419,7 +426,12 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
             os.close(fd)
             fd = child
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                print(f"waiting for another run to finish writing to {dest}; the results to write are in {out}",
+                      file=sys.stderr, flush=True)
+                fcntl.flock(fd, fcntl.LOCK_EX)
         except OSError as error:
             # Some network file systems have no flock; the run then writes unlocked, as one run alone does.
             if error.errno not in (errno.ENOLCK, errno.EOPNOTSUPP, errno.ENOTSUP):
@@ -512,7 +524,7 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
             )
         seen[key] = (skill, origin)
     plan.results = [f"{args.out_name}.md", f"{args.out_name}.run.txt"]
-    plan.results += ["skill-tree"] if plan.records_tree else []
+    plan.results += [SKILL_TREE] if plan.records_tree else []
     check_output(case_dir, plan.dest, plan.results)
     if args.rev:
         # Resolved once, so a branch that moves during the run changes nothing.
@@ -566,10 +578,11 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     return plan
 
 
-def write_results(session: dict, out: Path, name: str, effort: str | None) -> None:
+def write_results(session: dict, out: Path, results: list[str], effort: str | None) -> None:
+    """Write the answer and the session's figures to out under the names results[:2]."""
     if session["is_error"]:
         sys.exit(f"session failed: {session.get('result') or json.dumps(session)}")
-    (out / f"{name}.md").write_text(session["result"].rstrip("\n") + "\n", encoding="utf-8")
+    (out / results[0]).write_text(session["result"].rstrip("\n") + "\n", encoding="utf-8")
     usage = session["usage"]
     tokens = sum(
         usage.get(key, 0)
@@ -580,7 +593,7 @@ def write_results(session: dict, out: Path, name: str, effort: str | None) -> No
             "output_tokens",
         )
     )
-    (out / f"{name}.run.txt").write_text(
+    (out / results[1]).write_text(
         f"cost_usd: {session['total_cost_usd']:.4f}\ntokens: {tokens}\n"
         f"turns: {session['num_turns']}\n"
         f"duration_s: {session['duration_ms'] // 1000}\n"
@@ -617,6 +630,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         # failure removes only what this run wrote, missing parents included.
         created: list[Path] = []
         build = None
+        build_fd = None  # open from before work's mode is applied to build until the end
         try:
             missing = []
             parent = work.parent
@@ -641,6 +655,14 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
             # Bytes as the operating system passes them, whatever the locale.
             (build / "claude.argv").write_bytes(b"".join(os.fsencode(a) + b"\n" for a in argv_claude))
             (build / "dest").write_bytes(os.fsencode(plan.dest) + b"\n")
+            # mkdtemp made build 0700, so no other user can read it while it is filled.
+            # work's mode is applied once the copy is full, since a mode without write
+            # or search permission stops the copying; before the rename, so a failure
+            # leaves work as it was; and through a descriptor opened with O_NOFOLLOW
+            # while build is still 0700, so a link put at build's name is not
+            # followed and a failure below can still reset the mode.
+            build_fd = os.open(build, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            os.fchmod(build_fd, mode)
             try:
                 os.rename(build, work)
             except OSError as error:
@@ -648,16 +670,21 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
                     if any(work.iterdir()):
                         sys.exit(not_empty)
                 sys.exit(f"--dry-run directory {work} cannot be replaced: {error.strerror}")
-            # mkdtemp made build 0700, so no other user can read it before the rename. The
-            # mode is applied last, since one without write or search permission stops the staging.
-            work.chmod(mode)
         except BaseException:
+            if build_fd is not None:
+                # build may carry work's mode, which can deny the owner the read,
+                # write, or search permission rmtree needs.
+                with contextlib.suppress(OSError):
+                    os.fchmod(build_fd, 0o700)
             if build is not None:
                 shutil.rmtree(build, ignore_errors=True)
             for directory in reversed(created):
                 with contextlib.suppress(OSError):  # another run has filled it
                     directory.rmdir()
             raise
+        finally:
+            if build_fd is not None:
+                os.close(build_fd)
         print(work)
         return
     work = Path(tempfile.mkdtemp(prefix="run_skill_case-"))
@@ -687,7 +714,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
             session = json.loads((work / "session.json").read_bytes())
         except ValueError as error:
             sys.exit(f"claude printed no JSON: {error}")
-        write_results(session, work / "out", args.out_name, args.effort)
+        write_results(session, work / "out", plan.results, args.effort)
         write_output(plan.case_dir, plan.dest, work / "out")
     except SystemExit as refused:
         sys.exit(f"{refused.code}; the session's output is in {work}")
@@ -696,7 +723,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
     except BaseException:
         print(f"the session's output is in {work}", file=sys.stderr)
         raise
-    print(plan.dest / f"{args.out_name}.md")
+    print(plan.dest / plan.results[0])
     try:
         shutil.rmtree(work)
     except OSError as error:

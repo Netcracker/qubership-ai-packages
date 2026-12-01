@@ -2,17 +2,18 @@
 """Print the git tree id of a skill directory.
 
 The id is one hash over the names and the committed content of the skill's
-files. Dates, line endings in the working copy, and ignored files do not enter
-it. A case result records it in skill-tree, so a rebase or an amend that leaves
-the skill unchanged can be told apart from a change to the skill without
-reading the history.
+files. Dates, line endings in the working copy, and ignored files the index
+does not track do not enter it. A case result records it in skill-tree, so a
+rebase or an amend that leaves the skill unchanged can be told apart from a
+change to the skill without reading the history.
 
     scripts/skill_tree.py <skill directory> <rev>   the skill in a revision's tree
     scripts/skill_tree.py <skill directory>         the skill in the working copy
 
-The skill path is read relative to the repository root from any working
-directory. scripts/skill-tree.sh runs this file, and scripts/run_skill_case.py
-imports it, so the id a run records is the one this prints for the same path.
+The skill path is read relative to the root of the repository that holds the
+working directory, from any directory in it. scripts/skill-tree.sh runs this
+file, and scripts/run_skill_case.py imports it, so the id a run records is the
+one this prints for the same path.
 
 Only the standard library is imported, and Python 3.9 runs it.
 """
@@ -58,6 +59,22 @@ def toplevel(directory: Path) -> Path:
     return Path(os.fsdecode(top.rstrip(b"\n")))
 
 
+def is_one_entry(root: Path, path: str) -> bool:
+    """Return whether git can add path below root as one entry that is not a directory.
+
+    Each directory between root and path has to be a real one: git refuses a
+    path beyond a symbolic link, and `git add -A` records such a link instead.
+    """
+    *parents, name = path.split("/")
+    current = root
+    for part in parents:
+        current = current / part
+        if os.path.islink(current) or not os.path.isdir(current):
+            return False
+    current = current / name
+    return os.path.lexists(current) and (os.path.islink(current) or not os.path.isdir(current))
+
+
 class Repository:
     """A git working tree whose git calls read paths literally and ignore replace refs.
 
@@ -90,19 +107,26 @@ class Repository:
                 its own message to standard error.
         """
         env = dict(os.environ if env is None else env, **self._store)
+        # git refuses literal pathspecs beside either of these.
+        for name in ("GIT_GLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"):
+            env.pop(name, None)
         env.update(GIT_LITERAL_PATHSPECS="1", GIT_NO_REPLACE_OBJECTS="1")
         return subprocess.run(
             ["git", *args], cwd=self.root, check=True, input=input, stdout=subprocess.PIPE, env=env
         ).stdout
 
     def working_tree(self, skills: list[str]) -> str:
-        """Return the id of HEAD's tree with the working copy of skills added.
+        """Return the id of HEAD's tree with the working copy of skills in it.
 
-        The tree holds the files `git add -A` would commit, so git decides what
-        a deleted file, an ignored file, or a directory or link that replaced a
-        tracked file contributes. The index is private, so the caller's staged
-        changes are left alone, and no object reaches the repository's store,
-        so a read-only store works.
+        Under skills, the tree holds two sets of files, each with its
+        working-copy content: the files the caller's index tracks (a file added
+        with `git add -f` is in it; an ignored file removed with `git rm
+        --cached` is not), and the untracked files `git add -A` would add. A
+        deleted file, or a directory or link that replaced a tracked file,
+        contributes what `git add -A` records. The index this method builds is
+        private and never split, so the caller's index and its shared index
+        files are left alone, and no object reaches the repository's store, so
+        a read-only store works.
         """
         if not self._store:
             store = self.git("rev-parse", "--path-format=absolute", "--git-path", "objects").decode().strip()
@@ -111,11 +135,35 @@ class Repository:
             alternates = ":".join(filter(None, [quoted, os.environ.get("GIT_ALTERNATE_OBJECT_DIRECTORIES")]))
             objects = tempfile.mkdtemp(prefix=OBJECTS_PREFIX)
             self._store.update(GIT_OBJECT_DIRECTORY=objects, GIT_ALTERNATE_OBJECT_DIRECTORIES=alternates)
+        tracked = set(self.git("ls-files", "-z", "--", *skills).split(b"\0")) - {b""}
         with tempfile.TemporaryDirectory() as index_dir:
             env = dict(os.environ, GIT_INDEX_FILE=os.path.join(index_dir, "index"))
-            self.git("read-tree", "HEAD", env=env)
-            self.git("add", "-A", "--", *skills, env=env)
-            return self.git("write-tree", env=env).decode().strip()
+            # A split index would write its shared part into the repository's git
+            # directory and expire the one the caller's index reads. The setting is
+            # appended to GIT_CONFIG_PARAMETERS, the variable `git -c` sets, whose
+            # entries git reads after every config file and in order, so an
+            # inherited `-c core.splitIndex=true` loses. It is set in the environment,
+            # not as `-c` in the arguments, so a failure prints the command written here.
+            inherited = env.get("GIT_CONFIG_PARAMETERS")
+            env["GIT_CONFIG_PARAMETERS"] = " ".join(filter(None, [inherited, "'core.splitindex=false'"]))
+
+            def private(*args: str, input: bytes | None = None) -> bytes:
+                return self.git(*args, env=env, input=input)
+
+            private("read-tree", "HEAD")
+            committed = set(private("ls-files", "-z", "--", *skills).split(b"\0")) - {b""}
+            untracked = sorted(committed - tracked)
+            if untracked:
+                private("update-index", "--force-remove", "-z", "--stdin", input=b"\0".join(untracked) + b"\0")
+            # A directory that replaced a tracked file, or a link that replaced a
+            # directory above it, is left to `git add -A`: it skips the ignored files
+            # in the directory and records the link, where `git add -f` would take
+            # the ignored files or fail.
+            added = sorted(p for p in tracked - committed if is_one_entry(self.root, os.fsdecode(p)))
+            if added:
+                private("add", "-f", "--pathspec-from-file=-", "--pathspec-file-nul", input=b"\0".join(added))
+            private("add", "-A", "--", *skills)
+            return private("write-tree").decode().strip()
 
     def tree_id(self, tree: str, skill: str) -> bytes:
         """Return the id of directory skill in tree, a newline after it, as skill-tree holds it.

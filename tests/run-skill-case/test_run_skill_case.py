@@ -58,7 +58,7 @@ SESSION = (
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(
         ["git", "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
-         "-c", "tag.gpgsign=false", *args],
+         "-c", "tag.gpgsign=false", "-c", f"core.hooksPath={os.devnull}", *args],
         cwd=repo,
         check=True,
         capture_output=True,
@@ -85,6 +85,8 @@ class RunSkillCaseTest(unittest.TestCase):
         write(Path(trap.name) / "claude", f"#!/bin/sh\ntouch '{self.claude_ran}'\n")
         (Path(trap.name) / "claude").chmod(0o755)
         git(self.repo, "init", "-q")
+        # The developer's hooks would run on the fixture's commits, and on the git calls of the code under test.
+        git(self.repo, "config", "core.hooksPath", os.devnull)
         write(self.repo / ".gitignore", "*.log\n")
         write(self.repo / SKILL / "SKILL.md", "demo skill\n")
         write(self.repo / SKILL / "references/b.md", "b\n")
@@ -459,17 +461,105 @@ class RunSkillCaseTest(unittest.TestCase):
 
     def test_a_skill_path_with_glob_characters_reads_that_directory_alone(self):
         globbed = "agent-packages/glob/.apm/skills/s[ab]"
-        write(self.repo / globbed / "SKILL.md", "literal\n")
+        sibling = "agent-packages/glob/.apm/skills/sa"
+        write(self.repo / globbed / "SKILL.md", "committed\n")
+        write(self.repo / sibling / "SKILL.md", "committed sibling\n")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "glob")
-        write(self.repo / "agent-packages/glob/.apm/skills/sa/secret.md", "untracked secret\n")
-        secret = git(self.repo, "hash-object", "agent-packages/glob/.apm/skills/sa/secret.md").strip()
+        write(self.repo / globbed / "SKILL.md", "edited\n")
+        write(self.repo / sibling / "SKILL.md", "edited sibling\n")
+        write(self.repo / sibling / "secret.md", "untracked secret\n")
 
-        out = self.dry_run("--companion", globbed)
+        with skill_tree.Repository(self.repo) as repo:
+            tree = repo.working_tree([globbed])
+            snapshot = {
+                name: repo.git("cat-file", "blob", f"{tree}:{name}")
+                for name in (f"{globbed}/SKILL.md", f"{sibling}/SKILL.md")
+            }
+            sibling_files = repo.git("ls-tree", "-r", "--name-only", tree, "--", sibling).decode().split()
 
-        self.assertEqual("literal\n", (out / "skills/s[ab]/SKILL.md").read_text())
-        stored = subprocess.run(["git", "cat-file", "-e", secret], cwd=self.repo, capture_output=True)
-        self.assertNotEqual(0, stored.returncode, "the untracked file beside the skill entered the object database")
+        self.assertEqual({f"{globbed}/SKILL.md": b"edited\n", f"{sibling}/SKILL.md": b"committed sibling\n"}, snapshot)
+        self.assertEqual([f"{sibling}/SKILL.md"], sibling_files)
+        self.assertEqual("edited\n", (self.dry_run("--companion", globbed) / "skills/s[ab]/SKILL.md").read_text())
+
+    def test_a_working_copy_snapshot_leaves_a_split_index_readable(self):
+        git(self.repo, "config", "core.splitIndex", "true")
+        git(self.repo, "config", "splitIndex.sharedIndexExpire", "now")
+        write(self.repo / OTHER / "SKILL.md", "staged\n")
+        git(self.repo, "add", "--", OTHER)
+        staged = git(self.repo, "ls-files", "--stage")
+        write(self.repo / SKILL / "SKILL.md", "edited\n")
+        # What `git -c core.splitIndex=true` passes to a command it starts, such as a hook.
+        inherited = dict(os.environ, GIT_CONFIG_PARAMETERS="'core.splitindex=true'")
+        runs = {
+            "the runner": lambda: self.dry_run(out=self.tmp / "dry-split"),
+            "skill-tree.sh": lambda: subprocess.run([str(SKILL_TREE_SH), SKILL], cwd=self.repo, check=True,
+                                                    capture_output=True),
+            "skill-tree.sh under git -c core.splitIndex=true": lambda: subprocess.run(
+                [str(SKILL_TREE_SH), SKILL], cwd=self.repo, check=True, capture_output=True, env=inherited),
+        }
+        for name, run in runs.items():
+            with self.subTest(name):
+                run()
+
+                index = subprocess.run(["git", "ls-files", "--stage"], cwd=self.repo, capture_output=True, text=True)
+                self.assertEqual(0, index.returncode, index.stderr)
+                self.assertEqual(staged, index.stdout)
+
+    def test_a_working_copy_snapshot_takes_the_files_the_index_tracks(self):
+        # *.log is ignored, so only the index says whether these files belong to the skill.
+        write(self.repo / SKILL / "references/removed.log", "removed\n")
+        git(self.repo, "add", "-f", "--", f"{SKILL}/references/removed.log")
+        git(self.repo, "commit", "-q", "-m", "a tracked ignored file")
+        git(self.repo, "rm", "-q", "--cached", "--", f"{SKILL}/references/removed.log")
+        write(self.repo / SKILL / "references/forced.log", "forced\n")
+        git(self.repo, "add", "-f", "--", f"{SKILL}/references/forced.log")
+        write(self.repo / SKILL / "references/forced.log", "forced, then edited\n")
+        # A tracked file that a directory replaced: the ignored file in it stays out, as git add -A leaves it.
+        write(self.repo / SKILL / "references/replaced.log", "replaced\n")
+        git(self.repo, "add", "-f", "--", f"{SKILL}/references/replaced.log")
+        os.remove(self.repo / SKILL / "references/replaced.log")
+        write(self.repo / SKILL / "references/replaced.log/secret.log", "secret\n")
+        # A directory with a force-added file, replaced by a link to a directory: the link is recorded.
+        write(self.repo / SKILL / "linked/kept.log", "kept\n")
+        git(self.repo, "add", "-f", "--", f"{SKILL}/linked/kept.log")
+        shutil.rmtree(self.repo / SKILL / "linked")
+        write(self.tmp / "elsewhere/kept.log", "elsewhere\n")
+        os.symlink(self.tmp / "elsewhere", self.repo / SKILL / "linked")
+        # Added to the index, then deleted: nothing to add, and the run goes on.
+        write(self.repo / SKILL / "references/deleted.md", "deleted\n")
+        git(self.repo, "add", "--", f"{SKILL}/references/deleted.md")
+        os.remove(self.repo / SKILL / "references/deleted.md")
+        # Removed from the index but not ignored: git add -A takes it back.
+        git(self.repo, "rm", "-q", "--cached", "--", f"{SKILL}/references/a.md")
+
+        out = self.dry_run()
+        printed = subprocess.run([str(SKILL_TREE_SH), SKILL], cwd=self.repo, capture_output=True)
+
+        copied = self.staged(out)
+        self.assertIn("demo/references/forced.log", copied)
+        self.assertNotIn("demo/references/removed.log", copied)
+        self.assertNotIn("demo/references/replaced.log/secret.log", copied)
+        self.assertTrue((out / "skills/demo/linked").is_symlink(), "the link that replaced a directory was not copied")
+        self.assertNotIn("demo/references/deleted.md", copied)
+        self.assertIn("demo/references/a.md", copied)
+        self.assertEqual("forced, then edited\n", (out / "skills/demo/references/forced.log").read_text())
+        self.assertEqual(0, printed.returncode, printed.stderr)
+        self.assertEqual((out / "out/skill-tree").read_bytes(), printed.stdout)
+
+    def test_inherited_pathspec_settings_do_not_stop_the_run(self):
+        for name in ("GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"):
+            env = dict(os.environ, PATH=f"{self.claude_ran.parent}{os.pathsep}{os.environ['PATH']}", **{name: "1"})
+            for rev in ((), ("--rev", "HEAD")):
+                with self.subTest(name, rev=rev):
+                    out = self.tmp / f"dry-{name}-{len(rev)}"
+                    result = self.run_script(*rev, "--dry-run", str(out), str(self.case), "opus", "result", env=env)
+                    printed = subprocess.run([str(SKILL_TREE_SH), SKILL, *rev[1:]], cwd=self.repo, env=env,
+                                             capture_output=True, text=True)
+
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertEqual(0, printed.returncode, printed.stderr)
+                    self.assertEqual((out / "out/skill-tree").read_text(), printed.stdout)
 
     def test_a_references_directory_that_links_outside_the_staged_skills_is_refused(self):
         outside = self.tmp / "outside"
@@ -789,7 +879,8 @@ class RunSkillCaseTest(unittest.TestCase):
                 self.assertNotEqual(0, result.returncode)
                 self.assertIn(message, result.stderr)
                 self.assertIn("the session's output is in ", result.stderr)
-                work = Path(result.stderr.split("the session's output is in ", 1)[1].split(maxsplit=1)[0])
+                # The path runs to the end of the line, and may hold a space.
+                work = Path(re.search(r"the session's output is in (.*)", result.stderr).group(1))
                 self.assertEqual(f"{session}\n", (work / "session.json").read_text())
                 self.assertFalse((self.case / "opus").exists(), "the run wrote a result")
 
@@ -1106,7 +1197,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertNotEqual(0, result.returncode, result.stdout)
         self.assertIn("KeyboardInterrupt", result.stderr)
-        kept = re.search(r"the session's output is in (\S+)", result.stderr)
+        kept = re.search(r"the session's output is in (.*)", result.stderr)
         self.assertIsNotNone(kept, result.stderr)
         self.addCleanup(shutil.rmtree, kept.group(1), True)
         self.assertEqual("partial", (Path(kept.group(1)) / "session.json").read_text())
@@ -1163,6 +1254,33 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(f"--dry-run directory {out} cannot be replaced: Permission denied", raised.exception.code)
         self.assertEqual([], os.listdir(out))
         self.assertEqual(["empty", "repo"], sorted(os.listdir(self.tmp)))
+
+    def test_a_dry_run_whose_mode_cannot_be_set_leaves_its_directory_for_a_retry(self):
+        out = self.tmp / "dry"
+        denied = OSError(errno.EPERM, "Operation not permitted")
+
+        with mock.patch.object(runner.os, "fchmod", side_effect=denied), self.assertRaises(OSError):
+            self.main_in_repo("--dry-run", str(out), str(self.case), "opus", "r")
+
+        self.assertEqual(["repo"], os.listdir(self.tmp))
+        self.assertIn("demo/SKILL.md", self.staged(self.dry_run(out=out)))
+
+    def test_a_dry_run_whose_rename_fails_removes_its_copy_whatever_the_mode_it_was_given(self):
+        # 0o655 and 0o555 deny the owner the write or search permission a removal needs. A mode
+        # without owner read is refused earlier, when the run lists the directory to see it is empty.
+        for mode in (0o700, 0o655, 0o555):
+            with self.subTest(mode=oct(mode)):
+                out = self.tmp / f"empty-{mode:o}"
+                out.mkdir()
+                out.chmod(mode)
+                self.addCleanup(out.chmod, 0o755)
+                busy = OSError(errno.EBUSY, "Device or resource busy")
+
+                with mock.patch.object(runner.os, "rename", side_effect=busy), self.assertRaises(SystemExit) as refused:
+                    self.main_in_repo("--dry-run", str(out), str(self.case), "opus", "r")
+
+                self.assertIn(f"--dry-run directory {out} cannot be replaced", str(refused.exception))
+                self.assertEqual([], [name for name in os.listdir(self.tmp) if name.startswith(".run_skill_case-")])
 
     def test_a_dry_run_into_an_existing_empty_directory_keeps_its_mode(self):
         # 0o655 denies the owner search permission, so the staging would fail if the mode were applied before it.
@@ -1377,6 +1495,7 @@ class RunSkillCaseTest(unittest.TestCase):
         # that snapshotted the working copy would fail here.
         (self.repo / "nested").mkdir()
         git(self.repo / "nested", "init", "-q")
+        git(self.repo / "nested", "config", "core.hooksPath", os.devnull)
 
         self.test_no_companion_baseline_reads_nothing()
 
@@ -1860,6 +1979,42 @@ class WriteOutputTest(unittest.TestCase):
             return real_open(path, flags, *args, **kwargs)
 
         return mock.patch.object(runner.os, "open", open_after_make)
+
+    def test_a_run_that_gets_the_lock_at_once_prints_nothing(self):
+        dest = self.case / "opus"
+        dest.mkdir(parents=True)
+        stderr = io.StringIO()
+
+        with contextlib.redirect_stderr(stderr):
+            runner.write_output(self.case, dest, self.out)
+
+        self.assertEqual("", stderr.getvalue())
+        self.assertEqual("drafted text\n", (dest / "result.md").read_text())
+
+    def test_a_run_that_waits_for_the_lock_first_names_the_results_it_holds(self):
+        dest = self.case / "opus"
+        dest.mkdir(parents=True)
+        holder = os.open(dest, os.O_RDONLY)
+        fcntl.flock(holder, fcntl.LOCK_EX)
+        stderr = io.StringIO()
+        printed_before_waiting: list[str] = []
+        real_flock = fcntl.flock
+
+        def flock(fd, operation):
+            if operation == fcntl.LOCK_EX and fd != holder:
+                # The blocking request: record what the waiting run has said, then let it through.
+                printed_before_waiting.append(stderr.getvalue())
+                os.close(holder)
+            return real_flock(fd, operation)
+
+        with mock.patch.object(runner.fcntl, "flock", flock), contextlib.redirect_stderr(stderr):
+            runner.write_output(self.case, dest, self.out)
+
+        self.assertEqual(
+            [f"waiting for another run to finish writing to {dest}; the results to write are in {self.out}\n"],
+            printed_before_waiting,
+        )
+        self.assertEqual("drafted text\n", (dest / "result.md").read_text())
 
     def test_the_lock_is_held_while_a_result_is_created_and_while_the_cleanup_removes_one(self):
         write(self.out / "result.run.txt", "cost_usd: 1\n")
