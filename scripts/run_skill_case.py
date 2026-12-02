@@ -26,22 +26,19 @@ Usage:
         [--companion <skill directory>... | --no-companion] [--baseline] [--rev <rev>] \\
         [--effort <level>] [--dry-run <directory>] <case directory> <model> <out name>
 
-Skill paths are relative to the root of the repository that git finds from
-the working directory, as the commands and `skills` files in research/ write
-them, whichever directory of that repository the run starts in; a run started
-in another checkout reads that checkout's skills, and GIT_DIR and
-GIT_WORK_TREE apply as they do to git. Two skills with one directory name cannot both be read,
-because each is copied to skills/<its directory name>/. <model> is a
-`claude --model` alias (haiku, sonnet, opus). With --rev, every skill is taken
-from the tree that revision names; without it, from the working copy. Only
-after the session succeeds, the output goes to <case directory>/<model>/, or
-to <case directory>/<model>/baseline/ for a baseline:
+Skill paths are relative to the repository root. Start the runner from a full
+checkout or linked worktree. Two skills with the same directory name cannot
+be copied to the same session. With --rev, every skill is read from the same
+commit. Without it, the runner copies current working-tree bytes, including
+untracked files Git does not ignore.
+
+A pinned run writes to <case directory>/<model>/. A working-copy run writes
+to <case directory>/<model>/local/. A baseline adds baseline/ to either path.
 
     <out name>.md       the session's final message
     <out name>.run.txt  the session's cost, tokens, turns, duration, and effort
-    skill-tree          the tree id of the skill under test, as scripts/skill-tree.sh
-                        prints it for the same path and revision; it does not name
-                        the companions or the skills a `skills` file lists
+    skill-tree          the committed tree id of the skill under test, written
+                        for pinned runs that answer prompt.md outside baseline mode
 
 Where `claude` cannot be started, the run removes its temporary directory.
 Where the session fails, is interrupted (by Ctrl-C, SIGTERM, or SIGHUP), or
@@ -51,9 +48,9 @@ and names it in the message. Where the file system supports
 flock, two runs that write to one output directory at once write their results
 one after the other.
 
-A baseline writes no skill-tree. --dry-run takes a new or empty directory other
-than the current one and fills it in one rename, so a failed or concurrent dry
-run leaves it as it was, and an existing directory keeps its mode. The
+A baseline writes no skill-tree. --dry-run takes a new or empty directory
+outside the local skill inputs and different from the current directory.
+It fills the directory in one rename, and an existing directory keeps its mode. The
 directory holds the copied skills, the prompt (`prompt.txt`), the `claude`
 argument vector one argument per line (`claude.argv`, run from `session/` with
 `prompt.txt` on standard input), `out/skill-tree` where the run records one,
@@ -73,7 +70,6 @@ import fcntl
 import json
 import os
 import posixpath
-import shlex
 import shutil
 import signal
 import stat
@@ -125,7 +121,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
         " with the same skills instead",
     )
     parser.add_argument(
-        "--rev", help="copy every skill, companions included, from the tree this revision names"
+        "--rev", help="copy every skill from this commit, branch, or tag (default: copy local files for a draft)"
     )
     parser.add_argument(
         "--effort",
@@ -189,8 +185,7 @@ class Plan:
     with their references. A baseline of a case with a skills file and
     prompt-baseline.md keeps the skills that file lists; any other baseline
     reads the companions alone and leaves it empty.
-    `records_tree` is true where the run records the tree id of the skill under
-    test: every run that answers prompt.md and is not a baseline.
+    A pinned run that answers prompt.md records the tree of the skill under test.
     """
 
     def __init__(self, args: argparse.Namespace, case_dir: Path):
@@ -212,10 +207,10 @@ class Plan:
             if not read_skills:
                 if baseline and alternative.is_file():
                     remedy = "list the skill directories that prompt-baseline.md is answered with, one per line"
+                elif baseline:
+                    remedy = "list one skill directory per line, or delete the file to run with the companion skills"
                 else:
                     remedy = "list one skill directory per line, or delete the file to read --skill"
-                    if baseline:
-                        remedy += "; a baseline without prompt-baseline.md reads the companion skills alone either way"
                 sys.exit(f"{listed} names no skill; {remedy}")
             if baseline and alternative.is_file():
                 prompt = alternative
@@ -224,12 +219,14 @@ class Plan:
             read_skills = [args.skill]
         self.prompt = prompt
         self.read_skills = [] if baseline else read_skills
-        self.records_tree = not baseline and prompt.name == "prompt.md"
-        self.tree = ""  # the id of the tree the skills are copied from
+        self.records_tree = bool(args.rev) and not baseline and prompt.name == "prompt.md"
+        self.commit: str | None = None
         self.skill_tree: bytes | None = None  # what skill-tree holds, if recorded
         self.case_dir = case_dir
         self.results: list[str] = []  # the file names the run writes to dest
         self.dest = case_dir / args.model
+        if not args.rev:
+            self.dest /= "local"
         if baseline or prompt.name != "prompt.md":
             self.dest = self.dest / "baseline"
 
@@ -239,14 +236,9 @@ def skill_path(path: str, origin: str) -> Skill:
     return Skill(normalize(path, origin), origin)
 
 
-def stage(repo: Repository, tree: str, skill: Skill, skills_dir: Path) -> None:
-    """Copy one skill directory of tree to skills_dir/<its basename>.
-
-    The files are the blobs of tree, written with no .gitattributes applied.
-    For the skill under test, these are the bytes its recorded skill-tree
-    names; a companion or a skill of a `skills` file is copied the same way
-    from the same tree, but skill-tree does not identify it.
-    """
+def stage(repo: Repository, tree: str | None, skill: Skill, skills_dir: Path) -> None:
+    """Copy a skill from a pinned commit or the working tree."""
+    files = repo.files(tree, skill.path) if tree is not None else repo.working_files(skill.path)
     target = skills_dir / skill.name
     try:
         target.mkdir()
@@ -268,7 +260,7 @@ def stage(repo: Repository, tree: str, skill: Skill, skills_dir: Path) -> None:
             )
         return target / relative
 
-    for mode, path, content in repo.files(tree, skill.path):
+    for mode, path, content in files:
         parts = path.split("/")
         for depth in range(1, len(parts)):
             directory = "/".join(parts[:depth])
@@ -282,6 +274,8 @@ def stage(repo: Repository, tree: str, skill: Skill, skills_dir: Path) -> None:
             with open(file, "xb") as stream:
                 stream.write(content)
             file.chmod(0o755 if mode == b"100755" else 0o644)
+    if file_kind(target / "SKILL.md") != "regular file":
+        sys.exit(f"{skill} has no copied SKILL.md. Check its spelling or pass --rev.")
 
 
 def refuse_outside(path: Path, root: str, label: str) -> None:
@@ -351,7 +345,7 @@ def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, 
     for sub in ("skills", "out", "session"):
         (work / sub).mkdir()
     for skill in args.companion + plan.read_skills:
-        stage(repo, plan.tree, skill, work / "skills")
+        stage(repo, plan.commit, skill, work / "skills")
     if plan.skill_tree is not None:
         (work / "out" / SKILL_TREE).write_bytes(plan.skill_tree)
     (work / "prompt.txt").write_bytes(build_prompt(work, shown, plan, args.companion))
@@ -515,6 +509,8 @@ def kernel_path(path: str) -> Path:
         return Path(os.path.abspath(path))
     last = len(parts) - 1 - parts[::-1].index("..")
     head = "/".join(parts[: last + 1]) or "/"
+    if not os.path.isdir(head):
+        sys.exit(f"{path} cannot be traversed. Use a path through existing directories.")
     return Path(os.path.realpath(head), *(part for part in parts[last + 1 :] if part not in ("", ".")))
 
 
@@ -565,41 +561,31 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     plan.results += [SKILL_TREE] if plan.records_tree else []
     check_output(case_dir, plan.dest, plan.results)
     if args.rev:
-        # Resolved once, so a branch that moves during the run changes nothing.
-        plan.tree, source = repo.resolve_tree(args.rev), f"revision {args.rev}"
-    elif measured:
-        plan.tree = repo.working_copy_tree([(s.path, str(s)) for s in measured])
+        plan.commit = repo.resolve_commit(args.rev)
+        source = f"revision {args.rev}"
+    else:
+        if measured:
+            repo.require_full_checkout()
         source = "the working copy"
     for skill in measured:
-        # The kind is read from the tree the run copies, whichever source it was built from.
-        kind = repo.kind(plan.tree, skill.path)
-        # A working-copy directory that holds no file git adds is absent from the tree too,
-        # and the check below reports that it has no SKILL.md.
-        if kind != "directory" and (kind != "absent" or args.rev):
-            sys.exit(not_a_skill(str(skill), kind, source))
         skill_md = posixpath.join(skill.path, "SKILL.md")
-        kind = repo.kind(plan.tree, skill_md)
-        if kind == "absent" and not args.rev and os.path.isfile(repo.root / skill_md):
-            # git add -A skips the file: an ignore rule matches it, or the file on disk
-            # has another letter case, such as skill.md, which a case-insensitive file
-            # system opens as SKILL.md.
-            # The command names the repository the run read, so it reads the same one
-            # whatever directory and environment it is run from.
-            check_ignore = (
-                f"GIT_DIR={shlex.quote(os.fsdecode(repo.git_dir))} GIT_WORK_TREE={shlex.quote(os.fsdecode(repo.root))} "
-                + shlex.join(["git", "-C", os.fsdecode(repo.root), "check-ignore", "-v", "--", skill_md])
-            )
-            sys.exit(
-                f"git adds no {skill.sub('SKILL.md')} from the working copy, though the file exists:"
-                f" it is ignored ({check_ignore} prints the rule), or its name"
-                " differs from SKILL.md in letter case; a skill needs SKILL.md as a regular file that git adds"
-            )
-        if kind == "absent":
+        if plan.commit is not None:
+            kind = repo.kind(plan.commit, skill.path)
+            md_kind = repo.kind(plan.commit, skill_md)
+        else:
+            directory = repo.root / skill.path
+            if directory.parent.resolve() != directory.parent:
+                sys.exit(f"{skill} has a symbolic link in its parent path. Use a full checkout or pass --rev.")
+            kind = file_kind(directory)
+            md_kind = file_kind(repo.root / skill_md) if kind == "directory" else "absent"
+        if kind != "directory":
+            sys.exit(not_a_skill(str(skill), kind, source))
+        if md_kind == "absent":
             sys.exit(f"{skill} has no SKILL.md in {source}; a skill needs SKILL.md as a regular file")
-        if kind != "regular file":
-            sys.exit(f"{skill.sub('SKILL.md')} in {source} is a {kind}; a skill needs SKILL.md as a regular file")
-    if plan.records_tree:
-        plan.skill_tree = repo.tree_id(plan.tree, args.skill.path, str(args.skill), source)
+        if md_kind != "regular file":
+            sys.exit(f"{skill.sub('SKILL.md')} in {source} is a {md_kind}; a skill needs SKILL.md as a regular file")
+    if plan.records_tree and plan.commit is not None:
+        plan.skill_tree = repo.tree_id(plan.commit, args.skill.path, str(args.skill), source)
     return plan
 
 
@@ -654,9 +640,7 @@ def terminate(signum: int, frame) -> None:
 def main(argv: list[str]) -> None:
     args = parse_args(argv)
     try:
-        # Open until the run ends, so the objects of a working-copy snapshot exist while the skills are copied.
-        with Repository(Path.cwd()) as repo:
-            run(args, repo)
+        run(args, Repository(Path.cwd()))
     except Refusal as refusal:
         sys.exit(str(refusal))
 
@@ -666,6 +650,11 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
     argv_claude = claude_argv(args.model, args.effort)
     if args.dry_run is not None:
         work = kernel_path(args.dry_run)
+        if plan.commit is None:
+            output = work.parent.resolve() / work.name
+            for skill in args.companion + plan.read_skills:
+                if output.is_relative_to(repo.root / skill.path):
+                    sys.exit(f"--dry-run directory {work} is inside {skill}. Choose a directory outside the skill.")
         not_empty = f"--dry-run directory {work} is not empty; pass a new or empty one"
         kind = file_kind(work)
         if kind == "directory" and any(work.iterdir()):
@@ -739,7 +728,10 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
                 os.close(build_fd)
         print(work)
         return
-    work = Path(tempfile.mkdtemp(prefix="run_skill_case-"))
+    temp_root = Path(tempfile.gettempdir()).resolve()
+    if temp_root.is_relative_to(repo.root):
+        sys.exit(f"Temporary directory {temp_root} is inside the checkout. Set TMPDIR to a directory outside it.")
+    work = Path(tempfile.mkdtemp(prefix="run_skill_case-", dir=temp_root))
     try:
         prepare(args, repo, plan, work, work)
         # Opened before the session, so a file that cannot be created costs no session.
@@ -798,3 +790,5 @@ if __name__ == "__main__":
     except subprocess.CalledProcessError as error:
         # The command has already printed its own error to stderr.
         sys.exit(f"{' '.join(map(str, error.cmd))} exited with {error.returncode}")
+    except OSError as error:
+        sys.exit(str(error))

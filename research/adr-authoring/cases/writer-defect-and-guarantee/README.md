@@ -57,7 +57,7 @@ the user to choose between the two entrypoints and wrote the answer as R2. It al
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
   research/adr-authoring/cases/writer-defect-and-guarantee opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-defect-and-guarantee
 ```

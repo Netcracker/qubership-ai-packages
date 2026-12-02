@@ -63,8 +63,7 @@ result-note.md in the same directory. Write only those two files.
 
 ```bash
 mkdir -p /tmp/skill-<rev>
-GIT_NO_REPLACE_OBJECTS=1 git archive <rev> \
-  agent-packages/problem-report-authoring/.apm/skills/problem-report-authoring \
+git archive <rev> agent-packages/problem-report-authoring/.apm/skills/problem-report-authoring \
   | tar -x -C /tmp/skill-<rev> --strip-components=5
 ```
 

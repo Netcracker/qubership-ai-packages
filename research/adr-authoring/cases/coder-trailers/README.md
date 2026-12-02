@@ -34,9 +34,9 @@ are under `<model>/baseline/`.
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
   research/adr-authoring/cases/coder-trailers opus result
-scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --baseline \
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --baseline \
   research/adr-authoring/cases/coder-trailers opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/coder-trailers
 ```
