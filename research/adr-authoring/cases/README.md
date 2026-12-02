@@ -23,14 +23,20 @@ skill of the run, `english-developer-style` included, from the tree that revisio
 the revision as a fourth argument, so `run-case.sh <case> opus result 9a65906` is now `scripts/run_skill_case.py --skill
 agent-packages/adr-authoring/.apm/skills/adr-authoring --rev 9a65906 <case> opus result`.
 
-Without `--rev`, the skills come from the working copy, staged or not. Each skill holds the files the index tracks
-under it, a file added with `git add -f` included, and the untracked files that `git add -A` would add; an ignored file
-the index does not track is left out. The content copied is what a commit would store, so a line-ending setting or a
-`clean` filter in `.gitattributes` applies to it, and `skill-tree` names that content.
+Without `--rev`, the skills come from the working copy, staged or not, as `git add -A` would stage them into a copy of
+the index: each skill holds the files the index tracks under it, a file added with `git add -f` included, and the
+untracked files that `git add -A` would add; an ignored file the index does not track is left out. A tracked file
+changed since it was staged, and an untracked file, enter as `git add` would store them, with their mode on disk where
+`core.fileMode` is on, so a line-ending setting or a `clean` filter in `.gitattributes` applies to them; any other file
+enters as its staged blob, with its staged mode. `skill-tree` names that content. A `clean` filter runs as it does for
+`git add`: one that fails ends the run with git's message, and one that waits holds the run until Ctrl-C or a signal
+stops it. `--rev`, which reads committed content, runs none. `core.safecrlf` does not stop a run, which copies the
+converted content.
 
 Where the session fails, or its results cannot be written, the runner keeps its temporary directory and names it in
-the message. `session.json` there holds what `claude` printed, which is not JSON when the session failed before it could
-answer; after a successful session the draft is in `out/<name>.md`.
+the message. `session.json` there holds what `claude` printed on standard output, as it printed it: JSON where the
+session answered or reported its error, other text where `claude` failed before that. After a successful session the
+draft is in `out/<name>.md`.
 
 `--dry-run <directory>` writes the copied skills, the prompt, and the `claude` command line to that directory and stops
 before calling the model. The directory must be new or empty, and not the current directory. A dry run also refuses a

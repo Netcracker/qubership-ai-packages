@@ -2,11 +2,13 @@
 """Print the git tree id of a skill directory.
 
 The id is one hash over the names, modes, and content that git stores for the
-skill's files. A working-copy file enters it as `git add` would store it, after
-any line-ending conversion or clean filter its .gitattributes set; dates and
-ignored files the index does not track do not enter it. A case result records
-it in skill-tree, so a rebase or an amend that leaves the skill unchanged can be
-told apart from a change to the skill without reading the history.
+skill's files. A working-copy snapshot holds what `git add -A` would stage: a
+file changed since it was staged, or untracked, after any line-ending conversion
+or clean filter its .gitattributes set, and any other file as its staged blob;
+dates and ignored files the index does not track do not enter it. A case result
+records it in skill-tree, so a rebase or an amend that leaves the skill
+unchanged can be told apart from a change to the skill without reading the
+history.
 
     scripts/skill_tree.py <skill directory> <rev>   the skill in a revision's tree
     scripts/skill_tree.py <skill directory>         the skill in the working copy
@@ -83,22 +85,6 @@ def not_a_skill(label: str, kind: str, source: str) -> str:
     if kind == "absent":
         return f"{label} does not exist in {source}"
     return f"{label} in {source} is a {kind}; a skill is a directory"
-
-
-def is_one_entry(root: Path, path: str) -> bool:
-    """Return whether git can add path below root as one entry that is not a directory.
-
-    Each directory between root and path has to be a real one: git refuses a
-    path beyond a symbolic link, and `git add -A` records such a link instead.
-    """
-    *parents, name = path.split("/")
-    current = root
-    for part in parents:
-        current = current / part
-        if os.path.islink(current) or not os.path.isdir(current):
-            return False
-    current = current / name
-    return os.path.lexists(current) and (os.path.islink(current) or not os.path.isdir(current))
 
 
 class Repository:
@@ -243,18 +229,35 @@ class Repository:
         return files
 
     def working_copy_tree(self, skills: Iterable[tuple[str, str]]) -> str:
-        """Return the id of HEAD's tree with the working copy of skills in it.
+        """Return the id of the tree `git add -A -- <skills>` would give the caller's index.
 
         skills holds (path, label) pairs; label names the path in a refusal.
-        Under each path, the tree holds two sets of files, each with its
-        working-copy content: the files the caller's index tracks (a file added
-        with `git add -f` is in it; an ignored file removed with `git rm
-        --cached` is not), and the untracked files `git add -A` would add. A
-        deleted file, or a directory or link that replaced a tracked file,
-        contributes what `git add -A` records. The index this method builds is
-        private and never split, so the caller's index and its shared index
-        files are left alone, and no object reaches the repository's store, so
-        a read-only store works.
+
+        The tree is written from a private copy of the caller's index: its entries
+        with their modes, a submodule as a gitlink, and the skip-worktree marks;
+        below the skills, an entry is marked assume-unchanged where the caller marks
+        it so or where `git diff-files` finds it unchanged. So git reads a
+        .gitattributes missing from the working tree, and a skip-worktree
+        .gitignore, from the caller's index. Under each path, `git add -A` then adds
+        the untracked files it would add, and takes every tracked file that
+        `git diff-files` finds changed since it was staged: its working-copy
+        content, and its mode on disk where core.fileMode is on. Any other tracked
+        file keeps its staged blob and mode, as `git add -A` keeps it. An entry the caller's index holds unmerged below a
+        skill is resolved as `git add -A` would resolve it; an unmerged path
+        elsewhere takes HEAD's entry, or none where HEAD has none. A skill path
+        that matches skip-worktree entries alone ends in git's own refusal, as
+        `git add -A` does in a sparse checkout.
+
+        One input differs from `git add -A`: an intent-to-add entry (`git add -N`)
+        that the caller's index also marks skip-worktree or assume-unchanged enters
+        the tree as an empty file, where `git add -A` leaves it out, since the copy
+        cannot carry the intent-to-add bit.
+
+        The private index is never split, so the caller's index and its shared index
+        files are left alone, and no object reaches the repository's store, so a
+        read-only store works. core.safecrlf is off for the private `git add`: the
+        snapshot is never checked out over the working copy, so a conversion it
+        applies loses no byte there.
 
         Raises:
             Refusal: git finds no working tree (a bare repository, a start inside
@@ -287,33 +290,82 @@ class Repository:
             alternates = ":".join(filter(None, [quoted, os.environ.get("GIT_ALTERNATE_OBJECT_DIRECTORIES")]))
             objects = tempfile.mkdtemp(prefix=OBJECTS_PREFIX)
             self._store.update(GIT_OBJECT_DIRECTORY=objects, GIT_ALTERNATE_OBJECT_DIRECTORIES=alternates)
-        tracked = set(self.git("ls-files", "-z", "--", *paths).split(b"\0")) - {b""}
+        prefixes = [os.fsencode(path) for path in paths]
+
+        def below_a_skill(name: bytes) -> bool:
+            return any(name == prefix or name.startswith(prefix + b"/") for prefix in prefixes)
+
+        # One read of the caller's index: in a sparse index each read expands it, and git would print its
+        # advice to clean the sparse checkout, which is not this run's concern. Each record is
+        # "<tag> <mode> <id> <stage>\t<path>"; without the tag it is a form `update-index --index-info`
+        # reads. `ls-files -v` tags a skip-worktree entry `S` and an assume-unchanged one in lowercase.
+        index = self.git("-c", "advice.sparseIndexExpanded=false", "ls-files", "--stage", "-v", "-z")
+        staged = []
+        for record in index.split(b"\0"):
+            if record:
+                tag, _, entry = record.partition(b" ")
+                meta, _, name = entry.partition(b"\t")
+                staged.append((tag, meta, name))
+        listed = {name for _, _, name in staged}
+        # An entry unmerged below a skill is copied at every stage, for `git add -A` to resolve; one unmerged
+        # elsewhere gets HEAD's entry instead, since nothing resolves it and write-tree refuses an unmerged index.
+        unmerged = {name for _, meta, name in staged if not meta.endswith(b" 0") and below_a_skill(name)}
+        copied = b"".join(
+            meta + b"\t" + name + b"\0" for _, meta, name in staged if meta.endswith(b" 0") or name in unmerged
+        )
+        # `git add -A` re-reads a tracked file only where the caller's index records it as changed since it was
+        # staged; elsewhere it keeps the staged blob, even where the attributes now convert the file otherwise.
+        # The private index has no stat data to tell, so it takes the answer from `git diff-files`, which reads
+        # the caller's index without writing it, and marks every other entry below the skills assume-unchanged,
+        # which `git add -A` leaves alone. A skip-worktree mark is copied everywhere: git reads a .gitignore or
+        # .gitattributes marked so from the index rather than the working tree.
+        changed = set(
+            self.git(
+                "-c", "advice.sparseIndexExpanded=false", "diff-files", "--name-only", "-z", "--", *paths
+            ).split(b"\0")
+        )
+        flags: dict[str, list[bytes]] = {"--skip-worktree": [], "--assume-unchanged": []}
+        for tag, meta, name in staged:
+            if not meta.endswith(b" 0"):
+                continue
+            if tag.upper() == b"S":
+                flags["--skip-worktree"].append(name)
+            if below_a_skill(name) and (tag.islower() or name not in changed):
+                flags["--assume-unchanged"].append(name)
+        try:
+            head = bool(self.git("rev-parse", "--verify", "--quiet", "HEAD^{tree}"))
+        except subprocess.CalledProcessError:
+            head = False
         with tempfile.TemporaryDirectory() as index_dir:
             env = dict(os.environ, GIT_INDEX_FILE=os.path.join(index_dir, "index"))
             # A split index would write its shared part into the repository's git
-            # directory and expire the one the caller's index reads. The setting is
+            # directory and expire the one the caller's index reads. Under
+            # core.ignoreStat, `update-index --index-info` would mark every entry
+            # unchanged, and `git add -A` would skip the edits; the marks the caller's
+            # index holds are set below instead. The settings are
             # appended to GIT_CONFIG_PARAMETERS, the variable `git -c` sets, whose
             # entries git reads after every config file and in order, so an
-            # inherited `-c core.splitIndex=true` loses. It is set in the environment,
+            # inherited `-c core.splitIndex=true` loses. They are set in the environment,
             # not as `-c` in the arguments, so a failure prints the command written here.
             inherited = env.get("GIT_CONFIG_PARAMETERS")
-            env["GIT_CONFIG_PARAMETERS"] = " ".join(filter(None, [inherited, "'core.splitindex=false'"]))
+            env["GIT_CONFIG_PARAMETERS"] = " ".join(
+                filter(None, [inherited, "'core.splitindex=false'", "'core.safecrlf=false'", "'core.ignorestat=false'"])
+            )
 
             def private(*args: str, input: bytes | None = None) -> bytes:
                 return self.git(*args, env=env, input=input)
 
-            private("read-tree", "HEAD")
-            committed = set(private("ls-files", "-z", "--", *paths).split(b"\0")) - {b""}
-            untracked = sorted(committed - tracked)
-            if untracked:
-                private("update-index", "--force-remove", "-z", "--stdin", input=b"\0".join(untracked) + b"\0")
-            # A directory that replaced a tracked file, or a link that replaced a
-            # directory above it, is left to `git add -A`: it skips the ignored files
-            # in the directory and records the link, where `git add -f` would take
-            # the ignored files or fail.
-            added = sorted(p for p in tracked - committed if is_one_entry(self.root, os.fsdecode(p)))
-            if added:
-                private("add", "-f", "--pathspec-from-file=-", "--pathspec-file-nul", input=b"\0".join(added))
+            # Before the first commit there is no HEAD, and the private index starts empty.
+            if head:
+                private("read-tree", "HEAD")
+            gone = sorted((set(private("ls-files", "-z").split(b"\0")) - {b""} - listed) | unmerged)
+            if gone:
+                private("update-index", "--force-remove", "-z", "--stdin", input=b"\0".join(gone) + b"\0")
+            if copied:
+                private("update-index", "-z", "--index-info", input=copied)
+            for flag, names in flags.items():
+                if names:
+                    private("update-index", flag, "-z", "--stdin", input=b"\0".join(names) + b"\0")
             private("add", "-A", "--", *paths)
             return line(private("write-tree")).decode()
 

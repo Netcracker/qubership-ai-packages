@@ -333,19 +333,6 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(printed, (out / "out/skill-tree").read_text())
         self.assertNotEqual(git(self.repo, "rev-parse", f"HEAD:{SKILL}"), printed)
 
-    def working_copy_id(self, path: str) -> str:
-        """Return the id of path in HEAD's tree with its working copy added, as git computes it."""
-        with TemporaryDirectory() as index_dir:
-            env = dict(os.environ, GIT_INDEX_FILE=os.path.join(index_dir, "index"), GIT_LITERAL_PATHSPECS="1")
-
-            def run(*args: str) -> str:
-                return subprocess.run(["git", *args], cwd=self.repo, env=env, check=True, capture_output=True,
-                                      text=True).stdout
-
-            run("read-tree", "HEAD")
-            run("add", "-A", "--", path)
-            return run("rev-parse", f"{run('write-tree').strip()}:{path}")
-
     def test_the_runner_and_skill_tree_sh_record_the_id_of_the_directory_a_spelling_names(self):
         colon = ":colon/.apm/skills/colon"
         write(self.repo / colon / "SKILL.md", "colon\n")
@@ -360,7 +347,9 @@ class RunSkillCaseTest(unittest.TestCase):
         }
         for canonical, names in spellings.items():
             for source, rev in {"the working copy": (), "revision HEAD": ("HEAD",)}.items():
-                expected = git(self.repo, "rev-parse", f"HEAD:{canonical}") if rev else self.working_copy_id(canonical)
+                expected = (
+                    git(self.repo, "rev-parse", f"HEAD:{canonical}") if rev else self.staging_tree_id(path=canonical)
+                )
                 for index, spelling in enumerate(names):
                     with self.subTest(spelling=spelling, source=source):
                         out = self.dry_run("--skill", spelling, *(("--rev", *rev) if rev else ()),
@@ -409,7 +398,7 @@ class RunSkillCaseTest(unittest.TestCase):
     def test_skill_tree_sh_reads_the_path_from_the_repository_root_in_a_subdirectory(self):
         write(self.repo / SKILL / "SKILL.md", "edited\n")
         for source, rev, expected in (
-            ("the working copy", (), self.working_copy_id(SKILL)),
+            ("the working copy", (), self.staging_tree_id()),
             ("revision HEAD", ("HEAD",), git(self.repo, "rev-parse", f"HEAD:{SKILL}")),
         ):
             with self.subTest(source):
@@ -590,8 +579,7 @@ class RunSkillCaseTest(unittest.TestCase):
         # Removed from the index but not ignored: git add -A takes it back.
         git(self.repo, "rm", "-q", "--cached", "--", f"{SKILL}/references/a.md")
 
-        out = self.dry_run()
-        printed = subprocess.run([str(SKILL_TREE_SH), SKILL], cwd=self.repo, capture_output=True)
+        out = self.assert_snapshot_is_staging()
 
         # forced.log is in, removed.log, replaced.log/secret.log, and deleted.md are out, and a.md is back.
         self.assertEqual(
@@ -602,8 +590,243 @@ class RunSkillCaseTest(unittest.TestCase):
         )
         self.assertTrue((out / "skills/demo/linked").is_symlink(), "the link that replaced a directory was not copied")
         self.assertEqual("forced, then edited\n", (out / "skills/demo/references/forced.log").read_text())
+
+    def staging_tree_id(self, *config: str, path: str = SKILL) -> str:
+        """Return the id `git add -A -- path` gives path in a copy of the repository's index, a newline after it.
+
+        config holds `name=value` settings passed to that `git add` as `-c`.
+        """
+        with TemporaryDirectory() as index_dir:
+            index = os.path.join(index_dir, "index")
+            # copy2 keeps the index's mtime, which git's check for racily clean entries reads.
+            shutil.copy2(self.repo / ".git/index", index)
+            env = dict(os.environ, GIT_INDEX_FILE=index, GIT_LITERAL_PATHSPECS="1")
+            flags = [arg for setting in config for arg in ("-c", setting)]
+            subprocess.run(["git", *flags, "add", "-A", "--", path], cwd=self.repo, env=env, check=True,
+                           capture_output=True)
+            tree = subprocess.run(["git", "write-tree"], cwd=self.repo, env=env, check=True, capture_output=True,
+                                  text=True).stdout.strip()
+        return git(self.repo, "rev-parse", f"{tree}:{path}")
+
+    def assert_snapshot_is_staging(self, *config: str) -> Path:
+        """Assert that the runner and skill-tree.sh record the id staging_tree_id(*config) returns.
+
+        Return the dry run's directory.
+        """
+        expected = self.staging_tree_id(*config)
+        out = self.dry_run()
+        printed = subprocess.run([str(SKILL_TREE_SH), SKILL], cwd=self.repo, capture_output=True, text=True)
+
         self.assertEqual(0, printed.returncode, printed.stderr)
-        self.assertEqual((out / "out/skill-tree").read_bytes(), printed.stdout)
+        self.assertEqual(expected, (out / "out/skill-tree").read_text())
+        self.assertEqual(expected, printed.stdout)
+        return out
+
+    def test_a_working_copy_snapshot_keeps_the_executable_bit_the_index_holds_where_core_filemode_is_false(self):
+        git(self.repo, "config", "core.fileMode", "false")
+        git(self.repo, "update-index", "--chmod=+x", "--", f"{SKILL}/references/a.md")
+        (self.repo / SKILL / "references/a.md").chmod(0o644)
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual("0o755", oct(os.stat(out / "skills/demo/references/a.md").st_mode & 0o777))
+
+    def test_a_working_copy_snapshot_takes_the_mode_on_disk_where_core_filemode_is_true(self):
+        (self.repo / SKILL / "references/a.md").chmod(0o755)
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual("0o755", oct(os.stat(out / "skills/demo/references/a.md").st_mode & 0o777))
+
+    def test_a_working_copy_snapshot_takes_an_edit_where_core_ignorestat_was_set_after_staging(self):
+        git(self.repo, "config", "core.ignoreStat", "true")
+        write(self.repo / SKILL / "references/a.md", "edited\n")
+        os.remove(self.repo / SKILL / "references/b.md")
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual("edited\n", (out / "skills/demo/references/a.md").read_text())
+        self.assertFalse((out / "skills/demo/references/b.md").exists(), "the deleted file was copied")
+
+    def test_a_working_copy_snapshot_ignores_a_gitattributes_the_callers_index_no_longer_holds(self):
+        write(self.repo / ".gitattributes", "*.md text\n")
+        git(self.repo, "add", ".gitattributes")
+        git(self.repo, "commit", "-q", "-m", "normalize line endings")
+        # git falls back to the index for an attributes file missing from the working tree.
+        git(self.repo, "rm", "-q", "--cached", ".gitattributes")
+        os.remove(self.repo / ".gitattributes")
+        (self.repo / SKILL / "references/a.md").write_bytes(b"a\r\nc\r\n")
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual(b"a\r\nc\r\n", (out / "skills/demo/references/a.md").read_bytes())
+
+    def test_a_working_copy_snapshot_reads_a_gitattributes_staged_but_not_committed_and_missing_from_disk(self):
+        write(self.repo / ".gitattributes", "*.md text\n")
+        git(self.repo, "add", ".gitattributes")
+        os.remove(self.repo / ".gitattributes")
+        (self.repo / SKILL / "references/a.md").write_bytes(b"a\r\nc\r\n")
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual(b"a\nc\n", (out / "skills/demo/references/a.md").read_bytes())
+
+    def test_a_working_copy_snapshot_takes_an_intent_to_add_file_as_git_add_does(self):
+        write(self.repo / SKILL / "references/new.md", "new\n")
+        git(self.repo, "add", "-N", "--", f"{SKILL}/references/new.md")
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual("new\n", (out / "skills/demo/references/new.md").read_text())
+
+    def test_a_working_copy_snapshot_applies_the_conversion_core_safecrlf_would_refuse(self):
+        git(self.repo, "config", "core.autocrlf", "input")
+        git(self.repo, "config", "core.safecrlf", "true")
+        (self.repo / SKILL / "references/a.md").write_bytes(b"a\r\n")
+
+        out = self.assert_snapshot_is_staging("core.safecrlf=false")
+
+        self.assertEqual(b"a\n", (out / "skills/demo/references/a.md").read_bytes())
+
+    def test_a_working_copy_snapshot_keeps_a_submodule_the_index_tracks_below_an_ignored_path(self):
+        # What `git submodule add --force` stages: a gitlink at an ignored path.
+        sub = self.repo / SKILL / "vendor"
+        sub.mkdir()
+        git(sub, "init", "-q")
+        write(sub / "vendored.md", "vendored\n")
+        git(sub, "add", "vendored.md")
+        git(sub, "commit", "-q", "-m", "sub")
+        write(self.repo / ".gitignore", "*.log\nvendor\n")
+        git(self.repo, "add", "-f", "--", f"{SKILL}/vendor")
+        self.assertEqual("160000", git(self.repo, "ls-files", "--stage", "--", f"{SKILL}/vendor").split()[0])
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertFalse((out / "skills/demo/vendor").exists(), "the submodule's files were copied")
+
+    def test_a_working_copy_snapshot_resolves_a_conflict_below_a_skill_as_git_add_does(self):
+        # Ignored, so only the conflict entries make it a tracked file; HEAD deletes it and the other branch edits it.
+        forced = f"{SKILL}/references/forced.log"
+        write(self.repo / forced, "base\n")
+        git(self.repo, "add", "-f", "--", forced)
+        git(self.repo, "commit", "-q", "-m", "base")
+        git(self.repo, "checkout", "-q", "-b", "side")
+        write(self.repo / forced, "side\n")
+        git(self.repo, "commit", "-q", "-a", "-m", "side")
+        git(self.repo, "checkout", "-q", "-")
+        git(self.repo, "rm", "-q", "--", forced)
+        git(self.repo, "commit", "-q", "-m", "delete")
+        subprocess.run(["git", "merge", "-q", "side"], cwd=self.repo, capture_output=True)
+        self.assertIn(" 3\t" + forced, git(self.repo, "ls-files", "--stage", "--", forced))
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual("side\n", (out / "skills/demo/references/forced.log").read_text())
+
+    def test_a_working_copy_snapshot_resolves_an_add_add_conflict_below_a_skill_as_git_add_does(self):
+        # Both branches add the file, so HEAD holds it too, beside the conflict entries.
+        added = f"{SKILL}/references/added.md"
+        git(self.repo, "checkout", "-q", "-b", "side")
+        write(self.repo / added, "side\n")
+        git(self.repo, "add", "--", added)
+        git(self.repo, "commit", "-q", "-m", "side")
+        git(self.repo, "checkout", "-q", "-")
+        write(self.repo / added, "main\n")
+        git(self.repo, "add", "--", added)
+        git(self.repo, "commit", "-q", "-m", "main")
+        subprocess.run(["git", "merge", "-q", "side"], cwd=self.repo, capture_output=True)
+        self.assertIn(" 2\t" + added, git(self.repo, "ls-files", "--stage", "--", added))
+        resolved = (self.repo / added).read_text()
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual(resolved, (out / "skills/demo/references/added.md").read_text())
+
+    def test_a_working_copy_snapshot_keeps_the_staged_blob_of_a_file_unchanged_since_staging(self):
+        (self.repo / SKILL / "references/a.md").write_bytes(b"a\r\n")
+        git(self.repo, "add", "--", f"{SKILL}/references/a.md")
+        git(self.repo, "commit", "-q", "-m", "crlf")
+        # A file written in the second the index was written is racily clean, and git re-reads it; an older one is not.
+        os.utime(self.repo / SKILL / "references/a.md", (1_000_000_000, 1_000_000_000))
+        git(self.repo, "update-index", "--refresh")
+        # The attributes now convert the file, but git add -A does not re-read a file its index finds unchanged.
+        write(self.repo / ".gitattributes", "*.md text\n")
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual(b"a\r\n", (out / "skills/demo/references/a.md").read_bytes())
+
+    def test_a_working_copy_snapshot_reads_a_skip_worktree_gitignore_outside_the_skills_from_the_index(self):
+        write(self.repo / ".gitignore", "*.log\nsecret.md\n")
+        git(self.repo, "commit", "-q", "-a", "-m", "ignore secret.md")
+        git(self.repo, "update-index", "--skip-worktree", "--", ".gitignore")
+        # What a sparse checkout that leaves out the root .gitignore puts on disk.
+        os.remove(self.repo / ".gitignore")
+        write(self.repo / SKILL / "secret.md", "secret\n")
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertFalse((out / "skills/demo/secret.md").exists(), "the file the index's .gitignore ignores was copied")
+
+    def test_a_working_copy_snapshot_leaves_a_skip_worktree_file_as_the_index_holds_it(self):
+        git(self.repo, "update-index", "--skip-worktree", "--", f"{SKILL}/references/a.md")
+        # What a sparse checkout leaves on disk for an entry outside its definition.
+        os.remove(self.repo / SKILL / "references/a.md")
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual("a\n", (out / "skills/demo/references/a.md").read_text())
+
+    def test_a_working_copy_snapshot_leaves_an_assume_unchanged_file_as_the_index_holds_it(self):
+        git(self.repo, "update-index", "--assume-unchanged", "--", f"{SKILL}/references/a.md")
+        write(self.repo / SKILL / "references/a.md", "edited\n")
+
+        out = self.assert_snapshot_is_staging()
+
+        self.assertEqual("a\n", (out / "skills/demo/references/a.md").read_text())
+
+    def test_a_working_copy_run_in_a_sparse_index_matches_staging_and_prints_no_sparse_advice(self):
+        git(self.repo, "sparse-checkout", "set", "--cone", "--sparse-index", SKILL, STYLE, "research")
+        write(self.repo / SKILL / "SKILL.md", "edited\n")
+        printed = subprocess.run([str(SKILL_TREE_SH), SKILL], cwd=self.repo, capture_output=True, text=True)
+
+        self.assert_snapshot_is_staging()
+
+        self.assertNotIn("sparse index is expanding", printed.stderr)
+
+    def test_a_working_copy_run_of_a_skill_outside_the_sparse_checkout_ends_in_gits_refusal(self):
+        tracked = git(self.repo, "ls-files", "-z", "--", SKILL).split("\0")
+        git(self.repo, "update-index", "--skip-worktree", "--", *filter(None, tracked))
+
+        stderr = self.refused()
+
+        self.assertIn("outside of your sparse-checkout definition", stderr)
+        self.assertIn(f"git add -A -- {SKILL} {STYLE} exited with 1", stderr)
+
+    def test_a_working_copy_snapshot_works_before_the_first_commit(self):
+        shutil.rmtree(self.repo / ".git")
+        git(self.repo, "init", "-q")
+        git(self.repo, "config", "core.hooksPath", os.devnull)
+        git(self.repo, "add", "--", SKILL)
+
+        self.assert_snapshot_is_staging()
+
+    def test_a_working_copy_run_goes_on_where_a_path_outside_the_skills_is_unmerged(self):
+        git(self.repo, "checkout", "-q", "-b", "side")
+        write(self.repo / "README.md", "side\n")
+        git(self.repo, "add", "README.md")
+        git(self.repo, "commit", "-q", "-m", "side")
+        git(self.repo, "checkout", "-q", "-")
+        write(self.repo / "README.md", "main\n")
+        git(self.repo, "add", "README.md")
+        git(self.repo, "commit", "-q", "-m", "main")
+        subprocess.run(["git", "merge", "-q", "side"], cwd=self.repo, capture_output=True)
+        self.assertIn(" 2\tREADME.md", git(self.repo, "ls-files", "--stage", "--", "README.md"))
+        write(self.repo / SKILL / "SKILL.md", "edited during the merge\n")
+
+        out = self.dry_run()
+
+        self.assertEqual("edited during the merge\n", (out / "skills/demo/SKILL.md").read_text())
 
     def test_inherited_pathspec_settings_do_not_stop_the_run(self):
         for name in ("GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"):
@@ -1056,6 +1279,14 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertIn(
             f"{self.case}/skills names no skill; list one skill directory per line, or delete the file to read --skill",
             self.refused(),
+        )
+
+    def test_a_skills_file_that_names_no_skill_under_a_baseline_without_prompt_baseline_md_is_refused_naming_it(self):
+        write(self.case / "skills", "\n")
+        self.assertIn(
+            f"{self.case}/skills names no skill; list one skill directory per line, or delete the file to read --skill;"
+            " a baseline without prompt-baseline.md reads the companion skills alone either way",
+            self.refused("--baseline"),
         )
 
     def test_a_skills_file_that_names_no_skill_for_prompt_baseline_md_is_refused_naming_it(self):
@@ -2711,6 +2942,23 @@ class UnmigratedRunnersTest(unittest.TestCase):
                     self.assertRegex(command, r"^GIT_NO_REPLACE_OBJECTS=1 git archive ")
         # Eleven runners copy with git archive; fewer lines found means the scan, not the runners, changed.
         self.assertGreaterEqual(len(archives), 11, archives)
+
+    def test_a_replay_command_in_a_case_readme_archives_with_replace_refs_ignored(self):
+        # A person replays a case by hand from these commands, and skill-tree.sh records the tree without replace refs.
+        readmes = subprocess.run(["git", "ls-files", "-z", "research/**/README.md"], cwd=REPO_ROOT, check=True,
+                                 capture_output=True, text=True).stdout.split("\0")
+        archives = []
+        for readme in filter(None, readmes):
+            fenced = False
+            for number, line in enumerate((REPO_ROOT / readme).read_text(encoding="utf-8").splitlines(), 1):
+                if line.startswith("```"):
+                    fenced = not fenced
+                elif fenced and "git archive" in line:
+                    archives.append(f"{readme}:{number}")
+                    with self.subTest(f"{readme}:{number}"):
+                        self.assertRegex(line.strip(), r"^GIT_NO_REPLACE_OBJECTS=1 git archive ")
+        # The problem-report-authoring case shows one; none found means the scan, not the READMEs, changed.
+        self.assertGreaterEqual(len(archives), 1, archives)
 
 
 class ParseArgsTest(unittest.TestCase):

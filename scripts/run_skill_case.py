@@ -46,7 +46,8 @@ to <case directory>/<model>/baseline/ for a baseline:
 Where `claude` cannot be started, the run removes its temporary directory.
 Where the session fails, is interrupted (by Ctrl-C, SIGTERM, or SIGHUP), or
 its results cannot be written, the run keeps its temporary directory, which
-holds the session's JSON in `session.json`, and names it in the message. Where the file system supports
+holds what `claude` printed on standard output, unparsed, in `session.json`,
+and names it in the message. Where the file system supports
 flock, two runs that write to one output directory at once write their results
 one after the other.
 
@@ -213,6 +214,8 @@ class Plan:
                     remedy = "list the skill directories that prompt-baseline.md is answered with, one per line"
                 else:
                     remedy = "list one skill directory per line, or delete the file to read --skill"
+                    if baseline:
+                        remedy += "; a baseline without prompt-baseline.md reads the companion skills alone either way"
                 sys.exit(f"{listed} names no skill; {remedy}")
             if baseline and alternative.is_file():
                 prompt = alternative
