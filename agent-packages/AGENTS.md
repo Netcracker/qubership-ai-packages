@@ -53,7 +53,7 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   already run through one, its own or one it shares (javadoc-authoring's serves godoc-authoring, jsdoc-authoring,
   pythondoc-authoring, and rustdoc-authoring too), runs every case through that runner until the skill moves onto the
   shared one, so that all results of one skill come from one runner. For local and pinned runs, see
-  [Git support for the shared runner](../research/AGENTS.md#git-support-for-the-shared-runner). A case that needs
+  [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner). A case that needs
   a repository checkout or a tool other than Read uses its skill's own runner.
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count

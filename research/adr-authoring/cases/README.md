@@ -20,7 +20,7 @@ and copies every skill from the resolved commit. For a historical control, pass 
 
 Without `--rev`, the runner copies current working-tree files, including untracked files Git does not ignore. It
 writes drafts under `<model>/local/` with no `skill-tree`. To grade one, pass its path to `check.py` after the case
-directory. See [Git support for the shared runner](../../AGENTS.md#git-support-for-the-shared-runner).
+directory. See [Git support for the shared runner](../../../scripts/AGENTS.md#git-support-for-the-shared-runner).
 
 `--baseline` runs the same prompt with the companion skills alone. A case with a `skills` file and
 `prompt-baseline.md` uses that prompt and the same skills instead. Both baseline forms add `baseline/` to the output
