@@ -26,3 +26,12 @@ hard link relationships is outside scope.
 
 Refuse symlinks in result paths below the case directory. Before overwriting an existing result in place, refuse a
 regular file with multiple hard links.
+
+## Fixture and review cases
+
+When authoring fixture cases, leave the session's `.claude/` and `.claude/skills/` paths absent or use real
+directories. Apply the same rule to the paths created by fixture setup scripts.
+
+When adding or changing a review case's repository or revisions, or changing the review checkout logic, compare
+the runner's `git rev-list <base>..<head>` commit set with the same range in a full-history checkout. Include merge
+histories when verifying changes to checkout logic.

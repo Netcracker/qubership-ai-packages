@@ -166,9 +166,9 @@ provides the repository's `CLAUDE.md` or `AGENTS.md` and the case's optional `in
 After the session, the runner collects the diff and builds the case, first on the fix and then with the paths
 from `production-paths` restored to the base. Both runs use the session's tests. The result
 directory holds `result.diff`, `result-note.md`, `result-build.txt`, and `run.txt`, plus `skill-tree` for a pinned
-run. `--run-name` adds a directory for each run. Choose a name distinct from the automatic `local` and `baseline`
-directories at that level. This also applies to the `RUN_NAME` default. Only a run that records its pinned skill
-tree can replace an existing `skill-tree` file. For other runs, move the old run or choose a fresh `--run-name`.
+run. Use a fresh `--run-name` when the destination already holds results, even if you change the output name.
+The runner uses `RUN_NAME` if you omit `--run-name`. Both forms reserve the names of automatic `local` and
+`baseline` directories under the same parent, regardless of case.
 With `--keep-workspace`, the runner prints the retained temporary directory, with the checkout under `session/`.
 A dry run prepares the prompt and command and skips the fetch and builds.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -13,6 +14,7 @@ from skill_tree import Refusal
 NETWORK = re.compile(r"\b(gh|curl|wget)\b|\bgit\b[^|;&]*\b(fetch|pull|clone|remote|ls-remote)\b")
 PATH = re.compile(r"""(?<![\w./])(/[^\s'"\x60;|&)]+|~[^\s'"\x60;|&)]*|\.\.(?:/[^\s'"\x60;|&)]*)?)""")
 CHDIR = re.compile(r"(?:^|[;&|(]|\bthen|\bdo)\s*(cd|pushd)\b")
+ALLOW_MISSING = getattr(os.path, "ALLOW_MISSING", None)
 
 
 def collect_review(work: Path, capture: bytes, name: str, *, audit_tools: bool,
@@ -53,13 +55,24 @@ def collect_tool_calls(work: Path, capture: bytes) -> dict:
             calls.append(call)
             if needs_review(name, args, session, skills):
                 flagged.append(call)
-    (work / "out/tools.txt").write_text("".join(call + "\n" for call in calls), encoding="utf-8")
-    (work / "out/access.txt").write_text("".join(call + "\n" for call in flagged), encoding="utf-8")
+    (work / "out/tools.txt").write_text("".join(call + "\n" for call in calls), encoding="utf-8",
+                                       errors="backslashreplace")
+    (work / "out/access.txt").write_text("".join(call + "\n" for call in flagged), encoding="utf-8",
+                                        errors="backslashreplace")
     if flagged:
         print(f"{len(flagged)} tool calls to check first. See access.txt.", file=sys.stderr)
     if result is None:
         raise Refusal("Claude's transcript has no result event")
     return result
+
+
+def resolve_audit_path(path: Path) -> Path:
+    if ALLOW_MISSING is not None:
+        return Path(os.path.realpath(path, strict=ALLOW_MISSING))
+    try:
+        return path.resolve(strict=True)
+    except FileNotFoundError:
+        return path.resolve()
 
 
 def needs_review(name: str, args: dict, session: Path, skills: Path) -> bool:
@@ -69,7 +82,10 @@ def needs_review(name: str, args: dict, session: Path, skills: Path) -> bool:
         return True
     paths.extend(PATH.findall(command))
     for path in paths:
-        real = (session / Path(path).expanduser()).resolve()
+        try:
+            real = resolve_audit_path(session / Path(path).expanduser())
+        except (OSError, RuntimeError, ValueError):
+            return True
         if not any(real.is_relative_to(root) for root in (session, skills, Path("/dev"))):
             return True
     return False

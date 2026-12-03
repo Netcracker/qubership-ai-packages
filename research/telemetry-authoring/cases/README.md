@@ -23,8 +23,7 @@ working copy under `<model>/local/` without a skill-tree marker.
 
 The runner loads telemetry-authoring and the American english-developer-style skill.
 With `--references as-needed`, open only the references that the skills direct the session to read.
-`--require-multiple-turns` rejects a session that ends before a second turn. The committed baselines used
-`9d2eab7`, before the conditions these cases test.
+`--require-multiple-turns` rejects a session that ends before a second turn.
 
 Then grade the results:
 
@@ -36,6 +35,29 @@ Pass a draft's file path after the case directory to grade that draft.
 
 `check.py` prints PASS, FAIL, or READ for every check of every result. A PASS means the marker was found, not that the
 check passed: read the result against the check's question in the case README before recording a grade.
+
+## Replay the historical comparison
+
+The saved baselines used telemetry-authoring from `9d2eab7`. The old runner copied the American
+english-developer-style companion from its working tree in both runs. The shared runner pins both skills.
+Use `caf692e9` for the baseline telemetry tree and `42797eec` for the revised tree. Both commits contain the same
+companion tree from `51b8d418`, including the error-message rules used in the timeout case.
+
+```bash
+comparison_dir=$(mktemp -d)
+cp research/telemetry-authoring/cases/error-negative-timeout/prompt.md "$comparison_dir/"
+telemetry_skill=agent-packages/telemetry-authoring/.apm/skills/telemetry-authoring
+style_skill=agent-packages/english-us-developer-style/.apm/skills/english-developer-style
+
+for revision in caf692e9 42797eec; do
+  scripts/run_skill_case.py --references as-needed --rev "$revision" --require-multiple-turns \
+    --skill "$telemetry_skill" --companion "$style_skill" --run-name "$revision" \
+    "$comparison_dir" opus result
+done
+```
+
+The two results and their metrics and telemetry tree markers are under `$comparison_dir/opus/`, one
+subdirectory per revision.
 
 ## The cases
 
