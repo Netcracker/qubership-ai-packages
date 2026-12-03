@@ -45,6 +45,7 @@ assert _spec is not None and _spec.loader is not None
 runner = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(runner)
 skill_tree = sys.modules["skill_tree"]
+gradle_runner = sys.modules["skill_case_gradle"]
 
 SKILL = "agent-packages/demo/.apm/skills/demo"
 OTHER = "agent-packages/other/.apm/skills/other"
@@ -258,6 +259,48 @@ class RunSkillCaseTest(unittest.TestCase):
         argv = (out / "claude.argv").read_text().splitlines()
         self.assertEqual('{"language":"Russian"}', argv[argv.index("--settings") + 1])
 
+    def test_on_demand_references_are_staged_and_the_skill_selects_which_to_read(self):
+        out = self.dry_run("--references", "as-needed", "--rev", "HEAD")
+
+        prompt = (out / "prompt.txt").read_text()
+        self.assertIn(f"- {out}/skills/demo/SKILL.md", prompt)
+        self.assertIn(f"- {out}/skills/style/SKILL.md", prompt)
+        self.assertIn("Open reference files as directed by the skills.", prompt)
+        self.assertNotIn("/references/", prompt)
+        self.assertIn("demo/references/a.md", self.staged(out))
+
+    def test_artifact_names_must_have_one_producer(self):
+        for out_name, artifacts, names in (
+            ("result", (".RUN.TXT=draft.md",), ("result.RUN.TXT", "result.run.txt")),
+            ("result", (".MD=draft.md",), ("result.MD", "result.md")),
+            ("result", (".notes=first.md", ".NOTES=second.md"), ("result.notes", "result.NOTES")),
+            ("result", (".notes=first.md", ".notes=second.md"), ("result.notes",)),
+            ("result", (".é=first.md", ".e\u0301=second.md"), ("result.é", "result.e\u0301")),
+            ("skill", ("-tree=draft.md",), ("skill-tree",)),
+        ):
+            with self.subTest(out_name=out_name, artifacts=artifacts):
+                self.claude_ran.unlink(missing_ok=True)
+                result = self.run_script(
+                    "--rev", "HEAD", *(f"--artifact={item}" for item in artifacts),
+                    str(self.case), "opus", out_name,
+                )
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                self.assertIn("--artifact", result.stderr)
+                for name in names:
+                    self.assertIn(name, result.stderr)
+                self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
+
+    def test_artifact_can_use_the_skill_tree_name_for_an_unpinned_run(self):
+        out = self.tmp / "dry"
+        result = self.run_script(
+            "--artifact=-tree=draft.md", "--dry-run", str(out), str(self.case), "opus", "skill",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        marker = out / "out/skill-tree"
+        self.assertFalse(marker.exists(), str(marker))
+
     def test_artifact_session_collects_two_files_and_keeps_the_session_answer_out_of_the_draft(self):
         result = self.run_with_session(
             SESSION, args=("--artifact", ".md=draft.md", "--artifact=-note.md=note.md"),
@@ -296,7 +339,8 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertNotEqual(0, result.returncode, result.stdout)
         self.assertIn("must be a regular file inside", result.stderr)
-        self.assertFalse((self.case / "opus/result.md").exists())
+        published = self.case / "opus/result.md"
+        self.assertFalse(published.exists(), str(published))
 
     def test_fixture_workspace_collects_nested_outputs_diffs_and_skill_calls(self):
         write(self.case / "files/input.txt", "before\n")
@@ -314,7 +358,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
         result = self.run_with_session(
             session, args=("--workspace", "fixtures"),
-            during="test -f built.txt; test -f .claude/skills/demo/SKILL.md; "
+            during="test -f built.txt || exit 10; test -f .claude/skills/demo/SKILL.md || exit 11; "
                    "case \"$(git status --porcelain --untracked-files=all)\" in *'.claude/'*) exit 12;; esac; "
                    "printf 'after\n' > input.txt; mkdir sub; printf 'new\n' > sub/new.txt",
         )
@@ -324,8 +368,30 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual("new\n", (dest / "sub/new.txt").read_text())
         self.assertIn("-before\n+after\n", (dest / "input.txt.diff").read_text())
         self.assertIn("skills_loaded: demo\n", (dest / "run.txt").read_text())
-        self.assertTrue((dest / "skill-tree-style").exists())
-        self.assertFalse((dest / "built.txt").exists())
+        self.assertTrue((dest / "skill-tree-style").exists(), f"{dest}/skill-tree-style")
+        self.assertFalse((dest / "built.txt").exists(), f"{dest}/built.txt")
+
+    def test_fixture_turn_minimum_controls_publication(self):
+        for turns, required, accepted in ((0, True, False), (1, True, False), (2, True, True), (1, False, True)):
+            with self.subTest(turns=turns, required=required):
+                session = json.dumps(dict(json.loads(SESSION), type="result", num_turns=turns))
+                run_name = f"turns-{turns}-required-{required}"
+                args = ("--workspace", "fixtures", "--run-name", run_name)
+                if required:
+                    args += ("--require-multiple-turns",)
+
+                result = self.run_with_session(session, args=args)
+
+                dest = self.case / "results/result-opus" / run_name
+                if accepted:
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertIn(f"turns: {turns}\n", (dest / "run.txt").read_text())
+                else:
+                    self.assertNotEqual(0, result.returncode, result.stdout)
+                    self.assertIn(f"Claude reported a turn count of {turns}.", result.stderr)
+                    self.assertIn("--require-multiple-turns requires at least 2", result.stderr)
+                    self.assertIn("the session's output is in", result.stderr)
+                    self.assertFalse(dest.exists(), str(dest))
 
     def test_repository_workspace_builds_the_fix_and_base_with_the_same_tests(self):
         target = self.tmp / "target"
@@ -363,6 +429,16 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual("fix\n", (work / "session/production.txt").read_text())
         self.assertEqual("repository instructions\n\ncase instructions\n", (work / "instructions.md").read_text())
         self.assertEqual(f"Read {work}/skills/demo/SKILL.md.\n", (work / "prompt.txt").read_text())
+
+        short = json.dumps(dict(json.loads(SESSION), num_turns=1))
+        refused = self.run_with_session(
+            short, args=("--workspace", "repository", "--run-name", "short", "--require-multiple-turns"),
+        )
+
+        self.assertNotEqual(0, refused.returncode, refused.stdout)
+        self.assertIn("Claude reported a turn count of 1. --require-multiple-turns requires at least 2", refused.stderr)
+        short_dest = self.case / "opus/short"
+        self.assertFalse(short_dest.exists(), str(short_dest))
 
     def test_review_workspace_fetches_the_full_range_and_records_reports_and_tool_calls(self):
         target = self.tmp / "target"
@@ -416,7 +492,21 @@ class RunSkillCaseTest(unittest.TestCase):
                     self.assertEqual("Read: README.md\nWebSearch: example\n", (dest / "tools.txt").read_text())
                     self.assertEqual("WebSearch: example\n", (dest / "access.txt").read_text())
                 else:
-                    self.assertFalse((dest / "tools.txt").exists())
+                    self.assertFalse((dest / "tools.txt").exists(), f"{dest}/tools.txt")
+
+                short = json.dumps(dict(report, num_turns=1))
+                if audit:
+                    short = json.dumps(calls) + "\n" + short
+                refused = self.run_with_session(
+                    short, args=("--workspace", "review", "--run-name", f"{label}-short",
+                                 "--require-multiple-turns", *audit),
+                )
+
+                self.assertNotEqual(0, refused.returncode, refused.stdout)
+                self.assertIn("Claude reported a turn count of 1. --require-multiple-turns requires at least 2",
+                              refused.stderr)
+                short_dest = self.case / "opus" / f"{label}-short"
+                self.assertFalse(short_dest.exists(), str(short_dest))
 
         previous = self.case / "opus/shallow"
         report["result"] = "replacement report"
@@ -429,6 +519,71 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual("drafted text\n", (previous / "result.md").read_text())
         self.assertEqual("WebSearch: example\n", (previous / "access.txt").read_text())
 
+    def test_blank_gradle_tasks_are_refused_before_starting_claude(self):
+        config = self.case / "gradle.json"
+        for task in (" ", "\t"):
+            with self.subTest(task=task):
+                write(config, json.dumps({"task": task, "sources": "src/test/java", "reports": "build/reports"}))
+
+                result = self.run_script("--workspace", "repository", "--gradle-tests", str(config),
+                                         str(self.case), "opus", "result")
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                self.assertIn(f"task in {config} must name a Gradle task", result.stderr)
+                self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
+
+    def test_invalid_gradle_selection_settings_are_refused_before_starting_claude(self):
+        config = self.case / "gradle.json"
+        for key, value in (("source_suffix", ".class"), ("always_run", ["org.example.*"])):
+            with self.subTest(setting=key, value=value):
+                settings = {"task": ":module:test", "sources": "src/test/java", "reports": "build/reports", key: value}
+                write(config, json.dumps(settings))
+
+                result = self.run_script("--workspace", "repository", "--gradle-tests", str(config),
+                                         str(self.case), "opus", "result")
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                self.assertIn(f"{key} in {config}", result.stderr)
+                self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
+
+    def test_calcite_gradle_config_runs_required_and_matching_changed_classes(self):
+        target = self.tmp / "target"
+        target.mkdir()
+        git(target, "init", "-q")
+        wrapper = target / "gradlew"
+        write(wrapper, shell_script('printf "Gradle arguments: %s\\n" "$*"', "exit 1"))
+        wrapper.chmod(0o755)
+        git(target, "add", ".")
+        git(target, "commit", "-qm", "base")
+        git(target, "tag", "evaluation-fix")
+        write(self.case / "base", git(target, "rev-parse", "HEAD"))
+        write(self.case / "repo", target.as_uri() + "\n")
+        write(self.case / "tag", "evaluation-fix\n")
+        write(self.case / "production-paths", "")
+        config = REPO_ROOT / "research/test-authoring/cases/gradle-calcite.json"
+        for label, script, selected in (
+            ("unchanged", "", "org.apache.calcite.test.SqlValidatorTest"),
+            ("changed", "mkdir -p core/src/test/java/org/apache/calcite/test other; "
+                        "touch core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java "
+                        "core/src/test/java/org/apache/calcite/test/ExtraTest.java "
+                        "core/src/test/java/org/apache/calcite/test/Helper.java other/UnrelatedTest.java",
+             "org.apache.calcite.test.ExtraTest --tests org.apache.calcite.test.SqlValidatorTest"),
+        ):
+            with self.subTest(changes=label):
+                result = self.run_with_session(
+                    SESSION, args=("--workspace", "repository", "--gradle-tests", str(config), "--run-name", label),
+                    during=script,
+                )
+
+                self.assertEqual(0, result.returncode, result.stderr)
+                report = (self.case / "opus" / label / "result-build.txt").read_text()
+                expected = f"  Gradle arguments: :core:test --rerun --quiet --tests {selected}\n"
+                self.assertEqual(
+                    "on the fix: no test report was written, and the build exited with 1\n" + expected
+                    + "on the base: no test report was written, and the build exited with 1\n" + expected,
+                    report,
+                )
+
     def test_tagged_repository_runs_the_changed_gradle_test_on_the_fix_and_base(self):
         target = self.tmp / "target"
         target.mkdir()
@@ -436,9 +591,18 @@ class RunSkillCaseTest(unittest.TestCase):
         wrapper = target / "gradlew"
         write(wrapper, shell_script(
             'set -eu',
-            'test "$*" = ":module:test --rerun --quiet --tests example.CheckTest"',
+            'test "$*" = ":module:test --rerun --quiet --tests example.CheckCase"',
             'mkdir -p module/build/test-results/test',
-            'report=module/build/test-results/test/TEST-example.CheckTest.xml',
+            'report=module/build/test-results/test/TEST-example.CheckCase.xml',
+            'if test "${GRADLE_STAND_IN_FAILURE:-}" = no-report; then',
+            '  printf "Gradle diagnostics on %s\\n" "$(cat production.txt)"',
+            '  exit 1',
+            'fi',
+            'if test "${GRADLE_STAND_IN_FAILURE:-}" = passing-report; then',
+            "  printf '<testsuite><testcase name=\"checksFix\"/></testsuite>' > \"$report\"",
+            '  printf "Gradle diagnostics on %s\\n" "$(cat production.txt)"',
+            '  exit 1',
+            'fi',
             'if test "$(cat production.txt)" = fix; then',
             "  printf '<testsuite><testcase name=\"checksFix\"/></testsuite>' > \"$report\"",
             'else',
@@ -464,14 +628,29 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_with_session(
             SESSION, args=("--workspace", "repository", "--gradle-tests", str(config)),
             during="mkdir -p module/src/test/java/example; "
-                   "printf 'class CheckTest {}\n' > module/src/test/java/example/CheckTest.java",
+                   "printf 'class CheckCase {}\n' > module/src/test/java/example/CheckCase.java",
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
         dest = self.case / "opus"
-        self.assertEqual("on the fix: 1 tests ran, 0 failed\non the base: 1 tests ran, 1 failed\n  CheckTest.checksFix\n",
+        self.assertEqual("on the fix: 1 tests ran, 0 failed\non the base: 1 tests ran, 1 failed\n  CheckCase.checksFix\n",
                          (dest / "result-build.txt").read_text())
         self.assertIn("writer_ran_tests: no\n", (dest / "run.txt").read_text())
+
+        for kind in ("passing-report", "no-report"):
+            with self.subTest(kind=kind):
+                result = self.run_with_session(
+                    SESSION, args=("--workspace", "repository", "--gradle-tests", str(config), "--run-name", kind),
+                    during="mkdir -p module/src/test/java/example; "
+                           "printf 'class CheckCase {}\n' > module/src/test/java/example/CheckCase.java",
+                    environ={"GRADLE_STAND_IN_FAILURE": kind},
+                )
+
+                self.assertEqual(0, result.returncode, result.stderr)
+                report = (dest / kind / "result-build.txt").read_text()
+                for label in ("fix", "base"):
+                    self.assertIn(f"Gradle diagnostics on {label}", report)
+                self.assertEqual([], list(self.tmp.glob("run_skill_case-*")))
 
     def test_rev_stages_an_older_commit_and_records_its_tree(self):
         older = git(self.repo, "rev-parse", "HEAD").strip()
@@ -2093,6 +2272,26 @@ class WriteOutputTest(unittest.TestCase):
 
                 self.assertEqual(str(self.case / failing), raised.exception.filename)
 
+    def test_failed_nested_publication_can_retry_the_same_destination(self):
+        self.case.mkdir()
+        for relative in ("nested/output.txt", "nested/deeper/output.txt"):
+            with self.subTest(relative=relative):
+                out = self.tmp / Path(relative).parent.name
+                write(out / relative, "nested output\n")
+                dest = self.case / out.name
+
+                with mock.patch.object(runner.os, "write", side_effect=OSError(errno.ENOSPC, "disk full")):
+                    with self.assertRaises(OSError) as raised:
+                        runner.write_output(self.case, dest, out, fresh=True)
+
+                self.assertEqual(str(dest / relative), raised.exception.filename)
+                self.assertEqual({}, tree_state(dest))
+                runner.write_output(self.case, dest, out, fresh=True)
+                self.assertEqual("nested output\n", (dest / relative).read_text())
+                with self.assertRaisesRegex(runner.Refusal, "already holds results"):
+                    runner.write_output(self.case, dest, out, fresh=True)
+                self.assertEqual("nested output\n", (dest / relative).read_text())
+
     def test_a_missing_session_output_is_named_in_the_os_error(self):
         self.case.mkdir()
         shutil.rmtree(self.out)
@@ -2267,6 +2466,33 @@ class WriteOutputTest(unittest.TestCase):
             runner.write_output(self.case, self.case / "opus", self.out)
 
         self.assertEqual("kept\n", kept.read_text())
+
+
+class GradleLaunchTest(unittest.TestCase):
+    def test_build_report_records_wrapper_startup_errors(self):
+        config = gradle_runner.read_gradle_config(REPO_ROOT / "research/test-authoring/cases/gradle-calcite.json")
+        for failure, script, mode, status, error in (
+            ("missing wrapper", None, None, 127, os.strerror(errno.ENOENT)),
+            ("missing interpreter", "#!{missing_interpreter}\n", 0o755, 127, os.strerror(errno.ENOENT)),
+            ("nonexecutable wrapper", "#!/bin/sh\n", 0o644, 126, os.strerror(errno.EACCES)),
+        ):
+            with self.subTest(failure=failure), TemporaryDirectory() as scratch:
+                work = Path(scratch)
+                session = work / "session"
+                session.mkdir()
+                wrapper = session / "gradlew"
+                if script is not None:
+                    write(wrapper, script.format(missing_interpreter=work / "missing-interpreter"))
+                    wrapper.chmod(mode)
+                build = gradle_runner.GradleTests(work, [], config)
+
+                report = build.run("fix")
+
+                self.assertEqual(
+                    f"on the fix: no test report was written, and the build exited with {status}\n"
+                    f"  Cannot start ./gradlew in {session} ({error})\n",
+                    report,
+                )
 
 
 class ScriptSourceTest(unittest.TestCase):

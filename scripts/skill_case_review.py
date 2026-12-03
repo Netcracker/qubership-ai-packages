@@ -7,6 +7,7 @@ import re
 import sys
 from pathlib import Path
 
+from skill_case_workspace import validate_session
 from skill_tree import Refusal
 
 NETWORK = re.compile(r"\b(gh|curl|wget)\b|\bgit\b[^|;&]*\b(fetch|pull|clone|remote|ls-remote)\b")
@@ -18,11 +19,8 @@ def collect_review(work: Path, capture: bytes, name: str, *, audit_tools: bool,
                    require_multiple_turns: bool) -> None:
     out = work / "out"
     result = collect_tool_calls(work, capture) if audit_tools else json.loads(capture)
-    if result["is_error"]:
-        raise Refusal(f"session failed: {result.get('result') or json.dumps(result)}")
+    validate_session(result, require_multiple_turns=require_multiple_turns)
     turns = result["num_turns"]
-    if require_multiple_turns and turns < 2:
-        raise Refusal(f"Claude reported a turn count of {turns}. --require-multiple-turns requires at least 2")
     lines = [f"cost_usd: {result['total_cost_usd']:.2f}", f"turns: {turns}",
              f"duration_s: {result['duration_ms'] // 1000}"]
     for model, usage in result["modelUsage"].items():

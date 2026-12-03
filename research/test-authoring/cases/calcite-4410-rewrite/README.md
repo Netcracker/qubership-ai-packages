@@ -55,11 +55,11 @@ The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-aut
 | `change.patch` | `git diff 12e7d621 93e698ac`: the production change and the two tests the reviewer saw. It applies to `base` cleanly. |
 | `change-message.txt` | The subject of the pull request's first commit. |
 | `production-paths` | `core/src/main`. |
-| `build.sh` | Runs `SqlValidatorTest` and every other test class under `core/src/test/java` that differs from `base`, and prints the count and the failed tests. |
+| [`gradle-calcite.json`](../gradle-calcite.json) | Runs `SqlValidatorTest` and every changed `*Test.java` class under `core/src/test/java`. |
 | `prompt.md` | The task, with `<skill>` replaced by the path of the skill copy. |
 | `<model>/run-<n>/` | The [shared runner's case outputs](../../README.md#running-a-repository-case). |
 
-`build.sh` needs a JDK that Gradle 8.7 runs on; JDK 21 was used. A warm run of `SqlValidatorTest` (547 tests) takes
+The Gradle build needs a JDK that Gradle 8.7 runs on; JDK 21 was used. A warm run of `SqlValidatorTest` (547 tests) takes
 about 20 seconds; the first run in a fresh checkout compiles `core` and takes about 2.5 minutes.
 
 ## How to run
@@ -69,6 +69,7 @@ From the repository root:
 ```bash
 scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
   --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --gradle-tests research/test-authoring/cases/gradle-calcite.json \
   --run-name trial-1 --keep-workspace \
   research/test-authoring/cases/calcite-4410-rewrite <model> result
 ```

@@ -25,14 +25,20 @@ Usage:
     scripts/run_skill_case.py --skill agent-packages/<pkg>/.apm/skills/<name> \\
         [--companion <skill directory>... | --no-companion] [--baseline] [--rev <rev>] \\
         [--effort <level>] [--language <name>] [--require-multiple-turns] \\
-        [--workspace fixtures|repository|review] [--artifact SUFFIX=FILE ...] \\
+        [--references as-needed] [--workspace fixtures|repository|review] \\
+        [--artifact SUFFIX=FILE ...] \\
         [--run-name <name>] [--keep-workspace] [--dry-run <directory>] \\
         <case directory> <model> <out name>
+
+`--references as-needed` lets the skills direct which reference files to read.
+The default prompt lists every top-level Markdown reference of each measured skill.
+This setting applies to runs without a workspace.
 
 `--artifact SUFFIX=FILE` gives the session Write and collects FILE as
 `<out name>SUFFIX`. If an artifact supplies `<out name>.md`, it takes the
 place of the final response. Each required file must be present before any
-result is published.
+result is published. Choose suffixes that give each output a distinct name
+after case folding and Unicode normalization.
 
 `--workspace fixtures` copies files/, runs an executable build.sh if present,
 and makes the staged skills available through Claude's project settings.
@@ -43,8 +49,8 @@ ignore-artifacts file uses Git ignore patterns.
 
 `--workspace repository` tests a patched base or a tagged fix checkout.
 It records the session's diff and the build output on the fix and the base.
-Use `--gradle-tests CONFIG` to run the changed Java test classes and report
-the results from Gradle's XML reports.
+Use `--gradle-tests CONFIG` to run Java test classes and summarize Gradle's
+XML reports.
 `--workspace review` reads repo, base, and head, and writes the review and
 per-model metrics. Use `--audit-tools` to collect tool calls and flag calls
 that may reach outside the case inputs.
@@ -57,8 +63,9 @@ be copied to the same session. With --rev, every skill is read from the same
 commit. Without it, the runner copies current working-tree bytes, including
 untracked files Git does not ignore.
 
-A pinned run writes to <case directory>/<model>/. A working-copy run writes
-to <case directory>/<model>/local/. A baseline adds baseline/ to either path.
+Without --workspace, pinned runs write to <case directory>/<model>/.
+Working-copy runs add local/, and baselines add baseline/. A run name adds
+a final directory component.
 
     <out name>.md       the session's final message
     <out name>.run.txt  the session's cost, tokens, turns, duration, and effort
@@ -73,7 +80,7 @@ and names it in the message. Where the file system supports
 flock, two runs that write to one output directory at once write their results
 one after the other.
 
-A baseline writes no skill-tree. --dry-run takes a new or empty directory
+--dry-run takes a new or empty directory
 outside the local skill inputs and different from the current directory.
 It fills the directory in one rename, and an existing directory keeps its mode. The
 directory holds the copied skills, the prompt (`prompt.txt`), the `claude`
@@ -111,6 +118,7 @@ from skill_case_gradle import read_gradle_config
 from skill_case_review import collect_review
 from skill_case_workspace import (
     collect_fixtures, collect_repository, commit_id, prepare_fixtures, prepare_repository, regular_artifact,
+    validate_session,
 )
 from skill_tree import KINDS, Refusal, Repository, normalize, not_a_skill
 
@@ -148,8 +156,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     parser.add_argument(
         "--baseline",
         action="store_true",
-        help="run without the skill under test, and write under <model>/baseline/;"
-        " a case with `skills` and `prompt-baseline.md` answers prompt-baseline.md"
+        help="run without the skill under test. A case with `skills` and `prompt-baseline.md` answers prompt-baseline.md"
         " with the same skills instead",
     )
     parser.add_argument(
@@ -175,9 +182,11 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     )
     parser.add_argument("--workspace", choices=("fixtures", "repository", "review"),
                         help="run with fixture files or in a Git checkout for testing or review")
+    parser.add_argument("--references", choices=("all", "as-needed"), default=None,
+                        help="read all top-level Markdown references by default, or follow the skills' directions")
     parser.add_argument("--audit-tools", action="store_true", help="record tool calls for a review workspace")
     parser.add_argument("--gradle-tests", metavar="CONFIG", type=Path,
-                        help="run changed Java test classes using the Gradle settings in CONFIG")
+                        help="run Java test classes using the Gradle settings in CONFIG")
     parser.add_argument("--artifact", metavar="SUFFIX=FILE", action="append", default=[],
                         help="collect FILE from the session as <out_name>SUFFIX; repeat for several files")
     parser.add_argument("--run-name",
@@ -208,16 +217,15 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
         parser.error("--audit-tools requires --workspace review")
     if args.gradle_tests is not None and args.workspace != "repository":
         parser.error("--gradle-tests requires --workspace repository")
-    artifacts = {}
+    if args.workspace and args.references is not None:
+        parser.error("--references applies to runs without --workspace")
+    artifacts = []
     for spec in args.artifact:
         suffix, equals, source = spec.partition("=")
         if not (equals and suffix.startswith((".", "-")) and "/" not in suffix
                 and all(part not in ("", ".", "..") for part in source.split("/"))):
             parser.error("--artifact takes SUFFIX=FILE with a session-relative file path")
-        name = args.out_name + suffix
-        if name in artifacts or name == f"{args.out_name}.run.txt":
-            parser.error(f"--artifact result {name} has more than one producer")
-        artifacts[name] = source
+        artifacts.append((args.out_name + suffix, source))
     args.artifact = artifacts
     args.default_companion = not args.no_companion and args.companion is None
     if args.no_companion:
@@ -254,9 +262,9 @@ class Plan:
     """What one invocation reads, writes, and passes to claude.
 
     `read_skills` are the skills listed before the companions in the prompt,
-    with their references. A baseline of a case with a skills file and
-    prompt-baseline.md keeps the skills that file lists; any other baseline
-    reads the companions alone and leaves it empty.
+    with any references required by the run. A case with skills and
+    prompt-baseline.md keeps its listed skills in a baseline run. Other
+    baselines read the companions alone and leave read_skills empty.
     A pinned run that answers prompt.md records the tree of the skill under test.
     """
 
@@ -381,7 +389,8 @@ def build_prompt(work: Path, shown: Path, plan: Plan, args: argparse.Namespace) 
             for entry in sorted(os.listdir(references)):
                 if entry.endswith(".md") and not entry.startswith(".") and os.path.exists(references / entry):
                     refuse_outside(references / entry, root, skill.sub(f"references/{entry}"))
-                    files.append(f"{shown}/skills/{name}/references/{entry}")
+                    if args.references != "as-needed":
+                        files.append(f"{shown}/skills/{name}/references/{entry}")
     files.extend(f"{shown}/skills/{s.name}/SKILL.md" for s in args.companion)
     lines = []
     if files:
@@ -392,6 +401,8 @@ def build_prompt(work: Path, shown: Path, plan: Plan, args: argparse.Namespace) 
         ]
         lines += [f"- {f}" for f in files]
         lines.append("")
+        if args.references == "as-needed":
+            lines += ["Open reference files as directed by the skills.", ""]
     if args.artifact:
         lines += [
             "The case input is below. Do not send or file anything.",
@@ -537,11 +548,10 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) 
     a `git checkout` of a branch with a link or another file at a result
     path, can change what check_output saw. Absent results are created next,
     with O_EXCL, and only then is any result written; if a later step fails,
-    each created result that the name still refers to is removed again, as far
-    as the file system lets it. A failure
-    while the results are written can leave some existing results with the new
-    content and others with the old. An existing result keeps its mode. Any
-    other OSError is raised naming the path it concerns.
+    each new result and nested directory is removed if its name still refers
+    to it and the file system permits removal. A write failure can leave
+    some existing results with the new content and others with the old. An
+    existing result keeps its mode. Any other OSError names the affected path.
 
     Where the file system supports flock, an exclusive lock on dest is held
     from the checks to the end, so two runs that write to one dest at once
@@ -553,6 +563,7 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) 
     results: list[tuple[int | None, Path, int]] = []
     created: list[tuple[str, int, int]] = []
     parents: dict[Path, int] = {}
+    created_dirs: list[tuple[str, os.stat_result, int]] = []
     try:
         fd = os.open(case_dir, os.O_RDONLY | os.O_DIRECTORY)
         for part in dest.relative_to(case_dir).parts:
@@ -589,8 +600,13 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) 
                     continue
                 current = dest / directory
                 parent = parents.get(directory.parent, fd)
-                with contextlib.suppress(FileExistsError):
+                try:
                     os.mkdir(directory.name, dir_fd=parent)
+                except FileExistsError:
+                    pass
+                else:
+                    status = os.stat(directory.name, dir_fd=parent, follow_symlinks=False)
+                    created_dirs.append((directory.name, status, parent))
                 parents[directory] = os.open(directory.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
                                              dir_fd=parent)
             parent = parents.get(relative.parent, fd)
@@ -628,6 +644,7 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) 
             while data:
                 data = data[os.write(result, data):]
         created.clear()
+        created_dirs.clear()
     except OSError as error:
         raise OSError(error.errno, error.strerror, str(current)) from None
     finally:
@@ -638,6 +655,10 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) 
         for result, _, _ in results:
             if result is not None:
                 os.close(result)
+        for name, status, parent in reversed(created_dirs):
+            with contextlib.suppress(OSError):
+                if os.path.samestat(status, os.stat(name, dir_fd=parent, follow_symlinks=False)):
+                    os.rmdir(name, dir_fd=parent)
         for parent in parents.values():
             os.close(parent)
         if fd is not None:
@@ -660,6 +681,30 @@ def kernel_path(path: str) -> Path:
     if not os.path.isdir(head):
         sys.exit(f"{path} cannot be traversed. Use a path through existing directories.")
     return Path(os.path.realpath(head), *(part for part in parts[last + 1 :] if part not in ("", ".")))
+
+
+def portable_name(name: str) -> str:
+    return unicodedata.normalize("NFD", unicodedata.normalize("NFD", name).casefold())
+
+
+def plan_artifacts(requested: list[tuple[str, str]], results: list[str]) -> dict[str, str]:
+    main_result = results[0]
+    names = {portable_name(name): name for name in results}
+    artifacts = {}
+    for name, source in requested:
+        key = portable_name(name)
+        if key in names and (name != main_result or name in artifacts):
+            other = names[key]
+            if name == other:
+                raise Refusal(f"--artifact result {name} has more than one producer. Choose a different suffix.")
+            raise Refusal(
+                f"--artifact names {name} and {other} can refer to the same output file. Choose a different suffix."
+            )
+        names[key] = name
+        artifacts[name] = source
+        if name != main_result:
+            results.append(name)
+    return artifacts
 
 
 def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
@@ -685,7 +730,7 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     # the strictest one does.
     seen: dict[str, Skill] = {}
     for skill in staged:
-        key = unicodedata.normalize("NFD", unicodedata.normalize("NFD", skill.name).casefold())
+        key = portable_name(skill.name)
         if key in seen:
             first = seen[key]
             if "the default companion" in (skill.origin, first.origin):
@@ -731,8 +776,8 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
             plan.results += ["tools.txt", "access.txt"]
     else:
         plan.results = [f"{args.out_name}.md", f"{args.out_name}.run.txt"]
-        plan.results += [name for name in args.artifact if name not in plan.results]
     plan.results += [SKILL_TREE] if plan.records_tree else []
+    args.artifact = plan_artifacts(args.artifact, plan.results)
     check_output(case_dir, plan.dest, plan.results)
     if plan.fresh_results and plan.dest.is_dir() and any(plan.dest.iterdir()):
         raise Refusal(f"{plan.dest} already holds results. Choose a new --run-name for this run.")
@@ -777,7 +822,10 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
 
 
 def write_results(session: dict, out: Path, results: list[str], args: argparse.Namespace) -> None:
-    """Write the answer and the session's figures to out under the names results[:2]."""
+    """Stage the answer unless an artifact supplies the main result.
+
+    For runs without a workspace, also stage the session's metrics.
+    """
     try:
         write_session(session, out, results, args)
     except (KeyError, TypeError, AttributeError) as error:
@@ -785,12 +833,9 @@ def write_results(session: dict, out: Path, results: list[str], args: argparse.N
 
 
 def write_session(session: dict, out: Path, results: list[str], args: argparse.Namespace) -> None:
-    if session["is_error"]:
-        sys.exit(f"session failed: {session.get('result') or json.dumps(session)}")
+    validate_session(session, require_multiple_turns=args.require_multiple_turns)
     answer = session["result"].rstrip("\n") + "\n"
     turns = session["num_turns"]
-    if args.require_multiple_turns and turns < 2:
-        sys.exit(f"Claude reported a turn count of {turns}. --require-multiple-turns requires at least 2.")
     if args.workspace == "repository":
         (out / results[0]).write_text(answer, encoding="utf-8")
         return
@@ -955,7 +1000,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         try:
             captured = (work / "session.json").read_bytes()
             if args.workspace == "fixtures":
-                collect_fixtures(plan.case_dir, work, captured)
+                collect_fixtures(plan.case_dir, work, captured, require_multiple_turns=args.require_multiple_turns)
             elif args.workspace == "review":
                 collect_review(work, captured, args.out_name, audit_tools=args.audit_tools,
                                require_multiple_turns=args.require_multiple_turns)

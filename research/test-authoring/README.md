@@ -163,15 +163,26 @@ the case README. The runner fetches the commit in `base` from `repo` into a scra
 `change.patch` with `change-message.txt`, and replaces `<skill>` in the prompt with the copied skill's path. It
 provides the repository's `CLAUDE.md` or `AGENTS.md` and the case's optional `instructions.md` to the session.
 
-After the session, the runner collects the diff and runs `build.sh` with the checkout path, first on the fix and
-then with the paths from `production-paths` restored to the base. Both runs use the session's tests. The result
+After the session, the runner collects the diff and builds the case, first on the fix and then with the paths
+from `production-paths` restored to the base. Both runs use the session's tests. The result
 directory holds `result.diff`, `result-note.md`, `result-build.txt`, and `run.txt`, plus `skill-tree` for a pinned
 run. `--run-name` adds a directory for each run. With `--keep-workspace`, the runner prints the retained
 temporary directory, with the checkout under `session/`. A dry run prepares the prompt and command and skips
 the fetch and builds.
 
 For a repository case that already has a tagged fix, put the tag in `tag` in place of the patch and commit
-message. Pass `--gradle-tests CONFIG` in place of a case's `build.sh` to run changed Java test classes. The
-JSON settings name the Gradle `task`, the Java test `sources` directory, and the XML `reports` directory,
-relative to the checkout. The runner uses the same class filters on the fix and base and keeps both build
-logs with a retained workspace.
+message.
+
+For a Gradle case, pass `--gradle-tests CONFIG` to run Java test classes. The JSON settings name the Gradle
+`task`, such as `:nullaway:test`, the Java test `sources` directory, and the XML `reports` directory. Both paths
+are relative to the checkout. The runner selects changed `.java` files in `sources` by default. Set
+`source_suffix` to a narrower suffix such as `Test.java`, or list specific class names in `always_run` to run
+them whether or not they changed.
+
+`writer_ran_tests` in `run.txt` records whether the parent of the configured reports directory exists before
+the runner starts the builds. The fix and base use the same class filters. If Gradle exits unsuccessfully
+without reporting a failing test, `result-build.txt` includes Gradle's output. If the wrapper cannot start,
+the report includes the error. A retained workspace holds the full logs of both build attempts.
+
+For other builds, the runner passes the checkout path to the case's `build.sh` and includes its output and
+exit status in `result-build.txt`.

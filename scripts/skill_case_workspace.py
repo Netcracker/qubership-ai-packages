@@ -10,7 +10,7 @@ import stat
 import subprocess
 from pathlib import Path
 
-from skill_case_gradle import GradleTests
+from skill_case_gradle import GradleConfig, GradleTests
 from skill_tree import Refusal
 
 
@@ -112,7 +112,14 @@ def regular_artifact(root: Path, path: Path) -> bytes:
     return path.read_bytes()
 
 
-def collect_fixtures(case: Path, work: Path, capture: bytes) -> None:
+def validate_session(result: dict, *, require_multiple_turns: bool) -> None:
+    if result["is_error"]:
+        raise Refusal(f"session failed: {result.get('result') or json.dumps(result)}")
+    if require_multiple_turns and (turns := result["num_turns"]) < 2:
+        raise Refusal(f"Claude reported a turn count of {turns}. --require-multiple-turns requires at least 2.")
+
+
+def collect_fixtures(case: Path, work: Path, capture: bytes, *, require_multiple_turns: bool) -> None:
     session = work / "session"
     out = work / "out"
     skills = []
@@ -130,8 +137,7 @@ def collect_fixtures(case: Path, work: Path, capture: bytes) -> None:
             result = event
     if result is None:
         raise Refusal("Claude's transcript has no result event")
-    if result["is_error"]:
-        raise Refusal(f"session failed: {result.get('result') or json.dumps(result)}")
+    validate_session(result, require_multiple_turns=require_multiple_turns)
     (out / "run.txt").write_text(
         f"model: {model}\ncost_usd: {result['total_cost_usd']:.2f}\n"
         f"turns: {result['num_turns']}\nduration_s: {result['duration_ms'] / 1000:.0f}\n"
@@ -162,7 +168,7 @@ def collect_fixtures(case: Path, work: Path, capture: bytes) -> None:
 
 
 def collect_repository(case: Path, work: Path, result: dict, name: str,
-                       gradle: dict[str, str] | None = None) -> None:
+                       gradle: GradleConfig | None = None) -> None:
     session = work / "session"
     out = work / "out"
     base = (case / "base").read_text().strip()
@@ -179,10 +185,10 @@ def collect_repository(case: Path, work: Path, result: dict, name: str,
         f"duration_s: {result['duration_ms'] // 1000}\n"
     )
     if gradle:
-        ran = (session / gradle["reports"]).parent.is_dir()
+        ran = (session / gradle.reports).parent.is_dir()
         metrics += f"writer_ran_tests: {'yes' if ran else 'no'}\n"
         changed = workspace_git(session, "diff", "--name-only", "-z", "--diff-filter=ACMRT", base,
-                                "--", gradle["sources"])
+                                "--", gradle.sources)
         gradle_tests = GradleTests(work, os.fsdecode(changed).split("\0"), gradle)
     (out / "run.txt").write_text(metrics, encoding="utf-8")
     build = case / "build.sh"

@@ -11,7 +11,7 @@ no checkout.
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --rev HEAD --require-multiple-turns \
+scripts/run_skill_case.py --references as-needed --rev HEAD --require-multiple-turns \
   --skill agent-packages/telemetry-authoring/.apm/skills/telemetry-authoring \
   research/telemetry-authoring/cases/<case> opus result
 ```
@@ -22,6 +22,7 @@ copy of the case directory to keep the existing results and marker together. Omi
 working copy under `<model>/local/` without a skill-tree marker.
 
 The runner loads telemetry-authoring and the American english-developer-style skill.
+With `--references as-needed`, open only the references that the skills direct the session to read.
 `--require-multiple-turns` rejects a session that ends before a second turn. The committed baselines used
 `9d2eab7`, before the conditions these cases test.
 
