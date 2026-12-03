@@ -21,8 +21,8 @@ Run evals against trusted repository content, including local edits. Use reposit
 Select real skill directories in the working tree or the pinned commit. Use linked worktrees or pinned `--rev` runs for
 A/B comparisons. Symlinked skill roots and links that depend on files outside the copied skill bundle are outside scope.
 
-Require `SKILL.md` to be a regular file. Copy hardlinked input files as separate regular files. Preserving hardlink
-relationships is outside scope.
+Require `SKILL.md` to be a regular file. Copy inputs with multiple hard links as separate regular files. Preserving
+hard link relationships is outside scope.
 
 Refuse symlinks in result paths below the case directory. Before overwriting an existing result in place, refuse a
 regular file with multiple hard links.
