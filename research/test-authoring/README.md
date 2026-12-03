@@ -166,9 +166,11 @@ provides the repository's `CLAUDE.md` or `AGENTS.md` and the case's optional `in
 After the session, the runner collects the diff and builds the case, first on the fix and then with the paths
 from `production-paths` restored to the base. Both runs use the session's tests. The result
 directory holds `result.diff`, `result-note.md`, `result-build.txt`, and `run.txt`, plus `skill-tree` for a pinned
-run. `--run-name` adds a directory for each run. With `--keep-workspace`, the runner prints the retained
-temporary directory, with the checkout under `session/`. A dry run prepares the prompt and command and skips
-the fetch and builds.
+run. `--run-name` adds a directory for each run. Choose a name distinct from the automatic `local` and `baseline`
+directories at that level. This also applies to the `RUN_NAME` default. Only a run that records its pinned skill
+tree can replace an existing `skill-tree` file. For other runs, move the old run or choose a fresh `--run-name`.
+With `--keep-workspace`, the runner prints the retained temporary directory, with the checkout under `session/`.
+A dry run prepares the prompt and command and skips the fetch and builds.
 
 For a repository case that already has a tagged fix, put the tag in `tag` in place of the patch and commit
 message.
@@ -180,9 +182,11 @@ are relative to the checkout. The runner selects changed `.java` files in `sourc
 them whether or not they changed.
 
 `writer_ran_tests` in `run.txt` records whether the parent of the configured reports directory exists before
-the runner starts the builds. The fix and base use the same class filters. If Gradle exits unsuccessfully
-without reporting a failing test, `result-build.txt` includes Gradle's output. If the wrapper cannot start,
-the report includes the error. A retained workspace holds the full logs of both build attempts.
+the runner starts the builds. The fix and base use the same class filters. When Gradle fails or a test report
+cannot be read, `result-build.txt` identifies the build, shows the available test results, and includes Gradle's
+exit status and output. If cleaning up stale reports fails, the summary gives the reason Gradle skipped that
+attempt. If the wrapper cannot start, the summary includes the startup error. A retained workspace holds the
+full logs of each Gradle invocation.
 
 For other builds, the runner passes the checkout path to the case's `build.sh` and includes its output and
 exit status in `result-build.txt`.

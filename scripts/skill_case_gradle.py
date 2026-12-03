@@ -5,6 +5,7 @@ from __future__ import annotations
 import errno
 import json
 import shutil
+import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -68,10 +69,10 @@ class GradleTests:
     def run(self, label: str) -> str:
         if not self.classes:
             return f"on the {label}: no test class changed\n"
-        if self.reports.exists():
-            if self.reports != self.reports.resolve():
-                raise Refusal(f"{self.reports} must be a directory without symlinks before clearing test reports")
-            shutil.rmtree(self.reports)
+        try:
+            self.clear_reports()
+        except (OSError, Refusal) as error:
+            return f"on the {label}: Gradle skipped because clearing test reports failed.\n  {error}\n"
         log = self.work / f"build-{label}.log"
         filters = [item for name in self.classes for item in ("--tests", name)]
         with log.open("wb") as stream:
@@ -86,23 +87,54 @@ class GradleTests:
                 stream.write(detail.encode("utf-8", errors="backslashreplace"))
         return self.summarize(label, status, log)
 
+    def clear_reports(self) -> None:
+        try:
+            mode = self.reports.lstat().st_mode
+        except (FileNotFoundError, NotADirectoryError):
+            pass
+        else:
+            parent = self.reports.parent
+            if parent != parent.resolve():
+                raise Refusal(f"{parent} must be a directory without symlinks before clearing test reports")
+            if stat.S_ISDIR(mode):
+                shutil.rmtree(self.reports)
+            else:
+                self.reports.unlink()
+
     def summarize(self, label: str, status: int, log: Path) -> str:
         ran, failed = 0, []
+        report_errors = []
         for name in self.classes:
             report = self.reports / f"TEST-{name}.xml"
-            if not report.is_file():
+            location = report.relative_to(self.session)
+            try:
+                try:
+                    mode = report.lstat().st_mode
+                except FileNotFoundError:
+                    continue
+                if stat.S_ISLNK(mode):
+                    mode = report.stat().st_mode
+                if not stat.S_ISREG(mode):
+                    report_errors.append(f"Cannot read Gradle test report {location} (expected a regular file)")
+                    continue
+                tests = ElementTree.parse(report)
+            except (OSError, ElementTree.ParseError, LookupError, ValueError) as error:
+                report_errors.append(f"Cannot read Gradle test report {location} ({error})")
                 continue
-            for test in ElementTree.parse(report).iter("testcase"):
+            for test in tests.iter("testcase"):
                 ran += 1
                 if test.find("failure") is not None or test.find("error") is not None:
                     failed.append(f"{name.rsplit('.', 1)[-1]}.{test.get('name')}")
-        if ran == 0:
-            summary = f"on the {label}: no test report was written, and the build exited with {status}\n"
-        elif status != 0 and not failed:
-            summary = f"on the {label}: {ran} tests ran and none failed. The build exited with {status}.\n"
+
+        if ran:
+            summary = f"on the {label}: {ran} tests ran, {len(failed)} failed\n"
         else:
-            return f"on the {label}: {ran} tests ran, {len(failed)} failed\n" + "".join(f"  {test}\n" for test in failed)
-        if status != 0:
-            output = log.read_text(errors="replace").splitlines()
-            summary += "".join(f"  {line}\n" for line in output)
-        return summary
+            summary = f"on the {label}: no test results were available\n"
+        details = []
+        if status != 0 or report_errors or not ran:
+            details.append(f"Gradle exited with {status}.")
+        details.extend(failed)
+        details.extend(report_errors)
+        if status != 0 or report_errors:
+            details.extend(log.read_text(errors="replace").splitlines())
+        return summary + "".join(f"  {line}\n" for line in details)

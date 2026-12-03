@@ -269,6 +269,89 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertNotIn("/references/", prompt)
         self.assertIn("demo/references/a.md", self.staged(out))
 
+    def test_run_names_cannot_occupy_automatic_result_directories(self):
+        revision = git(self.repo, "rev-parse", "HEAD")
+        write(self.case / "repo", self.repo.as_uri() + "\n")
+        write(self.case / "base", revision)
+        write(self.case / "head", revision)
+        for options, run_name, automatic in (
+            (("--rev", "HEAD"), "local", "opus/local"),
+            (("--rev", "HEAD"), "LOCAL", "opus/local"),
+            (("--rev", "HEAD"), "baseline", "opus/baseline"),
+            ((), "BASELINE", "opus/local/baseline"),
+            (("--workspace", "fixtures", "--rev", "HEAD"), "LoCaL", "results/result-opus/local"),
+            (("--workspace", "review", "--rev", "HEAD"), "local", "opus/local"),
+        ):
+            with self.subTest(options=options, run_name=run_name):
+                self.claude_ran.unlink(missing_ok=True)
+                result = self.run_script(*options, "--run-name", run_name, str(self.case), "opus", "result")
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                self.assertIn(f"Run name {run_name!r} would use the automatic result directory {self.case / automatic}"
+                              ". Choose a different run name.", result.stderr)
+                self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
+
+    def test_repository_run_name_environment_cannot_occupy_an_automatic_directory(self):
+        config = self.prepare_tagged_gradle_case(shell_script("exit 97"))
+        options = ("--workspace", "repository", "--rev", "HEAD", "--gradle-tests", str(config))
+        result = self.run_script(
+            *options, str(self.case), "opus", "result",
+            env=dict(os.environ, PATH=stand_in_path(self.claude_ran.parent), RUN_NAME="BASELINE"),
+        )
+
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn(f"Run name 'BASELINE' would use the automatic result directory {self.case / 'opus/baseline'}",
+                      result.stderr)
+        self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
+
+    def test_run_names_may_match_automatic_names_at_other_levels(self):
+        write(self.case / "skills", f"{SKILL}\n")
+        write(self.case / "prompt-baseline.md", "Answer the alternate prompt.\n")
+        revision = git(self.repo, "rev-parse", "HEAD")
+        write(self.case / "repo", self.repo.as_uri() + "\n")
+        write(self.case / "base", revision)
+        write(self.case / "head", revision)
+        for options, run_name, destination in (
+            ((), "local", "opus/local/local"),
+            (("--rev", "HEAD"), "baseline-1", "opus/baseline-1"),
+            (("--workspace", "review", "--rev", "HEAD"), "review-1", "opus/review-1"),
+            (("--rev", "HEAD", "--baseline"), "local", "opus/baseline/local"),
+            (("--workspace", "fixtures", "--rev", "HEAD"), "baseline", "results/result-opus/baseline"),
+        ):
+            with self.subTest(options=options, run_name=run_name):
+                out = self.dry_run(*options, "--run-name", run_name, out=self.tmp / destination)
+
+                self.assertEqual(str(self.case / destination), (out / "dest").read_text().strip())
+
+    def test_working_copy_run_preserves_inherited_pinned_results(self):
+        config = self.prepare_tagged_gradle_case(shell_script("exit 97"))
+        dest = self.case / "opus/local"
+        write(dest / "result-note.md", "Pinned result\n")
+        write(dest / "run.txt", "turns: 6\n")
+        write(dest / "skill-tree", git(self.repo, "rev-parse", f"HEAD:{SKILL}"))
+        previous = tree_state(dest)
+
+        result = self.run_script(
+            "--workspace", "repository", "--gradle-tests", str(config), str(self.case), "opus", "result",
+        )
+
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn(f"Found an existing skill-tree at {dest / 'skill-tree'}.", result.stderr)
+        self.assertIn("Move the old run to another directory or choose a fresh --run-name.", result.stderr)
+        self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
+        self.assertEqual(previous, tree_state(dest))
+
+    def test_unpinned_artifact_cannot_overwrite_an_inherited_skill_tree(self):
+        dest = self.case / "opus/local"
+        write(dest / "skill-tree", git(self.repo, "rev-parse", f"HEAD:{SKILL}"))
+        previous = tree_state(dest)
+
+        result = self.run_script("--artifact=-tree=draft.md", str(self.case), "opus", "skill")
+
+        self.assertIn(f"Found an existing skill-tree at {dest / 'skill-tree'}.", result.stderr)
+        self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
+        self.assertEqual(previous, tree_state(dest))
+
     def test_artifact_names_must_have_one_producer(self):
         for out_name, artifacts, names in (
             ("result", (".RUN.TXT=draft.md",), ("result.RUN.TXT", "result.run.txt")),
@@ -291,15 +374,14 @@ class RunSkillCaseTest(unittest.TestCase):
                     self.assertIn(name, result.stderr)
                 self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
 
-    def test_artifact_can_use_the_skill_tree_name_for_an_unpinned_run(self):
-        out = self.tmp / "dry"
-        result = self.run_script(
-            "--artifact=-tree=draft.md", "--dry-run", str(out), str(self.case), "opus", "skill",
+    def test_unpinned_artifact_can_publish_as_skill_tree_in_a_fresh_directory(self):
+        result = self.run_with_session(
+            SESSION, args=("--artifact=-tree=draft.md",), revision=None, out_name="skill",
+            during="test ! -e ../out/skill-tree || exit 18; printf 'named artifact\n' > draft.md",
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        marker = out / "out/skill-tree"
-        self.assertFalse(marker.exists(), str(marker))
+        self.assertEqual(b"named artifact\n", (self.case / "opus/local/skill-tree").read_bytes())
 
     def test_artifact_session_collects_two_files_and_keeps_the_session_answer_out_of_the_draft(self):
         result = self.run_with_session(
@@ -579,17 +661,13 @@ class RunSkillCaseTest(unittest.TestCase):
                 report = (self.case / "opus" / label / "result-build.txt").read_text()
                 expected = f"  Gradle arguments: :core:test --rerun --quiet --tests {selected}\n"
                 self.assertEqual(
-                    "on the fix: no test report was written, and the build exited with 1\n" + expected
-                    + "on the base: no test report was written, and the build exited with 1\n" + expected,
+                    "on the fix: no test results were available\n  Gradle exited with 1.\n" + expected
+                    + "on the base: no test results were available\n  Gradle exited with 1.\n" + expected,
                     report,
                 )
 
     def test_tagged_repository_runs_the_changed_gradle_test_on_the_fix_and_base(self):
-        target = self.tmp / "target"
-        target.mkdir()
-        git(target, "init", "-q")
-        wrapper = target / "gradlew"
-        write(wrapper, shell_script(
+        config = self.prepare_tagged_gradle_case(shell_script(
             'set -eu',
             'test "$*" = ":module:test --rerun --quiet --tests example.CheckCase"',
             'mkdir -p module/build/test-results/test',
@@ -610,20 +688,6 @@ class RunSkillCaseTest(unittest.TestCase):
             '  exit 1',
             'fi',
         ))
-        wrapper.chmod(0o755)
-        write(target / "production.txt", "base\n")
-        git(target, "add", ".")
-        git(target, "commit", "-qm", "base")
-        write(self.case / "base", git(target, "rev-parse", "HEAD"))
-        write(target / "production.txt", "fix\n")
-        git(target, "commit", "-qam", "fix")
-        git(target, "tag", "evaluation-fix")
-        write(self.case / "repo", target.as_uri() + "\n")
-        write(self.case / "tag", "evaluation-fix\n")
-        write(self.case / "production-paths", "production.txt\n")
-        config = self.case / "gradle.json"
-        write(config, json.dumps({"task": ":module:test", "sources": "module/src/test/java",
-                                  "reports": "module/build/test-results/test"}))
 
         result = self.run_with_session(
             SESSION, args=("--workspace", "repository", "--gradle-tests", str(config)),
@@ -633,8 +697,11 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertEqual(0, result.returncode, result.stderr)
         dest = self.case / "opus"
-        self.assertEqual("on the fix: 1 tests ran, 0 failed\non the base: 1 tests ran, 1 failed\n  CheckCase.checksFix\n",
-                         (dest / "result-build.txt").read_text())
+        self.assertEqual(
+            "on the fix: 1 tests ran, 0 failed\non the base: 1 tests ran, 1 failed\n"
+            "  Gradle exited with 1.\n  CheckCase.checksFix\n",
+            (dest / "result-build.txt").read_text(),
+        )
         self.assertIn("writer_ran_tests: no\n", (dest / "run.txt").read_text())
 
         for kind in ("passing-report", "no-report"):
@@ -651,6 +718,127 @@ class RunSkillCaseTest(unittest.TestCase):
                 for label in ("fix", "base"):
                     self.assertIn(f"Gradle diagnostics on {label}", report)
                 self.assertEqual([], list(self.tmp.glob("run_skill_case-*")))
+
+    def test_gradle_comparison_publishes_both_outcomes_when_reports_are_unreadable(self):
+        config = self.prepare_tagged_gradle_case(shell_script(
+            'set -eu',
+            'side=$(cat production.txt)',
+            'reports=module/build/test-results/test',
+            'report=$reports/TEST-example.CheckCase.xml',
+            'if test "$side" = "$BROKEN_SIDE"; then',
+            '  if test "$BROKEN_REPORT" = report-root-file; then',
+            '    mkdir -p "${reports%/*}"',
+            '    printf "Incomplete report" > "$reports"',
+            '  else',
+            '    if test "$BROKEN_REPORT" = report-root-link; then',
+            '      mkdir -p "${reports%/*}/linked-reports"',
+            '      ln -s linked-reports "$reports"',
+            '    else',
+            '      mkdir -p "$reports"',
+            '    fi',
+            '    printf "<testsuite>" > "$report"',
+            '  fi',
+            '  printf "Gradle diagnostics on %s\\n" "$side"',
+            '  exit 7',
+            'fi',
+            'if test "$BROKEN_REPORT" = report-root-link && test "$side" = base; then',
+            '  test -f "${reports%/*}/linked-reports/TEST-example.CheckCase.xml"',
+            '  test ! -L "$reports"',
+            'fi',
+            'mkdir -p "$reports"',
+            "printf '<testsuite><testcase name=\"checksCase\"/></testsuite>' > \"$report\"",
+        ))
+
+        for problem in ("truncated-xml", "report-root-file", "report-root-link"):
+            for side, other_side in (("fix", "base"), ("base", "fix")):
+                with self.subTest(problem=problem, unreadable_report_on=side):
+                    run_name = f"{problem}-{side}"
+                    result = self.run_with_session(
+                        SESSION,
+                        args=("--workspace", "repository", "--gradle-tests", str(config), "--run-name", run_name),
+                        during="mkdir -p module/src/test/java/example; "
+                               "touch module/src/test/java/example/CheckCase.java",
+                        environ={"BROKEN_SIDE": side, "BROKEN_REPORT": problem},
+                    )
+
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    report = (self.case / "opus" / run_name / "result-build.txt").read_text()
+                    self.assertIn(f"on the {other_side}: 1 tests ran, 0 failed\n", report)
+                    self.assertIn(f"on the {side}: no test results were available\n  Gradle exited with 7.\n", report)
+                    self.assertIn(
+                        "Cannot read Gradle test report module/build/test-results/test/TEST-example.CheckCase.xml",
+                        report,
+                    )
+                    self.assertIn(f"Gradle diagnostics on {side}\n", report)
+
+    def test_gradle_comparison_publishes_the_fix_when_base_cleanup_is_refused(self):
+        config = self.prepare_tagged_gradle_case(shell_script(
+            'set -eu',
+            'test "$(cat production.txt)" = fix',
+            'mkdir -p module/build/linked/test',
+            'ln -s linked module/build/test-results',
+            'printf "<testsuite>" > module/build/linked/test/TEST-example.CheckCase.xml',
+            'printf "Gradle diagnostics on the fix\\n"',
+            'exit 7',
+        ))
+
+        result = self.run_with_session(
+            SESSION, args=("--workspace", "repository", "--gradle-tests", str(config), "--keep-workspace"),
+            during="mkdir -p module/src/test/java/example; touch module/src/test/java/example/CheckCase.java",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        report = (self.case / "opus/result-build.txt").read_text()
+        self.assertIn("on the fix: no test results were available\n  Gradle exited with 7.\n", report)
+        self.assertIn("Gradle diagnostics on the fix\n", report)
+        self.assertIn("on the base: Gradle skipped because clearing test reports failed.\n", report)
+        self.assertIn("must be a directory without symlinks before clearing test reports", report)
+        work = Path(result.stdout.splitlines()[-1])
+        self.assertEqual("<testsuite>",
+                         (work / "session/module/build/linked/test/TEST-example.CheckCase.xml").read_text())
+        self.assertFalse((work / "build-base.log").exists(), str(work / "build-base.log"))
+
+    def test_gradle_base_build_excludes_reports_left_on_the_fix(self):
+        config = self.prepare_tagged_gradle_case(shell_script(
+            'if test "$(cat production.txt)" = base; then exit 0; fi',
+            'mkdir -p module/build/test-results/test',
+            "printf '<testsuite><testcase name=\"checksCase\"/></testsuite>' "
+            "> module/build/test-results/test/TEST-example.CheckCase.xml",
+        ))
+
+        result = self.run_with_session(
+            SESSION, args=("--workspace", "repository", "--gradle-tests", str(config)),
+            during="mkdir -p module/src/test/java/example; touch module/src/test/java/example/CheckCase.java",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "on the fix: 1 tests ran, 0 failed\n"
+            "on the base: no test results were available\n  Gradle exited with 0.\n",
+            (self.case / "opus/result-build.txt").read_text(),
+        )
+
+    def prepare_tagged_gradle_case(self, wrapper_script: str) -> Path:
+        target = self.tmp / "target"
+        target.mkdir()
+        git(target, "init", "-q")
+        wrapper = target / "gradlew"
+        write(wrapper, wrapper_script)
+        wrapper.chmod(0o755)
+        write(target / "production.txt", "base\n")
+        git(target, "add", ".")
+        git(target, "commit", "-qm", "base")
+        write(self.case / "base", git(target, "rev-parse", "HEAD"))
+        write(target / "production.txt", "fix\n")
+        git(target, "commit", "-qam", "fix")
+        git(target, "tag", "evaluation-fix")
+        write(self.case / "repo", target.as_uri() + "\n")
+        write(self.case / "tag", "evaluation-fix\n")
+        write(self.case / "production-paths", "production.txt\n")
+        config = self.case / "gradle.json"
+        write(config, json.dumps({"task": ":module:test", "sources": "module/src/test/java",
+                                  "reports": "module/build/test-results/test"}))
+        return config
 
     def test_rev_stages_an_older_commit_and_records_its_tree(self):
         older = git(self.repo, "rev-parse", "HEAD").strip()
@@ -2059,7 +2247,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
     def run_with_session(self, session: str, effort: str | None = None, args: tuple[str, ...] = (),
                          during: str = "", status: int = 0, environ: dict[str, str] | None = None,
-                         revision: str | None = "HEAD"):
+                         revision: str | None = "HEAD", out_name: str = "result"):
         """Run the script with a `claude` on PATH that prints session and exits with status.
 
         The stand-in writes its arguments, one per line, its standard input,
@@ -2084,7 +2272,7 @@ class RunSkillCaseTest(unittest.TestCase):
         env["TMPDIR"] = str(self.tmp)
         env.update(environ or {})
         pin = ("--rev", revision) if revision else ()
-        return self.run_script(*pin, *args, str(self.case), "opus", "result", env=env)
+        return self.run_script(*pin, *args, str(self.case), "opus", out_name, env=env)
 
 
 def tree_state(root: Path) -> dict[str, object]:
@@ -2213,7 +2401,7 @@ class WriteOutputTest(unittest.TestCase):
 
                         if valid:
                             with deadline(10):
-                                runner.write_output(case, dest, out)
+                                runner.write_output(case, dest, out, records_tree=True)
                             for result, data in results.items():
                                 self.assertEqual(data, (dest / result).read_bytes(), result)
                                 kept_mode = planted == dest / result and kind == "regular file"
@@ -2221,7 +2409,7 @@ class WriteOutputTest(unittest.TestCase):
                                 self.assertEqual(oct(mode), oct(stat.S_IMODE((dest / result).stat().st_mode)), result)
                         else:
                             with deadline(10), self.assertRaises(SystemExit) as raised:
-                                runner.write_output(case, dest, out)
+                                runner.write_output(case, dest, out, records_tree=True)
                             self.assertEqual(expected, raised.exception.code)
                             case_after = tree_state(case)
                             self.assertEqual(
@@ -2271,6 +2459,41 @@ class WriteOutputTest(unittest.TestCase):
                     runner.write_output(self.case, self.case / "opus", self.out)
 
                 self.assertEqual(str(self.case / failing), raised.exception.filename)
+
+    def test_publication_refuses_a_skill_tree_marker_added_during_a_run(self):
+        dest = self.case / "opus/local"
+        write(dest / "result.md", "Pinned result\n")
+        write(dest / "skill-tree", "Pinned tree\n")
+        write(self.out / "result.md", "New result\n")
+        previous = tree_state(dest)
+
+        with self.assertRaisesRegex(runner.Refusal, "Found an existing skill-tree"):
+            runner.write_output(self.case, dest, self.out)
+
+        self.assertEqual(previous, tree_state(dest))
+
+    def test_publication_refuses_an_artifact_replacement_for_an_inherited_skill_tree(self):
+        dest = self.case / "opus/local"
+        write(dest / "skill-tree", "Pinned tree\n")
+        write(self.out / "skill-tree", "Named artifact\n")
+        previous = tree_state(dest)
+
+        with self.assertRaisesRegex(runner.Refusal, "Found an existing skill-tree"):
+            runner.write_output(self.case, dest, self.out)
+
+        self.assertEqual(previous, tree_state(dest))
+
+    def test_publication_allows_replacement_of_the_results_and_skill_tree_together(self):
+        dest = self.case / "opus/local"
+        write(dest / "result.md", "Old result\n")
+        write(dest / "skill-tree", "Old tree\n")
+        write(self.out / "result.md", "New result\n")
+        write(self.out / "skill-tree", "New tree\n")
+
+        runner.write_output(self.case, dest, self.out, records_tree=True)
+
+        self.assertEqual("New result\n", (dest / "result.md").read_text())
+        self.assertEqual("New tree\n", (dest / "skill-tree").read_text())
 
     def test_failed_nested_publication_can_retry_the_same_destination(self):
         self.case.mkdir()
@@ -2469,6 +2692,91 @@ class WriteOutputTest(unittest.TestCase):
 
 
 class GradleLaunchTest(unittest.TestCase):
+    def test_build_report_reads_sibling_xml_and_keeps_process_diagnostics(self):
+        config = gradle_runner.GradleConfig(":test", "src", "build/reports", ".java", ("BrokenTest", "ValidTest"))
+        for problem, broken_xml, reason in (
+            ("truncated XML", "<testsuite>", "no element found"),
+            ("unknown encoding", '<?xml version="1.0" encoding="unknown-codec"?><testsuite/>', "unknown encoding"),
+            ("unsupported encoding", '<?xml version="1.0" encoding="shift_jis"?><testsuite/>',
+             "multi-byte encodings are not supported"),
+            ("report is a directory", None, "expected a regular file"),
+        ):
+            for status in (0, 7):
+                with self.subTest(problem=problem, exit_status=status), TemporaryDirectory() as scratch:
+                    work = Path(scratch)
+                    reports = work / "session/build/reports"
+                    broken_report = reports / "TEST-BrokenTest.xml"
+                    if broken_xml is None:
+                        broken_report.mkdir(parents=True)
+                    else:
+                        write(broken_report, broken_xml)
+                    write(reports / "TEST-ValidTest.xml", '<testsuite><testcase name="passes"/></testsuite>')
+                    log = work / "build-fix.log"
+                    write(log, "Gradle output\n")
+
+                    summary = gradle_runner.GradleTests(work, [], config).summarize("fix", status, log)
+
+                    self.assertIn("on the fix: 1 tests ran, 0 failed\n", summary)
+                    self.assertIn(f"Gradle exited with {status}.\n", summary)
+                    self.assertIn("Cannot read Gradle test report build/reports/TEST-BrokenTest.xml", summary)
+                    self.assertIn(reason, summary)
+                    self.assertIn("Gradle output\n", summary)
+
+    def test_build_summary_reports_a_dangling_xml_link_and_reads_a_valid_link(self):
+        classes = ("DanglingTest", "ReadableTest")
+        config = gradle_runner.GradleConfig(":test", "src", "build/reports", ".java", classes)
+        with TemporaryDirectory() as scratch:
+            work = Path(scratch)
+            reports = work / "session/build/reports"
+            write(reports / "readable.xml", '<testsuite><testcase name="passes"/></testsuite>')
+            (reports / "TEST-DanglingTest.xml").symlink_to("missing.xml")
+            (reports / "TEST-ReadableTest.xml").symlink_to("readable.xml")
+            log = work / "build-fix.log"
+            write(log, "Gradle output\n")
+
+            summary = gradle_runner.GradleTests(work, [], config).summarize("fix", 0, log)
+
+            self.assertIn("on the fix: 1 tests ran, 0 failed\n", summary)
+            self.assertIn("Cannot read Gradle test report build/reports/TEST-DanglingTest.xml", summary)
+            self.assertIn("Gradle output\n", summary)
+
+    def test_build_report_keeps_exit_diagnostics_when_tests_fail(self):
+        config = gradle_runner.GradleConfig(":test", "src", "build/reports", ".java", ("FailingTest",))
+        with TemporaryDirectory() as scratch:
+            work = Path(scratch)
+            write(work / "session/build/reports/TEST-FailingTest.xml",
+                  '<testsuite><testcase name="checksCase"><failure/></testcase></testsuite>')
+            log = work / "build-base.log"
+            write(log, "Gradle output\n")
+
+            summary = gradle_runner.GradleTests(work, [], config).summarize("base", 7, log)
+
+            self.assertEqual(
+                "on the base: 1 tests ran, 1 failed\n"
+                "  Gradle exited with 7.\n  FailingTest.checksCase\n  Gradle output\n",
+                summary,
+            )
+
+    def test_gradle_cleanup_refuses_to_cross_a_symlinked_report_parent(self):
+        config = gradle_runner.GradleConfig(":test", "src", "build/reports", ".java", ("ExampleTest",))
+        with TemporaryDirectory() as scratch:
+            work = Path(scratch)
+            session = work / "session"
+            session.mkdir()
+            existing = work / "outside/reports/other.txt"
+            write(existing, "Outside report\n")
+            (session / "build").symlink_to(work / "outside")
+
+            summary = gradle_runner.GradleTests(work, [], config).run("base")
+
+            self.assertEqual(
+                "on the base: Gradle skipped because clearing test reports failed.\n"
+                f"  {session / 'build'} must be a directory without symlinks before clearing test reports\n",
+                summary,
+            )
+            self.assertEqual("Outside report\n", existing.read_text())
+            self.assertFalse((work / "build-base.log").exists(), str(work / "build-base.log"))
+
     def test_build_report_records_wrapper_startup_errors(self):
         config = gradle_runner.read_gradle_config(REPO_ROOT / "research/test-authoring/cases/gradle-calcite.json")
         for failure, script, mode, status, error in (
@@ -2489,7 +2797,8 @@ class GradleLaunchTest(unittest.TestCase):
                 report = build.run("fix")
 
                 self.assertEqual(
-                    f"on the fix: no test report was written, and the build exited with {status}\n"
+                    "on the fix: no test results were available\n"
+                    f"  Gradle exited with {status}.\n"
                     f"  Cannot start ./gradlew in {session} ({error})\n",
                     report,
                 )

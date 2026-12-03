@@ -64,13 +64,18 @@ commit. Without it, the runner copies current working-tree bytes, including
 untracked files Git does not ignore.
 
 Without --workspace, pinned runs write to <case directory>/<model>/.
-Working-copy runs add local/, and baselines add baseline/. A run name adds
-a final directory component.
+Working-copy runs add local/, and baselines add baseline/.
 
     <out name>.md       the session's final message
     <out name>.run.txt  the session's cost, tokens, turns, duration, and effort
     skill-tree          the committed tree id of the skill under test, written
                         for pinned runs that answer prompt.md outside baseline mode
+
+In any workspace mode, a run name adds a final directory component.
+Choose a name distinct from any automatic local/ or baseline/ directory
+under the same parent. Only a run that records its pinned skill tree can
+replace an existing skill-tree file. For other runs, move the old run to
+another directory or choose a fresh --run-name.
 
 Where `claude` cannot be started, the run removes its temporary directory.
 Where the session fails, is interrupted (by Ctrl-C, SIGTERM, or SIGHUP), or
@@ -190,7 +195,8 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     parser.add_argument("--artifact", metavar="SUFFIX=FILE", action="append", default=[],
                         help="collect FILE from the session as <out_name>SUFFIX; repeat for several files")
     parser.add_argument("--run-name",
-                        help="write results in a named subdirectory (repository default: $RUN_NAME)")
+                        help="write results in a named subdirectory. Automatic local/ and baseline/ directories "
+                             "reserve their names under the same parent (repository default: $RUN_NAME)")
     parser.add_argument("--keep-workspace", action="store_true",
                         help="print and retain the temporary directory after success")
     parser.add_argument("case_dir", help="the case directory, holding prompt.md")
@@ -308,11 +314,24 @@ class Plan:
         self.dest = case_dir / args.model
         if args.workspace == "fixtures":
             self.dest = case_dir / "results" / f"{args.out_name}-{args.model}"
-        if not args.rev:
+        automatic_children = set()
+        if args.rev:
+            automatic_children.add("local")
+        else:
             self.dest /= "local"
-        if args.workspace != "fixtures" and (baseline or prompt.name != "prompt.md"):
-            self.dest /= "baseline"
+        if args.workspace != "fixtures":
+            if baseline or prompt.name != "prompt.md":
+                self.dest /= "baseline"
+                automatic_children.clear()
+            else:
+                automatic_children.add("baseline")
         if args.run_name:
+            name = portable_name(args.run_name)
+            if name in automatic_children:
+                raise Refusal(
+                    f"Run name {args.run_name!r} would use the automatic result directory "
+                    f"{self.dest / name}. Choose a different run name."
+                )
             self.dest /= args.run_name
         self.companion_trees: dict[str, bytes] = {}
 
@@ -503,6 +522,20 @@ def check_output(case_dir: Path, dest: Path, names: list[str]) -> None:
             )
 
 
+def check_result_provenance(dest: Path, writes_skill_tree: bool, *, dir_fd: int | None = None) -> None:
+    if writes_skill_tree:
+        return
+    marker = dest / SKILL_TREE
+    try:
+        os.stat(marker if dir_fd is None else SKILL_TREE, dir_fd=dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return
+    raise Refusal(
+        f"Found an existing skill-tree at {marker}. "
+        "Move the old run to another directory or choose a fresh --run-name."
+    )
+
+
 def file_kind(path: Path, *, require_single_link: bool = False) -> str:
     try:
         return kind_of(os.lstat(path), require_single_link=require_single_link)
@@ -536,7 +569,8 @@ def staged_files(out: Path) -> Iterator[Path]:
             raise Refusal(f"{path} must be a regular file or directory")
 
 
-def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) -> None:
+def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False,
+                 records_tree: bool = False) -> None:
     """Copy each file of out to dest, refusing to write anywhere else.
 
     The missing directories below case_dir are created, and each is opened
@@ -552,6 +586,9 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) 
     to it and the file system permits removal. A write failure can leave
     some existing results with the new content and others with the old. An
     existing result keeps its mode. Any other OSError names the affected path.
+
+    A run may replace an existing skill-tree when records_tree identifies
+    the staged replacement as the runner's pinned tree marker.
 
     Where the file system supports flock, an exclusive lock on dest is held
     from the checks to the end, so two runs that write to one dest at once
@@ -593,7 +630,10 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) 
         if fresh and os.listdir(fd):
             raise Refusal(f"{dest} already holds results. Choose a new --run-name for this run.")
         current = out
-        for path in staged_files(out):
+        staged = list(staged_files(out))
+        current = dest / SKILL_TREE
+        check_result_provenance(dest, records_tree and out / SKILL_TREE in staged, dir_fd=fd)
+        for path in staged:
             relative = path.relative_to(out)
             for directory in reversed(relative.parents):
                 if directory == Path(".") or directory in parents:
@@ -781,6 +821,7 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     check_output(case_dir, plan.dest, plan.results)
     if plan.fresh_results and plan.dest.is_dir() and any(plan.dest.iterdir()):
         raise Refusal(f"{plan.dest} already holds results. Choose a new --run-name for this run.")
+    check_result_provenance(plan.dest, plan.records_tree)
     if args.rev:
         plan.commit = repo.resolve_commit(args.rev)
         source = f"revision {args.rev}"
@@ -1018,7 +1059,8 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
                 raise Refusal(f"Claude did not write the required artifact {path}")
             data = regular_artifact(session_dir, path)
             (work / "out" / name).write_bytes(data.replace(os.fsencode(str(session_dir) + "/"), b""))
-        write_output(plan.case_dir, plan.dest, work / "out", fresh=plan.fresh_results)
+        write_output(plan.case_dir, plan.dest, work / "out", fresh=plan.fresh_results,
+                     records_tree=plan.records_tree)
     except (Refusal, SystemExit) as refused:
         sys.exit(f"{refused}; the session's output is in {work}")
     except OSError as error:
