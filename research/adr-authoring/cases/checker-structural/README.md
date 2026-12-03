@@ -32,7 +32,8 @@ forbids, and the older import is named apart.
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/checker-structural opus result
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/checker-structural opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/checker-structural
 ```
 

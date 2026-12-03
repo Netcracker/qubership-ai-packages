@@ -1,7 +1,8 @@
 # Case: the agent that writes code finds the trailers through `AGENTS.md`
 
 This case runs the reader that `adr-authoring` never reaches: the agent that writes code under a record. Its session
-reads `change-description-authoring` and `english-developer-style`, listed in `skills`, and not `adr-authoring`. Its
+reads `change-description-authoring`, listed in `skills`, and `english-developer-style`, the runner's default
+companion, which `skills` does not list again; it does not read `adr-authoring`. Its
 input is a repository whose `AGENTS.md` carries the paragraph that "The reading guide" in `SKILL.md` asks the writer to
 add, and a guide and a record the agent may consult. Change 1 brings one of the two cases of ADR-0007 R5 and leaves the
 other to issue #12, so both its commit message and its description owe `Defers: ADR-0007 R5 to #12` and no `Implements:`
@@ -33,8 +34,10 @@ are under `<model>/baseline/`.
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/coder-trailers opus result
-research/adr-authoring/cases/run-case.sh --baseline research/adr-authoring/cases/coder-trailers opus result
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/coder-trailers opus result
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --baseline \
+  research/adr-authoring/cases/coder-trailers opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/coder-trailers
 ```
 

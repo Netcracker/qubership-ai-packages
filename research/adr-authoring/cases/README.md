@@ -9,14 +9,34 @@ re-run and how its results are committed.
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/<case> opus result
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/<case> opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/<case>
 ```
 
-The script copies the skill and `english-developer-style` out of the checkout, runs `claude -p` in safe mode in a
-temporary directory with the Read tool alone, and writes `<model>/<name>.md`, `<model>/<name>.run.txt`, and
-`<model>/skill-tree`. `--baseline` runs the same prompt with `english-developer-style` alone and writes under
-`<model>/baseline/`. A PASS from `check.py` is a marker found, not a grade: read each result against the case README.
+The runner copies the skill and `english-developer-style` out of the checkout and runs `claude -p` in safe mode with
+the Read tool. The example uses `--rev HEAD` to write a result you can commit. `--rev` accepts a commit, tag, or branch
+and copies every skill from the resolved commit. For a historical control, pass its commit in place of `HEAD`.
+
+Without `--rev`, the runner copies current working-tree files, including untracked files Git does not ignore. It
+writes drafts under `<model>/local/` with no `skill-tree`. To grade one, pass its path to `check.py` after the case
+directory. See [Git support for the shared runner](../../../scripts/AGENTS.md#git-support-for-the-shared-runner).
+
+`--baseline` runs the same prompt with the companion skills alone. A case with a `skills` file and
+`prompt-baseline.md` uses that prompt and the same skills instead. Both baseline forms add `baseline/` to the output
+path and omit the marker. A pinned run answering `prompt.md` writes `<model>/skill-tree` for the skill under test.
+
+Where the session fails, or its results cannot be written, the runner keeps its temporary directory and names it in
+the message. `session.json` there holds what `claude` printed on standard output, as it printed it: JSON where the
+session answered or reported its error, other text where `claude` failed before that. After a successful session the
+draft is in `out/<name>.md`.
+
+`--dry-run <directory>` writes the copied skills, the prompt, and the `claude` command line to that directory and stops
+before calling the model. Use a new or empty directory outside the selected local skills. A dry run also refuses a
+run whose result paths under `<model>/` the real run would refuse before the session by their kind, such as a link
+where `<name>.md` goes.
+
+A PASS from `check.py` is a marker found, not a grade: read each result against the case README.
 
 Each case carries its noise input in the same prompt, as a second change or a second request, so that one run shows
 both the rule firing and the rule staying quiet.
@@ -38,7 +58,7 @@ not meet; and a departure that the user calls deliberate, or a rule the user ask
 should each give a rule.
 
 `coder-trailers` lists in its `skills` file the skills its session reads instead of `adr-authoring`, and holds a
-`prompt-baseline.md` that `--baseline` answers with the same skills; `run-case.sh` says how.
+`prompt-baseline.md` that `--baseline` answers with the same skills; `scripts/run_skill_case.py` says how.
 
 ## The cases
 
