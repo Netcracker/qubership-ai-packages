@@ -888,6 +888,16 @@ class RunSkillCaseTest(unittest.TestCase):
         stderr = self.refused("--companion", "agent-packages/bare/.apm/skills/bare", "--rev", "HEAD")
         self.assertIn("agent-packages/bare/.apm/skills/bare (--companion) has no SKILL.md in revision HEAD", stderr)
 
+    def test_a_working_copy_run_copies_hardlinked_skill_md(self):
+        skill_md = self.repo / SKILL / "SKILL.md"
+        os.link(skill_md, self.tmp / "second-name.md")
+
+        out = self.dry_run()
+
+        copied = out / "skills/demo/SKILL.md"
+        self.assertEqual(skill_md.read_bytes(), copied.read_bytes())
+        self.assertEqual(1, copied.stat().st_nlink, f"{copied} must be a separate copy")
+
     def test_a_companion_whose_skill_md_is_a_link_is_refused(self):
         linked = "agent-packages/linked/.apm/skills/linked"
         (self.repo / linked).mkdir(parents=True)

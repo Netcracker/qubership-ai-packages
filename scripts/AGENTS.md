@@ -14,3 +14,15 @@ copied, stop before invoking the model and report the input and cause.
 Review runner changes against the supported workflows. Preserve the caller's index, the provenance of committed
 results, and the separation between the checkout and the model session. Add support for other Git setups when
 a contributor has a workflow that needs it.
+
+## Skill paths and links
+
+Run evals against trusted repository content, including local edits. Use repository-relative skill paths without `..`.
+Select real skill directories in the working tree or the pinned commit. Use linked worktrees or pinned `--rev` runs for
+A/B comparisons. Symlinked skill roots and links that depend on files outside the copied skill bundle are outside scope.
+
+Require `SKILL.md` to be a regular file. Copy hardlinked input files as separate regular files. Preserving hardlink
+relationships is outside scope.
+
+Refuse symlinks in result paths below the case directory. Before overwriting an existing result in place, refuse a
+regular file with multiple hard links.

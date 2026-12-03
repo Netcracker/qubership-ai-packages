@@ -362,11 +362,11 @@ def check_output(case_dir: Path, dest: Path, names: list[str]) -> None:
     directory = case_dir
     for part in dest.relative_to(case_dir).parts:
         directory = directory / part
-        kind = file_kind(directory)
+        kind = file_kind(directory, require_single_link=True)
         if kind not in ("absent", "directory"):
             sys.exit(f"{directory} is a {kind}; the run writes its result under it, into a directory")
     for name in names:
-        kind = file_kind(dest / name)
+        kind = file_kind(dest / name, require_single_link=True)
         if kind not in ("absent", "regular file"):
             sys.exit(
                 f"{dest / name} is a {kind}; the run writes its result to that path,"
@@ -374,22 +374,23 @@ def check_output(case_dir: Path, dest: Path, names: list[str]) -> None:
             )
 
 
-def file_kind(path: Path) -> str:
+def file_kind(path: Path, *, require_single_link: bool = False) -> str:
     try:
-        return kind_of(os.lstat(path))
+        return kind_of(os.lstat(path), require_single_link=require_single_link)
     except FileNotFoundError:
         return "absent"
 
 
-def kind_of(status: os.stat_result) -> str:
+def kind_of(status: os.stat_result, *, require_single_link: bool = False) -> str:
     mode = status.st_mode
     if stat.S_ISLNK(mode):
         return "symbolic link"
     if stat.S_ISDIR(mode):
         return "directory"
     if stat.S_ISREG(mode):
-        # Writing to a file with another name changes that file as well.
-        return "regular file" if status.st_nlink == 1 else "file with another hard link"
+        if require_single_link and status.st_nlink != 1:
+            return "file with another hard link"
+        return "regular file"
     return "special file"
 
 
@@ -429,7 +430,7 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
             try:
                 child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
             except OSError:
-                kind = file_kind(current)
+                kind = file_kind(current, require_single_link=True)
                 if kind in ("directory", "absent"):
                     raise
                 sys.exit(f"{current} is a {kind}; the run writes its result under it, into a directory")
@@ -453,7 +454,7 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
                 # O_NONBLOCK fails the open of a FIFO that has no reader instead of waiting for one.
                 result = os.open(path.name, os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
             except OSError:
-                kind = file_kind(current)
+                kind = file_kind(current, require_single_link=True)
                 if kind == "absent":
                     results.append((None, path))
                     continue
@@ -461,7 +462,7 @@ def write_output(case_dir: Path, dest: Path, out: Path) -> None:
                     raise
             else:
                 results.append((result, path))
-                kind = kind_of(os.fstat(result))
+                kind = kind_of(os.fstat(result), require_single_link=True)
             if kind != "regular file":
                 sys.exit(
                     f"{current} is a {kind}; the run writes its result to that path,"
@@ -656,7 +657,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
                 if output.is_relative_to(repo.root / skill.path):
                     sys.exit(f"--dry-run directory {work} is inside {skill}. Choose a directory outside the skill.")
         not_empty = f"--dry-run directory {work} is not empty; pass a new or empty one"
-        kind = file_kind(work)
+        kind = file_kind(work, require_single_link=True)
         if kind == "directory" and any(work.iterdir()):
             sys.exit(not_empty)
         if kind not in ("absent", "directory"):
