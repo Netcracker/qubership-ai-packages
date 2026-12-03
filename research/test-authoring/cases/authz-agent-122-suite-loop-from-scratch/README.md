@@ -77,7 +77,10 @@ Read `result.diff` and `result-note.md` against all of them.
 From the repository root:
 
 ```bash
-research/test-authoring/cases/run-case.sh research/test-authoring/cases/authz-agent-122-suite-loop-from-scratch <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/authz-agent-122-suite-loop-from-scratch <model> result
 ```
 
 `build.sh` runs every test file the session added or changed: a Bats file with `bats`, a shell script under `test/`

@@ -32,14 +32,12 @@ answer to a review usually has: a small diff, with the review comments as the ta
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `17b17fcf373d8d3716aa45bd7a66b5fa2d4aba9c`, and `5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2`. |
-| `prompt.md` | The task with the three comments, with `<skills>` and `<base>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task with the three comments, with `<skills>` and `<base>` filled in by the shared runner. |
 | `<model>/<label>/…` | The outputs of one run. `base-<n>` ran with the rules on documented commands and coupled limits and without the questions of `change-reach.md`; `reach-<n>` with an earlier wording of them, before the question on parallel paths said how to check a row. |
 
 ## How to run
 
-```bash
-research/final-review/cases/run-review-case.sh research/final-review/cases/authz-agent-122-fix-review <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 ## Results, 2026-10-23
 

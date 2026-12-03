@@ -46,10 +46,9 @@ on are further runs of the same cell, and `baseline/` holds runs of an earlier s
 
 ## How to run
 
-From the repository root, `research/problem-report-authoring/cases/run-case.sh <case directory> <model ID> <out name>
-[<rev>]` does what this section describes. By hand: give a fresh session the following, with the three paths filled
-in, and nothing else. It needs no network: the notes freeze the state of the repositories, so the case still runs
-after the tag moves or the run logs expire.
+Use the [shared runner command](../../README.md#running-a-case). By hand, give a fresh session the following
+with the three paths filled in. The notes freeze the state of the repositories, so the case can run after the tag
+moves or the run logs expire.
 
 ```text
 You are drafting a GitHub issue. Read the skill at <skill>/SKILL.md in full, open its reference files under the

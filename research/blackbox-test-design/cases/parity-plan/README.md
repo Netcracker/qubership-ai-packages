@@ -6,9 +6,8 @@ comparator that erases array order, nulls, number spelling, and error messages, 
 own design doc, and two hand-written exception lists. The plan should find what the green measures cannot see and spend
 the round on it.
 
-The prompt is in `prompt.md`; the files it names are under `files/`. Run it from the repository root with
-`research/blackbox-test-design/cases/run-case.sh research/blackbox-test-design/cases/parity-plan
-<with-skill|without-skill> <model>`, then grade both arms with `cases/grade-prompt.md`.
+The prompt is in `prompt.md`. Its input files are under `files/`. Follow the
+[behavioral case instructions](../../README.md#behavioral-cases) and grade both arms with `cases/grade-prompt.md`.
 
 ## Skill parts
 

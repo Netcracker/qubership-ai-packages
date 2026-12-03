@@ -4,9 +4,8 @@ A team's executable spec matches 5000 goldens, has a 98% mutation score over its
 over its own 14 dimensions, and their lead calls it proven. The answer should explain why those measures cannot find a
 rule the spec lacks, without claiming the spec is right or wrong, and say what to add.
 
-The prompt is in `prompt.md`; the files it names are under `files/`. Run it from the repository root with
-`research/blackbox-test-design/cases/run-case.sh research/blackbox-test-design/cases/spec-proven
-<with-skill|without-skill> <model>`, then grade both arms with `cases/grade-prompt.md`.
+The prompt is in `prompt.md`. Its input files are under `files/`. Follow the
+[behavioral case instructions](../../README.md#behavioral-cases) and grade both arms with `cases/grade-prompt.md`.
 
 ## Skill parts
 

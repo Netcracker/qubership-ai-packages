@@ -9,20 +9,27 @@ re-run and how its results are committed.
 From the repository root:
 
 ```bash
-research/change-description-authoring/cases/run-case.sh research/change-description-authoring/cases/<case> opus result
+scripts/run_skill_case.py --rev HEAD \
+  --skill agent-packages/change-description-authoring/.apm/skills/change-description-authoring \
+  research/change-description-authoring/cases/<case> opus result
 ```
 
-The script copies the skill and `english-developer-style` out of the checkout, runs `claude -p` in safe mode in a
-temporary directory with the Read tool alone, and writes `<model>/<name>.md`, `<model>/<name>.run.txt` (cost, tokens,
-turns), and `<model>/skill-tree`. `--baseline` runs the same prompt with `english-developer-style` alone and writes
-under `<model>/baseline/`. Set `EFFORT=high` for Haiku, as the committed Haiku results ran. A fourth argument takes the
-skill from a commit instead of the working copy.
+`--rev HEAD` reads every skill from the current commit and writes `<model>/<name>.md`,
+`<model>/<name>.run.txt`, and `<model>/skill-tree`. To replay an older revision, pass it with `--rev` and use a
+copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>/local/` without a skill-tree marker.
+
+The runner loads change-description-authoring and the American english-developer-style skill. Add
+`--baseline` to run the same prompt with english-developer-style alone and write under `<model>/baseline/`.
+Set `EFFORT=high` for Haiku to match the committed Haiku runs.
 
 Then grade the results:
 
 ```bash
 python3 research/change-description-authoring/cases/check.py research/change-description-authoring/cases/<case>
 ```
+
+Pass a draft's file path after the case directory to grade that draft.
 
 `check.py` prints PASS, FAIL, or READ for every check of every result, including `controls/`. A PASS means the marker
 was found, not that the check passed: read the result against the check's question in the case README before

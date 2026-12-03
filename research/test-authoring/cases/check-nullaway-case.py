@@ -3,7 +3,7 @@
 Usage, from the repository root:
     python3 research/test-authoring/cases/check-nullaway-case.py <case>/<model> [<diagnostic> ...]
 
-Reads <case>/<model>/result.diff, as run-nullaway-case.sh writes it, and
+Reads <case>/<model>/result.diff, as the shared runner writes it, and
 prints one line per count. Each <diagnostic> is the text after
 "BUG: Diagnostic contains: " that the tests have to expect somewhere. The
 checks a count cannot settle are graded by reading; see the case README.

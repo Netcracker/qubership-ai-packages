@@ -31,16 +31,19 @@ The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-aut
 
 ## Files
 
-The files are those of `nullaway-1834-rewrite`, plus `instructions.md`, which `run-nullaway-case.sh` appends to
+The files are those of `nullaway-1834-rewrite`, plus `instructions.md`, which the shared runner appends to
 NullAway's `CLAUDE.md` in the session's system prompt.
 
 ## How to run
 
-From the repository root, with `<rev>` the commit that holds the skill under test, or no `<rev>` for the working copy:
+From the repository root, pass `--rev` for the commit that holds the skill under test. Omit it for a working-copy draft:
 
 ```bash
-research/test-authoring/cases/run-nullaway-case.sh \
-  research/test-authoring/cases/nullaway-1834-rewrite-harness-ahead <model> <rev>
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --gradle-tests research/test-authoring/cases/gradle-nullaway.json \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/nullaway-1834-rewrite-harness-ahead <model> result
 ```
 
 ## Checks

@@ -40,18 +40,14 @@ Grade each by reading `result.md`; the grep only finds the candidates.
 
 | File | What it is |
 | --- | --- |
-| `textkit.bundle` | The repository: a git bundle of `main`, two commits. `run-review-case.sh` fetches the head from it. |
+| `textkit.bundle` | The repository: a git bundle of `main`, two commits. The shared runner fetches the head from it. |
 | `repo`, `base`, `head` | The bundle's path, `669de41a8a448f4c8ad18155519c5c1782c3d9b5` (the commit that adds `page_count`), and `038a3d58e17a22a78d682b96627ba9f592f84eb4` (the fix). |
-| `prompt.md` | The task, with `<skills>` and `<base>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>` and `<base>` filled in by the shared runner. |
 | `<model>/<label>/…` | The outputs of one run. `base-<n>` ran final-review tree `8545c2eb` (commit `925b910`); `draft-<n>` tree `e2b69371`, the first wording of the conditions; `cond-<n>` tree `3d6a0954`. The committed tree `1b139bb8` differs from it in the analogue of *What the writer says it verified*, which applies to a skill or an instruction file, and in the outcome sentence of the command rule, which this case's commands never reach because the change does not touch them; the `cond` results stand for it. |
 
 ## How to run
 
-From the repository root, once per model, arm, and run:
-
-```bash
-research/final-review/cases/run-review-case.sh research/final-review/cases/textkit-page-count-review <model> <label> [<rev>]
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 ## Results, 2026-10-31
 

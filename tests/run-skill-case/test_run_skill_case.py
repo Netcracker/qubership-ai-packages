@@ -16,6 +16,7 @@ import errno
 import fcntl
 import importlib.util
 import io
+import json
 import os
 import re
 import shlex
@@ -73,7 +74,7 @@ def setUpModule():
     tools = TemporaryDirectory()
     TOOLS = Path(tools.name)
     unittest.addModuleCleanup(tools.cleanup)
-    for name in ("git", "sh", "cat", "touch", "sleep", "chmod", "ln", "dirname"):
+    for name in ("git", "sh", "cat", "touch", "sleep", "chmod", "ln", "dirname", "mkdir", "diff"):
         found = shutil.which(name)
         assert found is not None, f"{name} is not on PATH; the tests start it"
         (TOOLS / name).symlink_to(found)
@@ -250,6 +251,227 @@ class RunSkillCaseTest(unittest.TestCase):
             git(self.repo, "rev-parse", f"HEAD:{SKILL}"),
             (out / "out/skill-tree").read_text(),
         )
+
+    def test_dry_run_sets_the_requested_response_language(self):
+        out = self.dry_run("--language", "Russian")
+
+        argv = (out / "claude.argv").read_text().splitlines()
+        self.assertEqual('{"language":"Russian"}', argv[argv.index("--settings") + 1])
+
+    def test_artifact_session_collects_two_files_and_keeps_the_session_answer_out_of_the_draft(self):
+        result = self.run_with_session(
+            SESSION, args=("--artifact", ".md=draft.md", "--artifact=-note.md=note.md"),
+            during="printf 'draft\n' > draft.md; printf '%s/note.md\n' \"$PWD\" > note.md",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "opus"
+        self.assertEqual("draft\n", (dest / "result.md").read_text())
+        self.assertEqual("note.md\n", (dest / "result-note.md").read_text())
+        argv = (self.tmp / "captured/argv").read_text().splitlines()
+        self.assertEqual("Read,Write", argv[argv.index("--tools") + 1])
+
+    def test_missing_artifact_keeps_existing_results(self):
+        dest = self.case / "opus"
+        write(dest / "result.md", "previous draft\n")
+
+        result = self.run_with_session(
+            SESSION, args=("--artifact", ".md=draft.md", "--artifact=-note.md=note.md"),
+            during="printf 'draft\n' > draft.md",
+        )
+
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn("Claude did not write the required artifact", result.stderr)
+        self.assertIn("/session/note.md", result.stderr)
+        self.assertEqual("previous draft\n", (dest / "result.md").read_text())
+
+    def test_artifact_session_refuses_a_symbolic_link(self):
+        outside = self.tmp / "private.md"
+        write(outside, "outside the workspace\n")
+
+        result = self.run_with_session(
+            SESSION, args=("--artifact", ".md=draft.md"),
+            during=f"ln -s {shlex.quote(str(outside))} draft.md",
+        )
+
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn("must be a regular file inside", result.stderr)
+        self.assertFalse((self.case / "opus/result.md").exists())
+
+    def test_fixture_workspace_collects_nested_outputs_diffs_and_skill_calls(self):
+        write(self.case / "files/input.txt", "before\n")
+        write(self.case / "ignore-artifacts", "/built.txt\n")
+        setup = self.case / "build.sh"
+        write(setup, shell_script('printf "built\\n" > "$1/built.txt"'))
+        setup.chmod(0o755)
+        session = "\n".join(map(json.dumps, [
+            {"type": "system", "subtype": "init", "model": "actual-model"},
+            {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "Skill", "input": {"skill": "demo"}},
+            ]}},
+            dict(json.loads(SESSION), type="result"),
+        ]))
+
+        result = self.run_with_session(
+            session, args=("--workspace", "fixtures"),
+            during="test -f built.txt; test -f .claude/skills/demo/SKILL.md; "
+                   "case \"$(git status --porcelain --untracked-files=all)\" in *'.claude/'*) exit 12;; esac; "
+                   "printf 'after\n' > input.txt; mkdir sub; printf 'new\n' > sub/new.txt",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "results/result-opus"
+        self.assertEqual("new\n", (dest / "sub/new.txt").read_text())
+        self.assertIn("-before\n+after\n", (dest / "input.txt.diff").read_text())
+        self.assertIn("skills_loaded: demo\n", (dest / "run.txt").read_text())
+        self.assertTrue((dest / "skill-tree-style").exists())
+        self.assertFalse((dest / "built.txt").exists())
+
+    def test_repository_workspace_builds_the_fix_and_base_with_the_same_tests(self):
+        target = self.tmp / "target"
+        target.mkdir()
+        git(target, "init", "-q")
+        write(target / "production.txt", "base\n")
+        write(target / "AGENTS.md", "repository instructions\n")
+        git(target, "add", ".")
+        git(target, "commit", "-qm", "base")
+        write(self.case / "repo", target.as_uri() + "\n")
+        write(self.case / "base", git(target, "rev-parse", "HEAD"))
+        write(target / "production.txt", "fix\n")
+        write(self.case / "change.patch", git(target, "diff"))
+        write(self.case / "change-message.txt", "apply the fix\n")
+        write(self.case / "production-paths", "production.txt\n")
+        write(self.case / "build.sh", 'cat "$1/production.txt" "$1/test.txt"\n')
+        write(self.case / "instructions.md", "case instructions\n")
+        write(self.case / "prompt.md", "Read <skill>/SKILL.md.\n")
+
+        result = self.run_with_session(
+            SESSION, args=("--workspace", "repository", "--run-name", "example", "--keep-workspace"),
+            during="printf 'same test\n' > test.txt",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "opus/example"
+        self.assertEqual(
+            "on the fix (build.sh exited with 0):\n  fix\n  same test\n"
+            "on the base (build.sh exited with 0):\n  base\n  same test\n",
+            (dest / "result-build.txt").read_text(),
+        )
+        self.assertIn("+same test\n", (dest / "result.diff").read_text())
+        self.assertEqual("drafted text\n", (dest / "result-note.md").read_text())
+        work = Path(result.stdout.splitlines()[-1])
+        self.assertEqual("fix\n", (work / "session/production.txt").read_text())
+        self.assertEqual("repository instructions\n\ncase instructions\n", (work / "instructions.md").read_text())
+        self.assertEqual(f"Read {work}/skills/demo/SKILL.md.\n", (work / "prompt.txt").read_text())
+
+    def test_review_workspace_fetches_the_full_range_and_records_reports_and_tool_calls(self):
+        target = self.tmp / "target"
+        target.mkdir()
+        git(target, "init", "-q")
+        git(target, "commit", "--allow-empty", "-qm", "base")
+        base = git(target, "rev-parse", "HEAD").strip()
+        for n in range(11):
+            git(target, "commit", "--allow-empty", "-qm", f"change {n}")
+        head = git(target, "rev-parse", "HEAD").strip()
+        git(target, "bundle", "create", str(self.case / "review.bundle"), "HEAD")
+        write(self.case / "base", base + "\n")
+        write(self.case / "head", head + "\n")
+        write(self.case / "prompt.md", "Read <skills>, then review <base>..<head>.\n")
+        report = dict(json.loads(SESSION), type="result", modelUsage={
+            "actual-model": {"costUSD": 0.125, "inputTokens": 3, "outputTokens": 4,
+                             "cacheReadInputTokens": 5, "cacheCreationInputTokens": 6},
+        })
+        calls = {"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "README.md"}},
+            {"type": "tool_use", "name": "WebSearch", "input": {"query": "example"}},
+        ]}}
+        for label, remote, audit in (
+            ("bundle", "review.bundle", ()),
+            ("shallow", target.as_uri(), ("--audit-tools",)),
+        ):
+            with self.subTest(label):
+                write(self.case / "repo", remote + "\n")
+                session = json.dumps(report)
+                if audit:
+                    session = json.dumps(calls) + "\n" + session
+
+                result = self.run_with_session(
+                    session, args=("--workspace", "review", "--run-name", label, "--keep-workspace", *audit),
+                )
+
+                self.assertEqual(0, result.returncode, result.stderr)
+                dest = self.case / "opus" / label
+                work = Path(result.stdout.splitlines()[-1])
+                self.assertEqual(f"Read {work}/skills, then review {base}..{head}.\n",
+                                 (work / "prompt.txt").read_text())
+                self.assertEqual("11\n", git(work / "session", "rev-list", "--count", f"{base}..HEAD"))
+                self.assertEqual("drafted text\n", (dest / "result.md").read_text())
+                self.assertIn("actual-model: cost_usd 0.12, input 3, output 4", (dest / "run.txt").read_text())
+                self.assertEqual(
+                    f"{git(self.repo, 'rev-parse', 'HEAD:' + SKILL).strip()} demo\n"
+                    f"{git(self.repo, 'rev-parse', 'HEAD:' + STYLE).strip()} style\n",
+                    (dest / "skill-tree").read_text(),
+                )
+                if audit:
+                    self.assertEqual("Read: README.md\nWebSearch: example\n", (dest / "tools.txt").read_text())
+                    self.assertEqual("WebSearch: example\n", (dest / "access.txt").read_text())
+                else:
+                    self.assertFalse((dest / "tools.txt").exists())
+
+        previous = self.case / "opus/shallow"
+        report["result"] = "replacement report"
+        repeated = self.run_with_session(
+            json.dumps(report), args=("--workspace", "review", "--run-name", "shallow"),
+        )
+
+        self.assertNotEqual(0, repeated.returncode, repeated.stdout)
+        self.assertIn(f"{previous} already holds results. Choose a new --run-name", repeated.stderr)
+        self.assertEqual("drafted text\n", (previous / "result.md").read_text())
+        self.assertEqual("WebSearch: example\n", (previous / "access.txt").read_text())
+
+    def test_tagged_repository_runs_the_changed_gradle_test_on_the_fix_and_base(self):
+        target = self.tmp / "target"
+        target.mkdir()
+        git(target, "init", "-q")
+        wrapper = target / "gradlew"
+        write(wrapper, shell_script(
+            'set -eu',
+            'test "$*" = ":module:test --rerun --quiet --tests example.CheckTest"',
+            'mkdir -p module/build/test-results/test',
+            'report=module/build/test-results/test/TEST-example.CheckTest.xml',
+            'if test "$(cat production.txt)" = fix; then',
+            "  printf '<testsuite><testcase name=\"checksFix\"/></testsuite>' > \"$report\"",
+            'else',
+            "  printf '<testsuite><testcase name=\"checksFix\"><failure/></testcase></testsuite>' > \"$report\"",
+            '  exit 1',
+            'fi',
+        ))
+        wrapper.chmod(0o755)
+        write(target / "production.txt", "base\n")
+        git(target, "add", ".")
+        git(target, "commit", "-qm", "base")
+        write(self.case / "base", git(target, "rev-parse", "HEAD"))
+        write(target / "production.txt", "fix\n")
+        git(target, "commit", "-qam", "fix")
+        git(target, "tag", "evaluation-fix")
+        write(self.case / "repo", target.as_uri() + "\n")
+        write(self.case / "tag", "evaluation-fix\n")
+        write(self.case / "production-paths", "production.txt\n")
+        config = self.case / "gradle.json"
+        write(config, json.dumps({"task": ":module:test", "sources": "module/src/test/java",
+                                  "reports": "module/build/test-results/test"}))
+
+        result = self.run_with_session(
+            SESSION, args=("--workspace", "repository", "--gradle-tests", str(config)),
+            during="mkdir -p module/src/test/java/example; "
+                   "printf 'class CheckTest {}\n' > module/src/test/java/example/CheckTest.java",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "opus"
+        self.assertEqual("on the fix: 1 tests ran, 0 failed\non the base: 1 tests ran, 1 failed\n  CheckTest.checksFix\n",
+                         (dest / "result-build.txt").read_text())
+        self.assertIn("writer_ran_tests: no\n", (dest / "run.txt").read_text())
 
     def test_rev_stages_an_older_commit_and_records_its_tree(self):
         older = git(self.repo, "rev-parse", "HEAD").strip()
@@ -498,6 +720,25 @@ class RunSkillCaseTest(unittest.TestCase):
             git(self.repo, "rev-parse", f"HEAD:{SKILL}"),
             (dest / "skill-tree").read_text(),
         )
+
+    def test_a_run_requiring_multiple_turns_rejects_a_one_turn_session(self):
+        session = SESSION.replace('"num_turns": 3', '"num_turns": 1')
+        dest = self.case / "opus/result.md"
+        write(dest, "previous draft\n")
+
+        result = self.run_with_session(session, args=("--require-multiple-turns",))
+
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn("Claude reported a turn count of 1. --require-multiple-turns requires at least 2.", result.stderr)
+        self.assertEqual("previous draft\n", dest.read_text())
+
+    def test_a_run_requiring_multiple_turns_accepts_a_two_turn_session(self):
+        session = SESSION.replace('"num_turns": 3', '"num_turns": 2')
+
+        result = self.run_with_session(session, args=("--require-multiple-turns",))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("turns: 2\n", (self.case / "opus/result.run.txt").read_text())
 
     def test_a_local_run_keeps_committed_results_and_writes_a_draft_without_a_marker(self):
         published = self.case / "opus"

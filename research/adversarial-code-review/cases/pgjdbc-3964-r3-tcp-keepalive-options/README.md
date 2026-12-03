@@ -116,12 +116,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `29bbe0268c1e55cc2037fa171d61dcdafca39a7a` (the main-branch commit the pull request last merged, so that `base..head` lists only its own commits), and `1d9b3a8f38533a1e9b82ce59939d9c6728a8079a` (the commit the third round reviewed). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-3964-r3-tcp-keepalive-options <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

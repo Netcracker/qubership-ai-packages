@@ -2,7 +2,7 @@
 # Runs the NullAway test classes that differ from the case's base, in the
 # repository given as the first argument, and prints how many tests ran and
 # which failed, or the exit status of a build that failed before any test ran.
-# Called by run-case.sh on the fix and on the base.
+# The shared runner calls this on the fix and on the base.
 set -eu
 
 repo=${1:?usage: build.sh <repository directory>}

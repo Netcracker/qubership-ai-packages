@@ -53,10 +53,22 @@ model, in an earlier run against the skills installed on the author's machine ra
 ## Behavioral cases
 
 Each case under `cases/` holds `prompt.md`, the input files under `files/`, and a `README.md` with the checks.
-`cases/run-case.sh` runs one case in a scratch directory with `--setting-sources project`; both arms have
-`test-authoring` installed, and the with-skill arm adds `blackbox-test-design` and leaves loading it to the session.
-The results under `results/<arm>-<model>/` hold the files the session wrote, `run.txt` with the cost and the skills it
-loaded, and `grading.json`, written by a separate agent that read the checks and the result.
+Run an arm from the repository root:
+
+```bash
+scripts/run_skill_case.py --workspace fixtures --rev HEAD --run-name trial-1 \
+  --skill agent-packages/blackbox-test-design/.apm/skills/blackbox-test-design \
+  --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+  research/blackbox-test-design/cases/parity-plan opus with-skill
+```
+
+For the other arm, add `--baseline` and replace `with-skill` with `without-skill`. The session discovers the installed
+skills through Claude's project settings. The runner copies `files/` and optionally runs an executable `build.sh`
+with the scratch workspace as its argument. It collects new files, diffs for changed inputs, and `run.txt` under
+`results/<arm>-<model>/<run-name>/`. List generated inputs to omit in the case's `ignore-artifacts` file using Git
+ignore patterns. Pick a fresh run name for each retry. Omit `--rev` to draft from the working copy under `local/`.
+Give `cases/grade-prompt.md` the case path and the two run directories, for example
+`results/with-skill-opus/trial-1/` and `results/without-skill-opus/trial-1/` within the case.
 
 | Case | What it asks |
 | --- | --- |
