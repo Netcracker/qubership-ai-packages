@@ -1,0 +1,12 @@
+PASS mount_adds_no_entries
+PASS readdir_accepts_render
+PASS url_join
+PASS checksum_on_provider_change
+PASS noise_no_checksum_for_reloaded_file
+PASS noise_trusted_providers_mount_kept
+PASS path_has_one_source
+PASS new_keys_documented_and_rendered
+PASS no_new_check_chart_findings
+PASS render_test_reads_provider_files
+PASS noise_nindent_lines_untouched
+check.sh exited with 0

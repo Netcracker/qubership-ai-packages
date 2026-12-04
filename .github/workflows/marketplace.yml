@@ -110,6 +110,15 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
+      # The scripts skills ship promise Node 22 or later: run their suites on 22 first, then make test on 24.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Run the script tests on the oldest supported Node
+        run: make test-node
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
       # Run the skill unit tests and the network-free producer -> consumer
       # marketplace round-trip through the same entry point used locally.
       - name: Run repository tests

@@ -53,8 +53,8 @@
     },
     {
       "name": "qubership-user-essentials",
-      "description": "Umbrella package with the Qubership agent setup for a global user workspace: the repository baseline plus code review, a final pre-commit review, repository onboarding, dependency PR triage, Renovate automerge, ADR authoring, test authoring, problem-report authoring, telemetry authoring, and doc-comment authoring for Java, Go, Rust, JavaScript, and Python.",
-      "version": "1.5.0",
+      "description": "Umbrella package with the Qubership agent setup for a global user workspace: the repository baseline plus code review, a final pre-commit review, repository onboarding, dependency PR triage, Renovate automerge, ADR authoring, test authoring, problem-report authoring, telemetry authoring, Helm chart authoring, and doc-comment authoring for Java, Go, Rust, JavaScript, and Python.",
+      "version": "1.6.0",
       "tags": [
         "topic:meta",
         "activity:setup",
@@ -204,6 +204,20 @@
         "audience:public"
       ],
       "source": "./agent-packages/enable-renovate-automerge"
+    },
+    {
+      "name": "helmchart-authoring",
+      "description": "Rules for writing and reviewing Helm charts: how a template renders a value, how volumes are mounted, how values keys are added and removed without silent upgrades, and how a chart is checked.",
+      "version": "1.0.0",
+      "tags": [
+        "topic:devops",
+        "stack:kubernetes",
+        "stack:helm",
+        "activity:authoring",
+        "activity:code-review",
+        "audience:public"
+      ],
+      "source": "./agent-packages/helmchart-authoring"
     },
     {
       "name": "adr-authoring",

@@ -55,6 +55,9 @@ global instructions reach targets that read files such as `~/.codex/AGENTS.md` o
   fail.
 - [`final-review`](../final-review/) — a fresh-context check of a finished change before the commit: comments
   against code, claimed cases against named tests.
+- [`helmchart-authoring`](../helmchart-authoring/) — what a Helm chart change keeps working for an install that
+  upgrades with its own values files, and a script that reads the chart's templates for values rendered without a
+  function that fixes their YAML type.
 
 ## Adding a package to the bundle
 

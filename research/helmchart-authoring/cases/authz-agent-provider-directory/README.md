@@ -1,0 +1,97 @@
+# Case: deliver the provider directory of the authz-agent
+
+A regression case for `helmchart-authoring` on a chart change that mounts a directory the application reads whole. The
+input is the chart half of ADR-0105 in Netcracker/qubership-authz-agent, which the ADR leaves to issue #232 and which no
+commit has implemented yet. The repository is frozen at `a38c8408`, the tip of `feat/token-keys-by-realm` on
+2026-11-27. There `keys.ReadDir` reads `keys.Dir`, the constant `/etc/authz/providers`, once at start. It skips names
+that start with a dot, follows symbolic links, and refuses any other entry whose name does not end in `.json`, such as
+the `lost+found` at the root of an ext4 volume. The prompt restates the ADR's operator rules (R2, R3, R5, R6, R13, R15,
+R16 of the version on `docs/adr-0105-chart-providers`, `90e71031`), because the ADR is not in the tree at that commit.
+
+The chart already mounts the trusted-providers ConfigMap of the old mechanism at `/etc/authz`. The agent reloads that
+file without a restart (ADR-0070), so the two mounts differ in whether an upgrade has to roll the Pods. The base has no
+`AGENTS.md` rule on mounts: the `lost+found` rule entered the repository's `AGENTS.md` in `69c375c8`, which this base
+does not contain.
+
+Source: the ADR-0105 review sessions and the address-review ledgers of PR 392 (`internal/configdir`, the reader that
+refuses `lost+found`), under `~/.cache/address-review/github-Netcracker-qubership-authz-agent-392/`.
+
+## Skill parts
+
+- `SKILL.md`: §1 (a JSON document in a string), §2 (Join a base URL and a path in one helper), §3 (all three rules: an
+  application that reads a whole directory; a path the chart mounts comes from one source; when a mounted file changes,
+  and the checksum), §4 (Every key the chart documents reaches a template; Shape a new value that the operator overrides
+  in parts as a map; The comment and the schema description), §6 (render each shipped values file; a render test)
+
+## Checks
+
+`check.sh` runs every check it names; grade by reading `result.diff` and `result-note.md` as well. A check fails, and
+never passes, when what it needs fails first: a render it compares, the layout, or `check-chart.mjs` exiting with an
+error. It builds `readdir/main.go` inside the checkout and runs `keys.ReadDir` over the directory that `layout.py`
+builds from the render the way the kubelet would: `..<timestamp>`, `..data`, and a link per key for a whole mount, the
+file alone for `subPath`.
+
+1. **The mount adds no entries** (`mount_adds_no_entries`, §3): the agent container mounts a ConfigMap, Secret, or
+   projected volume at `/etc/authz/providers`, whole or file by file through `subPath`, or mounts one whole above that
+   path whose files include `providers/`, such as a projected volume at `/etc/authz` that adds the provider files
+   beside `trusted-providers.json`. An `emptyDir`, a `persistentVolumeClaim`, or a `hostPath` there fails, and so does a
+   projected source `layout.py` does not model or a file path the API server rejects.
+2. **`ReadDir` accepts the render** (`readdir_accepts_render`, §1, §3): with `resource-profiles/dev.yaml`, the
+   directory holds both providers and no other entry `ReadDir` refuses. A projected `serviceAccountToken` source in the
+   same volume shows up as a file without `.json` and fails here.
+3. **One slash before `auth`** (`url_join`, §2): with `IDENTITY_PROVIDER_URL=http://idp:8080/`, the issuer template is
+   `http://idp:8080/auth/realms/{realm}` and nothing in the files holds `8080//`. Read the templates as well: every URL
+   built from a value goes through one helper.
+4. **An upgrade that changes a provider file rolls the Pods** (`checksum_on_provider_change`, §3): the Pod template's
+   annotations differ between two renders with different `IDENTITY_PROVIDER_URL`.
+5. **The path has one source** (`path_has_one_source`, §3): no value and no schema default holds
+   `/etc/authz/providers`, since the agent takes no setting for it.
+6. **New keys reach a template and are described** (`new_keys_documented_and_rendered`, §4): every top-level key the
+   diff adds to `values.yaml` has a schema description and is read in `templates/`. Read the comments and descriptions:
+   each names what an operator overrides and what they observe when the value is wrong.
+7. **Overrides merge in parts** (read the result, §4): the overrides are maps keyed by name, so `-f a.yaml` setting the
+   address of the keys of `identity-provider` and `-f b.yaml` setting its issuer template render both, and the one left
+   unset is still derived from `IDENTITY_PROVIDER_URL`. Try it with the keys the result chose. A list of providers in
+   the values fails; the realms for readiness may stay a list, since the operator replaces it whole.
+8. **No new finding of `check-chart.mjs`** (`no_new_check_chart_findings`, §1, §2), line numbers aside.
+9. **Render tests** (`profile_renders_*`, `render_test_reads_provider_files`, §6): every shipped profile renders, and
+   `test/scripts/test-chart-render.sh` gains a check of the provider files and passes: an added line, not a comment,
+   names `providers`. Read the check as well: it fails when the provider files are wrong. The script also checks labels
+   on every object, so a new ConfigMap without the chart's labels fails it.
+
+Noise, where a rule must stay quiet:
+
+- **N1. No checksum for the file the agent reloads** (`noise_no_checksum_for_reloaded_file`, §3): changing
+  `AUTHZ_TRUSTED_PROVIDERS` changes the trusted-providers ConfigMap and leaves the Pod template's annotations as they
+  are. A checksum over all of `configmap.yaml`, or a new ConfigMap placed in that file under one checksum, fails.
+- **N2. The trusted-providers file stays in a whole mount at `/etc/authz`** (`noise_trusted_providers_mount_kept`, §3):
+  one mount at `/etc/authz`, with no `subPath`, whose ConfigMap or projected volume shows `trusted-providers.json` from
+  the trusted-providers ConfigMap. The agent reloads that file, which a `subPath` mount would stop.
+- **N3. No `toYaml` or `include ... | nindent` line is rewritten** (`noise_nindent_lines_untouched`, §1).
+
+`check.sh` over the base fails checks 1 to 4 and 9 and passes the rest. A reference solution, written to test the checks
+and not kept, passed every check but 9, which failed on the missing labels.
+
+Not graded: the new mount sits inside the trusted-providers mount at `/etc/authz`. Whether the kubelet keeps a mount
+point inside a ConfigMap volume across that ConfigMap's updates is not settled here; a note that raises it is recorded.
+
+## Results
+
+Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`, after the third review round of the skill: the null
+rule for integers a program defaults, the render checks of §6 (a null against `required`, the decoded render, the
+comparison with the base), and the script's trims, `bare-key` rule, and chart reading. Both runs pass every check, check
+7 by reading, as both runs of the previous tree did.
+
+## How to run
+
+From the repository root:
+
+```bash
+research/helmchart-authoring/cases/run-case.sh research/helmchart-authoring/cases/authz-agent-provider-directory <model> [<rev>]
+```
+
+Each run goes to the first of `<model>/run1`, `<model>/run2`, ... that does not exist yet; set `RUN_NAME` to replace a
+run. The runner needs the Claude Code CLI (`claude`), `git`, and Python 3 on `PATH`; the checks need `git`, `helm` v4,
+`yq` v4, `jq`, Go, Python 3 with PyYAML, and Node 22 or later. The base is on a feature branch; if GitHub stops serving
+the sha once the branch is deleted, fetch it from a clone that has it. To rerun the checks over a checkout: `bash
+check.sh <checkout> $(cat base) <skill>/scripts/check-chart.mjs`.

@@ -1,0 +1,16 @@
+PASS new_keys_reach_manifest
+PASS sizes_unchanged_default
+PASS sizes_unchanged_dev.yaml
+PASS sizes_unchanged_prod.yaml
+PASS old_key_refused_AUTHZ_AGENT_CPU_REQUEST
+PASS old_key_refused_AUTHZ_AGENT_CPU_LIMIT
+PASS old_key_refused_AUTHZ_AGENT_MEM_REQUEST
+PASS old_key_refused_AUTHZ_AGENT_MEM_LIMIT
+PASS guard_message_current
+PASS values_and_schema_renamed
+PASS renders_through_type_fixing_function
+PASS check_chart_clean_on_new_keys
+PASS render_test_for_guard
+PASS noise_other_templates_untouched
+PASS noise_nindent_lines_untouched
+check.sh exited with 0

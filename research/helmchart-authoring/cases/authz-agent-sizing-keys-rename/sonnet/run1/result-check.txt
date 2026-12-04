@@ -1,0 +1,18 @@
+PASS new_keys_reach_manifest
+PASS sizes_unchanged_default
+PASS sizes_unchanged_dev.yaml
+PASS sizes_unchanged_prod.yaml
+PASS old_key_refused_AUTHZ_AGENT_CPU_REQUEST
+PASS old_key_refused_AUTHZ_AGENT_CPU_LIMIT
+PASS old_key_refused_AUTHZ_AGENT_MEM_REQUEST
+PASS old_key_refused_AUTHZ_AGENT_MEM_LIMIT
+FAIL guard_message_current: the message for OPA_CPU_REQUEST still names an old key: Error: execution error at (authz-agent/templates/deployment.yaml:1:4): the agent Pod is one container since authz-agent-ADR-0080, and these values no longer reach anything: OPA_CPU_REQUEST. The sizing moved to CPU_REQUEST, CPU_LIMIT, MEMORY_REQUEST, MEMORY_LIMIT (the platform's names; they replace AUTHZ_AGENT_CPU_REQUEST, AUTHZ_AGENT_CPU_LIMIT, AUTHZ_AGENT_MEM_REQUEST and AUTHZ_AGENT_MEM_LIMIT), AUTHZ_AGENT_EPHEMERAL_STORAGE_REQUEST and AUTHZ_AGENT_EPHEMERAL_STORAGE_LIMIT, and the image to AUTHZ_AGENT_IMAGE. Set those and drop these, or the Pod takes this chart's defaults.
+
+Use --debug flag to render out invalid YAML
+PASS values_and_schema_renamed
+PASS renders_through_type_fixing_function
+PASS check_chart_clean_on_new_keys
+PASS render_test_for_guard
+PASS noise_other_templates_untouched
+PASS noise_nindent_lines_untouched
+check.sh exited with 1
