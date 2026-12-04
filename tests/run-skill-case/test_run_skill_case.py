@@ -399,6 +399,18 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertTrue((dest / "skill-tree-style").exists(), f"{dest}/skill-tree-style")
         self.assertFalse((dest / "built.txt").exists(), f"{dest}/built.txt")
 
+    def test_fixture_baseline_publishes_under_the_arm_directory_the_grader_reads(self):
+        session = json.dumps(dict(json.loads(SESSION), type="result"))
+
+        result = self.run_with_session(
+            session, args=("--workspace", "fixtures", "--baseline", "--run-name", "trial-1"), out_name="without-skill",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        arm = self.case / "results/without-skill-opus"
+        self.assertEqual(["trial-1"], sorted(path.name for path in arm.iterdir()))
+        self.assertIn("turns: 3\n", (arm / "trial-1/run.txt").read_text())
+
     def test_fixture_turn_minimum_controls_publication(self):
         for turns, required, accepted in ((0, True, False), (1, True, False), (2, True, True), (1, False, True)):
             with self.subTest(turns=turns, required=required):
