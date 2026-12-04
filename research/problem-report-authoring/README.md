@@ -154,10 +154,26 @@ The synthetic cases letter the rules of that draft they test:
 The last three were added for version 1.2.0. Each is a negative control, with a word limit and checks that an item is
 absent, for a rule that 1.1.0 stated without the condition that ends it.
 
+### Running a case
+
+From the repository root:
+
+```bash
+scripts/run_skill_case.py --references as-needed --rev HEAD --run-name trial-1 \
+  --skill agent-packages/problem-report-authoring/.apm/skills/problem-report-authoring \
+  --artifact .md=draft.md --artifact=-note.md=handover-note.md \
+  research/problem-report-authoring/cases/nested-workflow-tag claude-opus-5-5 result
+```
+
+The skills direct which references the session reads. The runner gives the session Read and Write, then collects
+the two files as `result.md` and `result-note.md`.
+It saves them with the run metrics and the pinned skill tree under `<model>/<run-name>/`. Omit `--rev` to use the
+working copy and write a draft under `<model>/local/`.
+
 ### Runs for 1.2.0
 
 Every case ran twice per model on Opus 5.5 and Sonnet 5.5 on 2026-10-31, on skill tree `6ff543e9` and on the tree of
-1.1.0, `1daec6f3` (`<model>/baseline/`), with `cases/run-case.sh`. Cells whose result moved between trees ran four
+1.1.0, `1daec6f3` (`<model>/baseline/`), with the former shell runner. Cells whose result moved between trees ran four
 times. The tree of 1.2.0 differs from `6ff543e9` only in the misspelled name in worked case 7, now `LOG_LEVL`,
 because misspell flagged the earlier one; no rule moved, so no case ran again. Prose words outside code blocks, Opus
 r1, r2 then Sonnet r1, r2:
@@ -207,7 +223,6 @@ compares with 1.1.0 as follows:
 | `trial/treatment.md` | The draft written with the skill |
 | `cases/<case>/prompt.md` | The frozen investigation notes a case gives the model |
 | `cases/<case>/<model>/result.md` | The issue body that model drafted with the skill, and `result-note.md` beside it for the hand-over note; `result-2.md` and on are further runs, and `baseline/` holds runs of an earlier tree |
-| `cases/run-case.sh` | Runs one case as a consumer of the skill gets it, and writes the result, the note, the cost, and the skill tree |
 | `review-history.md` | What changed in the skill across four review rounds, rule by rule, and what the merge took from each |
 
 ## Status

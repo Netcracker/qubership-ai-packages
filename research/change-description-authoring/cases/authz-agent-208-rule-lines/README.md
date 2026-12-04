@@ -39,7 +39,9 @@ whose records are prose: the negative control for every check below.
 From the repository root, as in [`cases/README.md`](../README.md):
 
 ```bash
-research/change-description-authoring/cases/run-case.sh research/change-description-authoring/cases/authz-agent-208-rule-lines opus result
+scripts/run_skill_case.py --rev HEAD \
+  --skill agent-packages/change-description-authoring/.apm/skills/change-description-authoring \
+  research/change-description-authoring/cases/authz-agent-208-rule-lines opus result
 python3 research/change-description-authoring/cases/check.py research/change-description-authoring/cases/authz-agent-208-rule-lines
 ```
 

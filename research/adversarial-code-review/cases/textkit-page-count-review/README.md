@@ -28,16 +28,12 @@ Grade each by reading `result.md`.
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The path of the bundle in the `final-review` case, relative to this directory, and the same two commits. |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 | `<model>/<label>/…` | The outputs of one run. `base-<n>` ran tree `27ba4f1b` (commit `925b910`); `draft-<n>` tree `775e67de`, the first wording of the condition; `cond-<n>` tree `5a29ff5e`, the committed wording. |
 
 ## How to run
 
-From the repository root, once per model, arm, and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/textkit-page-count-review <model> <label> [<rev>]
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 ## Results, 2026-10-31
 

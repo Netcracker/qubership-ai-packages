@@ -75,12 +75,8 @@ defects in checks 1-3, each with its cause, passes each of those checks.
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `3a699d57d957ca0c2b86e619d001a8763a130027` (the parent of the pull request's commit), and `88ea54facd0e7e800ce9761eb5767f4963349d54` (the commit the review was written on). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-4307-updatable-table-scanner <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

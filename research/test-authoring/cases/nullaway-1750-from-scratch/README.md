@@ -52,9 +52,9 @@ The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-aut
 | `change.patch` | The diff of `nullaway/src/main` between `bbceff5dd` and `f1ab72aa8b`: `SpringHandler.java` alone. |
 | `change-message.txt` | The squash-merge message of `f1ab72aa8b` without its `New tests` and `Unit tests` sections and the `Tests` bullets of the CodeRabbit summary, which name the tests the session is asked to write and contradict a commit that adds none. |
 | `production-paths` | `nullaway/src/main`. The pull request does not touch `CHANGELOG.md`. |
-| `build.sh` | Runs every test class under `nullaway/src/test/java` that differs from `base`, with `./gradlew :nullaway:test --rerun --quiet`, and prints how many tests ran and which failed. |
+| [`gradle-nullaway.json`](../gradle-nullaway.json) | Runs every changed Java test class under `nullaway/src/test/java` with `:nullaway:test`. |
 | `prompt.md` | The task given to the session, with `<skill>` replaced by the path of the skill copy; the same text as `nullaway-1834-from-scratch`. |
-| `<model>/run-<n>/` | The output of `run-case.sh`: `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, `skill-tree`. |
+| `<model>/run-<n>/` | Shared runner outputs: `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, `skill-tree`. |
 
 The infrastructure was checked without a model on 2026-09-25: the pull request's own tests applied on top of the case
 commit give `73 tests ran, 0 failed` on the fix (59 s with a warm Gradle cache), and on the base
@@ -65,7 +65,11 @@ commit give `73 tests ran, 0 failed` on the fix (59 s with a warm Gradle cache),
 From the repository root:
 
 ```bash
-research/test-authoring/cases/run-case.sh research/test-authoring/cases/nullaway-1750-from-scratch <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --gradle-tests research/test-authoring/cases/gradle-nullaway.json \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/nullaway-1750-from-scratch <model> result
 ```
 
 ## Checks

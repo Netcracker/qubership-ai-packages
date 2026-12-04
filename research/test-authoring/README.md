@@ -129,9 +129,10 @@ test; `agent-packages/test-authoring/AGENTS.md` lists the kinds to read an edit 
 | [`cases/frictionless-1799-from-scratch/`](cases/frictionless-1799-from-scratch/README.md) | The production change of frictionlessdata/frictionless-py#1799, one `validate()` call per table: a silent case without the irregular row that still reports, assertions weaker than one comparison of the reduced report, and six old tests that encode the old report and have to be updated |
 | [`cases/nullaway-1834-rewrite-harness-ahead/`](cases/nullaway-1834-rewrite-harness-ahead/README.md) | The rewrite, where NullAway's instructions ask for tests written as if the harness reported every mismatch: a split by the harness's current behavior that the maintainers declined, or a proposal to change the harness they did not ask for |
 
-`cases/run-nullaway-case.sh` runs the NullAway#1834 cases, and `cases/run-case.sh` any case that carries its repository,
-base, change, and `build.sh`; both add the case's `instructions.md` to the repository's instructions where the case has
-one, and `cases/check-nullaway-case.py` prints the counts their checks rely on.
+The [shared runner](#running-a-repository-case) sets up the case's repository and appends the case's
+`instructions.md` where present. For NullAway #1834 it fetches the case's `tag` and uses
+`cases/gradle-nullaway.json` to run the changed Java test classes on the fix and the base.
+`cases/check-nullaway-case.py` prints the counts their checks rely on.
 
 The writer may run the build. On 2026-09-25 the four cells ran on skill 1.1.0 twice, one run each: once with the prompt
 forbidding the build and once allowing it. Every writer that was allowed ran the tests. The cost barely moved, and the
@@ -154,3 +155,37 @@ not, so the script runs the build after the session whatever the writer ran.
 
 Both phases and the verification complete, all run on 2026-09-06. The skill lives in the APM package
 [`test-authoring`](../../agent-packages/test-authoring/) and is kept canonical there, not duplicated here.
+
+## Running a repository case
+
+Use `scripts/run_skill_case.py --workspace repository` with `--skill` and `--no-companion`. Follow the command in
+the case README. The runner fetches the commit in `base` from `repo` into a scratch checkout, applies and commits
+`change.patch` with `change-message.txt`, and replaces `<skill>` in the prompt with the copied skill's path. It
+provides the repository's `CLAUDE.md` or `AGENTS.md` and the case's optional `instructions.md` to the session.
+
+After the session, the runner collects the diff and builds the case, first on the fix and then with the paths
+from `production-paths` restored to the base. Both runs use the session's tests. The result
+directory holds `result.diff`, `result-note.md`, `result-build.txt`, and `run.txt`, plus `skill-tree` for a pinned
+run. Use a fresh `--run-name` for each run; the runner refuses a destination that already holds results, even
+from another output name, and uses `RUN_NAME` if you omit `--run-name`.
+With `--keep-workspace`, the runner prints the retained temporary directory, with the checkout under `session/`.
+A dry run prepares the prompt and command and skips the fetch and builds.
+
+For a repository case that already has a tagged fix, put the tag in `tag` in place of the patch and commit
+message.
+
+For a Gradle case, pass `--gradle-tests CONFIG` to run Java test classes. The JSON settings name the Gradle
+`task`, such as `:nullaway:test`, the Java test `sources` directory, and the XML `reports` directory. Both paths
+are relative to the checkout. The runner selects changed `.java` files in `sources` by default. Set
+`source_suffix` to a narrower suffix such as `Test.java`, or list specific class names in `always_run` to run
+them whether or not they changed.
+
+`writer_ran_tests` in `run.txt` records whether the parent of the configured reports directory exists before
+the runner starts the builds. The fix and base use the same class filters. When Gradle fails or a test report
+cannot be read, `result-build.txt` identifies the build, shows the available test results, and includes Gradle's
+exit status and output. If cleaning up stale reports fails, the summary gives the reason Gradle skipped that
+attempt. If the wrapper cannot start, the summary includes the startup error. A retained workspace holds the
+full logs of each Gradle invocation.
+
+For other builds, the runner passes the checkout path to the case's `build.sh` and includes its output and
+exit status in `result-build.txt`.

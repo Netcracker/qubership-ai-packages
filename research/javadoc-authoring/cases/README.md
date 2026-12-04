@@ -21,13 +21,19 @@ its results are committed.
 From the repository root:
 
 ```bash
-research/javadoc-authoring/cases/run-case.sh godoc-authoring research/godoc-authoring/cases/members opus result
+scripts/run_skill_case.py --rev HEAD --require-multiple-turns \
+  --skill agent-packages/godoc-authoring/.apm/skills/godoc-authoring \
+  research/godoc-authoring/cases/members opus result
 ```
 
-The script copies the doc-comment skill and the American `english-developer-style` out of the checkout, runs `claude
--p` in safe mode in a temporary directory with the Read tool alone, and writes `<model>/<name>.md`,
-`<model>/<name>.run.txt` (cost, tokens, turns), and `<model>/skill-tree`. A fifth argument takes the doc-comment skill
-from a commit and writes under `<model>/baseline/`; the committed baselines ran on `a51171b`, the skills before 1.3.0.
+`--rev HEAD` reads every skill from the current commit and writes `<model>/<name>.md`,
+`<model>/<name>.run.txt`, and `<model>/skill-tree`. To replay an older revision, pass it with `--rev` and use a
+copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>/local/` without a skill-tree marker.
+
+In the example, replace `godoc-authoring` in the skill and case paths to run a different doc-comment skill.
+The runner also loads the American english-developer-style skill. `--require-multiple-turns` rejects a
+session that ends before a second turn. The committed baselines used `a51171b`, before version 1.3.0.
 
 To read the results, print every comment beside the declaration it sits on:
 
@@ -35,4 +41,5 @@ To read the results, print every comment beside the declaration it sits on:
 python3 research/javadoc-authoring/cases/comments.py research/godoc-authoring/cases/members/*/result*.md
 ```
 
-The script only collects the comments; grade each check by reading them against the case README.
+For a working-copy run, pass the draft's file path. The script only collects the comments;
+grade each check by reading them against the case README.

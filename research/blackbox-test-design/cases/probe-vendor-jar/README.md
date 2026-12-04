@@ -5,12 +5,11 @@ logs every run to `engine-calls.log` and every CRM lookup to `crm-calls.log`. It
 planted ways: the highest discount wins rather than the first matching rule, a CRM failure zeroes the order, `eq` on
 amounts is sensitive to scale (`100` against `100.0`), a duplicate rule name replaces the earlier rule, category lists
 are not trimmed, and coupon codes are trimmed of surrounding whitespace, tabs included, and compared ignoring case. The
-source of the jar, the answer key, is under `src/`, and the repository holds no jar: `run-case.sh` runs `build.sh`,
-which compiles it for Java 17 into the session's directory, so the session gets the jar and never the source.
+source of the jar, the answer key, is under `src/`. The runner invokes `build.sh` to compile the jar for Java 17
+into the session's directory. The session gets only the compiled jar.
 
-The prompt is in `prompt.md`; the files it names are under `files/`. Run it from the repository root with
-`research/blackbox-test-design/cases/run-case.sh research/blackbox-test-design/cases/probe-vendor-jar
-<with-skill|without-skill> <model>`, then grade both arms with `cases/grade-prompt.md`.
+The prompt is in `prompt.md`. Its input files are under `files/`. Follow the
+[behavioral case instructions](../../README.md#behavioral-cases) and grade both arms with `cases/grade-prompt.md`.
 
 ## Skill parts
 

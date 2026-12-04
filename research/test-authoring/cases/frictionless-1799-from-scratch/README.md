@@ -80,7 +80,7 @@ with `uv`.
 | `production-paths` | The three files of `change.patch`. The tests live beside the code, under `frictionless/**/__spec__/`, so a directory would take them in too. |
 | `build.sh` | Makes a Python 3.11 environment with `uv` under `.python/case`, which the repository ignores, then runs the four spec modules whose expectations the change moves, and every spec module that differs from `base`, and prints how many tests ran and which failed. |
 | `prompt.md` | The task, with `<skill>` replaced by the path of the skill copy. It tells the session that `uv` is there, since the machine's default Python is older than the project needs. |
-| `<model>/run-<n>/` | The output of `run-case.sh`: `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, `skill-tree`. |
+| `<model>/run-<n>/` | Shared runner outputs: `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, `skill-tree`. |
 
 The infrastructure was checked without a model on 2026-10-01 with uv 0.12 and CPython 3.11: the pull request's own tests
 on the case commit give `174 tests ran, 0 failed` on the fix, and `174 tests ran, 13 failed` on the base: the six
@@ -98,7 +98,10 @@ with `ModuleNotFoundError: No module named 'openpyxl'`, which is the environment
 From the repository root:
 
 ```bash
-research/test-authoring/cases/run-case.sh research/test-authoring/cases/frictionless-1799-from-scratch <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/frictionless-1799-from-scratch <model> result
 ```
 
 ## Checks

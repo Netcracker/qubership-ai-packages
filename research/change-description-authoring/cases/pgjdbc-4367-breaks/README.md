@@ -43,12 +43,11 @@ above the lead-in, and fails check 7 on that alone. The two Opus results pass it
 
 ## Running it
 
-As in [the cases README](../README.md): `run-case.sh` copies the skill at `<rev>` and `english-developer-style` from
-`agent-packages/english-us-developer-style` out of the checkout. The drafting agent reads them as files; it does not
-invoke the Skill tool, which would load an installed copy. `<model>/result*.md` is a run on the skill whose tree id
-is in `<model>/skill-tree`; `<model>/baseline/` is the same on `origin/main` before the rule, run through subagents
-when #169 added the case. Unlike the other cases' baselines, these ran with the skill as it was before the rule, not
-without it. Haiku ran at effort `high`; Opus at the session's default. `controls/retyped-and-repeated.md` is
+Follow [the cases README](../README.md). With `--rev`, the shared runner copies both skills from the specified
+revision. The drafting agent reads those files with the Read tool. `<model>/result*.md` is a run on the skill whose
+tree id is in `<model>/skill-tree`; `<model>/baseline/` is the same on `origin/main` before the rule, run through
+subagents when #169 added the case. These baselines used the version of the skill from before the rule was added.
+Haiku ran at effort `high`; Opus at the session's default. `controls/retyped-and-repeated.md` is
 `opus/result.md` as committed before 2026-10-28 (see the git history) with `0100E` and the final period of its
 message retyped, and the `getMoreResults()` break line repeated under "User-visible changes"; it fails checks 5 and
 6, which no result fails.
