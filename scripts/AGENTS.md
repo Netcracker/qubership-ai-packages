@@ -20,7 +20,9 @@ subscription limit. Rank a defect by what it costs:
 3. Minor: a run fails before `claude` starts. A refusal that names the input and the cause is enough.
 
 A failure that needs a hand-crafted case, an unusual Git or file system setup, or a command the README warns against
-is outside scope unless it reaches item 1. Extend the scope when a contributor has a workflow that needs it.
+is outside scope unless it reaches item 1. A race counts only where its window spans the session, such as a
+`git checkout` while the model works; another process acting inside the runner's own publication step is outside
+scope. Extend the scope when a contributor has a workflow that needs it.
 
 ## Git support for the shared runner
 
