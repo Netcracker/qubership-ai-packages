@@ -65,10 +65,12 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   test, with a line of its own for each other skill the case runs with. Find each rule in the skill text, not from the
   section number the check cites. Update the declarations in the same commit that adds a check, renumbers the
   sections, or finds a check testing a part the list omits.
-- **Record the skill tree beside results generated from the skill under test.** The shared runner writes
-  `<model>/skill-tree` for a pinned, non-baseline run. Existing runners use
-  `scripts/skill-tree.sh <skill directory> [<rev>]`. A result whose marker matches
-  `git rev-parse HEAD:<skill directory>` is current and needs no new run.
+- **Record the skill tree beside results generated from the skill under test.** For a pinned, non-baseline run, the
+  shared runner writes `skill-tree` in the directory that holds the results: `<model>/` for most cases and
+  `results/<arm>-<model>/` for a fixture case, each with the `--run-name` directory added. A review run writes one
+  `<tree> <skill name>` line per staged skill; compare the line of the skill under test. A result whose marker matches
+  `git rev-parse HEAD:<skill directory>`, or `scripts/skill-tree.sh <skill directory>` for the working copy, is
+  current and needs no new run.
 - **A case for a rule added after a bad output also checks an input where the rule's item is noise:** a word limit, or a
   check that the item is absent there, beside the check that it now appears. A case that checks presence alone passes a
   skill that writes the item into every output (the change-description-authoring cases checked that the audit was named

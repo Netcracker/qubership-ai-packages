@@ -128,6 +128,8 @@ from skill_tree import KINDS, Refusal, Repository, normalize, not_a_skill
 
 # The result that holds the tree id of the skill under test.
 SKILL_TREE = "skill-tree"
+# The scratch subdirectory that holds a copy of the case's top-level files, taken before the session.
+CASE_INPUTS = "case-inputs"
 
 DEFAULT_COMPANIONS = [
     "agent-packages/english-us-developer-style/.apm/skills/english-developer-style"
@@ -455,6 +457,12 @@ def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, 
     """
     for sub in ("skills", "out", "session"):
         (work / sub).mkdir()
+    if args.workspace in ("fixtures", "repository"):
+        # Collection after the session reads these files; a checkout during the session must not change them.
+        (work / CASE_INPUTS).mkdir()
+        for entry in plan.case_dir.iterdir():
+            if entry.is_file():
+                shutil.copy2(entry, work / CASE_INPUTS / entry.name)
     skills_dir = work / "skills"
     if args.workspace == "fixtures":
         prepare_fixtures(plan.case_dir, work, dry_run=shown != work)
@@ -1012,7 +1020,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         try:
             captured = (work / "session.json").read_bytes()
             if args.workspace == "fixtures":
-                collect_fixtures(plan.case_dir, work, captured, require_multiple_turns=args.require_multiple_turns)
+                collect_fixtures(work / CASE_INPUTS, work, captured, require_multiple_turns=args.require_multiple_turns)
             elif args.workspace == "review":
                 collect_review(work, captured, args.out_name, audit_tools=args.audit_tools,
                                require_multiple_turns=args.require_multiple_turns)
@@ -1022,7 +1030,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         except ValueError as error:
             sys.exit(f"claude printed no JSON: {error}")
         if args.workspace == "repository":
-            collect_repository(plan.case_dir, work, session, args.out_name, gradle)
+            collect_repository(work / CASE_INPUTS, work, session, args.out_name, gradle)
         session_dir = work / "session"
         for name, source in args.artifact.items():
             path = session_dir / source

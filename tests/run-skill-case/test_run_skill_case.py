@@ -399,6 +399,35 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertTrue((dest / "skill-tree-style").exists(), f"{dest}/skill-tree-style")
         self.assertFalse((dest / "built.txt").exists(), f"{dest}/built.txt")
 
+    def test_collection_reads_the_case_files_as_they_were_before_the_session(self):
+        write(self.case / "files/input.txt", "before\n")
+        write(self.case / "ignore-artifacts", "built.jar\n")
+        case = shlex.quote(str(self.case))
+        session = json.dumps(dict(json.loads(SESSION), type="result"))
+
+        result = self.run_with_session(
+            session, args=("--workspace", "fixtures"),
+            during=f"/bin/rm {case}/ignore-artifacts || exit 9; mkdir probe; printf 'jar\\n' > probe/built.jar; "
+                   "printf 'notes\\n' > findings.md",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "results/result-opus"
+        self.assertEqual("notes\n", (dest / "findings.md").read_text())
+        self.assertFalse((dest / "probe/built.jar").exists(), f"{dest}/probe/built.jar")
+
+    def test_repository_collection_keeps_production_paths_removed_during_the_session(self):
+        config = self.prepare_tagged_gradle_case(shell_script("exit 0"))
+        case = shlex.quote(str(self.case))
+
+        result = self.run_with_session(
+            SESSION, args=("--workspace", "repository", "--gradle-tests", str(config)),
+            during=f"/bin/rm {case}/production-paths || exit 9",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("on the fix: no test class changed\n", (self.case / "opus/result-build.txt").read_text())
+
     def test_fixture_baseline_publishes_under_the_arm_directory_the_grader_reads(self):
         session = json.dumps(dict(json.loads(SESSION), type="result"))
 
