@@ -303,6 +303,8 @@ class RunSkillCaseTest(unittest.TestCase):
         for out_name, artifacts, names in (
             ("result", (".run.txt=draft.md",), ("result.run.txt",)),
             ("result", (".notes=first.md", ".notes=second.md"), ("result.notes",)),
+            ("result", (".MD=draft.md",), ("result.MD",)),
+            ("result", (".notes=first.md", ".NOTES=second.md"), ("result.NOTES",)),
             ("skill", ("-tree=draft.md",), ("skill-tree",)),
         ):
             with self.subTest(out_name=out_name, artifacts=artifacts):
@@ -2423,6 +2425,23 @@ class WriteOutputTest(unittest.TestCase):
                 with self.assertRaisesRegex(runner.Refusal, "already holds results"):
                     runner.write_output(self.case, dest, out, fresh=True)
                 self.assertEqual("nested output\n", (dest / relative).read_text())
+
+    def test_fresh_publication_refuses_a_result_that_appears_after_the_empty_check(self):
+        dest = self.case / "opus"
+        write(dest / "result.md", "committed result\n")
+        listdir = os.listdir
+
+        def empty_destination(path):
+            # The check sees the destination as it was before a Git checkout restored result.md.
+            return [] if isinstance(path, int) else listdir(path)
+
+        with mock.patch.object(runner.os, "listdir", side_effect=empty_destination):
+            with self.assertRaises(FileExistsError) as raised:
+                runner.write_output(self.case, dest, self.out, fresh=True)
+
+        self.assertEqual(str(dest / "result.md"), raised.exception.filename)
+        self.assertEqual("committed result\n", (dest / "result.md").read_text())
+        self.assertEqual("drafted text\n", (self.out / "result.md").read_text())
 
     def test_a_missing_session_output_is_named_in_the_os_error(self):
         self.case.mkdir()

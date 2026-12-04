@@ -543,8 +543,10 @@ def staged_files(out: Path) -> Iterator[Path]:
 def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) -> None:
     """Copy each file of out to dest, refusing to write anywhere else.
 
-    With fresh=True, a destination that holds any file is refused; otherwise
-    the results replace files of the same name in place.
+    With fresh=True, a destination that holds any file is refused, and each
+    result is created with O_EXCL, so a file that appears after that check
+    is refused too. Otherwise the results replace files of the same name in
+    place.
 
     The missing directories below case_dir are created, and each is opened
     relative to its parent with O_NOFOLLOW. Every existing result is opened
@@ -618,6 +620,10 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) 
                                              dir_fd=parent)
             parent = parents.get(relative.parent, fd)
             current = dest / relative
+            if fresh:
+                # Created with O_EXCL below, so a file that appeared after the check above is refused, not replaced.
+                results.append((None, path, parent))
+                continue
             try:
                 # O_NONBLOCK fails the open of a FIFO that has no reader instead of waiting for one.
                 result = os.open(path.name, os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
@@ -695,11 +701,18 @@ def portable_name(name: str) -> str:
 
 
 def plan_artifacts(requested: list[tuple[str, str]], results: list[str]) -> dict[str, str]:
-    """Add the requested artifacts to results; one may replace the answer, results[0]."""
+    """Add the requested artifacts to results; one may replace the answer, results[0].
+
+    Names that differ only in case count as one, since a case-insensitive
+    file system stores them as one file.
+    """
     artifacts = {}
+    taken = {portable_name(name) for name in results[1:]}
     for name, source in requested:
-        if name in artifacts or (name in results and name != results[0]):
+        key = portable_name(name)
+        if key in taken or (key == portable_name(results[0]) and name != results[0]):
             raise Refusal(f"--artifact result {name} has more than one producer. Choose a different suffix.")
+        taken.add(key)
         artifacts[name] = source
         if name != results[0]:
             results.append(name)
