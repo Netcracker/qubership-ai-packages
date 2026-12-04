@@ -270,61 +270,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertNotIn("/references/", prompt)
         self.assertIn("demo/references/a.md", self.staged(out))
 
-    def test_run_names_cannot_occupy_automatic_result_directories(self):
-        revision = git(self.repo, "rev-parse", "HEAD")
-        write(self.case / "repo", self.repo.as_uri() + "\n")
-        write(self.case / "base", revision)
-        write(self.case / "head", revision)
-        for options, run_name, automatic in (
-            (("--rev", "HEAD"), "local", "opus/local"),
-            (("--rev", "HEAD"), "LOCAL", "opus/local"),
-            (("--rev", "HEAD"), "baseline", "opus/baseline"),
-            ((), "BASELINE", "opus/local/baseline"),
-            (("--workspace", "fixtures", "--rev", "HEAD"), "LoCaL", "results/result-opus/local"),
-            (("--workspace", "review", "--rev", "HEAD"), "local", "opus/local"),
-        ):
-            with self.subTest(options=options, run_name=run_name):
-                self.claude_ran.unlink(missing_ok=True)
-                result = self.run_script(*options, "--run-name", run_name, str(self.case), "opus", "result")
-
-                self.assertNotEqual(0, result.returncode, result.stdout)
-                self.assertIn(f"Run name {run_name!r} would use the automatic result directory {self.case / automatic}"
-                              ". Choose a different run name.", result.stderr)
-                self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
-
-    def test_repository_run_name_environment_cannot_occupy_an_automatic_directory(self):
-        config = self.prepare_tagged_gradle_case(shell_script("exit 97"))
-        options = ("--workspace", "repository", "--rev", "HEAD", "--gradle-tests", str(config))
-        result = self.run_script(
-            *options, str(self.case), "opus", "result",
-            env=dict(os.environ, PATH=stand_in_path(self.claude_ran.parent), RUN_NAME="BASELINE"),
-        )
-
-        self.assertNotEqual(0, result.returncode, result.stdout)
-        self.assertIn(f"Run name 'BASELINE' would use the automatic result directory {self.case / 'opus/baseline'}",
-                      result.stderr)
-        self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
-
-    def test_run_names_may_match_automatic_names_at_other_levels(self):
-        write(self.case / "skills", f"{SKILL}\n")
-        write(self.case / "prompt-baseline.md", "Answer the alternate prompt.\n")
-        revision = git(self.repo, "rev-parse", "HEAD")
-        write(self.case / "repo", self.repo.as_uri() + "\n")
-        write(self.case / "base", revision)
-        write(self.case / "head", revision)
-        for options, run_name, destination in (
-            ((), "local", "opus/local/local"),
-            (("--rev", "HEAD"), "baseline-1", "opus/baseline-1"),
-            (("--workspace", "review", "--rev", "HEAD"), "review-1", "opus/review-1"),
-            (("--rev", "HEAD", "--baseline"), "local", "opus/baseline/local"),
-            (("--workspace", "fixtures", "--rev", "HEAD"), "baseline", "results/result-opus/baseline"),
-        ):
-            with self.subTest(options=options, run_name=run_name):
-                out = self.dry_run(*options, "--run-name", run_name, out=self.tmp / destination)
-
-                self.assertEqual(str(self.case / destination), (out / "dest").read_text().strip())
-
-    def test_working_copy_run_preserves_inherited_pinned_results(self):
+    def test_repository_run_refuses_a_destination_that_holds_results(self):
         config = self.prepare_tagged_gradle_case(shell_script("exit 97"))
         dest = self.case / "opus/local"
         write(dest / "result-note.md", "Pinned result\n")
@@ -337,28 +283,26 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertNotEqual(0, result.returncode, result.stdout)
-        self.assertIn(f"{dest} already holds results. Choose a new --run-name", result.stderr)
+        self.assertIn(f"{dest} already holds results. Choose a new --run-name for this run.", result.stderr)
         self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
         self.assertEqual(previous, tree_state(dest))
 
-    def test_unpinned_artifact_cannot_overwrite_an_inherited_skill_tree(self):
-        dest = self.case / "opus/local"
-        write(dest / "skill-tree", git(self.repo, "rev-parse", f"HEAD:{SKILL}"))
+    def test_fixture_run_refuses_a_destination_that_holds_results(self):
+        dest = self.case / "results/result-opus/local"
+        write(dest / "run.txt", "turns: 6\n")
         previous = tree_state(dest)
 
-        result = self.run_script("--artifact=-tree=draft.md", str(self.case), "opus", "skill")
+        result = self.run_script("--workspace", "fixtures", str(self.case), "opus", "result")
 
-        self.assertIn(f"Found an existing skill-tree at {dest / 'skill-tree'}.", result.stderr)
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn(f"{dest} already holds results. Choose a new --run-name for this run.", result.stderr)
         self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
         self.assertEqual(previous, tree_state(dest))
 
     def test_artifact_names_must_have_one_producer(self):
         for out_name, artifacts, names in (
-            ("result", (".RUN.TXT=draft.md",), ("result.RUN.TXT", "result.run.txt")),
-            ("result", (".MD=draft.md",), ("result.MD", "result.md")),
-            ("result", (".notes=first.md", ".NOTES=second.md"), ("result.notes", "result.NOTES")),
+            ("result", (".run.txt=draft.md",), ("result.run.txt",)),
             ("result", (".notes=first.md", ".notes=second.md"), ("result.notes",)),
-            ("result", (".é=first.md", ".e\u0301=second.md"), ("result.é", "result.e\u0301")),
             ("skill", ("-tree=draft.md",), ("skill-tree",)),
         ):
             with self.subTest(out_name=out_name, artifacts=artifacts):
@@ -373,23 +317,6 @@ class RunSkillCaseTest(unittest.TestCase):
                 for name in names:
                     self.assertIn(name, result.stderr)
                 self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
-
-    def test_artifact_cannot_use_the_publication_claim_path(self):
-        result = self.run_script(
-            "--artifact=.LOCK=artifact.txt", str(self.case), "opus", ".run-skill-case",
-        )
-
-        self.assertNotEqual(0, result.returncode, result.stdout)
-        self.assertIn("uses the run's reserved publication path", result.stderr)
-        self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
-
-    def test_run_name_cannot_use_the_publication_claim_path(self):
-        result = self.run_script(
-            "--rev", "HEAD", "--run-name", ".RUN-SKILL-CASE.LOCK", str(self.case), "opus", "result",
-        )
-
-        self.assertIn("uses the run's reserved publication path", result.stderr)
-        self.assertFalse(self.claude_ran.exists(), str(self.claude_ran))
 
     def test_unpinned_artifact_can_publish_as_skill_tree_in_a_fresh_directory(self):
         result = self.run_with_session(
@@ -539,76 +466,6 @@ class RunSkillCaseTest(unittest.TestCase):
         short_dest = self.case / "opus/short"
         self.assertFalse(short_dest.exists(), str(short_dest))
 
-    def test_repository_workspace_keeps_each_run_in_a_fresh_destination(self):
-        config = self.prepare_tagged_gradle_case(shell_script("exit 0"))
-        first_rev = git(self.repo, "rev-parse", "HEAD").strip()
-        write(self.repo / SKILL / "SKILL.md", "revised skill\n")
-        git(self.repo, "commit", "-qam", "revise skill")
-        options = ("--workspace", "repository", "--gradle-tests", str(config))
-        first = self.run_with_session(
-            SESSION, revision=first_rev, args=(*options, "--run-name", "first"),
-            during="printf 'first test\n' > test.txt", out_name="first",
-        )
-        self.assertEqual(0, first.returncode, first.stderr)
-        dest = self.case / "opus/first"
-        previous = tree_state(dest)
-        self.assertEqual(
-            {"first-build.txt", "first-note.md", "first.diff", "run.txt", "skill-tree"},
-            set(previous),
-        )
-        self.assertEqual(git(self.repo, "rev-parse", f"{first_rev}:{SKILL}"), (dest / "skill-tree").read_text())
-
-        second_session = json.dumps(dict(json.loads(SESSION), result="second draft", num_turns=4))
-        captured_argv = self.tmp / "captured/argv"
-        for workspace_options, out_name in ((options, "second"), (options, "first"), ((), "standalone")):
-            with self.subTest(workspace_options=workspace_options, out_name=out_name):
-                captured_argv.unlink(missing_ok=True)
-                refused = self.run_with_session(
-                    second_session, args=(*workspace_options, "--run-name", "first"), out_name=out_name,
-                )
-                self.assertNotEqual(0, refused.returncode, refused.stdout)
-                self.assertIn(f"{dest} already holds results. Choose a new --run-name", refused.stderr)
-                self.assertFalse(captured_argv.exists(), str(captured_argv))
-                self.assertEqual(previous, tree_state(dest))
-
-        second = self.run_with_session(
-            second_session, args=(*options, "--run-name", "second"),
-            during="printf 'second test\n' > test.txt", out_name="second",
-        )
-        self.assertEqual(0, second.returncode, second.stderr)
-        self.assertEqual(previous, tree_state(dest))
-        other = self.case / "opus/second"
-        self.assertEqual("second draft\n", (other / "second-note.md").read_text())
-        self.assertIn("+second test\n", (other / "second.diff").read_text())
-        self.assertIn("turns: 4\n", (other / "run.txt").read_text())
-        self.assertEqual(git(self.repo, "rev-parse", f"HEAD:{SKILL}"), (other / "skill-tree").read_text())
-
-    def test_repository_publication_refuses_results_added_during_the_session(self):
-        config = self.prepare_tagged_gradle_case(shell_script("exit 0"))
-        dest = self.case / "opus"
-        dest.mkdir()
-        prior_note = dest / "earlier-note.md"
-
-        refused = self.run_with_session(
-            SESSION, args=("--workspace", "repository", "--gradle-tests", str(config)),
-            during=f"printf 'existing note\\n' > {shlex.quote(str(prior_note))}",
-        )
-
-        self.assertNotEqual(0, refused.returncode, refused.stdout)
-        self.assertIn(f"{dest} already holds results. Choose a new --run-name", refused.stderr)
-        self.assertIn("the session's output is in", refused.stderr)
-        self.assertEqual(["earlier-note.md"], sorted(tree_state(dest)))
-        self.assertEqual("existing note\n", prior_note.read_text())
-
-    def test_standalone_run_can_write_run_txt_to_a_fresh_destination(self):
-        result = self.run_with_session(
-            SESSION, args=("--artifact=.txt=artifact.txt",), out_name="run",
-            during="printf 'artifact content' > artifact.txt",
-        )
-
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual("artifact content", (self.case / "opus/run.txt").read_text())
-
     def test_review_workspace_fetches_the_full_range_and_records_reports_and_tool_calls(self):
         target = self.tmp / "target"
         target.mkdir()
@@ -627,17 +484,9 @@ class RunSkillCaseTest(unittest.TestCase):
                              "cacheReadInputTokens": 5, "cacheCreationInputTokens": 6},
         })
         calls = {"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "name": "Bash", "input": {"command": "cat '~run-skill-case-missing-audit-user/data'"}},
-            {"type": "tool_use", "name": "Read", "input": {"file_path": "~run-skill-case-missing-audit-user/data"}},
-            {"type": "tool_use", "name": "Read", "input": {"file_path": "invalid-" + chr(0xD800)}},
             {"type": "tool_use", "name": "Read", "input": {"file_path": "README.md"}},
             {"type": "tool_use", "name": "WebSearch", "input": {"query": "example"}},
         ]}}
-        flagged_paths = (
-            "Bash: cat '~run-skill-case-missing-audit-user/data'\n"
-            "Read: ~run-skill-case-missing-audit-user/data\n"
-            "Read: invalid-\\ud800\n"
-        )
         for label, remote, audit in (
             ("bundle", "review.bundle", ()),
             ("shallow", target.as_uri(), ("--audit-tools",)),
@@ -666,9 +515,8 @@ class RunSkillCaseTest(unittest.TestCase):
                     (dest / "skill-tree").read_text(),
                 )
                 if audit:
-                    self.assertEqual(flagged_paths + "Read: README.md\nWebSearch: example\n",
-                                     (dest / "tools.txt").read_text())
-                    self.assertEqual(flagged_paths + "WebSearch: example\n", (dest / "access.txt").read_text())
+                    self.assertEqual("Read: README.md\nWebSearch: example\n", (dest / "tools.txt").read_text())
+                    self.assertEqual("WebSearch: example\n", (dest / "access.txt").read_text())
                 else:
                     self.assertFalse((dest / "tools.txt").exists(), f"{dest}/tools.txt")
 
@@ -695,29 +543,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertNotEqual(0, repeated.returncode, repeated.stdout)
         self.assertIn(f"{previous} already holds results. Choose a new --run-name", repeated.stderr)
         self.assertEqual("drafted text\n", (previous / "result.md").read_text())
-        self.assertEqual(flagged_paths + "WebSearch: example\n", (previous / "access.txt").read_text())
-
-    def test_audit_flags_paths_that_cannot_be_resolved(self):
-        session = self.tmp / "session"
-        skills = self.tmp / "skills"
-        for error in (RuntimeError("symlink loop"), PermissionError("cannot resolve path")):
-            with self.subTest(error=error), mock.patch.object(review_runner, "resolve_audit_path", side_effect=error):
-                self.assertTrue(review_runner.needs_review("Read", {"file_path": "README.md"}, session, skills),
-                                str(error))
-        invalid_path = "invalid\0name"
-        self.assertTrue(review_runner.needs_review("Read", {"file_path": invalid_path}, session, skills),
-                        repr(invalid_path))
-        session.mkdir()
-        (session / "loop").symlink_to("loop")
-        paths = ["loop"]
-        if review_runner.ALLOW_MISSING is not None:
-            paths.append("missing/../loop")
-        for path in paths:
-            with self.subTest(path=path):
-                self.assertTrue(review_runner.needs_review("Read", {"file_path": path}, session, skills), path)
-        with mock.patch.object(review_runner, "ALLOW_MISSING", None):
-            self.assertTrue(review_runner.needs_review("Read", {"file_path": "loop"}, session, skills))
-            self.assertFalse(review_runner.needs_review("Read", {"file_path": "missing"}, session, skills))
+        self.assertEqual("WebSearch: example\n", (previous / "access.txt").read_text())
 
     def test_blank_gradle_tasks_are_refused_before_starting_claude(self):
         config = self.case / "gradle.json"
@@ -2519,7 +2345,7 @@ class WriteOutputTest(unittest.TestCase):
 
                         if valid:
                             with deadline(10):
-                                runner.write_output(case, dest, out, records_tree=True)
+                                runner.write_output(case, dest, out)
                             for result, data in results.items():
                                 self.assertEqual(data, (dest / result).read_bytes(), result)
                                 kept_mode = planted == dest / result and kind == "regular file"
@@ -2527,7 +2353,7 @@ class WriteOutputTest(unittest.TestCase):
                                 self.assertEqual(oct(mode), oct(stat.S_IMODE((dest / result).stat().st_mode)), result)
                         else:
                             with deadline(10), self.assertRaises(SystemExit) as raised:
-                                runner.write_output(case, dest, out, records_tree=True)
+                                runner.write_output(case, dest, out)
                             self.assertEqual(expected, raised.exception.code)
                             case_after = tree_state(case)
                             self.assertEqual(
@@ -2565,7 +2391,7 @@ class WriteOutputTest(unittest.TestCase):
         cases = {
             "an output directory the run cannot create": ("", 0o555, "opus"),
             "an output directory the run cannot open": ("opus", 0o300, "opus"),
-            "an output directory the run cannot write": ("opus", 0o555, "opus"),
+            "a result the run cannot create": ("opus", 0o555, "opus/result.md"),
         }
         for label, (directory, mode, failing) in cases.items():
             with self.subTest(label):
@@ -2577,94 +2403,6 @@ class WriteOutputTest(unittest.TestCase):
                     runner.write_output(self.case, self.case / "opus", self.out)
 
                 self.assertEqual(str(self.case / failing), raised.exception.filename)
-
-    def test_publication_refuses_a_skill_tree_marker_added_during_a_run(self):
-        dest = self.case / "opus/local"
-        write(dest / "result.md", "Pinned result\n")
-        write(dest / "skill-tree", "Pinned tree\n")
-        write(self.out / "result.md", "New result\n")
-        previous = tree_state(dest)
-
-        with self.assertRaisesRegex(runner.Refusal, "Found an existing skill-tree"):
-            runner.write_output(self.case, dest, self.out)
-
-        self.assertEqual(previous, tree_state(dest))
-
-    def test_publication_refuses_an_artifact_replacement_for_an_inherited_skill_tree(self):
-        dest = self.case / "opus/local"
-        write(dest / "skill-tree", "Pinned tree\n")
-        write(self.out / "skill-tree", "Named artifact\n")
-        previous = tree_state(dest)
-
-        with self.assertRaisesRegex(runner.Refusal, "Found an existing skill-tree"):
-            runner.write_output(self.case, dest, self.out)
-
-        self.assertEqual(previous, tree_state(dest))
-
-    def test_publication_allows_replacement_of_the_results_and_skill_tree_together(self):
-        dest = self.case / "opus/local"
-        write(dest / "result.md", "Old result\n")
-        write(dest / "skill-tree", "Old tree\n")
-        write(self.out / "result.md", "New result\n")
-        write(self.out / "skill-tree", "New tree\n")
-
-        runner.write_output(self.case, dest, self.out, records_tree=True)
-
-        self.assertEqual("New result\n", (dest / "result.md").read_text())
-        self.assertEqual("New tree\n", (dest / "skill-tree").read_text())
-
-    def test_standalone_publication_preserves_workspace_results_with_a_conflicting_artifact_name(self):
-        dest = self.case / "opus"
-        write(dest / "result-note.md", "Repository result\n")
-        write(dest / "run.txt", "Workspace metrics\n")
-        write(dest / "run.run.txt", "Workspace artifact\n")
-        write(dest / "skill-tree", "Workspace tree\n")
-        write(self.out / "result.md", "Standalone result\n")
-        write(self.out / "skill-tree", "Standalone tree\n")
-        previous = tree_state(dest)
-
-        with self.assertRaisesRegex(runner.Refusal, "already holds results"):
-            runner.write_output(self.case, dest, self.out, records_tree=True)
-
-        self.assertEqual(previous, tree_state(dest))
-
-    def test_concurrent_publication_without_flock_preserves_the_first_run(self):
-        self.case.mkdir()
-        for winner_workspace, contender_workspace in ((True, True), (True, False), (False, True)):
-            with self.subTest(winner_workspace=winner_workspace, contender_workspace=contender_workspace):
-                label = f"{winner_workspace}-{contender_workspace}"
-                dest = self.case / f"results-{label}"
-                winner = self.tmp / f"winner-{label}"
-                contender = self.tmp / f"contender-{label}"
-                write(winner / ("winner-note.md" if winner_workspace else "winner.md"), "First published result\n")
-                write(winner / ("run.txt" if winner_workspace else "winner.run.txt"), "First published metrics\n")
-                write(contender / ("second-note.md" if contender_workspace else "second.md"), "Second published result\n")
-                write(contender / ("run.txt" if contender_workspace else "second.run.txt"), "Second published metrics\n")
-                check_destination = runner.check_result_destination
-
-                def check_then_try_other(destination, **options):
-                    check_destination(destination, **options)
-                    claim = destination / runner.PUBLICATION_CLAIM
-                    self.assertTrue(claim.is_file(), str(claim))
-                    with mock.patch.object(runner, "check_result_destination", check_destination):
-                        with self.assertRaisesRegex(runner.Refusal, "already holds a publication claim"):
-                            runner.write_output(self.case, dest, contender, fresh=contender_workspace)
-
-                with (mock.patch.object(runner.fcntl, "flock", side_effect=OSError(errno.ENOTSUP, "no flock")),
-                      mock.patch.object(runner, "check_result_destination", side_effect=check_then_try_other)):
-                    runner.write_output(self.case, dest, winner, fresh=winner_workspace)
-
-                self.assertEqual(tree_state(winner), tree_state(dest))
-
-    def test_workspace_artifact_cannot_occupy_the_publication_claim_path(self):
-        self.case.mkdir()
-        dest = self.case / "opus"
-        write(self.out / ".RUN-SKILL-CASE.LOCK/result.txt", "artifact\n")
-
-        with self.assertRaisesRegex(runner.Refusal, "uses the run's reserved publication path"):
-            runner.write_output(self.case, dest, self.out, fresh=True)
-
-        self.assertEqual({}, tree_state(dest))
 
     def test_failed_nested_publication_can_retry_the_same_destination(self):
         self.case.mkdir()
@@ -2707,24 +2445,6 @@ class WriteOutputTest(unittest.TestCase):
 
         self.assertEqual("older result\n", (self.case / "opus/result.md").read_text())
         self.assertEqual(["result.md"], os.listdir(self.case / "opus"))
-
-    @unittest.skipIf(os.geteuid() == 0, "root ignores the permission bits")
-    def test_locked_standalone_run_can_overwrite_results_in_a_read_only_directory(self):
-        dest = self.case / "opus"
-        write(dest / "result.md", "old result\n")
-        write(dest / "result.run.txt", "old metrics\n")
-        write(self.out / "result.run.txt", "new metrics\n")
-        self.chmod(dest, 0o555)
-        previous = tree_state(dest)
-
-        with mock.patch.object(runner.fcntl, "flock", side_effect=OSError(errno.ENOTSUP, "no flock")):
-            with self.assertRaises(PermissionError):
-                runner.write_output(self.case, dest, self.out)
-        self.assertEqual(previous, tree_state(dest))
-
-        runner.write_output(self.case, dest, self.out)
-
-        self.assertEqual(tree_state(self.out), tree_state(dest))
 
     def test_a_file_system_without_flock_writes_the_results_unlocked(self):
         self.case.mkdir()
@@ -2811,7 +2531,7 @@ class WriteOutputTest(unittest.TestCase):
         )
         self.assertEqual("drafted text\n", (dest / "result.md").read_text())
 
-    def test_flock_is_held_through_result_creation_and_claim_cleanup(self):
+    def test_the_lock_is_held_while_a_result_is_created_and_while_the_cleanup_removes_one(self):
         write(self.out / "result.run.txt", "cost_usd: 1\n")
         dest = self.case / "opus"
         dest.mkdir(parents=True)
@@ -2841,11 +2561,7 @@ class WriteOutputTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 runner.write_output(self.case, dest, self.out)
 
-        self.assertEqual(
-            [("creating result.run.txt", "held"), ("removing result.md", "held"),
-             (f"removing {runner.PUBLICATION_CLAIM}", "held")],
-            observed,
-        )
+        self.assertEqual([("creating result.run.txt", "held"), ("removing result.md", "held")], observed)
 
     def test_results_created_before_a_failed_creation_are_removed_sparing_the_file_in_the_way(self):
         write(self.out / "result.run.txt", "cost_usd: 1\n")
@@ -2995,6 +2711,22 @@ class GradleLaunchTest(unittest.TestCase):
                     f"  Cannot start ./gradlew in {session} ({error})\n",
                     report,
                 )
+
+
+class ReviewAuditTest(unittest.TestCase):
+    def test_audit_flags_a_path_it_cannot_resolve_and_accepts_a_missing_session_path(self):
+        with TemporaryDirectory() as scratch:
+            session = Path(scratch).resolve() / "session"
+            session.mkdir()
+            for path in ("~no-such-user-for-the-audit/notes.md", "invalid\0name"):
+                with self.subTest(path=path):
+                    self.assertTrue(
+                        review_runner.needs_review("Read", {"file_path": path}, session, Path(scratch) / "skills"),
+                        repr(path),
+                    )
+            self.assertFalse(
+                review_runner.needs_review("Read", {"file_path": "missing.md"}, session, Path(scratch) / "skills"),
+            )
 
 
 class ScriptSourceTest(unittest.TestCase):

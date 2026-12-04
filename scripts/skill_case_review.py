@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -14,7 +13,6 @@ from skill_tree import Refusal
 NETWORK = re.compile(r"\b(gh|curl|wget)\b|\bgit\b[^|;&]*\b(fetch|pull|clone|remote|ls-remote)\b")
 PATH = re.compile(r"""(?<![\w./])(/[^\s'"\x60;|&)]+|~[^\s'"\x60;|&)]*|\.\.(?:/[^\s'"\x60;|&)]*)?)""")
 CHDIR = re.compile(r"(?:^|[;&|(]|\bthen|\bdo)\s*(cd|pushd)\b")
-ALLOW_MISSING = getattr(os.path, "ALLOW_MISSING", None)
 
 
 def collect_review(work: Path, capture: bytes, name: str, *, audit_tools: bool,
@@ -66,15 +64,6 @@ def collect_tool_calls(work: Path, capture: bytes) -> dict:
     return result
 
 
-def resolve_audit_path(path: Path) -> Path:
-    if ALLOW_MISSING is not None:
-        return Path(os.path.realpath(path, strict=ALLOW_MISSING))
-    try:
-        return path.resolve(strict=True)
-    except FileNotFoundError:
-        return path.resolve()
-
-
 def needs_review(name: str, args: dict, session: Path, skills: Path) -> bool:
     paths = [args[key] for key in ("file_path", "path", "notebook_path") if isinstance(args.get(key), str)]
     command = args.get("command", "") if name == "Bash" else ""
@@ -83,7 +72,7 @@ def needs_review(name: str, args: dict, session: Path, skills: Path) -> bool:
     paths.extend(PATH.findall(command))
     for path in paths:
         try:
-            real = resolve_audit_path(session / Path(path).expanduser())
+            real = (session / Path(path).expanduser()).resolve()
         except (OSError, RuntimeError, ValueError):
             return True
         if not any(real.is_relative_to(root) for root in (session, skills, Path("/dev"))):

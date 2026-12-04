@@ -37,10 +37,7 @@ This setting applies to runs without a workspace.
 `--artifact SUFFIX=FILE` gives the session Write and collects FILE as
 `<out name>SUFFIX`. If an artifact supplies `<out name>.md`, it takes the
 place of the final response. Each required file must be present before any
-result is published. Choose suffixes that give each output a distinct name
-after case folding and Unicode normalization.
-The runner reserves `.run-skill-case.lock` for publication. Choose other
-names for result directories and artifacts.
+result is published.
 
 `--workspace fixtures` copies files/, runs an executable build.sh if present,
 and makes the staged skills available through Claude's project settings.
@@ -58,6 +55,11 @@ that may reach outside the case inputs.
 `--keep-workspace` retains the scratch directory and prints its path.
 Workspace dry runs skip the fetch and builds.
 
+Every workspace run needs a new or empty destination, so a repeat never
+overwrites an earlier result. Pass a fresh --run-name for each repeat; the
+runner checks the destination before it starts claude and again before it
+writes.
+
 Skill paths are relative to the repository root. Start the runner from a full
 checkout or linked worktree. Two skills with the same directory name cannot
 be copied to the same session. With --rev, every skill is read from the same
@@ -65,31 +67,22 @@ commit. Without it, the runner copies current working-tree bytes, including
 untracked files Git does not ignore.
 
 Without --workspace, pinned runs write to <case directory>/<model>/.
-Working-copy runs add local/, and baselines add baseline/.
+Working-copy runs add local/, and baselines add baseline/. A run name adds
+a final directory component. A repeat replaces the earlier results of the
+same output name; pass a fresh --run-name to keep them.
 
     <out name>.md       the session's final message
     <out name>.run.txt  the session's cost, tokens, turns, duration, and effort
     skill-tree          the committed tree id of the skill under test, written
                         for pinned runs that answer prompt.md outside baseline mode
 
-`--run-name` adds a final directory component. Repository runs use
-`RUN_NAME` if you omit `--run-name`. Both forms reserve the names of automatic
-`local/` and `baseline/` directories under the same parent, regardless of case.
-Every workspace run needs an empty or new destination. Use a fresh run name
-when the destination already holds results, including when you change the
-output name. A destination that already contains `run.txt` also requires a
-fresh run name for runs without a workspace, including when a previous run
-published `run.txt` as a named artifact. Outside workspace modes, only a run
-that records its pinned skill tree can replace an existing skill-tree file.
-
 Where `claude` cannot be started, the run removes its temporary directory.
 Where the session fails, is interrupted (by Ctrl-C, SIGTERM, or SIGHUP), or
 its results cannot be written, the run keeps its temporary directory, which
 holds what `claude` printed on standard output, unparsed, in `session.json`,
-and names it in the message. Where the file system supports flock, writers
-take turns checking and updating a destination. Each writer applies the same
-rules for existing results. Without flock, the runner refuses publication
-while another run holds the destination's publication claim.
+and names it in the message. Where the file system supports
+flock, two runs that write to one output directory at once write their results
+one after the other.
 
 --dry-run takes a new or empty directory
 outside the local skill inputs and different from the current directory.
@@ -135,7 +128,6 @@ from skill_tree import KINDS, Refusal, Repository, normalize, not_a_skill
 
 # The result that holds the tree id of the skill under test.
 SKILL_TREE = "skill-tree"
-PUBLICATION_CLAIM = ".run-skill-case.lock"
 
 DEFAULT_COMPANIONS = [
     "agent-packages/english-us-developer-style/.apm/skills/english-developer-style"
@@ -202,9 +194,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     parser.add_argument("--artifact", metavar="SUFFIX=FILE", action="append", default=[],
                         help="collect FILE from the session as <out_name>SUFFIX; repeat for several files")
     parser.add_argument("--run-name",
-                        help="write results in a named subdirectory. Automatic local/ and baseline/ directories "
-                             "reserve their names under the same parent, regardless of case "
-                             "(repository default: $RUN_NAME)")
+                        help="write results in a named subdirectory (repository default: $RUN_NAME)")
     parser.add_argument("--keep-workspace", action="store_true",
                         help="print and retain the temporary directory after success")
     parser.add_argument("case_dir", help="the case directory, holding prompt.md")
@@ -322,24 +312,11 @@ class Plan:
         self.dest = case_dir / args.model
         if args.workspace == "fixtures":
             self.dest = case_dir / "results" / f"{args.out_name}-{args.model}"
-        automatic_children = set()
-        if args.rev:
-            automatic_children.add("local")
-        else:
+        if not args.rev:
             self.dest /= "local"
-        if args.workspace != "fixtures":
-            if baseline or prompt.name != "prompt.md":
-                self.dest /= "baseline"
-                automatic_children.clear()
-            else:
-                automatic_children.add("baseline")
+        if args.workspace != "fixtures" and (baseline or prompt.name != "prompt.md"):
+            self.dest /= "baseline"
         if args.run_name:
-            name = portable_name(args.run_name)
-            if name in automatic_children:
-                raise Refusal(
-                    f"Run name {args.run_name!r} would use the automatic result directory "
-                    f"{self.dest / name}. Choose a different run name."
-                )
             self.dest /= args.run_name
         self.companion_trees: dict[str, bytes] = {}
 
@@ -517,7 +494,6 @@ def check_output(case_dir: Path, dest: Path, names: list[str]) -> None:
     """
     directory = case_dir
     for part in dest.relative_to(case_dir).parts:
-        check_publication_name(part)
         directory = directory / part
         kind = file_kind(directory, require_single_link=True)
         if kind not in ("absent", "directory"):
@@ -529,34 +505,6 @@ def check_output(case_dir: Path, dest: Path, names: list[str]) -> None:
                 f"{dest / name} is a {kind}; the run writes its result to that path,"
                 " as a regular file with no other name"
             )
-
-
-def check_result_destination(dest: Path, *, fresh: bool, writes_skill_tree: bool,
-                             dir_fd: int | None = None, owns_claim: bool = False) -> None:
-    def result_status(name: str) -> os.stat_result | None:
-        try:
-            return os.stat(dest / name if dir_fd is None else name, dir_fd=dir_fd, follow_symlinks=False)
-        except FileNotFoundError:
-            return None
-
-    if dir_fd is not None and not owns_claim and result_status(PUBLICATION_CLAIM) is not None:
-        raise Refusal(f"{dest} already holds a publication claim. Choose a new --run-name for this run.")
-    if fresh:
-        try:
-            names = os.listdir(dest if dir_fd is None else dir_fd)
-            occupied = any(name != PUBLICATION_CLAIM or not owns_claim for name in names)
-        except FileNotFoundError:
-            occupied = False
-    else:
-        occupied = result_status("run.txt") is not None
-    if occupied:
-        raise Refusal(f"{dest} already holds results. Choose a new --run-name for this run.")
-    if fresh or writes_skill_tree or result_status(SKILL_TREE) is None:
-        return
-    raise Refusal(
-        f"Found an existing skill-tree at {dest / SKILL_TREE}. "
-        "Move the old run to another directory or choose a fresh --run-name."
-    )
 
 
 def file_kind(path: Path, *, require_single_link: bool = False) -> str:
@@ -592,9 +540,11 @@ def staged_files(out: Path) -> Iterator[Path]:
             raise Refusal(f"{path} must be a regular file or directory")
 
 
-def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False,
-                 records_tree: bool = False) -> None:
+def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False) -> None:
     """Copy each file of out to dest, refusing to write anywhere else.
+
+    With fresh=True, a destination that holds any file is refused; otherwise
+    the results replace files of the same name in place.
 
     The missing directories below case_dir are created, and each is opened
     relative to its parent with O_NOFOLLOW. Every existing result is opened
@@ -610,17 +560,10 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False,
     some existing results with the new content and others with the old. An
     existing result keeps its mode. Any other OSError names the affected path.
 
-    With fresh=True, refuse a nonempty destination. An existing run.txt
-    also requires a fresh destination. A run may replace
-    a standalone skill-tree when records_tree identifies the staged
-    replacement as the runner's pinned tree marker.
-
     Where the file system supports flock, an exclusive lock on dest is held
     from the checks to the end, so two runs that write to one dest at once
     take turns, and neither removes a result the other has created. A run
     that has to wait says so first, naming out, which holds its results.
-    A writer claims dest before checking it for results. A flock-protected
-    standalone run can replace result files in a read-only destination.
     """
     current = case_dir
     fd = None
@@ -628,12 +571,9 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False,
     created: list[tuple[str, int, int]] = []
     parents: dict[Path, int] = {}
     created_dirs: list[tuple[str, os.stat_result, int]] = []
-    claim_fd = None
-    locked = True
     try:
         fd = os.open(case_dir, os.O_RDONLY | os.O_DIRECTORY)
         for part in dest.relative_to(case_dir).parts:
-            check_publication_name(part)
             current = current / part
             with contextlib.suppress(FileExistsError):
                 os.mkdir(part, dir_fd=fd)
@@ -654,25 +594,14 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False,
                       file=sys.stderr, flush=True)
                 fcntl.flock(fd, fcntl.LOCK_EX)
         except OSError as error:
+            # Some network file systems have no flock; the run then writes unlocked, as one run alone does.
             if error.errno not in (errno.ENOLCK, errno.EOPNOTSUPP, errno.ENOTSUP):
                 raise
-            locked = False
+        if fresh and os.listdir(fd):
+            raise Refusal(f"{dest} already holds results. Choose a new --run-name for this run.")
         current = out
-        staged = list(staged_files(out))
-        current = dest
-        try:
-            claim_fd = os.open(PUBLICATION_CLAIM, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                               0o600, dir_fd=fd)
-        except FileExistsError:
-            raise Refusal(f"{dest} already holds a publication claim. Choose a new --run-name for this run.") from None
-        except PermissionError:
-            if fresh or not locked or not os.listdir(fd):
-                raise
-        check_result_destination(dest, fresh=fresh, writes_skill_tree=records_tree and out / SKILL_TREE in staged,
-                                 dir_fd=fd, owns_claim=claim_fd is not None)
-        for path in staged:
+        for path in staged_files(out):
             relative = path.relative_to(out)
-            check_publication_name(relative.parts[0])
             for directory in reversed(relative.parents):
                 if directory == Path(".") or directory in parents:
                     continue
@@ -689,9 +618,6 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False,
                                              dir_fd=parent)
             parent = parents.get(relative.parent, fd)
             current = dest / relative
-            if fresh:
-                results.append((None, path, parent))
-                continue
             try:
                 # O_NONBLOCK fails the open of a FIFO that has no reader instead of waiting for one.
                 result = os.open(path.name, os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
@@ -742,11 +668,6 @@ def write_output(case_dir: Path, dest: Path, out: Path, *, fresh: bool = False,
                     os.rmdir(name, dir_fd=parent)
         for parent in parents.values():
             os.close(parent)
-        if claim_fd is not None:
-            with contextlib.suppress(OSError):
-                if os.path.samestat(os.fstat(claim_fd), os.stat(PUBLICATION_CLAIM, dir_fd=fd, follow_symlinks=False)):
-                    os.unlink(PUBLICATION_CLAIM, dir_fd=fd)
-            os.close(claim_fd)
         if fd is not None:
             os.close(fd)
 
@@ -773,28 +694,14 @@ def portable_name(name: str) -> str:
     return unicodedata.normalize("NFD", unicodedata.normalize("NFD", name).casefold())
 
 
-def check_publication_name(name: str) -> None:
-    if portable_name(name) == PUBLICATION_CLAIM:
-        raise Refusal(f"{name} uses the run's reserved publication path.")
-
-
 def plan_artifacts(requested: list[tuple[str, str]], results: list[str]) -> dict[str, str]:
-    main_result = results[0]
-    names = {portable_name(name): name for name in results}
+    """Add the requested artifacts to results; one may replace the answer, results[0]."""
     artifacts = {}
     for name, source in requested:
-        check_publication_name(name)
-        key = portable_name(name)
-        if key in names and (name != main_result or name in artifacts):
-            other = names[key]
-            if name == other:
-                raise Refusal(f"--artifact result {name} has more than one producer. Choose a different suffix.")
-            raise Refusal(
-                f"--artifact names {name} and {other} can refer to the same output file. Choose a different suffix."
-            )
-        names[key] = name
+        if name in artifacts or (name in results and name != results[0]):
+            raise Refusal(f"--artifact result {name} has more than one producer. Choose a different suffix.")
         artifacts[name] = source
-        if name != main_result:
+        if name != results[0]:
             results.append(name)
     return artifacts
 
@@ -871,7 +778,8 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     plan.results += [SKILL_TREE] if plan.records_tree else []
     args.artifact = plan_artifacts(args.artifact, plan.results)
     check_output(case_dir, plan.dest, plan.results)
-    check_result_destination(plan.dest, fresh=plan.fresh_results, writes_skill_tree=plan.records_tree)
+    if plan.fresh_results and plan.dest.is_dir() and any(plan.dest.iterdir()):
+        raise Refusal(f"{plan.dest} already holds results. Choose a new --run-name for this run.")
     if args.rev:
         plan.commit = repo.resolve_commit(args.rev)
         source = f"revision {args.rev}"
@@ -1109,8 +1017,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
                 raise Refusal(f"Claude did not write the required artifact {path}")
             data = regular_artifact(session_dir, path)
             (work / "out" / name).write_bytes(data.replace(os.fsencode(str(session_dir) + "/"), b""))
-        write_output(plan.case_dir, plan.dest, work / "out", fresh=plan.fresh_results,
-                     records_tree=plan.records_tree)
+        write_output(plan.case_dir, plan.dest, work / "out", fresh=plan.fresh_results)
     except (Refusal, SystemExit) as refused:
         sys.exit(f"{refused}; the session's output is in {work}")
     except OSError as error:
