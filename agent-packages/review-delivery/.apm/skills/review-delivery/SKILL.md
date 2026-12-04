@@ -150,9 +150,9 @@ Follow-up: this fails before this change too, so I filed <follow_up_url> to fix 
 ```
 
 - Write `filed` where this delivery filed the issue, and `it is tracked in <follow_up_url>` where it already existed.
-- For `extend_scope`, keep `Proposed solution:` and the suggestion, and add the alternative after them: `Follow-up: this fails before this
-  change too. If you would rather keep the change narrow, say so, and it moves to a follow-up issue.` Where
-  `follow_up_url` is set, the author already chose the follow-up: render it as `follow_up`.
+- For `extend_scope`, keep `Proposed solution:` and the suggestion, and add the choice after them: `Follow-up: this
+  fails before this change too. If you like, fix it here, or file a separate issue for it; or I can file a follow-up
+  issue.` Where `follow_up_url` is set, the author already chose the follow-up: render it as `follow_up`.
 
 A `change` finding with `disposition: split_out` is the author's to fix, and is published like any `change` finding.
 Its `proposed_solution` has two lines, `In this change:` and `Separate change:`; render them as two lines under
