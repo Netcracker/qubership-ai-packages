@@ -104,14 +104,15 @@ lines (`side: old`). Delivery publishes `start_line` to `end_line` as the commen
 range next to the comment. A comment anchored to the first line of a Javadoc shows only that line, so the reader cannot
 compare the text with the proposed solution.
 
-- A claim about a comment covers the comment and, where it documents a declaration, the first line of that
-  declaration, the one that names the method, function, field, variable, or type. After a doc comment (Javadoc, KDoc,
-  JSDoc, rustdoc, godoc, a comment block above a declaration), that line follows the comment directly or after
-  annotation, attribute, or decorator lines, which the range then covers too. Above a Python docstring, it is the
-  `def` or `class` line and the rest of its signature. The range stays on the comment where the comment documents no
-  declaration (a module docstring, a section comment, a comment separated from the code by a blank line), where that
-  line lies outside the comment's hunk, or where adding it would break the 25-line limit below even with the range
-  starting at the sentence the claim is about.
+- A claim about a comment covers the lines of the comment that the claim is about, or, where the finding carries a
+  `suggestion`, the lines it changes. Where the comment documents a declaration in the same hunk, the range extends to
+  the first line of that declaration, the one that names the method, function, field, variable, or type, so that the
+  reader sees what the comment documents. It extends only while those lines stay at least half of the extended range,
+  counting new-side lines; otherwise the suggestion would copy more unchanged lines than it changes. After a doc
+  comment (Javadoc, KDoc, JSDoc, rustdoc, godoc, a comment block above a declaration), that line follows the comment
+  directly or after annotation, attribute, or decorator lines, which the range then covers too. Above a Python
+  docstring, it is the `def` or `class` line and the rest of its signature. A module docstring, a section comment, and
+  a comment separated from the code by a blank line document no declaration.
 - A claim about a condition covers the condition and the branch it guards; a claim about one line is that line, with
   `end_line` equal to `start_line`.
 - Keep the range within one hunk and to at most 25 lines as the diff shows them: the lines of the range and the removed
@@ -162,14 +163,14 @@ such as a missing changelog entry.
   see after it, rendered for the input the finding names, or for a long report the changed lines and the lines around
   them; `suggestion` stays the source lines, such as the changed format string. A description such as "name the
   position in the first line" leaves the author to write text no one has checked.
-- `suggestion`: the whole lines that replace the lines `location` covers, with their indentation, where applying them
-  is the whole fix and `location` is on the new side and in the diff; otherwise `null`. A rename with call sites
-  outside the range is not such a fix. It changes only what the finding asks for: the range starts and ends at a line
-  that changes, or at the one unchanged line an added line attaches to, and a line between two changed lines is copied
-  as it is. Where *Location* adds a declaration to a comment's range, the suggestion copies the declaration lines, and
-  every line between them and the comment, as they are. In prose (a changelog, a docs page, a comment), it replaces a
-  line whose meaning is wrong or adds a line that is missing; a line that is right and lacks a detail, such as a link,
-  a default, or a unit, stays as the author wrote it, and `proposed_solution` names what is missing for the author to
+- `suggestion`: the whole lines that replace the lines `location` covers, with their indentation, where applying them is
+  the whole fix and `location` is on the new side and in the diff; otherwise `null`. A rename with call sites outside
+  the range is not such a fix. It changes only what the finding asks for: the range starts and ends at a line that
+  changes, or at the one unchanged line an added line attaches to, and a line between two changed lines is copied as it
+  is. Where *Location* adds a declaration to a comment's range, the suggestion copies the declaration lines, and every
+  line between them and the lines it changes, as they are. In prose (a changelog, a docs page, a comment), it replaces a
+  line whose meaning is wrong or adds a line that is missing; a line that is right and lacks a detail, such as a link, a
+  default, or a unit, stays as the author wrote it, and `proposed_solution` names what is missing for the author to
   word, unless the line is output text, which *Content* above has quoted whole. In code, it may rewrite the lines it
   covers, such as the assertions of a test that cannot fail, but changes nothing in them, such as a local's name, that
   the finding does not ask for.
