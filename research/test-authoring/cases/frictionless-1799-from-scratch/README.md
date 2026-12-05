@@ -98,7 +98,7 @@ with `ModuleNotFoundError: No module named 'openpyxl'`, which is the environment
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+scripts/run_skill_case.py --effort medium --workspace repository --rev HEAD --no-companion \
   --skill agent-packages/test-authoring/.apm/skills/test-authoring \
   --run-name trial-1 --keep-workspace \
   research/test-authoring/cases/frictionless-1799-from-scratch <model> result

@@ -30,7 +30,7 @@ rule.
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+scripts/run_skill_case.py --effort medium --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
   research/adr-authoring/cases/checker-proposed-replacement opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/checker-proposed-replacement
 ```

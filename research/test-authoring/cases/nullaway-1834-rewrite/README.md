@@ -48,7 +48,7 @@ The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-aut
 From the repository root, pass `--rev` for the commit that holds the skill under test. Omit it for a working-copy draft:
 
 ```bash
-scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+scripts/run_skill_case.py --effort medium --workspace repository --rev HEAD --no-companion \
   --skill agent-packages/test-authoring/.apm/skills/test-authoring \
   --gradle-tests research/test-authoring/cases/gradle-nullaway.json \
   --run-name trial-1 --keep-workspace \

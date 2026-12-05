@@ -1,0 +1,45 @@
+name: Check skill-case results
+
+# A pull request that commits skill-case results may touch nothing but research/, which the marketplace workflow
+# does not watch, so the effort-directory rules get a workflow of their own.
+on:
+  pull_request:
+    branches:
+      - '**'
+    paths:
+      - research/**
+      - agent-packages/AGENTS.md
+      - scripts/check_case_results.py
+      - Makefile
+      - .github/workflows/case-results.yml
+  push:
+    branches: [main]
+    paths:
+      - research/**
+      - agent-packages/AGENTS.md
+      - scripts/check_case_results.py
+      - Makefile
+      - .github/workflows/case-results.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check skill-case result directories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The base revision has to be present: the check compares the result directories with it.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      # No superseded directory beside a Target <model>-<effort>/ of the same model, and every result directory the
+      # change adds a Target pair of the table in agent-packages/AGENTS.md.
+      - name: Check result directories
+        env:
+          CASE_RESULTS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: make check-case-results CASE_RESULTS_BASE="$CASE_RESULTS_BASE"

@@ -57,7 +57,7 @@ the user to choose between the two entrypoints and wrote the answer as R2. It al
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+scripts/run_skill_case.py --effort medium --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
   research/adr-authoring/cases/writer-defect-and-guarantee opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-defect-and-guarantee
 ```
@@ -67,8 +67,10 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 `controls/before-opus.md` and `controls/before-sonnet.md` are unedited runs of this prompt on the skill before this
 change, commit `9a65906`, tree `3b230c74`, at the default effort. They were made with the deleted
 `research/adr-authoring/cases/run-case.sh <copy of this case> <model> result 9a65906`;
-`EFFORT= scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev 9a65906 <copy of
-this case> <model> result` repeats that setup, the empty `EFFORT` keeping the default effort. Opus fails
+`scripts/run_skill_case.py --effort <level> --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev 9a65906
+<copy of this case> <model> result` repeats that setup except for the effort: the controls ran at the Claude CLI's
+default effort, and the runner needs an explicit `--effort`, so no command reproduces them exactly.
+Opus fails
 checks 3, 5, 6, and 7 on the marker: R5 says that every certificate of a private CA file joins the trust store, O1
 offers the two entrypoints as answers, and no issue is proposed. Answer (a) of its O1 spells out the fix, replacing
 `ENTRYPOINT` with `CMD`, so by meaning it fails check 9 as well. Sonnet fails checks 2 to 7 and 9: R4 has the container
