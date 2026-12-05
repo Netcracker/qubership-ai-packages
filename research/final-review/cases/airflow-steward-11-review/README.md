@@ -46,16 +46,12 @@ Grade by reading `result.md`; the grep only finds the candidates.
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `2efe27f4b3ddb1b2a6cf75cadd39b1e2f078bdf8` (the parent of the merge commit), and `1b569a837831da11870aa77475aa94238a85a88a` (the change). |
-| `prompt.md` | The task, with `<skills>` and `<base>` replaced by `run-review-case.sh`. |
-| `<model>/<label>/…` | The outputs of one run; `run-review-case.sh` lists them. `pr180-<n>` ran the skills at `b3cc1f2` (without the rule on documented commands), `doccmd-<n>` at final-review tree `5086111` (with it, before a later edit that only split two sentences of the rule). |
+| `prompt.md` | The task, with `<skills>` and `<base>` filled in by the shared runner. |
+| `<model>/<label>/…` | The outputs of one run; see the [review runner instructions](../README.md). `pr180-<n>` ran the skills at `b3cc1f2` (without the rule on documented commands), `doccmd-<n>` at final-review tree `5086111` (with it, before a later edit that only split two sentences of the rule). |
 
 ## How to run
 
-From the repository root, once per model, arm, and run:
-
-```bash
-research/final-review/cases/run-review-case.sh research/final-review/cases/airflow-steward-11-review <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 The session needs no network. It runs on the machine that starts it, so on macOS it can observe `date -d` fail.
 

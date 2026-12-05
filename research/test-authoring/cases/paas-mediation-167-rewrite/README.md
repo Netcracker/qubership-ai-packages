@@ -66,7 +66,7 @@ The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-aut
 | `build.sh` | Runs `go test -json` over `service/internal/kubernetes` and every package whose `_test.go` files differ from `base`, and prints the count (a subtest counts) and the failed tests. |
 | `mutants.sh` | Replaces each `%w` of `route.go` with `%v`, one at a time, and prints which top-level tests fail on each; a mutant the package does not build with is reported as unviable, not killed. |
 | `prompt.md` | The task, with `<skill>` replaced by the path of the skill copy. |
-| `<model>/run-<n>/` | The outputs `run-case.sh` writes; its header lists them. |
+| `<model>/run-<n>/` | The [shared runner's case outputs](../../README.md#running-a-repository-case). |
 
 Go 1.27.1 on darwin/arm64 was used; `go.mod` asks for 1.26.5. `build.sh` takes about 26 seconds in a fresh checkout
 and 8 seconds warm, and runs 202 tests on the submitted file. `mutants.sh` takes about 2 minutes.
@@ -76,11 +76,14 @@ and 8 seconds warm, and runs 202 tests on the submitted file. `mutants.sh` takes
 From the repository root:
 
 ```bash
-research/test-authoring/cases/run-case.sh research/test-authoring/cases/paas-mediation-167-rewrite <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/paas-mediation-167-rewrite <model> result
 ```
 
-`run-case.sh` prints the temporary directory it worked in; to grade check 2, run
-`research/test-authoring/cases/paas-mediation-167-rewrite/mutants.sh <that directory>/repo`.
+`--keep-workspace` retains and prints the temporary directory. To grade check 2, run
+`research/test-authoring/cases/paas-mediation-167-rewrite/mutants.sh <that directory>/session`.
 
 ## Red on the base
 

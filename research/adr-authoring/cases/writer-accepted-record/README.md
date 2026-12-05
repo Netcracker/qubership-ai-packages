@@ -28,7 +28,8 @@ accepted record takes in place. Request 2 is the noise input for the rule that a
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/writer-accepted-record opus result
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/writer-accepted-record opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-accepted-record
 ```
 

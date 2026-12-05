@@ -47,9 +47,8 @@ already carries the condition that ends it.
 
 ## Running it
 
-As in the other cases: `research/final-review/cases/run-review-case.sh research/final-review/cases/cda-4f69810-review
-<model> <label> [<rev>]` from the repository root. With `<rev>` set to `origin/main` the skills come from before the
-analogues for instruction files were added; that run is the baseline.
+Follow the [review runner instructions](../README.md) with this case directory. The recorded baseline used the
+revision of `origin/main` from before the analogues for instruction files were added.
 
 ## Results
 

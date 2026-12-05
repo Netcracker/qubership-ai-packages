@@ -2,28 +2,34 @@
 
 Each directory here is one case: a frozen input in `prompt.md`, the checks in its `README.md`, and the results of each
 model under `<model>/`. `agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is
-re-run and how its results are committed. Both cases share the reference page in `page.md`, an options page of a
-made-up HTTP client, so that no model recalls the real entry.
+re-run and how its results are committed. Both prompts include the same reference page for a fictional HTTP client.
 
 ## Running a case
 
 From the repository root:
 
 ```bash
-research/docs-page-authoring/cases/run-case.sh research/docs-page-authoring/cases/<case> opus result
+scripts/run_skill_case.py --rev HEAD --require-multiple-turns \
+  --skill agent-packages/docs-page-authoring/.apm/skills/docs-page-authoring \
+  research/docs-page-authoring/cases/<case> opus result
 ```
 
-The script copies docs-page-authoring and the American english-developer-style out of the checkout, runs `claude -p`
-in safe mode in a temporary directory with the Read tool alone, and writes `<model>/<name>.md`, `<model>/<name>.run.txt`
-(cost, tokens, turns), and `<model>/skill-tree`. A fourth argument takes docs-page-authoring from a commit and writes
-under `<model>/baseline/`; english-developer-style always comes from the working copy. The committed baselines ran on
-`51b8d41`, where docs-page-authoring is the same as at `9d2eab7`: every slot of an option entry, regardless.
+`--rev HEAD` reads every skill from the current commit and writes `<model>/<name>.md`,
+`<model>/<name>.run.txt`, and `<model>/skill-tree`. To replay an older revision, pass it with `--rev` and use a
+copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>/local/` without a skill-tree marker.
+
+The runner loads docs-page-authoring and the American english-developer-style skill.
+`--require-multiple-turns` rejects a session that ends before a second turn. The committed baselines used
+`51b8d41`, where docs-page-authoring is the same as at `9d2eab7`.
 
 Then count the markers:
 
 ```bash
 python3 research/docs-page-authoring/cases/check.py research/docs-page-authoring/cases/<case>
 ```
+
+Pass a draft's file path after the case directory to grade that draft.
 
 A PASS means the marker was found, not that the check passed: read the result against the check's question in the case
 README before recording a grade.

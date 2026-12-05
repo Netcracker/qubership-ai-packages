@@ -56,19 +56,19 @@ has none.
 | `change.patch`, `change-message.txt` | The diff from `base` to `17b17fcf373d8d3716aa45bd7a66b5fa2d4aba9c` and the three commit messages, without their trailers. |
 | `production-paths` | `.`: the session changes no file. |
 | `build.sh` | Prints `git status --short`, since there is nothing to build. |
-| `prompt.md` | The task, with `<skill>` replaced by `run-case.sh`. |
+| `prompt.md` | The task, with `<skill>` replaced by the path to the copied skill. |
 | `<model>/<arm>-<n>/` | The outputs of one run. `base-<n>` ran the skill at `387297b`, before the rule on values users already pass; `draft-<n>` with a first wording of the rule, which named one fix and no control, on an earlier base; `reach-<n>` with a twelve-sentence wording that named three fixes, the control, and what a test after a translation asserts; `trim-<n>` with the committed five-sentence wording; `run-<n>` with test-authoring 1.2.0. |
 
 ## How to run
 
-From the repository root, once per arm and run, moving `<model>/` to `<model>/<arm>-<n>/` after each:
+From the repository root, use a different run name for each arm and run:
 
 ```bash
-CYBER_FERRET_SKIP=1 research/test-authoring/cases/run-case.sh research/test-authoring/cases/authz-agent-122-test-plan <model> <rev>
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/authz-agent-122-test-plan <model> result
 ```
-
-The realm files of the change hold addresses under `example.test`, which a secret scanner on the host's commit hook may
-block when the runner commits the change; the variable skips that scanner.
 
 ## Results, 2026-10-24
 

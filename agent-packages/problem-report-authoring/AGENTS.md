@@ -20,5 +20,5 @@ request, a vendor ticket, and a colleague message); check a rule against the oth
   number across all of them before editing.
 
 The cases are under `research/problem-report-authoring/cases/`, and the procedure for running them is in
-`agent-packages/AGENTS.md`, under "Testing a skill against its cases". The script that runs a case is
-`research/problem-report-authoring/cases/run-case.sh`.
+`agent-packages/AGENTS.md`, under "Testing a skill against its cases". Use the
+[shared runner command](../../research/problem-report-authoring/README.md#running-a-case).

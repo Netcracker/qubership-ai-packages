@@ -41,6 +41,7 @@ claim alone. Sonnet still adds one clause on how `relay.properties` parses a boo
 page's boolean siblings leave out; it is the one check this case still fails. An earlier tree of 1.1.0, `cf0d5617`,
 had the same Sonnet result in three runs of four.
 
-`<model>/draft-values-parse/` holds runs of every cell made with `run-case.sh` on a wording whose values slot was also
-skipped for a boolean "parsed the way the page's other options of that type are" (tree `bb26d2b7`, never committed),
-moved there by hand: all four Sonnet runs kept the parsing line, and one added a reason, so the wording was dropped.
+`<model>/draft-values-parse/` holds runs of every cell made with the former shell runner on wording whose values slot
+was also skipped for a boolean "parsed the way the page's other options of that type are" (tree `bb26d2b7`, never
+committed), moved there by hand: all four Sonnet runs kept the parsing line, and one added a reason, so the wording
+was dropped.

@@ -78,7 +78,7 @@ ab-verify-release-deps.md                the error-text rules tried on apache/jm
 prompt_ab-verify-release-deps.md, results_ab-verify-release-deps-*.md   that trial's prompts, messages, verdicts, and interrogation
 ab-max-result-buffer.md                  the shipped rules tried on a pgjdbc exception, against the earlier versions
 prompt_ab-max-result-buffer.md, results_ab-max-result-buffer.md   that trial's prompts, verdicts, and messages
-cases/                                   regression cases with run-case.sh and check.py
+cases/                                   regression cases and check.py
 ```
 
 The phase prompts and results, the seed, and each trial's prompt and results are excluded from markdownlint by

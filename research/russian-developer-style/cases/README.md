@@ -9,19 +9,26 @@ re-run and how its results are committed. The inputs are written for the case, n
 From the repository root:
 
 ```bash
-research/russian-developer-style/cases/run-case.sh research/russian-developer-style/cases/<case> opus result
+scripts/run_skill_case.py --rev HEAD --no-companion --language Russian \
+  --skill agent-packages/russian-developer-style/.apm/skills/russian-developer-style \
+  research/russian-developer-style/cases/<case> opus result
 ```
 
-The script copies the skill out of the checkout, runs `claude -p` in safe mode in a temporary directory with the Read
-tool alone, and writes `<model>/<name>.md`, `<model>/<name>.run.txt` (cost, tokens, turns), and `<model>/skill-tree`. A
-fourth argument takes the skill from a commit and writes under `<model>/baseline/`; the committed baselines ran on
-`51b8d41`, the skill before the rules these cases test.
+`--rev HEAD` reads every skill from the current commit and writes `<model>/<name>.md`,
+`<model>/<name>.run.txt`, and `<model>/skill-tree`. To replay an older revision, pass it with `--rev` and use a
+copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>/local/` without a skill-tree marker.
+
+The runner loads the Russian developer-style skill and sets Claude's response language to Russian.
+The committed baselines used `51b8d41`, before the rules these cases test.
 
 Then grade the results:
 
 ```bash
 python3 research/russian-developer-style/cases/check.py research/russian-developer-style/cases/<case>
 ```
+
+Pass a draft's file path after the case directory to grade that draft.
 
 `check.py` prints PASS or FAIL for every check of every result. The verdict is the script's reading of a marker, found
 or absent, not a grade: read the result against the check's question in the case README before recording one.

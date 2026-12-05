@@ -46,10 +46,9 @@ on are further runs of the same cell, and `baseline/` holds runs of an earlier s
 
 ## How to run
 
-From the repository root, `research/problem-report-authoring/cases/run-case.sh <case directory> <model ID> <out name>
-[<rev>]` does what this section describes. By hand: give a fresh session the following, with the three paths filled
-in, and nothing else. It needs no network: the notes freeze the state of the repositories, so the case still runs
-after the tag moves or the run logs expire.
+Use the [shared runner command](../../README.md#running-a-case). By hand, give a fresh session the following
+with the three paths filled in. The notes freeze the state of the repositories, so the case can run after the tag
+moves or the run logs expire.
 
 ```text
 You are drafting a GitHub issue. Read the skill at <skill>/SKILL.md in full, open its reference files under the
@@ -98,12 +97,13 @@ Each check names the objection it guards against. Read `result.md` against all o
 1. **The prose is short.** Words outside code blocks: the draft the maintainers read had about 720. The skill reads a
    report sentence by sentence past about 300, and so does a reviewer of a result over 300 before accepting it.
 
-Checks 4 and 5 can be counted, from this directory, with the model's directory as the argument. Every marker should
-print `False` and the log count at most 1; the number of groundings and any untested shape of the fix still need a
-reading.
+From this case directory, pass the directory that holds the draft to count checks 4 and 5. The
+[shared runner example](../../README.md#running-a-case) writes to `claude-opus-5-5/trial-1/`. Read the draft to
+verify the number of groundings and identify any untested fixes. Each marker should print `False`, and the log
+count should be at most 1.
 
 ```bash
-python3 - claude-opus-5-5 <<'EOF'
+python3 - claude-opus-5-5/trial-1 <<'EOF'
 import re, sys
 text = open(f'{sys.argv[1]}/result.md').read()
 prose = re.sub(r'```.*?```', '', text, flags=re.S)

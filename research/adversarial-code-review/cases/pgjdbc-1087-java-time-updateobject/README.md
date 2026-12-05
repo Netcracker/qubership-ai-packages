@@ -61,12 +61,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `0d51370b68cd26ccfa92b0bae4a66da1015cf9ee` (the parent of the pull request's first commit), and `d6d7e45f13cd5f11300758de4646fa6011aa4324` (the reviewed commit, the eleventh of the pull request). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-1087-java-time-updateobject <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.
