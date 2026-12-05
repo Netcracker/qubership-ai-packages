@@ -575,500 +575,286 @@ index a8f4dbe7..cfb0a16e 100644
 
 ~~~~~markdown
 ---
-name: apm-authoring
-description: How to author APM packages — instructions, skills, prompts, agents, hooks. Use when editing APM primitives (`apm.yml`, `*.instructions.md`, `SKILL.md`, `*.prompt.md`, `*.agent.md`, hooks) or laying out a new `agent-packages/<name>/`.
+name: final-review
+description: >-
+  Use at the end of a coding task, in a fresh subagent, when the code, tests, and comments are
+  written and before the commit is final: "run the final review", "final-review this change",
+  "check the change before I commit". Reviews one change against a fixed form: every doc comment
+  added or changed, and every comment left above changed code, consistent with the code and with
+  the other comments in the file; every case the task statement, the commit message, and the class
+  comments claim, covered by a named test; boundaries, invalid partitions, and the negative control
+  present; names and comments that refer by content rather than by position or ordinal; assertions
+  that print the operands. Every item gets an answer, "none" included, with evidence. Findings are
+  sorted substantive, taste, or churn, and only the first kind is a request. A change with no code,
+  such as a skill or a docs page, fills the same form through the analogues the skill names. Not a
+  general code review; for that use the code-review skills.
 ---
 
-# Authoring APM packages
-
-[APM](https://github.com/microsoft/apm) is a package manager for AI-agent
-primitives: **instructions** (always-on rules), **skills** (on-demand
-how-to guides), **prompts** (user-invoked slash-commands), **agents**
-(sub-agent personas with tool boundaries) and **hooks** (lifecycle
-scripts). A platform can ship its conventions as APM packages so service
-developers receive them as `apm dependencies` and agents like Claude
-Code, Copilot and Cursor pick them up natively.
-
-This skill is the contract between library authors and the agents that
-read their packages. Apply it whenever you touch `apm.yml`, anything
-under a `.apm/` tree, or set up a new `agent-packages/<name>/`.
-
-## Package layout
-
-A library repo can host one or more APM packages. Each one lives under
-`agent-packages/<package-name>/` so the path itself is the disambiguator:
-
-```text
-agent-packages/
-└── <package-name>/                  # = `name:` in apm.yml
-    ├── apm.yml
-    └── .apm/
-        ├── instructions/            # *.instructions.md — always-on rules
-        │   └── <package-name>.instructions.md
-        ├── skills/                  # SKILL.md — on-demand how-tos
-        │   └── <package-name>/
-        │       └── SKILL.md
-        ├── prompts/                 # avoid — Codex skips prompts; use a user-invoked skill
-        │   └── <name>.prompt.md
-        ├── agents/                  # optional — *.agent.md, sub-agent personas
-        │   └── <name>.agent.md
-        └── hooks/                   # optional — lifecycle scripts
-```
-
-Rules:
-
-- `<package-name>` is descriptive and unique (`context-propagation-go-usage`,
-  `hardened-dockerfile-usage`), **not** a generic placeholder like
-  `user-guide`. Multiple packages can sit side-by-side in one repo, so the
-  directory name has to identify the package on its own.
-- A package holds a **coherent set** of primitives (instructions,
-  skills, prompts, agents, hooks) that share an audience and a
-  trigger surface (e.g. `<lib>-usage` for
-  day-to-day code; a separate `<lib>-troubleshooting` if the failure-mode
-  catalogue is large enough to deserve its own activation). Bundle by
-  topic, not by file count — a one-skill package and a five-skill package
-  are both fine if each set is internally coherent.
-- An **auto-triggered** skill needs a paired instructions file.
-  Without the trigger merged into `AGENTS.md` / `CLAUDE.md` the agent
-  has no signal to pull the skill in. Keep names aligned so the link
-  is obvious from the tree. Two cases need no instruction: a small
-  always-true rule may ship as a standalone instruction with no skill
-  behind it (see next section), and a **user-invoked** skill — the
-  replacement for a slash-command — carries its activation rule in its
-  own `description:`, so the user invokes it by name and no paired
-  instruction is needed (see "Agents, hooks, and prompts").
-
-The host repo itself is also an APM project: its own AGENTS.md / CLAUDE.md
-must be **rendered by `apm compile`** from a local `.apm/` package plus
-declared dependencies. Do not hand-author AGENTS.md / CLAUDE.md — `apm
-compile` overwrites it.
-
-## Choosing the right primitive
-
-APM ships five kinds of primitives. Pick the one that matches *when*
-the rule needs to fire and *who* invokes it:
-
-- **Instructions** (`*.instructions.md`) — rules merged into the
-  agent's root file (`AGENTS.md` / `CLAUDE.md`) by `apm compile` and
-  living in session context on every turn. Cost: tokens × every
-  consumer × every turn.
-- **Skills** (`SKILL.md`) — on-demand how-to guides loaded only after
-  the agent decides a skill is relevant (steered by the trigger
-  phrase in a paired instruction). Cost paid only when activated.
-- **Prompts** (`*.prompt.md`) — slash-commands the **user** invokes
-  explicitly (`/review-pr`). The primitive exists, but `apm compile`
-  does not deploy it to the Codex target, so a prompt silently
-  vanishes there
-  ([microsoft/apm#1781](https://github.com/microsoft/apm/issues/1781)).
-  For a user-invoked workflow, ship a **skill without a paired
-  instruction** instead (see below): it deploys to every target, and
-  the user still invokes it by name.
-- **Agents** (`*.agent.md` under `agents/`) — sub-agent personalities
-  with their own context window and tool-permission boundaries.
-  Spawned via `Agent` / `Task`-style tools. Use when a task deserves
-  its own scratch context, or the parent should not have a particular
-  tool, or the work is parallelizable.
-- **Hooks** (`hooks/`) — lifecycle scripts that run at specific
-  points in the agent loop (pre/post tool call, on-stop, etc.). They
-  do not enter the model's context at all — they execute in the
-  harness. Use them for deterministic enforcement (linters, secret
-  scanners, log filters) where prose advice is unreliable.
-
-For most library-usage packages the bulk of the work is **one
-instruction** (the trigger) plus **one skill** (the how-to). A
-user-invoked workflow is also a skill — one without a paired
-instruction, invoked by name (see "Agents, hooks, and prompts").
-Agents and hooks are reserved for the two cases the instruction-skill
-pair cannot cover: isolated sub-tasks and hard enforcement.
-
-### Instruction vs skill: the common case
-
-The decision that comes up on almost every package is whether a given
-rule should ship as a persistent instruction or as a skill. Decide
-for each piece of guidance:
-
-- **Persistent (instruction)** — rules the agent should follow on
-  **every turn regardless of which files are open**, plus the
-  trigger phrase that names a skill. The best instructions are
-  *nudges*: cases where the LLM already knows how to do the task
-  but defaults to a sub-optimal flavour of it.
-  - "Pass `--batch --quiet` when invoking Maven" — saves tokens
-    by suppressing chatty output. The LLM already knows Maven; the
-    instruction only steers the flag.
-  - "Place new ADRs under `docs/adr/<NNNN>-<slug>.md`" — repo-wide
-    directory convention the LLM cannot guess.
-  - "Use the `gh` CLI for all GitHub operations" — picks the right
-    tool regardless of what file the agent is touching.
-- **On-demand (`SKILL.md`)** — anything tied to a specific file
-  type, library, or task: setup checklists, multi-step how-tos,
-  code templates, library-specific call patterns, failure-mode
-  catalogues. The paired instruction-trigger fires only when the
-  agent reaches a relevant file, so the body never pollutes
-  unrelated turns (codebase exploration, bug triage, CI debugging
-  on another stack). Counter-examples — these look like instruction
-  material but belong in a skill:
-  - "Use `logger.InfoC(ctx, …)` in `*.go` handlers" → ships in a
-    `go-authoring` (or logging-specific) skill, triggered on
-    `**/*.go`. Loading it on every turn would pay tokens for it
-    while reading SQL, editing YAML, or reviewing CI logs.
-  - "Dockerfiles use `USER 10001:10001` and `--chown=10001:0`"
-    → ships in a `hardened-dockerfile-usage` skill, triggered on
-    `**/{Dockerfile,Dockerfile.*,*.Dockerfile}`.
-
-Heuristic: an instruction earns its place only if the agent
-benefits from it on **every** turn, not just when working on a
-specific stack. "Always true, short, *and* cross-cutting" is an
-instruction; "true when working on X" is a skill triggered by X.
-If an instructions file grows past a paragraph, or starts referring
-to a specific language or file type, the overflow probably wants
-to move into a `SKILL.md` and be replaced by a one-line trigger.
-
-## What an instructions file is for
-
-Two things only: a narrow `applyTo:` and a short trigger body. Both
-land in the merged `AGENTS.md` / `CLAUDE.md`, so every byte costs
-tokens on every turn for every consumer.
-
-`applyTo:` is **not a reliable runtime gate**, because what it does
-depends on the compile target:
-
-- **`apm compile` to `AGENTS.md` / `CLAUDE.md`** (the dominant
-  target for Claude Code, Codex, etc.) — the target format has no
-  concept of per-file scoping, so once an instruction lands in the
-  merged file it loads on every turn regardless of the path the
-  agent is touching. APM uses `applyTo:` here only as a *placement
-  heuristic*: it picks which subdirectory's root file an
-  instruction goes into (e.g. `applyTo: "frontend/**/*.tsx"` may
-  land in `frontend/CLAUDE.md` instead of the repo root). Best
-  effort, no guarantee.
-- **Native deployment to agents that read primitives directly**
-  (Cursor `.cursor/rules/*.mdc`, Copilot custom-instructions) —
-  `applyTo:` (or its target-native equivalent) survives into the
-  deployed file and the agent runtime treats it as a real scope
-  filter.
-
-Because at least one major target cannot honour `applyTo:` as a
-runtime gate, **state the file scope in the trigger sentence
-itself** — "When editing `*.go` …" — so the rule fires correctly
-whatever target `apm compile` produces. Don't rely on `applyTo:`
-alone to gate behaviour.
-
-Rules for the file:
-
-- Use a narrow `applyTo:` mask (`**/*.go`,
-  `**/{Dockerfile,Dockerfile.*,*.Dockerfile}`, `**/pom.xml`) so APM can
-  place the instruction near the code it governs. `**/*` is fine only
-  for umbrella packages where the rule really is universal.
-- The body says **what the user is doing** when the skill should
-  activate — a verb phrase, ideally with the file mask — not "when the
-  user works with library X". The library name is bookkeeping; the
-  verb is the trigger.
-
-```markdown
----
-description: Go coding standards for cross-service context propagation.
-applyTo: "**/*.go"
----
-
-When editing `*.go` and propagating request context (X-Request-Id,
-X-Version, headers, etc.) between microservices, apply the
-`context-propagation-go-usage` skill.
-```
-
-Avoid in the trigger:
-
-- `When the user works with github.com/.../<long-import-path>
-  library — registering providers, initializing context,
-  propagating headers, writing custom providers, working with snapshots …`
-  This is the skill body, not a trigger. Pick the user-facing verb.
-- Negative scope (`Do NOT use for the X operator`). If a different repo
-  must not pick up your skill, that repo's own scope handles it. Don't
-  fight other packages from yours.
-- Padding the trigger with "or reviewing code that does …". The verb
-  phrase already covers both creation and review; adding the second
-  half just inflates the persistent-context cost.
-
-## What a SKILL.md is for
-
-The skill is what the agent reads **after** it decides to engage. Its job
-is to teach the agent things it cannot infer from imports, types, or
-generic documentation. Four rules:
-
-### 1. Encode platform-specific knowledge, nothing else
-
-Include only what the agent cannot reasonably know:
-
-- **Required ordering** of init steps (`configloader.Init` before
-  `logging.GetLogger`; `serviceloader.Register` before
-  `fiberserver.Process`).
-- **Side-channel contracts** (env vars, `application.yaml` files that
-  must exist, k8s projected volumes that must be mounted).
-- **Failure modes that look fine in code** (`Process()` panics if the
-  security middleware was not registered; `AllowedHeader` silently
-  no-ops without `HEADERS_ALLOWED`).
-- **Helpers that replace ad-hoc work** (`ctxhelper.AddSerializableContextData`
-  instead of manual header copying).
-- **Conventions a reviewer would otherwise have to memorize**
-  (`USER 10001:10001`, `--chown=10001:0`, `appuser`).
-
-Leave out everything else. In particular, don't include:
-
-- Generic ecosystem knowledge — `go get`, adding to `pom.xml`, Dockerfile
-  multi-stage basics, how `CGO_ENABLED=0` produces a static binary. The
-  agent already knows. Stating it dilutes the signal of what is
-  platform-specific.
-- Material that belongs in the library's own API docs. Languages publish
-  generated docs (godoc → pkg.go.dev, javadoc, rustdoc, pydoc) and the
-  agent can fetch them when needed. Repeating method signatures and
-  parameter prose in the skill creates a second source of truth that
-  drifts.
-- Implementation-detail asides ("returns an interface with level-based
-  methods", "does not override GOMEMLIMIT if already set"). If the
-  developer doesn't act on it, the skill doesn't need it.
-
-### 2. One canonical example per concern
-
-State the rule, then show one concrete example. Do not show two examples
-that vary in trivial ways — a reviewer rightly asks "is this any
-different from the previous example?". If a real variant exists (Quarkus
-fast-jar vs Spring Boot uber-jar; net/http vs Fiber middleware), show it
-once and label what makes it different.
-
-An example that needs a caveat after it teaches what the caveat forbids,
-because the agent copies the example. At commit `51b35c9`,
-`change-description-authoring` showed its pull request description under
-four headings and then said "The *After* above carries headings only to
-label its slots"; the description of pgjdbc/pgjdbc#4388, a 17-line fix,
-came out under three headings. Show the shape you want in the common
-case instead.
-
-When listing pitfalls, prefer **rule + brief reason** over a wall of
-`// WRONG: …` snippets. Negative examples without the matching positive
-flow leave the reader guessing what was supposed to happen. A
-"Common pitfalls" section is fine — keep each entry to a one-line cause
-and one-line fix.
-
-### 3. Don't separate "create" and "review"
-
-The skill should make the same recommendation whether the agent is
-writing new code or reviewing existing code. Avoid a dedicated
-"Reviewing an existing X" section that restates the same rules in
-checklist form — that's two sources to keep in sync. Express the rules
-once, in active voice, and let them apply to both directions.
-
-### 4. Fix a bad output where the rule stops, not by adding what to write
-
-This applies to a skill and to any instruction file an agent reads
-(`*.instructions.md`, `AGENTS.md`, `CLAUDE.md`, a rule file). When an
-agent leaves a part of its output empty or fills it with something wrong
-(a commit body that guesses at a cause, a review that pads a section
-with "none found because…"), first give that part a condition that ends
-it: when the part is absent, and, where it is owed, what to state and
-where to stop. A clause on where to stop bounds the part on the inputs
-that need it; only the condition on when it is absent keeps it off the
-inputs where it is noise. A rule that says "write X" fires on every
-input, including those where X is noise, and such rules pile up one per
-bad output until every output carries all of them. Add one only where
-the reader needs X on every input.
-
-Before adding a rule to a section, read the rules that earlier failures
-added there (`git log -S '<phrase>'` finds each one's commit and
-reason), and drop the ones the new rule makes unnecessary.
-
-## Agents, hooks, and prompts
-
-`apm` supports these three primitives in addition to instructions
-and skills, but day-to-day authoring on a library-usage package
-rarely needs them. This skill does not restate their file formats —
-fetch the [upstream `apm` documentation](https://github.com/microsoft/apm)
-when you reach for one.
-
-The rule that does belong here is about *when* to reach for them:
-**the user decides whether to introduce an agent or a hook — do not
-pick one unilaterally over a skill or instruction. Don't ship a prompt
-at all; use a user-invoked skill (the Prompts bullet explains why).**
-
-- **Agents** (`*.agent.md`) change the runtime shape — separate
-  context budget, restricted tool set, parallelisable. Worth it
-  when a sub-task is heavy enough to deserve its own scratch
-  context, but not as a default. If the user has not asked for an
-  agent, propose a skill first.
-- **Hooks** run scripts at lifecycle events and do not enter the
-  model's context. Use them for deterministic enforcement (linters,
-  secret scanners, log filters) when prose advice has demonstrably
-  failed. Don't pre-emptively wire a hook for "good hygiene".
-- **Prompts** (`*.prompt.md`) run only when the user types the
-  slash-command. Don't ship one: `apm compile` does not deploy prompts
-  to the Codex target, so a package that relies on a prompt breaks
-  silently for Codex users
-  ([microsoft/apm#1781](https://github.com/microsoft/apm/issues/1781),
-  closed as not planned). For a single-use workflow the user would
-  otherwise invoke as a slash-command, write a **skill without a paired
-  instruction** instead: it deploys to every target, and the user (or
-  another agent) invokes it by name. Put the activation rule in the
-  skill's `description:` — e.g. "Use only when the user asks to triage
-  dependency PRs" — so it does not auto-fire on unrelated turns.
-
-## Frontmatter and formatting
-
-- YAML frontmatter starts at column 0. Do not indent its keys or content
-  body. (Indented frontmatter renders as a blockquote inside `<pre>` and
-  may not be parsed as frontmatter at all.)
-- Use plain Markdown source for tables, lists and code fences. Do not
-  paste rendered ASCII boxes (`┌──┬──┐`) — they are unreadable in the
-  source view, agents process them poorly, and they don't survive edits.
-- Code blocks specify the language (` ```go `, ` ```dockerfile `,
-  ` ```yaml `).
-- Skill `description:` is the field the agent uses to decide whether
-  the skill is relevant. Make it a verb-led sentence describing the
-  user task, not a feature list of the library.
-
-## Versions
-
-Do not hard-code library or image versions in skills.
-
-- The repository's own `go.mod`, `pom.xml`, existing Dockerfile, etc. is
-  the source of truth for the version a service uses. The skill should
-  point the agent at that, not at a number that will be stale next
-  quarter.
-- Where the skill must mention a version (e.g., a base-image migration
-  story), make it clear that the value is illustrative and direct the
-  agent to the upstream release page.
-- Distribution names should be precise or omitted. Don't write
-  "OpenJDK" when you mean "Eclipse Temurin" or just "Java 21" — be
-  specific or generic, never sloppy.
-
-The skill itself is versioned in `apm.yml`. Bump that when the contract
-changes (new required step, breaking rename), not on every prose edit.
-
-## apm.yml
-
-Minimal valid manifest:
-
-```yaml
-name: <package-name>           # matches agent-packages/<package-name>/
-version: 1.0.0
-description: One-sentence purpose.
-author: <your-org>
-
-# Optional: list other APM packages this one depends on.
-dependencies:
-  apm:
-    - ../<sibling-package>                                   # same repository
-    - <owner>/<repo>/<path>/agent-packages/<package>#<ref>   # another repository
-```
-
-Conventions for the dependency list:
-
-- A package in the same repository is a relative path from this
-  package's directory: `../<name>`. It resolves at the same commit as
-  the package that declares it, so it needs no ref of its own.
-- A package in another git repository is an absolute reference,
-  `<owner>/<repo>/<path>/agent-packages/<name>#<ref>`. Pin a tag
-  (`#v1.2.0`, not `@v1.2.0`) for stable consumers; pin a branch
-  (`#feat/agent-packages`) only while a feature is still in review.
-- Each remote dependency line resolves to one `agent-packages/<name>/`
-  folder, so the suffix in the URL must end in the package directory,
-  never the repo root.
-
-## Reference: the umbrella pattern
-
-A platform with several libraries should expose **one umbrella** package
-for service developers to depend on, plus one leaf package per library
-hosted alongside that library's source. The umbrella's only job is the
-dependency list and a near-empty instructions file. Don't duplicate
-library content in the umbrella; transitive resolution is what makes the
-model work.
-
-## Editing a skill that came from a dependency
-
-Local primitives — files under your repo's own `.apm/` — are free to
-edit and recompile. Deployed primitives that arrived via
-`apm install` (under `.github/skills/`, `.cursor/rules/`, or wherever
-the runtime expects them) are **not** the source of truth: a local
-edit will be overwritten the next time anyone runs `apm install`
-against the lockfile.
-
-If the user asks to fix or extend a skill that came from a
-dependency:
-
-1. Locate the upstream package via `apm_modules/`:
-   - **Skills, agents, prompts** — search for the folder/file by
-     its name under `apm_modules/`.
-   - **Instructions** — grep `apm_modules/` for the rule's text
-     (instructions get merged on compile, so name-matching does not
-     help).
-
-   The matching `apm_modules/<owner>/<repo>/.../` path tells you
-   the source repo; cross-check with `apm.yml` / `apm.lock` for the
-   pinned version.
-1. File a PR against that repo's `.apm/<primitive-folder>/<name>/`
-   (e.g. `.apm/skills/<name>/SKILL.md`).
-1. Once the upstream change is released, bump the version in this
-   repo's `apm.yml` and run `apm install` followed by `apm compile`.
-
-## Common authoring pitfalls
-
-- **Trigger sentence is a feature list.** Replace with a one-verb
-  description of the user task.
-- **Skill restates language docs.** Drop the prose that simply mirrors
-  godoc; link or trust the agent to fetch.
-- **Multiple near-identical examples.** Collapse to one and explain the
-  axis of variation if a second is genuinely different.
-- **Tables drawn with box-drawing characters.** Convert to Markdown
-  table syntax or to a bullet list.
-- **Hard-coded versions in the skill body.** Defer to the consumer's
-  manifest or to the upstream release page.
-- **Generic wisdom mixed with platform rules.** If a paragraph could
-  appear unchanged in any tutorial on the topic, it doesn't belong here.
-- **Negative-only checklists.** Pair each `WRONG` with the positive
-  flow, or replace with a one-line rule plus reason.
-- **`agent-packages/user-guide/` as a directory name.** Use the
-  package's actual name; multiple packages collide otherwise.
-- **Hand-edited AGENTS.md / CLAUDE.md in a repo that already uses
-  APM.** Edit the local `.apm/` package and re-run `apm compile`.
-- **One "write X" rule per bad output.** Give that part of the output
-  the condition that ends it first (rule 4); a "write X" rule fires
-  where X is noise.
-- **An example followed by "do not copy this part".** Change the
-  example to the common case (rule 2).
-- **Shipping a workflow as a prompt.** `apm compile` skips prompts for
-  the Codex target, so the slash-command silently disappears there.
-  Write a user-invoked skill (no paired instruction) instead.
+# Final review of a change
+
+This skill is a form, not a reading. The agent that wrote a change re-reads its own text and finds nothing, because
+a fact it left out leaves no trace in what it wrote; a second agent with a fresh context and a fixed list of
+questions finds what the first could not. The list is short on purpose, and every item is answered in writing,
+"none" included, so that an item cannot be skipped by not noticing it.
+
+The rules the items check belong to other skills: `test-authoring` for what a test establishes and how its failure
+reads, the doc-comment skill of the language (`javadoc-authoring` and its siblings) for what a comment says, the
+developer-style skill for wording. Load the two that apply to the change's language before filling the form, and
+cite their sections in the findings; do not restate them here. Wording enters this form only where it makes a
+sentence read wrongly, which is a finding under the first item; a pass over the prose for style alone is not this
+review, and the closing sentence of the report says it was not done.
+
+## 1. Inputs
+
+- The diff: the branch against its base, or the uncommitted change. Read it whole before the form.
+- The task statement: the issue, the problem description, or the prompt the change answered. It is where the claimed
+  cases come from. Ask for it if it was not handed over; a subagent that cannot ask answers item 2 from the commit
+  message alone and says so in the report.
+- The commit message and the class comments of the tests, which claim cases too.
+- The previous report of this form over the same change, where one exists. A change reviewed more than once,
+  as in a review loop, is re-read against that report first (§4).
+- The output of `scripts/comment-drift.py <base> [<head>]`, run from anywhere in the repository. It lists, per changed
+  file, every member whose code or doc comment moved, named with its parameter types so that overloads stay apart and
+  followed by its line, tagged `code-changed, comment-unchanged`, `comment-added`, `comment-changed`, or
+  `code-changed, no-comment`. The first tag is the list of comments to re-read that nobody edited; the parse is
+  approximate, so a member it misses is still yours to find.
+
+## 2. The form
+
+Answer every item. An item with nothing to report says `none` and one line on what was checked; an item with a
+finding gives the file and line, the sentence or the test it concerns, and what the reader would get wrong.
+
+### Item 1: comments consistent with the code and with each other
+
+For every member tagged `code-changed, comment-unchanged`: is every sentence of its comment still true of the new
+body, the first sentence first? For every `comment-added` and `comment-changed`: does the first sentence stand alone
+and state what the member now does, including a second form or outcome the change introduced; does a list the
+comment carries (supported inputs, accepted values, thrown exceptions) include the case the change added; does any
+other comment in the same file, or the comment of a sibling that delegates to this member with a fixed argument,
+now say something different about the same fact? Does any comment narrate the change (`now`, `no longer`, `used to`)
+outside the one place a regression test's comment may?
+
+### Item 2: claimed cases covered
+
+List every case the task statement, the commit message, and the test class comments claim: each input type, each
+outcome, each setting or mode named, each error text quoted. Against each, the test method (or parameterized case)
+that exercises it, by name. A claimed case with no test, or a test whose name promises a case its body does not
+exercise, is a finding. Where the statement names a reason for the design (a warning avoided, a value preserved),
+the test that would fail if the design were replaced by the alternative is the one to name.
+
+A command the change tells someone to run is a claimed case too: a command line in a page, a comment, a help text, or a
+recipe, with the outcome it promises. List every such command line in the changed files with its outcome. Beside each,
+put the script, build target, or CI job that runs the same command with the same flags on the configuration the change
+creates, or `none`. A documented form that differs from every form that runs, by a flag, a tool, or a version, is
+`none`. For each `none`, name the property of this configuration the outcome depends on (the kind of object the command
+acts on, a flag combination, the platform) and say what the tool does with it in each version the change says it
+supports. That a flag exists does not settle its outcome: compare what its help text, reference, or source says it acts
+on with what this configuration has. The finding is substantive, and the request is a run of that form on that
+configuration and those versions, or the documented form replaced by the one that runs.
+
+Then read the claims the other way: every hunk of the diff belongs to a sentence of the commit message or the
+description. A hunk no sentence claims is a finding, however small: a version bump carried over from another branch, a
+dependency moved in a file the change otherwise does not touch. The request is a sentence that claims it, with the run
+that checks it, or the hunk moved to a change of its own.
+
+### Item 3: boundaries, partitions, and the negative control
+
+For every input the test set varies: the boundary values and the value just outside them; each invalid partition
+tested alone; the empty value where the type admits one. For every setting or mode that triggers the defect: the
+other value of that setting, or the other mode, present as the control that stays green on the base commit. A
+suite that tests only the failing corner is a finding, named as such. Where the change reads or replaces something an
+earlier version left behind (a configuration file, keys, a persisted format, a cache, deployed objects), ask which
+pre-existing state the change will meet. A change whose every test and run starts from a fresh install is a finding;
+the request is a test or a run that starts from that state, or the documented remedy, run on that state.
+
+The values users already pass are such state too. Where an existing setting (a pass-through variable, a flag, an
+environment variable) now reaches a consumer it did not reach before, check the values users pass through it, not only
+the documented example: list the names the new consumer reads that the old consumers also read, such as a values key
+both charts define or a variable both programs read, and for each say what a value meant for the old consumers does to
+the new one. A value that means something else there, or makes it ask for something nothing builds or provides, is a
+finding. The request is a setting of the new consumer's own, or a run with that value.
+
+Where the change replaces a mechanism (a build target, a wait, a client, a deployment step), say from the old code and
+the new how long each takes to fail and what each prints, on two faults: the one the old mechanism met most often, which
+its error handling or the CI history shows, and, where the new mechanism waits in a loop, the fault on which one attempt
+waits longest. On that fault, count each attempt at its call's own timeout, the default where nothing sets one, and a
+call with no timeout as never returning. Count a deadline checked before each attempt as overrun by up to one attempt
+and one sleep. A replacement that fails later or prints less, with no sentence in the change that accepts it, is a
+finding. The request is a run of that fault on the new mechanism, with its duration and its output. For a later failure,
+the request adds a deadline that bounds the whole wait, last attempt included, at the old mechanism's time to fail; for
+a quieter one, the old output.
+
+Where the change sets, exposes, or moves a limit, list the other limits on the same work: in whatever starts or wraps
+this code, in what this code starts, and in the environment, each with the place that sets it (a documented setting, a
+value fixed in a script or a wrapper, a default, another program's code). A limit counts where the work it bounds
+contains this work or lies inside it as a whole; one on a single operation inside the work, after which the work goes
+on, or on work that only overlaps it, does not. An enclosing limit that starts earlier still counts, with the time spent
+before this work starts taken from its budget. Then raise each documented setting just past each of the other limits,
+not only at its default: where a limit fixed elsewhere fires first, so that the raised value has no effect, that is a
+finding. So is an inner limit that does not fire first at the defaults. The request is to derive one limit from the
+other. Where the other limit is in a program the repository does not contain, the request is the line that sets it or a
+run that reaches it.
+
+### Item 3a: level, placement, and the environment
+
+Is there a test at the smallest level that can observe the changed behavior through the unit's interface? Where the
+behavior is observable in one process, with no server, network, or file system, a change covered only by a test
+that needs a server the CI matrix does not always provide is a finding, and the name of the in-process method to
+test is the request. Where the behavior exists only across the boundary (transaction isolation, file permissions,
+what a peer accepts), the in-process test is not owed; the finding is then a CI job that does not run the test
+that exists. Does each new test sit beside the existing tests of the same unit, sharing their fixture, rather than
+in a new class with the fixture copied? Where a test needs a setting, a version, or a service the repository's test
+policy treats as optional, does it skip with a stated reason (`assumeTrue`, a version-range annotation) rather than
+error? Where the prerequisite is one CI promises to provide, a skip hides a broken job: the test fails, and the job
+that runs it is checked to run it.
+
+### Item 4: names by content, not by position
+
+Any name, comment, parameterized case id, or message that refers to a thing by its position or its ordinal (`a last
+one`, `the fifth`, `case 3`, `see below`, `the test above`) where the thing has a content it could be named by
+(`the bytea test`, `the trailing-backslash case`). Ordinals go stale on the next insertion and say nothing to a
+reader of the report.
+
+### Item 5: the failure report
+
+Any boolean assertion wrapped around a comparison, where an equality assertion would print the operands; any
+boolean assertion on a method's result with no message, where the report would say only `expected true but was
+false`; any assertion whose message repeats the test's name or the values the assertion prints, or says only that it
+failed; any parameterized case whose id is an index.
+
+### Item 6: what the writer says it verified
+
+Does the change carry, or the report state, the evidence that the tests can fail: the red run on the base commit, or
+the mutation verdict? If neither is stated, say so. The evidence is the writer's to state, so do not run the suite
+to supply it; a gate the repository runs on every change is a consistency check, not that evidence, and item 3a may
+run it.
+
+### Item 7: siblings of the change
+
+A fix to one site usually has siblings: other callers of the helper it wrapped, other places that build the same
+literal, other readers of the same setting. For each helper the change touched or now relies on, list its other call
+sites, with `git grep -n '<name>('`, or with `sb callers <name>` where the `sb` code-search command (a semantic index
+over the repository, installed separately) is on the path; where it is, one `sb search "<the task statement's first
+sentence>"` finds sites the name does not reach. For each site: the same defect applies, or it does not, and why. A
+site where it applies is a finding; the request is to fix it in the same change or to name it as follow-up in the
+description, never to leave it unsaid. Where a helper has more call sites than you can read, say how many there are
+and read the ones the change's own condition can reach: the callers that pass the value, the state, or the argument
+shape the defect needed. Report the count and the criterion, so that the reader knows what was not read.
+
+A change that adds a member to a set (a Makefile variable, an environment variable, a flag, a values key, a component, a
+build target) has a sibling in every place that lists the other members: a page's table of overrides, a help text, a CI
+matrix, a schema. Search for two existing members by name (the one, where the set had one), and read every file that
+names both; a list that names the others and not the new member is a finding. Then search the prose for the set's old
+size, in digits and in words (`both`, `two`, `the three`): a sentence that still counts the members as before is a
+finding too.
+
+The sites of a fix include the other paths that show the same symptom, which `git grep` on a helper does not find: a
+twin target, the other major version of a tool, the other operating system. Then read every remedy, troubleshooting
+row, and step the change writes: list the paths its symptom or its cause names, and check that its action names a step
+for each. A row whose symptom names two targets and whose action names one is a finding. A fix made in answer to a
+review comment is where this is missed: the comment names one path, and the fix covers that one.
+
+## 2a. A change with no code
+
+A skill, a documentation page, a configuration, or a research directory has no members, no tests, and nothing for
+the drift script to parse. The form still applies; each item reads the analogue below, and the report says under
+every item which analogue was used. Say that the drift script was not run and why, and do not skip an item because
+its literal wording does not fit. The skills to load are the developer-style skill and the authoring skill of the
+artifact (`docs-page-authoring` for a page, `apm-authoring` for a skill package) in place of the doc-comment skill.
+
+- **Comments consistent with the code and with each other.** The comments are every statement one changed file makes
+  about another, about the repository, or about a document it cites: a section reference, a count ("six questions",
+  "five slots"), a file list, a description repeated across an index and a manifest, a claim about what a named issue
+  or standard says. Check each against the file or the document it describes. A cited exemplar is fetched and read,
+  not remembered: in one review the artifact's own rule was refuted by the issue it cited as the model to follow.
+- **Claimed cases covered.** The claimed cases are the cases the task statement names and the artifacts or situations
+  the change says it covers. Against each, the section that handles it. The test that covers a rule is its detection: a
+  rule the artifact states with no way for a reader to tell whether a text obeys it is a claimed case with no test. A
+  README's claim about the repository is covered by the file that makes it true. A command the artifact tells a reader
+  to run is a claimed case, listed and covered as in *Item 2: claimed cases covered*. Every hunk belongs to a claim of
+  the description, as in the same item.
+- **Boundaries, partitions, and the negative control.** The partitions are the genres, modes, and situations the change
+  claims; the negative control is the statement of what does not apply, and the control arm of any trial the change
+  carries. A trial that exercised one of three claimed genres leaves two partitions with no evidence, and the finding
+  names them. For a configuration, a deployment definition, or a package installed over an earlier version, the state
+  that version left on the target is one more partition. For a configuration or a script, the paragraph on limits in
+  item *Boundaries, partitions, and the negative control* applies across files: the other limit is often set in another
+  file or in the program it starts. For a setting that now reaches another consumer, the values users already pass are
+  one more partition. For a script or a configuration that replaces another, the faults that item names are partitions
+  too, each with how long the old and the new take to fail on it and what each prints.
+- **Level, placement, and the environment.** Which file each rule lives in, whether the layout matches the siblings in
+  the repository, and whether the registration entries are the ones the repository's own gate checks. Run that gate
+  where it runs offline.
+- **Names by content, not by position.** Unchanged, and applied to the change's own headings, cross-references, and
+  case names.
+- **The failure report.** A rule's failure report is what it tells the reader to look at and what a failure looks
+  like. Two checks: every rule with a detection is reached by the artifact's own checklist, where it has one, and
+  every detection detects the rule it is attached to rather than a weaker property.
+- **What the writer says it verified.** The evidence that the rules can fail: an exemplar they pass and a bad case
+  they fail, both named in the change. Where a rule was rewritten, apply it again to both; a rewrite that now fails
+  the change's own worked example is a finding.
+- **Siblings of the change.** The siblings are the places that enumerate or route to the artifact: an index, a
+  marketplace entry, a sibling package's cross-reference, an umbrella that pins it. A scope widened in the artifact's
+  body and not on the surface that decides whether it loads is the classic miss. A member added to a set (a package to
+  the umbrella, a skill to the index, an option to a table) is listed wherever the other members are, and no sentence
+  still counts the set as before.
+
+## 3. Sorting the findings
+
+Every finding carries one of three labels, and the label is the reader's cue for what to do with it.
+
+- **Substantive**: a reader could read the sentence wrongly, the sentence states something false, a claimed case has
+  no test, a boundary or the control is missing. These are requests.
+- **Taste**: two readings and both are right; the finding names the one the reviewer prefers. Say so, and expect it
+  to be declined without discussion.
+- **Churn**: the suggested version has the property it objects to, or changes wording with no fact behind it. Do not
+  report it; if it slipped in, delete it before the report goes out.
+
+A finding whose label you cannot decide is taste.
+
+## 4. The report
+
+Where a previous report exists, open with a table over its substantive findings: holds, partly, reshaped, or
+declined, with the line that shows it or the writer's reason for declining. A fix that moves the defect to a new
+sentence, or replaces one contradiction with another, is reshaped, not resolved, and is refiled as a substantive
+finding of this round; one loop refiled the same rule three times before it was stated from the exemplar rather
+than from the previous fix.
+
+One section per item, in the order above, each headed by the item's name and answered even when the answer is
+`none`. Then a table: finding, label, file and line, the change requested. Then one sentence on what the review did
+not check (the suite was not run, a language the drift script does not parse), so that the reader does not assume
+it.
 ~~~~~
 
 ### The diff
 
 ~~~~~diff
-diff --git a/agent-packages/apm-authoring/.apm/skills/apm-authoring/SKILL.md b/agent-packages/apm-authoring/.apm/skills/apm-authoring/SKILL.md
-index 9e5067ed..090da6fc 100644
---- a/agent-packages/apm-authoring/.apm/skills/apm-authoring/SKILL.md
-+++ b/agent-packages/apm-authoring/.apm/skills/apm-authoring/SKILL.md
-@@ -284,14 +284,16 @@ once, in active voice, and let them apply to both directions.
+diff --git a/agent-packages/final-review/.apm/skills/final-review/SKILL.md b/agent-packages/final-review/.apm/skills/final-review/SKILL.md
+index 516beede..c3a287b6 100644
+--- a/agent-packages/final-review/.apm/skills/final-review/SKILL.md
++++ b/agent-packages/final-review/.apm/skills/final-review/SKILL.md
+@@ -99,13 +99,14 @@ the new one. A value that means something else there, or makes it ask for someth
+ finding. The request is a setting of the new consumer's own, or a run with that value.
  
- This applies to a skill and to any instruction file an agent reads
- (`*.instructions.md`, `AGENTS.md`, `CLAUDE.md`, a rule file). When an
--agent leaves a part of its output empty or fills it with something
--wrong (a commit body that guesses at a cause, a review that pads a
--section with "none found because…"), first give that part a condition
--that ends it: what to state and where to stop, or when the part is
--absent. A rule that says "write X" fires on every input, including
--those where X is noise, and such rules pile up one per bad output until
--every output carries all of them. Add one only where the reader needs
--X on every input.
-+agent leaves a part of its output empty or fills it with something wrong
-+(a commit body that guesses at a cause, a review that pads a section
-+with "none found because…"), first give that part a condition that ends
-+it: when the part is absent, and, where it is owed, what to state and
-+where to stop. A clause on where to stop bounds the part on the inputs
-+that need it; only the condition on when it is absent keeps it off the
-+inputs where it is noise. A rule that says "write X" fires on every
-+input, including those where X is noise, and such rules pile up one per
-+bad output until every output carries all of them. Add one only where
-+the reader needs X on every input.
+ Where the change replaces a mechanism (a build target, a wait, a client, a deployment step), say from the old code and
+-the new how long each takes to fail and what each prints, on two faults: the one the old mechanism met most often (a
+-missing image, a peer that does not answer, a wrong credential), which its error handling or the CI history shows, and,
+-where the new mechanism waits in a loop, the fault on which one attempt waits longest. A loop takes its number of
+-attempts times the sum of the longest attempt and the sleep after it, and an attempt can wait as long as its command's
+-own timeout, the default where no flag sets one. A replacement that fails later or prints less, with no sentence in the
+-change that accepts it, is a finding. The request is a run of that fault on the new mechanism, with its duration and its
+-output, or a bound on the wait.
++the new how long each takes to fail and what each prints, on two faults: the one the old mechanism met most often, which
++its error handling or the CI history shows, and, where the new mechanism waits in a loop, the fault on which one attempt
++waits longest. On that fault, count each attempt at its call's own timeout, the default where nothing sets one, and a
++call with no timeout as never returning. Count a deadline checked before each attempt as overrun by up to one attempt
++and one sleep. A replacement that fails later or prints less, with no sentence in the change that accepts it, is a
++finding. The request is a run of that fault on the new mechanism, with its duration and its output. For a later failure,
++the request adds a deadline that bounds the whole wait, last attempt included, at the old mechanism's time to fail; for
++a quieter one, the old output.
  
- Before adding a rule to a section, read the rules that earlier failures
- added there (`git log -S '<phrase>'` finds each one's commit and
+ Where the change sets, exposes, or moves a limit, list the other limits on the same work: in whatever starts or wraps
+ this code, in what this code starts, and in the environment, each with the place that sets it (a documented setting, a
 ~~~~~
 
 ## Change 3

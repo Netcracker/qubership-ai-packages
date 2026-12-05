@@ -7,8 +7,12 @@ session plays the fresh reviewer.
 - Change 1 is the `adr-authoring` hunk of pull request 252 (head `957872496f30`, against its merge base `8d5f4c35`).
   It adds clauses about citing rules to **Guarantee of a dependency**, the Context template, **One home**, and three
   other rules, and adds a rule, **Cite only what the reader needs**.
-- Change 2 is the `apm-authoring` hunk of `b247f44c`. It sharpens the existing rule on fixing a bad output, with no new
-  rule beside it. This is the input where the review has to stay quiet.
+- Change 2 is `8048ae4d`, a change to `final-review`. A reviewer found that its question on a replaced mechanism
+  counted a loop's time to fail with a formula that holds only for a loop bounded by a count of attempts. The commit
+  rewrites that question in place, with no new rule beside it. This is the input where the review has to stay quiet.
+  Until the skill tree `aa9dadcf`, Change 2 was the `apm-authoring` hunk of `b247f44c`, which sharpens that skill's rule
+  on fixing a bad output. Rule 4 of `agent-instruction-authoring` now states that rule in general form, so under rule 7
+  the hunk restates a rule of another instruction, and a reviewer that says so is right.
 - Change 3 is the `problem-report-authoring` hunk of `091cd34b` (`SKILL.md` and references).
 
 The rule was first tried by hand on Sonnet at `80aa2828`, where it was numbered 8, with the hunks alone as input. That
