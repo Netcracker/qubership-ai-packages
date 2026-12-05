@@ -131,16 +131,17 @@ domains or other kinds of input. A change that rewords a rule without changing w
 
 ## 9. Review a change without the case
 
-A change prompted by a bad output goes to a fresh reviewer, an agent or a person, who gets the instruction and the
-change to it: not the case, and nothing that tells which output failed or why the text changed, such as the case's
-records and results, the commit message, or the description of the change. For each added or changed sentence, the
-reviewer names the class of situations it addresses and two inputs the instruction serves that it applies to. The two
-inputs differ from each other, and both lie inside the instruction's scope, because any sentence fits some domain. The
-reviewer does not know which input failed, so it may name that input again; the author, who knows, discards such an
-input and asks for another. A sentence left without its class, or without two such inputs, is a patch: take it back to
-rule 3. So is a sentence that restates a rule the instruction already has (rule 7) or gives one its third exception
-(rule 5); a sentence that gives a rule its missing boundary (rule 4) is a fix. The reviewer does not see the case,
-because with the case in view every patch looks justified. A reviewer's own suggestion is a new sentence too: before the
-author takes it as written, it goes through the same test, put to a reviewer who has seen neither the case nor the
-reason for the suggestion. After several rounds of review, re-read the whole section: fixes that each look reasonable
-can add up to one sentence per failed case. A deleted sentence, or one that only moves, needs no class.
+A change prompted by a bad output goes to a fresh reviewer, an agent or a person, who gets the instruction, each other
+instruction loaded with it that has rules on what the change is about, and the change to the instruction: not the case,
+and nothing that tells which output failed or why the text changed, such as the case's records and results, the commit
+message, or the description of the change. For each added or changed sentence, the reviewer names the class of
+situations it addresses and two inputs the instruction serves that it applies to. The two inputs differ from each other,
+and both lie inside the instruction's scope, because any sentence fits some domain. The reviewer does not know which
+input failed, so it may name that input again; the author, who knows, discards such an input and asks for another. A
+sentence left without its class, or without two such inputs, is a patch: take it back to rule 3. So is a sentence that
+restates a rule that the instruction or another instruction the reviewer got already has (rule 7), or gives a rule its
+third exception (rule 5); a sentence that gives a rule its missing boundary (rule 4) is a fix. The reviewer does not see
+the case, because with the case in view every patch looks justified. A reviewer's own suggestion is a new sentence too:
+before the author takes it as written, it goes through the same test, put to a reviewer who has seen neither the case
+nor the reason for the suggestion. After several rounds of review, re-read the whole section: fixes that each look
+reasonable can add up to one sentence per failed case. A deleted sentence, or one that only moves, needs no class.
