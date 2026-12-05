@@ -52,6 +52,17 @@ SKILL = "agent-packages/demo/.apm/skills/demo"
 OTHER = "agent-packages/other/.apm/skills/other"
 STYLE = "agent-packages/style/.apm/skills/style"
 
+# What `codex exec --json` prints for a session that ran one command and answered.
+CODEX_EVENTS = "\n".join([
+    '{"type":"thread.started","thread_id":"t1"}',
+    '{"type":"turn.started"}',
+    '{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"cat SKILL.md",'
+    '"exit_code":0,"status":"completed"}}',
+    '{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"drafted text"}}',
+    '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":800,'
+    '"cache_write_input_tokens":0,"output_tokens":50,"reasoning_output_tokens":20}}',
+])
+
 SESSION = (
     '{"is_error": false, "result": "drafted text\\n\\n", "usage": {"input_tokens": 10,'
     ' "cache_creation_input_tokens": 5, "cache_read_input_tokens": 100,'
@@ -76,7 +87,7 @@ def setUpModule():
     tools = TemporaryDirectory()
     TOOLS = Path(tools.name)
     unittest.addModuleCleanup(tools.cleanup)
-    for name in ("git", "sh", "cat", "touch", "sleep", "chmod", "ln", "dirname", "mkdir", "diff"):
+    for name in ("git", "sh", "cat", "touch", "sleep", "chmod", "ln", "dirname", "mkdir", "diff", "ls"):
         found = shutil.which(name)
         assert found is not None, f"{name} is not on PATH; the tests start it"
         (TOOLS / name).symlink_to(found)
@@ -92,12 +103,13 @@ def tearDownModule():
 def stand_in_path(stand_ins: Path | None = None) -> str:
     """Return a PATH of stand_ins, where given, and the tools of setUpModule.
 
-    It fails the test where a `claude` on it is not in stand_ins.
+    It fails the test where a `claude` or a `codex` on it is not in stand_ins.
     """
     path = os.pathsep.join([str(stand_ins), str(TOOLS)] if stand_ins is not None else [str(TOOLS)])
-    found = shutil.which("claude", path=path)
-    if found is not None and Path(found).parent != stand_ins:
-        raise AssertionError(f"{found} is a claude outside the stand-in directory {stand_ins}")
+    for cli in ("claude", "codex"):
+        found = shutil.which(cli, path=path)
+        if found is not None and Path(found).parent != stand_ins:
+            raise AssertionError(f"{found} is a {cli} outside the stand-in directory {stand_ins}")
     return path
 
 
@@ -150,6 +162,12 @@ class RunSkillCaseTest(unittest.TestCase):
         write(self.repo / STYLE / "SKILL.md", "style skill\n")
         write(self.repo / STYLE / "references/style-notes.md", "notes\n")
         self.case = self.repo / "research/demo/cases/one"
+        # The user's codex home that a codex run copies auth.json from; outside self.tmp, which tests list.
+        codex_home = TemporaryDirectory()
+        self.addCleanup(codex_home.cleanup)
+        self.codex_home = Path(codex_home.name).resolve()
+        write(self.codex_home / "auth.json", '{"tokens": "before"}\n')
+        write(self.codex_home / "AGENTS.md", "the user's own instructions\n")
         write(self.case / "prompt.md", "Write the text.\n")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "initial")
@@ -2232,6 +2250,282 @@ class RunSkillCaseTest(unittest.TestCase):
             os.chdir(cwd)
         return str(raised.exception.code)
 
+    def test_a_codex_dry_run_writes_the_codex_argv_and_a_destination_named_for_model_and_effort(self):
+        out = self.tmp / "dry"
+        env = dict(os.environ, PATH=stand_in_path(self.claude_ran.parent), CODEX_HOME=str(self.codex_home))
+
+        result = self.run_script("--harness", "codex", "--effort", "high", "--rev", "HEAD", "--dry-run", str(out),
+                                 str(self.case), "gpt-6.2-sol", "result", env=env)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            [
+                "codex", "exec", "-m", "gpt-6.2-sol", "-c", 'model_reasoning_effort="high"', "-s", "read-only",
+                "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules",
+                "-c", "skills.bundled.enabled=false", "-c", 'web_search="disabled"',
+                "--disable", "apps", "--disable", "plugins", "--disable", "image_generation",
+                "--disable", "multi_agent", "--disable", "goals", "--disable", "memories",
+                "--disable", "browser_use", "--disable", "computer_use", "--disable", "in_app_browser",
+                "-C", f"{out}/session", "-o", f"{out}/codex-answer.md", "--json", "-",
+            ],
+            (out / "codex.argv").read_text().splitlines(),
+        )
+        self.assertFalse((out / "claude.argv").exists(), "the codex dry run wrote a claude argv")
+        self.assertEqual(f"{self.case}/gpt-6.2-sol-high\n", (out / "dest").read_text())
+
+    def test_a_codex_run_writes_the_answer_its_metrics_and_the_skill_tree(self):
+        result = self.run_with_codex()
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "gpt-6.2-sol-high"
+        self.assertEqual(f"{dest}/result.md\n", result.stdout)
+        self.assertEqual("drafted text\n", (dest / "result.md").read_text())
+        metrics = (dest / "result.run.txt").read_text()
+        self.assertRegex(metrics, r"\nduration_s: \d+\n")
+        self.assertEqual(
+            "harness: codex\ncost_usd: n/a\ntokens: 1050\ncached_input_tokens: 800\nreasoning_output_tokens: 20\n"
+            "turns: n/a\ntool_items: 1\nduration_s: 0\neffort: high\n",
+            re.sub(r"duration_s: \d+", "duration_s: 0", metrics),
+        )
+        self.assertEqual(git(self.repo, "rev-parse", f"HEAD:{SKILL}"), (dest / "skill-tree").read_text())
+        captured = self.tmp / "captured"
+        stdin = (captured / "stdin").read_text()
+        self.assertTrue(stdin.endswith("\n\nWrite the text.\n"), stdin)
+
+    def test_a_codex_session_sees_an_empty_home_and_a_codex_home_with_auth_json_alone(self):
+        result = self.run_with_codex()
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        captured = self.tmp / "captured"
+        self.assertEqual("ZDOTDIR= BASH_ENV= ENV=\n", (captured / "shell-startup").read_text())
+        self.assertNotEqual(str(Path.home()), (captured / "home").read_text().strip())
+        self.assertEqual("", (captured / "home-files").read_text())
+        self.assertEqual("auth.json\n", (captured / "codex-home-files").read_text())
+        self.assertEqual('{"tokens": "before"}\n', (captured / "auth").read_text())
+        self.assertEqual([], [n for n in os.listdir(self.tmp) if n.startswith("run_skill_case-")],
+                         "the run left a temporary directory")
+
+    def test_a_login_codex_refreshed_is_written_back_to_the_user_auth_json(self):
+        refresh = 'printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"'
+
+        result = self.run_with_codex(during=refresh)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual('{"tokens": "after"}\n', (self.codex_home / "auth.json").read_text())
+        self.assertEqual(0o600, stat.S_IMODE((self.codex_home / "auth.json").stat().st_mode))
+
+    def test_a_refreshed_login_is_kept_apart_when_the_user_auth_json_changed_during_the_session(self):
+        user_auth = shlex.quote(str(self.codex_home / "auth.json"))
+        refresh = (f'printf \'{{"tokens": "elsewhere"}}\\n\' > {user_auth}; '
+                   'printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"')
+
+        result = self.run_with_codex(during=refresh)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual('{"tokens": "elsewhere"}\n', (self.codex_home / "auth.json").read_text())
+        kept = re.search(r"codex refreshed its login in (\S+), and ", result.stderr)
+        self.assertIsNotNone(kept, result.stderr)
+        self.addCleanup(shutil.rmtree, Path(kept.group(1)).parents[1], True)
+        self.assertEqual('{"tokens": "after"}\n', Path(kept.group(1)).read_text())
+
+    def test_a_codex_failure_after_the_session_names_the_directory_that_keeps_its_output(self):
+        failed = '{"type":"thread.started","thread_id":"t1"}\n{"type":"turn.failed","error":{"message":"quota"}}'
+        cases = {
+            "codex exits non-zero": (CODEX_EVENTS, "drafted text\n", 1, "codex exited with 1;"),
+            "codex exits non-zero after a failed turn": (failed, None, 1, "codex exited with 1: quota;"),
+            "the turn fails": (failed, None, 0, "session failed: quota"),
+            "codex answers with another model": (
+                CODEX_EVENTS.replace('{"type":"turn.completed"',
+                                     '{"type":"item.completed","item":{"id":"item_2","type":"error","message":'
+                                     '"model rerouted: gpt-6.2-sol -> gpt-6.1-terra (HighRiskCyberActivity)"}}\n'
+                                     '{"type":"turn.completed"'),
+                "drafted text\n", 0,
+                "codex answered with another model than gpt-6.2-sol: model rerouted: gpt-6.2-sol -> gpt-6.1-terra"),
+            "the session never completes a turn": ('{"type":"turn.started"}', "drafted text\n", 0,
+                                                   "codex printed no turn.completed event"),
+            "codex writes no final message": (CODEX_EVENTS, None, 0, "codex wrote no final message to "),
+            "a line is not JSON": ("not json", None, 0, "codex printed a line that is not JSON at line 1"),
+            "an event lacks a field": ('{"type":"turn.completed"}', "drafted text\n", 0,
+                                       "codex printed events without the fields the run reads (KeyError: 'usage')"),
+        }
+        for name, (events, answer, status, message) in cases.items():
+            with self.subTest(name):
+                result = self.run_with_codex(events=events, answer=answer, status=status)
+
+                self.assertNotEqual(0, result.returncode)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn(message, result.stderr)
+                work = Path(re.search(r"the session's output is in (.*)", result.stderr).group(1))
+                self.addCleanup(shutil.rmtree, work, True)
+                self.assertEqual(f"{events}\n", (work / "session.jsonl").read_text())
+                self.assertFalse((self.case / "gpt-6.2-sol-high").exists(), "the run wrote a result")
+
+    def test_a_codex_session_that_recovers_from_a_stream_error_is_published(self):
+        events = CODEX_EVENTS.replace('{"type":"turn.completed"',
+                                      '{"type":"error","message":"Reconnecting... 1/5"}\n{"type":"turn.completed"')
+
+        result = self.run_with_codex(events=events)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("drafted text\n", (self.case / "gpt-6.2-sol-high/result.md").read_text())
+
+    def test_a_codex_dry_run_asks_to_read_the_skills_without_naming_claude_s_read_tool(self):
+        out = self.tmp / "dry"
+        env = dict(os.environ, PATH=stand_in_path(self.claude_ran.parent), CODEX_HOME=str(self.codex_home))
+
+        result = self.run_script("--harness", "codex", "--effort", "high", "--dry-run", str(out),
+                                 str(self.case), "gpt-6.2-sol", "result", env=env)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertTrue(
+            (out / "prompt.txt").read_text().startswith(
+                "Before you write anything, read each of these files in full, and follow them:\n"),
+            (out / "prompt.txt").read_text())
+
+    def test_a_codex_session_without_a_login_file_gets_an_empty_codex_home(self):
+        (self.codex_home / "auth.json").unlink()
+
+        result = self.run_with_codex()
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("", (self.tmp / "captured/codex-home-files").read_text())
+        self.assertFalse((self.codex_home / "auth.json").exists())
+
+    def test_a_refreshed_login_is_written_to_the_file_a_linked_auth_json_names(self):
+        shared = self.codex_home / "shared-auth.json"
+        (self.codex_home / "auth.json").rename(shared)
+        (self.codex_home / "auth.json").symlink_to(shared)
+        refresh = 'printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"'
+
+        result = self.run_with_codex(during=refresh)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertTrue((self.codex_home / "auth.json").is_symlink())
+        self.assertEqual('{"tokens": "after"}\n', shared.read_text())
+
+    def test_a_refreshed_login_is_kept_apart_when_the_auth_json_link_is_retargeted_during_the_session(self):
+        first, second = self.codex_home / "first.json", self.codex_home / "second.json"
+        (self.codex_home / "auth.json").rename(first)
+        write(second, '{"tokens": "before"}\n')
+        (self.codex_home / "auth.json").symlink_to(first)
+        link = shlex.quote(str(self.codex_home / "auth.json"))
+        refresh = (f"ln -sfn {shlex.quote(str(second))} {link}; "
+                   'printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"')
+
+        result = self.run_with_codex(during=refresh)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(('{"tokens": "before"}\n',) * 2, (first.read_text(), second.read_text()))
+        kept = re.search(r"codex refreshed its login in (\S+), and (\S+) now names (\S+) in place of (\S+);",
+                         result.stderr)
+        self.assertIsNotNone(kept, result.stderr)
+        self.addCleanup(shutil.rmtree, Path(kept.group(1)).parents[1], True)
+        self.assertEqual((str(self.codex_home / "auth.json"), str(second), str(first)), kept.groups()[1:])
+        self.assertEqual('{"tokens": "after"}\n', Path(kept.group(1)).read_text())
+
+    def test_a_refreshed_login_that_cannot_be_written_back_is_kept_and_named(self):
+        home = shlex.quote(str(self.codex_home))
+        refresh = f'chmod 500 {home}; printf \'{{"tokens": "after"}}\\n\' > "$CODEX_HOME/auth.json"'
+        self.addCleanup(self.codex_home.chmod, 0o700)
+
+        result = self.run_with_codex(during=refresh)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual('{"tokens": "before"}\n', (self.codex_home / "auth.json").read_text())
+        kept = re.search(r"codex refreshed its login in (\S+), and writing it to ", result.stderr)
+        self.assertIsNotNone(kept, result.stderr)
+        self.addCleanup(shutil.rmtree, Path(kept.group(1)).parents[1], True)
+        self.assertEqual('{"tokens": "after"}\n', Path(kept.group(1)).read_text())
+
+    def test_a_codex_run_refuses_a_temporary_directory_inside_a_checkout_before_starting_codex(self):
+        for kind, make in {"a directory": Path.mkdir, "a linked worktree's file": lambda p: write(p, "gitdir: x\n")}.items():
+            with self.subTest(kind):
+                checkout = self.tmp / f"checkout-{len(kind)}"
+                temp = checkout / "tmp"
+                temp.mkdir(parents=True)
+                make(checkout / ".git")
+
+                result = self.run_codex_without_session(temp)
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                self.assertIn(f"The temporary directory {temp} is inside the checkout {checkout}", result.stderr)
+                self.assertEqual([], os.listdir(temp))
+
+    def test_a_codex_run_accepts_a_temporary_directory_beside_codex_and_agents_files(self):
+        home = self.tmp / "home"
+        temp = home / "tmp"
+        temp.mkdir(parents=True)
+        for name in (".codex", ".agents", "AGENTS.md"):
+            write(home / name / "x" if name.startswith(".") else home / name, "x\n")
+
+        result = self.run_codex_without_session(temp)
+
+        self.assertIn("cannot start codex", result.stderr)
+
+    def run_codex_without_session(self, temp: Path):
+        """Run --harness codex with TMPDIR=temp and no codex on PATH."""
+        env = dict(os.environ, PATH=stand_in_path(self.claude_ran.parent), TMPDIR=str(temp),
+                   CODEX_HOME=str(self.codex_home))
+        return self.run_script("--harness", "codex", "--effort", "high", str(self.case), "gpt-6.2-sol", "result",
+                               env=env)
+
+    def test_a_signal_during_a_codex_session_keeps_its_output_and_writes_the_refreshed_login_back(self):
+        interrupt = ('printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"; printf partial; '
+                     "kill -TERM $PPID; sleep 10")
+
+        result = self.run_with_codex(during=interrupt)
+
+        self.assertEqual(-signal.SIGTERM, result.returncode, result.stderr)
+        kept = re.search(r"the session's output is in (.*)", result.stderr)
+        self.assertIsNotNone(kept, result.stderr)
+        self.addCleanup(shutil.rmtree, kept.group(1), True)
+        self.assertEqual("partial", (Path(kept.group(1)) / "session.jsonl").read_text())
+        self.assertEqual('{"tokens": "after"}\n', (self.codex_home / "auth.json").read_text())
+        self.assertFalse((self.case / "gpt-6.2-sol-high").exists(), "the run wrote a result")
+
+    def test_a_codex_that_cannot_be_started_ends_the_run_in_one_line(self):
+        env = dict(os.environ, PATH=stand_in_path(self.tmp / "empty-bin"), TMPDIR=str(self.tmp),
+                   CODEX_HOME=str(self.codex_home))
+
+        result = self.run_script("--harness", "codex", "--effort", "high", str(self.case), "gpt-6.2-sol", "r",
+                                 env=env)
+
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("cannot start codex: [Errno 2] No such file or directory: 'codex'", result.stderr)
+        self.assertEqual([], [n for n in os.listdir(self.tmp) if n.startswith("run_skill_case-")])
+
+    def run_with_codex(self, events: str = CODEX_EVENTS, answer: str | None = "drafted text\n\n",
+                       status: int = 0, during: str = "", args: tuple[str, ...] = ("--effort", "high")):
+        """Run the script with --harness codex and a `codex` on PATH that prints events and exits with status.
+
+        The stand-in writes answer, unless it is None, to the file after -o. It
+        records its arguments, standard input, working directory, HOME, and the
+        files of CODEX_HOME under self.tmp/captured/, then runs the shell
+        commands in during. The runner's CODEX_HOME is self.codex_home.
+        """
+        bin_dir = self.tmp / "bin"
+        captured = self.tmp / "captured"
+        captured.mkdir(exist_ok=True)
+        into = shlex.quote(str(captured))
+        write_answer = [] if answer is None else ["cat > \"$out\" <<'EOF'", answer.rstrip("\n"), "", "", "EOF"]
+        write(
+            bin_dir / "codex",
+            shell_script(f"printf '%s\\n' \"$@\" > {into}/argv", f"cat > {into}/stdin", f"pwd -P > {into}/cwd",
+                         f"printf '%s\\n' \"$HOME\" > {into}/home", f"ls -A \"$HOME\" > {into}/home-files",
+                         f"ls -A \"$CODEX_HOME\" > {into}/codex-home-files",
+                         f'echo "ZDOTDIR=$ZDOTDIR BASH_ENV=$BASH_ENV ENV=$ENV" > {into}/shell-startup',
+                         f"cat \"$CODEX_HOME/auth.json\" > {into}/auth",
+                         'for a; do [ "$prev" = -o ] && out=$a; prev=$a; done',
+                         *write_answer, during, "cat <<'EOF'", events, "EOF", f"exit {status}"),
+        )
+        (bin_dir / "codex").chmod(0o755)
+        env = dict(os.environ, PATH=stand_in_path(bin_dir), TMPDIR=str(self.tmp), CODEX_HOME=str(self.codex_home),
+                   ZDOTDIR=str(self.tmp), BASH_ENV=str(self.tmp / "bashrc"), ENV=str(self.tmp / "shrc"))
+        env.pop("EFFORT", None)
+        return self.run_script("--harness", "codex", "--rev", "HEAD", *args, str(self.case), "gpt-6.2-sol", "result",
+                               env=env)
+
     def run_with_session(self, session: str, effort: str | None = None, args: tuple[str, ...] = (),
                          during: str = "", status: int = 0, environ: dict[str, str] | None = None,
                          revision: str | None = "HEAD", out_name: str = "result"):
@@ -2817,6 +3111,7 @@ class ScriptSourceTest(unittest.TestCase):
 
     def test_no_claude_is_on_the_path_of_the_tests(self):
         self.assertIsNone(shutil.which("claude"), os.environ["PATH"])
+        self.assertIsNone(shutil.which("codex"), os.environ["PATH"])
 
 
 class ParseArgsTest(unittest.TestCase):
@@ -2849,6 +3144,47 @@ class ParseArgsTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
             self.parse("--skill", SKILL, "--companion", STYLE, "--no-companion", "case", "opus", "result")
         self.assertIn("not allowed with argument", stderr.getvalue())
+
+    def test_codex_refuses_each_workspace_naming_it(self):
+        for mode in ("fixtures", "repository", "review"):
+            with self.subTest(mode), contextlib.redirect_stderr(io.StringIO()) as stderr, \
+                    self.assertRaises(SystemExit):
+                self.parse("--skill", SKILL, "--harness", "codex", "--effort", "high", "--workspace", mode,
+                           "case", "gpt-6.2-sol", "result")
+            self.assertIn(f"--workspace {mode} runs with --harness claude only", stderr.getvalue())
+
+    def test_codex_refuses_the_options_only_claude_serves(self):
+        cases = {
+            "--artifact": (("--artifact=-x.md=x.md",), "--artifact needs a session that writes files"),
+            "--require-multiple-turns": (("--require-multiple-turns",), "codex exec reports no turn count"),
+            "--language": (("--language", "German"), "--language sets Claude's response language"),
+        }
+        for name, (option, message) in cases.items():
+            with self.subTest(name), contextlib.redirect_stderr(io.StringIO()) as stderr, \
+                    self.assertRaises(SystemExit):
+                self.parse("--skill", SKILL, "--harness", "codex", "--effort", "high", *option,
+                           "case", "gpt-6.2-sol", "result")
+            self.assertIn(message, stderr.getvalue())
+
+    def test_codex_needs_an_effort_and_takes_it_from_the_environment(self):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
+            self.parse("--skill", SKILL, "--harness", "codex", "case", "gpt-6.2-sol", "result")
+        self.assertIn("--harness codex needs --effort or $EFFORT", stderr.getvalue())
+        args = self.parse("--skill", SKILL, "--harness", "codex", "case", "gpt-6.2-sol", "result",
+                          environ={"EFFORT": "xhigh"})
+        self.assertEqual("gpt-6.2-sol-xhigh", args.result_dir)
+
+    def test_codex_refuses_an_effort_that_leaves_the_result_directory(self):
+        for effort in ("high/../x", "../high"):
+            with self.subTest(effort), contextlib.redirect_stderr(io.StringIO()) as stderr, \
+                    self.assertRaises(SystemExit):
+                self.parse("--skill", SKILL, "--harness", "codex", "--effort", effort, "case", "gpt-6.2-sol", "result")
+            self.assertIn(f"--effort names the directory <model>-<effort> the run writes; got {effort!r}",
+                          stderr.getvalue())
+
+    def test_claude_results_stay_in_the_model_directory_whatever_the_effort(self):
+        args = self.parse("--skill", SKILL, "--effort", "high", "case", "opus", "result")
+        self.assertEqual(("opus", "English"), (args.result_dir, args.language))
 
     def test_an_empty_rev_is_refused(self):
         with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
