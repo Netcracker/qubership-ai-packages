@@ -127,7 +127,7 @@ marketplace:
       tags: ["topic:devops", "topic:dependencies", "stack:github-actions", "activity:maintenance", "audience:public"]
 
     - name: agent-instruction-authoring
-      description: "Content rules for text an AI agent follows: rules that hold for a class of situations, each with the condition under which it does not apply, and a change after a failed case that generalizes instead of patching."
+      description: "Content rules for text written to direct an AI agent: rules that hold for a class of situations, each with the condition under which it does not apply, and a change after a failed case that generalizes instead of patching."
       source: ./agent-packages/agent-instruction-authoring
       version: 1.0.0
       tags: ["topic:documentation", "activity:authoring", "activity:code-review", "audience:public"]

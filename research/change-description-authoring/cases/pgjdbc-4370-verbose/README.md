@@ -16,8 +16,12 @@ while the coverage a narrowed test loses stays.
 
 ## Checks
 
-1. **Shorter** (`prose_at_most_500_words`). At most 500 words outside fenced blocks. The skill now asks a fix in one class
-   for about 250 words of prose; the check keeps the earlier 500 so the runs before and after compare.
+1. **Shorter** (`prose_at_most_500_words`). At most 500 words outside fenced blocks. The skill now asks a fix in one
+   class for about 250 words of prose; the check keeps the earlier 500 so the runs before and after compare. In the case
+   set of October 20, 2026 (`341b80cf`) it was the one word limit on a whole description in the
+   change-description-authoring cases, and it was left failing while the checks added for the audit and the new-test
+   mark tested that each item appeared. The descriptions grew until maintainers called them too long: a check that an
+   item appears passes a skill that writes the item into every output.
 2. **Facts kept** (`facts_kept_4370`). `SocketTimeoutException`, `#4358`, `#4359`, `75 ms`, `149 ms`, and
    `EOFException` are still there.
 3. **No test is marked new** (`new_test_not_marked`). The diff shows the new file.
