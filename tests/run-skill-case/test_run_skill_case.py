@@ -136,6 +136,10 @@ def write(path: Path, text: str) -> None:
 
 class RunSkillCaseTest(unittest.TestCase):
     def setUp(self):
+        # The script needs an effort; tests that start it in this process or without run_script take it from here.
+        patcher = mock.patch.dict(os.environ, {"EFFORT": "medium"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name).resolve()
@@ -172,10 +176,15 @@ class RunSkillCaseTest(unittest.TestCase):
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "initial")
 
-    def run_script(self, *args: str, env: dict | None = None):
-        """Run the script; without env, a `claude` on PATH creates self.claude_ran."""
-        if env is None:
-            env = dict(os.environ, PATH=stand_in_path(self.claude_ran.parent))
+    def run_script(self, *args: str, env: dict | None = None, effort: str | None = "medium"):
+        """Run the script with $EFFORT set to effort, or unset for None.
+
+        Without env, a `claude` on PATH creates self.claude_ran.
+        """
+        env = dict(os.environ, PATH=stand_in_path(self.claude_ran.parent)) if env is None else dict(env)
+        env.pop("EFFORT", None)
+        if effort is not None:
+            env["EFFORT"] = effort
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE, *args],
             cwd=self.repo,
@@ -256,7 +265,7 @@ class RunSkillCaseTest(unittest.TestCase):
             ],
             (out / "claude.argv").read_text().splitlines(),
         )
-        self.assertEqual(f"{self.case}/opus/local\n", (out / "dest").read_text())
+        self.assertEqual(f"{self.case}/opus-high/local\n", (out / "dest").read_text())
         self.assertEqual([], os.listdir(out / "session"))
 
     def test_rev_stages_the_committed_skill_and_records_its_tree(self):
@@ -290,7 +299,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
     def test_repository_run_refuses_a_destination_that_holds_results(self):
         config = self.prepare_tagged_gradle_case(shell_script("exit 97"))
-        dest = self.case / "opus/local"
+        dest = self.case / "opus-medium/local"
         write(dest / "result-note.md", "Pinned result\n")
         write(dest / "run.txt", "turns: 6\n")
         write(dest / "skill-tree", git(self.repo, "rev-parse", f"HEAD:{SKILL}"))
@@ -306,7 +315,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(previous, tree_state(dest))
 
     def test_fixture_run_refuses_a_destination_that_holds_results(self):
-        dest = self.case / "results/result-opus/local"
+        dest = self.case / "results/result-opus-medium/local"
         write(dest / "run.txt", "turns: 6\n")
         previous = tree_state(dest)
 
@@ -345,7 +354,7 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(b"named artifact\n", (self.case / "opus/local/skill-tree").read_bytes())
+        self.assertEqual(b"named artifact\n", (self.case / "opus-medium/local/skill-tree").read_bytes())
 
     def test_artifact_session_collects_two_files_and_keeps_the_session_answer_out_of_the_draft(self):
         result = self.run_with_session(
@@ -354,14 +363,14 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        dest = self.case / "opus"
+        dest = self.case / "opus-medium"
         self.assertEqual("draft\n", (dest / "result.md").read_text())
         self.assertEqual("note.md\n", (dest / "result-note.md").read_text())
         argv = (self.tmp / "captured/argv").read_text().splitlines()
         self.assertEqual("Read,Write", argv[argv.index("--tools") + 1])
 
     def test_missing_artifact_keeps_existing_results(self):
-        dest = self.case / "opus"
+        dest = self.case / "opus-medium"
         write(dest / "result.md", "previous draft\n")
 
         result = self.run_with_session(
@@ -385,7 +394,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertNotEqual(0, result.returncode, result.stdout)
         self.assertIn("must be a regular file inside", result.stderr)
-        published = self.case / "opus/result.md"
+        published = self.case / "opus-medium/result.md"
         self.assertFalse(published.exists(), str(published))
 
     def test_fixture_workspace_collects_nested_outputs_diffs_and_skill_calls(self):
@@ -403,14 +412,16 @@ class RunSkillCaseTest(unittest.TestCase):
         ]))
 
         result = self.run_with_session(
-            session, args=("--workspace", "fixtures"),
+            session, effort="high", args=("--workspace", "fixtures"),
             during="test -f built.txt || exit 10; test -f .claude/skills/demo/SKILL.md || exit 11; "
                    "case \"$(git status --porcelain --untracked-files=all)\" in *'.claude/'*) exit 12;; esac; "
                    "printf 'after\n' > input.txt; mkdir sub; printf 'new\n' > sub/new.txt",
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        dest = self.case / "results/result-opus"
+        argv = (self.tmp / "captured/argv").read_text().splitlines()
+        self.assertEqual(["--effort", "high"], argv[-2:], argv)
+        dest = self.case / "results/result-opus-high"
         self.assertEqual("new\n", (dest / "sub/new.txt").read_text())
         self.assertIn("-before\n+after\n", (dest / "input.txt.diff").read_text())
         self.assertIn("skills_loaded: demo\n", (dest / "run.txt").read_text())
@@ -430,7 +441,7 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        dest = self.case / "results/result-opus"
+        dest = self.case / "results/result-opus-medium"
         self.assertEqual("notes\n", (dest / "findings.md").read_text())
         self.assertFalse((dest / "probe/built.jar").exists(), f"{dest}/probe/built.jar")
 
@@ -444,7 +455,7 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn("on the fix: no test class changed\n", (self.case / "opus/result-build.txt").read_text())
+        self.assertIn("on the fix: no test class changed\n", (self.case / "opus-medium/result-build.txt").read_text())
 
     def test_fixture_baseline_publishes_under_the_arm_directory_the_grader_reads(self):
         session = json.dumps(dict(json.loads(SESSION), type="result"))
@@ -454,7 +465,7 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        arm = self.case / "results/without-skill-opus"
+        arm = self.case / "results/without-skill-opus-medium"
         self.assertEqual(["trial-1"], sorted(path.name for path in arm.iterdir()))
         self.assertIn("turns: 3\n", (arm / "trial-1/run.txt").read_text())
 
@@ -469,7 +480,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
                 result = self.run_with_session(session, args=args)
 
-                dest = self.case / "results/result-opus" / run_name
+                dest = self.case / "results/result-opus-medium" / run_name
                 if accepted:
                     self.assertEqual(0, result.returncode, result.stderr)
                     self.assertIn(f"turns: {turns}\n", (dest / "run.txt").read_text())
@@ -504,7 +515,7 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        dest = self.case / "opus/example"
+        dest = self.case / "opus-medium/example"
         self.assertEqual(
             "on the fix (build.sh exited with 0):\n  fix\n  same test\n"
             "on the base (build.sh exited with 0):\n  base\n  same test\n",
@@ -524,7 +535,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertNotEqual(0, refused.returncode, refused.stdout)
         self.assertIn("Claude reported a turn count of 1. --require-multiple-turns requires at least 2", refused.stderr)
-        short_dest = self.case / "opus/short"
+        short_dest = self.case / "opus-medium/short"
         self.assertFalse(short_dest.exists(), str(short_dest))
 
     def test_review_workspace_fetches_the_full_range_and_records_reports_and_tool_calls(self):
@@ -563,7 +574,7 @@ class RunSkillCaseTest(unittest.TestCase):
                 )
 
                 self.assertEqual(0, result.returncode, result.stderr)
-                dest = self.case / "opus" / label
+                dest = self.case / "opus-medium" / label
                 work = Path(result.stdout.splitlines()[-1])
                 self.assertEqual(f"Read {work}/skills, then review {base}..{head}.\n",
                                  (work / "prompt.txt").read_text())
@@ -592,10 +603,10 @@ class RunSkillCaseTest(unittest.TestCase):
                 self.assertNotEqual(0, refused.returncode, refused.stdout)
                 self.assertIn("Claude reported a turn count of 1. --require-multiple-turns requires at least 2",
                               refused.stderr)
-                short_dest = self.case / "opus" / f"{label}-short"
+                short_dest = self.case / "opus-medium" / f"{label}-short"
                 self.assertFalse(short_dest.exists(), str(short_dest))
 
-        previous = self.case / "opus/shallow"
+        previous = self.case / "opus-medium/shallow"
         report["result"] = "replacement report"
         repeated = self.run_with_session(
             json.dumps(report), args=("--workspace", "review", "--run-name", "shallow"),
@@ -663,7 +674,7 @@ class RunSkillCaseTest(unittest.TestCase):
                 )
 
                 self.assertEqual(0, result.returncode, result.stderr)
-                report = (self.case / "opus" / label / "result-build.txt").read_text()
+                report = (self.case / "opus-medium" / label / "result-build.txt").read_text()
                 expected = f"  Gradle arguments: :core:test --rerun --quiet --tests {selected}\n"
                 self.assertEqual(
                     "on the fix: no test results were available\n  Gradle exited with 1.\n" + expected
@@ -701,7 +712,7 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        dest = self.case / "opus"
+        dest = self.case / "opus-medium"
         self.assertEqual(
             "on the fix: 1 tests ran, 0 failed\non the base: 1 tests ran, 1 failed\n"
             "  Gradle exited with 1.\n  CheckCase.checksFix\n",
@@ -767,7 +778,7 @@ class RunSkillCaseTest(unittest.TestCase):
                     )
 
                     self.assertEqual(0, result.returncode, result.stderr)
-                    report = (self.case / "opus" / run_name / "result-build.txt").read_text()
+                    report = (self.case / "opus-medium" / run_name / "result-build.txt").read_text()
                     self.assertIn(f"on the {other_side}: 1 tests ran, 0 failed\n", report)
                     self.assertIn(f"on the {side}: no test results were available\n  Gradle exited with 7.\n", report)
                     self.assertIn(
@@ -793,7 +804,7 @@ class RunSkillCaseTest(unittest.TestCase):
         )
 
         self.assertEqual(0, result.returncode, result.stderr)
-        report = (self.case / "opus/result-build.txt").read_text()
+        report = (self.case / "opus-medium/result-build.txt").read_text()
         self.assertIn("on the fix: no test results were available\n  Gradle exited with 7.\n", report)
         self.assertIn("Gradle diagnostics on the fix\n", report)
         self.assertIn("on the base: Gradle skipped because clearing test reports failed.\n", report)
@@ -820,7 +831,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(
             "on the fix: 1 tests ran, 0 failed\n"
             "on the base: no test results were available\n  Gradle exited with 0.\n",
-            (self.case / "opus/result-build.txt").read_text(),
+            (self.case / "opus-medium/result-build.txt").read_text(),
         )
 
     def prepare_tagged_gradle_case(self, wrapper_script: str) -> Path:
@@ -1005,7 +1016,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(["style/SKILL.md", "style/references/style-notes.md"], self.staged(out))
         self.assertNotIn(f"{out}/skills/demo/SKILL.md", (out / "prompt.txt").read_text())
         self.assertEqual([], os.listdir(out / "out"), "a baseline records no skill-tree")
-        self.assertEqual(f"{self.case}/opus/local/baseline\n", (out / "dest").read_text())
+        self.assertEqual(f"{self.case}/opus-medium/local/baseline\n", (out / "dest").read_text())
 
     def test_a_skills_file_replaces_the_skill_under_test_and_keeps_its_tree(self):
         write(self.case / "skills", f"./{OTHER}\n\n")
@@ -1018,7 +1029,7 @@ class RunSkillCaseTest(unittest.TestCase):
             (out / "out/skill-tree").read_text(),
             "skill-tree names the skill under test, not the skills the case reads",
         )
-        self.assertEqual(f"{self.case}/opus\n", (out / "dest").read_text())
+        self.assertEqual(f"{self.case}/opus-medium\n", (out / "dest").read_text())
 
     def test_baseline_of_a_skills_case_answers_prompt_baseline_with_the_same_skills(self):
         write(self.case / "skills", f"{OTHER}\n")
@@ -1030,7 +1041,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertIn(f"- {out}/skills/other/SKILL.md\n", prompt)
         self.assertTrue(prompt.endswith("\nWrite the text without the skill's input.\n"), prompt)
         self.assertEqual([], os.listdir(out / "out"), "a baseline records no skill-tree")
-        self.assertEqual(f"{self.case}/opus/local/baseline\n", (out / "dest").read_text())
+        self.assertEqual(f"{self.case}/opus-medium/local/baseline\n", (out / "dest").read_text())
 
     def test_a_case_directory_without_prompt_md_is_refused(self):
         out = self.tmp / "dry"
@@ -1081,11 +1092,11 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_with_session(SESSION)
 
         self.assertEqual(0, result.returncode, result.stderr)
-        dest = self.case / "opus"
+        dest = self.case / "opus-medium"
         self.assertEqual(f"{dest}/result.md\n", result.stdout)
         self.assertEqual("drafted text\n", (dest / "result.md").read_text())
         self.assertEqual(
-            "cost_usd: 0.1235\ntokens: 122\nturns: 3\nduration_s: 45\neffort: default\n",
+            "cost_usd: 0.1235\ntokens: 122\nturns: 3\nduration_s: 45\neffort: medium\n",
             (dest / "result.run.txt").read_text(),
         )
         self.assertEqual(
@@ -1095,7 +1106,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
     def test_a_run_requiring_multiple_turns_rejects_a_one_turn_session(self):
         session = SESSION.replace('"num_turns": 3', '"num_turns": 1')
-        dest = self.case / "opus/result.md"
+        dest = self.case / "opus-medium/result.md"
         write(dest, "previous draft\n")
 
         result = self.run_with_session(session, args=("--require-multiple-turns",))
@@ -1110,10 +1121,10 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_with_session(session, args=("--require-multiple-turns",))
 
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn("turns: 2\n", (self.case / "opus/result.run.txt").read_text())
+        self.assertIn("turns: 2\n", (self.case / "opus-medium/result.run.txt").read_text())
 
     def test_a_local_run_keeps_committed_results_and_writes_a_draft_without_a_marker(self):
-        published = self.case / "opus"
+        published = self.case / "opus-medium"
         marker = git(self.repo, "rev-parse", f"HEAD:{SKILL}")
         write(published / "result.md", "saved result\n")
         write(published / "skill-tree", marker)
@@ -1168,21 +1179,21 @@ class RunSkillCaseTest(unittest.TestCase):
         }
         for name, setup in cases.items():
             with self.subTest(name):
-                write(self.case / "opus/result.md", "the run's result\n")
-                write(self.case / "opus/skill-tree", "the run's tree\n")
+                write(self.case / "opus-medium/result.md", "the run's result\n")
+                write(self.case / "opus-medium/skill-tree", "the run's tree\n")
                 setup()
                 try:
                     result = self.run_with_session(SESSION, args=("--baseline",))
 
                     self.assertEqual(0, result.returncode, result.stderr)
-                    baseline = self.case / "opus/baseline"
+                    baseline = self.case / "opus-medium/baseline"
                     self.assertEqual(f"{baseline}/result.md\n", result.stdout)
                     self.assertEqual(["result.md", "result.run.txt"], sorted(os.listdir(baseline)))
                     self.assertEqual("drafted text\n", (baseline / "result.md").read_text())
-                    self.assertEqual("the run's result\n", (self.case / "opus/result.md").read_text())
-                    self.assertEqual("the run's tree\n", (self.case / "opus/skill-tree").read_text())
+                    self.assertEqual("the run's result\n", (self.case / "opus-medium/result.md").read_text())
+                    self.assertEqual("the run's tree\n", (self.case / "opus-medium/skill-tree").read_text())
                 finally:
-                    shutil.rmtree(self.case / "opus")
+                    shutil.rmtree(self.case / "opus-medium")
                     for file in ("skills", "prompt-baseline.md"):
                         with contextlib.suppress(FileNotFoundError):
                             (self.case / file).unlink()
@@ -1196,10 +1207,19 @@ class RunSkillCaseTest(unittest.TestCase):
         if work.is_dir():
             work.chmod(0o755)
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(f"{self.case}/opus/result.md\n", result.stdout)
+        self.assertEqual(f"{self.case}/opus-medium/result.md\n", result.stdout)
         self.assertIn(f"the results are written; removing {work} failed: ", result.stderr)
         self.assertTrue(work.name.startswith("run_skill_case-"), result.stderr)
-        self.assertEqual("drafted text\n", (self.case / "opus/result.md").read_text())
+        self.assertEqual("drafted text\n", (self.case / "opus-medium/result.md").read_text())
+
+    def test_a_claude_run_without_an_effort_is_refused_before_starting_claude(self):
+        result = self.run_script("--rev", "HEAD", str(self.case), "opus", "result", effort=None)
+
+        self.assertEqual(2, result.returncode, result.stdout)
+        self.assertIn("--effort or $EFFORT is required: the result directory <model>-<effort> records it",
+                      result.stderr)
+        self.assertFalse(self.claude_ran.exists(), "the run called claude")
+        self.assertEqual(["prompt.md"], os.listdir(self.case))
 
     def test_a_run_passes_claude_the_prompt_in_the_session_directory_with_effort_from_the_environment(self):
         result = self.run_with_session(SESSION, effort="high")
@@ -1223,8 +1243,8 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertIn(f"- {work}/skills/demo/SKILL.md\n- {work}/skills/demo/references/a.md\n", stdin)
         self.assertTrue(stdin.endswith("\n\nWrite the text.\n"), stdin)
         self.assertTrue(
-            (self.case / "opus/result.run.txt").read_text().endswith("effort: high\n"),
-            (self.case / "opus/result.run.txt").read_text(),
+            (self.case / "opus-high/result.run.txt").read_text().endswith("effort: high\n"),
+            (self.case / "opus-high/result.run.txt").read_text(),
         )
         self.assertFalse(work.exists(), "the run kept its temporary directory")
 
@@ -1239,7 +1259,7 @@ class RunSkillCaseTest(unittest.TestCase):
                     # Each case gets its own files, so a breach in one does not fail the next.
                     kept = self.tmp / "outside" / f"{name}-{kind}" / "kept.md"
                     write(kept, "kept\n")
-                    path = self.case / "opus" / name
+                    path = self.case / "opus-medium" / name
                     path.parent.mkdir()
                     make(path, kept)
                     try:
@@ -1254,17 +1274,17 @@ class RunSkillCaseTest(unittest.TestCase):
                         self.assertFalse((self.tmp / "captured/argv").exists(), "claude ran")
                         self.assertEqual("kept\n", kept.read_text())
                     finally:
-                        shutil.rmtree(self.case / "opus")
+                        shutil.rmtree(self.case / "opus-medium")
                         shutil.rmtree(self.tmp / "captured", ignore_errors=True)
 
     def test_a_run_refuses_an_output_directory_that_is_not_a_directory_before_calling_claude(self):
         outside = self.tmp / "outside"
         outside.mkdir()
         cases = {
-            "the model directory is a file": ((), "opus", "regular file", lambda p: write(p, "x\n")),
-            "the baseline directory is a file": (("--baseline",), "opus/baseline", "regular file", lambda p: write(p, "x\n")),
-            "the model directory is a dangling link": ((), "opus", "symbolic link", lambda p: p.symlink_to("nowhere")),
-            "the model directory links to a directory": ((), "opus", "symbolic link", lambda p: p.symlink_to(outside)),
+            "the result directory is a file": ((), "opus-medium", "regular file", lambda p: write(p, "x\n")),
+            "the baseline directory is a file": (("--baseline",), "opus-medium/baseline", "regular file", lambda p: write(p, "x\n")),
+            "the result directory is a dangling link": ((), "opus-medium", "symbolic link", lambda p: p.symlink_to("nowhere")),
+            "the result directory links to a directory": ((), "opus-medium", "symbolic link", lambda p: p.symlink_to(outside)),
         }
         for name, (args, relative, kind, make) in cases.items():
             with self.subTest(name):
@@ -1286,8 +1306,8 @@ class RunSkillCaseTest(unittest.TestCase):
     def test_a_link_made_at_a_result_path_during_the_session_is_refused_keeping_the_output(self):
         outside = self.tmp / "outside"
         write(outside / "kept.md", "kept\n")
-        (self.case / "opus").mkdir()
-        link = self.case / "opus/result.md"
+        (self.case / "opus-medium").mkdir()
+        link = self.case / "opus-medium/result.md"
 
         result = self.run_with_session(SESSION, during=f"ln -s {shlex.quote(str(outside / 'kept.md'))} {shlex.quote(str(link))}")
 
@@ -1300,7 +1320,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
     @unittest.skipIf(os.geteuid() == 0, "root writes to a read-only file")
     def test_a_result_made_read_only_during_the_session_ends_in_a_message_keeping_the_output(self):
-        old = self.case / "opus/result.md"
+        old = self.case / "opus-medium/result.md"
         write(old, "older result\n")
 
         result = self.run_with_session(SESSION, during=f"chmod 444 {shlex.quote(str(old))}")
@@ -1314,7 +1334,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual("older result\n", old.read_text())
 
     def test_a_run_that_overwrites_a_result_keeps_its_mode(self):
-        old = self.case / "opus/result.md"
+        old = self.case / "opus-medium/result.md"
         write(old, "older result\n")
         old.chmod(0o600)
 
@@ -1329,7 +1349,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertNotEqual(0, result.returncode)
         self.assertIn("session failed: rate limited", result.stderr)
-        self.assertFalse((self.case / "opus").exists())
+        self.assertFalse((self.case / "opus-medium").exists())
 
     def test_a_failed_session_without_a_result_names_what_claude_reported(self):
         result = self.run_with_session('{"is_error": true, "subtype": "error_max_turns"}')
@@ -1360,7 +1380,7 @@ class RunSkillCaseTest(unittest.TestCase):
                 # The path runs to the end of the line, and may hold a space.
                 work = Path(re.search(r"the session's output is in (.*)", result.stderr).group(1))
                 self.assertEqual(f"{session}\n", (work / "session.json").read_text())
-                self.assertFalse((self.case / "opus").exists(), "the run wrote a result")
+                self.assertFalse((self.case / "opus-medium").exists(), "the run wrote a result")
 
     def test_results_are_utf_8_under_an_ascii_locale(self):
         # PYTHONUTF8 and PYTHONCOERCECLOCALE keep Python from switching the C locale to UTF-8.
@@ -1370,7 +1390,7 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_with_session(session, environ=ascii_locale)
 
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual("R1 \u2014 caf\u00e9\n".encode("utf-8"), (self.case / "opus/result.md").read_bytes())
+        self.assertEqual("R1 \u2014 caf\u00e9\n".encode("utf-8"), (self.case / "opus-medium/result.md").read_bytes())
 
     def test_a_dry_run_writes_a_non_ascii_model_as_its_bytes_under_an_ascii_locale(self):
         out = self.tmp / "dry"
@@ -1379,7 +1399,7 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_script("--dry-run", str(out), str(self.case), "caf\u00e9", "result", env=env)
 
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(os.fsencode(f"{self.case}/caf\u00e9/local\n"), (out / "dest").read_bytes())
+        self.assertEqual(os.fsencode(f"{self.case}/caf\u00e9-medium/local\n"), (out / "dest").read_bytes())
         self.assertIn(b"\n--model\ncaf\xc3\xa9\n", (out / "claude.argv").read_bytes())
 
     def test_skill_paths_spelled_with_dot_slash_stage_like_the_plain_path(self):
@@ -1657,7 +1677,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertFalse(self.claude_ran.exists(), "claude ran")
         self.assertEqual([], os.listdir(runs), "the run left its temporary directories")
-        self.assertFalse((self.case / "opus").exists())
+        self.assertFalse((self.case / "opus-medium").exists())
 
     def test_a_dry_run_whose_staging_directory_cannot_be_made_removes_the_parents_it_created(self):
         out = self.tmp / "new" / "deeper" / "dry"
@@ -1836,7 +1856,7 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_script("--dry-run", "", str(self.case), "opus", "result")
         self.assertNotEqual(0, result.returncode)
         self.assertIn("--dry-run needs a directory", result.stderr)
-        self.assertFalse((self.case / "opus").exists())
+        self.assertFalse((self.case / "opus-medium").exists())
 
     def test_a_local_dry_run_refuses_an_output_directory_inside_a_skill(self):
         out = self.repo / SKILL / "staging"
@@ -2111,7 +2131,7 @@ class RunSkillCaseTest(unittest.TestCase):
             left = [name for name in os.listdir(self.tmp / "runs")
                     if name.startswith(("run_skill_case-", "skill_tree-objects-"))]
             self.assertEqual([], left)
-            self.assertFalse((self.case / "opus").exists(), "the run wrote a result")
+            self.assertFalse((self.case / "opus-medium").exists(), "the run wrote a result")
 
     def test_a_dry_run_into_an_existing_empty_directory_succeeds(self):
         out = self.tmp / "empty"
@@ -2149,7 +2169,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         out = self.repo / "b/out"
         self.assertTrue((out / "prompt.txt").read_text().endswith("prompt B\n"), "the run read another case")
-        self.assertEqual(f"{os.path.realpath(self.repo / 'b/case')}/opus/local\n", (out / "dest").read_text())
+        self.assertEqual(f"{os.path.realpath(self.repo / 'b/case')}/opus-medium/local\n", (out / "dest").read_text())
         self.assertFalse((self.repo / "a/out").exists())
 
     def test_a_signal_to_the_runner_stops_claude_and_names_the_directory_that_keeps_its_output(self):
@@ -2522,18 +2542,18 @@ class RunSkillCaseTest(unittest.TestCase):
         (bin_dir / "codex").chmod(0o755)
         env = dict(os.environ, PATH=stand_in_path(bin_dir), TMPDIR=str(self.tmp), CODEX_HOME=str(self.codex_home),
                    ZDOTDIR=str(self.tmp), BASH_ENV=str(self.tmp / "bashrc"), ENV=str(self.tmp / "shrc"))
-        env.pop("EFFORT", None)
         return self.run_script("--harness", "codex", "--rev", "HEAD", *args, str(self.case), "gpt-6.2-sol", "result",
-                               env=env)
+                               env=env, effort=None)
 
-    def run_with_session(self, session: str, effort: str | None = None, args: tuple[str, ...] = (),
+    def run_with_session(self, session: str, effort: str | None = "medium", args: tuple[str, ...] = (),
                          during: str = "", status: int = 0, environ: dict[str, str] | None = None,
                          revision: str | None = "HEAD", out_name: str = "result"):
         """Run the script with a `claude` on PATH that prints session and exits with status.
 
         The stand-in writes its arguments, one per line, its standard input,
         and its working directory to self.tmp/captured/, then runs the shell
-        commands in during. environ adds to the script's environment.
+        commands in during. environ adds to the script's environment; effort sets $EFFORT, or leaves it
+        unset for None.
         """
         bin_dir = self.tmp / "bin"
         captured = self.tmp / "captured"
@@ -2546,14 +2566,11 @@ class RunSkillCaseTest(unittest.TestCase):
         )
         (bin_dir / "claude").chmod(0o755)
         env = dict(os.environ, PATH=stand_in_path(bin_dir))
-        env.pop("EFFORT", None)
-        if effort:
-            env["EFFORT"] = effort
         # The runner keeps its temporary directory when the session fails.
         env["TMPDIR"] = str(self.tmp)
         env.update(environ or {})
         pin = ("--rev", revision) if revision else ()
-        return self.run_script(*pin, *args, str(self.case), "opus", out_name, env=env)
+        return self.run_script(*pin, *args, str(self.case), "opus", out_name, env=env, effort=effort)
 
 
 def tree_state(root: Path) -> dict[str, object]:
@@ -3116,7 +3133,7 @@ class ScriptSourceTest(unittest.TestCase):
 
 class ParseArgsTest(unittest.TestCase):
     def parse(self, *argv: str, environ: dict | None = None):
-        return runner.parse_args(list(argv), environ or {})
+        return runner.parse_args(list(argv), {"EFFORT": "medium"} if environ is None else environ)
 
     def test_english_developer_style_is_the_default_companion(self):
         args = self.parse("--skill", SKILL, "case", "opus", "result")
@@ -3137,8 +3154,13 @@ class ParseArgsTest(unittest.TestCase):
         args = self.parse("--skill", SKILL, "--effort", "max", "case", "opus", "result", environ={"EFFORT": "high"})
         self.assertEqual("max", args.effort)
 
-    def test_effort_is_none_with_neither(self):
-        self.assertIsNone(self.parse("--skill", SKILL, "case", "opus", "result").effort)
+    def test_claude_needs_an_effort_since_the_result_directory_names_it(self):
+        for environ in ({}, {"EFFORT": ""}):
+            with self.subTest(environ=environ), contextlib.redirect_stderr(io.StringIO()) as stderr, \
+                    self.assertRaises(SystemExit):
+                self.parse("--skill", SKILL, "case", "opus", "result", environ=environ)
+            self.assertIn("--effort or $EFFORT is required: the result directory <model>-<effort> records it",
+                          stderr.getvalue())
 
     def test_companion_and_no_companion_exclude_each_other(self):
         with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
@@ -3168,23 +3190,24 @@ class ParseArgsTest(unittest.TestCase):
 
     def test_codex_needs_an_effort_and_takes_it_from_the_environment(self):
         with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
-            self.parse("--skill", SKILL, "--harness", "codex", "case", "gpt-6.2-sol", "result")
-        self.assertIn("--harness codex needs --effort or $EFFORT", stderr.getvalue())
+            self.parse("--skill", SKILL, "--harness", "codex", "case", "gpt-6.2-sol", "result", environ={})
+        self.assertIn("--effort or $EFFORT is required", stderr.getvalue())
         args = self.parse("--skill", SKILL, "--harness", "codex", "case", "gpt-6.2-sol", "result",
                           environ={"EFFORT": "xhigh"})
         self.assertEqual("gpt-6.2-sol-xhigh", args.result_dir)
 
-    def test_codex_refuses_an_effort_that_leaves_the_result_directory(self):
-        for effort in ("high/../x", "../high"):
-            with self.subTest(effort), contextlib.redirect_stderr(io.StringIO()) as stderr, \
+    def test_an_effort_that_leaves_the_result_directory_is_refused(self):
+        for harness, model, effort in (("codex", "gpt-6.2-sol", "high/../x"), ("codex", "gpt-6.2-sol", "../high"),
+                                       ("claude", "opus", "../high")):
+            with self.subTest(harness=harness, effort=effort), contextlib.redirect_stderr(io.StringIO()) as stderr, \
                     self.assertRaises(SystemExit):
-                self.parse("--skill", SKILL, "--harness", "codex", "--effort", effort, "case", "gpt-6.2-sol", "result")
+                self.parse("--skill", SKILL, "--harness", harness, "--effort", effort, "case", model, "result")
             self.assertIn(f"--effort names the directory <model>-<effort> the run writes; got {effort!r}",
                           stderr.getvalue())
 
-    def test_claude_results_stay_in_the_model_directory_whatever_the_effort(self):
+    def test_claude_results_go_to_a_directory_named_for_model_and_effort(self):
         args = self.parse("--skill", SKILL, "--effort", "high", "case", "opus", "result")
-        self.assertEqual(("opus", "English"), (args.result_dir, args.language))
+        self.assertEqual(("opus-high", "English"), (args.result_dir, args.language))
 
     def test_an_empty_rev_is_refused(self):
         with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
@@ -3207,7 +3230,7 @@ class ParseArgsTest(unittest.TestCase):
                 with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
                     self.parse("--skill", SKILL, "case", value, "result")
                 self.assertIn(
-                    "model must be a single file name, since it names the directory <case>/<model>/ the run writes",
+                    "model must be a single file name, since it names the directory <case>/<model>-<effort>/ the run writes",
                     stderr.getvalue(),
                 )
 

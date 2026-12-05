@@ -56,19 +56,20 @@ Each case under `cases/` holds `prompt.md`, the input files under `files/`, and 
 Run an arm from the repository root:
 
 ```bash
-scripts/run_skill_case.py --workspace fixtures --rev HEAD --run-name trial-1 \
+scripts/run_skill_case.py --effort medium --workspace fixtures --rev HEAD --run-name trial-1 \
   --skill agent-packages/blackbox-test-design/.apm/skills/blackbox-test-design \
   --companion agent-packages/test-authoring/.apm/skills/test-authoring \
   research/blackbox-test-design/cases/parity-plan opus with-skill
 ```
 
 For the other arm, add `--baseline` and replace `with-skill` with `without-skill`. The session discovers the installed
-skills through Claude's project settings. The runner copies `files/` and optionally runs an executable `build.sh`
-with the scratch workspace as its argument. It collects new files, diffs for changed inputs, and `run.txt` under
-`results/<arm>-<model>/<run-name>/`. List generated inputs to omit in the case's `ignore-artifacts` file using Git
-ignore patterns. Pick a fresh run name for each retry. Omit `--rev` to draft from the working copy under `local/`.
-Give `cases/grade-prompt.md` the case path and the two run directories, for example
-`results/with-skill-opus/trial-1/` and `results/without-skill-opus/trial-1/` within the case.
+skills through Claude's project settings. The runner copies `files/` and optionally runs an executable `build.sh` with
+the scratch workspace as its argument. It collects new files, diffs for changed inputs, and `run.txt` under
+`results/<arm>-<model>-<effort>/<run-name>/`; the `results/<arm>-<model>/` directories hold runs made before the runner
+required an effort. List generated inputs to omit in the case's `ignore-artifacts` file using Git ignore patterns. Pick
+a fresh run name for each retry. Omit `--rev` to draft from the working copy under `local/`. Give
+`cases/grade-prompt.md` the case path and the two run directories, for example `results/with-skill-opus-medium/trial-1/`
+and `results/without-skill-opus-medium/trial-1/` within the case.
 
 | Case | What it asks |
 | --- | --- |

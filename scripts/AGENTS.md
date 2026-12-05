@@ -37,7 +37,7 @@ results, and the separation between the checkout and the model session.
 
 ## The Codex harness
 
-`--harness codex` runs a case without `--workspace` through `codex exec` and writes to `<model>-<effort>/`. It is tested
+`--harness codex` runs a case without `--workspace` through `codex exec`. It is tested
 with codex-cli 0.167.0; older releases reject some of the features it disables. Codex reads `AGENTS.md` from
 `CODEX_HOME` and skills from `HOME` whatever its flags, and project files from every directory between the session's and
 the nearest one with `.git`. A session that sees any of them reads the maintainer's own instructions and installed
@@ -55,6 +55,13 @@ for a refresh, a second Codex process that starts from the same `auth.json`, ano
 fail with a reused refresh token. Start one run alone first when runs fail that way.
 
 ## Result paths
+
+Every run names its effort in the result directory, `<model>-<effort>/` or `results/<arm>-<model>-<effort>/`, and the
+runner refuses a run without `--effort` or `$EFFORT`, since a result whose effort is the CLI's unnamed default cannot be
+compared with another. `<model>` is the whole `--model` value, dashes included, so the effort is the part after it. A
+fixture or review run's `run.txt` records no effort, and the directory name is the only record of it. A `<model>/` or
+`results/<arm>-<model>/` directory is legacy: it holds Claude runs from before the runner required an effort. The
+runner never writes there; keep it as it is.
 
 Publication writes below the case directory. Refuse symlinks in result paths below the case directory. Before
 overwriting an existing result in place, refuse a regular file with multiple hard links.

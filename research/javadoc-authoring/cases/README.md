@@ -21,15 +21,15 @@ its results are committed.
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --rev HEAD --require-multiple-turns \
+scripts/run_skill_case.py --effort medium --rev HEAD --require-multiple-turns \
   --skill agent-packages/godoc-authoring/.apm/skills/godoc-authoring \
   research/godoc-authoring/cases/members opus result
 ```
 
-`--rev HEAD` reads every skill from the current commit and writes `<model>/<name>.md`,
-`<model>/<name>.run.txt`, and `<model>/skill-tree`. To replay an older revision, pass it with `--rev` and use a
-copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
-working copy under `<model>/local/` without a skill-tree marker.
+`--rev HEAD` reads every skill from the current commit and writes `<model>-<effort>/<name>.md`,
+`<model>-<effort>/<name>.run.txt`, and `<model>-<effort>/skill-tree`. To replay an older revision, pass it with `--rev`
+and use a copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>-<effort>/local/` without a skill-tree marker.
 
 In the example, replace `godoc-authoring` in the skill and case paths to run a different doc-comment skill.
 The runner also loads the American english-developer-style skill. `--require-multiple-turns` rejects a

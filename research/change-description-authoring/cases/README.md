@@ -1,27 +1,28 @@
 # Regression cases for change-description-authoring
 
 Each directory here is one case: a frozen input in `prompt.md`, the checks in its `README.md`, and the results of each
-model under `<model>/`. `agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is
-re-run and how its results are committed.
+model and effort under `<model>-<effort>/`, or under `<model>/` for runs made before the runner required an effort.
+`agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is re-run and how its results
+are committed.
 
 ## Running a case
 
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --rev HEAD \
+scripts/run_skill_case.py --effort medium --rev HEAD \
   --skill agent-packages/change-description-authoring/.apm/skills/change-description-authoring \
   research/change-description-authoring/cases/<case> opus result
 ```
 
-`--rev HEAD` reads every skill from the current commit and writes `<model>/<name>.md`,
-`<model>/<name>.run.txt`, and `<model>/skill-tree`. To replay an older revision, pass it with `--rev` and use a
-copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
-working copy under `<model>/local/` without a skill-tree marker.
+`--rev HEAD` reads every skill from the current commit and writes `<model>-<effort>/<name>.md`,
+`<model>-<effort>/<name>.run.txt`, and `<model>-<effort>/skill-tree`. To replay an older revision, pass it with `--rev`
+and use a copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>-<effort>/local/` without a skill-tree marker.
 
 The runner loads change-description-authoring and the American english-developer-style skill. Add
-`--baseline` to run the same prompt with english-developer-style alone and write under `<model>/baseline/`.
-Set `EFFORT=high` for Haiku to match the committed Haiku runs.
+`--baseline` to run the same prompt with english-developer-style alone and write under `<model>-<effort>/baseline/`.
+The Haiku runs under `haiku/` were made with `EFFORT=high`.
 
 Then grade the results:
 

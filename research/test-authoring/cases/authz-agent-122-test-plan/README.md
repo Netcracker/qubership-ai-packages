@@ -64,7 +64,7 @@ has none.
 From the repository root, use a different run name for each arm and run:
 
 ```bash
-scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+scripts/run_skill_case.py --effort medium --workspace repository --rev HEAD --no-companion \
   --skill agent-packages/test-authoring/.apm/skills/test-authoring \
   --run-name trial-1 --keep-workspace \
   research/test-authoring/cases/authz-agent-122-test-plan <model> result

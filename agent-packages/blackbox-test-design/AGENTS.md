@@ -31,7 +31,7 @@ reference by reading where no case covers one:
 
 The behavioral cases are under `research/blackbox-test-design/cases/`. They follow `agent-packages/AGENTS.md`, under
 "Testing a skill against its cases", with one difference in layout: each case runs twice, with the skill and without it,
-so a result goes under `results/<arm>-<model>/`. Follow the
+so a result goes under `results/<arm>-<model>-<effort>/`. Follow the
 [behavioral case instructions](../../research/blackbox-test-design/README.md#behavioral-cases) and grade both arms
 with a separate agent given `cases/grade-prompt.md`. A change to
 this skill re-runs the arm with the skill in the cases whose `## Skill parts` it touches; a change to `test-authoring`

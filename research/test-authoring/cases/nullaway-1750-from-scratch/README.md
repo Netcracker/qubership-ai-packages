@@ -65,7 +65,7 @@ commit give `73 tests ran, 0 failed` on the fix (59 s with a warm Gradle cache),
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+scripts/run_skill_case.py --effort medium --workspace repository --rev HEAD --no-companion \
   --skill agent-packages/test-authoring/.apm/skills/test-authoring \
   --gradle-tests research/test-authoring/cases/gradle-nullaway.json \
   --run-name trial-1 --keep-workspace \

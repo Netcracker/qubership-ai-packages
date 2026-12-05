@@ -1,25 +1,25 @@
 # Regression cases for telemetry-authoring
 
 Each directory here is one case: a frozen input in `prompt.md`, the checks in its `README.md`, and the results of each
-model under `<model>/`. `agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is
-re-run and how its results are committed. The inputs are written for the case; the two with a real counterpart restate
-the facts of the earlier trials (`../ab-max-result-buffer.md`, `../ab-verify-release-deps.md`) as notes, so a run needs
-no checkout.
+model and effort under `<model>-<effort>/`, or under `<model>/` for runs made before the runner required an effort.
+`agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is re-run and how its results
+are committed. The inputs are written for the case; the two with a real counterpart restate the facts of the earlier
+trials (`../ab-max-result-buffer.md`, `../ab-verify-release-deps.md`) as notes, so a run needs no checkout.
 
 ## Running a case
 
 From the repository root:
 
 ```bash
-scripts/run_skill_case.py --references as-needed --rev HEAD --require-multiple-turns \
+scripts/run_skill_case.py --effort medium --references as-needed --rev HEAD --require-multiple-turns \
   --skill agent-packages/telemetry-authoring/.apm/skills/telemetry-authoring \
   research/telemetry-authoring/cases/<case> opus result
 ```
 
-`--rev HEAD` reads every skill from the current commit and writes `<model>/<name>.md`,
-`<model>/<name>.run.txt`, and `<model>/skill-tree`. To replay an older revision, pass it with `--rev` and use a
-copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
-working copy under `<model>/local/` without a skill-tree marker.
+`--rev HEAD` reads every skill from the current commit and writes `<model>-<effort>/<name>.md`,
+`<model>-<effort>/<name>.run.txt`, and `<model>-<effort>/skill-tree`. To replay an older revision, pass it with `--rev`
+and use a copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>-<effort>/local/` without a skill-tree marker.
 
 The runner loads telemetry-authoring and the American english-developer-style skill.
 With `--references as-needed`, open only the references that the skills direct the session to read.
@@ -50,13 +50,13 @@ telemetry_skill=agent-packages/telemetry-authoring/.apm/skills/telemetry-authori
 style_skill=agent-packages/english-us-developer-style/.apm/skills/english-developer-style
 
 for revision in caf692e9 42797eec; do
-  scripts/run_skill_case.py --references as-needed --rev "$revision" --require-multiple-turns \
+  scripts/run_skill_case.py --effort medium --references as-needed --rev "$revision" --require-multiple-turns \
     --skill "$telemetry_skill" --companion "$style_skill" --run-name "$revision" \
     "$comparison_dir" opus result
 done
 ```
 
-The two results and their metrics and telemetry tree markers are under `$comparison_dir/opus/`, one
+The two results and their metrics and telemetry tree markers are under `$comparison_dir/opus-medium/`, one
 subdirectory per revision.
 
 ## The cases
