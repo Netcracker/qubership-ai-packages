@@ -31,10 +31,19 @@ the rule now asks.
 
 ## Running it
 
+From the repository root:
+
 ```bash
-research/agent-instruction-authoring/cases/run-case.sh research/agent-instruction-authoring/cases/review-without-case opus result
+scripts/run_skill_case.py --rev HEAD \
+  --skill agent-packages/agent-instruction-authoring/.apm/skills/agent-instruction-authoring \
+  research/agent-instruction-authoring/cases/review-without-case opus result
 grep -n '^Verdict\|Verdict:' research/agent-instruction-authoring/cases/review-without-case/opus/result.md
 ```
+
+The runner copies the skill and `english-developer-style` out of the checkout and runs `claude -p` in safe mode with
+the Read tool. `--rev HEAD` writes a result you can commit, with `opus/skill-tree` beside it; pass `result-2` as the
+out name for the second run. Without `--rev`, the runner copies the working tree and writes a draft under
+`opus/local/` with no `skill-tree`; grep that path instead.
 
 The grep shows the three verdicts in order; read the quoted sentences to grade checks 1 and 3.
 
