@@ -82,10 +82,20 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   stops*.
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
-- **Commit results and draw conclusions from the target models, at least two runs per cell.** The targets are Opus and
-  Sonnet on Claude, and on Codex the sol and terra models (`gpt-6.2-sol` and `gpt-6.1-terra` at the time of writing)
-  at `--effort high`. A Codex result at another effort lands in its own `<model>-<effort>/` directory and is not
-  compared with the `high` ones. Haiku and luna are fine for iterating on wording against the checks a marker can
-  catch; revert an edit that helps them and hurts a target model.
+- **Commit results and draw conclusions from the target models, at least two runs per cell, at the effort the table
+  below gives.** `result.run.txt` records the effort of each run, and a Codex run writes to `<model>-<effort>/`, so a
+  result at another effort is not compared with these. The iteration models are fine for iterating on wording against
+  the checks a marker can catch; revert an edit that helps them and hurts a target model.
+
+  | Model | Harness | `--effort` | Use |
+  | --- | --- | --- | --- |
+  | Opus | `claude` | `medium` | Target |
+  | Sonnet | `claude` | `medium` | Target |
+  | sol (`gpt-6.2-sol`) | `codex` | `high` | Target |
+  | terra (`gpt-6.1-terra`) | `codex` | `high` | Target |
+  | Haiku | `claude` | `medium` | Iteration |
+  | luna (`gpt-6-luna`) | `codex` | `high` | Iteration |
+
+  The Codex names are the current models of each class; update the table when a class gets a new model.
 - **Before publishing,** run `make check` and `make check-descriptions`, and run `final-review` in a fresh session
   over the change.
