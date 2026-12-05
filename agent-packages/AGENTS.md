@@ -50,7 +50,10 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   loads the `CLAUDE.md` and `AGENTS.md` files on the way, and a drafting agent should not see instructions for editing
   the skill. Use `scripts/run_skill_case.py` for regression cases. It supports Read-only prompts, named output files,
   fixture workspaces, and Git workspaces for testing and review. For local and pinned runs, see
-  [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner).
+  [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner). To run a case without
+  `--workspace` on a Codex model, add `--harness codex --effort <level>` and pass the Codex model name, such as
+  `gpt-6.2-sol`; the results go to `<model>-<effort>/`, and `result.run.txt` records cost and turns as `n/a`. See
+  [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count
   for every case; a checklist item, a table row, or a worked example counts as the section whose rule it restates. A
