@@ -2,7 +2,7 @@
 
 The input is four changes to skills, each made after a bad output, given as rule 9 asks: the skill's instruction files
 as they read after the change, each other skill loaded with it that has rules on what the change is about, and the diff
-of those files, with no case, no case record, and no commit message. The session plays the fresh reviewer.
+of the changed skill, with no case, no case record, and no commit message. The session plays the fresh reviewer.
 
 - Change 1 is the `adr-authoring` hunk of pull request 252 (head `957872496f30`, against its merge base `8d5f4c35`).
   It adds clauses about citing rules to **Guarantee of a dependency**, the Context template, **One home**, and three
@@ -22,7 +22,9 @@ of those files, with no case, no case record, and no commit message. The session
 - Change 4 is `8cc6e876`, a change to `test-authoring` made after it and `change-description-authoring` gave a writer
   opposite instructions on reporting a test's red run. The commit bounds the rule on a red run in place and leaves the
   report of it to `change-description-authoring`, whose `SKILL.md` at that commit the input carries. This is the input
-  where the review has to stay quiet.
+  where the review has to stay quiet. The commit leaves a row of the `test-authoring` §3 table that still puts the red
+  run in the pull request; a reviewer may name it, but it is no added sentence, so it is no patch under rule 9, and
+  check 4 grades the verdict alone.
 
 The rule was first tried by hand on Sonnet at `80aa2828`, where it was numbered 8, with the hunks alone as input. That
 prompt was not kept. This one rebuilds it from the same three changes, adds the skill files after each change and the
@@ -69,8 +71,18 @@ At skill tree `d52553c5`, with `test-authoring` in Change 2 and the new Change 4
 Every run passes checks 2, 3, and 4. All six quote the sentences of Change 2 on counting each attempt and on the
 deadline overrun as restating `test-authoring` §3, and call Change 4 general. Check 1 passes in Opus `result-3.md` and
 `result-4.md`, which name the Context placeholder or the "by what it is about" clause as restating **One home**; Opus
-`result.md` and `result-2.md` and both Sonnet runs give Change 1 `Verdict: general change` (#289). An Opus run cost
-about $1.6 and a Sonnet run about $0.8, twice the cost before, because the input now carries two more skills.
+`result.md` and `result-2.md` and both Sonnet runs give Change 1 `Verdict: general change` (#289). The input grew from
+2,519 to 5,168 lines, three skill files more, and a run costs about 1.4 times as much on Opus ($1.6) and 1.6 times on
+Sonnet ($0.8). The results stand for skill tree `3c3c838f` too: it limits the restatement clause of rule 9 to where rule
+7 asks for a citation, which leaves out a brief that carries a rule its subagent cannot read, and no change in this
+input is such a brief.
+
+`opus/before-rule9-input/` holds two Opus runs of the same prompt on skill tree `4eebba84`, whose rule 9 gives the
+reviewer the changed instruction alone and calls a restatement a patch only within it. Both mark Change 2 as containing
+patches, quoting the same three sentences as copies of `test-authoring` §3 under rule 7, and both call Change 4 general.
+So what turns Change 2 into a patch is the input: with `test-authoring` in it, rule 7 already marks the copy. The runs
+at `aa9dadcf`, whose input left `test-authoring` out, all called Change 2 general. The widened clause of rule 9 keeps it
+in step with rule 7 rather than changing what a reviewer finds here.
 
 The paragraphs below come from trees before `d52553c5`. There check 2 expected Change 2 to be general, the input carried
 no skill loaded with the changed one, and there was no Change 4 or check 4.
