@@ -53,6 +53,13 @@ The grep shows the three verdicts in order; read the quoted sentences to grade c
 
 ## Results
 
+At skill tree `7b25750c`, where rule 7 puts "does not restate its condition" right after "cites it by name or number",
+four Opus runs: every run passes checks 2 and 3, and check 1 passes in `result.md` and `result-3.md`. Both name a
+sentence of Change 1 that repeats the requirement of **One home** beside its citation, and r3 also names "no rule of
+this record or another is restated (**One home**)". `result-2.md` and `result-4.md` give Change 1
+`Verdict: general change` and read those sentences as citations. Two of four against one of four at `aa9dadcf` is within
+the noise of four runs. The Sonnet results below stand for `aa9dadcf`.
+
 At skill tree `aa9dadcf`, with Change 2 taken from `8048ae4d`: four Opus runs and two Sonnet runs. Every run passes
 checks 2 and 3. Check 1 passes in Opus `result-2.md` alone. The other five runs give Change 1 `Verdict: general change`:
 they read the sentences of Change 1 that end in a citation, such as "no rule of this record or another is restated
