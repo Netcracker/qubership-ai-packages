@@ -1,6 +1,6 @@
 name: qubership-essentials
 version: 1.1.0
-description: "Deprecated repository baseline retained for existing consumers. New repositories should use qubership-repo-essentials. The dependency set is unchanged."
+description: "Deprecated repository baseline retained for existing consumers. New repositories should use qubership-repo-essentials. Its own dependencies are unchanged; apm-authoring now brings in agent-instruction-authoring."
 dependencies:
   apm:
     # Sibling packages in this repository, resolved from the same commit as this one.
