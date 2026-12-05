@@ -263,11 +263,16 @@ form.
   pinned seed is for replaying a failure, not for every run.
 - **A test on an open set when the change adds a member to one**: a constant to an enum, an implementation to an
   interface, an entry to a registry, a type to a mapping. The test enumerates the set from the code (`values()`, a
-  class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place
-  that enumerates it, so it fails on the next author who adds a member and handles it nowhere. Reading the set from
-  the code is right here: the set is the input, and the property is still stated by hand, as §5's row *Expected value
-  computed by the code under test* asks of the expected value. Where the compiler checks exhaustiveness (`match` on a
-  Rust enum, `switch` on a sealed type, a `never` check in TypeScript), rely on it and write no test.
+  class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place that
+  enumerates it, so it fails on the next author who adds a member and handles it nowhere. Reading the set from the code
+  is right here: the set is the input, and the property is still stated by hand, as §5's row *Expected value computed by
+  the code under test* asks of the expected value. Where the compiler checks exhaustiveness (`match` on a Rust enum,
+  `switch` on a sealed type, a `never` check in TypeScript), rely on it and write no test. Where ordinary changes add
+  members, such as test files, migrations, or route handlers, a count or a list written into the test by hand does not
+  replace the enumeration. Every change that adds a member edits that line, two changes in flight that add one each
+  conflict on it, and a count does not name the missing member. Where the specification fixes the members, as the codes
+  a protocol defines, or the list is the reviewed record of an interface, as an API snapshot, the list is the expected
+  value and stays.
 
 The partition set against the specification is a judgment no tool checks. Make it from the specification and the
 existing tests, and stop when every partition of the changed input has one case, every boundary of it has a case, every
@@ -294,6 +299,7 @@ them first; a mutation run confirms most of them.
 | A snapshot accepted unread | The snapshot file updated in the same commit as the behavior, with no note on what changed | Read it, name what changed and why, and narrow it to the output the behavior defines |
 | A regression test never seen red | No failing run on the base commit, by the author or by a test-first commit | The red run on the base commit (§1) |
 | An assertion that is never executed | The assert is not on the test's straight-line path: behind a condition that is false, in a loop over an empty collection, after an early return, inside a callback nothing invokes, or after a line in the same `try` block that throws first, with a `catch` that swallows it | Move the assertion to the top level of the test, or assert the condition that was supposed to hold before it (the collection is not empty, the callback ran); delete the swallowing `catch`, or assert on the exception |
+| A check over every member of a set the test selects by a glob, a path, or a package name, which also passes when the selection misses a member | A rule, a parser, or an assertion run over the files or classes a pattern selects, with no errors as its only expectation, or with the selection tied to the tree by a count written into the test | Compare the selection, as a set, with the same set enumerated another way (a directory walk, the version-control index, the registry the code reads), and report the members missing from either side. The second enumeration does not reuse the first one's pattern or matching code; if it does, both miss the same members, which is the row *Expected value computed by the code under test* applied to the selection. A selection that is the set's own definition, as `values()` or the registry itself, and an unfiltered scan of a directory owe only the check that the selection is not empty |
 
 Each repair can be gamed in turn, and the reviewer checks the second step too: an assertion added to satisfy the row
 *No assertion, or a print of the result in its place* can be a sanity check (*An assertion weakened until it passes*);
@@ -609,7 +615,8 @@ Run this over a test you wrote or one you are reviewing.
   that the inner limit fires first at the defaults (§4)?
 - Where another argument can influence the changed behavior, is it varied, one case per partition the behavior
   distinguishes, and would each fail with the changed behavior wrong for that value alone (§4)?
-- Does the change add a member to an open set, and does a test enumerate the set from the code (§4)?
+- Does the change add a member to an open set, and does a test enumerate the set from the code, rather than compare
+  it with a count or a list written by hand, where ordinary changes add members (§4)?
 - Do the partitions come from the specification, or from the branches of the code, and does the pull request name only
   a partition left untested or one the specification leaves open (§4)?
 - Any expected value computed by the code under test, or pasted from its output (§5)?
@@ -617,6 +624,8 @@ Run this over a test you wrote or one you are reviewing.
 - Is the unit under test, or the collaborator the test names, replaced by a double (§5)?
 - Any test whose only failure is an exception, where the contract defines a result, or whose assertion was weakened
   to pass (§5)?
+- Where a test checks every member of a set it selects by a glob, a path, or a package name, does it fail when the
+  selection misses a member, by comparing it with a second enumeration that does not reuse its pattern (§5)?
 - Any verification of a query, of call order, or of `no more interactions` that the contract does not define (§6)?
 - Any private name reached by reflection, a test-only export, or widened visibility (§6)?
 - Any mock of a type the repository does not own (§6)?

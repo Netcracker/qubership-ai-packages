@@ -68,7 +68,10 @@ Measured with `TableResource(data=…, schema=…).validate()` and `report.flatt
 
 The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-authoring 1.3.0.
 `claude-sonnet-5/run-2/result.diff` leaves out the hunk for `uv.lock`, 13080 lines, a lock file the session generated
-with `uv`.
+with `uv`. The results also stand for `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule
+on an open set, a line to `references/java/archunit.md`, one §11 question, and a clause to another, all on a test that
+checks every member of a set it selects by a pattern, or compares an open set with a count or a list written by hand;
+this case's change touches neither kind of test.
 
 ## Files
 

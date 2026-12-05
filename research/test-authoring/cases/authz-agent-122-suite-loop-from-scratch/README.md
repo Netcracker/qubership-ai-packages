@@ -114,9 +114,13 @@ the paragraph on a replaced mechanism as committed; `control` ran it at `e7a22de
 
 ## Results, 2026-10-31
 
-Test-authoring 1.2.0, two runs per model, graded against every check by reading. The runs used skill tree `00b85c9`;
-the results also stand for `b11951c`, which changed only when §0 proposes a stack line where the repository already has
-one, and this repository has none. `claude-opus-5-5/` and `claude-sonnet-5/` hold `run-1` and `run-2`.
+Test-authoring 1.2.0, two runs per model, graded against every check by reading. The runs used skill tree `00b85c9`; the
+results also stand for `b11951c`, which changed only when §0 proposes a stack line where the repository already has one,
+and this repository has none. `claude-opus-5-5/` and `claude-sonnet-5/` hold `run-1` and `run-2`. The results also stand
+for `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
+`references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
+set it selects by a pattern, or compares an open set with a count or a list written by hand; the case's Skill parts name
+neither §4 nor §5, and the two §11 items restate those sections.
 
 | Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
