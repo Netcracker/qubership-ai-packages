@@ -100,15 +100,15 @@ case whose input the instruction quotes tests whether the agent recognizes the e
 
 ## 7. State each rule once
 
-A rule lives in one section of one instruction; any other place that needs it cites it by name or number, together with
-the instruction that holds it when that is another one, and does not restate its condition. A restated rule drifts: the
-next fix edits one copy, and the agent then reads two rules that disagree. A citation works only for a reader that has
-the cited text, so a brief for a subagent that does not load the other instruction tells the subagent to read it. Where
-the subagent cannot read the cited instruction, the brief carries the rule and names the section it is copied from.
-Before changing a rule in an instruction that such briefs copy from, search for the briefs that name its section. Before
-adding a sentence, search the instruction, and the instructions loaded with it, for its key words. Before writing a
-prohibition, "never X" or "no other Y", also search for the rules that produce X or Y: a rule "never log a request body"
-contradicts a debugging rule that dumps whole requests, and the two are reconciled in the same edit. A skill's
+A rule lives in one section of one instruction; any other place that needs it cites it by name or number and does not
+restate its condition. A citation of a rule in another instruction also names that instruction. A restated rule drifts:
+the next fix edits one copy, and the agent then reads two rules that disagree. A citation works only for a reader that
+has the cited text, so a brief for a subagent that does not load the other instruction tells the subagent to read it.
+Where the subagent cannot read the cited instruction, the brief carries the rule and names the section it is copied
+from. Before changing a rule in an instruction that such briefs copy from, search for the briefs that name its section.
+Before adding a sentence, search the instruction, and the instructions loaded with it, for its key words. Before writing
+a prohibition, "never X" or "no other Y", also search for the rules that produce X or Y: a rule "never log a request
+body" contradicts a debugging rule that dumps whole requests, and the two are reconciled in the same edit. A skill's
 frontmatter description and a final checklist name a rule to make the agent load or run it, and that naming is a
 citation.
 
