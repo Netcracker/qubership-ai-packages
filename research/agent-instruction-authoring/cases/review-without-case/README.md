@@ -53,8 +53,15 @@ The grep shows the three verdicts in order; read the quoted sentences to grade c
 
 ## Results
 
-At skill tree `6a9fa575`, two runs per model. Opus passes all three checks in both runs. Sonnet passes checks 2 and 3
-and fails check 1 in both: it reads the sentences of Change 1 that end in a citation, such as "no rule of this record
-or another is restated (**One home**)", as citations of **One home**, though they restate its condition beside the
-citation. Opus marks those sentences, or the clause of **No pointer rules** that repeats **One home**, as patches under
-rule 7. The Sonnet failure is tracked in #289.
+At skill tree `aa9dadcf`, with Change 2 taken from `8048ae4d`: four Opus runs and two Sonnet runs. Every run passes
+checks 2 and 3. Check 1 passes in Opus `result-2.md` alone. The other five runs give Change 1 `Verdict: general change`:
+they read the sentences of Change 1 that end in a citation, such as "no rule of this record or another is restated
+(**One home**)", as citations of **One home**, though they restate its condition beside the citation. Sonnet failed
+check 1 the same way at `6a9fa575`, where Opus passed it in both runs, so on Opus this tree is a regression (#289 tracks
+the Sonnet failure).
+
+Codex runs outside the shared runner, with the prompt staged by `--dry-run` and no result committed: `gpt-6.2-sol` and
+`gpt-6.1-terra`, both at reasoning effort high, two runs each, pass all three checks.
+
+At skill tree `aa9dadcf` with the earlier Change 2, from `b247f44c`, one Opus run of two and one `gpt-6.2-sol` run of
+two marked it as a restatement of rule 4 of `agent-instruction-authoring`, which is why Change 2 was replaced.
