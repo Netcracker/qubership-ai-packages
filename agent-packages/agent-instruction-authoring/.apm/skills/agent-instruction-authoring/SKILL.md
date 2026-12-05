@@ -36,7 +36,7 @@ Every sentence of an instruction enters the agent's context whenever the instruc
 brief on every call, whether or not that task needs the sentence. A sentence earns that place only where an agent
 without it would act differently: a convention of the project, an order of steps the agent cannot infer, a failure that
 looks fine in the output. The agent already knows what any practitioner of its field knows: the vocabulary, such as "an
-idempotent request gives the same result when sent twice", and the standard procedures of the field's common tools, such
+idempotent request has the same effect when sent twice", and the standard procedures of the field's common tools, such
 as adding a dependency with the build tool. A sentence that states them changes nothing the agent does and stays out,
 unless the project uses the term or the procedure in another way, because there the agent's prior is wrong. For any
 other sentence, the check of rule 8 tells whether an agent acts differently with it: a clause that does not, on the
@@ -84,10 +84,11 @@ them.
 ## 5. Redraw a rule that needs a third exception
 
 Each "except" marks an input the rule's wording got wrong. A third one shows that the rule is drawn along the wrong
-line: find the condition that separates all the cases at once and state that condition instead. "Translate every
-string, except placeholders, except product names, except glossary terms" becomes "Translate the text a user reads, and
-leave what a program matches or a glossary fixes." An enumeration that is the content itself, such as the supported
-versions or the reserved words, is a list, not a chain of exceptions.
+line: find the condition that separates all the cases at once and state that condition instead. "Translate every string,
+except placeholders, except product names, except glossary terms" becomes "Translate the text a user reads, and keep
+every token whose form is fixed elsewhere: by a program that matches it, by the product it names, or by a glossary." An
+enumeration that is the content itself, such as the supported versions or the reserved words, is a list, not a chain of
+exceptions.
 
 ## 6. Keep the case out of the text
 

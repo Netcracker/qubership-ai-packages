@@ -27,6 +27,10 @@ devDependencies:
 Then run `apm install` and `apm compile` to merge the trigger into your
 local `AGENTS.md` / `CLAUDE.md`.
 
+The package depends on `agent-instruction-authoring`, a sibling package in
+this repository, whose rules its skill cites. APM 0.20 or later installs the
+sibling with it; an earlier APM skips it without an error.
+
 ## What you get
 
 - A short instruction that fires when the agent edits anything under

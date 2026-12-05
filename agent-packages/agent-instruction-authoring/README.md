@@ -34,4 +34,5 @@ dependencies:
     - Netcracker/qubership-ai-packages/agent-packages/agent-instruction-authoring#<ref>
 ```
 
-Then run `apm install` and `apm compile` to merge the trigger into your local `AGENTS.md` / `CLAUDE.md`.
+Then run `apm install` and `apm compile` to deploy the trigger. Where it lands depends on the APM version and the
+target: the local `AGENTS.md`, which `CLAUDE.md` imports, or a rule file under `.claude/rules/` for Claude Code.

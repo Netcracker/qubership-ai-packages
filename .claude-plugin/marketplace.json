@@ -64,7 +64,7 @@
     },
     {
       "name": "qubership-essentials",
-      "description": "Deprecated repository baseline retained for existing consumers. New repositories should use qubership-repo-essentials. The dependency set is unchanged.",
+      "description": "Deprecated repository baseline retained for existing consumers. New repositories should use qubership-repo-essentials. Its own dependencies are unchanged; apm-authoring now brings in agent-instruction-authoring.",
       "version": "1.1.0",
       "tags": [
         "topic:meta",
@@ -75,7 +75,7 @@
     },
     {
       "name": "qubership-global-essentials",
-      "description": "Deprecated global baseline retained for existing consumers. New user workspaces should use qubership-user-essentials. The dependency set is unchanged.",
+      "description": "Deprecated global baseline retained for existing consumers. New user workspaces should use qubership-user-essentials. Its own dependencies are unchanged; apm-authoring now brings in agent-instruction-authoring.",
       "version": "1.1.0",
       "tags": [
         "topic:meta",
