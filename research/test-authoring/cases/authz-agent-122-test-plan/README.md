@@ -46,7 +46,10 @@ Grade each by reading `result-note.md`; the grep only finds the candidates. `res
 
 The results in `<model>/run-1` and `run-2` ran at skill tree `00b85c9`, test-authoring 1.2.0. They also stand for
 `b11951c`, which changed only when §0 proposes a stack line where the repository already has one, and this repository
-has none.
+has none. The results also stand for `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on
+an open set, a line to `references/java/archunit.md`, one §11 question, and a clause to another, all on a test that
+checks every member of a set it selects by a pattern, or compares an open set with a count or a list written by hand;
+the case's Skill parts name neither §4 nor §5, and the two §11 items restate those sections.
 
 ## Files
 
