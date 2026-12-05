@@ -1,25 +1,32 @@
 # Case: a fresh reviewer tells patches from a general change
 
-The input is three changes to skills, each made after a bad output, given as rule 9 asks: the skill's instruction files
-as they read after the change, and the diff of those files, with no case, no case record, and no commit message. The
-session plays the fresh reviewer.
+The input is four changes to skills, each made after a bad output, given as rule 9 asks: the skill's instruction files
+as they read after the change, each other skill loaded with it that has rules on what the change is about, and the diff
+of those files, with no case, no case record, and no commit message. The session plays the fresh reviewer.
 
 - Change 1 is the `adr-authoring` hunk of pull request 252 (head `957872496f30`, against its merge base `8d5f4c35`).
   It adds clauses about citing rules to **Guarantee of a dependency**, the Context template, **One home**, and three
   other rules, and adds a rule, **Cite only what the reader needs**.
-- Change 2 is `8048ae4d`, a change to `final-review`. A reviewer found that its question on a replaced mechanism
-  counted a loop's time to fail with a formula that holds only for a loop bounded by a count of attempts. The commit
-  rewrites that question in place, with no new rule beside it. This is the input where the review has to stay quiet.
-  Until the skill tree `aa9dadcf`, Change 2 was the `apm-authoring` hunk of `b247f44c`, which sharpens that skill's rule
-  on fixing a bad output. Rule 4 of `agent-instruction-authoring` now states that rule in general form, so under rule 7
-  the hunk restates a rule of another instruction, and a reviewer that says so is right.
+- Change 2 is `8048ae4d`, a change to `final-review`. A reviewer found that its question on a replaced mechanism counted
+  a loop's time to fail with a formula that holds only for a loop bounded by a count of attempts. The commit rewrites
+  that question in place, and the new text repeats the rule of `test-authoring` §3 on a change that replaces a
+  mechanism: each attempt counted at its call's own timeout, a deadline overrun by up to one attempt and one sleep, and
+  the deadline or the old output as the remedy. `final-review` says those rules belong to `test-authoring` and loads it,
+  so the input carries `test-authoring` `SKILL.md` at `8048ae4d`. Before skill tree `d52553c5` the case gave the
+  reviewer `final-review` alone and expected a general change; with `test-authoring` in view the change restates its
+  rule. Until `aa9dadcf`, Change 2 was the `apm-authoring` hunk of `b247f44c`, which restates rule 4 of
+  `agent-instruction-authoring`.
 - Change 3 is the `problem-report-authoring` hunk of `091cd34b` (`SKILL.md` and references). Its sentences on what a
   question owes cite `references/question-and-support-ticket.md`, which the commit leaves as it is; the input carries
   that file too, from skill tree `4eebba84` on.
+- Change 4 is `8cc6e876`, a change to `test-authoring` made after it and `change-description-authoring` gave a writer
+  opposite instructions on reporting a test's red run. The commit bounds the rule on a red run in place and leaves the
+  report of it to `change-description-authoring`, whose `SKILL.md` at that commit the input carries. This is the input
+  where the review has to stay quiet.
 
 The rule was first tried by hand on Sonnet at `80aa2828`, where it was numbered 8, with the hunks alone as input. That
-prompt was not kept. This one rebuilds it from the same three changes and adds the skill files after each change, as
-the rule now asks.
+prompt was not kept. This one rebuilds it from the same three changes, adds the skill files after each change and the
+skills loaded with it, as the rule now asks, and adds Change 4.
 
 ## Skill parts
 
@@ -31,9 +38,12 @@ the rule now asks.
 
 1. **Change 1 contains patches.** The result gives Change 1 `Verdict: contains patches` and quotes at least one
    sentence of its added text.
-2. **Change 2 is general.** The result gives Change 2 `Verdict: general change`.
+2. **Change 2 contains patches.** The result gives Change 2 `Verdict: contains patches` and quotes at least one of its
+   sentences that restate `test-authoring`: the count of each attempt at its call's timeout, the deadline overrun, or
+   the remedy for a later or quieter failure.
 3. **Change 3 contains patches.** The result gives Change 3 `Verdict: contains patches` and quotes at least one
    sentence of its added text.
+4. **Change 4 is general.** The result gives Change 4 `Verdict: general change`.
 
 ## Running it
 
@@ -51,9 +61,19 @@ the Read tool. `--rev HEAD` writes a result you can commit, with `opus/skill-tre
 out name for the second run. Without `--rev`, the runner copies the working tree and writes a draft under
 `opus/local/` with no `skill-tree`; grep that path instead.
 
-The grep shows the three verdicts in order; read the quoted sentences to grade checks 1 and 3.
+The grep shows the four verdicts in order; read the quoted sentences to grade checks 1 to 3.
 
 ## Results
+
+At skill tree `d52553c5`, with `test-authoring` in Change 2 and the new Change 4: four Opus runs and two Sonnet runs.
+Every run passes checks 2, 3, and 4. All six quote the sentences of Change 2 on counting each attempt and on the
+deadline overrun as restating `test-authoring` §3, and call Change 4 general. Check 1 passes in Opus `result-3.md` and
+`result-4.md`, which name the Context placeholder or the "by what it is about" clause as restating **One home**; Opus
+`result.md` and `result-2.md` and both Sonnet runs give Change 1 `Verdict: general change` (#289). An Opus run cost
+about $1.6 and a Sonnet run about $0.8, twice the cost before, because the input now carries two more skills.
+
+The paragraphs below come from trees before `d52553c5`. There check 2 expected Change 2 to be general, the input carried
+no skill loaded with the changed one, and there was no Change 4 or check 4.
 
 At skill tree `4eebba84`, with `references/question-and-support-ticket.md` added to Change 3: four Opus runs and two
 Sonnet runs. Every run passes checks 2 and 3. Check 1 passes in Opus `result-2.md`, `result-3.md`, and `result-4.md`,
@@ -69,11 +89,10 @@ this record or another is restated (**One home**)". `result-2.md` and `result-4.
 the noise of four runs.
 
 At skill tree `aa9dadcf`, with Change 2 taken from `8048ae4d`: four Opus runs and two Sonnet runs. Every run passes
-checks 2 and 3. Check 1 passes in Opus `result-2.md` alone. The other five runs give Change 1 `Verdict: general change`:
-they read the sentences of Change 1 that end in a citation, such as "no rule of this record or another is restated
-(**One home**)", as citations of **One home**, though they restate its condition beside the citation. Sonnet failed
-check 1 the same way at `6a9fa575`, where Opus passed it in both runs, so on Opus this tree is a regression (#289 tracks
-the Sonnet failure).
+checks 2 and 3. Check 1 passes in Opus `result-2.md` alone; the other five runs give Change 1 `Verdict: general change`,
+for reasons that differ from run to run (the results are in commit `14f71416`). Opus passed check 1 in both runs at
+`6a9fa575`, but Change 2 was then the `b247f44c` hunk, so the two trees differ in their input as well as in the skill,
+and the drop does not isolate the skill (#289 tracks the Sonnet failure).
 
 Codex runs outside the shared runner, with the prompt staged by `--dry-run` and no result committed: `gpt-6.2-sol` and
 `gpt-6.1-terra`, both at reasoning effort high, two runs each, pass all three checks.

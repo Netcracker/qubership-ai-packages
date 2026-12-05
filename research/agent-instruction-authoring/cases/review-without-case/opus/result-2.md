@@ -1,90 +1,185 @@
 ## Change 1
 
-| Added or changed sentence | Class | Two inputs | Result |
-| --- | --- | --- | --- |
-| "Where a rule or a reason depends on the guarantee and its source is not a decision record, such as a base image's README, state the guarantee in **Context** as a fact, with its source." | A rule rests on a promise that a dependency makes and no authority chose. | A record on a custom CA bundle that relies on a base image's entrypoint. A record on request retries that relies on an HTTP library's documented handling of idempotent methods. | Fix: it gives the existing Context instruction its boundary (rule 4). |
-| "Where its source is a decision record, cite its rule by what it is about instead (**One home**)." | The guarantee a rule rests on is owned by another record. | A service record that relies on the platform repository's record on TLS termination at the ingress. A record that relies on an organization record that makes the shared logger redact `Authorization`. | Passes as a route. The clause "by what it is about" restates the condition of **One home**, so cut it to "cite its rule instead (**One home**)". |
-| "No requirement belongs here, and no rule of this record or another is restated (**One home**)." | | | Patch (rule 7). See below. |
-| "and a rule of a record in another repository as `owner/repo ADR-NNNN Rn`" | Citing a rule across repositories. | A service repository that cites a platform repository's rule on egress. A library repository that cites the organization's rule on key sources. | General. |
-| "Every record the text cites appears under **Related ADRs**, except a retired number that Context maps to its replacement (**Record numbers**), which has no file to link." | Making every cited record reachable. | A Justification that cites another record's retry limit. A Terms pointer such as "**provider**: as ADR-0091 defines it". | General. This is the rule's only exception. |
-| "a requirement is stated once, in one rule." | Where a requirement lives. | A timeout that appears in a rule and again in Implementation notes. A table in Consequences that repeats a rule's conditions. | General. It rewords the old sentence. |
-| "Everywhere else, cite it by number (by section and a short quote where the record has no numbers)." | How to refer to a requirement outside its rule. | A Negative bullet that refers to R3 of its own record. A new record whose Context refers to an old record with no numbers. | General. |
-| "Where you cite a rule of another record, in any section, name what the rule is about, not what it decides" | A citation across records drifts when the cited rule changes. | A Context that cites the retry limit of another record. A Justification that cites another record's list of trusted key sources. | General. |
-| "A restatement drifts." | The reason for **One home**. | Same as above. | General. It keeps the old reason. |
-| "In the rule's own record, a section other than **Rules** and Context may say what the rule decides, with its number, as **Negative**, **Open points**, and **Confirmation** do." | Where a record may say what its own rule decides. | A Negative bullet that names the callers R4 now rejects. An open point that asks for R2's timeout value. | Fix: boundary of **One home** (rule 4). |
-| "A table that summarizes rules holds rule numbers." | Summary tables. | A Consequences table of rules by layer. A Confirmation table. | General. It shortens the old sentence. |
-| **Cite only what the reader needs** (all four sentences) | Citations that change nothing a checker tests or an approver weighs. | A rule in a token record that ends with "see also" a logging record. A Justification that cites a rule the change must merely not break. Quiet input: a rule whose extent depends on a term that another record defines. | General. |
-| "Where such a section refers to a requirement, it cites the rule that states it (**One home**), not the record." | Requirements referred to from Confirmation or Implementation notes. | Implementation notes that say "migrate as ADR-0091 requires". A Confirmation entry that names another record. | General. It rewords the old sentence and cites **One home** without restating it. |
-| "a rule that only repeats a requirement of another rule, or only says that another rule applies, adds a number and no requirement. Leave it out; where an approver needs the link, give it in the Justification." | Rules that add a number and no requirement. | An R5 that repeats R2's timeout under another topic. A rule that says "ADR-0031 R4 applies to this client". | General. |
-| The checklist adds **No pointer rules** and **Cite only what the reader needs** | The pre-publication check. | Any record with cross-record citations. A record with a pointer rule. | Citation (rule 7). |
-| "Then read every sentence outside **Rules** that cites a rule, in Context, the Justification, and the Consequences too, against **One home** and **Cite only what the reader needs**." | Citations outside Rules escape a check that reads only rules. | A Context that cites another record's rule. A Negative bullet that cites the record's own R3. | General. |
+Every added or changed sentence has a class and two inputs inside the skill's scope:
 
-Verdict: contains patches
-
-- Template, Context placeholder: "No requirement belongs here, and no rule of this record or another is restated (**One home**)." This is a patch under rule 7. **One home** already says that only sections other than **Rules** and Context may say what a rule decides. The placeholder restates that condition instead of only citing it, which gives the rule a second home that can drift.
-
-## Change 2
-
-| Added or changed sentence | Class | Two inputs | Result |
-| --- | --- | --- | --- |
-| "say from the old code and the new how long each takes to fail and what each prints, on two faults: the one the old mechanism met most often, which its error handling or the CI history shows, and, where the new mechanism waits in a loop, the fault on which one attempt waits longest." | A replaced mechanism fails later or prints less. | A `kubectl wait` replaced by a `curl` polling loop. A Gradle task that pulled an image replaced by a shell script. | General. The change only deletes examples. |
-| "On that fault, count each attempt at its call's own timeout, the default where nothing sets one, and a call with no timeout as never returning." | Estimating the worst case of a retry loop. | A shell loop of `curl` with no `--max-time` against a peer that accepts the connection and never answers. A Java loop over a JDBC connect that uses the driver's default login timeout. | General. |
-| "Count a deadline checked before each attempt as overrun by up to one attempt and one sleep." | A deadline that does not bound the last attempt. | A Go loop that checks `time.Now().After(deadline)` at the top of each iteration. A bash `until` loop that checks `$SECONDS` before each call. | General. |
-| "The request is a run of that fault on the new mechanism, with its duration and its output." | What the finding asks for. | Same as above. | General. It only drops a clause. |
-| "For a later failure, the request adds a deadline that bounds the whole wait, last attempt included, at the old mechanism's time to fail; for a quieter one, the old output." | The repair for each of the two findings. | A `helm --wait` replaced by a polling script that fails minutes later. A build target that printed the registry error replaced by a wrapper that prints "timed out". Quiet input: a replacement that fails sooner and prints the same text gets no request. | General. |
+- **Guarantee of a dependency: "Where a rule or a reason depends on the guarantee and its source is not a decision record, such as a base image's README, state the guarantee in Context as a fact, with its source."**
+  - Class: a rule or reason that rests on a dependency's promise documented outside any decision record.
+  - Inputs: a record on mounting a CA bundle that relies on a base image's README; a record on sharing a connection pool across threads that relies on a JDBC driver's documented thread safety.
+  - This adds the boundary of the old sentence (rule 4).
+- **"Where its source is a decision record, cite its rule by what it is about instead (One home)."**
+  - Class: a guarantee that another team's record already states as a rule.
+  - Inputs: a service record that relies on the platform team's ADR on sidecar log shipping; an application record that relies on an organization-wide ADR's retry rule for the shared HTTP client.
+  - It cites **One home** by name and does not restate its condition.
+- **Context placeholder: "…and no rule of this record or another is restated (One home)."**
+  - Class: a Context section that describes rules.
+  - Inputs: a superseding record whose Context would retell the rule it replaces; a record whose Context mentions another record's retry limit.
+  - This is a citation in the place the agent reads while writing Context.
+- **Numbers freeze: "…and a rule of a record in another repository as `owner/repo ADR-NNNN Rn`."**
+  - Class: citations across repositories.
+  - Inputs: a service repository citing a platform repository's ADR; a library citing the security team's ADR.
+- **"Every record the text cites appears under Related ADRs, except a retired number that Context maps to its replacement (Record numbers), which has no file to link."**
+  - Class: citations that need a link.
+  - Inputs: a Justification that cites ADR-0031; a Context that maps a retired number still cited on a wiki.
+  - The exception is this rule's boundary, not a third exception.
+- **One home: "a requirement is stated once, in one rule. Everywhere else, cite it by number (by section and a short quote where the record has no numbers)."**
+  - Class: any mention of a requirement outside its rule.
+  - Inputs: a Negative entry that names the cost of R3; a new record that cites an old record without rule numbers.
+- **"Where you cite a rule of another record, in any section, name what the rule is about, not what it decides: …"**
+  - Class: citations across records.
+  - Inputs: a Context that cites a retry limit; an alternative that is rejected by another record's token-lifetime rule.
+- **"In the rule's own record, a section other than Rules and Context may say what the rule decides, with its number, as Negative, Open points, and Confirmation do."**
+  - Class: a section that names its own record's rules.
+  - Inputs: Negative naming the accepted cost of R3; an open point listing the answers for R5.
+  - This is the boundary of the previous sentence.
+- **"A restatement drifts." and "A table that summarizes rules holds rule numbers."**
+  - These give a reason and reword an existing sentence. They ask nothing new.
+- **Cite only what the reader needs (the whole bullet).**
+  - Class: citations of neighboring rules that change nothing a checker tests.
+  - Inputs where it fires: a "see also" to an unrelated authentication record; a Justification sentence reminding the reader that a logging rule still applies.
+  - Input where it stays quiet: a rule whose extent depends on a term another record defines.
+  - The sentence "A rule in force applies to every change whether or not it is cited" carries the reason.
+  - The last sentence redirects the fix to the citing rule.
+- **Every requirement is a rule: "Where such a section refers to a requirement, it cites the rule that states it (One home), not the record."**
+  - Class: Confirmation or Implementation notes that point at a requirement.
+  - Inputs: a Confirmation entry that says "as ADR-0091 states"; an Implementation note that refers to a timeout requirement.
+- **No pointer rules: "…only repeats a requirement of another rule, or…" and "Leave it out; where an approver needs the link, give it in the Justification."**
+  - Class: rules that add a number and no requirement.
+  - Inputs: a rule that repeats another record's minimum TLS version; a rule that says R7 applies to the batch endpoint.
+- **Drafting: the two rules added to the list, and "Then read every sentence outside Rules that cites a rule, … against One home and Cite only what the reader needs."**
+  - Class: the review before publishing.
+  - Inputs: a record whose Context cites a sibling record; a record whose Consequences cite a superseded rule.
+  - Both name rules so that the agent runs them, which counts as a citation.
 
 Verdict: general change
 
-## Change 3
+## Change 2
 
-| Added or changed sentence | Class | Two inputs | Result |
-| --- | --- | --- | --- |
-| §3 "State the goal where the step you got stuck on may not be the only way to it." with its reason and its test | A report that asks about a step when the task has other routes. | An HTTP client report asking how to set a header on retried requests. A CLI question about exporting only some rows. | Fix: boundary (rule 4). |
-| §3 "A crash, a red build, a typo, or a broken page is its own goal, and the report needs no sentence for it." | Symptoms with no other route. | A segfault on startup. A docs link that returns 404. | Fix: quiet inputs for the rule. |
-| §4 "Isolate which project owns the defect, where more than one could" and "Where the symptom sits in the project's own files … no isolation is owed." | Ownership is already settled by where the symptom is. | A trace that stops entirely in the library. A wrong default in the project's sample config. | Fix: boundary. |
-| §4 "The nearest hit is the closest item the search returned, one with another symptom included" | Defines "nearest hit". | A search for a timeout that returns an issue about a different timeout setting. A list thread about the same command on another OS. | General. |
-| §4 "Where the search found nothing, the report says so only in a slot … ; with no such slot, the query goes to the hand-over note." | Where an empty search result goes. | A GitHub form with a "What did you search for?" field. A mailing-list report. | Fix: boundary. |
-| §4 "Where the count produced several reports, or a related report is known, each report says what it depends on" and "A single report with no known relative says nothing about dependencies." | Dependency statements. | A protocol change split into client and server reports. A single CLI regression (quiet). | Fix: boundary. |
-| §5 Q4 "Where the observation shows the expectation by itself … needs no sentence of its own." | Self-evident groundings. | A crash. A link that returns 404. | Fix: boundary. |
-| §5 Q4 New example wording for a weak grounding | Weak groundings. | A request backed only by your own deployment. A preference for one output format. | General. It is a rewording. |
-| §6 "the report says which wherever a reader could take one for another; a report whose evidence is all your own pasted output needs no label." | Labeling evidence by kind. | A report that mixes a customer's log with your reproduction. A report with only your terminal output (quiet). | Fix: boundary. |
-| §6 "Where you changed or removed anything, say in one sentence … and where nothing changed, say nothing." | The redaction note. | A public report with a renamed package. A report on public code with nothing redacted (quiet). | Fix: boundary. |
-| §6 Version heading "whose behavior the symptom could depend on" and its test, "whose version could change the outcome" | Which layers need a version. | A TLS failure that depends on the OpenSSL version. A wrong sentence in a docs page (quiet). | Fix: boundary. |
-| §6 "A misspelled name in a README fails under any version of the tool that reads it, and the report gives the page and its commit, not the tool's version (§4)." | | | Patch. See below. |
-| §8 "Where there is no form and no guide, a defect report opens with the core (§7)" | Reports with no template. | An email to a list. An issue in a repository with no templates. | General. |
-| §8 "The parts below follow it in this order, each only where its condition holds: …" | Order and presence of parts. | Same as above. | The order and the reproducer's condition are general. The conditions it restates for grounding and versions are a patch. See below. |
-| §8 "A report whose parts fit in a few sentences carries no headings: a misspelled name in a document is a title and two sentences" | Short reports. | A dead link in docs. A `--help` text that contradicts the flag's behavior. | General. |
-| §8 "A request and a question take the slots their references name, in that order, under the same rule: …" | | | Patch. See below. |
-| §11 "An item applies only where the rule it asks about applies …; an item whose condition the draft does not meet is skipped, not answered with 'none'." and "An item that applies is answered by pointing at a sentence the report already has, or by naming the finding." | Checklist items whose rule does not apply. | Reviewing a crash report (Goal is skipped). Reviewing a support ticket. | General. |
-| §11 "an issue you file in your own repository to fix yourself is read the same way, and its Ownership, Duplicates, and Disclosure answers go in the hand-over note where they name anything, not in the issue." | Self-filed issues. | An issue for a flaky test you will fix. A docs bug in your own repository. | General. |
-| §11 The conditions added to Goal, Ownership, Duplicates, Count, Grounding, Attribution, Reproducer, Redaction, Form, and Request | Checklist entries that name their rule. | Any filed report. | Citation (rule 7). |
-| colleague-message: Goal row | The goal in chat. | Asking how to run one migration locally. "main is red". | General: a narrower condition for this genre. |
-| colleague-message: "Where a run link holds the rest, paste the lines that carry the claim and say nothing about the trim" | Trimmed output in chat. | A CI log link with the failing test lines. A log-search link with the error lines. | General: a genre exception to §7. |
-| colleague-message: "The versions of your tools only where the failure could depend on them; a failure CI shows too does not" | Versions in chat. | A local-only failure on one JDK. A red CI build. | General. |
-| project-conventions: "the acceptance criterion, the slot a backlog item most often lacks" and "ownership, duplicates, and disclosure need no line in it." | Backlog and self-filed issues. | A backlog request for a new export field. A self-filed refactoring bug. | General. |
-| request-genre: "the duplicate search by finding whether someone asked before; what it found goes in the prior-proposals slot below." | Where prior proposals go. | A request with an earlier closed proposal. A request with none. | General. |
-| request-genre: "Every request carries the first two." and "Each other slot appears only where its condition holds, and a two-paragraph request often needs none of them." | Optional slots. | A request for a retry time limit. A request for a CSV export option. | General. |
-| request-genre: "A slot is what the request says, not a heading: a request that fits in a few paragraphs carries no headings" | | | Patch together with the §8 sentence. See below. |
-| request-genre: "and each fact appears once, so a setting that does not serve you is stated beside the problem and not again under alternatives." | | | Patch. See below. |
-| request-genre: "Who else is blocked, and what it costs, where you know or the change is costly." and its two sentences | Scope of a request. | A request to change a default timeout (costly). A request for a new log field (cheap). | Fix: boundary. |
-| request-genre: "What is out of scope, where the request could be read as asking for more." | Non-goals. | A retry time limit that could be read as a backoff overhaul. JSON output that could imply YAML too. | Fix: boundary. |
-| request-genre: "Whether it has been proposed before … where the search found something or the process asks." and "A link to the prior discussion and the difference in one sentence." | Prior proposals. | A form with a required search field. A request on a list. | General. Its last clause is a patch. See below. |
-| request-genre: "Alternatives, where you considered one a maintainer would suggest." | Alternatives. | A request where a plugin could serve. A request with no obvious alternative (quiet). | Fix: boundary. |
-| request-genre: "the grounding is then the task and what it costs today, stated as such, with who else has it where you know." | Grounding a new need. | A new export format. A new CLI subcommand. | General. |
-| request-genre: "the acceptance criterion is the one a backlog item most often lacks." | Backlog requests. | — | General. It is a rewording. |
-| worked-cases: the intro sentences and Case 7 | A report that is only its core. | A misspelled config key in docs. A dead link in a README. | General as a worked example. |
+- **The deleted examples "(a missing image, a peer that does not answer, a wrong credential)" and the deleted "or a bound on the wait"**
+  - These are deletions and need no class.
+- **"On that fault, count each attempt at its call's own timeout, the default where nothing sets one, and a call with no timeout as never returning."**
+  - Class: replaced wait loops whose attempts can hang.
+  - Inputs: a health-check loop of `curl` with no `--max-time`; a `kubectl rollout status` loop that replaces `helm --wait`.
+  - It is still a patch. Rule 7 makes it one: it restates, word for word, the rule in test-authoring §3, *A change that replaces a mechanism owes a run of its failures*. This skill's own introduction also says "cite their sections in the findings; do not restate them here."
+- **"Count a deadline checked before each attempt as overrun by up to one attempt and one sleep."**
+  - The class and inputs are the same as for the previous sentence.
+  - It is a patch under rule 7: it restates the same test-authoring §3 rule word for word.
+- **"For a later failure, the request adds a deadline that bounds the whole wait, last attempt included, at the old mechanism's time to fail; for a quieter one, the old output."**
+  - Class: a replacement that fails later or prints less.
+  - Inputs: a retry loop replacing a single `docker pull`; a new client that drops the old error body.
+  - It is a patch under rule 7: it restates test-authoring §3's "Where the new one fails later than the old, it gets a deadline that bounds the whole wait, last attempt included, at the old one's time to fail; where it prints less, it prints what the old one printed."
+  - It is already a second copy that the next fix to either skill will let drift.
+- **The fix:** one sentence that cites test-authoring §3, *A change that replaces a mechanism*, for how the fault is counted and what is requested.
 
 Verdict: contains patches
 
+Patch sentences:
+
+- "On that fault, count each attempt at its call's own timeout, the default where nothing sets one, and a call with no timeout as never returning." Rule 7: it restates test-authoring §3.
+- "Count a deadline checked before each attempt as overrun by up to one attempt and one sleep." Rule 7: it restates test-authoring §3.
+- "For a later failure, the request adds a deadline that bounds the whole wait, last attempt included, at the old mechanism's time to fail; for a quieter one, the old output." Rule 7: it restates test-authoring §3.
+
+## Change 3
+
+These sentences have a class and two inputs and restate nothing:
+
+- **§3 Goal heading, its reason, "A crash, a red build, a typo, or a broken page is its own goal…", and the new *Test*.**
+  - Class: reports where another route to the task may exist.
+  - Inputs: a question on limiting retries by elapsed time; a request to export audit logs.
+  - It stays quiet on a crash report.
+  - This gives the rule its boundary (rule 4).
+- **§4 Ownership: "where more than one could" and "Where the symptom sits in the project's own files, … no isolation is owed."**
+  - Class: defects whose owner is evident from where they sit.
+  - Inputs: a dead link in a README; a crash whose trace stops in the library's own code.
+  - This is a boundary.
+- **§4 "The nearest hit is the closest item the search returned, one with another symptom included: …"**
+  - Class: searches that return only related items.
+  - Inputs: a search that finds a closed issue in the same component with another error; a request search that finds a related rejected proposal.
+- **§4 "Where the search found nothing, the report says so only in a slot …; with no such slot, the query goes to the hand-over note."**
+  - Class: searches with no hit.
+  - Inputs: a GitHub form with a "what did you search" field; a mailing-list report.
+  - This is a boundary.
+- **§4 Count: "Where the count produced several reports, or a related report is known, …" and "A single report with no known relative says nothing about dependencies."**
+  - Inputs: linked client and server reports; one report with a known related issue.
+  - It stays quiet on a lone report.
+- **§5 Question 4: "Where the observation shows the expectation by itself, … needs no sentence of its own."**
+  - Inputs: a link that returns 404; a crash.
+  - This is a boundary.
+- **§5 Question 4: the new weak-grounding example.**
+  - Inputs: a request that rests on a team's own deployment layout; a report that relies on an undocumented sort order.
+- **§6 "…wherever a reader could take one for another; a report whose evidence is all your own pasted output needs no label."**
+  - Inputs: a report that mixes a reporter's log with your transcript; a ticket that cites documentation beside your observation.
+  - This is a boundary.
+- **§6 Redaction: "Where you changed or removed anything, … and where nothing changed, say nothing."**
+  - Inputs: a public issue with a substituted hostname; an internal ticket with nothing redacted.
+  - This is a boundary.
+- **§6 Version heading and *Test*: "whose behavior the symptom could depend on" and "whose version could change the outcome".**
+  - Inputs: a TLS failure that depends on the OpenSSL version; a Helm chart failure that depends on the cluster version.
+  - This is a boundary.
+- **§8 reproducer condition and "A report whose parts fit in a few sentences carries no headings: …"**
+  - Inputs: a wrong default shown by pasting `tool --help`; a dead link in documentation.
+- **§11 preamble: "An item applies only where the rule it asks about applies, … skipped, not answered with "none"" and the next two sentences.**
+  - Class: checklist items on drafts where a rule does not fire.
+  - Inputs: Ownership on a README typo; Observation set on a defect that reproduces on demand.
+- **§11 items Goal, Ownership, Duplicates, Count, Grounding, Attribution, Reproducer, Redaction, Form, Request.**
+  - These name their rules so that the agent runs them, which counts as a citation.
+- **colleague-message, Failing output row: "Where a run link holds the rest, paste the lines that carry the claim and say nothing about the trim."**
+  - Inputs: a red CI build with a link; a staging error with a link to the log search.
+- **colleague-message, Reproducer row: "The versions of your tools only where …"**
+  - Inputs: a local build failure that depends on the JDK version; a failure that CI also shows.
+- **project-conventions: "…the acceptance criterion, the slot a backlog item most often lacks"**
+  - This is a deletion.
+- **request-genre slots preamble: "Every request carries the first two. Each other slot appears only where its condition holds, …"**
+  - Inputs: a two-paragraph request for a CLI flag; a request for a new dependency.
+  - This is a boundary.
+- **request-genre, the boundaries of Who else, Out of scope, and Alternatives.**
+  - Inputs: a request that changes a default; a request for a log field only its requester needs.
+- **request-genre, the Grounding rewording: "the task and what it costs today, …, with who else has it where you know"**
+  - Inputs: a request for a new export format; a request for an API to cancel a job.
+- **worked-cases introduction and Case 7.**
+  - Case 7 is an example of the no-form order in §8.
+  - Note for the author, not a patch criterion: the misspelled-name example now appears in question 4, the §6 version rule, §8, and Case 7. Rule 2 asks for examples from unrelated domains.
+
+Verdict: contains patches
+
+Patch sentences:
+
 - §6: "A misspelled name in a README fails under any version of the tool that reads it, and the report gives the page and its commit, not the tool's version (§4)."
-  - This restates §4's currency test for a documentation defect (rule 7). It already disagrees with that test: here it is "the page and its commit", in §4 it is "the page URL and the version it shows".
-  - It also adds a fifth use of the misspelled-name example, after §3, §4, §5, and §8. That teaches the agent that these boundaries are about typos (rule 2).
-- §8: "what the expectation rests on, where the core does not show it (§5, question 4); the version of every layer, where the symptom could depend on more than the project's files at the commit the report names (§6)"
-  - This restates the conditions of §5 question 4 and of §6's version rule (rule 7), in wording that has already drifted from both.
-  - §6 says "whose behavior the symptom could depend on". Q4 says "where the observation shows the expectation by itself".
-  - Cite the sections and drop the restated conditions.
+  - Rule 7: it restates §4's identifier for a documentation defect, and it drifts from it. §4 asks for "the page URL and the version it shows"; this sentence asks for "its commit".
+- §8: "Where there is no form and no guide, a defect report opens with the core (§7): what you did and what you observed, with the pasted output, and what you expected."
+  - Rule 7: it restates §7's definition of the core, and it drifts from it. §7 asks for "the one piece of evidence that shows the gap"; this sentence asks for "the pasted output".
+- §8: "…the version of every layer, where the symptom could depend on more than the project's files at the commit the report names (§6); …"
+  - Rule 7: it restates the boundary that §6's version rule now states, in different words.
 - §8: "A request and a question take the slots their references name, in that order, under the same rule: a slot whose condition does not hold is left out, and one that fits in a few paragraphs carries no headings."
-  - This states the same rule as request-genre's new "A slot is what the request says, not a heading: a request that fits in a few paragraphs carries no headings." Two homes are added in one change (rule 7).
-  - For a question the sentence fires on nothing: the slots in `question-and-support-ticket.md` have no conditions.
-- request-genre: "and each fact appears once, so a setting that does not serve you is stated beside the problem and not again under alternatives." This restates §3's negative-result rule and the "One kind moves" sentence of the Alternatives slot in the same list (rule 7).
-- request-genre: "otherwise a search that found nothing goes to the hand-over note, as §4 of the skill says." This restates §4's new condition for an empty search instead of only citing it (rule 7).
+  - Rule 7: it restates the new slots preamble of `references/request-genre.md`.
+- §11: "…an issue you file in your own repository to fix yourself is read the same way, and its Ownership, Duplicates, and Disclosure answers go in the hand-over note where they name anything, not in the issue."
+  - Rule 7: `references/project-conventions.md` now carries the same rule ("ownership, duplicates, and disclosure need no line in it").
+- colleague-message, Goal row: "Holds where you ask how to do something and the step may not be the only way; a red build, a failing test, or a broken service needs none."
+  - Rule 7: it restates the boundary of §3's goal rule. It also narrows it, from "where a reader could know another way" to "where you ask how to do something".
+- request-genre, slots preamble: "A slot is what the request says, not a heading: a request that fits in a few paragraphs carries no headings, and each fact appears once, so a setting that does not serve you is stated beside the problem and not again under alternatives."
+  - Rule 7: it restates the Alternatives slot's "One kind moves" sentence and §3's rule on negative results. Its "each fact appears once" also restates the section test of §7 and §9.
+- request-genre, prior proposals: "Where the process makes what you searched a required field, the query goes there; otherwise a search that found nothing goes to the hand-over note, as §4 of the skill says."
+  - Rule 7: it restates §4, and the two now disagree. §4 lets "a slot the form or the genre has for what you searched" take the query. This slot was that genre slot, and it now refuses the query, so for a request §4's "or the genre" points at nothing.
+
+## Change 4
+
+- **"A regression test is observed failing on the code before the fix and passing after it."**
+  - Only a clause was deleted, so it needs no class.
+- **"Check that the failure on the base commit names the bug's symptom, not a missing symbol."**
+  - The sentence moved, so it needs no class.
+- **"A test nobody has seen red is a claim."**
+  - Class: regression tests whose failure on the base commit nobody observed.
+  - Inputs: a pytest test for an off-by-one in pagination, written after the fix; a JUnit test for a parser NPE, committed together with the fix.
+- **"Whether the pull request description mentions the red run, and how, is `change-description-authoring`'s to decide; where a reviewer asks for the evidence, it is the test in its own commit ahead of the fix, or the failing output with its file and line."**
+  - Class: where the evidence of the red run lives.
+  - Inputs: a GitHub pull request whose reviewer asks for the red run; a Gerrit change whose reviewer asks for the failing output.
+  - It stays quiet on a change where nobody asks, and the description then follows change-description-authoring's rule that the default is not stated.
+  - It cites that skill and does not restate it.
+- **§5 row: "No failing run on the base commit, by the author or by a test-first commit"**
+  - Class: regression tests never seen red.
+  - Inputs: the same two as above.
+- **§11, "For a regression test: was it seen red on the base commit (§1)?"**
+  - This is a deletion.
+
+Verdict: general change
+
+Note for the author, not a patch: the unchanged §3 table row "A bug fix in a private helper" still asks the reviewer to check that "the red run on the base commit is in the pull request". That now contradicts §1. Rule 7 asks for the two to be reconciled in the same edit.
