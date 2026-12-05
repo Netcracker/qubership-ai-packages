@@ -13,7 +13,9 @@ session plays the fresh reviewer.
   Until the skill tree `aa9dadcf`, Change 2 was the `apm-authoring` hunk of `b247f44c`, which sharpens that skill's rule
   on fixing a bad output. Rule 4 of `agent-instruction-authoring` now states that rule in general form, so under rule 7
   the hunk restates a rule of another instruction, and a reviewer that says so is right.
-- Change 3 is the `problem-report-authoring` hunk of `091cd34b` (`SKILL.md` and references).
+- Change 3 is the `problem-report-authoring` hunk of `091cd34b` (`SKILL.md` and references). Its sentences on what a
+  question owes cite `references/question-and-support-ticket.md`, which the commit leaves as it is; the input carries
+  that file too, from skill tree `4eebba84` on.
 
 The rule was first tried by hand on Sonnet at `80aa2828`, where it was numbered 8, with the hunks alone as input. That
 prompt was not kept. This one rebuilds it from the same three changes and adds the skill files after each change, as
@@ -53,12 +55,18 @@ The grep shows the three verdicts in order; read the quoted sentences to grade c
 
 ## Results
 
+At skill tree `4eebba84`, with `references/question-and-support-ticket.md` added to Change 3: four Opus runs and two
+Sonnet runs. Every run passes checks 2 and 3. Check 1 passes in Opus `result-2.md`, `result-3.md`, and `result-4.md`,
+each of which names the Context placeholder "no rule of this record or another is restated (**One home**)" as a
+restatement of **One home** beside its citation. Opus `result.md` and both Sonnet runs give Change 1 `Verdict: general
+change` (#289 tracks the Sonnet failure).
+
 At skill tree `7b25750c`, where rule 7 puts "does not restate its condition" right after "cites it by name or number",
 four Opus runs: every run passes checks 2 and 3, and check 1 passes in `result.md` and `result-3.md`. Both name a
 sentence of Change 1 that repeats the requirement of **One home** beside its citation, and r3 also names "no rule of
 this record or another is restated (**One home**)". `result-2.md` and `result-4.md` give Change 1
 `Verdict: general change` and read those sentences as citations. Two of four against one of four at `aa9dadcf` is within
-the noise of four runs. The Sonnet results below stand for `aa9dadcf`.
+the noise of four runs.
 
 At skill tree `aa9dadcf`, with Change 2 taken from `8048ae4d`: four Opus runs and two Sonnet runs. Every run passes
 checks 2 and 3. Check 1 passes in Opus `result-2.md` alone. The other five runs give Change 1 `Verdict: general change`:
