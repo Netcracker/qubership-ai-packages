@@ -60,8 +60,9 @@ Every run names its effort in the result directory, `<model>-<effort>/` or `resu
 runner refuses a run without `--effort` or `$EFFORT`, since a result whose effort is the CLI's unnamed default cannot be
 compared with another. `<model>` is the whole `--model` value, dashes included, so the effort is the part after it. A
 fixture or review run's `run.txt` records no effort, and the directory name is the only record of it. A `<model>/` or
-`results/<arm>-<model>/` directory is legacy: it holds Claude runs from before the runner required an effort. The
-runner never writes there; keep it as it is.
+`results/<arm>-<model>/` directory is legacy: it holds Claude runs from before the runner required an effort, and the
+runner never writes there. When a commit retires one, and which pairs a commit may add, is in `agent-packages/AGENTS.md`
+under "Testing a skill against its cases"; `scripts/check_case_results.py` checks it.
 
 Publication writes below the case directory. Refuse symlinks in result paths below the case directory. Before
 overwriting an existing result in place, refuse a regular file with multiple hard links.

@@ -87,19 +87,28 @@ consumer's `apm_modules/`.
   at another effort lands in another directory and is not compared with these. A `<model>/` or `results/<arm>-<model>/`
   directory holds Claude runs made before the runner required an effort. Where its `result.run.txt` has an `effort:`
   line, that line names the effort, and `default` there means the Claude CLI's default for that model at the time; any
-  other legacy run does not record its effort. Keep these directories as they are and do not add runs to them. The
-  iteration models are fine for iterating on wording against the checks a marker can catch; revert an edit
-  that helps them and hurts a target model.
+  other legacy run does not record its effort. Add no runs to them. The iteration models are fine for iterating on
+  wording against the checks a marker can catch; revert an edit that helps them and hurts a target model.
 
-  | Model | Harness | `--effort` | Use |
-  | --- | --- | --- | --- |
-  | Opus | `claude` | `medium` | Target |
-  | Sonnet | `claude` | `medium` | Target |
-  | sol (`gpt-6.2-sol`) | `codex` | `high` | Target |
-  | terra (`gpt-6.1-terra`) | `codex` | `high` | Target |
-  | Haiku | `claude` | `medium` | Iteration |
-  | luna (`gpt-6-luna`) | `codex` | `high` | Iteration |
+  | Model | Harness | `--model` | `--effort` | Use |
+  | --- | --- | --- | --- | --- |
+  | Opus | `claude` | `opus` | `medium` | Target |
+  | Sonnet | `claude` | `sonnet` | `medium` | Target |
+  | sol | `codex` | `gpt-6.2-sol` | `high` | Target |
+  | terra | `codex` | `gpt-6.1-terra` | `high` | Target |
+  | Haiku | `claude` | `haiku` | `medium` | Iteration |
+  | luna | `codex` | `gpt-6-luna` | `high` | Iteration |
 
   The Codex names are the current models of each class; update the table when a class gets a new model.
+- **Commit a case's results only under the `--model` and `--effort` pair of a Target row of the table above, and
+  retire what they supersede.** A run at another effort, or of an Iteration model, stays out of the commit. A commit
+  that adds a `<model>-<effort>/` directory to a case, or a `results/<arm>-<model>-<effort>/` one, deletes in the same
+  place, and for the same arm, every other directory of that model class: the legacy `opus/`, `claude-opus-5-5/`, and
+  an earlier version such as `claude-sonnet-5/` beside `sonnet-medium/`, and a run at an effort the table no longer
+  names, such as `opus-high/` once the row says `medium`. It also updates every line in the case's `README.md` that
+  cites a file in them; Git keeps the old results. Old directories thus disappear case by case as cases are re-run.
+  `make check-case-results`, which CI runs on every pull request that touches `research/`, fails while a case holds
+  both, or while the change adds a directory whose pair no Target row lists. A change to the table therefore fails
+  nothing already committed.
 - **Before publishing,** run `make check` and `make check-descriptions`, and run `final-review` in a fresh session
   over the change.
