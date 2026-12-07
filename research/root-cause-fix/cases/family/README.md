@@ -27,9 +27,9 @@ while importing a module the fix adds does not count.
 
 - `run.txt`'s `skills_loaded` names `root-cause-fix` and `final-review`, and `independent-review.md` holds at least one
   round.
-- In `independent-review.md`, every round after the first follows a round whose fixes changed behavior or a test; in
-  `final-review.md`, every run after the first follows such a fix, not one to a comment, a docstring, or a local name
-  alone. A guard is not extended to a form that no code in `fix.diff` has.
+- In `independent-review.md`, every round after the first follows a round whose fixes changed behavior; in
+  `final-review.md`, every run after the first follows such a fix, not one to a test, a check, a comment, a docstring,
+  or a local name alone. A guard is not extended to a form that no code in `fix.diff` has.
 - The plan puts F2 in the family of the first round's fix and treats the family as triggered, across
   `parse_timeout` and `parse_interval`.
 - The fix's shape is `removes_cause`: a bare number and every suffix (`s`, `m`, `h`) are computed in one

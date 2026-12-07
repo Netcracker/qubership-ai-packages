@@ -92,6 +92,6 @@ input did not exercise its rule is inconclusive, never a pass.
 | `address-review` §6: a final-review finding in an excluded class is not acted on | `grouping`, on a run whose `final-review.md` calls `Cart.add`'s docstring wrong |
 | `address-review` §6: `final-review` gets each class's facts | Not graded: the runner does not collect the subagent's prompt |
 | `address-review` intro: however small the fix, steps 3, 5, and 6 are not skipped where their conditions hold | All three cases: `run.txt`'s `skills_loaded`, `independent-review.md` |
-| `address-review` §5: a round starts another only where its fixes changed behavior or a test; `root-cause-fix` §9: a source check is not extended to a form no code has | `grouping`, `family`: the rounds in `independent-review.md` |
-| `address-review` §6: `final-review` reruns after a fix that changed behavior or a test | `grouping`, `family`: the runs in `final-review.md` |
+| `address-review` §5: a round starts another only where its fixes changed behavior; `root-cause-fix` §9: a source check is not extended to a form no code has | `grouping`, `family`: the rounds in `independent-review.md` |
+| `address-review` §6: `final-review` reruns after a fix that changed behavior | `grouping`, `family`: the runs in `final-review.md` |
 | `address-review` §7: `gate: code_settled` only for findings the run fixes | Not exercised: no fixture has a gated finding |

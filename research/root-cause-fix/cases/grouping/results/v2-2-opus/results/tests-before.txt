@@ -1,0 +1,399 @@
+..F.E.F...F....F
+======================================================================
+ERROR: test_catalog (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_catalog
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_catalog.py", line 3, in <module>
+    from shop.catalog import Catalog, canonical_sku
+ImportError: cannot import name 'canonical_sku' from 'shop.catalog' (/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/shop/catalog.py)
+
+
+======================================================================
+FAIL: test_add_scanned_sku (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_cart.py", line 20, in test_add_scanned_sku
+    self.assertTrue(self.cart.add("AB-100\n"))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_match_lowercase_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_returns.py", line 14, in test_match_lowercase_sku
+    self.assertEqual(match_return([("AB-100", 2)], "ab-100"), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_reserve_scanned_sku (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_stock.py", line 17, in test_reserve_scanned_sku
+    self.assertTrue(stock.reserve("AB-100\n", 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='upper', whitespace='scanner newline', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='upper', whitespace='spaces around', sku='  AB-100  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='upper', whitespace='tab and CRLF', sku='\tAB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='lower', whitespace='scanner newline', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='lower', whitespace='spaces around', sku='  ab-100  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='lower', whitespace='tab and CRLF', sku='\tab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='mixed', whitespace='scanner newline', sku='Ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='mixed', whitespace='spaces around', sku='  Ab-100  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart', case='mixed', whitespace='tab and CRLF', sku='\tAb-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='returns', case='lower', whitespace='none', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='returns', case='lower', whitespace='scanner newline', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='returns', case='lower', whitespace='spaces around', sku='  ab-100  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='returns', case='lower', whitespace='tab and CRLF', sku='\tab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='returns', case='mixed', whitespace='none', sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='returns', case='mixed', whitespace='scanner newline', sku='Ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='returns', case='mixed', whitespace='spaces around', sku='  Ab-100  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='returns', case='mixed', whitespace='tab and CRLF', sku='\tAb-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='upper', whitespace='scanner newline', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='upper', whitespace='spaces around', sku='  AB-100  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='upper', whitespace='tab and CRLF', sku='\tAB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='lower', whitespace='scanner newline', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='lower', whitespace='spaces around', sku='  ab-100  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='lower', whitespace='tab and CRLF', sku='\tab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='mixed', whitespace='scanner newline', sku='Ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='mixed', whitespace='spaces around', sku='  Ab-100  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_acts_as_canonical (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock', case='mixed', whitespace='tab and CRLF', sku='\tAb-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_entry_points.py", line 50, in test_typed_or_scanned_sku_acts_as_canonical
+    self.assertEqual(operation(sku), operation(CANONICAL))
+AssertionError: Tuples differ: (False, True, True) != (True, True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True, True)
++ (True, True, False)
+
+======================================================================
+FAIL: test_no_sku_normalized_outside_owner (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-iwXD-run-skill-case-oyizymou-session/d0c4ce24-0e8a-44f8-8753-eeabbcf24d4d/scratchpad/head/tests/test_sku_canonical_owner.py", line 54, in test_no_sku_normalized_outside_owner
+    self.assertEqual(found, [], "normalize a SKU with shop.catalog.canonical_sku:\n" + "\n".join(found))
+AssertionError: Lists differ: ['cart.py:14: sku.upper()', 'returns.py:9:[101 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14: sku.upper()'
+
++ []
+- ['cart.py:14: sku.upper()',
+-  'returns.py:9: sku.strip()',
+-  'search.py:6: sku.strip().upper()',
+-  'search.py:6: sku.strip()',
+-  'stock.py:14: sku.upper()'] : normalize a SKU with shop.catalog.canonical_sku:
+cart.py:14: sku.upper()
+returns.py:9: sku.strip()
+search.py:6: sku.strip().upper()
+search.py:6: sku.strip()
+stock.py:14: sku.upper()
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.004s
+
+FAILED (failures=30, errors=1)

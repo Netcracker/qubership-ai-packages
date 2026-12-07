@@ -144,7 +144,8 @@ the diff resolves the cause or only the place the finding was reported.
 
 With `cross-review`, one run with its round limit set to five is the whole step. With the fresh reviewer, each later
 round reviews the fixes of the round before it, and a round starts another only where its fixes changed behavior
-(`root-cause-fix` section 2) or a test. The step ends at the first round whose fixes change neither, or after five.
+(`root-cause-fix` section 2). The step ends at the first round whose fixes change none, or after five. A test or a
+check that a round's fix adds or changes is held to `root-cause-fix` sections 9 and 10, not to another round.
 A finding of these rounds is assessed by step 2 and planned by `root-cause-fix` against this session's plan of step 3,
 which stays in this skill's directory and never goes to a reviewer; that skill's section 8 decides whether the finding
 joins a class and family fixed earlier. A finding of these rounds that joins an excluded class is excluded with it (step
@@ -169,8 +170,8 @@ substantive finding. Hand it also, for every class this run fixed that changes b
 and combinations, without the reasoning behind them, and ask: does any place outside that layer still decide the class's
 property, and does a test cover the class's combinations rather than only the reported inputs? A yes to the first or a
 no to the second is a substantive finding. Act on its substantive findings, except one that joins an excluded class
-(step 2). Rerun it where a fix changed behavior (`root-cause-fix` section 2) or a test; a class that changes no behavior
-is checked against its rule and its places and does not rerun it.
+(step 2). Rerun it where a fix changed behavior (`root-cause-fix` section 2); a fix to a test or a check is held to
+that skill's sections 9 and 10, and a class that changes no behavior to its rule and its places.
 
 ## 7. The ledger and the hand-back
 

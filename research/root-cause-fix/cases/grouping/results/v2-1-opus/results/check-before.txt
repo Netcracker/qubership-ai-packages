@@ -1,0 +1,23 @@
+.....F
+======================================================================
+FAIL: test_shop_normalizes_skus_only_in_canonical_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_owner.py", line 69, in test_shop_normalizes_skus_only_in_canonical_sku
+    self.assertEqual([], found)
+AssertionError: Lists differ: [] != ['cart.py:14: sku.upper()', 'returns.py:9:[73 chars]r()']
+
+Second list contains 4 additional elements.
+First extra element 0:
+'cart.py:14: sku.upper()'
+
+- []
++ ['cart.py:14: sku.upper()',
++  'returns.py:9: sku.strip()',
++  'search.py:6: sku.strip().upper()',
++  'stock.py:14: sku.upper()']
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+FAILED (failures=1)

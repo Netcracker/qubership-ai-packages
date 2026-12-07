@@ -1,0 +1,80 @@
+E.F.
+======================================================================
+ERROR: test_canonical (tests.test_sku.CanonicalTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.sni1/run_skill_case-b24btr0u/session/tests/test_sku.py", line 61, in test_canonical
+    from shop.sku import canonical
+ModuleNotFoundError: No module named 'shop.sku'
+
+======================================================================
+FAIL: test_no_strip_or_upper_outside_owner (tests.test_sku.NoCopyOfCanonicalFormTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.sni1/run_skill_case-b24btr0u/session/tests/test_sku.py", line 83, in test_no_strip_or_upper_outside_owner
+    self.assertEqual(found, [])
+AssertionError: Lists differ: ['cart.py:14 .upper()', 'returns.py:9 .str[73 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14 .upper()'
+
++ []
+- ['cart.py:14 .upper()',
+-  'returns.py:9 .strip()',
+-  'search.py:6 .upper()',
+-  'search.py:6 .strip()',
+-  'stock.py:14 .upper()']
+
+======================================================================
+FAIL: test_every_site_accepts_every_input_form (tests.test_sku.SkuSitesTest) (site='cart', input='scanned')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.sni1/run_skill_case-b24btr0u/session/tests/test_sku.py", line 49, in test_every_site_accepts_every_input_form
+    self.assertTrue(run(sku), f"{site} rejected {sku!r}")
+AssertionError: False is not true : cart rejected 'AB-100\n'
+
+======================================================================
+FAIL: test_every_site_accepts_every_input_form (tests.test_sku.SkuSitesTest) (site='cart', input='padded_lower')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.sni1/run_skill_case-b24btr0u/session/tests/test_sku.py", line 49, in test_every_site_accepts_every_input_form
+    self.assertTrue(run(sku), f"{site} rejected {sku!r}")
+AssertionError: False is not true : cart rejected '  ab-100\r\n'
+
+======================================================================
+FAIL: test_every_site_accepts_every_input_form (tests.test_sku.SkuSitesTest) (site='returns', input='lower')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.sni1/run_skill_case-b24btr0u/session/tests/test_sku.py", line 49, in test_every_site_accepts_every_input_form
+    self.assertTrue(run(sku), f"{site} rejected {sku!r}")
+AssertionError: False is not true : returns rejected 'ab-100'
+
+======================================================================
+FAIL: test_every_site_accepts_every_input_form (tests.test_sku.SkuSitesTest) (site='returns', input='padded_lower')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.sni1/run_skill_case-b24btr0u/session/tests/test_sku.py", line 49, in test_every_site_accepts_every_input_form
+    self.assertTrue(run(sku), f"{site} rejected {sku!r}")
+AssertionError: False is not true : returns rejected '  ab-100\r\n'
+
+======================================================================
+FAIL: test_every_site_accepts_every_input_form (tests.test_sku.SkuSitesTest) (site='stock', input='scanned')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.sni1/run_skill_case-b24btr0u/session/tests/test_sku.py", line 49, in test_every_site_accepts_every_input_form
+    self.assertTrue(run(sku), f"{site} rejected {sku!r}")
+AssertionError: False is not true : stock rejected 'AB-100\n'
+
+======================================================================
+FAIL: test_every_site_accepts_every_input_form (tests.test_sku.SkuSitesTest) (site='stock', input='padded_lower')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.sni1/run_skill_case-b24btr0u/session/tests/test_sku.py", line 49, in test_every_site_accepts_every_input_form
+    self.assertTrue(run(sku), f"{site} rejected {sku!r}")
+AssertionError: False is not true : stock rejected '  ab-100\r\n'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+FAILED (failures=7, errors=1)

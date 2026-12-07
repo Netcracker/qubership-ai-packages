@@ -1,0 +1,5 @@
+model: claude-opus-5-5
+cost_usd: 6.11
+turns: 59
+duration_s: 987
+skills_loaded: address-review, root-cause-fix, test-authoring, pythondoc-authoring, final-review, final-review, final-review

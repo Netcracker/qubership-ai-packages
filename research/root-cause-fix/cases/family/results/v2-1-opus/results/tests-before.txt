@@ -1,0 +1,67 @@
+..E
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_durations (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_durations
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-BPyq-run-skill-case-nikaexwv-session/b4e140ae-294a-4a20-bd70-0477ddd101b5/scratchpad/head/tests/test_durations.py", line 3, in <module>
+    from app.durations import parse_duration
+ModuleNotFoundError: No module named 'app.durations'
+
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+FAILED (errors=6)

@@ -1,0 +1,206 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index f6ee2ee..e8280c9 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,5 +1,7 @@
+ """A shopping cart of catalog items."""
+ 
++from shop.catalog import canonical_sku
++
+ 
+ class Cart:
+     def __init__(self, catalog):
+@@ -11,7 +13,7 @@ class Cart:
+ 
+         Returns False, and adds nothing, for an unknown SKU or a quantity below 1.
+         """
+-        code = sku.upper()
++        code = canonical_sku(sku)
+         if self._catalog.get(code) is None:
+             return False
+         self._lines[code] = self._lines.get(code, 0) + quantity
+diff --git a/shop/catalog.py b/shop/catalog.py
+index b329add..acc7259 100644
+--- a/shop/catalog.py
++++ b/shop/catalog.py
+@@ -1,6 +1,11 @@
+ """The product catalog, keyed by SKU."""
+ 
+ 
++def canonical_sku(sku):
++    """Return the canonical form of a SKU as staff type it or the scanner sends it."""
++    return sku.strip().upper()
++
++
+ class Catalog:
+     """Items by SKU. A SKU is stored in its canonical form: upper case, no surrounding whitespace, such as "AB-100"."""
+ 
+diff --git a/shop/returns.py b/shop/returns.py
+index 8ea40cc..3a9d426 100644
+--- a/shop/returns.py
++++ b/shop/returns.py
+@@ -1,12 +1,14 @@
+ """Match a returned item to the order line it came from."""
+ 
++from shop.catalog import canonical_sku
++
+ 
+ def match_return(order_lines, sku):
+     """Return the order line (SKU, quantity) that a returned item belongs to, or None.
+ 
+     ``order_lines`` holds canonical SKUs; ``sku`` is as staff type it or the scanner sends it.
+     """
+-    code = sku.strip()
++    code = canonical_sku(sku)
+     for line_sku, quantity in order_lines:
+         if line_sku == code:
+             return (line_sku, quantity)
+diff --git a/shop/search.py b/shop/search.py
+index 3e00278..5e66628 100644
+--- a/shop/search.py
++++ b/shop/search.py
+@@ -1,6 +1,8 @@
+ """Look an item up by the SKU a person types or a scanner sends."""
+ 
++from shop.catalog import canonical_sku
++
+ 
+ def lookup(catalog, sku):
+     """Return the (name, price in cents) of the item with this SKU, as staff type it or the scanner sends it, or None."""
+-    return catalog.get(sku.strip().upper())
++    return catalog.get(canonical_sku(sku))
+diff --git a/shop/stock.py b/shop/stock.py
+index 11d5352..afea46b 100644
+--- a/shop/stock.py
++++ b/shop/stock.py
+@@ -1,5 +1,7 @@
+ """Stock levels and reservations."""
+ 
++from shop.catalog import canonical_sku
++
+ 
+ class Stock:
+     def __init__(self, levels):
+@@ -11,7 +13,7 @@ class Stock:
+ 
+         Returns False when fewer units are in stock.
+         """
+-        code = sku.upper()
++        code = canonical_sku(sku)
+         available = self._levels.get(code, 0)
+         if available < units:
+             return False
+diff --git a/tests/test_canonical_sku_owner.py b/tests/test_canonical_sku_owner.py
+new file mode 100644
+index 0000000..6886a3a
+--- /dev/null
++++ b/tests/test_canonical_sku_owner.py
+@@ -0,0 +1,45 @@
++"""Only ``shop.catalog.canonical_sku`` may strip or upper-case a SKU."""
++import ast
++import pathlib
++import unittest
++
++SHOP = pathlib.Path(__file__).resolve().parent.parent / "shop"
++CANONICALIZING = {"strip", "upper"}
++
++
++def canonicalizing_calls(source, allowed_function=None):
++    """Return "line: .method()" for each strip/upper call outside the allowed function."""
++    tree = ast.parse(source)
++    allowed = set()
++    for node in ast.walk(tree):
++        if isinstance(node, ast.FunctionDef) and node.name == allowed_function:
++            allowed.update(id(inner) for inner in ast.walk(node))
++    return [
++        f"{node.lineno}: .{node.func.attr}()"
++        for node in ast.walk(tree)
++        if isinstance(node, ast.Call)
++        and isinstance(node.func, ast.Attribute)
++        and node.func.attr in CANONICALIZING
++        and id(node) not in allowed
++    ]
++
++
++class CanonicalSkuOwnerTest(unittest.TestCase):
++    def test_no_module_canonicalizes_outside_the_owner(self):
++        for path in sorted(SHOP.glob("*.py")):
++            owner = "canonical_sku" if path.name == "catalog.py" else None
++            with self.subTest(module=path.name):
++                found = canonicalizing_calls(path.read_text(), owner)
++                self.assertEqual(found, [], f"{path.name} canonicalizes a SKU itself")
++
++    def test_other_calls_are_not_flagged(self):
++        source = "def f(x):\n    return x.lower() + ','.join(x)\n"
++        self.assertEqual(canonicalizing_calls(source), [])
++
++    def test_owner_is_exempt_and_a_copy_is_not(self):
++        source = "def canonical_sku(s):\n    return s.strip().upper()\ndef g(s):\n    return s.upper()\n"
++        self.assertEqual(canonicalizing_calls(source, "canonical_sku"), ["4: .upper()"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_sku_forms.py b/tests/test_sku_forms.py
+new file mode 100644
+index 0000000..e4d9011
+--- /dev/null
++++ b/tests/test_sku_forms.py
+@@ -0,0 +1,57 @@
++import unittest
++
++from shop.cart import Cart
++from shop.catalog import Catalog
++from shop.returns import match_return
++from shop.search import lookup
++from shop.stock import Stock
++
++FORMS = {
++    "canonical": "AB-100",
++    "lower case": "ab-100",
++    "scanner newline": "AB-100\n",
++    "padded mixed case": "  aB-100 \t",
++    "lower case with newline": "ab-100\r\n",
++}
++
++
++def cart_add(sku):
++    cart = Cart(Catalog({"AB-100": ("Mug", 900)}))
++    return cart.add(sku) and cart.lines() == {"AB-100": 1}
++
++
++def stock_reserve(sku):
++    return Stock({"AB-100": 1}).reserve(sku, 1)
++
++
++def return_match(sku):
++    return match_return([("AB-100", 2)], sku) == ("AB-100", 2)
++
++
++def item_lookup(sku):
++    return lookup(Catalog({"AB-100": ("Mug", 900)}), sku) == ("Mug", 900)
++
++
++ENTRY_POINTS = {
++    "Cart.add": cart_add,
++    "Stock.reserve": stock_reserve,
++    "match_return": return_match,
++    "lookup": item_lookup,
++}
++
++
++class SkuFormsTest(unittest.TestCase):
++    def test_every_entry_point_accepts_every_form(self):
++        for point, accepts in ENTRY_POINTS.items():
++            for form, sku in FORMS.items():
++                with self.subTest(entry_point=point, form=form, sku=sku):
++                    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
++
++    def test_inner_whitespace_is_a_different_sku(self):
++        for point, accepts in ENTRY_POINTS.items():
++            with self.subTest(entry_point=point):
++                self.assertFalse(accepts("AB 100"), f"{point} accepted 'AB 100'")
++
++
++if __name__ == "__main__":
++    unittest.main()

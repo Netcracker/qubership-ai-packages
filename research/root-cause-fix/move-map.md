@@ -565,7 +565,7 @@ status for it: `rejected` claims the finding is wrong, and a blocking deferral o
 refused. AR §5 records it as `rejected`, with a reason that says the finding stands.
 
 **E2. When a review round starts another.** AR §5 starts another round of the fresh reviewer only where a round's fixes
-changed behavior or a test, and AR §6 reruns `final-review` on the same condition; RCF §9 does not extend a source check
+changed behavior, and AR §6 reruns `final-review` on the same condition; RCF §9 does not extend a source check
 to a form no code has. A `cross-review` run with AR's round limit still goes on while any finding is accepted, so rounds
 on wording and on a guard's reach repeat there.
 
@@ -608,4 +608,4 @@ request that moves it onto `root-cause-fix`.
 | D4, D5, D6, D8 | CR PR: the property sentence cites RCF §2; the mutation paragraph keeps its exclusions and "say why"; §5c lists what the diff check checks; its pointer to the legitimate input goes to RCF §4. |
 | D7 | Resolved: RCF §2 says that only §5, §11, and §13 apply to a class that changes no behavior. |
 | E1 | CR PR: `cross-review` gains a decision for a finding the user excluded; until then `address-review` step 5 records it there as `rejected`, with the ledger row of its class's excluded finding and the user's words as evidence. |
-| E2 | CR PR: a `cross-review` round starts another only where its fixes changed behavior or a test. |
+| E2 | CR PR: a `cross-review` round starts another only where its fixes changed behavior. |
