@@ -42,7 +42,7 @@ result is published.
 `--workspace fixtures` copies files/, runs an executable build.sh if present,
 and makes the staged skills available through Claude's project settings.
 The runner collects new files, diffs for changed inputs, and the session
-metrics under results/<out name>-<model>/. The case's optional
+metrics under results/<out name>-<model>-<effort>/. The case's optional
 ignore-artifacts file uses Git ignore patterns.
 
 `--workspace repository` tests a patched base or a tagged fix checkout.
@@ -66,7 +66,11 @@ be copied to the same session. With --rev, every skill is read from the same
 commit. Without it, the runner copies current working-tree bytes, including
 untracked files Git does not ignore.
 
-Without --workspace, pinned runs write to <case directory>/<model>/.
+Every run passes an effort to the session and names it in the result
+directory, so runs at different efforts never share one. The effort is
+--effort, else $EFFORT, else DEFAULT_EFFORT of the harness, which committed
+results use.
+Without --workspace, pinned runs write to <case directory>/<model>-<effort>/.
 Working-copy runs add local/, and baselines add baseline/. A run name adds
 a final directory component. A repeat replaces the earlier results of the
 same output name; pass a fresh --run-name to keep them.
@@ -92,14 +96,15 @@ argument vector one argument per line (`claude.argv`), `out/skill-tree` where
 the run records one, and a file `dest` that names the output directory.
 The command preview uses `session/` as its working directory and
 `prompt.txt` as its standard input. Repository and review dry runs skip
-the checkout and omit the system prompt file assembled from it.
+the checkout and omit the system prompt file assembled from it. The runner
+starts claude without CLAUDE_CODE_EFFORT_LEVEL, which would override
+--effort; unset it to replay claude.argv the same way.
 
 `--harness codex` runs the session with `codex exec` in a read-only sandbox
 instead of `claude -p`. It runs cases without --workspace, and refuses
---artifact, --require-multiple-turns, and --language. It needs --effort (or
-$EFFORT), passes it as model_reasoning_effort, and writes to <case
-directory>/<model>-<effort>/ instead of <case directory>/<model>/. Tested with
-codex-cli 0.167.0; older releases reject some of the --disable features.
+--artifact, --require-multiple-turns, and --language. It passes the effort
+as model_reasoning_effort. Tested with codex-cli 0.167.0; older releases
+reject some of the --disable features.
 
 codex reads AGENTS.md from CODEX_HOME and skills from HOME whatever its flags,
 so the session runs with an empty HOME and a CODEX_HOME that holds only a link
@@ -155,6 +160,9 @@ SKILL_TREE = "skill-tree"
 # The scratch subdirectory that holds a copy of the case's top-level files, taken before the session.
 CASE_INPUTS = "case-inputs"
 
+# The effort of a run that names none; change it here to move every case to another effort.
+DEFAULT_EFFORT = {"claude": "medium", "codex": "high"}
+
 DEFAULT_COMPANIONS = [
     "agent-packages/english-us-developer-style/.apm/skills/english-developer-style"
 ]
@@ -201,8 +209,8 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     parser.add_argument(
         "--effort",
         default=environ.get("EFFORT") or None,
-        help="pass --effort to claude, or model_reasoning_effort to codex (default: $EFFORT, else claude's"
-        " default; codex requires one)",
+        help="pass --effort to claude, or model_reasoning_effort to codex (default: $EFFORT, else"
+        f" {DEFAULT_EFFORT['claude']} for claude and {DEFAULT_EFFORT['codex']} for codex)",
     )
     parser.add_argument(
         "--language", help="set Claude's response language (default: English; claude only)"
@@ -240,7 +248,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
         parser.error("--dry-run needs a directory")
     if args.rev == "":
         parser.error("--rev needs a revision; omit it to take the skills from the working copy")
-    for name, use in (("model", "the directory <case>/<model>/"), ("out_name", "the files <out_name>.*")):
+    for name, use in (("model", "the directory <case>/<model>-<effort>/"), ("out_name", "the files <out_name>.*")):
         value = getattr(args, name)
         if value in ("", ".", "..") or "/" in value or os.sep in value:
             parser.error(
@@ -258,13 +266,13 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
             parser.error("--require-multiple-turns reads Claude's turn count; codex exec reports no turn count")
         if args.language is not None:
             parser.error("--language sets Claude's response language; codex has no such setting")
-        if not args.effort:
-            parser.error("--harness codex needs --effort or $EFFORT: the result directory <model>-<effort> records it")
-        if "/" in args.effort or os.sep in args.effort:
-            parser.error(f"--effort names the directory <model>-<effort> the run writes; got {args.effort!r}")
+    if not args.effort:
+        args.effort = DEFAULT_EFFORT[args.harness]
+    if "/" in args.effort or os.sep in args.effort:
+        parser.error(f"--effort names the directory <model>-<effort> the run writes; got {args.effort!r}")
     if args.language is None:
         args.language = "English"
-    args.result_dir = args.model if args.harness == "claude" else f"{args.model}-{args.effort}"
+    args.result_dir = f"{args.model}-{args.effort}"
     if args.workspace and args.artifact:
         parser.error("--artifact applies to cases with a Read and Write session")
     if args.audit_tools and args.workspace != "review":
@@ -361,7 +369,7 @@ class Plan:
         self.results: list[str] = []  # the file names the run writes to dest
         self.dest = case_dir / args.result_dir
         if args.workspace == "fixtures":
-            self.dest = case_dir / "results" / f"{args.out_name}-{args.model}"
+            self.dest = case_dir / "results" / f"{args.out_name}-{args.result_dir}"
         if not args.rev:
             self.dest /= "local"
         if args.workspace != "fixtures" and (baseline or prompt.name != "prompt.md"):
@@ -482,13 +490,9 @@ def claude_argv(args: argparse.Namespace, work: Path) -> list[str]:
     if args.workspace == "fixtures":
         argv = ["claude", "-p", "--model", args.model, "--setting-sources", "project", "--strict-mcp-config",
                 "--settings", settings, "--no-session-persistence", "--permission-mode", "bypassPermissions",
-                "--output-format", "stream-json", "--verbose"]
-        if args.effort:
-            argv += ["--effort", args.effort]
+                "--output-format", "stream-json", "--verbose", "--effort", args.effort]
         return argv
-    argv = ["claude", "-p", "--safe-mode", "--settings", settings, "--model", args.model]
-    if args.effort:
-        argv += ["--effort", args.effort]
+    argv = ["claude", "-p", "--safe-mode", "--settings", settings, "--model", args.model, "--effort", args.effort]
     if args.workspace in ("repository", "review"):
         argv += ["--append-system-prompt-file", str(work / "instructions.md")]
     else:
@@ -533,6 +537,15 @@ def capture_name(args: argparse.Namespace) -> str:
 
 # Variables that point a shell at startup files outside HOME.
 CODEX_SHELL_STARTUP = ("ZDOTDIR", "BASH_ENV", "ENV")
+
+
+def claude_env() -> dict[str, str]:
+    """Return the environment of a claude session: the runner's, without CLAUDE_CODE_EFFORT_LEVEL.
+
+    An exported value then does not override the --effort the runner passes,
+    which the result directory names.
+    """
+    return {name: value for name, value in os.environ.items() if name != "CLAUDE_CODE_EFFORT_LEVEL"}
 
 
 @contextlib.contextmanager
@@ -998,7 +1011,7 @@ def write_session(session: dict, out: Path, results: list[str], args: argparse.N
         f"cost_usd: {session['total_cost_usd']:.4f}\ntokens: {tokens}\n"
         f"turns: {turns}\n"
         f"duration_s: {session['duration_ms'] // 1000}\n"
-        f"effort: {args.effort or 'default'}\n",
+        f"effort: {args.effort}\n",
         encoding="utf-8",
     )
 
@@ -1210,7 +1223,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         # Opened before the session, so a file that cannot be created costs no session.
         capture = resources.enter_context(open(work / capture_name(args), "wb"))
         stdin = resources.enter_context(open(work / "prompt.txt", "rb"))
-        env = resources.enter_context(codex_home(temp_root)) if args.harness == "codex" else None
+        env = resources.enter_context(codex_home(temp_root)) if args.harness == "codex" else claude_env()
     except BaseException:
         resources.close()
         shutil.rmtree(work)

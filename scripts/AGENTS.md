@@ -37,16 +37,16 @@ results, and the separation between the checkout and the model session.
 
 ## The Codex harness
 
-`--harness codex` runs a case without `--workspace` through `codex exec` and writes to `<model>-<effort>/`. It is tested
-with codex-cli 0.167.0; older releases reject some of the features it disables. Codex reads `AGENTS.md` from
-`CODEX_HOME` and skills from `HOME` whatever its flags, and project files from every directory between the session's and
-the nearest one with `.git`. A session that sees any of them reads the maintainer's own instructions and installed
-skills, the skill under test among them. The runner therefore starts it with an empty `HOME` and a `CODEX_HOME` that
-holds only a link to the file the user's `auth.json` resolves to, without the `ZDOTDIR`, `BASH_ENV`, and `ENV` that
-point a shell at startup files outside `HOME`, and refuses a `TMPDIR` inside a Git checkout. A system Codex
-configuration, such as `/etc/codex/config.toml`, still applies, and the runner assumes there is none. Review a change to
-that environment or to the flags as a change to what the result measures. A session that Codex reports as rerouted to
-another model is refused, since its answer would sit under the requested model's directory.
+`--harness codex` runs a case without `--workspace` through `codex exec`. It is tested with codex-cli 0.167.0; older
+releases reject some of the features it disables. Codex reads `AGENTS.md` from `CODEX_HOME` and skills from `HOME`
+whatever its flags, and project files from every directory between the session's and the nearest one with `.git`. A
+session that sees any of them reads the maintainer's own instructions and installed skills, the skill under test among
+them. The runner therefore starts it with an empty `HOME` and a `CODEX_HOME` that holds only a link to the file the
+user's `auth.json` resolves to, without the `ZDOTDIR`, `BASH_ENV`, and `ENV` that point a shell at startup files outside
+`HOME`, and refuses a `TMPDIR` inside a Git checkout. A system Codex configuration, such as `/etc/codex/config.toml`,
+still applies, and the runner assumes there is none. Review a change to that environment or to the flags as a change to
+what the result measures. A session that Codex reports as rerouted to another model is refused, since its answer would
+sit under the requested model's directory.
 
 Codex follows that link when it refreshes the login and replaces the file the link names, so the refreshed login lands
 in the user's file. No lock covers the refresh request itself, so two Codex processes that refresh the same login at the
@@ -54,6 +54,12 @@ same moment, two runs or a run and an interactive `codex`, can send one refresh 
 Start one run alone first when runs fail that way.
 
 ## Result paths
+
+Every run names its effort in the result directory, `<model>-<effort>/` or `results/<arm>-<model>-<effort>/`. The effort
+is `--effort`, else `$EFFORT`, else `DEFAULT_EFFORT` of the harness in `run_skill_case.py`. The runner always passes
+one, because a result at an unnamed effort cannot be compared with another. The runner removes
+`CLAUDE_CODE_EFFORT_LEVEL` from the environment of a `claude` session, so an exported value does not override the effort
+it passes. Which directories a commit keeps is in `agent-packages/AGENTS.md`, under "Testing a skill against its cases".
 
 Publication writes below the case directory. Refuse symlinks in result paths below the case directory. Before
 overwriting an existing result in place, refuse a regular file with multiple hard links.

@@ -63,12 +63,13 @@ scripts/run_skill_case.py --workspace fixtures --rev HEAD --run-name trial-1 \
 ```
 
 For the other arm, add `--baseline` and replace `with-skill` with `without-skill`. The session discovers the installed
-skills through Claude's project settings. The runner copies `files/` and optionally runs an executable `build.sh`
-with the scratch workspace as its argument. It collects new files, diffs for changed inputs, and `run.txt` under
-`results/<arm>-<model>/<run-name>/`. List generated inputs to omit in the case's `ignore-artifacts` file using Git
-ignore patterns. Pick a fresh run name for each retry. Omit `--rev` to draft from the working copy under `local/`.
-Give `cases/grade-prompt.md` the case path and the two run directories, for example
-`results/with-skill-opus/trial-1/` and `results/without-skill-opus/trial-1/` within the case.
+skills through Claude's project settings. The runner copies `files/` and optionally runs an executable `build.sh` with
+the scratch workspace as its argument. It collects new files, diffs for changed inputs, and `run.txt` under
+`results/<arm>-<model>-<effort>/<run-name>/`; the `results/<arm>-<model>/` directories hold runs made before the runner
+named the effort. List generated inputs to omit in the case's `ignore-artifacts` file using Git ignore patterns. Pick a
+fresh run name for each retry. Omit `--rev` to draft from the working copy under `local/`. Give `cases/grade-prompt.md`
+the case path and the two run directories, for example `results/with-skill-opus-<effort>/trial-1/` and
+`results/without-skill-opus-<effort>/trial-1/` within the case.
 
 | Case | What it asks |
 | --- | --- |
@@ -94,9 +95,10 @@ The arm with the skill loaded `blackbox-test-design` from its description in all
 untested, as the arm without it did. Both arms of `reconcile-goldens` replaced the region list with the general rule and
 asked for the build that answered round 12, so that case separates the arms only on how the round is budgeted. The arms
 without the skill depend only on `test-authoring`, so a change to `blackbox-test-design` re-runs the arms with it, in
-the cases whose `## Skill parts` it touches, and a change to `test-authoring` re-runs both arms of the cases whose
-`test-authoring` line it touches; `skill-tree` and `skill-tree-test-authoring` in each result name the trees that
-produced it. The runs committed here cost about $7.
+the cases whose `## Skill parts` it touches. It also re-runs the arms without it where they have no result at the same
+model and effort, so that both arms of a case ran at one effort. A change to `test-authoring` re-runs both arms of the
+cases whose `test-authoring` line it touches. `skill-tree` and `skill-tree-test-authoring` in each result name the trees
+that produced it. The runs committed here cost about $7.
 
 `parity-plan`, `probe-vendor-jar`, and `spec-proven` were written with the skill, and an earlier revision of it scored
 34 of 34 checks with the skill against 25 of 34 without, one Opus run each. `reconcile-goldens` and
