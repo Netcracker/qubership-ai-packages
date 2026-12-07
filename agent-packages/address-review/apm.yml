@@ -1,7 +1,8 @@
 name: address-review
 version: 0.2.0
-description: Work through the findings of a pull or merge request review by root cause, ask for the merge bar first, remove each class's cause before any single finding, build a check that finds a recurring class whole, run large plans in waves over disjoint files, and check the result with an independent review and a final-review against the ledger.
+description: "Work through the findings of a pull or merge request review: assess each, ask about intent where a fix depends on it, fix the valid ones by root cause through root-cause-fix (all of them, or the subset the user names when invoking it), and check the result with an independent review and a final-review against the ledger."
 dependencies:
   apm:
-    # Sibling package, resolved from the same commit as this one.
+    # Sibling packages, resolved from the same commit as this one.
     - ../final-review
+    - ../root-cause-fix

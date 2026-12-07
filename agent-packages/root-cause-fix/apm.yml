@@ -1,0 +1,3 @@
+name: root-cause-fix
+version: 0.1.0
+description: Fix accepted defects by root cause, not one report at a time. Group them into classes, state each class's rule, search the other places that compute the same property, fix at the layer that owns it, build a check that finds a recurring class whole, remove the cases earlier fixes added for that property, and record each class for a reviewer.

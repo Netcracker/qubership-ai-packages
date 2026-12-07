@@ -394,8 +394,20 @@
       "source": "./agent-packages/adversarial-code-review"
     },
     {
+      "name": "root-cause-fix",
+      "description": "Fix accepted defects by root cause, not one report at a time. Group them into classes, state each class's rule, search the other places that compute the same property, fix at the layer that owns it, build a check that finds a recurring class whole, remove the cases earlier fixes added for that property, and record each class for a reviewer.",
+      "version": "0.1.0",
+      "tags": [
+        "topic:testing",
+        "topic:code-review",
+        "activity:code-review",
+        "audience:public"
+      ],
+      "source": "./agent-packages/root-cause-fix"
+    },
+    {
       "name": "address-review",
-      "description": "Work through the findings of a pull or merge request review by root cause, ask for the merge bar first, remove each class's cause before any single finding, build a check that finds a recurring class whole, run large plans in waves over disjoint files, and check the result with an independent review and a final-review against the ledger.",
+      "description": "Work through the findings of a pull or merge request review: assess each, ask about intent where a fix depends on it, fix the valid ones by root cause through root-cause-fix (all of them, or the subset the user names when invoking it), and check the result with an independent review and a final-review against the ledger.",
       "version": "0.2.0",
       "tags": [
         "topic:code-review",

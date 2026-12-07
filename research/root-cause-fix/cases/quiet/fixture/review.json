@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "target": {
+    "platform": "local",
+    "url": "local://fixture/quiet/1",
+    "repository": "fixture/quiet",
+    "number": 1,
+    "title": "Add slug, wrap, and reading-time helpers for the blog export"
+  },
+  "revision": {
+    "base": "@BASE@",
+    "head": "@HEAD@"
+  },
+  "result": "request_changes",
+  "classes": [
+    {
+      "id": "C1",
+      "title": "A slug ends with a hyphen"
+    },
+    {
+      "id": "C2",
+      "title": "A line exactly as wide as the limit is broken"
+    },
+    {
+      "id": "C3",
+      "title": "A partial minute is rounded down"
+    },
+    {
+      "id": "C4",
+      "title": "The truncate docstring names the old ellipsis"
+    }
+  ],
+  "families": [],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "slugify leaves a trailing hyphen after a title that ends in a character other than a letter or digit",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "textutil/text.py",
+        "side": "new",
+        "start_line": 17,
+        "end_line": 17,
+        "symbol": "slugify"
+      },
+      "problem": "`slugify` turns each run of characters other than letters and digits into a hyphen, a run at the end of the title included, so a title that ends in such a character, after at least one letter or digit, gets a slug that ends with a hyphen: `slugify(\"Hello, World!\")` returns `hello-world-`. The exported URLs then end with a hyphen.",
+      "evidence": [
+        {
+          "text": "slugify(\"Hello, World!\") returns \"hello-world-\".",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Strip trailing hyphens from the result of `slugify`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "slugify(\"Hello, World!\") returns \"hello-world\"; it returns \"hello-world-\" now.",
+      "origin": "change"
+    },
+    {
+      "id": "F2",
+      "title": "wrap breaks a line that is exactly as wide as the limit",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "textutil/wrap.py",
+        "side": "new",
+        "start_line": 11,
+        "end_line": 11,
+        "symbol": "wrap"
+      },
+      "problem": "`wrap` compares with `<`, so a line of two or more words that is exactly `width` characters long is split: `wrap(\"aa bb\", 5)` returns two lines.",
+      "evidence": [
+        {
+          "text": "wrap(\"aa bb\", 5) returns [\"aa bb\"]; it returns [\"aa\", \"bb\"] now.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Compare with `<=` in `wrap`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "wrap(\"aa bb\", 5) returns [\"aa bb\"]; it returns [\"aa\", \"bb\"] now.",
+      "origin": "change"
+    },
+    {
+      "id": "F3",
+      "title": "reading_minutes rounds a partial minute down",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C3",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "textutil/stats.py",
+        "side": "new",
+        "start_line": 6,
+        "end_line": 6,
+        "symbol": "reading_minutes"
+      },
+      "problem": "`reading_minutes` divides with `//`, so a post of 300 words takes 1 minute, where its docstring says the result is rounded up.",
+      "evidence": [
+        {
+          "text": "reading_minutes of a 300-word post returns 1; its docstring makes it 2.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Round up in `reading_minutes`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "reading_minutes of a 300-word post returns 2; it returns 1 now.",
+      "origin": "change"
+    },
+    {
+      "id": "F4",
+      "title": "The truncate docstring still says it ends with \"...\"",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C4",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "textutil/text.py",
+        "side": "new",
+        "start_line": 5,
+        "end_line": 5,
+        "symbol": "truncate"
+      },
+      "problem": "The change made `truncate` end a cut text with the single character `…`, and its docstring still says `...`.",
+      "evidence": [
+        {
+          "text": "The docstring of truncate names the character the function appends.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Update the docstring.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The docstring of truncate names the character the function appends.",
+      "origin": "change"
+    }
+  ]
+}

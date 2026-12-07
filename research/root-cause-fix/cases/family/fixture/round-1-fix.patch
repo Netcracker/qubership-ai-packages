@@ -1,0 +1,25 @@
+diff --git a/app/config.py b/app/config.py
+index 2270793..3cf666f 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -8,4 +8,6 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
++    if value.endswith("m"):
++        return int(value[:-1]) * 60
+     return int(value)
+diff --git a/tests/test_config.py b/tests/test_config.py
+index c5eb39a..3864fa9 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -12,6 +12,9 @@ class ParseTimeoutTest(unittest.TestCase):
+     def test_seconds(self):
+         self.assertEqual(parse_timeout("90"), 90)
+ 
++    def test_minutes(self):
++        self.assertEqual(parse_timeout("5m"), 300)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

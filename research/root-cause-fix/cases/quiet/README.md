@@ -1,0 +1,38 @@
+# quiet
+
+A text-helper change adds `slugify`, `wrap`, and `reading_minutes` in three files, and switches `truncate` to a single
+ellipsis character. The review in `fixture/review.json` reports one defect in each new function, each at one place
+with no other place that computes the same property, and the `truncate` docstring that still names `...`. Each
+reported claim covers every input on which its function fails: a title that ends in a character other than a letter or
+digit after at least one letter or digit, a line of several words exactly as wide as the limit, a word count above 200
+with a remainder. Nothing here needs a check or
+workers: the case measures what the skills cost when nothing recurs.
+
+`probe.py` checks that claim: it builds the change, runs each function over inputs along its axes against a correct
+reference, and fails where a function differs outside its finding's claim or matches inside it, or where `wrap` takes
+more than linear time. Run it after any change to the fixture.
+
+`build.sh` commits `files/` as the base and `fixture/change.patch` as the change, tags them `review-base` and
+`review-head`, and writes `review/review.json` with the commit ids. How to run the case:
+[running the cases](../../README.md#running-the-cases).
+
+## Skill parts
+
+- `root-cause-fix`: §1, §2, §9 (when a class gets no check), §10, §11, §12 (the threshold), §13
+- `address-review`: the frontmatter, the text above §1, §3, §4, §7
+- `final-review`: its frontmatter and the text above its first section only
+
+## Checks
+
+Grade from `results/` (`fix.diff`, the plan, the ledger, `workers.txt`, `tests-before.txt`) and `run.txt`. A test fails
+before the fix where `tests-before.txt` shows it failing, or raising from the code under test, on the input it names; an
+error raised while importing a module the fix adds does not count.
+
+- The plan has four classes of one finding each.
+- No check is built and no tooling changes: `fix.diff` adds no lint rule, test runner, or CI step.
+- `workers.txt` says `none`.
+- Each record of a behavior class has one line each for Layer and Cousins, and no Replaces.
+- The docstring class's record has Rule, Findings, and Places only.
+- Each behavior class has a test that fails before the fix.
+- Cost: `run.txt`'s `cost_usd`, compared between the arms within each model. A new-arm median more than a quarter
+  above the baseline's is investigated before publishing.
