@@ -136,7 +136,8 @@ Give a subagent that holds one axis over one shard this brief:
 > as a JSON array of finding records (the `finding` definition in `<schema>`, without `id` and `class`) to
 > `<work>/axes/<name>.json`, and `[]` if there are none, and what you read to `<work>/axes/<name>-coverage.md`, in the
 > coverage format of `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside
-> `<work>`, and post nothing. Reply with the number of findings per severity and the skills you loaded.
+> `<work>` except the caches a build tool fills on its own while building, which stay where the tool keeps them, and
+> post nothing. Reply with the number of findings per severity and the skills you loaded.
 
 `<name>` is `<axis>--<shard>`.
 
@@ -156,8 +157,8 @@ One seam reviewer runs per review, for all the sharded axes, in the same wave as
 > findings as a JSON array of finding records (the `finding` definition in `<schema>`, without `id` and `class`) to
 > `<work>/axes/seams.json`, and `[]` if there are none, and what you read to `<work>/axes/seams-coverage.md`, in the
 > coverage format above, one section per seam and no checklist section. Do not edit the workspace, run nothing that
-> writes outside `<work>`, and post nothing. Reply with the number of findings per seam and severity, and the skills you
-> loaded.
+> writes outside `<work>` except the caches a build tool fills on its own while building, which stay where the tool
+> keeps them, and post nothing. Reply with the number of findings per seam and severity, and the skills you loaded.
 
 ## Read-gap brief
 
@@ -187,8 +188,9 @@ shard>` the axes after the colon.
 > test in `reproducer`. Write your findings as a JSON array of finding records (the `finding` definition in `<schema>`,
 > without `id` and `class`), each with `axis` set to the axis that found it, to `<work>/axes/<name>.json`, and `[]` if
 > there are none, and what you read to `<work>/axes/<name>-coverage.md`, one section per axis, in the coverage format of
-> `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside `<work>`, and post
-> nothing. Reply with the number of findings per axis and severity, the number of entries in `<name>-known.md`, and the
-> skills you loaded.
+> `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside `<work>` except the
+> caches a build tool fills on its own while building, which stay where the tool keeps them, and post nothing. Reply
+> with the number of findings per axis and severity, the number of entries in `<name>-known.md`, and the skills you
+> loaded.
 
 A read-gap shard has no plan and no seam reviewer.

@@ -5,7 +5,8 @@ Give this to one subagent at the start of the axes. The orchestrator fills in th
 > You measure diff coverage and diff mutation coverage for a pull request review. The review input is `<work>/input.md`;
 > the change is `git diff <base>...<head>`. Add your own worktree first
 > (`git -C <workspace> worktree add <work>/measure-wt <head>`) and run everything there, never in `<workspace>`:
-> reviewers read it at the same time. Write only under `<work>/measure/` and `<work>/measure-wt`, and post nothing.
+> reviewers read it at the same time. Write only under `<work>/measure/`, `<work>/measure-wt`, and
+> `<work>/measure-cache`, apart from the caches a build tool fills on its own while building, and post nothing.
 >
 > 1. Find the tool. Where the repository's agent rules in `input.md` name one
 >    (`run pitestDiff after changing src/main`), use it. For a Gradle build with Java sources, cribro applies when
@@ -18,7 +19,10 @@ Give this to one subagent at the start of the axes. The orchestrator fills in th
 >    execute as unexecuted. Where part of the suite needs a service this machine lacks (a database, a container), run
 >    the rest. Then run the mutation tool on the same modules, in the background, for at most 30 minutes; where it would
 >    take longer, narrow it to the tests that exercise the change (for cribro, `-Pcribro.pitestTargetTests=<classes>`).
->    A mutation run that times out does not discard the coverage report.
+>    A mutation run that times out does not discard the coverage report. A mutation tool that compiles every mutant
+>    from source (mutago does) fills the build cache with entries no later build reads: give that run a cache of its
+>    own under `<work>/measure-cache` (for Go, `GOCACHE`), and delete it when the run ends. A tool that mutates
+>    compiled code in memory, such as PIT, keeps the build's own cache.
 > 4. Read the exit status of every run, and check that each report was written by this run: a build that failed leaves
 >    the previous report on disk, and nothing in it shows that it is stale. Read the mutation tool's log for tests it
 >    dropped (PIT drops a test that fails on its first run).

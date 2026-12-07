@@ -354,9 +354,10 @@ Give a subagent that holds one axis this brief:
 > worktree first (`git -C <workspace> worktree add <work>/axes/<axis>-wt <sha>`) and run there, never in `<workspace>`:
 > other reviewers read it at the same time. Write your findings as a JSON array of finding records (the `finding`
 > definition in `<schema>`, without `id` and `class`) to `<work>/axes/<axis>.json`, and `[]` if there are none, and
-> what you read to `<work>/axes/<axis>-coverage.md`, in the coverage format of
-> `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside `<work>`, and post
-> nothing. Reply with the number of findings per severity and the skills you loaded.
+> what you read to `<work>/axes/<axis>-coverage.md`, in the coverage format of `<skill dir>/references/sharding.md`. Do
+> not edit the workspace, run nothing that writes outside `<work>` except the caches a build tool fills on its own while
+> building, which stay where the tool keeps them, and post nothing. Reply with the number of findings per severity and
+> the skills you loaded.
 
 Give a subagent that holds a group this brief, with the group's axes in their order:
 
@@ -372,8 +373,9 @@ Give a subagent that holds a group this brief, with the group's axes in their or
 > array of finding records (the `finding` definition in `<schema>`, without `id` and `class`), each with `axis` set to
 > the axis that found it, to `<work>/axes/<group>.json`, and `[]` if there are none, and what you read for each axis
 > to `<work>/axes/<group>-coverage.md`, in the coverage format of `<skill dir>/references/sharding.md`. Do not edit the
-> workspace, run nothing that writes outside `<work>`, and post nothing. Reply with the number of findings per axis and
-> severity, and the skills you loaded.
+> workspace, run nothing that writes outside `<work>` except the caches a build tool fills on its own while building,
+> which stay where the tool keeps them, and post nothing. Reply with the number of findings per axis and severity, and
+> the skills you loaded.
 
 Never write an axis file yourself (`axes/previous.json` is the one exception), even where your own probes and test runs
 already hold the evidence: write that evidence to `<work>/` and name it in `input.md`, and let the axis read it. An axis
@@ -544,6 +546,7 @@ language, and any publication authorization the request already gave.
 ## Clean up
 
 After delivery, remove only the clones and worktrees created for this review, the axes', the verifier's, and the
-measurement's included, and verify that they are gone, unless the user asked to keep them. Keep the review's directory:
-`review.json` and the ledger are the record of the review and the input of a next round. Never delete a user-provided
-directory, a pre-existing worktree, or unrelated worktree metadata.
+measurement's included, and `<work>/measure-cache` where a failed measurement left it, and verify that they are gone,
+unless the user asked to keep them. Keep the review's directory: `review.json` and the ledger are the record of the
+review and the input of a next round. Never delete a user-provided directory, a pre-existing worktree, or unrelated
+worktree metadata.

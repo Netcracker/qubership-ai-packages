@@ -47,5 +47,6 @@ this file is the brief of a sweep subagent. Its output goes through the merge pa
 > there, never in `<workspace>`. Write your findings as a JSON array of finding records (the `finding` definition in
 > `<schema>`, without `id` and `class`), each with `axis` set to the axis of the members it is closest to, to
 > `<work>/sweeps/<name>.json`, and `[]` if there are none. Do not edit the workspace, run nothing that writes outside
-> `<work>`, and post nothing. Reply with the number of sites, right and wrong, the findings per severity, the number of
-> entries in `<name>-known.md`, and the skills you loaded.
+> `<work>` except the caches a build tool fills on its own while building, which stay where the tool keeps them, and
+> post nothing. Reply with the number of sites, right and wrong, the findings per severity, the number of entries in
+> `<name>-known.md`, and the skills you loaded.
