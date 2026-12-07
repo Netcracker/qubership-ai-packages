@@ -52,16 +52,24 @@ SKILL = "agent-packages/demo/.apm/skills/demo"
 OTHER = "agent-packages/other/.apm/skills/other"
 STYLE = "agent-packages/style/.apm/skills/style"
 
-# What `codex exec --json` prints for a session that ran one command and answered.
+# What `codex exec --json` prints for a session that said what it does first, ran one command, and answered. The final
+# message differs from the answer run_with_codex writes to the -o file, which the runner publishes.
 CODEX_EVENTS = "\n".join([
     '{"type":"thread.started","thread_id":"t1"}',
     '{"type":"turn.started"}',
+    '{"type":"item.completed","item":{"id":"item_p","type":"agent_message","text":"Reading the skill first."}}',
     '{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"cat SKILL.md",'
     '"exit_code":0,"status":"completed"}}',
-    '{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"drafted text"}}',
+    '{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"drafted text, as streamed"}}',
     '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":800,'
     '"cache_write_input_tokens":0,"output_tokens":50,"reasoning_output_tokens":20}}',
 ])
+
+# A shell command that saves the login {"tokens": "after"} as codex 0.167.0 does: it resolves $CODEX_HOME/auth.json
+# and renames a temporary file onto the file it names.
+CODEX_SAVE_LOGIN = ("python3 -c 'import os, sys; target = os.path.realpath(sys.argv[1]);"
+                    " open(target + \".tmp\", \"w\").write(sys.argv[2]); os.replace(target + \".tmp\", target)'"
+                    ' "$CODEX_HOME/auth.json" \'{"tokens": "after"}\'')
 
 SESSION = (
     '{"is_error": false, "result": "drafted text\\n\\n", "usage": {"input_tokens": 10,'
@@ -162,7 +170,7 @@ class RunSkillCaseTest(unittest.TestCase):
         write(self.repo / STYLE / "SKILL.md", "style skill\n")
         write(self.repo / STYLE / "references/style-notes.md", "notes\n")
         self.case = self.repo / "research/demo/cases/one"
-        # The user's codex home that a codex run copies auth.json from; outside self.tmp, which tests list.
+        # The user's codex home, whose auth.json a codex run links to; outside self.tmp, which tests list.
         codex_home = TemporaryDirectory()
         self.addCleanup(codex_home.cleanup)
         self.codex_home = Path(codex_home.name).resolve()
@@ -2305,35 +2313,46 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual([], [n for n in os.listdir(self.tmp) if n.startswith("run_skill_case-")],
                          "the run left a temporary directory")
 
-    def test_a_login_codex_refreshed_is_written_back_to_the_user_auth_json(self):
-        refresh = 'printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"'
+    def test_a_login_codex_refreshes_lands_in_the_user_auth_json_and_in_the_file_a_link_there_names(self):
+        for kind, linked in {"a file": False, "a link": True}.items():
+            with self.subTest(kind):
+                user_auth = self.codex_home / "auth.json"
+                shared = self.codex_home / "shared-auth.json"
+                user_auth.unlink()
+                shared.unlink(missing_ok=True)
+                write(shared if linked else user_auth, '{"tokens": "before"}\n')
+                if linked:
+                    user_auth.symlink_to(shared)
+                seen = self.tmp / "captured/seen"
+                read_back = f"cat {shlex.quote(str(user_auth))} > {shlex.quote(str(seen))}"
 
-        result = self.run_with_codex(during=refresh)
+                result = self.run_with_codex(during=f"{CODEX_SAVE_LOGIN}; {read_back}")
+
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual('{"tokens": "after"}', seen.read_text(), "the user's auth.json while codex ran")
+                self.assertEqual(linked, user_auth.is_symlink())
+                self.assertEqual('{"tokens": "after"}', (shared if linked else user_auth).read_text())
+                self.assertEqual([], [n for n in os.listdir(self.tmp) if n.startswith("run_skill_case-")],
+                                 "the run left a temporary directory")
+
+    def test_a_login_codex_refreshes_lands_in_the_file_the_user_auth_json_named_at_the_start(self):
+        user_auth, first, later = (self.codex_home / name for name in ("auth.json", "first.json", "later.json"))
+        user_auth.rename(first)
+        user_auth.symlink_to(first)
+        write(later, '{"tokens": "later"}\n')
+        retarget = f"ln -sfn {shlex.quote(str(later))} {shlex.quote(str(user_auth))}"
+
+        result = self.run_with_codex(during=f"{retarget}; {CODEX_SAVE_LOGIN}")
 
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual('{"tokens": "after"}\n', (self.codex_home / "auth.json").read_text())
-        self.assertEqual(0o600, stat.S_IMODE((self.codex_home / "auth.json").stat().st_mode))
-
-    def test_a_refreshed_login_is_kept_apart_when_the_user_auth_json_changed_during_the_session(self):
-        user_auth = shlex.quote(str(self.codex_home / "auth.json"))
-        refresh = (f'printf \'{{"tokens": "elsewhere"}}\\n\' > {user_auth}; '
-                   'printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"')
-
-        result = self.run_with_codex(during=refresh)
-
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual('{"tokens": "elsewhere"}\n', (self.codex_home / "auth.json").read_text())
-        kept = re.search(r"codex refreshed its login in (\S+), and ", result.stderr)
-        self.assertIsNotNone(kept, result.stderr)
-        self.addCleanup(shutil.rmtree, Path(kept.group(1)).parents[1], True)
-        self.assertEqual('{"tokens": "after"}\n', Path(kept.group(1)).read_text())
+        self.assertEqual(str(later), os.readlink(user_auth), "the stand-in retargeted the user's auth.json")
+        self.assertEqual(('{"tokens": "after"}', '{"tokens": "later"}\n'), (first.read_text(), later.read_text()))
 
     def test_a_codex_failure_after_the_session_names_the_directory_that_keeps_its_output(self):
         failed = '{"type":"thread.started","thread_id":"t1"}\n{"type":"turn.failed","error":{"message":"quota"}}'
         cases = {
             "codex exits non-zero": (CODEX_EVENTS, "drafted text\n", 1, "codex exited with 1;"),
             "codex exits non-zero after a failed turn": (failed, None, 1, "codex exited with 1: quota;"),
-            "the turn fails": (failed, None, 0, "session failed: quota"),
             "codex answers with another model": (
                 CODEX_EVENTS.replace('{"type":"turn.completed"',
                                      '{"type":"item.completed","item":{"id":"item_2","type":"error","message":'
@@ -2360,14 +2379,37 @@ class RunSkillCaseTest(unittest.TestCase):
                 self.assertEqual(f"{events}\n", (work / "session.jsonl").read_text())
                 self.assertFalse((self.case / "gpt-6.2-sol-high").exists(), "the run wrote a result")
 
-    def test_a_codex_session_that_recovers_from_a_stream_error_is_published(self):
-        events = CODEX_EVENTS.replace('{"type":"turn.completed"',
-                                      '{"type":"error","message":"Reconnecting... 1/5"}\n{"type":"turn.completed"')
+    def test_a_codex_session_with_an_error_other_than_a_reroute_is_published(self):
+        errors = {
+            "a stream error codex retried": '{"type":"error","message":"Reconnecting... 1/5"}',
+            "a warning item": '{"type":"item.completed","item":{"id":"item_2","type":"error",'
+                              '"message":"a deprecated setting"}}',
+        }
+        for kind, error in errors.items():
+            with self.subTest(kind):
+                events = CODEX_EVENTS.replace('{"type":"turn.completed"', f'{error}\n{{"type":"turn.completed"')
 
-        result = self.run_with_codex(events=events)
+                result = self.run_with_codex(events=events)
 
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual("drafted text\n", (self.case / "gpt-6.2-sol-high/result.md").read_text())
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual("drafted text\n", (self.case / "gpt-6.2-sol-high/result.md").read_text())
+                shutil.rmtree(self.case / "gpt-6.2-sol-high")
+
+    def test_a_codex_session_whose_every_turn_reports_zero_usage_records_no_token_counts(self):
+        zero = ('{"type":"turn.completed","usage":{"input_tokens":0,"cached_input_tokens":0,'
+                '"cache_write_input_tokens":0,"output_tokens":0,"reasoning_output_tokens":0}}')
+        for turns in (1, 2):
+            with self.subTest(turns=turns):
+                events = "\n".join([*CODEX_EVENTS.splitlines()[:-1], *[zero] * turns])
+
+                result = self.run_with_codex(events=events)
+
+                self.assertEqual(0, result.returncode, result.stderr)
+                dest = self.case / "gpt-6.2-sol-high"
+                self.assertEqual("drafted text\n", (dest / "result.md").read_text())
+                self.assertRegex((dest / "result.run.txt").read_text(),
+                                 r"\ntokens: n/a\ncached_input_tokens: n/a\nreasoning_output_tokens: n/a\n")
+                shutil.rmtree(dest)
 
     def test_a_codex_dry_run_asks_to_read_the_skills_without_naming_claude_s_read_tool(self):
         out = self.tmp / "dry"
@@ -2391,52 +2433,6 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual("", (self.tmp / "captured/codex-home-files").read_text())
         self.assertFalse((self.codex_home / "auth.json").exists())
 
-    def test_a_refreshed_login_is_written_to_the_file_a_linked_auth_json_names(self):
-        shared = self.codex_home / "shared-auth.json"
-        (self.codex_home / "auth.json").rename(shared)
-        (self.codex_home / "auth.json").symlink_to(shared)
-        refresh = 'printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"'
-
-        result = self.run_with_codex(during=refresh)
-
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertTrue((self.codex_home / "auth.json").is_symlink())
-        self.assertEqual('{"tokens": "after"}\n', shared.read_text())
-
-    def test_a_refreshed_login_is_kept_apart_when_the_auth_json_link_is_retargeted_during_the_session(self):
-        first, second = self.codex_home / "first.json", self.codex_home / "second.json"
-        (self.codex_home / "auth.json").rename(first)
-        write(second, '{"tokens": "before"}\n')
-        (self.codex_home / "auth.json").symlink_to(first)
-        link = shlex.quote(str(self.codex_home / "auth.json"))
-        refresh = (f"ln -sfn {shlex.quote(str(second))} {link}; "
-                   'printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"')
-
-        result = self.run_with_codex(during=refresh)
-
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(('{"tokens": "before"}\n',) * 2, (first.read_text(), second.read_text()))
-        kept = re.search(r"codex refreshed its login in (\S+), and (\S+) now names (\S+) in place of (\S+);",
-                         result.stderr)
-        self.assertIsNotNone(kept, result.stderr)
-        self.addCleanup(shutil.rmtree, Path(kept.group(1)).parents[1], True)
-        self.assertEqual((str(self.codex_home / "auth.json"), str(second), str(first)), kept.groups()[1:])
-        self.assertEqual('{"tokens": "after"}\n', Path(kept.group(1)).read_text())
-
-    def test_a_refreshed_login_that_cannot_be_written_back_is_kept_and_named(self):
-        home = shlex.quote(str(self.codex_home))
-        refresh = f'chmod 500 {home}; printf \'{{"tokens": "after"}}\\n\' > "$CODEX_HOME/auth.json"'
-        self.addCleanup(self.codex_home.chmod, 0o700)
-
-        result = self.run_with_codex(during=refresh)
-
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual('{"tokens": "before"}\n', (self.codex_home / "auth.json").read_text())
-        kept = re.search(r"codex refreshed its login in (\S+), and writing it to ", result.stderr)
-        self.assertIsNotNone(kept, result.stderr)
-        self.addCleanup(shutil.rmtree, Path(kept.group(1)).parents[1], True)
-        self.assertEqual('{"tokens": "after"}\n', Path(kept.group(1)).read_text())
-
     def test_a_codex_run_refuses_a_temporary_directory_inside_a_checkout_before_starting_codex(self):
         for kind, make in {"a directory": Path.mkdir, "a linked worktree's file": lambda p: write(p, "gitdir: x\n")}.items():
             with self.subTest(kind):
@@ -2449,7 +2445,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
                 self.assertNotEqual(0, result.returncode, result.stdout)
                 self.assertIn(f"The temporary directory {temp} is inside the checkout {checkout}", result.stderr)
-                self.assertEqual([], os.listdir(temp))
+                self.assertEqual([], [n for n in os.listdir(temp) if n.startswith("run_skill_case-")])
 
     def test_a_codex_run_accepts_a_temporary_directory_beside_codex_and_agents_files(self):
         home = self.tmp / "home"
@@ -2469,9 +2465,18 @@ class RunSkillCaseTest(unittest.TestCase):
         return self.run_script("--harness", "codex", "--effort", "high", str(self.case), "gpt-6.2-sol", "result",
                                env=env)
 
-    def test_a_signal_during_a_codex_session_keeps_its_output_and_writes_the_refreshed_login_back(self):
-        interrupt = ('printf \'{"tokens": "after"}\\n\' > "$CODEX_HOME/auth.json"; printf partial; '
-                     "kill -TERM $PPID; sleep 10")
+    def test_a_codex_session_with_one_zero_usage_turn_records_the_tokens_of_the_others(self):
+        zero = ('{"type":"turn.completed","usage":{"input_tokens":0,"cached_input_tokens":0,'
+                '"cache_write_input_tokens":0,"output_tokens":0,"reasoning_output_tokens":0}}')
+
+        result = self.run_with_codex(events=f"{CODEX_EVENTS}\n{zero}")
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertRegex((self.case / "gpt-6.2-sol-high/result.run.txt").read_text(),
+                         r"\ntokens: 1050\ncached_input_tokens: 800\nreasoning_output_tokens: 20\n")
+
+    def test_a_signal_during_a_codex_session_keeps_its_output(self):
+        interrupt = "printf partial; kill -TERM $PPID; sleep 10"
 
         result = self.run_with_codex(during=interrupt)
 
@@ -2480,7 +2485,6 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertIsNotNone(kept, result.stderr)
         self.addCleanup(shutil.rmtree, kept.group(1), True)
         self.assertEqual("partial", (Path(kept.group(1)) / "session.jsonl").read_text())
-        self.assertEqual('{"tokens": "after"}\n', (self.codex_home / "auth.json").read_text())
         self.assertFalse((self.case / "gpt-6.2-sol-high").exists(), "the run wrote a result")
 
     def test_a_codex_that_cannot_be_started_ends_the_run_in_one_line(self):

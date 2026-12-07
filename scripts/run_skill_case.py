@@ -102,20 +102,20 @@ directory>/<model>-<effort>/ instead of <case directory>/<model>/. Tested with
 codex-cli 0.167.0; older releases reject some of the --disable features.
 
 codex reads AGENTS.md from CODEX_HOME and skills from HOME whatever its flags,
-so the session runs with an empty HOME and a CODEX_HOME that holds a copy of
-the user's auth.json alone. The runner refuses a TMPDIR inside a Git checkout,
-whose AGENTS.md and skills codex would read. A login codex refreshed during the
-session is written back to the user's auth.json, or to the file a link there
-names; where that file changed meanwhile, the link names another file, or the
-write fails, the refreshed copy is kept and its path printed.
+so the session runs with an empty HOME and a CODEX_HOME that holds only a link
+to the file the user's auth.json resolves to, through which codex reads and
+refreshes the login. The runner refuses a TMPDIR inside a Git checkout, whose
+AGENTS.md and skills codex would read.
 
 The prompt asks codex to read the skills without naming Claude's Read tool. The
 answer is the message codex writes with -o; a session codex reports as rerouted
 to another model is refused. <out name>.run.txt takes its tokens and completed
 tool items from the --json events and the duration from the runner's clock, and
-records cost and turns as n/a, which codex does not report. A failed or
-interrupted run keeps the events in `session.jsonl`; a dry run writes
-`codex.argv` in place of `claude.argv`.
+records cost and turns as n/a, which codex does not report; the token counts are
+n/a too where every turn reports zero usage. A failed or interrupted run keeps
+the events in `session.jsonl`. A dry run writes `codex.argv` in place of
+`claude.argv`; a session started from it as is reads the user's HOME and
+CODEX_HOME, which the run replaces as described above.
 
 The runner uses the standard library and the helper modules beside this
 file, so plain `python3` runs it.
@@ -500,7 +500,8 @@ def claude_argv(args: argparse.Namespace, work: Path) -> list[str]:
 
 # The file codex exec writes its final message to, beside session/.
 CODEX_ANSWER = "codex-answer.md"
-# Features of codex that reach outside the staged skills; their tools stay out of the session.
+# Features of codex that reach outside the staged skills. In codex-cli 0.167.0, --disable multi_agent leaves the
+# spawn_agent tool in the session.
 CODEX_DISABLED_FEATURES = ("apps", "plugins", "image_generation", "multi_agent", "goals", "memories", "browser_use",
                            "computer_use", "in_app_browser")
 
@@ -538,54 +539,24 @@ CODEX_SHELL_STARTUP = ("ZDOTDIR", "BASH_ENV", "ENV")
 def codex_home(temp_root: Path) -> Iterator[dict[str, str]]:
     """Yield the environment of a codex session with an empty HOME and a CODEX_HOME that holds only auth.json.
 
-    codex replaces auth.json when it refreshes the login, and the refresh can
-    make the stored token invalid. On every exit, a changed copy is written
-    back to the user's auth.json, or to the file a link there names. Where that
-    file changed meanwhile, the link names another file, or the write fails,
-    the copy is kept and its path printed.
+    auth.json there is a link to the file the user's auth.json resolves to at
+    the start, so a login codex refreshes during the session lands in that
+    file: codex follows the link and replaces the file it names.
     """
-    # codex writes through a link at auth.json, so the copy goes back to the file the link names.
-    named = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "auth.json"
-    user_auth = Path(os.path.realpath(named))
+    user_auth = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").absolute() / "auth.json"
     root = Path(tempfile.mkdtemp(prefix="run_skill_case-codex-", dir=temp_root))
-    copy = root / "codex" / "auth.json"
     try:
         (root / "home").mkdir()
         (root / "codex").mkdir()
-        before = user_auth.read_bytes() if user_auth.is_file() else None
-        if before is not None:
-            write_private(copy, before)
-    except BaseException:
-        shutil.rmtree(root, ignore_errors=True)
-        raise
-    try:
+        if user_auth.is_file():
+            (root / "codex" / "auth.json").symlink_to(os.path.realpath(user_auth))
         env = dict(os.environ, HOME=str(root / "home"), CODEX_HOME=str(root / "codex"))
         # A shell codex starts reads its startup files from these instead of HOME.
         for name in CODEX_SHELL_STARTUP:
             env.pop(name, None)
         yield env
     finally:
-        keep = False
-        try:
-            if before is not None and copy.is_file() and (after := copy.read_bytes()) != before:
-                if (now := Path(os.path.realpath(named))) != user_auth:
-                    keep = True
-                    print(f"codex refreshed its login in {copy}, and {named} now names {now} in place of"
-                          f" {user_auth}; copy the login to the file codex should use", file=sys.stderr)
-                elif user_auth.read_bytes() != before:
-                    keep = True
-                    print(f"codex refreshed its login in {copy}, and {user_auth} changed meanwhile;"
-                          f" copy the file you want to keep to {user_auth}", file=sys.stderr)
-                else:
-                    replacement = user_auth.with_name(f".auth.json-run_skill_case-{os.getpid()}")
-                    write_private(replacement, after)
-                    os.replace(replacement, user_auth)
-        except OSError as error:
-            keep = True
-            print(f"codex refreshed its login in {copy}, and writing it to {user_auth} failed: {error}",
-                  file=sys.stderr)
-        if not keep:
-            shutil.rmtree(root, ignore_errors=True)
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def refuse_codex_project(temp_root: Path) -> None:
@@ -599,13 +570,6 @@ def refuse_codex_project(temp_root: Path) -> None:
         if os.path.lexists(directory / ".git"):
             sys.exit(f"The temporary directory {temp_root} is inside the checkout {directory}, whose AGENTS.md and"
                      " skills codex would read. Set TMPDIR to a directory outside any checkout.")
-
-
-def write_private(path: Path, data: bytes) -> None:
-    """Create path, readable by its owner alone, holding data."""
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with open(fd, "wb") as stream:
-        stream.write(data)
 
 
 def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, shown: Path) -> None:
@@ -1073,10 +1037,9 @@ def write_codex_session(captured: bytes, work: Path, results: list[str], args: a
             if not isinstance(event, dict):
                 raise Refusal(f"codex printed JSON that is not an event object at line {number}")
             events.append(event)
-    # A top-level error event reports a stream error codex retries; turn.failed reports the one that ends the turn.
+    # A top-level error event reports a stream error codex retried, and an error item other than a reroute reports a
+    # warning; neither fails the run.
     for event in events:
-        if event.get("type") == "turn.failed":
-            raise Refusal(f"session failed: {event['error']['message']}")
         if event.get("type") == "item.completed" and event["item"].get("type") == "error":
             if event["item"]["message"].startswith("model rerouted:"):
                 raise Refusal(f"codex answered with another model than {args.model}: {event['item']['message']}")
@@ -1091,10 +1054,13 @@ def write_codex_session(captured: bytes, work: Path, results: list[str], args: a
         1 for event in events
         if event.get("type") == "item.completed" and event["item"].get("type") in CODEX_TOOL_ITEMS
     )
-    # input_tokens counts the cached input as well, and output_tokens the reasoning.
-    tokens = sum(usage["input_tokens"] + usage["output_tokens"] for usage in usages)
-    cached = sum(usage["cached_input_tokens"] for usage in usages)
-    reasoning = sum(usage["reasoning_output_tokens"] for usage in usages)
+    # input_tokens counts the cached input as well, and output_tokens the reasoning. codex prints zero usage for a
+    # turn the model reported none for, so a session whose every turn reports zero has no measured tokens.
+    tokens: int | str = sum(usage["input_tokens"] + usage["output_tokens"] for usage in usages)
+    cached: int | str = sum(usage["cached_input_tokens"] for usage in usages)
+    reasoning: int | str = sum(usage["reasoning_output_tokens"] for usage in usages)
+    if tokens == 0:
+        tokens = cached = reasoning = "n/a"
     out = work / "out"
     (out / results[0]).write_bytes(answer)
     (out / results[1]).write_text(
@@ -1246,7 +1212,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         print(f"the session's output is in {work}", file=sys.stderr)
         resources.close()
         raise
-    # Closing writes codex's login back, which a signal can interrupt.
+    # A signal can arrive while the temporary CODEX_HOME is removed.
     try:
         resources.close()
     except BaseException:

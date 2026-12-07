@@ -42,17 +42,16 @@ with codex-cli 0.167.0; older releases reject some of the features it disables. 
 `CODEX_HOME` and skills from `HOME` whatever its flags, and project files from every directory between the session's and
 the nearest one with `.git`. A session that sees any of them reads the maintainer's own instructions and installed
 skills, the skill under test among them. The runner therefore starts it with an empty `HOME` and a `CODEX_HOME` that
-holds a copy of `auth.json` alone, without the `ZDOTDIR`, `BASH_ENV`, and `ENV` that point a shell at startup files
-outside `HOME`, and refuses a `TMPDIR` inside a Git checkout. A system Codex configuration, such as
-`/etc/codex/config.toml`, still applies, and the runner assumes there is none. Review a change to that environment or to
-the flags as a change to what the result measures. A session that Codex reports as rerouted to another model is refused,
-since its answer would sit under the requested model's directory.
+holds only a link to the file the user's `auth.json` resolves to, without the `ZDOTDIR`, `BASH_ENV`, and `ENV` that
+point a shell at startup files outside `HOME`, and refuses a `TMPDIR` inside a Git checkout. A system Codex
+configuration, such as `/etc/codex/config.toml`, still applies, and the runner assumes there is none. Review a change to
+that environment or to the flags as a change to what the result measures. A session that Codex reports as rerouted to
+another model is refused, since its answer would sit under the requested model's directory.
 
-Codex replaces `auth.json` when it refreshes the login, and the old token can stop working, so a refreshed copy goes
-back to the user's file, or to the file a link there names, on every exit. Where that file changed during the session,
-or cannot be written, the runner keeps the copy and names it. Each run refreshes its own copy, so when the login is due
-for a refresh, a second Codex process that starts from the same `auth.json`, another run or an interactive `codex`, can
-fail with a reused refresh token. Start one run alone first when runs fail that way.
+Codex follows that link when it refreshes the login and replaces the file the link names, so the refreshed login lands
+in the user's file. No lock covers the refresh request itself, so two Codex processes that refresh the same login at the
+same moment, two runs or a run and an interactive `codex`, can send one refresh token twice, and the slower one fails.
+Start one run alone first when runs fail that way.
 
 ## Result paths
 
