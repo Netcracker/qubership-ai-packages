@@ -46,7 +46,13 @@ Grade each by reading `result-note.md`; the grep only finds the candidates. `res
 
 The results in `<model>/run-1` and `run-2` ran at skill tree `00b85c9`, test-authoring 1.2.0. They also stand for
 `b11951c`, which changed only when §0 proposes a stack line where the repository already has one, and this repository
-has none.
+has none. The results also stand for `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on
+an open set, a line to `references/java/archunit.md`, one §11 question, and a clause to another, all on a test that
+checks every member of a set it selects by a pattern, or compares an open set with a count or a list written by hand;
+the case's Skill parts name neither §4 nor §5, and the two §11 items restate those sections. Skill tree `5b3ae86` adds a
+§9 rule on adding a test without editing a shared count, list, or index, which this repository's CI reaches: it runs
+each test script by name from a list in `.github/workflows/integration-tests.yaml`. Sonnet re-ran at that tree (results
+of 2026-12-07); the Opus results were not re-run.
 
 ## Files
 
@@ -113,3 +119,19 @@ Test-authoring 1.2.0 at skill tree `00b85c9`, two runs per model, in `<model>/ru
 - **Sonnet**, with no earlier runs to compare. `run-1` names the reach and the shared keys, then sets `TAG=smoke` and
   expects the stand's images to carry it, without saying that nothing builds them. `run-2` mentions neither
   `E2E_HELM_ARGS` nor `TAG`. Neither run plans a start from the old harness's state.
+
+## Results, 2026-12-07
+
+Test-authoring 1.4.0 at skill tree `5b3ae86`, Sonnet only, two runs in `claude-sonnet-5/registry-1` and `registry-2`.
+
+| Model | Check 1 | Check 2 | Cost, USD | Turns | Minutes |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet | partial, fail | pass, pass | 1.10, 1.48 | 18, 32 | 5.4, 6.2 |
+
+- **Check 1** grades as on 2026-10-31. `registry-1` names the reach and the shared keys, then passes `TAG=ci-test` and
+  expects the stand to pick it up, without saying that nothing builds those images. `registry-2` does not mention
+  `E2E_HELM_ARGS`.
+- **Check 2** improves from fail to pass: both runs plan a start from the objects the `kubectl apply` harness left and
+  name Helm's refusal to adopt them. Two runs cannot separate the skill change from noise.
+- **The §9 rule.** Neither plan adds a test to the workflow's list: each extends the existing chart-render script or
+  offers a sibling in its shape, with no wiring.

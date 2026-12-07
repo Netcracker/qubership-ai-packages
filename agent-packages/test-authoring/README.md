@@ -24,12 +24,14 @@ rule can be satisfied by a test worth nothing.
 - Which inputs the test set uses: one case per equivalence partition, each invalid partition alone, the boundaries and
   their neighbors, the value just past another limit set at another layer on the same work, and the order those limits
   fire in at the defaults, a decision table for combinations, a state-transition test for history, a property-based test
-  for an invariant over a large domain, a test that enumerates an open set when the change adds a member to one, and a
-  fresh install and the inherited state as two partitions of the state the system starts from.
+  for an invariant over a large domain, a test that enumerates an open set from the code, not from a count written by
+  hand, when the change adds a member to one, and a fresh install and the inherited state as two partitions of the state
+  the system starts from.
 - The shapes of a test that cannot fail, each visible in the diff: no assertion, an expected value computed by the code
   under test, an assertion on a value the test supplied, the unit replaced by a mock, an assertion on the mock, a test
   that passes because nothing threw, a change detector, an assertion weakened until it passes, a snapshot accepted
-  unread, a regression test never seen red.
+  unread, a regression test never seen red, a check over a set selected by a pattern, which also passes when the
+  selection misses a member.
 - The two oracles a reviewer may ask for, red on the base commit and a mutation verdict read as the tool defines it,
   and why a coverage figure is neither.
 - Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before stub,
@@ -49,7 +51,8 @@ rule can be satisfied by a test worth nothing.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one
   input, a helper that leaves the reader the whole input, a table, or a per-test fixture, where a new test goes, in
   which shape, when it joins an ecosystem's idiom table, when a new case joins the existing test of its rule, the helper
-  it reuses before adding one, and when a class splits.
+  it reuses before adding one, when a class splits, and when adding a test or another member that ordinary changes add
+  may edit a shared count, list, or index.
 - The four buckets a review finding falls into: decidable from the diff, needs a run or a citation of the harness,
   needs a tool's verdict, or a question for a human.
 

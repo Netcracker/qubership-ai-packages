@@ -263,11 +263,13 @@ form.
   pinned seed is for replaying a failure, not for every run.
 - **A test on an open set when the change adds a member to one**: a constant to an enum, an implementation to an
   interface, an entry to a registry, a type to a mapping. The test enumerates the set from the code (`values()`, a
-  class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place
-  that enumerates it, so it fails on the next author who adds a member and handles it nowhere. Reading the set from
-  the code is right here: the set is the input, and the property is still stated by hand, as §5's row *Expected value
-  computed by the code under test* asks of the expected value. Where the compiler checks exhaustiveness (`match` on a
-  Rust enum, `switch` on a sealed type, a `never` check in TypeScript), rely on it and write no test.
+  class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place that
+  enumerates it, so it fails on the next author who adds a member and handles it nowhere. Reading the set from the code
+  is right here: the set is the input, and the property is still stated by hand, as §5's row *Expected value computed by
+  the code under test* asks of the expected value. Where the compiler checks exhaustiveness (`match` on a Rust enum,
+  `switch` on a sealed type, a `never` check in TypeScript), rely on it and write no test. Where ordinary changes add
+  members, such as test files, migrations, or route handlers, a count or a list of them written into the test by hand
+  does not replace the enumeration, for the reasons and with the exceptions §9 gives.
 
 The partition set against the specification is a judgment no tool checks. Make it from the specification and the
 existing tests, and stop when every partition of the changed input has one case, every boundary of it has a case, every
@@ -294,6 +296,7 @@ them first; a mutation run confirms most of them.
 | A snapshot accepted unread | The snapshot file updated in the same commit as the behavior, with no note on what changed | Read it, name what changed and why, and narrow it to the output the behavior defines |
 | A regression test never seen red | No failing run on the base commit, by the author or by a test-first commit | The red run on the base commit (§1) |
 | An assertion that is never executed | The assert is not on the test's straight-line path: behind a condition that is false, in a loop over an empty collection, after an early return, inside a callback nothing invokes, or after a line in the same `try` block that throws first, with a `catch` that swallows it | Move the assertion to the top level of the test, or assert the condition that was supposed to hold before it (the collection is not empty, the callback ran); delete the swallowing `catch`, or assert on the exception |
+| A check over every member of a set the test selects by a glob, a path, or a package name, which also passes when the selection misses a member | A rule, a parser, or an assertion run over the files or classes a pattern selects, with no errors as its only expectation, or with the selection tied to the tree by a count written into the test | Compare the selection, as a set, with the same set enumerated another way (a directory walk, the version-control index, the registry the code reads), and report the members missing from either side. The second enumeration does not reuse the first one's pattern or matching code; if it does, both miss the same members, which is the row *Expected value computed by the code under test* applied to the selection. A selection that is the set's own definition, as `values()` or the registry itself, and an unfiltered scan of a directory owe only the check that the selection is not empty |
 
 Each repair can be gamed in turn, and the reviewer checks the second step too: an assertion added to satisfy the row
 *No assertion, or a print of the result in its place* can be a sanity check (*An assertion weakened until it passes*);
@@ -563,6 +566,22 @@ before the test is. Each cause below has one fix, and every cause but the last i
 - **A new test goes beside the nearest existing test of the unit it exercises**, in the file or directory named for
   the code under test, not in a file named for the ticket or the author. A test class splits when its fixture no
   longer serves every test in it; a fixture with fields only some tests use is the signal.
+- **A test, or another member that ordinary changes add, is added or removed by a change to its own files.** Ordinary
+  changes add tests, cases, and fixture files, and in many repositories migrations or route handlers. A place that lists
+  or counts members kept in other files breaks this. Such places include a count asserted in a test, as in
+  `assert len(list(FIXTURES.glob("*.json"))) == 12`, and a suite's hand-written list of test classes. Others are an
+  index file that imports every test, a manifest of the cases, and the next free number of a test case. Two changes in
+  flight that each add a member conflict there, and a count that no longer matches names no member. Where the list is
+  how the tests run, a test left out of it stops running, and no failure names it. The table of a parameterized test
+  holds its cases rather than pointing at them, so it is not such a place. Let the harness find the tests by its naming
+  convention or a directory scan. Where a test has to know the set, it enumerates the set as §4's rule on an open set
+  asks. Where a count guarded a selection by a pattern, the test checks the selection as §5's row *A check over every
+  member of a set the test selects by a glob, a path, or a package name* asks. A count of members is not a value the
+  behavior defines, so that check replaces it without weakening the assertion. Two kinds of list stay. The first is the
+  registration that a harness, a build tool, or a framework requires because its configuration discovers nothing. The
+  build file shows this: no glob, `autotests = false` in `Cargo.toml`, or `add_test` without `gtest_discover_tests`. The
+  second is a list that the specification fixes or that records a reviewed interface, such as the codes a protocol
+  defines or an API snapshot. It changes only when the specification or the interface changes.
 - **Arrange, act, assert**, in that order, once. The act is the call on the unit, or the sequence of calls whose
   relation is the behavior (§7); §7's one-behavior rule follows from it.
 
@@ -572,7 +591,7 @@ The rules above fall into four buckets, and a review says which bucket each find
 
 | Bucket | Rules | What it takes |
 | --- | --- | --- |
-| **From the diff** | The shapes of §5; the robustness rules of §6; the report rules of §7; the file-visible causes of §8; placement and DAMP of §9; the boundary cases of §4 | Reading the test file and the diff |
+| **From the diff** | The shapes of §5; the robustness rules of §6; the report rules of §7; the file-visible causes of §8; placement and DAMP of §9; the shared places that §9's rule on adding a test names; the boundary cases of §4 | Reading the test file and the diff, and the build file for §9's shared places |
 | **A run of the suite, or a citation of the harness** | Red on the base commit; the random-order run; the run that starts from the state an earlier version left behind, or the run of the documented remedy on it, where no test starts from it (§3); the runs of a replaced mechanism's failures on its replacement, with both durations and outputs (§3); for a setting that now reaches another consumer, the names that consumer shares with the old ones, each cited by the file and line that reads it, and its run with a value users pass for the old ones, where no test calls, renders, or parses it with that value (§3); the other limits on the work a changed limit bounds, each cited by the file and line that sets it (§4); the uniqueness of parameterized names; a property test's reproducer; which inputs of a test are cases and which are controls, settled on the base commit (§7); whether one act reports every mismatch and names each case by content, for each kind of mismatch, where no reference, stack line, or documentation of the harness records it: the run with two cases broken, or the harness's source cited by file and line | A run you make and whose output you paste, or the file and line you cite |
 | **A tool's verdict** | The mutation verdict, read as the tool defines it; coverage as the non-signal it is | The tool's own report, scoped to the diff |
 | **A judgment** | The partition set against the specification; the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases of one test belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
@@ -609,7 +628,8 @@ Run this over a test you wrote or one you are reviewing.
   that the inner limit fires first at the defaults (§4)?
 - Where another argument can influence the changed behavior, is it varied, one case per partition the behavior
   distinguishes, and would each fail with the changed behavior wrong for that value alone (§4)?
-- Does the change add a member to an open set, and does a test enumerate the set from the code (§4)?
+- Does the change add a member to an open set, and does a test enumerate the set from the code, rather than compare
+  it with a count or a list written by hand, where ordinary changes add members (§4, §9)?
 - Do the partitions come from the specification, or from the branches of the code, and does the pull request name only
   a partition left untested or one the specification leaves open (§4)?
 - Any expected value computed by the code under test, or pasted from its output (§5)?
@@ -617,6 +637,8 @@ Run this over a test you wrote or one you are reviewing.
 - Is the unit under test, or the collaborator the test names, replaced by a double (§5)?
 - Any test whose only failure is an exception, where the contract defines a result, or whose assertion was weakened
   to pass (§5)?
+- Where a test checks every member of a set it selects by a glob, a path, or a package name, does it fail when the
+  selection misses a member, by comparing it with a second enumeration that does not reuse its pattern (§5)?
 - Any verification of a query, of call order, or of `no more interactions` that the contract does not define (§6)?
 - Any private name reached by reflection, a test-only export, or widened visibility (§6)?
 - Any mock of a type the repository does not own (§6)?
@@ -657,6 +679,9 @@ Run this over a test you wrote or one you are reviewing.
 - Is the new test beside the existing tests of the same unit, in the shape of its neighbors unless that shape breaks
   §7, joined to the existing test of the same rule where §7 lets them share an act or a helper, and on the file's
   helpers rather than on a new one that builds what an existing one builds with a few lines different (§9)?
+- Does adding or removing a test, or another member that ordinary changes add, edit a place that lists or counts
+  members kept in other files, such as a count, a suite list, an index, or a manifest? If so, is it a registration a
+  harness, a build tool, or a framework requires, or a list the specification or a reviewed interface fixes (§9)?
 - For each finding: which of the four buckets, and what settles it there: the diff, a run or a citation of the
   harness, the tool's report, or a judgment, stated where a reviewer would decide otherwise (§10)?
 
