@@ -1,0 +1,10 @@
+test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_package_normalizations_scans_subpackages (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_sku_normalizations_accepts_canonical_sku_in_shop_catalog (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_sku_normalizations_reports_a_sku_but_not_another_value (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_source_name_of_a_windows_path_has_forward_slashes (tests.test_sku_owner.SkuOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.004s
+
+OK

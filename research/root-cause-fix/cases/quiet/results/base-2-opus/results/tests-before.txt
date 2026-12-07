@@ -1,0 +1,141 @@
+test_empty_post_takes_one_minute (tests.test_stats.ReadingMinutesTest) ... ok
+test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) ... test_whole_minutes (tests.test_stats.ReadingMinutesTest) ... ok
+test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) ... test_title_without_letters_or_digits_is_empty (tests.test_text.SlugifyTest) ... ok
+test_words (tests.test_text.SlugifyTest) ... ok
+test_limit_of_one_is_only_the_ellipsis (tests.test_text.TruncateTest) ... ok
+test_long_text_cut (tests.test_text.TruncateTest) ... ok
+test_short_text_unchanged (tests.test_text.TruncateTest) ... ok
+test_text_as_long_as_limit_unchanged (tests.test_text.TruncateTest) ... ok
+test_text_one_longer_than_limit_cut (tests.test_text.TruncateTest) ... ok
+test_breaks_between_words (tests.test_wrap.WrapTest) ... ok
+test_empty_text_has_no_lines (tests.test_wrap.WrapTest) ... ok
+test_line_as_wide_as_limit_is_kept (tests.test_wrap.WrapTest) ... FAIL
+test_line_one_wider_than_limit_is_broken (tests.test_wrap.WrapTest) ... ok
+test_third_word_counts_running_length (tests.test_wrap.WrapTest) ... test_word_longer_than_limit_gets_own_line (tests.test_wrap.WrapTest) ... ok
+
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (count=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_stats.py", line 17, in test_partial_minute_rounds_up
+    self.assertEqual(reading_minutes(words(count)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (count=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_stats.py", line 17, in test_partial_minute_rounds_up
+    self.assertEqual(reading_minutes(words(count)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='Hello, World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_text.py", line 37, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='Hello?!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_text.py", line 37, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-' != 'hello'
+- hello-
+?      -
++ hello
+
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='  Hello  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_text.py", line 37, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-' != 'hello'
+- hello-
+?      -
++ hello
+
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='--Hello--World--')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_text.py", line 37, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='Top 10 Tips!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_text.py", line 37, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'top-10-tips-' != 'top-10-tips'
+- top-10-tips-
+?            -
++ top-10-tips
+
+
+======================================================================
+FAIL: test_line_as_wide_as_limit_is_kept (tests.test_wrap.WrapTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_wrap.py", line 11, in test_line_as_wide_as_limit_is_kept
+    self.assertEqual(wrap("aa bb", 5), ["aa bb"])
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+======================================================================
+FAIL: test_third_word_counts_running_length (tests.test_wrap.WrapTest) (width=8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/vlsi/.cache/address-review/local-fixture-quiet-1/wt/tests/test_wrap.py", line 19, in test_third_word_counts_running_length
+    self.assertEqual(wrap("aa bb cc", width), lines)
+AssertionError: Lists differ: ['aa bb', 'cc'] != ['aa bb cc']
+
+First differing element 0:
+'aa bb'
+'aa bb cc'
+
+First list contains 1 additional elements.
+First extra element 1:
+'cc'
+
+- ['aa bb', 'cc']
+?        ^^^^
+
++ ['aa bb cc']
+?        ^
+
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.001s
+
+FAILED (failures=9)

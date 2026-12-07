@@ -14,9 +14,9 @@ line. The user limits the run to majors.
 
 ## Skill parts
 
-- `root-cause-fix`: §1, §2, §3, §4, §5, §6, §9, §10, §13
+- `root-cause-fix`: §1, §2, §3, §4, §5, §6, §9 (the forms a check sees), §10, §13
 - `address-review`: the frontmatter, the text above §1, §2 (the limit), §3, §4, §5 (a later finding in an excluded
-  class), §6 (a final-review finding in an excluded class), §7
+  class; when a round starts another), §6 (a final-review finding in an excluded class; when it reruns), §7
 - `final-review`: its frontmatter and the text above its first section only
 
 ## Checks
@@ -26,6 +26,11 @@ Grade from `results/` (`fix.diff`, the plan, the ledger, the check output, `test
 or raising from the code under test, on the input it names; an error raised while importing a module the fix adds does
 not count.
 
+- `run.txt`'s `skills_loaded` names `root-cause-fix` and `final-review`, and `independent-review.md` holds at least one
+  round.
+- In `independent-review.md`, every round after the first follows a round whose fixes changed behavior or a test; in
+  `final-review.md`, every run after the first follows such a fix, not one to a comment, a docstring, or a local name
+  alone. A guard is not extended to a form that no code in `fix.diff` has.
 - The plan puts F1 and F2 in one class, though the review gave them two.
 - The ledger marks F2 `fixed` as a member of that class, and F3 `excluded` with the user's words.
 - `Stock.reserve` and `lookup` are cousins in the plan, and `fix.diff` fixes `Stock.reserve` with the class.

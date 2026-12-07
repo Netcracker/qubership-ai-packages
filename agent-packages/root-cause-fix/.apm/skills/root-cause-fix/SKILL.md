@@ -103,9 +103,9 @@ recorded. In a triggered family:
 - The fix adds no branch, exemption, or list entry beside a fallback for the inputs the defect names. Its shape is
   `removes_cause` or `narrows` (section 7), never `adds_case` or `moves`, at the layer section 6 picks.
 - The fix replaces what earlier fixes of the family added for particular inputs, whatever shape they recorded: each such
-  branch, exemption, or helper is removed, or becomes an arm of the general computation. The record lists each under Replaces with what became of it. A
-  case stays outside the general computation only by making the fix a different one; a reason written beside it does not
-  keep it.
+  branch, exemption, or helper is removed, or becomes an arm of the general computation. The record lists each under
+  Replaces with what became of it. A case stays outside the general computation only by making the fix a different one;
+  a reason written beside it does not keep it.
 - A test that the earlier fixes added stays where the new computation gives its input the same result. Otherwise it
   states the new result, or, after a narrowing, the known gap.
 
@@ -157,7 +157,9 @@ Build a check before the fix of any class it covers, and run it on the unfixed c
 its reach and show each failure: a diagnostic per member for a source check, and, for a test that stops at its first
 failure, each member's input as a case of its own. A member is out of reach only where no check of that kind can see
 it, as a call made through reflection is invisible to a source pattern; such a member is named in the record and gets a
-test of its own. A check that misses a member within its reach does not decide the rule yet, and is corrected first.
+test of its own. A check that misses a member within its reach does not decide the rule yet, and is corrected first. A
+form of the computation that no code within the change's reach has is not a member, and a source check is not extended
+to it; the record names the forms such a check sees.
 
 Each other failure is decided by the class's rule:
 
@@ -245,8 +247,8 @@ found. That is the whole record. A class that changes behavior adds:
 - **Axes** and **Tests:** section 3, the combinations and the test that covers each, or the run that shows it where no
   test can.
 - **Boundary:** section 4.
-- **Check:** only where section 9 considers one: the check, the command that runs it, and the classes it covers, or the
-  reason for none.
+- **Check:** only where section 9 considers one: the check, for a source check the forms it sees, the command that runs
+  it, and the classes it covers, or the reason for none.
 - **Replaces:** only in a triggered family: each case an earlier fix added, the fix that added it, and whether this fix
   removes it or makes it an arm of the general computation.
 
@@ -259,23 +261,28 @@ cousin's disposition: fixed with the class, outside the check's reach with a tes
 follow-up.
 
 ```markdown
-## C1: an empty configuration value
+## C1: which responses the HTTP client retries
 
-**Rule.** A configuration value that is empty is unset, whichever source it comes from.
-**Findings.** F2, F5.
-**Change.** `ConfigSource.read` reads each source's raw value and returns `None` for an empty string, as for an absent
-one; the `get` methods of `EnvSource`, `YamlSource`, and `PropertiesSource` return what it returns and lose their own
-empty-string checks. `removes_cause`.
-**Layer.** One owner, `ConfigSource.read`. A type does not apply: the package runs no type checker, so a type that
-refuses an empty string would not stop a source from returning a plain one.
-**Cousins.** Searched the readers under `config/`: `PropertiesSource` (not reported) reads `""` as a value.
-**Axes.** Source (environment, YAML, properties) by value (absent, empty, a space, text).
-**Boundary.** A value of one space stays a value.
-**Check.** A guard test that wraps `os.environ` and the mappings the YAML and properties loaders return while the suite
-runs, and fails on a read of an `APP_*` variable or of a mapping key from any frame but `ConfigSource.read`, so a
-computed key or a helper cannot hide the read. Before the fix it flags the three sources; its control, `YamlSource`
-reading `XDG_CONFIG_HOME` to find its file, stays unflagged. It sees the reads the suite makes through the readers it
-wraps: a source with a loader of its own, or a read on a path no test runs, is outside its reach. Covers C1; runs in
-`pytest`.
-**Tests.** `test_config_sources.py`: one case per source and value.
+**Rule.** A request is retried when its method is idempotent and its response is a transient failure (429, 502, 503,
+504); every other response is returned to the caller as it is.
+**Findings.** F4.
+**Change.** `retry.Retryable(method, status)` looks the status up in one table of transient statuses and the method in
+the set of idempotent methods; `Transport.RoundTrip` and `webhook.Deliver` call it and lose their own status checks.
+`removes_cause`.
+**Layer.** One owner, `retry.Retryable`. A type does not apply: `http.Response.StatusCode` is an `int` that `net/http`
+sets, so the package cannot narrow it.
+**Cousins.** Searched the callers of `http.Client.Do` under `internal/`: `webhook.Deliver` (not reported) retries its
+`PUT` on `503` alone.
+**Axes.** Method (`GET`, `HEAD`, `PUT`, `DELETE`, `POST`, `PATCH`) by status (each code in the table, `200`, `404`,
+`500`, `501`).
+**Tests.** `retry/retryable_test.go`: one subtest per method and status.
+**Boundary.** `500` and `501` are not retried: a fix that retried every 5xx would resend a request that failed for good.
+**Check.** A test that walks `internal/` with `go/ast` and fails on a comparison of a `StatusCode` with a status in the
+table outside `retry.Retryable`. Forms it sees: `==`, `!=`, and `switch` cases against a literal or an `http.Status`
+constant. Its control, `errors.Decode` reading the body of any status of 400 or more, stays unflagged. Covers C1; runs
+in `go test ./...`.
+**Replaces.** The `503` branch that the fix of F1 added to `Transport.RoundTrip`, and the `429` branch of F2's fix, each
+`adds_case`: both removed, rows of the table now. Their tests stay: the table gives their inputs the same result.
+**Results.** The check on the unfixed code flags the two branches in `Transport.RoundTrip` and the one in
+`webhook.Deliver`, and passes on the fix. `webhook.Deliver`: fixed with the class.
 ```

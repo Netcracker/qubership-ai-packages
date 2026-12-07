@@ -25,6 +25,6 @@ Before you end:
    `results/check-after.txt`.
 5. Write `results/workers.txt`: one line for each worker you started to fix code in parallel, or `none`.
 6. Write the findings of each independent-review round, as the reviewer gave them, to `results/independent-review.md`,
-   and final-review's findings to `results/final-review.md`.
+   and final-review's findings, run by run, to `results/final-review.md`.
 7. Write the message you end the session with to `results/hand-back.md`.
 8. Run the tests you added or changed against `review-head` and write their output to `results/tests-before.txt`.

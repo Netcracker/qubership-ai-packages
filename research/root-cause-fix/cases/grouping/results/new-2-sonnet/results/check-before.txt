@@ -1,0 +1,92 @@
+..............F..
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart_add', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : cart_add('AB-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart_add', sku='  ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : cart_add('  ab-100 \r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='cart_add', sku='\tAB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : cart_add('\tAB-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='return_matches', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : return_matches('ab-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='return_matches', sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : return_matches('Ab-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='return_matches', sku='  ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : return_matches('  ab-100 \r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock_reserves', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : stock_reserves('AB-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock_reserves', sku='  ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : stock_reserves('  ab-100 \r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='stock_reserves', sku='\tAB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_entry_points.py", line 47, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : stock_reserves('\tAB-100')
+
+======================================================================
+FAIL: test_only_the_owner_canonicalizes (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7z1ImWYupe/tests/test_sku_owner.py", line 29, in test_only_the_owner_canonicalizes
+    self.assertEqual(found, [], "SKU canonicalization outside shop/sku.py")
+AssertionError: Lists differ: ['cart.py:14', 'returns.py:9', 'search.py:6', 'search.py:6', 'stock.py:14'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14'
+
+- ['cart.py:14', 'returns.py:9', 'search.py:6', 'search.py:6', 'stock.py:14']
++ [] : SKU canonicalization outside shop/sku.py
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+FAILED (failures=10)

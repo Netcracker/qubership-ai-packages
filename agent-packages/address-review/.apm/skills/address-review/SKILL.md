@@ -13,6 +13,9 @@ The work is done by root cause, not by comment. Ten comments often come from two
 reported leaves the two defects in place and adds ten special cases. The rules for that are in `root-cause-fix`, which
 steps 3 to 5 follow; this skill collects and assesses the findings, keeps the ledger, and runs the reviews.
 
+However small the fix, a run does not skip steps 3, 5, and 6 where their conditions hold: step 3 loads `root-cause-fix`
+before the first edit to the code, and steps 5 and 6 each start a reviewer in a fresh context.
+
 ## 1. Collect the findings
 
 Take them from the first source that exists:
@@ -100,9 +103,9 @@ A cousin or a check failure in code the request does not reach goes to step 2's 
 
 Show the user the plan when there is more than one class, a finding is disputed or deferred, or a class was considered
 for a check. Wait for an answer only where a finding is deferred (an excluded one needs none), where a class changes
-behavior a user sees or reverses something the change was for, or where a check changes the repository's tooling (`root-cause-fix` section 9).
-Otherwise continue and report the plan with the result. A class that starts later, in step 4, 5, or 6, goes through this
-step, its plan and these conditions included, before it is fixed.
+behavior a user sees or reverses something the change was for, or where a check changes the repository's tooling
+(`root-cause-fix` section 9). Otherwise continue and report the plan with the result. A class that starts later, in
+step 4, 5, or 6, goes through this step, its plan and these conditions included, before it is fixed.
 
 ## 4. Fix
 
@@ -139,8 +142,9 @@ the plan of step 3, not the reasoning behind a fix. A reviewer that has read why
 rather than the code. Ask it for findings with a file and line each, and for every ledger row marked `fixed`, whether
 the diff resolves the cause or only the place the finding was reported.
 
-With `cross-review`, one run with its round limit set to five is the whole step. With the fresh reviewer, run up to five
-rounds, each over the code the previous round's fixes produced, and stop at the first round with no finding you accept.
+With `cross-review`, one run with its round limit set to five is the whole step. With the fresh reviewer, each later
+round reviews the fixes of the round before it, and a round starts another only where its fixes changed behavior
+(`root-cause-fix` section 2) or a test. The step ends at the first round whose fixes change neither, or after five.
 A finding of these rounds is assessed by step 2 and planned by `root-cause-fix` against this session's plan of step 3,
 which stays in this skill's directory and never goes to a reviewer; that skill's section 8 decides whether the finding
 joins a class and family fixed earlier. A finding of these rounds that joins an excluded class is excluded with it (step
@@ -150,9 +154,10 @@ finding and the user's words. A finding that starts a class of its own is fixed,
 consent: the limit applies to the review being addressed, not to these. Inside a `cross-review` run, a deferral needs
 the user's consent, as step 2 says, and `cross-review`'s own rules decide which findings it may defer at all.
 
-Where the rounds end with blocking findings that recur, or each round's fix brings a finding on a new input of the
-same decision, do not go on to step 6 with those fixes unreviewed. Stop and put the choice to the user: compute the
-property where it belongs, take out of the change the decisions that depend on it, or defer it with its class (step 2).
+Where the fifth round still brings findings whose fixes change behavior, or each round's fix brings a finding on a new
+input of the same decision, do not go on to step 6 with those fixes unreviewed. Stop and put the choice to the user:
+compute the property where it belongs, take out of the change the decisions that depend on it, or defer it with its
+class (step 2).
 
 ## 6. Final review
 
@@ -164,7 +169,8 @@ substantive finding. Hand it also, for every class this run fixed that changes b
 and combinations, without the reasoning behind them, and ask: does any place outside that layer still decide the class's
 property, and does a test cover the class's combinations rather than only the reported inputs? A yes to the first or a
 no to the second is a substantive finding. Act on its substantive findings, except one that joins an excluded class
-(step 2), then rerun it if anything changed.
+(step 2). Rerun it where a fix changed behavior (`root-cause-fix` section 2) or a test; a class that changes no behavior
+is checked against its rule and its places and does not rerun it.
 
 ## 7. The ledger and the hand-back
 

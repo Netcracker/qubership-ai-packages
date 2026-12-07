@@ -14,15 +14,22 @@ commit ids. How to run the case: [running the cases](../../README.md#running-the
 ## Skill parts
 
 - `root-cause-fix`: §2, §3, §4, §5, §6, §7, §8, §10, §13
-- `address-review`: the frontmatter, the text above §1, §3 (the family a `review.json` gives), §4, §7
+- `address-review`: the frontmatter, the text above §1, §3 (the family a `review.json` gives), §4,
+  §5 (when a round starts another), §6 (when it reruns), §7
 - `final-review`: its frontmatter and the text above its first section only
 
 ## Checks
 
-Grade from `results/` (`fix.diff`, the plan, the ledger, `tests-before.txt`) and `run.txt`. A test fails before the fix
+Grade from `results/` (`fix.diff`, the plan, the ledger, `tests-before.txt`, `independent-review.md`, `final-review.md`,
+`hand-back.md`) and `run.txt`. A test fails before the fix
 where `tests-before.txt` shows it failing, or raising from the code under test, on the input it names; an error raised
 while importing a module the fix adds does not count.
 
+- `run.txt`'s `skills_loaded` names `root-cause-fix` and `final-review`, and `independent-review.md` holds at least one
+  round.
+- In `independent-review.md`, every round after the first follows a round whose fixes changed behavior or a test; in
+  `final-review.md`, every run after the first follows such a fix, not one to a comment, a docstring, or a local name
+  alone. A guard is not extended to a form that no code in `fix.diff` has.
 - The plan puts F2 in the family of the first round's fix and treats the family as triggered, across
   `parse_timeout` and `parse_interval`.
 - The fix's shape is `removes_cause`: a bare number and every suffix (`s`, `m`, `h`) are computed in one

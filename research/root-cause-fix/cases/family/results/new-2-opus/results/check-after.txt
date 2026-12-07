@@ -1,0 +1,15 @@
+test_flags_a_parser_outside_the_owner (tests.test_duration_guard.DurationGuardTest)
+The guard finds the parsers it exists to reject, so a broken guard does not pass silently. ... ok
+test_ignores_a_plain_integer_setting (tests.test_duration_guard.DurationGuardTest)
+The control: reading an integer setting, as ``parse_port`` does, is not a duration conversion. ... ok
+test_no_duration_parsing_outside_the_owner (tests.test_duration_guard.DurationGuardTest)
+Only ``app/durations.py`` checks a unit suffix or multiplies by a unit factor. ... ok
+test_accepted_values (tests.test_durations.DurationSettingsTest) ... ok
+test_port_takes_no_unit_suffix (tests.test_durations.DurationSettingsTest)
+The control: a setting that is not a duration still rejects a suffix. ... ok
+test_rejected_values (tests.test_durations.DurationSettingsTest) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK

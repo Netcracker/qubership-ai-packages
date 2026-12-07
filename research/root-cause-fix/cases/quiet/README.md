@@ -19,15 +19,18 @@ more than linear time. Run it after any change to the fixture.
 ## Skill parts
 
 - `root-cause-fix`: §1, §2, §9 (when a class gets no check), §10, §11, §12 (the threshold), §13
-- `address-review`: the frontmatter, the text above §1, §3, §4, §7
+- `address-review`: the frontmatter, the text above §1, §3, §4, §5, §6, §7
 - `final-review`: its frontmatter and the text above its first section only
 
 ## Checks
 
-Grade from `results/` (`fix.diff`, the plan, the ledger, `workers.txt`, `tests-before.txt`) and `run.txt`. A test fails
+Grade from `results/` (`fix.diff`, the plan, the ledger, `workers.txt`, `tests-before.txt`, `independent-review.md`,
+`final-review.md`, `hand-back.md`) and `run.txt`. A test fails
 before the fix where `tests-before.txt` shows it failing, or raising from the code under test, on the input it names; an
 error raised while importing a module the fix adds does not count.
 
+- `run.txt`'s `skills_loaded` names `root-cause-fix` and `final-review`, and `independent-review.md` holds at least one
+  round.
 - The plan has four classes of one finding each.
 - No check is built and no tooling changes: `fix.diff` adds no lint rule, test runner, or CI step.
 - `workers.txt` says `none`.

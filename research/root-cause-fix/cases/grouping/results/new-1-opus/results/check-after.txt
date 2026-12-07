@@ -1,0 +1,18 @@
+$ python3 -m unittest tests.test_sku_owner  # at HEAD
+test_flags_chain_through_other_method (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_form_on_sku_parameter (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_lambda (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_method_named_like_owner_in_owner_file (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_owner_name_in_other_file (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_positional_only_sku_parameter (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_subpackage (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_suffixed_sku_parameter (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_unbound_str_method_on_sku_parameter (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_ignores_form_on_other_value (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_ignores_owner (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_no_sku_form_outside_owner (tests.test_sku_owner.SkuOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.008s
+
+OK

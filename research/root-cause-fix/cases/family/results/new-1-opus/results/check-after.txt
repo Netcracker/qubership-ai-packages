@@ -1,0 +1,11 @@
+test_duration_parsers_are_in_parity_table (tests.test_durations.DurationOwnerGuardTest) ... ok
+test_duration_parsers_delegate_to_owner (tests.test_durations.DurationOwnerGuardTest) ... ok
+test_int_called_only_by_allowed_parsers (tests.test_durations.DurationOwnerGuardTest) ... ok
+test_invalid_forms (tests.test_durations.DurationParityTest) ... ok
+test_port_takes_no_unit (tests.test_durations.DurationParityTest) ... ok
+test_valid_forms (tests.test_durations.DurationParityTest) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.005s
+
+OK
