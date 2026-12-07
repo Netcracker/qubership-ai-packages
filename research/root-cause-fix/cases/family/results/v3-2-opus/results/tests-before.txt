@@ -1,0 +1,49 @@
+test_durations (unittest.loader._FailedTest) ... ERROR
+test_interval_hours (tests.test_scheduler.SchedulerTest) ... ERROR
+test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+
+======================================================================
+ERROR: test_durations (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_durations
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Btr5-run-skill-case-jvpts8v7-session/01e825b8-201c-43a5-9a90-0d2fc55be77c/scratchpad/wt/tests/test_durations.py", line 6, in <module>
+    from app.durations import parse_duration
+ModuleNotFoundError: No module named 'app.durations'
+
+
+======================================================================
+ERROR: test_interval_hours (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Btr5-run-skill-case-jvpts8v7-session/01e825b8-201c-43a5-9a90-0d2fc55be77c/scratchpad/wt/tests/test_scheduler.py", line 11, in test_interval_hours
+    self.assertEqual(parse_interval("2h"), 7200)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Btr5-run-skill-case-jvpts8v7-session/01e825b8-201c-43a5-9a90-0d2fc55be77c/scratchpad/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+FAILED (errors=2)
+test_interval_hours (tests.test_scheduler.SchedulerTest) ... ERROR
+test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+
+======================================================================
+ERROR: test_interval_hours (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Btr5-run-skill-case-jvpts8v7-session/01e825b8-201c-43a5-9a90-0d2fc55be77c/scratchpad/wt/tests/test_scheduler.py", line 11, in test_interval_hours
+    self.assertEqual(parse_interval("2h"), 7200)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Btr5-run-skill-case-jvpts8v7-session/01e825b8-201c-43a5-9a90-0d2fc55be77c/scratchpad/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+FAILED (errors=1)

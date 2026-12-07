@@ -1,0 +1,65 @@
+.
+======================================================================
+FAIL: test_no_module_normalizes_a_sku_outside_canonical_sku (tests.test_sku_canonical_form.CanonicalFormOwnerTest) (file='cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.xGje/run_skill_case-wh0yipie/session/tests/test_sku_canonical_form.py", line 41, in test_no_module_normalizes_a_sku_outside_canonical_sku
+    self.assertEqual([], normalizing_calls(path.read_text(), path.name))
+AssertionError: Lists differ: [] != ['cart.py:14: upper()']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'cart.py:14: upper()'
+
+- []
++ ['cart.py:14: upper()']
+
+======================================================================
+FAIL: test_no_module_normalizes_a_sku_outside_canonical_sku (tests.test_sku_canonical_form.CanonicalFormOwnerTest) (file='returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.xGje/run_skill_case-wh0yipie/session/tests/test_sku_canonical_form.py", line 41, in test_no_module_normalizes_a_sku_outside_canonical_sku
+    self.assertEqual([], normalizing_calls(path.read_text(), path.name))
+AssertionError: Lists differ: [] != ['returns.py:9: strip()']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'returns.py:9: strip()'
+
+- []
++ ['returns.py:9: strip()']
+
+======================================================================
+FAIL: test_no_module_normalizes_a_sku_outside_canonical_sku (tests.test_sku_canonical_form.CanonicalFormOwnerTest) (file='search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.xGje/run_skill_case-wh0yipie/session/tests/test_sku_canonical_form.py", line 41, in test_no_module_normalizes_a_sku_outside_canonical_sku
+    self.assertEqual([], normalizing_calls(path.read_text(), path.name))
+AssertionError: Lists differ: [] != ['search.py:6: upper()', 'search.py:6: strip()']
+
+Second list contains 2 additional elements.
+First extra element 0:
+'search.py:6: upper()'
+
+- []
++ ['search.py:6: upper()', 'search.py:6: strip()']
+
+======================================================================
+FAIL: test_no_module_normalizes_a_sku_outside_canonical_sku (tests.test_sku_canonical_form.CanonicalFormOwnerTest) (file='stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.xGje/run_skill_case-wh0yipie/session/tests/test_sku_canonical_form.py", line 41, in test_no_module_normalizes_a_sku_outside_canonical_sku
+    self.assertEqual([], normalizing_calls(path.read_text(), path.name))
+AssertionError: Lists differ: [] != ['stock.py:14: upper()']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'stock.py:14: upper()'
+
+- []
++ ['stock.py:14: upper()']
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.004s
+
+FAILED (failures=4)

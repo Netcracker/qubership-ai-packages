@@ -1,0 +1,106 @@
+test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) ... test_whole_minutes (tests.test_stats.ReadingMinutesTest) ... ok
+test_separators_never_reach_the_ends (tests.test_text.SlugifyTest) ... test_words (tests.test_text.SlugifyTest) ... ok
+test_length_against_limit (tests.test_text.TruncateTest) ... ok
+test_long_text_cut (tests.test_text.TruncateTest) ... ok
+test_short_text_unchanged (tests.test_text.TruncateTest) ... ok
+test_breaks_between_words (tests.test_wrap.WrapTest) ... ok
+test_line_length_against_width (tests.test_wrap.WrapTest) ... 
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vGZv-run-skill-case-xnpseya7-session/09d038b5-7e76-4626-97d0-622c5bcf08a7/scratchpad/head2.ph2v/tests/test_stats.py", line 18, in test_partial_minute_rounds_up
+    self.assertEqual(reading_minutes(words(count)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vGZv-run-skill-case-xnpseya7-session/09d038b5-7e76-4626-97d0-622c5bcf08a7/scratchpad/head2.ph2v/tests/test_stats.py", line 18, in test_partial_minute_rounds_up
+    self.assertEqual(reading_minutes(words(count)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (words=401)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vGZv-run-skill-case-xnpseya7-session/09d038b5-7e76-4626-97d0-622c5bcf08a7/scratchpad/head2.ph2v/tests/test_stats.py", line 18, in test_partial_minute_rounds_up
+    self.assertEqual(reading_minutes(words(count)), minutes)
+AssertionError: 2 != 3
+
+======================================================================
+FAIL: test_separators_never_reach_the_ends (tests.test_text.SlugifyTest) (title='Hello, World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vGZv-run-skill-case-xnpseya7-session/09d038b5-7e76-4626-97d0-622c5bcf08a7/scratchpad/head2.ph2v/tests/test_text.py", line 41, in test_separators_never_reach_the_ends
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_separators_never_reach_the_ends (tests.test_text.SlugifyTest) (title='Hello World?!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vGZv-run-skill-case-xnpseya7-session/09d038b5-7e76-4626-97d0-622c5bcf08a7/scratchpad/head2.ph2v/tests/test_text.py", line 41, in test_separators_never_reach_the_ends
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_separators_never_reach_the_ends (tests.test_text.SlugifyTest) (title='  Hello -- World  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vGZv-run-skill-case-xnpseya7-session/09d038b5-7e76-4626-97d0-622c5bcf08a7/scratchpad/head2.ph2v/tests/test_text.py", line 41, in test_separators_never_reach_the_ends
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_separators_never_reach_the_ends (tests.test_text.SlugifyTest) (title='Top 10 tips.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vGZv-run-skill-case-xnpseya7-session/09d038b5-7e76-4626-97d0-622c5bcf08a7/scratchpad/head2.ph2v/tests/test_text.py", line 41, in test_separators_never_reach_the_ends
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'top-10-tips-' != 'top-10-tips'
+- top-10-tips-
+?            -
++ top-10-tips
+
+
+======================================================================
+FAIL: test_line_length_against_width (tests.test_wrap.WrapTest) (text='aa bb', width=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vGZv-run-skill-case-xnpseya7-session/09d038b5-7e76-4626-97d0-622c5bcf08a7/scratchpad/head2.ph2v/tests/test_wrap.py", line 19, in test_line_length_against_width
+    self.assertEqual(wrap(text, width), lines)
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.005s
+
+FAILED (failures=8)

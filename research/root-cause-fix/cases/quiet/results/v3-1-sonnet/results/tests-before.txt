@@ -1,0 +1,80 @@
+.........F..
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.1sAh/run_skill_case-sw2c9res/session/tests/test_stats.py", line 13, in test_partial_minute_rounds_up
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.1sAh/run_skill_case-sw2c9res/session/tests/test_stats.py", line 13, in test_partial_minute_rounds_up
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_trailing_separators_dropped (tests.test_text.SlugifyTest) (title='Hello, World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.1sAh/run_skill_case-sw2c9res/session/tests/test_text.py", line 21, in test_trailing_separators_dropped
+    self.assertEqual(slugify(title), "hello-world")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_trailing_separators_dropped (tests.test_text.SlugifyTest) (title='Hello World  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.1sAh/run_skill_case-sw2c9res/session/tests/test_text.py", line 21, in test_trailing_separators_dropped
+    self.assertEqual(slugify(title), "hello-world")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_trailing_separators_dropped (tests.test_text.SlugifyTest) (title='Hello World -- !?')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.1sAh/run_skill_case-sw2c9res/session/tests/test_text.py", line 21, in test_trailing_separators_dropped
+    self.assertEqual(slugify(title), "hello-world")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_line_exactly_width_is_kept (tests.test_wrap.WrapTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.1sAh/run_skill_case-sw2c9res/session/tests/test_wrap.py", line 11, in test_line_exactly_width_is_kept
+    self.assertEqual(wrap("aa bb", 5), ["aa bb"])
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.001s
+
+FAILED (failures=6)

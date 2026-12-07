@@ -1,0 +1,8 @@
+| Id | Severity | Class | Finding | Status | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| F2 | major | C1 | parse_interval rejects a retry interval with a unit suffix | fixed | `app/durations.py:6` owns the conversion; `app/scheduler.py:8` and `app/config.py:13` call it; tests `test_interval_hours`, `DurationSettingsTest`, `ParseDurationTest` |
+| B1 | major | C1 | Cousin of F2: parse_timeout rejects the `s` and `h` suffixes (`90s`, `2h`) | fixed | `app/config.py:13` calls `parse_duration`; `DurationSettingsTest` subtests `timeout`/`90s`, `timeout`/`2h` |
+| R1 | minor | C1 | Independent review round 1: parse_duration accepts values that are not digits with an optional unit (`-5m`, `+5m`, `" 5 m"`, `1_0s`, `٥m`), so `next_retry(1000, "-5m")` returns 700 | fixed | `app/durations.py:7` `re.fullmatch` on `[0-9]+[smh]?`; test `test_a_value_that_is_not_digits_with_an_optional_unit_is_refused` |
+| R2 | nit | — | Independent review round 2: one blank line, not two, before `if __name__` in `tests/test_durations.py` (E305) | fixed | `tests/test_durations.py:78` |
+| S1 | minor | C1 | Final review run 1: the invalid forms are tested only on `parse_duration`, not through `parse_timeout` or `parse_interval` | fixed | test `test_every_duration_parser_refuses_a_value_that_is_not_digits_with_an_optional_unit` runs the table over the owner and every setting parser; a `strip().lower()` added to `parse_interval` fails it |
+| S2 | minor | C1 | Final review run 1: `docs/settings.md` and the error message say "a number", but only whole numbers are accepted (`1.5m` is refused) | fixed | `docs/settings.md:9`, `app/durations.py:19` say "a whole number"; subtest `a decimal number` |

@@ -1,0 +1,5 @@
+model: claude-opus-5-5
+cost_usd: 3.85
+turns: 44
+duration_s: 798
+skills_loaded: address-review, root-cause-fix, final-review, final-review, final-review

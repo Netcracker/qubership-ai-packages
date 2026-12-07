@@ -1,0 +1,118 @@
+.
+======================================================================
+ERROR: test_a_valid_value_converts_to_seconds (tests.test_durations.DurationSettingTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 19, in test_a_valid_value_converts_to_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_a_valid_value_converts_to_seconds (tests.test_durations.DurationSettingTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 19, in test_a_valid_value_converts_to_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_a_valid_value_converts_to_seconds (tests.test_durations.DurationSettingTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 19, in test_a_valid_value_converts_to_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_a_valid_value_converts_to_seconds (tests.test_durations.DurationSettingTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 19, in test_a_valid_value_converts_to_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_a_valid_value_converts_to_seconds (tests.test_durations.DurationSettingTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 19, in test_a_valid_value_converts_to_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+FAIL: test_a_malformed_value_is_refused (tests.test_durations.DurationSettingTest) (setting='timeout', value='-5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 28, in test_a_malformed_value_is_refused
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_a_malformed_value_is_refused (tests.test_durations.DurationSettingTest) (setting='timeout', value='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 28, in test_a_malformed_value_is_refused
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_a_malformed_value_is_refused (tests.test_durations.DurationSettingTest) (setting='timeout', value='5 m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 28, in test_a_malformed_value_is_refused
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_a_malformed_value_is_refused (tests.test_durations.DurationSettingTest) (setting='timeout', value=' 5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 28, in test_a_malformed_value_is_refused
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_a_malformed_value_is_refused (tests.test_durations.DurationSettingTest) (setting='timeout', value='٥m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 28, in test_a_malformed_value_is_refused
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_a_malformed_value_is_refused (tests.test_durations.DurationSettingTest) (setting='retry_interval', value='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_durations.py", line 28, in test_a_malformed_value_is_refused
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_no_module_outside_the_owner_converts_a_unit (tests.test_duration_owner.DurationOwnerTest) (module='config.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-U19m-run-skill-case-safh4u70-session/d4c3d82c-b3b2-4c8d-a3ef-d7383ed7fa19/scratchpad/head/tests/test_duration_owner.py", line 46, in test_no_module_outside_the_owner_converts_a_unit
+    self.assertEqual(duration_parsing(path.read_text()), [], f"lines of {path.name}")
+AssertionError: Lists differ: [11, 12] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+11
+
+- [11, 12]
++ [] : lines of config.py
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+FAILED (failures=7, errors=5)

@@ -1,0 +1,146 @@
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_lowercase_sku (tests.test_cart.CartTest) ... ok
+test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) ... test_add_sku_of_only_whitespace_is_unknown (tests.test_cart.CartTest) ... ok
+test_add_sku_with_whitespace_inside_is_unknown (tests.test_cart.CartTest) ... ok
+test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_scanned_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_sku_as_typed_or_scanned (tests.test_returns.MatchReturnTest) ... test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_reserve_lowercase_sku (tests.test_stock.StockTest) ... ok
+test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) ... test_reserve_unknown_sku (tests.test_stock.StockTest) ... ok
+test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+test_lookup_lowercase_sku (tests.test_search.LookupTest) ... ok
+test_lookup_scanned_sku (tests.test_search.LookupTest) ... ok
+test_lookup_sku_as_typed_or_scanned (tests.test_search.LookupTest) ... ok
+test_lookup_unknown_sku (tests.test_search.LookupTest) ... ok
+test_catalog (unittest.loader._FailedTest) ... ERROR
+test_a_call_on_a_value_other_than_a_sku_is_not_flagged (tests.test_sku_canonical_form.SkuCanonicalFormTest) ... ok
+test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku (tests.test_sku_canonical_form.SkuCanonicalFormTest) ... FAIL
+
+======================================================================
+ERROR: test_catalog (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_catalog
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_catalog.py", line 3, in <module>
+    from shop.catalog import Catalog, canonical_sku
+ImportError: cannot import name 'canonical_sku' from 'shop.catalog' (/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/shop/catalog.py)
+
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned
+    self.assertTrue(cart.add(sku))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) (sku='AB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned
+    self.assertTrue(cart.add(sku))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) (sku=' AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned
+    self.assertTrue(cart.add(sku))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) (sku='\tAB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned
+    self.assertTrue(cart.add(sku))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) (sku=' ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned
+    self.assertTrue(cart.add(sku))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_match_sku_as_typed_or_scanned (tests.test_returns.MatchReturnTest) (sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_returns.py", line 16, in test_match_sku_as_typed_or_scanned
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_match_sku_as_typed_or_scanned (tests.test_returns.MatchReturnTest) (sku=' ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_returns.py", line 16, in test_match_sku_as_typed_or_scanned
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_stock.py", line 16, in test_reserve_sku_as_typed_or_scanned
+    self.assertTrue(stock.reserve(sku, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) (sku='AB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_stock.py", line 16, in test_reserve_sku_as_typed_or_scanned
+    self.assertTrue(stock.reserve(sku, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) (sku=' AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_stock.py", line 16, in test_reserve_sku_as_typed_or_scanned
+    self.assertTrue(stock.reserve(sku, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) (sku='\tAB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_stock.py", line 16, in test_reserve_sku_as_typed_or_scanned
+    self.assertTrue(stock.reserve(sku, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) (sku=' ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_stock.py", line 16, in test_reserve_sku_as_typed_or_scanned
+    self.assertTrue(stock.reserve(sku, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku (tests.test_sku_canonical_form.SkuCanonicalFormTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Nc7O-run-skill-case-jzackgvy-session/a0d34e2a-dea2-4b07-ad11-2815c90facf3/scratchpad/head/tests/test_sku_canonical_form.py", line 51, in test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku
+    self.assertEqual([], found)
+AssertionError: Lists differ: [] != ['shop/cart.py:14', 'shop/returns.py:9', 'shop/search.py:6', 'shop/stock.py:14']
+
+Second list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14'
+
+- []
++ ['shop/cart.py:14', 'shop/returns.py:9', 'shop/search.py:6', 'shop/stock.py:14']
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.006s
+
+FAILED (failures=13, errors=1)
