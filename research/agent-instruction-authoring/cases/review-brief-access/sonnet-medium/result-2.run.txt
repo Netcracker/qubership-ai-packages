@@ -1,0 +1,5 @@
+cost_usd: 0.1375
+tokens: 38520
+turns: 3
+duration_s: 25
+effort: medium
