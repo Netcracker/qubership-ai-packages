@@ -51,7 +51,8 @@ rule can be satisfied by a test worth nothing.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one
   input, a helper that leaves the reader the whole input, a table, or a per-test fixture, where a new test goes, in
   which shape, when it joins an ecosystem's idiom table, when a new case joins the existing test of its rule, the helper
-  it reuses before adding one, and when a class splits.
+  it reuses before adding one, when a class splits, and when adding a test or another member that ordinary changes add
+  may edit a shared count, list, or index.
 - The four buckets a review finding falls into: decidable from the diff, needs a run or a citation of the harness,
   needs a tool's verdict, or a question for a human.
 
