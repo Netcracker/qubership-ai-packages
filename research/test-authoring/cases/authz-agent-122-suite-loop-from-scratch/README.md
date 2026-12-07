@@ -120,7 +120,7 @@ and this repository has none. `claude-opus-5-5/` and `claude-sonnet-5/` hold `ru
 for `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
 `references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
 set it selects by a pattern, or compares an open set with a count or a list written by hand; the case's Skill parts name
-neither §4 nor §5, and the two §11 items restate those sections. The results may not stand for `be6417b`, which adds a
+neither §4 nor §5, and the two §11 items restate those sections. The results may not stand for `5b3ae86`, which adds a
 §9 rule on adding a test without editing a shared count, list, or index: this repository's CI runs each test script by
 name from a list in `.github/workflows/integration-tests.yaml`, which that rule reaches, and the case was not re-run.
 

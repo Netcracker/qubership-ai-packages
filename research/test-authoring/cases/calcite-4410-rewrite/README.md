@@ -49,7 +49,7 @@ The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-aut
 `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
 `references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
 set it selects by a pattern, or compares an open set with a count or a list written by hand; this case's change touches
-neither kind of test. The results also stand for `be6417b`, which moves the reasons and exceptions of those §4 sentences
+neither kind of test. The results also stand for `5b3ae86`, which moves the reasons and exceptions of those §4 sentences
 into a §9 rule on adding a test, or another member that ordinary changes add, without editing a shared count, list, or
 index, and adds a §10 entry and a §11 question for it; this case's change edits no such count, list, or index.
 

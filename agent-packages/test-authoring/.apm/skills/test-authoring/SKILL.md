@@ -569,19 +569,19 @@ before the test is. Each cause below has one fix, and every cause but the last i
 - **A test, or another member that ordinary changes add, is added or removed by a change to its own files.** Ordinary
   changes add tests, cases, and fixture files, and in many repositories migrations or route handlers. A place that lists
   or counts members kept in other files breaks this. Such places include a count asserted in a test, as in
-  `expect(results.length).toBe(147)`, and a suite's hand-written list of test classes. Others are an index file that
-  imports every test, a manifest of the cases, and the next free number of a test case. Two changes in flight that each
-  add a member conflict there, and a count that no longer matches names no member. Where the list is how the tests run,
-  a test left out of it stops running, and no failure names it. The table of a parameterized test holds its cases rather
-  than pointing at them, so it is not such a place. Let the harness find the tests by its naming convention or a
-  directory scan. Where a test has to know the set, it enumerates the set as §4's rule on an open set asks. Where a
-  count guarded a selection by a pattern, the test checks the selection as §5's row *A check over every member of a set
-  the test selects by a glob, a path, or a package name* asks. A count of members is not a value the behavior defines,
-  so that check replaces it without weakening the assertion. Two kinds of list stay. The first is the registration that
-  a harness, a build tool, or a framework requires because its configuration discovers nothing. The build file shows
-  this: no glob, `autotests = false` in `Cargo.toml`, or `add_test` without `gtest_discover_tests`. The second is a list
-  that the specification fixes or that records a reviewed interface, such as the codes a protocol defines or an API
-  snapshot. It changes only when the specification or the interface changes.
+  `assert len(list(FIXTURES.glob("*.json"))) == 12`, and a suite's hand-written list of test classes. Others are an
+  index file that imports every test, a manifest of the cases, and the next free number of a test case. Two changes in
+  flight that each add a member conflict there, and a count that no longer matches names no member. Where the list is
+  how the tests run, a test left out of it stops running, and no failure names it. The table of a parameterized test
+  holds its cases rather than pointing at them, so it is not such a place. Let the harness find the tests by its naming
+  convention or a directory scan. Where a test has to know the set, it enumerates the set as §4's rule on an open set
+  asks. Where a count guarded a selection by a pattern, the test checks the selection as §5's row *A check over every
+  member of a set the test selects by a glob, a path, or a package name* asks. A count of members is not a value the
+  behavior defines, so that check replaces it without weakening the assertion. Two kinds of list stay. The first is the
+  registration that a harness, a build tool, or a framework requires because its configuration discovers nothing. The
+  build file shows this: no glob, `autotests = false` in `Cargo.toml`, or `add_test` without `gtest_discover_tests`. The
+  second is a list that the specification fixes or that records a reviewed interface, such as the codes a protocol
+  defines or an API snapshot. It changes only when the specification or the interface changes.
 - **Arrange, act, assert**, in that order, once. The act is the call on the unit, or the sequence of calls whose
   relation is the behavior (§7); §7's one-behavior rule follows from it.
 
