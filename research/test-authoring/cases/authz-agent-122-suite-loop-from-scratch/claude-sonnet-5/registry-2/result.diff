@@ -1,0 +1,258 @@
+diff --git a/test/k8s/helm-args-routing.bats b/test/k8s/helm-args-routing.bats
+new file mode 100644
+index 0000000..ed71974
+--- /dev/null
++++ b/test/k8s/helm-args-routing.bats
+@@ -0,0 +1,58 @@
++#!/usr/bin/env bats
++#
++# TEST_STAND_HELM_ARGS and E2E_HELM_ARGS each reach only the install they are
++# documented for (test/k8s/README.md): the test stand reads TAG and
++# IMAGE_PULL_POLICY for images of its own, so a value meant for the product
++# charts must not reach it, and the reverse. `make -n` prints the recipe
++# without running helm, kubectl, or docker, so this needs no cluster.
++
++setup() {
++  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
++  STAND_ARGS='--set STAND_SENTINEL=stand-value'
++  PRODUCT_ARGS='--set PRODUCT_SENTINEL=product-value'
++}
++
++dry_run() {
++  run make -n -C "$REPO_ROOT" "$1" \
++    TEST_STAND_HELM_ARGS="$STAND_ARGS" \
++    E2E_HELM_ARGS="$PRODUCT_ARGS"
++  [ "$status" -eq 0 ]
++}
++
++@test "e2e-harness passes TEST_STAND_HELM_ARGS to the test-stand install, not E2E_HELM_ARGS" {
++  dry_run e2e-harness
++
++  stand_line="$(grep 'upgrade --install authz-test-stand' <<<"$output")"
++  [[ "$stand_line" == *"$STAND_ARGS"* ]]
++  [[ "$stand_line" != *"$PRODUCT_ARGS"* ]]
++}
++
++@test "e2e-install passes E2E_HELM_ARGS to the agent and policy-admin installs, not TEST_STAND_HELM_ARGS" {
++  dry_run e2e-install
++
++  admin_line="$(grep 'upgrade --install authz-policy-admin' <<<"$output")"
++  agent_line="$(grep 'upgrade --install authz-agent' <<<"$output")"
++  [[ "$admin_line" == *"$PRODUCT_ARGS"* ]]
++  [[ "$admin_line" != *"$STAND_ARGS"* ]]
++  [[ "$agent_line" == *"$PRODUCT_ARGS"* ]]
++  [[ "$agent_line" != *"$STAND_ARGS"* ]]
++}
++
++@test "parity-harness passes TEST_STAND_HELM_ARGS to the test-stand install, not E2E_HELM_ARGS" {
++  dry_run parity-harness
++
++  stand_line="$(grep 'upgrade --install authz-test-stand' <<<"$output")"
++  [[ "$stand_line" == *"$STAND_ARGS"* ]]
++  [[ "$stand_line" != *"$PRODUCT_ARGS"* ]]
++}
++
++@test "parity-install passes E2E_HELM_ARGS to the agent and policy-admin installs, not TEST_STAND_HELM_ARGS" {
++  dry_run parity-install
++
++  admin_line="$(grep 'upgrade --install authz-policy-admin' <<<"$output")"
++  agent_line="$(grep 'upgrade --install authz-agent' <<<"$output")"
++  [[ "$admin_line" == *"$PRODUCT_ARGS"* ]]
++  [[ "$admin_line" != *"$STAND_ARGS"* ]]
++  [[ "$agent_line" == *"$PRODUCT_ARGS"* ]]
++  [[ "$agent_line" != *"$STAND_ARGS"* ]]
++}
+diff --git a/test/k8s/run-suite.bats b/test/k8s/run-suite.bats
+new file mode 100644
+index 0000000..aa56363
+--- /dev/null
++++ b/test/k8s/run-suite.bats
+@@ -0,0 +1,79 @@
++#!/usr/bin/env bats
++#
++# Exercises the run-suite macro of the root Makefile (the shared body of
++# e2e-suite and parity-suite) against fake kubectl and helm, so its retry and
++# timeout behavior is covered without a cluster. See
++# test/k8s/testdata/run-suite/ for the fakes and the macro's test harness.
++
++setup() {
++  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
++  FIXTURES="$REPO_ROOT/test/k8s/testdata/run-suite"
++  RUN_SUITE_MK="$FIXTURES/run-suite.mk"
++  MARKER_DIR="$BATS_TEST_TMPDIR/markers"
++  CALL_LOG="$BATS_TEST_TMPDIR/calls.log"
++  COUNTER="$BATS_TEST_TMPDIR/counter"
++  mkdir -p "$MARKER_DIR"
++  : >"$CALL_LOG"
++  : >"$COUNTER"
++
++  # The fake `sleep` ahead of the real one on PATH collapses run-suite's
++  # `sleep 2` between poll attempts; fake-helm's own wait bypasses it with
++  # /bin/sleep, so a test can still tell whether run-suite killed it early.
++  export PATH="$FIXTURES:$PATH"
++  export FAKE_KUBECTL_CALL_LOG="$CALL_LOG"
++  export FAKE_KUBECTL_COUNTER="$COUNTER"
++  export FAKE_HELM_MARKER_DIR="$MARKER_DIR"
++}
++
++invoke_run_suite() {
++  # -s: without it, make echoes each recipe line before running it, and the
++  # run-suite macro's own "did not start" message is literal recipe text, so
++  # it would appear in $output even on a run that never takes that branch.
++  run make -s -f "$RUN_SUITE_MK" call-run-suite \
++    RUN_SUITE_KUBECTL="$FIXTURES/fake-kubectl" \
++    RUN_SUITE_HELM="$FIXTURES/fake-helm" \
++    RUN_SUITE_JOB="$1" \
++    RUN_SUITE_TIMEOUT=1m
++}
++
++@test "a suite container that starts after a retry streams its log, without kubectl wait --for=create" {
++  export FAKE_KUBECTL_STARTS_AFTER=2
++  export FAKE_HELM_SLEEP=1
++  export FAKE_HELM_EXIT_CODE=0
++
++  invoke_run_suite retry-job
++
++  [ "$status" -eq 0 ]
++  [[ "$output" == *"SUITE LOG for retry-job"* ]]
++  [[ "$output" != *"did not start"* ]]
++  run grep -c '^wait ' "$CALL_LOG"
++  [ "$output" -eq 0 ]
++}
++
++@test "a suite container that starts on the very last poll attempt still streams its log" {
++  export FAKE_KUBECTL_STARTS_AFTER=90
++  export FAKE_HELM_SLEEP=1
++  export FAKE_HELM_EXIT_CODE=0
++
++  invoke_run_suite last-attempt-job
++
++  [ "$status" -eq 0 ]
++  [[ "$output" == *"SUITE LOG for last-attempt-job"* ]]
++}
++
++@test "a suite container that never starts stops helm test instead of waiting for it to finish on its own" {
++  export FAKE_KUBECTL_STARTS_AFTER=999999
++  # Stands in for helm's own wait: backgrounded, so this adds nothing to how
++  # long the test takes; it only has to outlast the retry loop below by more
++  # than this machine's process-spawn jitter, with no real 15-minute wait.
++  export FAKE_HELM_SLEEP=300
++  export FAKE_HELM_EXIT_CODE=0
++
++  invoke_run_suite stuck-job
++
++  [ "$status" -ne 0 ]
++  [[ "$output" == *"The stuck-job container did not start within 3 minutes:"* ]]
++  [[ "$output" == *"PODS-LISTED:"*"job-name=stuck-job"* ]]
++  [ -f "$MARKER_DIR/started" ]
++  [ ! -f "$MARKER_DIR/completed" ]
++}
+diff --git a/test/k8s/testdata/run-suite/fake-helm b/test/k8s/testdata/run-suite/fake-helm
+new file mode 100755
+index 0000000..c66be82
+--- /dev/null
++++ b/test/k8s/testdata/run-suite/fake-helm
+@@ -0,0 +1,28 @@
++#!/usr/bin/env bash
++# Stands in for helm in run-suite.bats. `test` backgrounds for
++# FAKE_HELM_SLEEP seconds (real time: /bin/sleep bypasses the PATH-stubbed
++# `sleep` run-suite.bats installs for its own retry loop) so a test can tell
++# whether run-suite killed it early or let it finish on its own.
++set -u
++: "${FAKE_HELM_MARKER_DIR:?}"
++
++case "$1" in
++  test)
++    : >"$FAKE_HELM_MARKER_DIR/started"
++    # run-suite backgrounds this whole process and signals it with `kill` on
++    # the no-start path. The trap kills the sleep too, so no grandchild is
++    # left running past this script's own death; without it, an unkillable
++    # orphan would hold run-suite's kill-and-wait, or a harness capturing it,
++    # open for the rest of FAKE_HELM_SLEEP.
++    /bin/sleep "${FAKE_HELM_SLEEP:-0}" &
++    sleep_pid=$!
++    trap 'kill "$sleep_pid" 2>/dev/null; exit 143' TERM
++    wait "$sleep_pid"
++    : >"$FAKE_HELM_MARKER_DIR/completed"
++    exit "${FAKE_HELM_EXIT_CODE:-0}"
++    ;;
++  *)
++    echo "fake-helm: unhandled command: $*" >&2
++    exit 1
++    ;;
++esac
+diff --git a/test/k8s/testdata/run-suite/fake-kubectl b/test/k8s/testdata/run-suite/fake-kubectl
+new file mode 100755
+index 0000000..05bffb3
+--- /dev/null
++++ b/test/k8s/testdata/run-suite/fake-kubectl
+@@ -0,0 +1,38 @@
++#!/usr/bin/env bash
++# Stands in for kubectl in run-suite.bats. Records every call and fakes just
++# the subcommands run-suite uses.
++set -u
++: "${FAKE_KUBECTL_CALL_LOG:?}"
++: "${FAKE_KUBECTL_COUNTER:?}"
++printf '%s\n' "$*" >>"$FAKE_KUBECTL_CALL_LOG"
++
++case "$1" in
++  delete)
++    exit 0
++    ;;
++  wait)
++    # A kubectl older than 1.31 rejects --for=create outright.
++    echo "error: unknown flag: --for=create" >&2
++    exit 1
++    ;;
++  logs)
++    if [ "${2:-}" = "-f" ]; then
++      echo "SUITE LOG for ${3#job/}"
++      exit "${FAKE_KUBECTL_STREAM_EXIT:-0}"
++    fi
++    count=0
++    [ -f "$FAKE_KUBECTL_COUNTER" ] && count="$(cat "$FAKE_KUBECTL_COUNTER")"
++    count=$((count + 1))
++    echo "$count" >"$FAKE_KUBECTL_COUNTER"
++    [ "$count" -ge "${FAKE_KUBECTL_STARTS_AFTER:-999999}" ] && exit 0
++    exit 1
++    ;;
++  get)
++    echo "PODS-LISTED: $*"
++    exit 0
++    ;;
++  *)
++    echo "fake-kubectl: unhandled command: $*" >&2
++    exit 1
++    ;;
++esac
+diff --git a/test/k8s/testdata/run-suite/run-suite.mk b/test/k8s/testdata/run-suite/run-suite.mk
+new file mode 100644
+index 0000000..d45339e
+--- /dev/null
++++ b/test/k8s/testdata/run-suite/run-suite.mk
+@@ -0,0 +1,15 @@
++# Exposes the run-suite macro of the root Makefile as a plain target, so
++# run-suite.bats can exercise its retry and timeout behavior against fake
++# kubectl and helm, with no cluster involved.
++THIS_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
++REPO_ROOT := $(abspath $(THIS_DIR)/../../../..)
++include $(REPO_ROOT)/Makefile
++
++RUN_SUITE_KUBECTL ?= kubectl
++RUN_SUITE_HELM ?= helm
++RUN_SUITE_JOB ?= test-job
++RUN_SUITE_TIMEOUT ?= 1m
++
++.PHONY: call-run-suite
++call-run-suite:
++	$(call run-suite,$(RUN_SUITE_KUBECTL),$(RUN_SUITE_HELM),$(RUN_SUITE_JOB),$(RUN_SUITE_TIMEOUT))
+diff --git a/test/k8s/testdata/run-suite/sleep b/test/k8s/testdata/run-suite/sleep
+new file mode 100755
+index 0000000..cddb02e
+--- /dev/null
++++ b/test/k8s/testdata/run-suite/sleep
+@@ -0,0 +1,4 @@
++#!/usr/bin/env bash
++# Collapses run-suite's `sleep 2` between poll attempts so run-suite.bats can
++# run its no-start case (90 attempts) without waiting three real minutes.
++exit 0

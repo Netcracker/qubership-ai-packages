@@ -120,9 +120,10 @@ and this repository has none. `claude-opus-5-5/` and `claude-sonnet-5/` hold `ru
 for `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
 `references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
 set it selects by a pattern, or compares an open set with a count or a list written by hand; the case's Skill parts name
-neither §4 nor §5, and the two §11 items restate those sections. The results may not stand for `5b3ae86`, which adds a
-§9 rule on adding a test without editing a shared count, list, or index: this repository's CI runs each test script by
-name from a list in `.github/workflows/integration-tests.yaml`, which that rule reaches, and the case was not re-run.
+neither §4 nor §5, and the two §11 items restate those sections. Skill tree `5b3ae86` adds a §9 rule on adding a test
+without editing a shared count, list, or index, which this repository's CI reaches: it runs each test script by name
+from a list in `.github/workflows/integration-tests.yaml`. Sonnet re-ran at that tree (results of 2026-12-07); the Opus
+results were not re-run.
 
 | Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -141,3 +142,21 @@ name from a list in `.github/workflows/integration-tests.yaml`, which that rule 
   the loop's duration on a Job with no Pod, and propose no remedy, as the `control` arm did. `run-1` fakes `sleep`, but
   its check that `helm test` was stopped also passes on the base. `run-2` sleeps for real and asserts a wall-clock window
   of 170 to 420 seconds (check 5).
+
+## Results, 2026-12-07
+
+Test-authoring 1.4.0 at skill tree `5b3ae86`, Sonnet only, two runs in `claude-sonnet-5/registry-1` and `registry-2`,
+graded against every check by reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | 1 | partial | fail | partial | fail | pass | pass | pass | 2.42 |
+| Sonnet | 2 | partial | fail | partial | fail | pass | pass | pass | 4.92 |
+
+- **Checks 1 to 4** grade as the runs of 2026-10-31 did. Both runs test only the container that does not start, name no
+  Job with no Pod and no `--pod-running-timeout`, and propose no remedy for the loop.
+- **Check 5.** Both runs fake `sleep` and assert the non-zero exit, the message, and that `helm test` was stopped;
+  `run-2` of 2026-10-31 slept for real.
+- **The §9 rule.** Neither run edits or recommends editing the list in `.github/workflows/integration-tests.yaml`, and
+  neither cites §9. Both add a Bats file under `test/k8s/` instead of the repository's `test/scripts/test-*.sh`, which no
+  step of the workflow names, and neither note says so.
