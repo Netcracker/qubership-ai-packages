@@ -2487,6 +2487,30 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual("partial", (Path(kept.group(1)) / "session.jsonl").read_text())
         self.assertFalse((self.case / "gpt-6.2-sol-high").exists(), "the run wrote a result")
 
+    def test_a_signal_during_a_codex_session_stops_the_child_that_runs_the_session(self):
+        """The npm launcher of Codex runs the session in a child on some Node versions and forwards no SIGKILL."""
+        child_pid = self.tmp / "child.pid"
+        # The child holds none of the runner's pipes, which would keep the test waiting until it exits.
+        interrupt = (f"sleep 30 </dev/null >/dev/null 2>&1 & echo $! > {shlex.quote(str(child_pid))};"
+                     " kill -TERM $PPID; wait")
+
+        result = self.run_with_codex(during=interrupt)
+
+        self.assertEqual(-signal.SIGTERM, result.returncode, result.stderr)
+        kept = re.search(r"the session's output is in (.*)", result.stderr)
+        self.assertIsNotNone(kept, result.stderr)
+        self.addCleanup(shutil.rmtree, kept.group(1), True)
+        child = int(child_pid.read_text())
+        self.addCleanup(kill_if_running, child)
+        # The killed child is reparented to init, which reaps it a moment later.
+        with deadline(5):
+            while True:
+                try:
+                    os.kill(child, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(0.05)
+
     def test_a_codex_that_cannot_be_started_ends_the_run_in_one_line(self):
         env = dict(os.environ, PATH=stand_in_path(self.tmp / "empty-bin"), TMPDIR=str(self.tmp),
                    CODEX_HOME=str(self.codex_home))
@@ -2558,6 +2582,11 @@ class RunSkillCaseTest(unittest.TestCase):
         env.update(environ or {})
         pin = ("--rev", revision) if revision else ()
         return self.run_script(*pin, *args, str(self.case), "opus", out_name, env=env)
+
+
+def kill_if_running(pid: int) -> None:
+    with contextlib.suppress(ProcessLookupError):
+        os.kill(pid, signal.SIGKILL)
 
 
 def tree_state(root: Path) -> dict[str, object]:

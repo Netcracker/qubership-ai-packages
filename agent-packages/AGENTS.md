@@ -50,9 +50,11 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   loads the `CLAUDE.md` and `AGENTS.md` files on the way, and a drafting agent should not see instructions for editing
   the skill. Use `scripts/run_skill_case.py` for regression cases. It supports Read-only prompts, named output files,
   fixture workspaces, and Git workspaces for testing and review. For local and pinned runs, see
-  [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner). To run a case without
-  `--workspace` on a Codex model, add `--harness codex --effort <level>` and pass the Codex model name, such as
-  `gpt-6.2-sol`; the results go to `<model>-<effort>/`, and `result.run.txt` records cost and turns as `n/a`. See
+  [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner). The Codex harness
+  runs a case whose documented command passes none of `--workspace`, `--artifact`, `--require-multiple-turns`, and
+  `--language`, and refuses the rest; this file calls such a case a Codex case. To run a Codex case on a Codex model,
+  add `--harness codex --effort <level>` and pass the Codex model name, such as `gpt-6.2-sol`; the results go to
+  `<model>-<effort>/`, and `result.run.txt` records cost and turns as `n/a`. See
   [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count
@@ -64,7 +66,7 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   `prompt.md` re-runs the case.
 - **A version bump alone re-runs nothing.** The cases are there to catch regressions, and the rule above already
   re-runs every case a change can reach. A model with no results yet runs every case its harness runs: a `codex` model,
-  every case without `--workspace`.
+  every Codex case.
 - **Every case declares its `## Skill parts`:** the `SKILL.md` sections and reference files whose rules its checks
   test, with a line of its own for each other skill the case runs with. Find each rule in the skill text, not from the
   section number the check cites. Update the declarations in the same commit that adds a check, renumbers the
@@ -85,8 +87,9 @@ the case), and a `README.md` with the checks the output has to pass and the way 
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
 - **Commit results and draw conclusions from the target models, at least two runs per cell, at the effort the table
-  below gives.** A case with `--workspace` runs through the `claude` harness alone, so it owes Opus and Sonnet results
-  only, and at no particular effort, since its `run.txt` records none. For a case without `--workspace`,
+  below gives.** A case that is not a Codex case runs through the `claude` harness alone, so it owes Opus and Sonnet
+  results only. A case with `--workspace` owes them at no particular effort, since its `run.txt` records none. For a
+  case without `--workspace`,
   `result.run.txt` records the effort of each run, and a Codex run writes to `<model>-<effort>/`, so a result at another
   effort is not compared with these. A result that records `effort: default` ran with neither `--effort` nor `EFFORT`;
   re-run it at the table's effort before comparing it with one that ran at it. The iteration models are fine for

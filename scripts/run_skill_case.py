@@ -1074,9 +1074,7 @@ def write_codex_session(captured: bytes, work: Path, results: list[str], args: a
 class Terminated(BaseException):
     """Raised by the handler of SIGTERM or SIGHUP, so the run cleans up as it does on Ctrl-C.
 
-    subprocess.run then kills the CLI with SIGKILL. The CLI, which runs in the
-    runner's process group, gets the signal itself only where it was sent to the
-    group, as when the terminal closes; after `kill <pid>` it gets SIGKILL alone.
+    The run then kills the CLI's process group with SIGKILL; see run_session.
     """
 
     def __init__(self, signum: int):
@@ -1086,6 +1084,26 @@ class Terminated(BaseException):
 
 def terminate(signum: int, frame) -> None:
     raise Terminated(signum)
+
+
+def run_session(argv: list[str], **kwargs) -> int:
+    """Run the CLI in a process group of its own, and kill the whole group if the run is interrupted.
+
+    A CLI can run the session in a child process: the npm launcher of Codex
+    does on some Node versions. Killing the launcher alone would leave that
+    child working, and paying for the model, after the run has ended and
+    removed the CLI's temporary homes. The group also keeps a signal sent to
+    the terminal's process group, such as Ctrl-C or a closed terminal, from
+    reaching the CLI before the runner, which kills it here instead.
+    """
+    process = subprocess.Popen(argv, start_new_session=True, **kwargs)
+    try:
+        return process.wait()
+    except BaseException:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+        raise
 
 
 def main(argv: list[str]) -> None:
@@ -1199,9 +1217,9 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         raise
     try:
         started = time.monotonic()
-        # On any exception, Terminated included, subprocess.run kills the CLI and waits for it.
-        result = subprocess.run(session_argv(args, work), cwd=work / "session", stdin=stdin, stdout=capture,
-                                env=env)
+        # On any exception, Terminated included, run_session kills the CLI and waits for it.
+        returncode = run_session(session_argv(args, work), cwd=work / "session", stdin=stdin, stdout=capture,
+                                 env=env)
         elapsed = time.monotonic() - started
     except OSError as error:
         # The CLI did not start, so no session ran and work holds nothing to keep.
@@ -1220,9 +1238,9 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         raise
     # A failure from here on keeps work, which holds the paid session's output, and names it.
     try:
-        if result.returncode != 0:
+        if returncode != 0:
             reason = codex_error((work / capture_name(args)).read_bytes()) if args.harness == "codex" else None
-            sys.exit(f"{args.harness} exited with {result.returncode}" + (f": {reason}" if reason else ""))
+            sys.exit(f"{args.harness} exited with {returncode}" + (f": {reason}" if reason else ""))
         if file_kind(work / "out") != "directory":
             raise Refusal(f"{work / 'out'} must be a directory")
         try:
