@@ -162,13 +162,12 @@ From the repository root:
 scripts/run_skill_case.py --references as-needed --rev HEAD --run-name trial-1 \
   --skill agent-packages/problem-report-authoring/.apm/skills/problem-report-authoring \
   --artifact .md=draft.md --artifact=-note.md=handover-note.md \
-  research/problem-report-authoring/cases/nested-workflow-tag claude-opus-5-5 result
+  research/problem-report-authoring/cases/nested-workflow-tag opus result
 ```
 
-The skills direct which references the session reads. The runner gives the session Read and Write, then collects
-the two files as `result.md` and `result-note.md`.
-It saves them with the run metrics and the pinned skill tree under `<model>/<run-name>/`. Omit `--rev` to use the
-working copy and write a draft under `<model>/local/`.
+The skills direct which references the session reads. The runner gives the session Read and Write, then collects the two
+files as `result.md` and `result-note.md`. It saves them with the run metrics and the pinned skill tree under
+`<model>-<effort>/<run-name>/`. Omit `--rev` to use the working copy and write a draft under `<model>-<effort>/local/`.
 
 ### Runs for 1.2.0
 

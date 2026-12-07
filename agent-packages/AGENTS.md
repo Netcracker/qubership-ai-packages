@@ -39,11 +39,11 @@ a test is written differently under each. Every failure message a file quotes is
 ## Testing a skill against its cases
 
 A skill can have regression cases under `research/<package>/cases/<case>/`: the input in `prompt.md` (frozen notes, or
-the task for a repository pinned at a tag), the output of each model under `<model>/` (`result.md`, or `result.diff` for
-a change to a repository: the change is the skill's output, and the files it touches belong to the repository, not to
-the case), and a `README.md` with the checks the output has to pass and the way to run the case. The cases stay out of
-`agent-packages/<package>/`, because `apm install` copies the whole package directory into every consumer's
-`apm_modules/`.
+the task for a repository pinned at a tag), the output of each model and effort under `<model>-<effort>/` (`result.md`,
+or `result.diff` for a change to a repository: the change is the skill's output, and the files it touches belong to the
+repository, not to the case), and a `README.md` with the checks the output has to pass and the way to run the case. The
+cases stay out of `agent-packages/<package>/`, because `apm install` copies the whole package directory into every
+consumer's `apm_modules/`.
 
 - **Run the skill as a consumer gets it.** Copy the skill at the revision under test to a directory outside the
   checkout, and start the session outside the checkout too. A session that reads the skill inside the checkout also
@@ -53,8 +53,8 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner). The Codex harness
   runs a case whose documented command passes none of `--workspace`, `--artifact`, `--require-multiple-turns`, and
   `--language`, and refuses the rest; this file calls such a case a Codex case. To run a Codex case on a Codex model,
-  add `--harness codex --effort <level>` and pass the Codex model name, such as `gpt-6.2-sol`; the results go to
-  `<model>-<effort>/`, and `result.run.txt` records cost and turns as `n/a`. See
+  take the case's command, add `--harness codex`, and replace its model with the Codex model name of the table below,
+  such as `gpt-6.2-sol`; `result.run.txt` records cost and turns as `n/a`. See
   [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count
@@ -72,12 +72,11 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   section number the check cites. Update the declarations in the same commit that adds a check, renumbers the
   sections, or finds a check testing a part the list omits.
 - **Record the skill tree beside results generated from the skill under test.** For a pinned, non-baseline run, the
-  shared runner writes `skill-tree` in the directory that holds the results: `<model>/` for most cases and
-  `results/<arm>-<model>/` for a fixture case, each with the `--run-name` directory added. A review run writes one
-  `<tree> <skill name>` line per staged skill; compare the line of the skill under test. A result whose marker matches
-  `git rev-parse HEAD:<skill directory>`, or `scripts/skill-tree.sh <skill directory>` for the working copy, is current.
-  A current result of a case with `--workspace` needs no new run; one of a case without it needs none only where it also
-  ran at the effort the table below gives.
+  shared runner writes `skill-tree` in the directory that holds the results: `<model>-<effort>/` for most cases and
+  `results/<arm>-<model>-<effort>/` for a fixture case, each with the `--run-name` directory added. A review run writes
+  one `<tree> <skill name>` line per staged skill; compare the line of the skill under test. A result whose marker
+  matches `git rev-parse HEAD:<skill directory>`, or `scripts/skill-tree.sh <skill directory>` for the working copy, is
+  current, and needs no new run where its directory names a target model at the runner's default effort.
 - **A case for a rule added after a bad output also checks an input where the rule's item is noise:** a word limit, or a
   check that the item is absent there, beside the check that it now appears. A case that checks presence alone passes a
   skill that writes the item into every output (the change-description-authoring cases checked that the audit was named
@@ -86,24 +85,25 @@ the case), and a `README.md` with the checks the output has to pass and the way 
   stops*.
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
-- **Commit results and draw conclusions from the target models, at least two runs per cell, at the effort the table
-  below gives.** A case that is not a Codex case runs through the `claude` harness alone, so it owes Opus and Sonnet
-  results only. A case with `--workspace` owes them at no particular effort, since its `run.txt` records none. For a
-  case without `--workspace`,
-  `result.run.txt` records the effort of each run, and a Codex run writes to `<model>-<effort>/`, so a result at another
-  effort is not compared with these. A result that records `effort: default` ran with neither `--effort` nor `EFFORT`;
-  re-run it at the table's effort before comparing it with one that ran at it. The iteration models are fine for
-  iterating on wording against the checks a marker can catch; revert an edit that helps them and hurts a target model.
+- **Commit results and draw conclusions from the target models, at least two runs per cell, at the runner's default
+  effort.** A case that is not a Codex case runs through the `claude` harness alone, so it owes Opus and Sonnet results
+  only. The default is `DEFAULT_EFFORT` of the harness in `scripts/run_skill_case.py`; a run that passes `--effort` or
+  `$EFFORT` lands in another directory when the effort differs, and is not compared with these. The iteration models are
+  fine for iterating on wording against the checks a marker can catch; revert an edit that helps them and hurts a target
+  model.
 
-  | Model | Harness | `--effort` | Use |
-  | --- | --- | --- | --- |
-  | Opus | `claude` | `medium` | Target |
-  | Sonnet | `claude` | `medium` | Target |
-  | sol (`gpt-6.2-sol`) | `codex` | `high` | Target |
-  | terra (`gpt-6.1-terra`) | `codex` | `high` | Target |
-  | Haiku | `claude` | `medium` | Iteration |
-  | luna (`gpt-6-luna`) | `codex` | `high` | Iteration |
+  | Model | Harness | Use |
+  | --- | --- | --- |
+  | `opus` | `claude` | Target |
+  | `sonnet` | `claude` | Target |
+  | `gpt-6.2-sol` | `codex` | Target |
+  | `gpt-6.1-terra` | `codex` | Target |
+  | `haiku` | `claude` | Iteration |
+  | `gpt-6-luna` | `codex` | Iteration |
 
-  The Codex names are the current models of each class; update the table when a class gets a new model.
+  Update a Codex row when a newer model replaces it.
+- **A `<model>/` or `results/<arm>-<model>/` directory is legacy:** it holds Claude runs made before the runner
+  named the effort, and no run is added to it. A commit that re-runs a case at the default effort may delete the
+  legacy results the new runs replace, and then updates the lines of the case's `README.md` that cite them.
 - **Before publishing,** run `make check` and `make check-descriptions`, and run `final-review` in a fresh session
   over the change.

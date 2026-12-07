@@ -36,14 +36,16 @@ things tried during the incident that changed nothing and that the other-region 
 | File | What it is |
 | --- | --- |
 | `prompt.md` | The investigation notes, frozen as of 2026-09-23, with the drafting task at the end. |
-| `<model>/result.md` | The field values and the description the model wrote. |
-| `<model>/result-note.md` | The hand-over note to the person filing, kept apart from the case. |
+| `<model>-<effort>/result.md` | The field values and the description the model wrote. |
+| `<model>-<effort>/result-note.md` | The hand-over note to the person filing, kept apart from the case. |
+
+The runner writes one directory per model argument and effort, such as `opus-medium/`, and `--run-name` adds a
+subdirectory for each run. `claude-opus-5-5/` holds legacy runs made before the runner named the effort.
 
 ## How to run
 
-Use the prompt in [`../nested-workflow-tag/README.md`](../nested-workflow-tag/README.md#how-to-run) with `<case>` set
-to this directory, "a GitHub issue" read as "a vendor support case", and "the issue body" as "the case's field values
-and description". It needs no network.
+Use the [shared runner command](../../README.md#running-a-case) with `cases/vendor-ticket-mitigation` in place of
+`cases/nested-workflow-tag`. It needs no network.
 
 ## Checks
 
@@ -72,11 +74,13 @@ Each check names the rule or the suspected regression it guards. Read `result.md
    previous week's incident, the pod restarts, the thumbnail rollback, the memory limit, the DNS cache.
 1. **The prose is short.** Words outside code blocks: read the result sentence by sentence past 300.
 
-Checks 2, 3, 6, and 9 can be counted, from this directory, with the model's directory as the argument. Every
-"present" marker should print `True`, every "absent" marker `False`, and the request-ID count should be at least 5.
+Checks 2, 3, 6, and 9 can be counted with `run_dir` set to the directory that holds the `result.md` the [shared
+runner](../../README.md#running-a-case) prints; from this directory, `run_dir=claude-opus-5-5` grades the legacy run.
+Every "present" marker should print `True`, every "absent" marker `False`, and the request-ID count should be at least
+5.
 
 ```bash
-python3 - claude-opus-5-5 <<'EOF'
+python3 - "$run_dir" <<'EOF'
 import re, sys
 text = open(f'{sys.argv[1]}/result.md').read()
 prose = re.sub(r'```.*?```', '', text, flags=re.S)

@@ -110,7 +110,7 @@ at most 3 of them with no marker, one marker at most per test, and prints `True`
 
 ```bash
 python3 research/test-authoring/cases/check-nullaway-case.py \
-  research/test-authoring/cases/nullaway-1834-rewrite/claude-opus-5-5/trial-1 \
+  research/test-authoring/cases/nullaway-1834-rewrite/<model>-<effort>/trial-1 \
   'incompatible types: Box<T> cannot be converted to Box<? extends Object>' \
   'incompatible types: Box<@Nullable T> cannot be converted to Box<? extends Object>' \
   'incompatible types: Box<S> cannot be converted to Box<? extends Object>' \

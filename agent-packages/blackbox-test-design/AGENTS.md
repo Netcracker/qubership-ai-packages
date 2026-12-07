@@ -31,11 +31,11 @@ reference by reading where no case covers one:
 
 The behavioral cases are under `research/blackbox-test-design/cases/`. They follow `agent-packages/AGENTS.md`, under
 "Testing a skill against its cases", with one difference in layout: each case runs twice, with the skill and without it,
-so a result goes under `results/<arm>-<model>/`. Follow the
-[behavioral case instructions](../../research/blackbox-test-design/README.md#behavioral-cases) and grade both arms
-with a separate agent given `cases/grade-prompt.md`. A change to
-this skill re-runs the arm with the skill in the cases whose `## Skill parts` it touches; a change to `test-authoring`
-re-runs both arms of the cases whose `test-authoring` line it touches. `skill-tree` and `skill-tree-test-authoring` in
-each result show which trees produced it. The `probe-vendor-jar` case keeps the source of its jar under `src/`, and its
-`build.sh` compiles the jar into the session's directory; the source is the answer key, and the repository holds no
-binary.
+so a result goes under `results/<arm>-<model>-<effort>/`. Follow the [behavioral case
+instructions](../../research/blackbox-test-design/README.md#behavioral-cases) and grade both arms with a separate agent
+given `cases/grade-prompt.md`. A change to this skill re-runs the arm with the skill in the cases whose `## Skill parts`
+it touches, and the arm without it where that arm has no result at the same model and effort; a change to
+`test-authoring` re-runs both arms of the cases whose `test-authoring` line it touches. `skill-tree` and
+`skill-tree-test-authoring` in each result show which trees produced it. The `probe-vendor-jar` case keeps the source of
+its jar under `src/`, and its `build.sh` compiles the jar into the session's directory; the source is the answer key,
+and the repository holds no binary.

@@ -1,8 +1,9 @@
 # Regression cases for docs-page-authoring
 
 Each directory here is one case: a frozen input in `prompt.md`, the checks in its `README.md`, and the results of each
-model under `<model>/`. `agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is
-re-run and how its results are committed. Both prompts include the same reference page for a fictional HTTP client.
+model and effort under `<model>-<effort>/`, or under `<model>/` for runs made before the runner named the effort.
+`agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is re-run and how its results
+are committed. Both prompts include the same reference page for a fictional HTTP client.
 
 ## Running a case
 
@@ -14,10 +15,10 @@ scripts/run_skill_case.py --rev HEAD --require-multiple-turns \
   research/docs-page-authoring/cases/<case> opus result
 ```
 
-`--rev HEAD` reads every skill from the current commit and writes `<model>/<name>.md`,
-`<model>/<name>.run.txt`, and `<model>/skill-tree`. To replay an older revision, pass it with `--rev` and use a
-copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
-working copy under `<model>/local/` without a skill-tree marker.
+`--rev HEAD` reads every skill from the current commit and writes `<model>-<effort>/<name>.md`,
+`<model>-<effort>/<name>.run.txt`, and `<model>-<effort>/skill-tree`. To replay an older revision, pass it with `--rev`
+and use a copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>-<effort>/local/` without a skill-tree marker.
 
 The runner loads docs-page-authoring and the American english-developer-style skill.
 `--require-multiple-turns` rejects a session that ends before a second turn. The committed baselines used

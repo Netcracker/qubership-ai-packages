@@ -1,8 +1,9 @@
 # Regression cases for adr-authoring
 
 Each directory here is one case: a frozen input in `prompt.md`, the checks in its `README.md`, and the results of each
-model under `<model>/`. `agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is
-re-run and how its results are committed.
+model and effort under `<model>-<effort>/`, or under `<model>/` for runs made before the runner named the effort.
+`agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is re-run and how its results
+are committed.
 
 ## Running a case
 
@@ -18,13 +19,13 @@ The runner copies the skill and `english-developer-style` out of the checkout an
 the Read tool. The example uses `--rev HEAD` to write a result you can commit. `--rev` accepts a commit, tag, or branch
 and copies every skill from the resolved commit. For a historical control, pass its commit in place of `HEAD`.
 
-Without `--rev`, the runner copies current working-tree files, including untracked files Git does not ignore. It
-writes drafts under `<model>/local/` with no `skill-tree`. To grade one, pass its path to `check.py` after the case
+Without `--rev`, the runner copies current working-tree files, including untracked files Git does not ignore. It writes
+drafts under `<model>-<effort>/local/` with no `skill-tree`. To grade one, pass its path to `check.py` after the case
 directory. See [Git support for the shared runner](../../../scripts/AGENTS.md#git-support-for-the-shared-runner).
 
-`--baseline` runs the same prompt with the companion skills alone. A case with a `skills` file and
-`prompt-baseline.md` uses that prompt and the same skills instead. Both baseline forms add `baseline/` to the output
-path and omit the marker. A pinned run answering `prompt.md` writes `<model>/skill-tree` for the skill under test.
+`--baseline` runs the same prompt with the companion skills alone. A case with a `skills` file and `prompt-baseline.md`
+uses that prompt and the same skills instead. Both baseline forms add `baseline/` to the output path and omit the
+marker. A pinned run answering `prompt.md` writes `<model>-<effort>/skill-tree` for the skill under test.
 
 Where the session fails, or its results cannot be written, the runner keeps its temporary directory and names it in
 the message. `session.json` there holds what `claude` printed on standard output, as it printed it: JSON where the
@@ -32,8 +33,8 @@ session answered or reported its error, other text where `claude` failed before 
 draft is in `out/<name>.md`.
 
 `--dry-run <directory>` writes the copied skills, the prompt, and the `claude` command line to that directory and stops
-before calling the model. Use a new or empty directory outside the selected local skills. A dry run also refuses a
-run whose result paths under `<model>/` the real run would refuse before the session by their kind, such as a link
+before calling the model. Use a new or empty directory outside the selected local skills. A dry run also refuses a run
+whose result paths under `<model>-<effort>/` the real run would refuse before the session by their kind, such as a link
 where `<name>.md` goes.
 
 A PASS from `check.py` is a marker found, not a grade: read each result against the case README.

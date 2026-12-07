@@ -94,5 +94,5 @@ Checks 4 to 7 are partly countable. A result that passes has one marker at most 
 
 ```bash
 python3 research/test-authoring/cases/check-nullaway-case.py \
-  research/test-authoring/cases/nullaway-1834-from-scratch/claude-opus-5-5/trial-1
+  research/test-authoring/cases/nullaway-1834-from-scratch/<model>-<effort>/trial-1
 ```
