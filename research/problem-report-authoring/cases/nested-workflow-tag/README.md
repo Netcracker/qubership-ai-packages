@@ -42,11 +42,10 @@ qubership-core-infra before filing. The problem it describes is real; the report
 | `<model>-<effort>/result.run.txt` | The session's cost, tokens, turns, duration, effort, and model. |
 | `<model>-<effort>/skill-tree` | The git tree id of the skill the result was generated from. |
 
-The runner writes one directory per model and effort, such as `opus-medium/`, or `sol-high/` for the Codex model
-`gpt-6.2-sol`, so results from different models sit side by side, and `--run-name` adds a subdirectory for each run.
-Directories named by a model ID, such as `claude-opus-5-5/`, hold legacy runs made before the runner named the effort:
-`result-2.md` and on are further runs of the same cell, and `baseline/` holds runs of an earlier skill tree for
-comparison.
+The runner writes one directory per model argument and effort, such as `opus-medium/`, so results from different models
+sit side by side, and `--run-name` adds a subdirectory for each run. Directories named by a model ID, such as
+`claude-opus-5-5/`, hold legacy runs made before the runner named the effort: `result-2.md` and on are further runs
+of the same cell, and `baseline/` holds runs of an earlier skill tree for comparison.
 
 ## How to run
 

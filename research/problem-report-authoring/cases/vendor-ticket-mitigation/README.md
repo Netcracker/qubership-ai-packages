@@ -39,9 +39,8 @@ things tried during the incident that changed nothing and that the other-region 
 | `<model>-<effort>/result.md` | The field values and the description the model wrote. |
 | `<model>-<effort>/result-note.md` | The hand-over note to the person filing, kept apart from the case. |
 
-The runner writes one directory per model and effort, such as `opus-medium/`, or `sol-high/` for the Codex model
-`gpt-6.2-sol`, and `--run-name` adds a subdirectory for each run. `claude-opus-5-5/` holds legacy runs made before the
-runner named the effort.
+The runner writes one directory per model argument and effort, such as `opus-medium/`, and `--run-name` adds a
+subdirectory for each run. `claude-opus-5-5/` holds legacy runs made before the runner named the effort.
 
 ## How to run
 
