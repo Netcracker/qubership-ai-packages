@@ -54,8 +54,8 @@ consumer's `apm_modules/`.
   runs a case whose documented command passes none of `--workspace`, `--artifact`, `--require-multiple-turns`, and
   `--language`, and refuses the rest; this file calls such a case a Codex case. To run a Codex case on a Codex model,
   take the case's command, add `--harness codex`, and replace its model with the Codex model name of the table below,
-  such as `gpt-6.2-sol`; `result.run.txt` records cost and turns as `n/a`. See
-  [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
+  such as `gpt-6.2-sol`. The results go to the directory of the model's class, `sol-high/` for `gpt-6.2-sol`, and
+  `<out name>.run.txt` records cost and turns as `n/a`. See [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count
   for every case; a checklist item, a table row, or a worked example counts as the section whose rule it restates. A
@@ -76,7 +76,9 @@ consumer's `apm_modules/`.
   `results/<arm>-<model>-<effort>/` for a fixture case, each with the `--run-name` directory added. A review run writes
   one `<tree> <skill name>` line per staged skill; compare the line of the skill under test. A result whose marker
   matches `git rev-parse HEAD:<skill directory>`, or `scripts/skill-tree.sh <skill directory>` for the working copy, is
-  current, and needs no new run where its directory names a target model at the runner's default effort.
+  current. It needs no new run where its directory names a target model at the runner's default effort. For a Codex row
+  the directory names the model's class, such as `sol-high/` for `gpt-6.2-sol`, and the `<out name>.run.txt` beside
+  each result also has to name the row's model on its `model:` line.
 - **A case for a rule added after a bad output also checks an input where the rule's item is noise:** a word limit, or a
   check that the item is absent there, beside the check that it now appears. A case that checks presence alone passes a
   skill that writes the item into every output (the change-description-authoring cases checked that the audit was named
@@ -101,7 +103,9 @@ consumer's `apm_modules/`.
   | `haiku` | `claude` | Iteration |
   | `gpt-6-luna` | `codex` | Iteration |
 
-  Update a Codex row when a newer model replaces it.
+  Update a Codex row when a newer model replaces it. The newer model writes to the directory of the same class, and a
+  run replaces only the results of the same output name and `--run-name` there. Rerun every output the older model
+  wrote, or delete the ones you do not rerun, so the `model:` lines in the directory all name the row's model.
 - **A `<model>/` or `results/<arm>-<model>/` directory is legacy:** it holds Claude runs made before the runner
   named the effort, and no run is added to it. A commit that re-runs a case at the default effort may delete the
   legacy results the new runs replace, and then updates the lines of the case's `README.md` that cite them.

@@ -39,7 +39,7 @@ qubership-core-infra before filing. The problem it describes is real; the report
 | `prompt.md` | The investigation notes, frozen as of 2026-09-23, with the drafting task at the end. Contributors' names are removed. |
 | `<model>-<effort>/result.md` | The issue body the model wrote. |
 | `<model>-<effort>/result-note.md` | The hand-over note to the person filing, kept apart from the body. An output path the runner wrote into it is shortened to the path inside the case directory. |
-| `<model>-<effort>/result.run.txt` | The session's cost, tokens, turns, duration, and effort. |
+| `<model>-<effort>/result.run.txt` | The session's cost, tokens, turns, duration, effort, and model. |
 | `<model>-<effort>/skill-tree` | The git tree id of the skill the result was generated from. |
 
 The runner writes one directory per model argument and effort, such as `opus-medium/`, so results from different models
