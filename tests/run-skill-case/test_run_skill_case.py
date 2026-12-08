@@ -2311,6 +2311,128 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertFalse((out / "claude.argv").exists(), "the codex dry run wrote a claude argv")
         self.assertEqual(f"{self.case}/sol-xhigh\n", (out / "dest").read_text())
 
+    def test_a_codex_fixture_dry_run_lets_the_session_write_and_commit_and_start_subagents(self):
+        out = self.tmp / "dry"
+        env = dict(os.environ, PATH=stand_in_path(self.claude_ran.parent), CODEX_HOME=str(self.codex_home))
+
+        result = self.run_script("--harness", "codex", "--effort", "high", "--rev", "HEAD", "--workspace", "fixtures",
+                                 "--dry-run", str(out), str(self.case), "gpt-6.2-sol", "result", env=env)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            [
+                "codex", "exec", "-m", "gpt-6.2-sol", "-c", 'model_reasoning_effort="high"', "-s", "workspace-write",
+                "-c", f'sandbox_workspace_write.writable_roots=["{out}/session/.git", "{out}/home", "{out}/tmp"]',
+                "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+                "-c", "sandbox_workspace_write.exclude_slash_tmp=true",
+                "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules",
+                "-c", "skills.bundled.enabled=false", "-c", 'web_search="disabled"',
+                "--disable", "apps", "--disable", "plugins", "--disable", "image_generation",
+                "--disable", "goals", "--disable", "memories",
+                "--disable", "browser_use", "--disable", "computer_use", "--disable", "in_app_browser",
+                "-C", f"{out}/session", "--json", "-",
+            ],
+            (out / "codex.argv").read_text().splitlines(),
+        )
+        self.assertTrue((out / "session/.agents/skills/demo/SKILL.md").is_file(), "codex reads skills from .agents/")
+        self.assertEqual([[], []], [os.listdir(out / name) for name in ("home", "tmp")])
+        self.assertFalse((out / "session/.claude").exists(), "the codex dry run staged skills for claude")
+        self.assertEqual(f"{self.case}/results/result-sol-high\n", (out / "dest").read_text())
+
+    def test_a_codex_fixture_run_collects_outputs_diffs_and_the_skills_its_commands_read(self):
+        write(self.case / "files/input.txt", "before\n")
+        events = "\n".join([
+            '{"type":"thread.started","thread_id":"t1"}',
+            '{"type":"item.completed","item":{"id":"item_0","type":"command_execution",'
+            '"command":"/bin/zsh -lc \'sed -n 1,200p .agents/skills/demo/SKILL.md\'","exit_code":0}}',
+            '{"type":"item.completed","item":{"id":"item_2","type":"command_execution",'
+            '"command":"/bin/zsh -lc \'cat .agents/skills/style/SKILL.md\'","exit_code":1}}',
+            '{"type":"item.completed","item":{"id":"item_3","type":"command_execution",'
+            '"command":"/bin/zsh -lc \'cat .claude/skills/style/SKILL.md\'","exit_code":0}}',
+            '{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Done."}}',
+            '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":800,'
+            '"output_tokens":50,"reasoning_output_tokens":20}}',
+        ])
+        captured = self.tmp / "captured"
+        author, environment = (shlex.quote(str(captured / name)) for name in ("author", "environment"))
+
+        result = self.run_with_codex(
+            events=events, answer=None, args=("--effort", "high", "--workspace", "fixtures"),
+            during="test -f .agents/skills/demo/SKILL.md || exit 11; "
+                   "case \"$(git status --porcelain --untracked-files=all)\" in *'.agents/'*) exit 12;; esac; "
+                   "printf 'after\n' > input.txt; printf 'fixed\n' > fix.txt; "
+                   "git add fix.txt && git commit -q -m fix || exit 13; "
+                   f"git log -1 --format='%an <%ae>' > {author}; mkdir results; printf 'new\n' > results/new.txt; "
+                   f'printf "%s\\n" "$HOME" "$TMPDIR" "$PWD" > {environment}',
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "results/result-sol-high"
+        self.assertEqual(f"{dest}/run.txt\n", result.stdout)
+        self.assertEqual("new\n", (dest / "results/new.txt").read_text())
+        self.assertFalse((dest / ".agents").exists(), "the staged skills were published as results")
+        self.assertIn("-before\n+after\n", (dest / "input.txt.diff").read_text())
+        self.assertEqual(
+            "harness: codex\ncost_usd: n/a\ntokens: 1050\ncached_input_tokens: 800\n"
+            "reasoning_output_tokens: 20\nturns: n/a\ntool_items: 3\nduration_s: 0\neffort: high\n"
+            "model: gpt-6.2-sol\nskills_loaded: demo\nusage_scope: main session\n",
+            re.sub(r"duration_s: \d+", "duration_s: 0", (dest / "run.txt").read_text()),
+        )
+        self.assertEqual("Skill Case <case@example.invalid>\n", (captured / "author").read_text())
+        home, tmpdir, session = (captured / "environment").read_text().splitlines()
+        work = Path(session).parent
+        self.assertEqual((str(work / "home"), str(work / "tmp")), (home, tmpdir), "the session's HOME and TMPDIR")
+        self.assertEqual("\n", (captured / "xdg").read_text(), "XDG_* variables the codex session inherited")
+
+    def test_skills_one_codex_command_reads_are_listed_in_the_order_it_names_them(self):
+        events = "\n".join([
+            '{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":'
+            '"/bin/zsh -lc \'cat .agents/skills/demo/SKILL.md .agents/skills/style/SKILL.md\'","exit_code":0}}',
+            '{"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,'
+            '"output_tokens":1,"reasoning_output_tokens":0}}',
+        ])
+
+        result = self.run_with_codex(events=events, answer=None, args=("--effort", "high", "--workspace", "fixtures"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("\nskills_loaded: demo, style\n", (self.case / "results/result-sol-high/run.txt").read_text(),
+                      "style is staged before demo, and the command names demo first")
+
+    def test_skills_parallel_codex_commands_read_are_listed_in_the_order_the_commands_started(self):
+        events = "\n".join([
+            '{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":'
+            '"/bin/zsh -lc \'cat .agents/skills/demo/SKILL.md\'"}}',
+            '{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":'
+            '"/bin/zsh -lc \'cat .agents/skills/style/SKILL.md\'"}}',
+            '{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":'
+            '"/bin/zsh -lc \'cat .agents/skills/style/SKILL.md\'","exit_code":0}}',
+            '{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":'
+            '"/bin/zsh -lc \'cat .agents/skills/demo/SKILL.md\'","exit_code":0}}',
+            '{"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,'
+            '"output_tokens":1,"reasoning_output_tokens":0}}',
+        ])
+
+        result = self.run_with_codex(events=events, answer=None, args=("--effort", "high", "--workspace", "fixtures"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("\nskills_loaded: demo, style\n", (self.case / "results/result-sol-high/run.txt").read_text(),
+                      "the demo read started first and completed last")
+
+    def test_collection_after_a_codex_fixture_session_runs_no_fsmonitor_the_session_configured(self):
+        marker = self.tmp / "fsmonitor-ran"
+        hook = self.tmp / "fsmonitor.sh"
+        write(hook, shell_script(f"touch {shlex.quote(str(marker))}"))
+        hook.chmod(0o755)
+
+        result = self.run_with_codex(
+            answer=None, args=("--effort", "high", "--workspace", "fixtures"),
+            during=f"git config core.fsmonitor {shlex.quote(str(hook))}; printf 'new\\n' > new.txt",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("new\n", (self.case / "results/result-sol-high/new.txt").read_text())
+        self.assertFalse(marker.exists(), "the runner's ls-files ran core.fsmonitor from the session's .git/config")
+
     def test_a_codex_run_writes_the_answer_its_metrics_and_the_skill_tree(self):
         result = self.run_with_codex()
 
@@ -2336,6 +2458,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         captured = self.tmp / "captured"
         self.assertEqual("ZDOTDIR= BASH_ENV= ENV=\n", (captured / "shell-startup").read_text())
+        self.assertEqual("\n", (captured / "xdg").read_text(), "XDG_* variables the codex session inherited")
         self.assertNotEqual(str(Path.home()), (captured / "home").read_text().strip())
         self.assertEqual("", (captured / "home-files").read_text())
         self.assertEqual("auth.json\n", (captured / "codex-home-files").read_text())
@@ -2583,13 +2706,17 @@ class RunSkillCaseTest(unittest.TestCase):
                          f"printf '%s\\n' \"$HOME\" > {into}/home", f"ls -A \"$HOME\" > {into}/home-files",
                          f"ls -A \"$CODEX_HOME\" > {into}/codex-home-files",
                          f'echo "ZDOTDIR=$ZDOTDIR BASH_ENV=$BASH_ENV ENV=$ENV" > {into}/shell-startup',
+                         "python3 -c 'import os; print(*sorted(n for n in os.environ if n.startswith(\"XDG_\")))'"
+                         f" > {into}/xdg",
                          f"cat \"$CODEX_HOME/auth.json\" > {into}/auth",
                          'for a; do [ "$prev" = -o ] && out=$a; prev=$a; done',
                          *write_answer, during, "cat <<'EOF'", events, "EOF", f"exit {status}"),
         )
         (bin_dir / "codex").chmod(0o755)
         env = dict(os.environ, PATH=stand_in_path(bin_dir), TMPDIR=str(self.tmp), CODEX_HOME=str(self.codex_home),
-                   ZDOTDIR=str(self.tmp), BASH_ENV=str(self.tmp / "bashrc"), ENV=str(self.tmp / "shrc"))
+                   ZDOTDIR=str(self.tmp), BASH_ENV=str(self.tmp / "bashrc"), ENV=str(self.tmp / "shrc"),
+                   XDG_CACHE_HOME=str(self.tmp / "cache"), XDG_CONFIG_HOME=str(self.tmp / "config"),
+                   XDG_DATA_HOME=str(self.tmp / "data"))
         return self.run_script("--harness", "codex", "--rev", "HEAD", *args, str(self.case), "gpt-6.2-sol", "result",
                                env=env, effort=None)
 
@@ -3237,8 +3364,8 @@ class ParseArgsTest(unittest.TestCase):
             self.parse("--skill", SKILL, "--companion", STYLE, "--no-companion", "case", "opus", "result")
         self.assertIn("not allowed with argument", stderr.getvalue())
 
-    def test_codex_refuses_each_workspace_naming_it(self):
-        for mode in ("fixtures", "repository", "review"):
+    def test_codex_refuses_a_repository_or_review_workspace_naming_it(self):
+        for mode in ("repository", "review"):
             with self.subTest(mode), contextlib.redirect_stderr(io.StringIO()) as stderr, \
                     self.assertRaises(SystemExit):
                 self.parse("--skill", SKILL, "--harness", "codex", "--effort", "high", "--workspace", mode,
