@@ -42,7 +42,7 @@ result is published.
 `--workspace fixtures` copies files/, runs an executable build.sh if present,
 and makes the staged skills available through Claude's project settings.
 The runner collects new files, diffs for changed inputs, and the session
-metrics under results/<out name>-<model>-<effort>/. The case's optional
+metrics under results/<out name>-<class>-<effort>/. The case's optional
 ignore-artifacts file uses Git ignore patterns.
 
 `--workspace repository` tests a patched base or a tagged fix checkout.
@@ -70,13 +70,16 @@ Every run passes an effort to the session and names it in the result
 directory, so runs at different efforts never share one. The effort is
 --effort, else $EFFORT, else DEFAULT_EFFORT of the harness, which committed
 results use.
-Without --workspace, pinned runs write to <case directory>/<model>-<effort>/.
+Without --workspace, pinned runs write to <case directory>/<class>-<effort>/,
+where <class> is the class a Codex model ID names, without its version or
+snapshot date (sol for gpt-6.2-sol), and the model as given otherwise, such as
+the Claude alias opus. <out name>.run.txt records the model as given.
 Working-copy runs add local/, and baselines add baseline/. A run name adds
 a final directory component. A repeat replaces the earlier results of the
 same output name; pass a fresh --run-name to keep them.
 
     <out name>.md       the session's final message
-    <out name>.run.txt  the session's cost, tokens, turns, duration, and effort
+    <out name>.run.txt  the session's cost, tokens, turns, duration, effort, and model
     skill-tree          the committed tree id of the skill under test, written
                         for pinned runs that answer prompt.md outside baseline mode
 
@@ -135,6 +138,7 @@ import fcntl
 import json
 import os
 import posixpath
+import re
 import shutil
 import signal
 import stat
@@ -162,6 +166,22 @@ CASE_INPUTS = "case-inputs"
 
 # The effort of a run that names none; change it here to move every case to another effort.
 DEFAULT_EFFORT = {"claude": "medium", "codex": "high"}
+
+# A Codex model ID that names its version, its class, and maybe a snapshot date, such as gpt-6.2-sol or
+# gpt-5-mini-2025-08-07; group 1 is the class.
+CODEX_MODEL_ID = re.compile(r"gpt-\d+(?:\.\d+)*-([a-z][a-z0-9-]*?)(?:-\d{4}-\d{2}-\d{2})?")
+
+
+def model_class(harness: str, model: str) -> str:
+    """Returns the name of the result directory's model part: the class of a Codex model ID, else the model as given.
+
+    For gpt-6.2-sol it returns sol, so a newer model of the same class writes to the same directory, and the
+    directory reads like that of a Claude alias such as opus. A Claude model, and a Codex model whose ID names no
+    class, such as gpt-5-2025-08-07, are returned unchanged.
+    """
+    match = CODEX_MODEL_ID.fullmatch(model) if harness == "codex" else None
+    return match[1] if match else model
+
 
 DEFAULT_COMPANIONS = [
     "agent-packages/english-us-developer-style/.apm/skills/english-developer-style"
@@ -248,7 +268,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
         parser.error("--dry-run needs a directory")
     if args.rev == "":
         parser.error("--rev needs a revision; omit it to take the skills from the working copy")
-    for name, use in (("model", "the directory <case>/<model>-<effort>/"), ("out_name", "the files <out_name>.*")):
+    for name, use in (("model", "the directory <case>/<class>-<effort>/"), ("out_name", "the files <out_name>.*")):
         value = getattr(args, name)
         if value in ("", ".", "..") or "/" in value or os.sep in value:
             parser.error(
@@ -269,10 +289,10 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     if not args.effort:
         args.effort = DEFAULT_EFFORT[args.harness]
     if "/" in args.effort or os.sep in args.effort:
-        parser.error(f"--effort names the directory <model>-<effort> the run writes; got {args.effort!r}")
+        parser.error(f"--effort names the directory <class>-<effort> the run writes; got {args.effort!r}")
     if args.language is None:
         args.language = "English"
-    args.result_dir = f"{args.model}-{args.effort}"
+    args.result_dir = f"{model_class(args.harness, args.model)}-{args.effort}"
     if args.workspace and args.artifact:
         parser.error("--artifact applies to cases with a Read and Write session")
     if args.audit_tools and args.workspace != "review":
@@ -1011,7 +1031,7 @@ def write_session(session: dict, out: Path, results: list[str], args: argparse.N
         f"cost_usd: {session['total_cost_usd']:.4f}\ntokens: {tokens}\n"
         f"turns: {turns}\n"
         f"duration_s: {session['duration_ms'] // 1000}\n"
-        f"effort: {args.effort}\n",
+        f"effort: {args.effort}\nmodel: {args.model}\n",
         encoding="utf-8",
     )
 
@@ -1079,7 +1099,7 @@ def write_codex_session(captured: bytes, work: Path, results: list[str], args: a
     (out / results[1]).write_text(
         f"harness: codex\ncost_usd: n/a\ntokens: {tokens}\ncached_input_tokens: {cached}\n"
         f"reasoning_output_tokens: {reasoning}\nturns: n/a\ntool_items: {tool_items}\n"
-        f"duration_s: {int(elapsed)}\neffort: {args.effort}\n",
+        f"duration_s: {int(elapsed)}\neffort: {args.effort}\nmodel: {args.model}\n",
         encoding="utf-8",
     )
 

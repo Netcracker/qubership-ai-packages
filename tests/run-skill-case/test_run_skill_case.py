@@ -1104,7 +1104,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(f"{dest}/result.md\n", result.stdout)
         self.assertEqual("drafted text\n", (dest / "result.md").read_text())
         self.assertEqual(
-            "cost_usd: 0.1235\ntokens: 122\nturns: 3\nduration_s: 45\neffort: medium\n",
+            "cost_usd: 0.1235\ntokens: 122\nturns: 3\nduration_s: 45\neffort: medium\nmodel: opus\n",
             (dest / "result.run.txt").read_text(),
         )
         self.assertEqual(
@@ -1250,7 +1250,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertIn(f"- {work}/skills/demo/SKILL.md\n- {work}/skills/demo/references/a.md\n", stdin)
         self.assertTrue(stdin.endswith("\n\nWrite the text.\n"), stdin)
         self.assertTrue(
-            (self.case / "opus-high/result.run.txt").read_text().endswith("effort: high\n"),
+            (self.case / "opus-high/result.run.txt").read_text().endswith("effort: high\nmodel: opus\n"),
             (self.case / "opus-high/result.run.txt").read_text(),
         )
         self.assertFalse(work.exists(), "the run kept its temporary directory")
@@ -2309,20 +2309,20 @@ class RunSkillCaseTest(unittest.TestCase):
             (out / "codex.argv").read_text().splitlines(),
         )
         self.assertFalse((out / "claude.argv").exists(), "the codex dry run wrote a claude argv")
-        self.assertEqual(f"{self.case}/gpt-6.2-sol-xhigh\n", (out / "dest").read_text())
+        self.assertEqual(f"{self.case}/sol-xhigh\n", (out / "dest").read_text())
 
     def test_a_codex_run_writes_the_answer_its_metrics_and_the_skill_tree(self):
         result = self.run_with_codex()
 
         self.assertEqual(0, result.returncode, result.stderr)
-        dest = self.case / "gpt-6.2-sol-high"
+        dest = self.case / "sol-high"
         self.assertEqual(f"{dest}/result.md\n", result.stdout)
         self.assertEqual("drafted text\n", (dest / "result.md").read_text())
         metrics = (dest / "result.run.txt").read_text()
         self.assertRegex(metrics, r"\nduration_s: \d+\n")
         self.assertEqual(
             "harness: codex\ncost_usd: n/a\ntokens: 1050\ncached_input_tokens: 800\n"
-            "reasoning_output_tokens: 20\nturns: n/a\ntool_items: 1\nduration_s: 0\neffort: high\n",
+            "reasoning_output_tokens: 20\nturns: n/a\ntool_items: 1\nduration_s: 0\neffort: high\nmodel: gpt-6.2-sol\n",
             re.sub(r"duration_s: \d+", "duration_s: 0", metrics),
         )
         self.assertEqual(git(self.repo, "rev-parse", f"HEAD:{SKILL}"), (dest / "skill-tree").read_text())
@@ -2407,7 +2407,7 @@ class RunSkillCaseTest(unittest.TestCase):
                 work = Path(re.search(r"the session's output is in (.*)", result.stderr).group(1))
                 self.addCleanup(shutil.rmtree, work, True)
                 self.assertEqual(f"{events}\n", (work / "session.jsonl").read_text())
-                self.assertFalse((self.case / "gpt-6.2-sol-high").exists(), "the run wrote a result")
+                self.assertFalse((self.case / "sol-high").exists(), "the run wrote a result")
 
     def test_a_codex_session_with_an_error_other_than_a_reroute_is_published(self):
         errors = {
@@ -2422,8 +2422,8 @@ class RunSkillCaseTest(unittest.TestCase):
                 result = self.run_with_codex(events=events)
 
                 self.assertEqual(0, result.returncode, result.stderr)
-                self.assertEqual("drafted text\n", (self.case / "gpt-6.2-sol-high/result.md").read_text())
-                shutil.rmtree(self.case / "gpt-6.2-sol-high")
+                self.assertEqual("drafted text\n", (self.case / "sol-high/result.md").read_text())
+                shutil.rmtree(self.case / "sol-high")
 
     def test_a_codex_session_whose_every_turn_reports_zero_usage_records_no_token_counts(self):
         zero = ('{"type":"turn.completed","usage":{"input_tokens":0,"cached_input_tokens":0,'
@@ -2435,7 +2435,7 @@ class RunSkillCaseTest(unittest.TestCase):
                 result = self.run_with_codex(events=events)
 
                 self.assertEqual(0, result.returncode, result.stderr)
-                dest = self.case / "gpt-6.2-sol-high"
+                dest = self.case / "sol-high"
                 self.assertEqual("drafted text\n", (dest / "result.md").read_text())
                 self.assertRegex((dest / "result.run.txt").read_text(),
                                  r"\ntokens: n/a\ncached_input_tokens: n/a\nreasoning_output_tokens: n/a\n")
@@ -2502,7 +2502,7 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_with_codex(events=f"{CODEX_EVENTS}\n{zero}")
 
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertRegex((self.case / "gpt-6.2-sol-high/result.run.txt").read_text(),
+        self.assertRegex((self.case / "sol-high/result.run.txt").read_text(),
                          r"\ntokens: 1050\ncached_input_tokens: 800\nreasoning_output_tokens: 20\n")
 
     def test_a_signal_during_a_codex_session_keeps_its_output(self):
@@ -2515,7 +2515,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertIsNotNone(kept, result.stderr)
         self.addCleanup(shutil.rmtree, kept.group(1), True)
         self.assertEqual("partial", (Path(kept.group(1)) / "session.jsonl").read_text())
-        self.assertFalse((self.case / "gpt-6.2-sol-high").exists(), "the run wrote a result")
+        self.assertFalse((self.case / "sol-high").exists(), "the run wrote a result")
 
     def test_a_signal_during_a_codex_session_stops_the_child_that_runs_the_session(self):
         """The npm launcher of Codex runs the session in a child on some Node versions and forwards no SIGKILL."""
@@ -2559,8 +2559,9 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         argv = (self.tmp / "captured/argv").read_text().splitlines()
         self.assertIn('model_reasoning_effort="high"', argv)
-        self.assertEqual(["gpt-6.2-sol-high", "prompt.md"], sorted(os.listdir(self.case)))
-        self.assertTrue((self.case / "gpt-6.2-sol-high/result.run.txt").read_text().endswith("effort: high\n"))
+        self.assertEqual(["prompt.md", "sol-high"], sorted(os.listdir(self.case)))
+        run_txt = (self.case / "sol-high/result.run.txt").read_text()
+        self.assertTrue(run_txt.endswith("effort: high\nmodel: gpt-6.2-sol\n"), run_txt)
 
     def run_with_codex(self, events: str = CODEX_EVENTS, answer: str | None = "drafted text\n\n",
                        status: int = 0, during: str = "", args: tuple[str, ...] = ("--effort", "high")):
@@ -3208,12 +3209,28 @@ class ParseArgsTest(unittest.TestCase):
 
     def test_a_run_that_names_no_effort_takes_the_default_of_its_harness(self):
         for harness, model, result_dir in (("claude", "opus", "opus-medium"),
-                                           ("codex", "gpt-6.2-sol", "gpt-6.2-sol-high")):
+                                           ("codex", "gpt-6.2-sol", "sol-high")):
             for environ in ({}, {"EFFORT": ""}):
                 with self.subTest(harness=harness, environ=environ):
                     args = self.parse("--skill", SKILL, "--harness", harness, "case", model, "result",
                                       environ=environ)
                     self.assertEqual(result_dir, args.result_dir)
+
+    def test_the_result_directory_names_the_class_of_a_codex_model_id(self):
+        for harness, model, result_dir in (("codex", "gpt-6.2-sol", "sol-high"),
+                                           ("codex", "gpt-6-luna", "luna-high"),
+                                           ("codex", "gpt-6.1-terra", "terra-high"),
+                                           ("codex", "gpt-5.1-codex-mini", "codex-mini-high"),
+                                           ("codex", "gpt-6.2-sol-2026-11-01", "sol-high"),
+                                           ("codex", "gpt-5-2025-08-07", "gpt-5-2025-08-07-high"),
+                                           ("codex", "gpt-6--sol", "gpt-6--sol-high"),
+                                           ("codex", "o4-mini", "o4-mini-high"),
+                                           ("claude", "opus", "opus-medium"),
+                                           ("claude", "gpt-6.2-sol", "gpt-6.2-sol-medium"),
+                                           ("claude", "claude-opus-5-5", "claude-opus-5-5-medium")):
+            with self.subTest(harness=harness, model=model):
+                args = self.parse("--skill", SKILL, "--harness", harness, "case", model, "result", environ={})
+                self.assertEqual(result_dir, args.result_dir)
 
     def test_companion_and_no_companion_exclude_each_other(self):
         with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
@@ -3244,7 +3261,7 @@ class ParseArgsTest(unittest.TestCase):
     def test_codex_takes_the_effort_from_the_environment(self):
         args = self.parse("--skill", SKILL, "--harness", "codex", "case", "gpt-6.2-sol", "result",
                           environ={"EFFORT": "xhigh"})
-        self.assertEqual("gpt-6.2-sol-xhigh", args.result_dir)
+        self.assertEqual("sol-xhigh", args.result_dir)
 
     def test_an_effort_that_leaves_the_result_directory_is_refused(self):
         for harness, model, effort in (("codex", "gpt-6.2-sol", "high/../x"), ("codex", "gpt-6.2-sol", "../high"),
@@ -3252,7 +3269,7 @@ class ParseArgsTest(unittest.TestCase):
             with self.subTest(harness=harness, effort=effort):
                 with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
                     self.parse("--skill", SKILL, "--harness", harness, "--effort", effort, "case", model, "result")
-                self.assertIn(f"--effort names the directory <model>-<effort> the run writes; got {effort!r}",
+                self.assertIn(f"--effort names the directory <class>-<effort> the run writes; got {effort!r}",
                               stderr.getvalue())
 
     def test_claude_results_go_to_a_directory_named_for_model_and_effort(self):
@@ -3280,7 +3297,7 @@ class ParseArgsTest(unittest.TestCase):
                 with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
                     self.parse("--skill", SKILL, "case", value, "result")
                 self.assertIn(
-                    "model must be a single file name, since it names the directory <case>/<model>-<effort>/ the run writes",
+                    "model must be a single file name, since it names the directory <case>/<class>-<effort>/ the run writes",
                     stderr.getvalue(),
                 )
 

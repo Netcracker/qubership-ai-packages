@@ -41,8 +41,9 @@ internal review ID, and the private hostnames and addresses in the transcripts.
 | `<model>-<effort>/result.md` | The issue body the model wrote. |
 | `<model>-<effort>/result-note.md` | The hand-over note to the person filing, kept apart from the body. |
 
-The runner writes one directory per model argument and effort, such as `opus-medium/`, and `--run-name` adds a
-subdirectory for each run. `claude-opus-5-5/` holds legacy runs made before the runner named the effort.
+The runner writes one directory per model and effort, such as `opus-medium/`, or `sol-high/` for the Codex model
+`gpt-6.2-sol`, and `--run-name` adds a subdirectory for each run. `claude-opus-5-5/` holds legacy runs made before the
+runner named the effort.
 
 ## How to run
 

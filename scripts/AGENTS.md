@@ -59,7 +59,11 @@ Every run names its effort in the result directory, `<model>-<effort>/` or `resu
 is `--effort`, else `$EFFORT`, else `DEFAULT_EFFORT` of the harness in `run_skill_case.py`. The runner always passes
 one, because a result at an unnamed effort cannot be compared with another. The runner removes
 `CLAUDE_CODE_EFFORT_LEVEL` from the environment of a `claude` session, so an exported value does not override the effort
-it passes. Which directories a commit keeps is in `agent-packages/AGENTS.md`, under "Testing a skill against its cases".
+it passes. For a Codex model the model part is its class: the runner drops the version and any snapshot date from an ID
+such as `gpt-6.2-sol`, so a Codex run writes to `sol-high/` as a Claude run with the alias `opus` writes to
+`opus-medium/`, and a newer model of the same class writes to the same directory. A Claude model is kept as given.
+Without `--workspace`, `<out name>.run.txt` records the model as given. Which directories a commit keeps is in
+`agent-packages/AGENTS.md`, under "Testing a skill against its cases".
 
 Publication writes below the case directory. Refuse symlinks in result paths below the case directory. Before
 overwriting an existing result in place, refuse a regular file with multiple hard links.
