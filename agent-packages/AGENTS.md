@@ -1,5 +1,12 @@
 # Editing the packages in this directory
 
+Before writing, editing, fixing, or reviewing an instruction, such as a skill, a rule file, or this file, and above all
+before changing a skill after a failed case or eval run, load `agent-instruction-authoring`. It and `final-review`,
+which this file also names, come from the package every contributor installs globally,
+[`qubership-user-essentials`](../README.md#qubership-user-essentials), from version 1.6.0 on. Update an earlier
+installation with `apm update -g` and then `apm compile -g`: running the install command of that section again keeps the
+version its lock file records. An installation pinned to a ref needs a ref of 1.6.0 or later.
+
 A package that hands wording to another skill names the rule, not one language's skill: "wording, tense, sentence
 length, and dialect belong to the developer-style skill of the language the text is written in
 (`english-developer-style` for English)", not "wording belongs to `english-developer-style`". The same package
@@ -79,12 +86,9 @@ consumer's `apm_modules/`.
   current. It needs no new run where its directory names a target model at the runner's default effort. For a Codex row
   the directory names the model's class, such as `sol-high/` for `gpt-6.2-sol`, and the `<out name>.run.txt` beside
   each result also has to name the row's model on its `model:` line.
-- **A case for a rule added after a bad output also checks an input where the rule's item is noise:** a word limit, or a
-  check that the item is absent there, beside the check that it now appears. A case that checks presence alone passes a
-  skill that writes the item into every output (the change-description-authoring cases checked that the audit was named
-  and the new test marked, and the one word limit, in `pgjdbc-4370-verbose`, was left failing; the descriptions grew
-  until maintainers called them too long). How to fix the rule: `apm-authoring` rule *Fix a bad output where the rule
-  stops*.
+- **A failed check goes through `agent-instruction-authoring` rule *Name the class before fixing a failed case* before
+  the skill text changes,** and the change through its rules *Check a change where it should not fire* and *Review a
+  change without the case* before it is committed.
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
 - **Commit results and draw conclusions from the target models, at least two runs per cell, at the runner's default

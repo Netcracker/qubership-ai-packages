@@ -21,11 +21,15 @@ Or add it to your `apm.yml` by hand:
 ```yaml
 devDependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/apm-authoring@v1.0.0
+    - Netcracker/qubership-ai-packages/agent-packages/apm-authoring
 ```
 
 Then run `apm install` and `apm compile` to merge the trigger into your
 local `AGENTS.md` / `CLAUDE.md`.
+
+The package depends on `agent-instruction-authoring`, a sibling package in
+this repository, whose rules its skill cites. APM 0.20 or later installs the
+sibling with it; an earlier APM skips it without an error.
 
 ## What you get
 
@@ -37,6 +41,9 @@ local `AGENTS.md` / `CLAUDE.md`.
   the instruction-vs-skill decision, how to fix a bad output by where
   a rule stops rather than by one more rule, frontmatter rules, version
   policy, common authoring pitfalls.
+- [`agent-instruction-authoring`](../agent-instruction-authoring/), a
+  dependency of this package: what an instruction tells the agent, and
+  how to change it after a failed case.
 
 ## Typical use
 

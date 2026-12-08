@@ -1,7 +1,8 @@
 # qubership-global-essentials
 
 > **Deprecated:** Use [`qubership-user-essentials`](../qubership-user-essentials/) for new user-workspace installations.
-> This package remains available for existing consumers and keeps its original dependency set.
+> This package remains available for existing consumers and keeps its own dependency list. Since `apm-authoring`
+> 1.3.0 that list also brings in `agent-instruction-authoring`, which `apm-authoring` depends on.
 
 Umbrella APM package with Qubership agent skills and instructions that are useful in a global user workspace. Install
 it once per developer machine so your agent can use the same baseline across repositories.

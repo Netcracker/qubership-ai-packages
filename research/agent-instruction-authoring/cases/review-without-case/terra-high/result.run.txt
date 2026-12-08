@@ -1,0 +1,10 @@
+harness: codex
+cost_usd: n/a
+tokens: 468450
+cached_input_tokens: 340096
+reasoning_output_tokens: 558
+turns: n/a
+tool_items: 6
+duration_s: 79
+effort: high
+model: gpt-6.1-terra
