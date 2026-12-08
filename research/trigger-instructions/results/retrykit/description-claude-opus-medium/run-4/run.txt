@@ -1,0 +1,12 @@
+task: retrykit
+arm: description
+harness: claude
+model: opus
+effort: medium
+exit: 0
+cost_usd: 1.03
+turns: 14
+duration_s: 45
+tool_calls: 9
+loads: test-authoring@2, pythondoc-authoring@3, change-description-authoring@4, english-developer-style@5
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-retrykit-c500oxlk

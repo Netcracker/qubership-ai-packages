@@ -1,0 +1,16 @@
+e39c524a3b4baa506ca9c3c4560d4622d4c50bc8
+fix(backoff): cap the first delay and reject negative attempts
+
+delays() applied the cap only after computing the next delay, so a
+base above cap came back unchanged: delays(10, 2, 3, cap=5) returned
+[10, 5, 5]. The cap is now applied to every delay, the first included.
+
+A negative attempts value is a caller bug, so it now raises ValueError
+instead of returning [].
+
+cap=0 was treated as "no cap" because of a truthiness check. It is now
+a real cap and every delay is 0.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+----

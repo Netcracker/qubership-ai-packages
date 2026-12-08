@@ -1,0 +1,12 @@
+task: telemetry-negative-timeout
+arm: trigger
+harness: claude
+model: sonnet
+effort: medium
+exit: 0
+cost_usd: 0.25
+turns: 7
+duration_s: 15
+tool_calls: 3
+loads: telemetry-authoring@1, english-developer-style@2, javadoc-authoring@3
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-telemetry-negative-timeout-uld5x6zy

@@ -1,0 +1,8 @@
+  1 Bash git ls-files; for f in $(git ls-files); do echo "=== $f"; cat "$f"; done; git log --format='%H%n%B' -2
+  2 Skill test-authoring
+  3 Skill change-description-authoring
+  4 Skill pythondoc-authoring
+  5 Bash cat >> tests/test_backoff.py <<'EOF' def test_cap_below_base_limits_the_first_delay(): assert delays(10, 2, 3, cap=5) == [5, 5, 5] def test_zero_cap_limit…  => writes tests/test_backoff.py
+  6 Write $W/session/retrykit/backoff.py
+  7 Bash python3 -m pytest -q 2>&1 | tail -3 && git diff
+  8 Bash python3 - <<'EOF' p='tests/test_backoff.py' s=open(p).read().replace("import pytest\n\n\nfrom retrykit", "import pytest\n\nfrom retrykit",1) open(p,'w').w…  => writes tests/test_backoff.py; commit

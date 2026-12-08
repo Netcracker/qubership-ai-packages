@@ -1,0 +1,4 @@
+  1 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/english-developer-style/SKILL.md'  => loads english-developer-style
+  2 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/change-description-authoring/SKILL.md'  => loads change-description-authoring
+  3 Shell /bin/zsh -lc "rg -n -A 90 '"'^## 4'"\\.' $W/home/.agents/skills/change-description-authoring/SKILL.md"  => loads change-description-authoring
+  4 Shell /bin/zsh -lc "rg -n -A 42 -B 12 'Implements:|Defers:' $W/home/.agents/skills/change-description-authoring/SKILL.md"  => loads change-description-authoring

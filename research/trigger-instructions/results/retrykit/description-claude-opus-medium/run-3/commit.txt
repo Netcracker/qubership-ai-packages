@@ -1,0 +1,15 @@
+624219b9b27de351b8abdeb0d7d12361bd52322c
+fix(backoff): cap every delay and reject negative attempts
+
+delays() clamped a delay to `cap` only after appending it, so a `base`
+above `cap` came back unclamped: delays(10, 2, 3, cap=5) returned
+[10, 5, 5], although the README says no delay exceeds `cap`. The clamp
+now runs before each append. The check also tested `cap` for truth, so
+cap=0 was ignored; it now tests `cap is not None`.
+
+A negative `attempts` silently produced an empty list, hiding a caller
+bug. It now raises ValueError.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----

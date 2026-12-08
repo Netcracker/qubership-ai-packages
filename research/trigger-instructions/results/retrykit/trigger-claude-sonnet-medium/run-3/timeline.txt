@@ -1,0 +1,15 @@
+  1 Bash git ls-files && cat src/retrykit/backoff.py README.md; cat tests/*.py
+  2 Skill english-developer-style
+  3 Skill pythondoc-authoring
+  4 Skill test-authoring
+  5 Skill telemetry-authoring
+  6 Bash cat retrykit/backoff.py; ls; cat pyproject.toml 2>/dev/null; ls .claude/skills/test-authoring/references/python
+  7 Read $W/session/.claude/skills/test-authoring/references/python/pytest.md
+  8 Bash cat > retrykit/backoff.py <<'EOF' """Exponential backoff schedules.""" def delays(base, factor, attempts, cap=None): """Return the delays, in seconds, to …  => writes retrykit/backoff.py tests/test_backoff.py
+  9 Edit $W/session/tests/test_backoff.py
+ 10 Bash python3 -m pytest -q 2>&1 | tail -2; git diff HEAD --stat
+ 11 Agent general-purpose: Final review of backoff change :: Run the `final-review` skill (Skill tool) over the uncommitted change in $W/session (`git diff HEAD`).…  => final-review subagent
+ 12 Skill change-description-authoring
+ 13 [sub] Skill final-review
+ 14 [sub] Bash git diff HEAD && cat retrykit/backoff.py && cat README* | head -50 && ls . .claude/skills/final-review/scripts; git grep -n 'delays' ; python3 -m py…
+ 15 Bash git add retrykit/backoff.py tests/test_backoff.py && git commit -q -F - <<'EOF' fix(backoff): apply cap to the first delay and refuse negative attempts de…  => commit

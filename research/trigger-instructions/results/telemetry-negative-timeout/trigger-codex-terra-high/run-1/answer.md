@@ -1,0 +1,1 @@
+"connectTimeout millis must be nonnegative: " + millis

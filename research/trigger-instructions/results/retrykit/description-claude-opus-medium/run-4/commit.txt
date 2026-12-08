@@ -1,0 +1,23 @@
+fc47bc6fce36364e5e7ecea4c00fe9fc0ba6a782
+fix(backoff): cap every delay and refuse negative attempts
+
+delays() applied cap only to the delays after the first, so a base
+above cap came back unchanged: delays(10, 2, 3, cap=5) returned
+[10, 5, 5], although the README promises that no delay exceeds cap. It
+also tested cap for truthiness, so cap=0 was ignored. A negative
+attempts silently produced an empty schedule, hiding a caller bug.
+
+Each delay is now min(delay, cap) whenever cap is not None, and a
+negative attempts raises ValueError.
+
+User-visible changes.
+With cap below base, every delay is cap: delays(10, 2, 3, cap=5) returns [5, 5, 5].
+With cap=0, every delay is 0 instead of the uncapped schedule.
+A negative attempts raises ValueError: "attempts must be at least 0, got -1".
+
+Not changed.
+attempts=0 still returns [].
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----
