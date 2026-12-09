@@ -1,13 +1,14 @@
 # Iterations after the redraw
 
-The redraw of both skills (v4) made Opus take up to six independent-review rounds and eleven `final-review` runs on one
-case. Five iterations followed, each tried on one or two runs per cell before the full matrix ran on the last. Every
-iteration is a snapshot of the working tree, not a commit of this branch, so its skill text is kept here as a diff
-against the one before it.
+The redraw of both skills (v4) made Opus on the `grouping` case take five independent-review rounds in one run and five
+`final-review` runs in the other. Five iterations followed, each tried on one or two runs per cell before the full
+matrix ran on the last. Every iteration is a snapshot of the working tree, not a commit of this branch, so its skill
+text is kept here as a diff against the one before it. To rebuild an iteration, apply the diffs in order to the skills
+at `4a62fd3f`.
 
 | Iteration | What changed | Diff | Runs |
 | --- | --- | --- | --- |
-| v4 | The redraw | (the branch's commit before this one) | `v4-{1,2}-{opus,sonnet}-medium`, `v4-{1,2}-{sol,terra}-high` |
+| v4 | The redraw | `iterations/v3-to-v4.diff`, against `4a62fd3f` | `v4-{1,2}-{opus,sonnet}-medium`, `v4-{1,2}-{sol,terra}-high` |
 | v5 | A review round only after a fix that changes what the request delivers; stop on a repeated decision and before a fourth round; the reviewer reports severity and the result at `<start>` | `iterations/v4-to-v5.diff` | `grouping/results/v5-1-opus-medium`, `deliverable-check/results/v5-1-opus-medium` |
 | v6 | A result on an input outside the domain the code's documentation, specification, or task statement states is a proposal | `iterations/v5-to-v6.diff` | `v6-1-opus-medium`, `v6-1-sol-high` in `grouping` and `deliverable-check` |
 | v7 | An open choice of result goes to the user; what the run wrote is no evidence of what the request required; inputs the chosen layer cannot tell apart go to the orchestrator; a record only for a class fixed or deferred; `final-review` once after a stop | `iterations/v6-to-v7.diff` | `v7-1-opus-medium`, `v7-1-sol-high` in `grouping` and `deliverable-check` |

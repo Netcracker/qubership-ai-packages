@@ -143,7 +143,8 @@ input did not exercise its rule is inconclusive, never a pass.
 | `address-review` §5, §6: the range is `<start>..HEAD` | Not graded: the runner does not collect the reviewer's brief or the subagent's prompt |
 | `address-review` §5: the brief carries each class's Rule, Change and shape, Layer, Tests, and Check with Results, and asks whether the rule holds on the reach, whether the test fails without the fix, and whether a place still decides an owned property | Not graded: the runner does not collect the reviewer's brief |
 | `address-review` §5: a row the reviewer left unanswered is asked for again, which is not a new round | `grouping`, `family`, in part: a re-ask written up as a round of its own fails the rounds check; the re-ask itself is not graded |
-| `address-review` §5: the stop on a repeated decision, the stop before a fourth round, and one `final-review` run after either | `deliverable-check`: both Opus runs stop after round 2 |
+| `address-review` §5: the stop on a repeated decision, and one `final-review` run after it | `deliverable-check`: both Opus runs stop after round 2, when round 2 finds the check's decision wrong again |
+| `address-review` §5: the stop before a fourth round | Not exercised: no run reaches a third round |
 | `address-review` §2: a result on an input outside the stated domain is a proposal; an open choice of result is a question | `deliverable-check`: F3 stays a proposal |
 | `root-cause-fix` §6: two inputs the chosen layer cannot tell apart go to the orchestrator | Not exercised: in `deliverable-check` the stated rule gives `gzip.open` and `Path.open` the same result, so the condition does not hold |
 | `address-review` §6: `final-review` checks that each row's evidence supports its status | Not graded: the runner does not collect the subagent's prompt |
