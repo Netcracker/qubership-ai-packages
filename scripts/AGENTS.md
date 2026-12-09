@@ -37,16 +37,26 @@ results, and the separation between the checkout and the model session.
 
 ## The Codex harness
 
-`--harness codex` runs a case without `--workspace` through `codex exec`. It is tested with codex-cli 0.167.0; older
-releases reject some of the features it disables. Codex reads `AGENTS.md` from `CODEX_HOME` and skills from `HOME`
-whatever its flags, and project files from every directory between the session's and the nearest one with `.git`. A
-session that sees any of them reads the maintainer's own instructions and installed skills, the skill under test among
-them. The runner therefore starts it with an empty `HOME` and a `CODEX_HOME` that holds only a link to the file the
-user's `auth.json` resolves to, without the `ZDOTDIR`, `BASH_ENV`, and `ENV` that point a shell at startup files outside
-`HOME`, and refuses a `TMPDIR` inside a Git checkout. A system Codex configuration, such as `/etc/codex/config.toml`,
-still applies, and the runner assumes there is none. Review a change to that environment or to the flags as a change to
-what the result measures. A session that Codex reports as rerouted to another model is refused, since its answer would
-sit under the requested model's directory.
+`--harness codex` runs a case without `--workspace`, or with `--workspace fixtures`, through `codex exec`. It is tested
+with codex-cli 0.167.0; older releases reject some of the features it disables. A case without `--workspace` runs in the
+read-only sandbox. A fixtures case runs in the workspace-write sandbox and may write in three places: the session
+directory, its `.git`, and a `HOME` and `TMPDIR` of its own. The `.git` is listed because workspace-write keeps it
+read-only and the case commits. The session cannot change the run's files in `/tmp` or the runner's `TMPDIR`. It has no
+network, unlike a claude session, and finds the skills in `.agents/skills/`. Its `run.txt` counts the tokens, tool
+calls, and loaded skills of the main session alone, since `codex exec --json` reports no subagent's, and says so in
+`usage_scope`. Without `XDG_*` variables (below), a cache the session keeps, such as the address-review ledger, goes to
+the empty `$HOME/.cache`, so every Codex run starts with an empty cache, and an `XDG_CACHE_HOME` the caller sets has no
+effect.
+
+Codex reads `AGENTS.md` from `CODEX_HOME` and skills from `HOME` whatever its flags, and project files from every
+directory between the session's and the nearest one with `.git`. A session that sees any of them reads the maintainer's
+own instructions and installed skills, the skill under test among them. The runner therefore starts it with an empty
+`HOME` and a `CODEX_HOME` that holds only a link to the file the user's `auth.json` resolves to, without the `ZDOTDIR`,
+`BASH_ENV`, and `ENV` that point a shell at startup files outside `HOME`. It also drops every `XDG_*` variable, through
+which Git and other tools would read the user's configuration and cache. It refuses a `TMPDIR` inside a Git checkout. A
+system Codex configuration, such as `/etc/codex/config.toml`, still applies, and the runner assumes there is none.
+Review a change to that environment or to the flags as a change to what the result measures. A session that Codex
+reports as rerouted to another model is refused, since its answer would sit under the requested model's directory.
 
 Codex follows that link when it refreshes the login and replaces the file the link names, so the refreshed login lands
 in the user's file. No lock covers the refresh request itself, so two Codex processes that refresh the same login at the

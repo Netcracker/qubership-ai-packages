@@ -58,11 +58,13 @@ consumer's `apm_modules/`.
   the skill. Use `scripts/run_skill_case.py` for regression cases. It supports Read-only prompts, named output files,
   fixture workspaces, and Git workspaces for testing and review. For local and pinned runs, see
   [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner). The Codex harness
-  runs a case whose documented command passes none of `--workspace`, `--artifact`, `--require-multiple-turns`, and
-  `--language`, and refuses the rest; this file calls such a case a Codex case. To run a Codex case on a Codex model,
-  take the case's command, add `--harness codex`, and replace its model with the Codex model name of the table below,
-  such as `gpt-6.2-sol`. The results go to the directory of the model's class, `sol-high/` for `gpt-6.2-sol`, and
-  `<out name>.run.txt` records cost and turns as `n/a`. See [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
+  runs a case whose documented command passes no `--workspace` other than `--workspace fixtures` and none of
+  `--artifact`, `--require-multiple-turns`, and `--language`, and refuses the rest; this file calls such a case a Codex
+  case. To run a Codex case on a Codex model, take the case's command, add `--harness codex`, and replace its model with
+  the Codex model name of the table below, such as `gpt-6.2-sol`. The results go to the directory of the model's class,
+  `sol-high/` for `gpt-6.2-sol`, or `results/<out name>-sol-high/` for a fixture case, and `<out name>.run.txt`, or
+  `run.txt` for a fixture case, records cost and turns as `n/a`. See
+  [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count
   for every case; a checklist item, a table row, or a worked example counts as the section whose rule it restates. A
@@ -85,7 +87,7 @@ consumer's `apm_modules/`.
   matches `git rev-parse HEAD:<skill directory>`, or `scripts/skill-tree.sh <skill directory>` for the working copy, is
   current. It needs no new run where its directory names a target model at the runner's default effort. For a Codex row
   the directory names the model's class, such as `sol-high/` for `gpt-6.2-sol`, and the `<out name>.run.txt` beside
-  each result also has to name the row's model on its `model:` line.
+  each result, or the `run.txt` of a fixture case, also has to name the row's model on its `model:` line.
 - **A failed check goes through `agent-instruction-authoring` rule *Name the class before fixing a failed case* before
   the skill text changes,** and the change through its rules *Check a change where it should not fire* and *Review a
   change without the case* before it is committed.
@@ -107,9 +109,14 @@ consumer's `apm_modules/`.
   | `haiku` | `claude` | Iteration |
   | `gpt-6-luna` | `codex` | Iteration |
 
-  Update a Codex row when a newer model replaces it. The newer model writes to the directory of the same class, and a
-  run replaces only the results of the same output name and `--run-name` there. Rerun every output the older model
-  wrote, or delete the ones you do not rerun, so the `model:` lines in the directory all name the row's model.
+  Update a Codex row when a newer model replaces it. The newer model writes to the directory of the same class. Without
+  `--workspace`, a run replaces only the results of the same output name and `--run-name` there. A fixture case refuses
+  a run directory that holds anything: `results/<out name>-<class>-<effort>/`, with `local/` added without `--rev` and
+  the `--run-name` directory added where one is given. A run without `--run-name` therefore writes to the directory that
+  holds every named run's directory. Rerun under a new `--run-name`, then delete what the older model's run wrote: the
+  directory of a named run, or, for a run without `--run-name`, everything in its directory except `local/` and each
+  subdirectory that holds a `run.txt` of its own, which is a named run. Rerun every output the older model wrote, or
+  delete the ones you do not rerun, so the `model:` lines in the directory all name the row's model.
 - **A `<model>/` or `results/<arm>-<model>/` directory is legacy:** it holds Claude runs made before the runner
   named the effort, and no run is added to it. A commit that re-runs a case at the default effort may delete the
   legacy results the new runs replace, and then updates the lines of the case's `README.md` that cite them.

@@ -39,8 +39,9 @@ This setting applies to runs without a workspace.
 place of the final response. Each required file must be present before any
 result is published.
 
-`--workspace fixtures` copies files/, runs an executable build.sh if present,
-and makes the staged skills available through Claude's project settings.
+`--workspace fixtures` copies files/ into a new Git repository, runs an
+executable build.sh if present, and stages the skills where the session's CLI
+discovers them: .claude/skills/ for claude, .agents/skills/ for codex.
 The runner collects new files, diffs for changed inputs, and the session
 metrics under results/<out name>-<class>-<effort>/. The case's optional
 ignore-artifacts file uses Git ignore patterns.
@@ -57,7 +58,7 @@ Workspace dry runs skip the fetch and builds.
 
 Every workspace run needs a new or empty destination, so a repeat never
 overwrites an earlier result. Pass a fresh --run-name for each repeat; the
-runner checks the destination before it starts claude and again before it
+runner checks the destination before it starts the session and again before it
 writes.
 
 Skill paths are relative to the repository root. Start the runner from a full
@@ -103,27 +104,48 @@ the checkout and omit the system prompt file assembled from it. The runner
 starts claude without CLAUDE_CODE_EFFORT_LEVEL, which would override
 --effort; unset it to replay claude.argv the same way.
 
-`--harness codex` runs the session with `codex exec` in a read-only sandbox
-instead of `claude -p`. It runs cases without --workspace, and refuses
---artifact, --require-multiple-turns, and --language. It passes the effort
-as model_reasoning_effort. Tested with codex-cli 0.167.0; older releases
-reject some of the --disable features.
+`--harness codex` runs the session with `codex exec` instead of `claude -p`.
+It runs cases without --workspace in the read-only sandbox, and cases with
+--workspace fixtures in the workspace-write sandbox. It refuses --workspace
+repository and review, --artifact, --require-multiple-turns, and --language.
+It passes the effort as model_reasoning_effort. Tested with codex-cli 0.167.0;
+older releases reject some of the --disable features.
 
 codex reads AGENTS.md from CODEX_HOME and skills from HOME whatever its flags,
 so the session runs with an empty HOME and a CODEX_HOME that holds only a link
 to the file the user's auth.json resolves to, through which codex reads and
-refreshes the login. The runner refuses a TMPDIR inside a Git checkout, whose
-AGENTS.md and skills codex would read.
+refreshes the login. It also starts without any XDG_* variable, through which
+Git and other tools would read the user's configuration and cache. The runner
+refuses a TMPDIR inside a Git checkout, whose AGENTS.md and skills codex would
+read.
 
-The prompt asks codex to read the skills without naming Claude's Read tool. The
-answer is the message codex writes with -o; a session codex reports as rerouted
-to another model is refused. <out name>.run.txt takes its tokens and completed
-tool items from the --json events and the duration from the runner's clock, and
-records cost and turns as n/a, which codex does not report; the token counts are
-n/a too where every turn reports zero usage. A failed or interrupted run keeps
-the events in `session.jsonl`. A dry run writes `codex.argv` in place of
-`claude.argv`; a session started from it as is reads the user's HOME and
-CODEX_HOME, which the run replaces as described above.
+Without --workspace, the prompt asks codex to read the skills without naming
+Claude's Read tool. The answer is the message codex writes with -o; a session
+codex reports as rerouted to another model is refused. <out name>.run.txt takes
+its tokens and completed tool items from the --json events and the duration
+from the runner's clock, and records cost and turns as n/a, which codex does
+not report; the token counts are n/a too where every turn reports zero usage.
+
+With --workspace fixtures, the session reads prompt.md as it is and finds the
+skills in .agents/skills/. It may write in three places: its session
+directory, that directory's .git, and an empty HOME and TMPDIR of its own.
+The .git is listed because workspace-write otherwise keeps it read-only, and
+the case commits. /tmp and the runner's TMPDIR, which hold the run's files,
+are not writable. Unlike a claude session, it has no network. It may start
+subagents. A cache it keeps, such as the address-review ledger, goes to
+$HOME/.cache, which starts empty in every run, so an XDG_CACHE_HOME the caller
+sets has no effect. Git finds no identity in its HOME, so it commits as
+`Skill Case <case@example.invalid>`. run.txt holds the metrics
+above, plus skills_loaded, the staged skills whose .agents/skills/<name>/SKILL.md
+a command that exited 0 names, and usage_scope: codex exec --json reports the
+main session's items and tokens alone, so tokens, tool_items, and skills_loaded
+leave out what subagents did, while duration_s covers the whole session.
+
+A failed or interrupted run keeps the events in `session.jsonl`. A dry run
+writes `codex.argv` in place of `claude.argv`; a session started from it as is
+reads the user's HOME, CODEX_HOME, and XDG_* variables, commits under the
+user's Git identity, and for a fixtures case writes in the user's TMPDIR; the
+run replaces all of them as described above.
 
 The runner uses the standard library and the helper modules beside this
 file, so plain `python3` runs it.
@@ -154,8 +176,8 @@ from typing import NamedTuple
 from skill_case_gradle import read_gradle_config
 from skill_case_review import collect_review
 from skill_case_workspace import (
-    collect_fixtures, collect_repository, commit_id, prepare_fixtures, prepare_repository, regular_artifact,
-    validate_session,
+    collect_fixture_files, collect_fixtures, collect_repository, commit_id, prepare_fixtures, prepare_repository,
+    regular_artifact, validate_session,
 )
 from skill_tree import KINDS, Refusal, Repository, normalize, not_a_skill
 
@@ -197,7 +219,8 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
         "--harness",
         choices=("claude", "codex"),
         default="claude",
-        help="the agent CLI that runs the session (default: claude); codex runs cases without --workspace",
+        help="the agent CLI that runs the session (default: claude); codex runs cases without --workspace or"
+        " with --workspace fixtures",
     )
     parser.add_argument(
         "--skill",
@@ -277,11 +300,12 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     if args.run_name is not None and (args.run_name in ("", ".", "..") or "/" in args.run_name):
         parser.error("--run-name must be a single directory name")
     if args.harness == "codex":
-        if args.workspace:
+        if args.workspace in ("repository", "review"):
             parser.error(f"--workspace {args.workspace} runs with --harness claude only; the codex harness runs"
-                         " cases without --workspace")
-        if args.artifact:
-            parser.error("--artifact needs a session that writes files; the codex harness runs a read-only session")
+                         " cases without --workspace or with --workspace fixtures")
+        if args.artifact and not args.workspace:
+            parser.error("--artifact needs a session that writes files; the codex harness runs a case without"
+                         " --workspace in a read-only session")
         if args.require_multiple_turns:
             parser.error("--require-multiple-turns reads Claude's turn count; codex exec reports no turn count")
         if args.language is not None:
@@ -531,19 +555,52 @@ CODEX_DISABLED_FEATURES = ("apps", "plugins", "image_generation", "multi_agent",
 
 
 def codex_argv(args: argparse.Namespace, work: Path) -> list[str]:
-    """Return the codex exec command of a run without a workspace.
+    """Return the codex exec command of a run without a workspace or with a fixtures workspace.
+
+    A run without a workspace is read-only and answers with the message -o
+    writes. A fixtures run may write in three places: session/, session/.git,
+    and the HOME and TMPDIR of codex_fixture_env(). The .git is listed because
+    workspace-write otherwise keeps it read-only, and the session commits.
+    /tmp and the runner's TMPDIR, which hold work/, are not writable. It has no network, and it may start
+    subagents.
 
     codex_home() supplies the rest of the isolation: --ignore-user-config skips
     config.toml alone, and codex reads AGENTS.md from CODEX_HOME and skills
     from HOME whatever the flags.
     """
+    session = work / "session"
+    if args.workspace == "fixtures":
+        roots = [str(session / ".git"), *(str(work / name) for name in CODEX_FIXTURE_DIRS)]
+        sandbox = ["-s", "workspace-write", "-c", f"sandbox_workspace_write.writable_roots={json.dumps(roots)}",
+                   "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+                   "-c", "sandbox_workspace_write.exclude_slash_tmp=true"]
+        disabled = [feature for feature in CODEX_DISABLED_FEATURES if feature != "multi_agent"]
+        answer = []
+    else:
+        sandbox = ["-s", "read-only"]
+        disabled = list(CODEX_DISABLED_FEATURES)
+        answer = ["-o", str(work / CODEX_ANSWER)]
     argv = ["codex", "exec", "-m", args.model, "-c", f"model_reasoning_effort={json.dumps(args.effort)}",
-            "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules",
+            *sandbox, "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules",
             "-c", "skills.bundled.enabled=false", "-c", 'web_search="disabled"']
-    for feature in CODEX_DISABLED_FEATURES:
+    for feature in disabled:
         argv += ["--disable", feature]
-    argv += ["-C", str(work / "session"), "-o", str(work / CODEX_ANSWER), "--json", "-"]
+    argv += ["-C", str(session), *answer, "--json", "-"]
     return argv
+
+
+# The directories of work/ that a codex fixtures session uses as its HOME and TMPDIR, and may write.
+CODEX_FIXTURE_DIRS = ("home", "tmp")
+
+
+def codex_fixture_env(work: Path) -> dict[str, str]:
+    """Return the HOME and TMPDIR of a codex fixtures session: empty directories the sandbox lets it write."""
+    return {"HOME": str(work / "home"), "TMPDIR": str(work / "tmp")}
+
+
+def fixture_skills_root(args: argparse.Namespace) -> str:
+    """Return the directory of a fixtures session that holds skills/, where the harness's CLI discovers them."""
+    return ".agents" if args.harness == "codex" else ".claude"
 
 
 def session_argv(args: argparse.Namespace, work: Path) -> list[str]:
@@ -568,6 +625,12 @@ def claude_env() -> dict[str, str]:
     return {name: value for name, value in os.environ.items() if name != "CLAUDE_CODE_EFFORT_LEVEL"}
 
 
+# The author and committer of a commit a codex session makes. Its empty HOME holds no Git configuration, and Git
+# cannot always derive an identity from the host.
+CODEX_GIT_IDENTITY = {"GIT_AUTHOR_NAME": "Skill Case", "GIT_AUTHOR_EMAIL": "case@example.invalid",
+                      "GIT_COMMITTER_NAME": "Skill Case", "GIT_COMMITTER_EMAIL": "case@example.invalid"}
+
+
 @contextlib.contextmanager
 def codex_home(temp_root: Path) -> Iterator[dict[str, str]]:
     """Yield the environment of a codex session with an empty HOME and a CODEX_HOME that holds only auth.json.
@@ -583,10 +646,13 @@ def codex_home(temp_root: Path) -> Iterator[dict[str, str]]:
         (root / "codex").mkdir()
         if user_auth.is_file():
             (root / "codex" / "auth.json").symlink_to(os.path.realpath(user_auth))
-        env = dict(os.environ, HOME=str(root / "home"), CODEX_HOME=str(root / "codex"))
+        env = dict(os.environ, HOME=str(root / "home"), CODEX_HOME=str(root / "codex"), **CODEX_GIT_IDENTITY)
         # A shell codex starts reads its startup files from these instead of HOME.
         for name in CODEX_SHELL_STARTUP:
             env.pop(name, None)
+        # Git, and any tool the session runs, reads the user's configuration and cache from these instead of HOME.
+        for name in [name for name in env if name.startswith("XDG_")]:
+            del env[name]
         yield env
     finally:
         shutil.rmtree(root, ignore_errors=True)
@@ -621,8 +687,11 @@ def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, 
                 shutil.copy2(entry, work / CASE_INPUTS / entry.name)
     skills_dir = work / "skills"
     if args.workspace == "fixtures":
-        prepare_fixtures(plan.case_dir, work, dry_run=shown != work)
-        skills_dir = work / "session/.claude/skills"
+        if args.harness == "codex":
+            for name in CODEX_FIXTURE_DIRS:
+                (work / name).mkdir()
+        prepare_fixtures(plan.case_dir, work, dry_run=shown != work, skills_root=fixture_skills_root(args))
+        skills_dir = work / "session" / fixture_skills_root(args) / "skills"
         skills_dir.mkdir(parents=True, exist_ok=True)
     elif args.workspace in ("repository", "review") and shown == work:
         prepare_repository(plan.case_dir, work, review=args.workspace == "review")
@@ -1054,12 +1123,8 @@ def codex_error(captured: bytes) -> str | None:
     return reason
 
 
-def write_codex_session(captured: bytes, work: Path, results: list[str], args: argparse.Namespace,
-                        elapsed: float) -> None:
-    """Stage the answer codex wrote with -o and the metrics of its --json events.
-
-    codex exec reports no cost and no turn count; duration_s is the runner's wall-clock time of the session.
-    """
+def codex_events(captured: bytes, args: argparse.Namespace) -> list[dict]:
+    """Return the --json events codex printed, refusing a session that did not finish or was rerouted."""
     events = []
     for number, line in enumerate(captured.splitlines(), 1):
         if line.strip():
@@ -1076,13 +1141,17 @@ def write_codex_session(captured: bytes, work: Path, results: list[str], args: a
         if event.get("type") == "item.completed" and event["item"].get("type") == "error":
             if event["item"]["message"].startswith("model rerouted:"):
                 raise Refusal(f"codex answered with another model than {args.model}: {event['item']['message']}")
-    usages = [event["usage"] for event in events if event.get("type") == "turn.completed"]
-    if not usages:
+    if not any(event.get("type") == "turn.completed" for event in events):
         raise Refusal("codex printed no turn.completed event, so the session did not finish")
-    answer_file = work / CODEX_ANSWER
-    if file_kind(answer_file) != "regular file" or not answer_file.read_bytes().strip():
-        raise Refusal(f"codex wrote no final message to {answer_file}")
-    answer = answer_file.read_bytes().rstrip(b"\n") + b"\n"
+    return events
+
+
+def codex_metrics(events: list[dict], args: argparse.Namespace, elapsed: float) -> str:
+    """Return the lines of run.txt that codex's events and the runner's clock supply.
+
+    codex exec reports no cost and no turn count; duration_s is the runner's wall-clock time of the session.
+    """
+    usages = [event["usage"] for event in events if event.get("type") == "turn.completed"]
     tool_items = sum(
         1 for event in events
         if event.get("type") == "item.completed" and event["item"].get("type") in CODEX_TOOL_ITEMS
@@ -1094,14 +1163,58 @@ def write_codex_session(captured: bytes, work: Path, results: list[str], args: a
     reasoning: int | str = sum(usage["reasoning_output_tokens"] for usage in usages)
     if tokens == 0:
         tokens = cached = reasoning = "n/a"
+    return (f"harness: codex\ncost_usd: n/a\ntokens: {tokens}\ncached_input_tokens: {cached}\n"
+            f"reasoning_output_tokens: {reasoning}\nturns: n/a\ntool_items: {tool_items}\n"
+            f"duration_s: {int(elapsed)}\neffort: {args.effort}\nmodel: {args.model}\n")
+
+
+def write_codex_session(captured: bytes, work: Path, results: list[str], args: argparse.Namespace,
+                        elapsed: float) -> None:
+    """Stage the answer codex wrote with -o and the metrics of its --json events."""
+    events = codex_events(captured, args)
+    answer_file = work / CODEX_ANSWER
+    if file_kind(answer_file) != "regular file" or not answer_file.read_bytes().strip():
+        raise Refusal(f"codex wrote no final message to {answer_file}")
     out = work / "out"
-    (out / results[0]).write_bytes(answer)
-    (out / results[1]).write_text(
-        f"harness: codex\ncost_usd: n/a\ntokens: {tokens}\ncached_input_tokens: {cached}\n"
-        f"reasoning_output_tokens: {reasoning}\nturns: n/a\ntool_items: {tool_items}\n"
-        f"duration_s: {int(elapsed)}\neffort: {args.effort}\nmodel: {args.model}\n",
-        encoding="utf-8",
+    (out / results[0]).write_bytes(answer_file.read_bytes().rstrip(b"\n") + b"\n")
+    (out / results[1]).write_text(codex_metrics(events, args, elapsed), encoding="utf-8")
+
+
+def collect_codex_fixtures(captured: bytes, work: Path, skills: list[Skill], args: argparse.Namespace,
+                           elapsed: float) -> None:
+    """Stage run.txt and the files a codex session added or changed in a fixtures workspace.
+
+    codex has no Skill tool, so skills_loaded lists, in the order the session
+    first named them, the staged skills whose .agents/skills/<name>/SKILL.md a
+    command that exited 0 names. Commands are ordered by when they started,
+    not when they completed. A command that names the path without reading it
+    counts, and a read by a path relative to the skill's directory does not.
+    codex exec --json reports the main session's items and tokens alone, so a
+    skill only a subagent read is not listed, and usage_scope says that tokens
+    and tool_items leave out the subagents' turns.
+    """
+    events = codex_events(captured, args)
+    # Parallel commands complete out of order, so a command takes the place of its item.started event.
+    started: dict[str, int] = {}
+    for index, event in enumerate(events):
+        if event.get("type") == "item.started":
+            started.setdefault(event["item"].get("id"), index)
+    finished = [(started.get(event["item"].get("id"), index), event["item"]["command"])
+                for index, event in enumerate(events)
+                if event.get("type") == "item.completed" and event["item"].get("type") == "command_execution"
+                and event["item"].get("exit_code") == 0]
+    commands = [command for _, command in sorted(finished, key=lambda pair: pair[0])]
+    markers = {skill.name: f"{fixture_skills_root(args)}/skills/{skill.name}/SKILL.md" for skill in skills}
+    loaded: list[str] = []
+    for command in commands:
+        named = [(command.find(marker), name) for name, marker in markers.items()
+                 if name not in loaded and marker in command]
+        loaded += [name for _, name in sorted(named)]
+    (work / "out" / "run.txt").write_text(
+        codex_metrics(events, args, elapsed) + f"skills_loaded: {', '.join(loaded) or 'none'}\n"
+        "usage_scope: main session\n", encoding="utf-8"
     )
+    collect_fixture_files(work / CASE_INPUTS, work, fixture_skills_root(args))
 
 
 class Terminated(BaseException):
@@ -1244,6 +1357,8 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         capture = resources.enter_context(open(work / capture_name(args), "wb"))
         stdin = resources.enter_context(open(work / "prompt.txt", "rb"))
         env = resources.enter_context(codex_home(temp_root)) if args.harness == "codex" else claude_env()
+        if args.harness == "codex" and args.workspace == "fixtures":
+            env.update(codex_fixture_env(work))
     except BaseException:
         resources.close()
         shutil.rmtree(work)
@@ -1280,7 +1395,10 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
             captured = (work / capture_name(args)).read_bytes()
             if args.harness == "codex":
                 try:
-                    write_codex_session(captured, work, plan.results, args, elapsed)
+                    if args.workspace == "fixtures":
+                        collect_codex_fixtures(captured, work, args.companion + plan.read_skills, args, elapsed)
+                    else:
+                        write_codex_session(captured, work, plan.results, args, elapsed)
                 except (KeyError, TypeError, AttributeError) as error:
                     sys.exit(f"codex printed events without the fields the run reads"
                              f" ({type(error).__name__}: {error})")

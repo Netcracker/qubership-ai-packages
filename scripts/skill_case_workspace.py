@@ -19,11 +19,16 @@ def workspace_git(workspace: Path, *args: str) -> bytes:
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
                  "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE"):
         env.pop(name, None)
-    return subprocess.run(["git", "-c", "core.hooksPath=" + os.devnull, *args],
+    # A session can write .git/config; core.fsmonitor there would run a program from ls-files.
+    return subprocess.run(["git", "-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false", *args],
                           cwd=workspace, env=env, check=True, stdout=subprocess.PIPE).stdout
 
 
-def prepare_fixtures(case: Path, work: Path, *, dry_run: bool) -> None:
+def prepare_fixtures(case: Path, work: Path, *, dry_run: bool, skills_root: str = ".claude") -> None:
+    """Copy files/ into work/session/, make it a Git repository, and run the case's build.sh there.
+
+    skills_root names the session subdirectory the runner stages skills in; Git ignores it.
+    """
     session = work / "session"
     fixtures = case / "files"
     if fixtures.is_dir():
@@ -36,7 +41,7 @@ def prepare_fixtures(case: Path, work: Path, *, dry_run: bool) -> None:
     exclude = session / ".git/info/exclude"
     exclude.parent.mkdir(exist_ok=True)
     with exclude.open("a", encoding="utf-8") as file:
-        file.write("\n/.claude/\n")
+        file.write(f"\n/{skills_root}/\n")
     setup = case / "build.sh"
     if setup.is_file() and os.access(setup, os.X_OK):
         subprocess.run([setup, session], cwd=session, check=True)
@@ -120,7 +125,6 @@ def validate_session(result: dict, *, require_multiple_turns: bool) -> None:
 
 
 def collect_fixtures(case: Path, work: Path, capture: bytes, *, require_multiple_turns: bool) -> None:
-    session = work / "session"
     out = work / "out"
     skills = []
     model = None
@@ -143,9 +147,20 @@ def collect_fixtures(case: Path, work: Path, capture: bytes, *, require_multiple
         f"turns: {result['num_turns']}\nduration_s: {result['duration_ms'] / 1000:.0f}\n"
         f"skills_loaded: {', '.join(skills) or 'none'}\n", encoding="utf-8"
     )
+    collect_fixture_files(case, work)
+
+
+def collect_fixture_files(case: Path, work: Path, skills_root: str = ".claude") -> None:
+    """Copy each file the session added to work/out/, and a diff for each fixture file it changed.
+
+    case is the copy of the case directory taken before the session; its
+    ignore-artifacts file, if any, and skills_root leave files out.
+    """
+    session = work / "session"
+    out = work / "out"
     excludes = case / "ignore-artifacts"
     args = [f"--exclude-from={excludes}"] if excludes.is_file() else []
-    files = workspace_git(session, "ls-files", "-z", "--others", "--exclude=.claude/", *args)
+    files = workspace_git(session, "ls-files", "-z", "--others", f"--exclude={skills_root}/", *args)
     for raw in filter(None, files.split(b"\0")):
         name = os.fsdecode(raw)
         path = session / name
