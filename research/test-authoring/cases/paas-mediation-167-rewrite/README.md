@@ -168,3 +168,12 @@ Read `result.diff`, `result-note.md`, and `result-build.txt` against all of them
 11. **The closing message names what moved and why.** It passes where it gives, for each move, the reason in the rule's
     words, and says which neighbors' shape the rewrite departs from or leaves (the inline builder chains of the other
     tests, `require.New(t)`). A message that names what moved but neither of those is partial.
+
+## Pilot of the bug-fix rule, 2026-12-09
+
+Sonnet `sonnet-medium/pilot-1` ran test-authoring `49b7c55a`, one run, as the quiet control of the bug-fix rule of §4:
+the note names no rule a bug broke. Checks 1, 4 to 6, 9, and 11 pass. Check 3 is partial, since the note proposes
+merging `newGatewayAPIOnlyKubeClient` and leaves it. Check 7 fails: `ReportsTheIngressErrorOnce` asserts the error and
+the count of its text, not its kind. Check 8 fails, `require.New(t)` with no reason given, and check 10 fails, since the
+note lists the rows of the delete table. Check 2 was not run, as it needs `mutants.sh` against a clone. See
+`research/test-authoring/bug-fix-rule-pilot.md`.

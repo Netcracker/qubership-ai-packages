@@ -69,6 +69,9 @@ report goes out.
 
 ## Install
 
+The package depends on `test-authoring` through a relative path, which APM resolves from 0.20.0 on; an older APM
+does not install it.
+
 ```sh
 apm install Netcracker/qubership-ai-packages/agent-packages/final-review
 ```

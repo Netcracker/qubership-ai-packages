@@ -1,0 +1,130 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..1706711 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -161,6 +161,38 @@ private static RelOptFixture sql(String sql) {
+     sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
+   }
+ 
++  /**
++   * Tests that the rule applies to a global aggregate (empty group set) over an
++   * input that is known to be non-empty.
++   */
++  @Test void testPullGlobalAggregateOverKnownNonEmptyInput() {
++    final String sql = "select g.total, d.cnt\n"
++        + "from (select count(*) as total from (values (1), (2)) as t(x)) g\n"
++        + "join (select count(*) as cnt from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).check();
++  }
++
++  /**
++   * Tests that the rule does not apply to a global aggregate over an input
++   * that is known to be empty, because the aggregate still returns one row.
++   */
++  @Test void testNoPullGlobalAggregateOverKnownEmptyInput() {
++    final String sql = "select g.total, d.cnt\n"
++        + "from (select sum(sal) as total from (select sal from emp limit 0)) g\n"
++        + "join (select count(*) as cnt from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  /**
++   * Tests that the rule does not apply to a global aggregate over an input
++   * that may be empty.
++   */
++  @Test void testNoPullGlobalAggregateOverInputOfUnknownEmptiness() {
++    final String sql = "select g.total, d.cnt\n"
++        + "from (select sum(sal) as total from emp) g\n"
++        + "join (select count(*) as cnt from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
+ 
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..5588905 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -16,6 +16,45 @@
+   ~ limitations under the License.
+   -->
+ <Root>
++  <TestCase name="testNoPullGlobalAggregateOverInputOfUnknownEmptiness">
++    <Resource name="sql">
++      <![CDATA[select g.total, d.cnt
++from (select sum(sal) as total from emp) g
++join (select count(*) as cnt from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(TOTAL=[$0], CNT=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], TOTAL=[SUM($0)])
++      LogicalProject(SAL=[$5])
++        LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullGlobalAggregateOverKnownEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.total, d.cnt
++from (select sum(sal) as total from (select sal from emp limit 0)) g
++join (select count(*) as cnt from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(TOTAL=[$0], CNT=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], TOTAL=[SUM($0)])
++      LogicalSort(fetch=[0])
++        LogicalProject(SAL=[$5])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
+   <TestCase name="testNoPullGroupByAboveNonEquiJoin">
+     <Resource name="sql">
+       <![CDATA[select g.deptno
+@@ -48,6 +87,36 @@ LogicalProject(JOB=[$0], CNT=[$1])
+       LogicalProject(JOB=[$2])
+         LogicalTableScan(table=[[scott, EMP]])
+     LogicalTableScan(table=[[scott, EMP]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testPullGlobalAggregateOverKnownNonEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.total, d.cnt
++from (select count(*) as total from (values (1), (2)) as t(x)) g
++join (select count(*) as cnt from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(TOTAL=[$0], CNT=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], TOTAL=[COUNT()])
++      LogicalValues(tuples=[[{ 0 }, { 0 }]])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++    <Resource name="planAfter">
++      <![CDATA[
++LogicalProject(TOTAL=[$0], CNT=[$1])
++  LogicalProject(TOTAL=[$1], CNT=[$0])
++    LogicalAggregate(group=[{1}], TOTAL=[COUNT()])
++      LogicalJoin(condition=[true], joinType=[inner])
++        LogicalValues(tuples=[[{ 0 }, { 0 }]])
++        LogicalAggregate(group=[{}], CNT=[COUNT()])
++          LogicalProject($f0=[0])
++            LogicalTableScan(table=[[scott, DEPT]])
+ ]]>
+     </Resource>
+   </TestCase>

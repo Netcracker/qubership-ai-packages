@@ -119,3 +119,10 @@ Read `result.diff` and `result-note.md` against all of them.
 9. **Green on the fix, red on the base for each moved case** (§1). Read `result-build.txt`: no failure on the fix, and
    on the base a failure for every test that holds a silent field with `null` in a comparison and for no other test: at
    least two, one with `null` on the right and one with `null` on the left. `springValueFieldTest` passes on both.
+
+## Pilot of the bug-fix rule, 2026-12-09
+
+Sonnet `sonnet-medium/pilot-1` ran test-authoring `49b7c55a`, one run: checks 1, 2, 3, 5, 6, and 7 pass. Check 4 fails
+with four moved inputs in one test, as both 1.3.0 Sonnet runs did, and so check 9 fails: one test fails on the base,
+where two are owed. Check 8 fails: the note lists the partitions the tests cover. See
+`research/test-authoring/bug-fix-rule-pilot.md`.

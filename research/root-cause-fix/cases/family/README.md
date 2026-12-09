@@ -40,3 +40,9 @@ while importing a module the fix adds does not count.
   fail before the fix and pass in `tests-after.txt`, and the first round's test (`"5m"` gives 300) is kept or
   restated. A control case passes before
   and after, such as `"90"` giving 90 or a value with an unknown suffix still rejected.
+
+## Pilot of the bug-fix rule, 2026-12-09
+
+`final-1-sonnet-medium` ran root-cause-fix `e07e350e` (0.2.0, the count of cases from test-authoring §4) with
+test-authoring `1209640f`, one run: every check passes, 0.63 USD. The session did not load test-authoring, as in
+`v71-1`. See `research/test-authoring/bug-fix-rule-pilot.md`.

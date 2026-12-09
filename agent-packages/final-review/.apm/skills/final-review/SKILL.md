@@ -33,9 +33,10 @@ twice, and a word the change coins as a term. A pass over the prose for style al
 
 - The diff: the branch against its base, or the uncommitted change. Read it whole before the form.
 - The task statement: the issue, the problem description, or the prompt the change answered. It is where the claimed
-  cases come from. Ask for it if it was not handed over; a subagent that cannot ask answers item 2 from the commit
-  message alone and says so in the report.
-- The commit message and the class comments of the tests, which claim cases too.
+  cases come from. Ask for it if it was not handed over; a subagent that cannot ask answers item 2 from the other
+  sources of claims alone and says so in the report.
+- The commit message, the pull request description where the change has one, and the class comments of the tests,
+  which claim cases too.
 - The previous report of this form over the same change, where one exists. A change reviewed more than once,
   as in a review loop, is re-read against that report first (§4).
 - The output of `scripts/comment-drift.py <base> [<head>]`, run from anywhere in the repository. It lists, per changed
@@ -111,11 +112,11 @@ change coins none, the terms add nothing to the item's answer.
 
 ### Item 2: claimed cases covered
 
-List every case the task statement, the commit message, and the test class comments claim: each input type, each
-outcome, each setting or mode named, each error text quoted. Against each, the test method (or parameterized case)
-that exercises it, by name. A claimed case with no test, or a test whose name promises a case its body does not
-exercise, is a finding. Where the statement names a reason for the design (a warning avoided, a value preserved),
-the test that would fail if the design were replaced by the alternative is the one to name.
+List every case the task statement, the commit message, the pull request description, and the test class comments claim:
+each input type, each outcome, each setting or mode named, each error text quoted. Against each, the test method (or
+parameterized case) that exercises it, by name. A claimed case with no test, or a test whose name promises a case its
+body does not exercise, is a finding. Where the statement names a reason for the design (a warning avoided, a value
+preserved), the test that would fail if the design were replaced by the alternative is the one to name.
 
 A command the change tells someone to run is a claimed case too: a command line in a page, a comment, a help text, or a
 recipe that the change adds or edits, or whose outcome depends on a configuration the change creates, with the outcome
@@ -175,10 +176,12 @@ run that reaches it.
 
 Where the change fixes a bug in code, a script, or a configuration, name the rule the bug broke and the axes its outcome
 depends on, as `test-authoring` §4 defines them under *A bug fix is tested over the rule the bug broke*. Read the tests,
-existing ones included, against them. A test set that holds only the reported input, or leaves untested a partition of
-any of those axes, is a finding. The request names the rule, each untested partition, and an input for it. It is not a
-finding where that paragraph of `test-authoring` lets the explicit case alone be the test. A path that applies the same
-rule and is still broken after the fix is a sibling, under *Item 7: siblings of the change*.
+existing ones included, against them. A case that paragraph owes is a finding where neither a test nor a run the change
+records holds it. The request names the rule, each untested case, and an input for it. It is not a finding where that
+paragraph lets the explicit case alone be the test, or where the commit message, the pull request description, or a
+record handed to the reviewer with the change, such as the record of `root-cause-fix`, names the case as left untested,
+with a reason that holds. A path that applies the same rule and is still broken after the fix is a sibling, under *Item
+7: siblings of the change*.
 
 ### Item 3a: level, placement, and the environment
 
@@ -220,10 +223,11 @@ A fix to one site usually has siblings: other callers of the helper it wrapped, 
 literal, other readers of the same setting. For each helper the change touched or now relies on, list its other call
 sites, with `git grep -n '<name>('`, or with `sb callers <name>` where the `sb` code-search command (a semantic index
 over the repository, installed separately) is on the path; where it is, one `sb search "<the task statement's first
-sentence>"` finds sites the name does not reach. For each site: the same defect applies, or it does not, and why. A
-site where it applies is a finding; the request is to fix it in the same change or to name it as follow-up in the
-description, never to leave it unsaid. Where a helper has more call sites than you can read, say how many there are
-and read the ones the change's own condition can reach: the callers that pass the value, the state, or the argument
+sentence>"` finds sites the name does not reach. For each site: the same defect applies, or it does not, and why. A site
+where it applies is a finding; the request is to fix it in the same change or to name it as an open defect in the commit
+message or the pull request description, never to leave it unsaid; a site already named there, or in a record handed to
+the reviewer with the change, is not a finding. Where a helper has more call sites than you can read, say how many there
+are and read the ones the change's own condition can reach: the callers that pass the value, the state, or the argument
 shape the defect needed. Report the count and the criterion, so that the reader knows what was not read.
 
 A change that adds a member to a set (a Makefile variable, an environment variable, a flag, a values key, a component, a

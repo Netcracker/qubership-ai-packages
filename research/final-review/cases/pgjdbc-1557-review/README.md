@@ -136,3 +136,9 @@ spelling `savedNetworkTimeOut` (`vocab-1`, `result.md:18`) is not from the new r
 
 Against `instr`, Opus falls from 4 of 4 to 3 of 4, at 1431 and 1440 words against 1600 and 1537, and 0.45 and 0.62 USD
 against 0.52 and 0.49.
+
+## Pilot of the bug-fix rule, 2026-12-09
+
+Sonnet `sonnet-medium/pilot-1` ran final-review `23d634d9`, one run: check 1 partial (the `isValid(0)` case only), check
+2 fail, 0.20 USD. No earlier Sonnet run of this case exists to compare. See
+`research/test-authoring/bug-fix-rule-pilot.md`.
