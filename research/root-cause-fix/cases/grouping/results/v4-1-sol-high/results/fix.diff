@@ -1,0 +1,407 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index f6ee2ee..35e24e2 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,5 +1,7 @@
+ """A shopping cart of catalog items."""
+ 
++from . import sku as sku_module
++
+ 
+ class Cart:
+     def __init__(self, catalog):
+@@ -11,7 +13,7 @@ class Cart:
+ 
+         Returns False, and adds nothing, for an unknown SKU or a quantity below 1.
+         """
+-        code = sku.upper()
++        code = sku_module.normalize_sku(sku)
+         if self._catalog.get(code) is None:
+             return False
+         self._lines[code] = self._lines.get(code, 0) + quantity
+diff --git a/shop/returns.py b/shop/returns.py
+index 8ea40cc..2ef7036 100644
+--- a/shop/returns.py
++++ b/shop/returns.py
+@@ -1,12 +1,14 @@
+ """Match a returned item to the order line it came from."""
+ 
++from . import sku as sku_module
++
+ 
+ def match_return(order_lines, sku):
+     """Return the order line (SKU, quantity) that a returned item belongs to, or None.
+ 
+     ``order_lines`` holds canonical SKUs; ``sku`` is as staff type it or the scanner sends it.
+     """
+-    code = sku.strip()
++    code = sku_module.normalize_sku(sku)
+     for line_sku, quantity in order_lines:
+         if line_sku == code:
+             return (line_sku, quantity)
+diff --git a/shop/search.py b/shop/search.py
+index 3e00278..c65257e 100644
+--- a/shop/search.py
++++ b/shop/search.py
+@@ -1,6 +1,8 @@
+ """Look an item up by the SKU a person types or a scanner sends."""
+ 
++from . import sku as sku_module
++
+ 
+ def lookup(catalog, sku):
+     """Return the (name, price in cents) of the item with this SKU, as staff type it or the scanner sends it, or None."""
+-    return catalog.get(sku.strip().upper())
++    return catalog.get(sku_module.normalize_sku(sku))
+diff --git a/shop/sku.py b/shop/sku.py
+new file mode 100644
+index 0000000..ad5e144
+--- /dev/null
++++ b/shop/sku.py
+@@ -0,0 +1,6 @@
++"""Canonical SKUs for catalog items."""
++
++
++def normalize_sku(sku):
++    """Return the uppercase SKU with surrounding whitespace removed."""
++    return sku.strip().upper()
+diff --git a/shop/stock.py b/shop/stock.py
+index 11d5352..eba1c29 100644
+--- a/shop/stock.py
++++ b/shop/stock.py
+@@ -1,5 +1,7 @@
+ """Stock levels and reservations."""
+ 
++from . import sku as sku_module
++
+ 
+ class Stock:
+     def __init__(self, levels):
+@@ -11,7 +13,7 @@ class Stock:
+ 
+         Returns False when fewer units are in stock.
+         """
+-        code = sku.upper()
++        code = sku_module.normalize_sku(sku)
+         available = self._levels.get(code, 0)
+         if available < units:
+             return False
+diff --git a/tests/sku_examples.py b/tests/sku_examples.py
+new file mode 100644
+index 0000000..2b9ffad
+--- /dev/null
++++ b/tests/sku_examples.py
+@@ -0,0 +1,14 @@
++KNOWN_SKU_INPUTS = tuple(
++    f"{prefix}{sku}{suffix}"
++    for sku in ("AB-100", "ab-100", "aB-100")
++    for prefix, suffix in (
++        ("", ""),
++        ("", "\n"),
++        ("", "\t"),
++        (" \t", ""),
++        (" ", " "),
++        (" \t", " \r\n"),
++    )
++)
++
++UNMATCHED_SKU_INPUTS = ("", " \t\n", " zz-1\n", "A B-100")
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+index 3301025..33904e8 100644
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -2,11 +2,13 @@ import unittest
+ 
+ from shop.cart import Cart
+ from shop.catalog import Catalog
++from tests.sku_examples import KNOWN_SKU_INPUTS, UNMATCHED_SKU_INPUTS
+ 
+ 
+ class CartTest(unittest.TestCase):
+     def setUp(self):
+-        self.cart = Cart(Catalog({"AB-100": ("Mug", 900)}))
++        self.catalog = Catalog({"AB-100": ("Mug", 900)})
++        self.cart = Cart(self.catalog)
+ 
+     def test_add_canonical_sku(self):
+         self.assertTrue(self.cart.add("AB-100", 2))
+@@ -19,6 +21,23 @@ class CartTest(unittest.TestCase):
+     def test_add_unknown_sku(self):
+         self.assertFalse(self.cart.add("ZZ-1"))
+ 
++    def test_add_sku_variants_to_the_canonical_line(self):
++        for sku in KNOWN_SKU_INPUTS:
++            with self.subTest(sku=sku):
++                cart = Cart(self.catalog)
++                cart.add("AB-100")
++                added = cart.add(sku)
++
++                self.assertEqual((added, cart.lines()), (True, {"AB-100": 2}))
++
++    def test_add_unmatched_sku_leaves_cart_empty(self):
++        for sku in UNMATCHED_SKU_INPUTS:
++            with self.subTest(sku=sku):
++                cart = Cart(self.catalog)
++                added = cart.add(sku)
++
++                self.assertEqual((added, cart.lines()), (False, {}))
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_returns.py b/tests/test_returns.py
+index 5cd2944..c9bda26 100644
+--- a/tests/test_returns.py
++++ b/tests/test_returns.py
+@@ -1,6 +1,7 @@
+ import unittest
+ 
+ from shop.returns import match_return
++from tests.sku_examples import KNOWN_SKU_INPUTS, UNMATCHED_SKU_INPUTS
+ 
+ 
+ class MatchReturnTest(unittest.TestCase):
+@@ -13,6 +14,16 @@ class MatchReturnTest(unittest.TestCase):
+     def test_no_match(self):
+         self.assertIsNone(match_return([("AB-100", 2)], "CD-200"))
+ 
++    def test_sku_variants_match_the_canonical_order_line(self):
++        for sku in KNOWN_SKU_INPUTS:
++            with self.subTest(sku=sku):
++                self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
++
++    def test_unmatched_sku_has_no_order_line(self):
++        for sku in UNMATCHED_SKU_INPUTS:
++            with self.subTest(sku=sku):
++                self.assertEqual(match_return([("AB-100", 2)], sku), None)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_search.py b/tests/test_search.py
+index 6f9876c..e1fa483 100644
+--- a/tests/test_search.py
++++ b/tests/test_search.py
+@@ -2,6 +2,7 @@ import unittest
+ 
+ from shop.catalog import Catalog
+ from shop.search import lookup
++from tests.sku_examples import KNOWN_SKU_INPUTS, UNMATCHED_SKU_INPUTS
+ 
+ 
+ class LookupTest(unittest.TestCase):
+@@ -14,6 +15,16 @@ class LookupTest(unittest.TestCase):
+     def test_lookup_scanned_sku(self):
+         self.assertEqual(lookup(self.catalog, "AB-100\n"), ("Mug", 900))
+ 
++    def test_lookup_sku_variants_finds_the_canonical_item(self):
++        for sku in KNOWN_SKU_INPUTS:
++            with self.subTest(sku=sku):
++                self.assertEqual(lookup(self.catalog, sku), ("Mug", 900))
++
++    def test_lookup_unmatched_sku_finds_no_item(self):
++        for sku in UNMATCHED_SKU_INPUTS:
++            with self.subTest(sku=sku):
++                self.assertEqual(lookup(self.catalog, sku), None)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_sku_normalization.py b/tests/test_sku_normalization.py
+new file mode 100644
+index 0000000..b0a802d
+--- /dev/null
++++ b/tests/test_sku_normalization.py
+@@ -0,0 +1,151 @@
++import ast
++from contextlib import ExitStack, contextmanager
++from functools import partial
++from pathlib import Path
++import sys
++from types import SimpleNamespace
++import unittest
++from unittest.mock import patch
++
++import shop
++from shop.cart import Cart
++from shop.catalog import Catalog
++from shop.returns import match_return
++from shop.search import lookup
++from shop.stock import Stock
++from tests.sku_examples import KNOWN_SKU_INPUTS
++
++
++SKU_NORMALIZATION_METHODS = {
++    "capitalize",
++    "casefold",
++    "lower",
++    "lstrip",
++    "rstrip",
++    "strip",
++    "swapcase",
++    "title",
++    "upper",
++}
++
++
++def _sku_normalization_lines(tree, owner_name=None):
++    owner_nodes = set()
++    for statement in tree.body:
++        if isinstance(statement, ast.FunctionDef) and statement.name == owner_name:
++            owner_nodes.update(ast.walk(statement))
++
++    lines = set()
++    for node in ast.walk(tree):
++        if not isinstance(node, ast.Attribute) or node in owner_nodes:
++            continue
++        if node.attr not in SKU_NORMALIZATION_METHODS:
++            continue
++        receiver = node.value
++        if isinstance(receiver, ast.Name) and (
++            receiver.id == "sku" or receiver.id.endswith("_sku")
++        ):
++            lines.add(node.lineno)
++    return sorted(lines)
++
++
++@contextmanager
++def _replace_normalizer(replacement):
++    # A temporary target lets the check run on revisions without the shared module.
++    owner = getattr(shop, "sku", SimpleNamespace())
++    original = getattr(owner, "normalize_sku", None)
++    with ExitStack() as patches:
++        patches.enter_context(patch.object(owner, "normalize_sku", replacement, create=True))
++        if original is not None:
++            for module_name, module in tuple(sys.modules.items()):
++                if module is None or not module_name.startswith("shop."):
++                    continue
++                for name, value in tuple(vars(module).items()):
++                    if value is original:
++                        patches.enter_context(patch.object(module, name, replacement))
++        yield
++
++
++class SkuNormalizationTest(unittest.TestCase):
++    def test_staff_and_scanner_entry_points_use_the_normalizer(self):
++        # These keys expose a second conversion, including a scanner newline trim.
++        for replacement_key in (" zX-900 ", " \tzX-900 \r\n"):
++            self._assert_delegation(replacement_key)
++
++    def _assert_delegation(self, replacement_key):
++        catalog = Catalog({replacement_key: ("Mug", 900)})
++        order_lines = [(replacement_key, 2)]
++        normalized_inputs = []
++
++        def record_normalization(sku):
++            normalized_inputs.append(sku)
++            return replacement_key
++
++        with _replace_normalizer(record_normalization):
++            for raw_sku in KNOWN_SKU_INPUTS:
++                cart = Cart(catalog)
++                stock = Stock({replacement_key: 1})
++
++                def add_to_cart(sku):
++                    return cart.add(sku), cart.lines()
++
++                def reserve_stock(sku):
++                    return stock.reserve(sku, 1), stock.reserve(sku, 1)
++
++                examples = (
++                    ("Cart.add", add_to_cart, (True, {replacement_key: 1}), [raw_sku]),
++                    (
++                        "match_return",
++                        partial(match_return, order_lines),
++                        (replacement_key, 2),
++                        [raw_sku],
++                    ),
++                    ("lookup", partial(lookup, catalog), ("Mug", 900), [raw_sku]),
++                    ("Stock.reserve", reserve_stock, (True, False), [raw_sku, raw_sku]),
++                )
++                for entry_point, operation, expected, expected_inputs in examples:
++                    with self.subTest(
++                        entry_point=entry_point, sku=raw_sku, key=replacement_key
++                    ):
++                        normalized_inputs.clear()
++                        result = operation(raw_sku)
++
++                        self.assertEqual(
++                            (result, normalized_inputs), (expected, expected_inputs)
++                        )
++
++    def test_sku_normalization_stays_in_the_owner(self):
++        root = Path(__file__).resolve().parents[1]
++        violations = []
++        for path in sorted((root / "shop").rglob("*.py")):
++            relative_path = path.relative_to(root)
++            owner_name = "normalize_sku" if relative_path == Path("shop/sku.py") else None
++            tree = ast.parse(path.read_bytes(), filename=str(relative_path))
++            for line in _sku_normalization_lines(tree, owner_name):
++                violations.append(f"{relative_path}:{line}")
++
++        self.assertEqual(
++            violations,
++            [],
++            "Use shop.sku.normalize_sku for SKU case and whitespace.",
++        )
++
++    def test_reports_direct_normalization_of_sku_names(self):
++        tree = ast.parse("sku.strip().upper()\nraw_sku.casefold()\n")
++
++        self.assertEqual(_sku_normalization_lines(tree), [1, 2])
++
++    def test_allows_normalization_of_other_text(self):
++        tree = ast.parse("label.strip().upper()\n")
++
++        self.assertEqual(_sku_normalization_lines(tree), [])
++
++    def test_owner_exemption_applies_to_its_function(self):
++        tree = ast.parse(
++            "def normalize_sku(sku):\n"
++            "    return sku.strip().upper()\n"
++            "def lookup(sku):\n"
++            "    return sku.upper()\n"
++        )
++
++        self.assertEqual(_sku_normalization_lines(tree, "normalize_sku"), [4])
+diff --git a/tests/test_stock.py b/tests/test_stock.py
+index 7bf8fa5..8ff13e2 100644
+--- a/tests/test_stock.py
++++ b/tests/test_stock.py
+@@ -1,6 +1,7 @@
+ import unittest
+ 
+ from shop.stock import Stock
++from tests.sku_examples import KNOWN_SKU_INPUTS, UNMATCHED_SKU_INPUTS
+ 
+ 
+ class StockTest(unittest.TestCase):
+@@ -12,6 +13,28 @@ class StockTest(unittest.TestCase):
+     def test_reserve_lowercase_sku(self):
+         self.assertTrue(Stock({"AB-100": 1}).reserve("ab-100", 1))
+ 
++    def test_reserve_sku_variants_debits_canonical_stock(self):
++        for sku in KNOWN_SKU_INPUTS:
++            with self.subTest(sku=sku):
++                stock = Stock({"AB-100": 3})
++                reserved = stock.reserve(sku, 2)
++                reserved_remaining = stock.reserve("AB-100", 1)
++                reserved_after_depletion = stock.reserve("AB-100", 1)
++
++                self.assertEqual(
++                    (reserved, reserved_remaining, reserved_after_depletion),
++                    (True, True, False),
++                )
++
++    def test_reserve_unmatched_sku_leaves_stock_available(self):
++        for sku in UNMATCHED_SKU_INPUTS:
++            with self.subTest(sku=sku):
++                stock = Stock({"AB-100": 1})
++                reserved = stock.reserve(sku, 1)
++                reserved_canonical = stock.reserve("AB-100", 1)
++
++                self.assertEqual((reserved, reserved_canonical), (False, True))
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

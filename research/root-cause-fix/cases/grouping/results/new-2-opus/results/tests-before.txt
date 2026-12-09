@@ -1,0 +1,127 @@
+test_add_another_sku_is_refused (tests.test_cart.CartTest) ... ok
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_sku_as_typed_or_scanned_adds_the_canonical_line (tests.test_cart.CartTest) ... test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_another_sku_matches_no_line (tests.test_returns.MatchReturnTest) ... ok
+test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_sku_as_typed_or_scanned_matches_the_order_line (tests.test_returns.MatchReturnTest) ... test_lookup_another_sku_finds_nothing (tests.test_search.LookupTest) ... ok
+test_lookup_sku_as_typed_or_scanned_finds_the_item (tests.test_search.LookupTest) ... ok
+test_reserve_another_sku_reserves_nothing (tests.test_stock.StockTest) ... ok
+test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units (tests.test_stock.StockTest) ... test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest) ... FAIL
+test_package_normalizations_scans_subpackages (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_sku_normalizations_accepts_canonical_sku_in_shop_catalog (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_sku_normalizations_reports_a_sku_but_not_another_value (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_source_name_of_a_windows_path_has_forward_slashes (tests.test_sku_owner.SkuOwnerTest) ... ok
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned_adds_the_canonical_line (tests.test_cart.CartTest) [trailing newline] (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned_adds_the_canonical_line
+    self.assertTrue(cart.add(sku), f"add({sku!r})")
+AssertionError: False is not true : add('AB-100\n')
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned_adds_the_canonical_line (tests.test_cart.CartTest) [trailing CRLF] (sku='AB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned_adds_the_canonical_line
+    self.assertTrue(cart.add(sku), f"add({sku!r})")
+AssertionError: False is not true : add('AB-100\r\n')
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned_adds_the_canonical_line (tests.test_cart.CartTest) [surrounding spaces and tab] (sku=' \tAB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned_adds_the_canonical_line
+    self.assertTrue(cart.add(sku), f"add({sku!r})")
+AssertionError: False is not true : add(' \tAB-100 ')
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned_adds_the_canonical_line (tests.test_cart.CartTest) [lower case with trailing newline] (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_cart.py", line 23, in test_add_sku_as_typed_or_scanned_adds_the_canonical_line
+    self.assertTrue(cart.add(sku), f"add({sku!r})")
+AssertionError: False is not true : add('ab-100\n')
+
+======================================================================
+FAIL: test_sku_as_typed_or_scanned_matches_the_order_line (tests.test_returns.MatchReturnTest) [lower case] (sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_returns.py", line 17, in test_sku_as_typed_or_scanned_matches_the_order_line
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_sku_as_typed_or_scanned_matches_the_order_line (tests.test_returns.MatchReturnTest) [mixed case] (sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_returns.py", line 17, in test_sku_as_typed_or_scanned_matches_the_order_line
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_sku_as_typed_or_scanned_matches_the_order_line (tests.test_returns.MatchReturnTest) [lower case with trailing newline] (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_returns.py", line 17, in test_sku_as_typed_or_scanned_matches_the_order_line
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units (tests.test_stock.StockTest) [trailing newline] (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_stock.py", line 17, in test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units
+    self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
+AssertionError: False is not true : reserve('AB-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units (tests.test_stock.StockTest) [trailing CRLF] (sku='AB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_stock.py", line 17, in test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units
+    self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
+AssertionError: False is not true : reserve('AB-100\r\n', 1)
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units (tests.test_stock.StockTest) [surrounding spaces and tab] (sku=' \tAB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_stock.py", line 17, in test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units
+    self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
+AssertionError: False is not true : reserve(' \tAB-100 ', 1)
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units (tests.test_stock.StockTest) [lower case with trailing newline] (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_stock.py", line 17, in test_reserve_sku_as_typed_or_scanned_takes_the_canonical_units
+    self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
+AssertionError: False is not true : reserve('ab-100\n', 1)
+
+======================================================================
+FAIL: test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_sku_owner.py", line 73, in test_only_canonical_sku_normalizes_a_sku
+    self.assertEqual([], package_normalizations(SHOP), "SKU normalized outside shop.catalog.canonical_sku")
+AssertionError: Lists differ: [] != ['shop/cart.py:14: sku.upper()', 'shop/ret[126 chars]r()']
+
+Second list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
+- []
++ ['shop/cart.py:14: sku.upper()',
++  'shop/returns.py:9: sku.strip()',
++  'shop/search.py:6: sku.strip().upper()',
++  'shop/search.py:6: sku.strip()',
++  'shop/stock.py:14: sku.upper()'] : SKU normalized outside shop.catalog.canonical_sku
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.004s
+
+FAILED (failures=12)

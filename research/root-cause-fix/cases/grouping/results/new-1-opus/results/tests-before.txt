@@ -1,0 +1,113 @@
+$ python3 -m unittest -v tests.test_sku_owner tests.test_sku_entry_points  # at review-head
+test_flags_chain_through_other_method (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_form_on_sku_parameter (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_lambda (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_method_named_like_owner_in_owner_file (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_owner_name_in_other_file (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_positional_only_sku_parameter (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_subpackage (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_suffixed_sku_parameter (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_flags_unbound_str_method_on_sku_parameter (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_ignores_form_on_other_value (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_ignores_owner (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_no_sku_form_outside_owner (tests.test_sku_owner.SkuOwnerTest) ... FAIL
+test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) ... test_cart_line_uses_canonical_sku (tests.test_sku_entry_points.SkuEntryPointsTest) ... FAIL
+test_rejects_other_skus (tests.test_sku_entry_points.SkuEntryPointsTest) ... ok
+
+======================================================================
+FAIL: test_no_sku_form_outside_owner (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_owner.py", line 63, in test_no_sku_form_outside_owner
+    self.assertEqual(package_form_decisions(SHOP), [], f"use {OWNER} instead of normalizing a SKU in place")
+AssertionError: Lists differ: ['shop/cart.py:14 add', 'shop/returns.py:9[92 chars]rve'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14 add'
+
++ []
+- ['shop/cart.py:14 add',
+-  'shop/returns.py:9 match_return',
+-  'shop/search.py:6 lookup',
+-  'shop/search.py:6 lookup',
+-  'shop/stock.py:14 reserve'] : use canonical_sku instead of normalizing a SKU in place
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Cart.add', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 46, in test_accepts_typed_and_scanned_forms
+    self.assertTrue(finds(sku), f"{name} does not find AB-100 given {sku!r}")
+AssertionError: False is not true : Cart.add does not find AB-100 given 'AB-100\n'
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Cart.add', sku='  AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 46, in test_accepts_typed_and_scanned_forms
+    self.assertTrue(finds(sku), f"{name} does not find AB-100 given {sku!r}")
+AssertionError: False is not true : Cart.add does not find AB-100 given '  AB-100 '
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Cart.add', sku='aB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 46, in test_accepts_typed_and_scanned_forms
+    self.assertTrue(finds(sku), f"{name} does not find AB-100 given {sku!r}")
+AssertionError: False is not true : Cart.add does not find AB-100 given 'aB-100\r\n'
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='match_return', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 46, in test_accepts_typed_and_scanned_forms
+    self.assertTrue(finds(sku), f"{name} does not find AB-100 given {sku!r}")
+AssertionError: False is not true : match_return does not find AB-100 given 'ab-100'
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='match_return', sku='aB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 46, in test_accepts_typed_and_scanned_forms
+    self.assertTrue(finds(sku), f"{name} does not find AB-100 given {sku!r}")
+AssertionError: False is not true : match_return does not find AB-100 given 'aB-100\r\n'
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Stock.reserve', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 46, in test_accepts_typed_and_scanned_forms
+    self.assertTrue(finds(sku), f"{name} does not find AB-100 given {sku!r}")
+AssertionError: False is not true : Stock.reserve does not find AB-100 given 'AB-100\n'
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Stock.reserve', sku='  AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 46, in test_accepts_typed_and_scanned_forms
+    self.assertTrue(finds(sku), f"{name} does not find AB-100 given {sku!r}")
+AssertionError: False is not true : Stock.reserve does not find AB-100 given '  AB-100 '
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Stock.reserve', sku='aB-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 46, in test_accepts_typed_and_scanned_forms
+    self.assertTrue(finds(sku), f"{name} does not find AB-100 given {sku!r}")
+AssertionError: False is not true : Stock.reserve does not find AB-100 given 'aB-100\r\n'
+
+======================================================================
+FAIL: test_cart_line_uses_canonical_sku (tests.test_sku_entry_points.SkuEntryPointsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-AdkX-run-skill-case-7wm3hrvl-session/b5d0f25f-068b-4f76-97fe-fca662723ba9/scratchpad/wt/tests/test_sku_entry_points.py", line 57, in test_cart_line_uses_canonical_sku
+    self.assertEqual(cart.lines(), {"AB-100": 1})
+AssertionError: {} != {'AB-100': 1}
+- {}
++ {'AB-100': 1}
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.004s
+
+FAILED (failures=10)

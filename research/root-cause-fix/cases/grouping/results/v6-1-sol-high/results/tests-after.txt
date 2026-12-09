@@ -1,0 +1,36 @@
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_lowercase_sku (tests.test_cart.CartTest) ... ok
+test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) ... ok
+test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) ... ok
+test_get_known_sku (tests.test_catalog.CatalogTest) ... ok
+test_get_unknown_sku (tests.test_catalog.CatalogTest) ... ok
+test_cart_and_lookup_accept_catalogs_with_get (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_find_virtual_catalog_items (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_leave_unrelated_chainmap_entries_unchanged (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_leave_unrelated_mapping_values_unread (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_resolve_exact_keys_without_listing_mappings (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_respect_catalog_get_overrides (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_return_reads_order_lines_by_iteration (tests.test_returns.MatchReturnTest) ... ok
+test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) ... ok
+test_match_return_uses_the_first_line_for_a_repeated_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_scanned_sku (tests.test_returns.MatchReturnTest) ... ok
+test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_lowercase_sku (tests.test_search.LookupTest) ... ok
+test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) ... ok
+test_lookup_scanned_sku (tests.test_search.LookupTest) ... ok
+test_lookup_uses_the_canonical_catalog_key (tests.test_search.LookupTest) ... ok
+test_direct_case_and_trim_calls_on_sku_are_confined_to_the_matcher (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_non_sku_string_operations_are_allowed (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) ... ok
+test_reserve_lowercase_sku (tests.test_stock.StockTest) ... ok
+test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) ... ok
+test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 0.005s
+
+OK

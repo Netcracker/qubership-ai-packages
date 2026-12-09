@@ -1,0 +1,197 @@
+.....F.
+======================================================================
+FAIL: test_shop_normalizes_skus_only_in_canonical_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_owner.py", line 69, in test_shop_normalizes_skus_only_in_canonical_sku
+    self.assertEqual([], found)
+AssertionError: Lists differ: [] != ['cart.py:14: sku.upper()', 'returns.py:9:[73 chars]r()']
+
+Second list contains 4 additional elements.
+First extra element 0:
+'cart.py:14: sku.upper()'
+
+- []
++ ['cart.py:14: sku.upper()',
++  'returns.py:9: sku.strip()',
++  'search.py:6: sku.strip().upper()',
++  'stock.py:14: sku.upper()']
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Cart.add', form='trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, {'AB-100': 1}) != (False, {})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 1})
++ (False, {}) : Cart.add('AB-100\n')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Cart.add', form='trailing CRLF')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, {'AB-100': 1}) != (False, {})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 1})
++ (False, {}) : Cart.add('AB-100\r\n')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Cart.add', form='surrounding spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, {'AB-100': 1}) != (False, {})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 1})
++ (False, {}) : Cart.add('  AB-100  ')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Cart.add', form='leading tab')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, {'AB-100': 1}) != (False, {})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 1})
++ (False, {}) : Cart.add('\tAB-100')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Cart.add', form='lower case with trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, {'AB-100': 1}) != (False, {})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 1})
++ (False, {}) : Cart.add('ab-100\n')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='match_return', form='lower case')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: ('AB-100', 2) != None : match_return('ab-100')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='match_return', form='mixed case')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: ('AB-100', 2) != None : match_return('Ab-100')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='match_return', form='lower case with trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: ('AB-100', 2) != None : match_return('ab-100\n')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Stock.reserve', form='trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, False) != (False, True)
+
+First differing element 0:
+True
+False
+
+- (True, False)
++ (False, True) : Stock.reserve('AB-100\n')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Stock.reserve', form='trailing CRLF')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, False) != (False, True)
+
+First differing element 0:
+True
+False
+
+- (True, False)
++ (False, True) : Stock.reserve('AB-100\r\n')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Stock.reserve', form='surrounding spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, False) != (False, True)
+
+First differing element 0:
+True
+False
+
+- (True, False)
++ (False, True) : Stock.reserve('  AB-100  ')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Stock.reserve', form='leading tab')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, False) != (False, True)
+
+First differing element 0:
+True
+False
+
+- (True, False)
++ (False, True) : Stock.reserve('\tAB-100')
+
+======================================================================
+FAIL: test_accepts_typed_and_scanned_forms (tests.test_sku_entry_points.SkuEntryPointsTest) (entry='Stock.reserve', form='lower case with trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.MUCQ/wt-head/tests/test_sku_entry_points.py", line 53, in test_accepts_typed_and_scanned_forms
+    self.assertEqual(found, call(sku), f"{entry}({sku!r})")
+AssertionError: Tuples differ: (True, False) != (False, True)
+
+First differing element 0:
+True
+False
+
+- (True, False)
++ (False, True) : Stock.reserve('ab-100\n')
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.003s
+
+FAILED (failures=14)

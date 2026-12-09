@@ -1,0 +1,68 @@
+.........F...
+======================================================================
+FAIL: test_minutes_are_words_over_200_rounded_up_and_at_least_one (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-nt5V-run-skill-case-z8z6h68a-session/f25709e2-2447-48c7-9e6c-72ec96bdf371/scratchpad/head/tests/test_stats.py", line 18, in test_minutes_are_words_over_200_rounded_up_and_at_least_one
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_minutes_are_words_over_200_rounded_up_and_at_least_one (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-nt5V-run-skill-case-z8z6h68a-session/f25709e2-2447-48c7-9e6c-72ec96bdf371/scratchpad/head/tests/test_stats.py", line 18, in test_minutes_are_words_over_200_rounded_up_and_at_least_one
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_hyphens_only_between_letters_and_digits (tests.test_text.SlugifyTest) (title='Hello, World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-nt5V-run-skill-case-z8z6h68a-session/f25709e2-2447-48c7-9e6c-72ec96bdf371/scratchpad/head/tests/test_text.py", line 44, in test_hyphens_only_between_letters_and_digits
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_hyphens_only_between_letters_and_digits (tests.test_text.SlugifyTest) (title='Hello World...')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-nt5V-run-skill-case-z8z6h68a-session/f25709e2-2447-48c7-9e6c-72ec96bdf371/scratchpad/head/tests/test_text.py", line 44, in test_hyphens_only_between_letters_and_digits
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_line_exactly_as_wide_as_width_is_kept (tests.test_wrap.WrapTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-nt5V-run-skill-case-z8z6h68a-session/f25709e2-2447-48c7-9e6c-72ec96bdf371/scratchpad/head/tests/test_wrap.py", line 14, in test_line_exactly_as_wide_as_width_is_kept
+    self.assertEqual(wrap("aa bb", 5), ["aa bb"])
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.001s
+
+FAILED (failures=5)

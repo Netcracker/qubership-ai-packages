@@ -1,0 +1,44 @@
+test_duration_entry_points_forward_to_shared_conversion (tests.test_duration_settings.DurationOwnershipTest) ... test_port_uses_its_own_conversion (tests.test_duration_settings.DurationOwnershipTest) ... ok
+
+======================================================================
+FAIL: test_duration_entry_points_forward_to_shared_conversion (tests.test_duration_settings.DurationOwnershipTest) (entry_point='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rkfrrf94/tmp/duration-review.pLa0Vb/tests/test_duration_settings.py", line 108, in test_duration_entry_points_forward_to_shared_conversion
+    self.assertEqual(ast.dump(guard.test), ast.dump(type_check), source)
+AssertionError: "Call(func=Attribute(value=Name(id='value'[81 chars]=[])" != "BoolOp(op=Or(), values=[Compare(left=Call[403 chars]))])"
+- Call(func=Attribute(value=Name(id='value', ctx=Load()), attr='endswith', ctx=Load()), args=[Constant(value='m')], keywords=[])
++ BoolOp(op=Or(), values=[Compare(left=Call(func=Name(id='type', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]), ops=[Is()], comparators=[Name(id='bool', ctx=Load())]), UnaryOp(op=Not(), operand=Call(func=Name(id='issubclass', ctx=Load()), args=[Call(func=Name(id='type', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]), Tuple(elts=[Name(id='int', ctx=Load()), Name(id='str', ctx=Load())], ctx=Load())], keywords=[]))])
+ : def parse_timeout(value):
+    """Return the request timeout a setting names, in seconds."""
+    if value.endswith("m"):
+        return int(value[:-1]) * 60
+    return int(value)
+
+
+======================================================================
+FAIL: test_duration_entry_points_forward_to_shared_conversion (tests.test_duration_settings.DurationOwnershipTest) (entry_point='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rkfrrf94/tmp/duration-review.pLa0Vb/tests/test_duration_settings.py", line 127, in test_duration_entry_points_forward_to_shared_conversion
+    self.assertEqual(
+AssertionError: Lists differ: ["Ret[15 chars]func=Name(id='int', ctx=Load()), args=[Name(id[34 chars]]))"] != ["Ret[15 chars]func=Attribute(value=Name(id='config', ctx=Loa[158 chars]]))"]
+
+First differing element 0:
+"Retu[14 chars]func=Name(id='int', ctx=Load()), args=[Name(id[33 chars][]))"
+"Retu[14 chars]func=Attribute(value=Name(id='config', ctx=Loa[157 chars])]))"
+
+- ["Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', "
+-  'ctx=Load())], keywords=[]))']
++ ["Return(value=Call(func=Attribute(value=Name(id='config', ctx=Load()), "
++  "attr='parse_duration', ctx=Load()), args=[Name(id='value', ctx=Load())], "
++  "keywords=[keyword(arg='fallback_on_invalid_suffix', "
++  'value=Constant(value=True))]))'] : def parse_interval(value):
+    """Return the retry interval a setting names, in seconds."""
+    return int(value)
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.004s
+
+FAILED (failures=2)

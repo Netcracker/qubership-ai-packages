@@ -1,0 +1,18 @@
+======================================================================
+FAIL: test_reads_a_duration_row_added_to_the_settings_table (tests.test_duration_settings.DocumentedDurationSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_settings.py", line 78, in test_reads_a_duration_row_added_to_the_settings_table
+    self.assertEqual(
+AssertionError: Items in the second set but not the first:
+'retry_interval'
+'timeout'
+'poll_delay'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)
+# DocumentedDurationSettingsTest.test_reads_a_duration_row_added_to_the_settings_table with a reader that returns set()
+failed: 1
+# the replaced assertion, assertNotEqual(reader(page), set(PARSERS)), with the same reader: True (passes)

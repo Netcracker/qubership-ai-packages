@@ -1,0 +1,107 @@
+...FF.....FF........F..
+======================================================================
+FAIL: test_add_padded_lowercase_sku (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_cart.py", line 24, in test_add_padded_lowercase_sku
+    self.assertTrue(self.cart.add("  ab-100 \r\n"))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_add_scanned_sku (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_cart.py", line 20, in test_add_scanned_sku
+    self.assertTrue(self.cart.add("AB-100\n"))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_match_lowercase_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_returns.py", line 14, in test_match_lowercase_sku
+    self.assertEqual(match_return([("AB-100", 2)], "ab-100"), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_scanned_lowercase_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_returns.py", line 17, in test_match_scanned_lowercase_sku
+    self.assertEqual(match_return([("AB-100", 2)], " ab-100\n"), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_only_the_catalog_module_canonicalizes (tests.test_sku_canonical.SkuCanonicalFormTest) (module='cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_sku_canonical.py", line 29, in test_only_the_catalog_module_canonicalizes
+    self.assertEqual(
+AssertionError: Lists differ: [14] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+14
+
+- [14]
++ [] : cart.py canonicalizes a string itself; use shop.catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_the_catalog_module_canonicalizes (tests.test_sku_canonical.SkuCanonicalFormTest) (module='returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_sku_canonical.py", line 29, in test_only_the_catalog_module_canonicalizes
+    self.assertEqual(
+AssertionError: Lists differ: [9] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+9
+
+- [9]
+?  -
+
++ [] : returns.py canonicalizes a string itself; use shop.catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_the_catalog_module_canonicalizes (tests.test_sku_canonical.SkuCanonicalFormTest) (module='search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_sku_canonical.py", line 29, in test_only_the_catalog_module_canonicalizes
+    self.assertEqual(
+AssertionError: Lists differ: [6, 6] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+6
+
+- [6, 6]
++ [] : search.py canonicalizes a string itself; use shop.catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_the_catalog_module_canonicalizes (tests.test_sku_canonical.SkuCanonicalFormTest) (module='stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_sku_canonical.py", line 29, in test_only_the_catalog_module_canonicalizes
+    self.assertEqual(
+AssertionError: Lists differ: [14] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+14
+
+- [14]
++ [] : stock.py canonicalizes a string itself; use shop.catalog.canonical_sku
+
+======================================================================
+FAIL: test_reserve_scanned_sku (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.1GDBVGAzwE/tests/test_stock.py", line 16, in test_reserve_scanned_sku
+    self.assertTrue(Stock({"AB-100": 1}).reserve("AB-100\n", 1))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.002s
+
+FAILED (failures=9)

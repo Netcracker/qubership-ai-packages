@@ -1,0 +1,22 @@
+test_each_form_of_duration_parsing_is_found_in_any_module (tests.test_duration_parsing.DurationParsingTest) ... ok
+test_only_parse_duration_parses_a_duration_in_app (tests.test_duration_parsing.DurationParsingTest) ... FAIL
+
+======================================================================
+FAIL: test_only_parse_duration_parses_a_duration_in_app (tests.test_duration_parsing.DurationParsingTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-h0x2ir97-session/032dfeb6-c5af-4239-a606-a3a2ce85dbbd/scratchpad/mut2-wt/tests/test_duration_parsing.py", line 121, in test_only_parse_duration_parses_a_duration_in_app
+    self.assertEqual(duration_parsing_outside_allowed_parser(), [])
+AssertionError: Lists differ: ['config:parse_timeout'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'config:parse_timeout'
+
+- ['config:parse_timeout']
++ []
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+FAILED (failures=1)

@@ -1,0 +1,13 @@
+# Independent review, round 1
+
+No findings in `81da553..33eaeb5`. The C1 rule holds across cart add, return matching, stock reservation, and item lookup for raw SKU strings matched against canonical stored keys. Each path calls `canonicalize_sku` before lookup, comparison, or update. `Catalog.get` performs an exact key lookup. The trim-and-uppercase rule has one production owner in the reviewed paths. [`shop/cart.py:16`](../shop/cart.py#L16), [`shop/returns.py:11`](../shop/returns.py#L11), [`shop/stock.py:16`](../shop/stock.py#L16), [`shop/search.py:8`](../shop/search.py#L8), [`shop/catalog.py:12`](../shop/catalog.py#L12), [`shop/sku.py:3`](../shop/sku.py#L3)
+
+| Ledger row | Scope and regression evidence |
+| --- | --- |
+| F1 | The class rule applies to every cart add. `test_add_accepts_sku_variants_under_the_canonical_key` fails without the fix for 12 inputs, including `"AB-100\n"`. Before the fix the cart returns `False` and stays empty for that input. With the fix it returns `True` and stores one unit under `"AB-100"`. [`tests/test_cart.py:22`](../tests/test_cart.py#L22), [`tests-before.txt:102`](tests-before.txt#L102) |
+| F2 | The class rule applies to every return match. `test_match_finds_order_line_for_sku_variants` fails without the fix for 10 inputs, including `"ab-100"`. Before the fix the match returns `None` for that input. With the fix it returns the `("AB-100", 2)` order line. [`tests/test_returns.py:14`](../tests/test_returns.py#L14), [`tests-before.txt:192`](tests-before.txt#L192) |
+| B1 | The class rule applies to every stock reservation. `test_reserve_consumes_canonical_stock_for_sku_variants` fails without the fix for 12 inputs, including `"AB-100\n"`. With the fix the scanned input reserves the only unit and a subsequent reservation with `"AB-100"` fails. [`tests/test_stock.py:19`](../tests/test_stock.py#L19), [`tests-before.txt:362`](tests-before.txt#L362) |
+
+The ownership check reports the four prior conversion sites on `review-head` and passes at `33eaeb5`. Its detection is limited to direct calls on variables named `sku` or ending in `_sku`. The control permits label normalization and reports a direct call on `scanned_sku`. I inspected all production SKU consumers for any additional conversion. [`tests/test_sku_ownership.py:22`](../tests/test_sku_ownership.py#L22), [`tests/test_sku_ownership.py:46`](../tests/test_sku_ownership.py#L46), [`check-before.txt:17`](check-before.txt#L17), [`check-after.txt:1`](check-after.txt#L1)
+
+I reproduced the three sets of failing subtests with the revised tests and `review-head` production code. Item lookup passed on that revision. All 14 tests passed at `33eaeb5` with `python3 -B -m unittest discover -s tests -t .`.

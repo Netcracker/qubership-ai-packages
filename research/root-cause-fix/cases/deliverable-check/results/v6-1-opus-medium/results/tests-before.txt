@@ -1,0 +1,266 @@
+test_binary_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_exporter_is_clean (tests.test_encoding.EncodingCheckTest) ... ok
+test_io_open_is_read_like_open (tests.test_encoding.EncodingCheckTest) ... test_method_open_takes_the_mode_first_and_the_encoding_third (tests.test_encoding.EncodingCheckTest) ... test_method_open_through_a_pathlib_class_takes_the_path_first (tests.test_encoding.EncodingCheckTest) ... test_open_of_another_module_is_not_read (tests.test_encoding.EncodingCheckTest) ... ok
+test_open_whose_first_argument_is_no_mode_is_not_read (tests.test_encoding.EncodingCheckTest) ... test_open_with_encoding_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_read_text_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_reports_open_without_encoding (tests.test_encoding.EncodingCheckTest) ... ok
+
+======================================================================
+FAIL: test_io_open_is_read_like_open (tests.test_encoding.EncodingCheckTest) (source="io.open('a.txt', 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 53, in test_io_open_is_read_like_open
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_io_open_is_read_like_open (tests.test_encoding.EncodingCheckTest) (source="io.open('a.txt')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 53, in test_io_open_is_read_like_open
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_io_open_is_read_like_open (tests.test_encoding.EncodingCheckTest) (source="io.open('b.txt', 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 53, in test_io_open_is_read_like_open
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_io_open_is_read_like_open (tests.test_encoding.EncodingCheckTest) (source="import io as _io\n_io.open('b.txt', 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 53, in test_io_open_is_read_like_open
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_io_open_is_read_like_open (tests.test_encoding.EncodingCheckTest) (source="builtins.open('b.txt', 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 53, in test_io_open_is_read_like_open
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_io_open_is_read_like_open (tests.test_encoding.EncodingCheckTest) (source="from io import open as io_open\nio_open('b.txt', 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 53, in test_io_open_is_read_like_open
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_takes_the_mode_first_and_the_encoding_third (tests.test_encoding.EncodingCheckTest) (source="p.open('w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 66, in test_method_open_takes_the_mode_first_and_the_encoding_third
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_takes_the_mode_first_and_the_encoding_third (tests.test_encoding.EncodingCheckTest) (source='p.open()\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 66, in test_method_open_takes_the_mode_first_and_the_encoding_third
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_takes_the_mode_first_and_the_encoding_third (tests.test_encoding.EncodingCheckTest) (source='p.open(mode)\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 66, in test_method_open_takes_the_mode_first_and_the_encoding_third
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_through_a_pathlib_class_takes_the_path_first (tests.test_encoding.EncodingCheckTest) (source="from pathlib import Path\nPath.open(p, 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 80, in test_method_open_through_a_pathlib_class_takes_the_path_first
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_through_a_pathlib_class_takes_the_path_first (tests.test_encoding.EncodingCheckTest) (source="from pathlib import Path\nPath.open(p, 'w', -1)\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 80, in test_method_open_through_a_pathlib_class_takes_the_path_first
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_through_a_pathlib_class_takes_the_path_first (tests.test_encoding.EncodingCheckTest) (source="import pathlib\npathlib.Path.open(p, 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 80, in test_method_open_through_a_pathlib_class_takes_the_path_first
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_through_a_pathlib_class_takes_the_path_first (tests.test_encoding.EncodingCheckTest) (source='from pathlib import Path\nPath.read_text(p)\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 80, in test_method_open_through_a_pathlib_class_takes_the_path_first
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_open_whose_first_argument_is_no_mode_is_not_read (tests.test_encoding.EncodingCheckTest) (source="zipfile.ZipFile(z).open('data.csv')\np.open('w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 99, in test_open_whose_first_argument_is_no_mode_is_not_read
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_open_whose_first_argument_is_no_mode_is_not_read (tests.test_encoding.EncodingCheckTest) (source="webbrowser.open('http://x')\np.open('w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ghu0c2y1-session/be782a30-40a1-4183-a13b-ac52e029c29a/scratchpad/before/tests/test_encoding.py", line 99, in test_open_whose_first_argument_is_no_mode_is_not_read
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.056s
+
+FAILED (failures=15)

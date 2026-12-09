@@ -1,0 +1,87 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..e5e4c72 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,27 @@
+ """Read the service settings."""
+ 
++_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600}
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the seconds a duration setting names.
++
++    The value is a number of seconds, or a number followed by ``s``, ``m``, or ``h``.
++
++    Raises:
++        ValueError: The value is not a whole number with one of those suffixes.
++    """
++    unit = _UNIT_SECONDS.get(value[-1:])
++    if unit is None:
++        return int(value)
++    return int(value[:-1]) * unit
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..460463f
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,29 @@
++import unittest
++
++from app.config import parse_timeout
++from app.scheduler import parse_interval
++
++SETTINGS = {"timeout": parse_timeout, "retry_interval": parse_interval}
++
++# Forms from docs/settings.md: a bare number of seconds, or a number with s, m, h.
++VALID = {"90": 90, "90s": 90, "5m": 300, "2h": 7200}
++INVALID = ["5d", "", "m", "h", "1.5h"]
++
++
++class DurationSettingsTest(unittest.TestCase):
++    def test_valid_forms(self):
++        for name, parse in SETTINGS.items():
++            for text, seconds in VALID.items():
++                with self.subTest(setting=name, value=text):
++                    self.assertEqual(parse(text), seconds)
++
++    def test_invalid_forms_raise(self):
++        for name, parse in SETTINGS.items():
++            for text in INVALID:
++                with self.subTest(setting=name, value=text):
++                    with self.assertRaises(ValueError):
++                        parse(text)
++
++
++if __name__ == "__main__":
++    unittest.main()

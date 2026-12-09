@@ -1,0 +1,55 @@
+......
+======================================================================
+ERROR: test_valid_forms (tests.test_durations.DurationSettingsTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/tests/test_durations.py", line 18, in test_valid_forms
+    self.assertEqual(parse(text), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_forms (tests.test_durations.DurationSettingsTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/tests/test_durations.py", line 18, in test_valid_forms
+    self.assertEqual(parse(text), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_valid_forms (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/tests/test_durations.py", line 18, in test_valid_forms
+    self.assertEqual(parse(text), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_forms (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/tests/test_durations.py", line 18, in test_valid_forms
+    self.assertEqual(parse(text), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_valid_forms (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/tests/test_durations.py", line 18, in test_valid_forms
+    self.assertEqual(parse(text), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.IBxd/run_skill_case-pv1hnlps/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (errors=5)

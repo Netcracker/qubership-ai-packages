@@ -1,0 +1,100 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..d60d6b6 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -6,8 +6,23 @@ def parse_port(value):
+     return int(value)
+ 
+ 
++_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600}
++
++
++def parse_duration(value):
++    """Return the seconds a duration setting names.
++
++    The value is a number of seconds, or a number followed by one of the
++    suffixes ``s``, ``m``, or ``h``, as ``docs/settings.md`` says.
++
++    Raises:
++        ValueError: If the value is not such a duration.
++    """
++    if value and value[-1] in _UNIT_SECONDS:
++        return int(value[:-1]) * _UNIT_SECONDS[value[-1]]
++    return int(value)
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..5006e86 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -15,6 +15,12 @@ class ParseTimeoutTest(unittest.TestCase):
+     def test_minutes(self):
+         self.assertEqual(parse_timeout("5m"), 300)
+ 
++    def test_seconds_suffix(self):
++        self.assertEqual(parse_timeout("90s"), 90)
++
++    def test_hours(self):
++        self.assertEqual(parse_timeout("2h"), 7200)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..a978745 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -1,5 +1,6 @@
+ import unittest
+ 
++from app.config import parse_timeout
+ from app.scheduler import next_retry, parse_interval
+ 
+ 
+@@ -7,6 +8,23 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_interval_unit_suffixes(self):
++        for value, seconds in [("90s", 90), ("5m", 300), ("2h", 7200)]:
++            with self.subTest(value=value):
++                self.assertEqual(parse_interval(value), seconds)
++
++    def test_interval_and_timeout_agree(self):
++        """Both duration settings read every documented form alike."""
++        for value in ["90", "90s", "5m", "2h", "0", "0h"]:
++            with self.subTest(value=value):
++                self.assertEqual(parse_interval(value), parse_timeout(value))
++
++    def test_interval_rejects_unknown_suffix(self):
++        for value in ["", "h", "2d", "2H", "1.5h"]:
++            with self.subTest(value=value):
++                with self.assertRaises(ValueError):
++                    parse_interval(value)
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 

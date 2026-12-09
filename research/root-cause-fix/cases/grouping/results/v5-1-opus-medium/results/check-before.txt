@@ -1,0 +1,27 @@
+test_a_call_through_str_is_flagged (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_no_module_computes_the_canonical_sku_outside_the_owner (tests.test_sku_owner.SkuOwnerTest) ... FAIL
+test_the_same_call_on_another_value_is_not_flagged (tests.test_sku_owner.SkuOwnerTest) ... ok
+
+======================================================================
+FAIL: test_no_module_computes_the_canonical_sku_outside_the_owner (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ba8ugic0-session/633a9c6e-5b96-4087-809b-5ad331bca931/scratchpad/base/tests/test_sku_owner.py", line 55, in test_no_module_computes_the_canonical_sku_outside_the_owner
+    self.assertEqual([], found, "call shop.catalog.canonical_sku instead")
+AssertionError: Lists differ: [] != ['cart.py:14: sku.upper()', 'returns.py:9:[93 chars]r()']
+
+Second list contains 5 additional elements.
+First extra element 0:
+'cart.py:14: sku.upper()'
+
+- []
++ ['cart.py:14: sku.upper()',
++  'returns.py:9: sku.strip()',
++  'search.py:6: sku.upper()',
++  'search.py:6: sku.strip()',
++  'stock.py:14: sku.upper()'] : call shop.catalog.canonical_sku instead
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=1)

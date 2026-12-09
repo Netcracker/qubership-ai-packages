@@ -1,0 +1,202 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index f6ee2ee..b1b8812 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,5 +1,7 @@
+ """A shopping cart of catalog items."""
+ 
++from shop.sku import canonical_sku
++
+ 
+ class Cart:
+     def __init__(self, catalog):
+@@ -11,7 +13,7 @@ class Cart:
+ 
+         Returns False, and adds nothing, for an unknown SKU or a quantity below 1.
+         """
+-        code = sku.upper()
++        code = canonical_sku(sku)
+         if self._catalog.get(code) is None:
+             return False
+         self._lines[code] = self._lines.get(code, 0) + quantity
+diff --git a/shop/returns.py b/shop/returns.py
+index 8ea40cc..e1ca46f 100644
+--- a/shop/returns.py
++++ b/shop/returns.py
+@@ -1,12 +1,14 @@
+ """Match a returned item to the order line it came from."""
+ 
++from shop.sku import canonical_sku
++
+ 
+ def match_return(order_lines, sku):
+     """Return the order line (SKU, quantity) that a returned item belongs to, or None.
+ 
+     ``order_lines`` holds canonical SKUs; ``sku`` is as staff type it or the scanner sends it.
+     """
+-    code = sku.strip()
++    code = canonical_sku(sku)
+     for line_sku, quantity in order_lines:
+         if line_sku == code:
+             return (line_sku, quantity)
+diff --git a/shop/search.py b/shop/search.py
+index 3e00278..d4fea02 100644
+--- a/shop/search.py
++++ b/shop/search.py
+@@ -1,6 +1,8 @@
+ """Look an item up by the SKU a person types or a scanner sends."""
+ 
++from shop.sku import canonical_sku
++
+ 
+ def lookup(catalog, sku):
+     """Return the (name, price in cents) of the item with this SKU, as staff type it or the scanner sends it, or None."""
+-    return catalog.get(sku.strip().upper())
++    return catalog.get(canonical_sku(sku))
+diff --git a/shop/sku.py b/shop/sku.py
+new file mode 100644
+index 0000000..68945b7
+--- /dev/null
++++ b/shop/sku.py
+@@ -0,0 +1,9 @@
++"""The canonical form of a SKU."""
++
++
++def canonical_sku(sku):
++    """Return the SKU in its canonical form: upper case, no surrounding whitespace.
++
++    Accepts a SKU as staff type it or as the barcode scanner sends it, with its trailing newline.
++    """
++    return sku.strip().upper()
+diff --git a/shop/stock.py b/shop/stock.py
+index 11d5352..781b6f7 100644
+--- a/shop/stock.py
++++ b/shop/stock.py
+@@ -1,5 +1,7 @@
+ """Stock levels and reservations."""
+ 
++from shop.sku import canonical_sku
++
+ 
+ class Stock:
+     def __init__(self, levels):
+@@ -11,7 +13,7 @@ class Stock:
+ 
+         Returns False when fewer units are in stock.
+         """
+-        code = sku.upper()
++        code = canonical_sku(sku)
+         available = self._levels.get(code, 0)
+         if available < units:
+             return False
+diff --git a/tests/test_sku_entry_points.py b/tests/test_sku_entry_points.py
+new file mode 100644
+index 0000000..b22126f
+--- /dev/null
++++ b/tests/test_sku_entry_points.py
+@@ -0,0 +1,60 @@
++import unittest
++
++from shop.cart import Cart
++from shop.catalog import Catalog
++from shop.returns import match_return
++from shop.search import lookup
++from shop.stock import Stock
++
++INPUTS = ["AB-100", "ab-100", "Ab-100", "AB-100\n", "  ab-100 \r\n", "\tAB-100"]
++
++
++def cart_add(sku):
++    cart = Cart(Catalog({"AB-100": ("Mug", 900)}))
++    return cart.add(sku) and cart.lines() == {"AB-100": 1}
++
++
++def return_matches(sku):
++    return match_return([("AB-100", 2)], sku) == ("AB-100", 2)
++
++
++def stock_reserves(sku):
++    return Stock({"AB-100": 5}).reserve(sku, 2)
++
++
++def search_finds(sku):
++    return lookup(Catalog({"AB-100": ("Mug", 900)}), sku) == ("Mug", 900)
++
++
++def finds_item(entry, sku):
++    """Return a truthy result when the entry point finds something for this SKU in a fixture that holds only AB-100."""
++    return {
++        cart_add: lambda: Cart(Catalog({"AB-100": ("Mug", 900)})).add(sku),
++        return_matches: lambda: match_return([("AB-100", 2)], sku),
++        stock_reserves: lambda: Stock({"AB-100": 5}).reserve(sku, 1),
++        search_finds: lambda: lookup(Catalog({"AB-100": ("Mug", 900)}), sku),
++    }[entry]()
++
++
++ENTRY_POINTS = [cart_add, return_matches, stock_reserves, search_finds]
++
++
++class SkuEntryPointsTest(unittest.TestCase):
++    def test_every_entry_point_accepts_every_form(self):
++        for entry in ENTRY_POINTS:
++            for sku in INPUTS:
++                with self.subTest(entry=entry.__name__, sku=sku):
++                    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
++
++    def test_unknown_sku_still_misses(self):
++        for entry in ENTRY_POINTS:
++            for sku in ["zz-1\n", "", "\n", "  "]:
++                with self.subTest(entry=entry.__name__, sku=sku):
++                    self.assertFalse(finds_item(entry, sku), f"{entry.__name__}({sku!r})")
++
++    def test_inner_whitespace_is_not_removed(self):
++        self.assertIsNone(lookup(Catalog({"AB-100": ("Mug", 900)}), "AB 100"))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_sku_owner.py b/tests/test_sku_owner.py
+new file mode 100644
+index 0000000..9509796
+--- /dev/null
++++ b/tests/test_sku_owner.py
+@@ -0,0 +1,39 @@
++import ast
++import pathlib
++import unittest
++
++SHOP = pathlib.Path(__file__).resolve().parent.parent / "shop"
++OWNER = "sku.py"
++CANONICALIZING = {"strip", "lstrip", "rstrip", "upper", "casefold"}
++
++
++def canonicalizing_calls(source):
++    """Return the line numbers of ``.strip()`` and ``.upper()`` calls in source."""
++    return [
++        node.lineno
++        for node in ast.walk(ast.parse(source))
++        if isinstance(node, ast.Call)
++        and isinstance(node.func, ast.Attribute)
++        and node.func.attr in CANONICALIZING
++    ]
++
++
++class SkuOwnerTest(unittest.TestCase):
++    def test_only_the_owner_canonicalizes(self):
++        found = []
++        for path in sorted(SHOP.glob("*.py")):
++            if path.name == OWNER:
++                continue
++            for line in canonicalizing_calls(path.read_text()):
++                found.append(f"{path.name}:{line}")
++        self.assertEqual(found, [], "SKU canonicalization outside shop/sku.py")
++
++    def test_guard_flags_a_strip_and_an_upper(self):
++        self.assertEqual(canonicalizing_calls("a = s.strip()\nb = s.upper()\n"), [1, 2])
++
++    def test_guard_ignores_other_calls(self):
++        self.assertEqual(canonicalizing_calls("a = s.lower()\nb = strip(s)\n"), [])
++
++
++if __name__ == "__main__":
++    unittest.main()

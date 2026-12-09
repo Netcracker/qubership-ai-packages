@@ -1,0 +1,74 @@
+test_a_partial_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest) ... FAIL
+test_a_post_with_no_words_takes_one_minute (tests.test_stats.ReadingMinutesTest) ... ok
+test_exactly_one_minute_of_words_is_one_minute (tests.test_stats.ReadingMinutesTest) ... ok
+test_one_word_over_a_whole_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest) ... FAIL
+test_whole_minutes (tests.test_stats.ReadingMinutesTest) ... ok
+test_a_run_of_punctuation_inside_becomes_one_hyphen (tests.test_text.SlugifyTest) ... ok
+test_a_title_without_letters_or_digits_gives_an_empty_slug (tests.test_text.SlugifyTest) ... ok
+test_leading_punctuation_leaves_no_leading_hyphen (tests.test_text.SlugifyTest) ... ok
+test_trailing_punctuation_leaves_no_trailing_hyphen (tests.test_text.SlugifyTest) ... FAIL
+test_words (tests.test_text.SlugifyTest) ... ok
+test_long_text_cut (tests.test_text.TruncateTest) ... ok
+test_short_text_unchanged (tests.test_text.TruncateTest) ... ok
+test_text_exactly_as_long_as_the_limit_is_unchanged (tests.test_text.TruncateTest) ... ok
+test_the_minimum_limit_keeps_two_characters_and_the_ellipsis (tests.test_text.TruncateTest) ... ok
+test_a_line_exactly_as_wide_as_the_limit_is_kept (tests.test_wrap.WrapTest) ... FAIL
+test_a_line_one_over_the_limit_is_broken (tests.test_wrap.WrapTest) ... ok
+test_a_word_longer_than_the_limit_gets_its_own_line (tests.test_wrap.WrapTest) ... ok
+test_breaks_between_words (tests.test_wrap.WrapTest) ... ok
+
+======================================================================
+FAIL: test_a_partial_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-x6p0tokf-session/49ca1966-eb9b-4632-a268-fcd61b2e86b2/scratchpad/rh/tests/test_stats.py", line 11, in test_a_partial_minute_is_rounded_up
+    self.assertEqual(reading_minutes(" ".join(["word"] * 300)), 2)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_one_word_over_a_whole_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-x6p0tokf-session/49ca1966-eb9b-4632-a268-fcd61b2e86b2/scratchpad/rh/tests/test_stats.py", line 14, in test_one_word_over_a_whole_minute_is_rounded_up
+    self.assertEqual(reading_minutes(" ".join(["word"] * 201)), 2)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_trailing_punctuation_leaves_no_trailing_hyphen (tests.test_text.SlugifyTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-x6p0tokf-session/49ca1966-eb9b-4632-a268-fcd61b2e86b2/scratchpad/rh/tests/test_text.py", line 25, in test_trailing_punctuation_leaves_no_trailing_hyphen
+    self.assertEqual(slugify("Hello, World!"), "hello-world")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_a_line_exactly_as_wide_as_the_limit_is_kept (tests.test_wrap.WrapTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-x6p0tokf-session/49ca1966-eb9b-4632-a268-fcd61b2e86b2/scratchpad/rh/tests/test_wrap.py", line 11, in test_a_line_exactly_as_wide_as_the_limit_is_kept
+    self.assertEqual(wrap("aa bb", 5), ["aa bb"])
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.001s
+
+FAILED (failures=4)

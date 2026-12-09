@@ -1,0 +1,138 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..c1bd2df 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,35 @@
+ """Read the service settings."""
+ 
++import re
++
++# Seconds in one unit of each duration suffix that docs/settings.md lists; the
++# empty suffix is a bare number of seconds. Any other suffix is an error.
++_DURATION_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
++
++_DURATION = re.compile(r"([0-9]+)([a-z]*)")
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the duration a setting names, in seconds.
++
++    The value is a whole number of seconds, or a whole number with a unit
++    suffix: ``s``, ``m``, or ``h``, as docs/settings.md describes. Every
++    duration setting goes through this function.
++
++    Raises:
++        ValueError: if the value is not of that form.
++    """
++    match = _DURATION.fullmatch(value)
++    if match is None or match.group(2) not in _DURATION_UNITS:
++        raise ValueError(f"invalid duration: {value!r}")
++    return int(match.group(1)) * _DURATION_UNITS[match.group(2)]
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/docs/settings.md b/docs/settings.md
+index 319d905..ae06929 100644
+--- a/docs/settings.md
++++ b/docs/settings.md
+@@ -6,5 +6,5 @@
+ | `timeout` | How long a request may take. |
+ | `retry_interval` | How long the scheduler waits before it retries a failed job. |
+ 
+-A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
+-seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
++A duration setting, `timeout` or `retry_interval`, takes a whole number of seconds, or a whole number with a unit
++suffix: `s` for seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..46202ef
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,60 @@
++"""Check every duration setting against the rule in docs/settings.md.
++
++A duration setting takes a whole number of seconds, or a whole number with a
++unit suffix: ``s``, ``m``, or ``h``. Each setting's parser runs over every
++form, so a parser that handles a suffix the others do not, or misses one,
++fails here.
++"""
++
++import unittest
++
++from app.config import parse_port, parse_timeout
++from app.scheduler import parse_interval
++
++DURATION_PARSERS = {
++    "timeout": parse_timeout,
++    "retry_interval": parse_interval,
++}
++
++# Each valid form and the seconds it names, from docs/settings.md.
++VALID_FORMS = {
++    "90": 90,
++    "90s": 90,
++    "5m": 300,
++    "2h": 7200,
++    "0": 0,
++}
++
++# Forms that int() alone would accept are here too: a sign, whitespace
++# around the number, an underscore, and a non-ASCII digit.
++INVALID_FORMS = [
++    "", "5d", "m", "5 m", "5M", "1.5h", "-5", "+90", " 90", "90\n", "9_0", "\u0663",
++]
++
++
++class DurationSettingsTest(unittest.TestCase):
++    def test_valid_forms(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for value, seconds in VALID_FORMS.items():
++                with self.subTest(setting=setting, value=value):
++                    self.assertEqual(parse(value), seconds)
++
++    def test_invalid_forms(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for value in INVALID_FORMS:
++                with self.subTest(setting=setting, value=value):
++                    with self.assertRaises(ValueError):
++                        parse(value)
++
++    def test_retry_interval_in_hours(self):
++        # Retest of review F2: a retry interval with an `h` suffix was rejected.
++        self.assertEqual(parse_interval("2h"), 7200)
++
++    def test_port_takes_no_unit_suffix(self):
++        # Control: a port is not a duration, so a suffix stays an error.
++        with self.assertRaises(ValueError):
++            parse_port("80s")
++
++
++if __name__ == "__main__":
++    unittest.main()

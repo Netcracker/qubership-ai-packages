@@ -1,0 +1,184 @@
+test_retry_interval_uses_shared_duration_parser (tests.test_duration_settings.DurationParserOwnershipTest) ... FAIL
+test_timeout_uses_shared_duration_parser (tests.test_duration_settings.DurationParserOwnershipTest) ... FAIL
+test_hours_suffix (tests.test_duration_settings.RetryIntervalSettingsTest) ... ERROR
+test_integer_seconds (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_integer_text_seconds (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_minutes_suffix (tests.test_duration_settings.RetryIntervalSettingsTest) ... ERROR
+test_rejects_empty_text (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_rejects_fractional_magnitude_with_suffix (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_rejects_fractional_seconds_text (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_rejects_nonnumeric_magnitude (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_rejects_stacked_suffixes (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_rejects_suffix_without_magnitude (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_rejects_unknown_suffix (tests.test_duration_settings.RetryIntervalSettingsTest) ... ok
+test_seconds_suffix (tests.test_duration_settings.RetryIntervalSettingsTest) ... ERROR
+test_hours_suffix (tests.test_duration_settings.TimeoutSettingsTest) ... ERROR
+test_integer_seconds (tests.test_duration_settings.TimeoutSettingsTest) ... ERROR
+test_integer_text_seconds (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_minutes_suffix (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_rejects_empty_text (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_rejects_fractional_magnitude_with_suffix (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_rejects_fractional_seconds_text (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_rejects_nonnumeric_magnitude (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_rejects_stacked_suffixes (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_rejects_suffix_without_magnitude (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_rejects_unknown_suffix (tests.test_duration_settings.TimeoutSettingsTest) ... ok
+test_seconds_suffix (tests.test_duration_settings.TimeoutSettingsTest) ... ERROR
+test_port_rejects_unit_suffix (tests.test_config.ParsePortTest) ... ok
+test_next_retry_with_seconds_suffix (tests.test_scheduler.SchedulerTest) ... ERROR
+test_next_retry_with_minutes_suffix (tests.test_scheduler.SchedulerTest) ... ERROR
+test_next_retry_with_hours_suffix (tests.test_scheduler.SchedulerTest) ... ERROR
+
+======================================================================
+ERROR: test_hours_suffix (tests.test_duration_settings.RetryIntervalSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 22, in test_hours_suffix
+    self.assertEqual(self.parse_setting("2h"), 7200)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_minutes_suffix (tests.test_duration_settings.RetryIntervalSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 19, in test_minutes_suffix
+    self.assertEqual(self.parse_setting("5m"), 300)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_seconds_suffix (tests.test_duration_settings.RetryIntervalSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 16, in test_seconds_suffix
+    self.assertEqual(self.parse_setting("90s"), 90)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_hours_suffix (tests.test_duration_settings.TimeoutSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 22, in test_hours_suffix
+    self.assertEqual(self.parse_setting("2h"), 7200)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_integer_seconds (tests.test_duration_settings.TimeoutSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 10, in test_integer_seconds
+    self.assertEqual(self.parse_setting(90), 90)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'int' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_seconds_suffix (tests.test_duration_settings.TimeoutSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 16, in test_seconds_suffix
+    self.assertEqual(self.parse_setting("90s"), 90)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_next_retry_with_seconds_suffix (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_scheduler.py", line 14, in test_next_retry_with_seconds_suffix
+    self.assertEqual(next_retry(1000, "90s"), 1090)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_next_retry_with_minutes_suffix (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_scheduler.py", line 17, in test_next_retry_with_minutes_suffix
+    self.assertEqual(next_retry(1000, "5m"), 1300)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_next_retry_with_hours_suffix (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_scheduler.py", line 20, in test_next_retry_with_hours_suffix
+    self.assertEqual(next_retry(1000, "2h"), 8200)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+FAIL: test_retry_interval_uses_shared_duration_parser (tests.test_duration_settings.DurationParserOwnershipTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 68, in test_retry_interval_uses_shared_duration_parser
+    self.assert_uses_shared_duration_parser(scheduler, scheduler.parse_interval)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 77, in assert_uses_shared_duration_parser
+    self.assertEqual([ast.dump(statement) for statement in body], expected_statements)
+AssertionError: Lists differ: ["Ret[24 chars](id='int', ctx=Load()), args=[Name(id='value',[25 chars]]))"] != ["Ret[24 chars](id='parse_duration', ctx=Load()), args=[Name([36 chars]]))"]
+
+First differing element 0:
+"Retu[23 chars](id='int', ctx=Load()), args=[Name(id='value',[24 chars][]))"
+"Retu[23 chars](id='parse_duration', ctx=Load()), args=[Name([35 chars][]))"
+
+- ["Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', "
+-  'ctx=Load())], keywords=[]))']
++ ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
++  "args=[Name(id='value', ctx=Load())], keywords=[]))"]
+
+======================================================================
+FAIL: test_timeout_uses_shared_duration_parser (tests.test_duration_settings.DurationParserOwnershipTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 65, in test_timeout_uses_shared_duration_parser
+    self.assert_uses_shared_duration_parser(config, config.parse_timeout)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 77, in assert_uses_shared_duration_parser
+    self.assertEqual([ast.dump(statement) for statement in body], expected_statements)
+AssertionError: Lists differ: ["If(test=Call(func=Attribute(value=Name(id[461 chars]]))"] != ["Return(value=Call(func=Name(id='parse_dur[68 chars]]))"]
+
+First differing element 0:
+"If(test=Call(func=Attribute(value=Name(id[355 chars]=[])"
+"Return(value=Call(func=Name(id='parse_dur[67 chars][]))"
+
+First list contains 1 additional elements.
+First extra element 1:
+"Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))"
+
+- ["If(test=Call(func=Attribute(value=Name(id='value', ctx=Load()), "
+-  "attr='endswith', ctx=Load()), args=[Constant(value='m')], keywords=[]), "
+-  "body=[Return(value=BinOp(left=Call(func=Name(id='int', ctx=Load()), "
+? ^ ------            -----------                      -
+
++ ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
+? ^                                 +++++++++++ +
+
++  "args=[Name(id='value', ctx=Load())], keywords=[]))"]
+-  "args=[Subscript(value=Name(id='value', ctx=Load()), "
+-  'slice=Slice(upper=UnaryOp(op=USub(), operand=Constant(value=1))), '
+-  'ctx=Load())], keywords=[]), op=Mult(), right=Constant(value=60)))], '
+-  'orelse=[])',
+-  "Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', "
+-  'ctx=Load())], keywords=[]))']
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.005s
+
+FAILED (failures=2, errors=9)

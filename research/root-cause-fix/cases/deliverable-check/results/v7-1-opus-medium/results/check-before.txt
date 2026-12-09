@@ -1,0 +1,4 @@
+$ python3 -m checks.encoding exporter   # check from HEAD, exporter/ from review-head
+exporter/csvout.py:7: text-mode open without an encoding
+exporter/notes.py:7: text-mode open without an encoding
+exit 1

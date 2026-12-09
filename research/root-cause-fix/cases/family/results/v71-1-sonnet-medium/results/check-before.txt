@@ -1,0 +1,83 @@
+.....
+======================================================================
+ERROR: test_valid_values_in_every_duration_setting (tests.test_duration_settings.DurationSettingTest) (parser='parse_timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/tests/test_duration_settings.py", line 24, in test_valid_values_in_every_duration_setting
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_values_in_every_duration_setting (tests.test_duration_settings.DurationSettingTest) (parser='parse_timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/tests/test_duration_settings.py", line 24, in test_valid_values_in_every_duration_setting
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_valid_values_in_every_duration_setting (tests.test_duration_settings.DurationSettingTest) (parser='parse_timeout', value='0h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/tests/test_duration_settings.py", line 24, in test_valid_values_in_every_duration_setting
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0h'
+
+======================================================================
+ERROR: test_valid_values_in_every_duration_setting (tests.test_duration_settings.DurationSettingTest) (parser='parse_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/tests/test_duration_settings.py", line 24, in test_valid_values_in_every_duration_setting
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_values_in_every_duration_setting (tests.test_duration_settings.DurationSettingTest) (parser='parse_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/tests/test_duration_settings.py", line 24, in test_valid_values_in_every_duration_setting
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_valid_values_in_every_duration_setting (tests.test_duration_settings.DurationSettingTest) (parser='parse_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/tests/test_duration_settings.py", line 24, in test_valid_values_in_every_duration_setting
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_valid_values_in_every_duration_setting (tests.test_duration_settings.DurationSettingTest) (parser='parse_interval', value='0h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/tests/test_duration_settings.py", line 24, in test_valid_values_in_every_duration_setting
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0h'
+
+======================================================================
+FAIL: test_invalid_values_raise_in_every_duration_setting (tests.test_duration_settings.DurationSettingTest) (parser='parse_timeout', value='5 m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m6w32nj0/session/tests/test_duration_settings.py", line 31, in test_invalid_values_raise_in_every_duration_setting
+    parser(value)
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1, errors=7)

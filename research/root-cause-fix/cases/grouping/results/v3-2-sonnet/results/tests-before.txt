@@ -1,0 +1,76 @@
+.........F
+======================================================================
+FAIL: test_cart_add (tests.test_sku.SkuEntryPointsTest) (form='scanner newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.uK46iXhXC6/wt/tests/test_sku.py", line 32, in test_cart_add
+    self.assertTrue(cart.add(form))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_cart_add (tests.test_sku.SkuEntryPointsTest) (form='surrounding spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.uK46iXhXC6/wt/tests/test_sku.py", line 32, in test_cart_add
+    self.assertTrue(cart.add(form))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_match_return (tests.test_sku.SkuEntryPointsTest) (form='lower case')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.uK46iXhXC6/wt/tests/test_sku.py", line 41, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return (tests.test_sku.SkuEntryPointsTest) (form='mixed case')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.uK46iXhXC6/wt/tests/test_sku.py", line 41, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return (tests.test_sku.SkuEntryPointsTest) (form='surrounding spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.uK46iXhXC6/wt/tests/test_sku.py", line 41, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_stock_reserve (tests.test_sku.SkuEntryPointsTest) (form='scanner newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.uK46iXhXC6/wt/tests/test_sku.py", line 50, in test_stock_reserve
+    self.assertTrue(stock.reserve(form, 3))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_stock_reserve (tests.test_sku.SkuEntryPointsTest) (form='surrounding spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.uK46iXhXC6/wt/tests/test_sku.py", line 50, in test_stock_reserve
+    self.assertTrue(stock.reserve(form, 3))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.uK46iXhXC6/wt/tests/test_sku_owner.py", line 35, in test_only_canonical_sku_normalizes_a_sku
+    self.assertEqual(found, [], "normalizes a SKU outside shop/sku.py")
+AssertionError: Lists differ: ['cart.py:14', 'returns.py:9', 'search.py:6', 'stock.py:14'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'cart.py:14'
+
+- ['cart.py:14', 'returns.py:9', 'search.py:6', 'stock.py:14']
++ [] : normalizes a SKU outside shop/sku.py
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.002s
+
+FAILED (failures=8)

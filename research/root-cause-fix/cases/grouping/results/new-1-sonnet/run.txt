@@ -1,0 +1,5 @@
+model: claude-sonnet-5-5
+cost_usd: 0.58
+turns: 4
+duration_s: 92
+skills_loaded: address-review, final-review

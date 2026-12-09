@@ -1,0 +1,120 @@
+..........F...
+======================================================================
+FAIL: test_only_catalog_changes_the_form_of_a_sku (tests.test_sku_forms.CanonicalFormOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 73, in test_only_catalog_changes_the_form_of_a_sku
+    self.assertEqual(offenders, [], "SKU form computed outside shop/catalog.py")
+AssertionError: Lists differ: ['cart.py:14 .upper()', 'returns.py:9 .str[73 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14 .upper()'
+
++ []
+- ['cart.py:14 .upper()',
+-  'returns.py:9 .strip()',
+-  'search.py:6 .upper()',
+-  'search.py:6 .strip()',
+-  'stock.py:14 .upper()'] : SKU form computed outside shop/catalog.py
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='Cart.add', form='trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : Cart.add('AB-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='Cart.add', form='lower case with trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : Cart.add('ab-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='Cart.add', form='leading and trailing spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : Cart.add('  AB-100  ')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='Cart.add', form='tab and carriage return')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : Cart.add('\tab-100\r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='match_return', form='lower case')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : match_return('ab-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='match_return', form='mixed case')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : match_return('aB-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='match_return', form='lower case with trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : match_return('ab-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='match_return', form='tab and carriage return')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : match_return('\tab-100\r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='Stock.reserve', form='trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : Stock.reserve('AB-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='Stock.reserve', form='lower case with trailing newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : Stock.reserve('ab-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='Stock.reserve', form='leading and trailing spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : Stock.reserve('  AB-100  ')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='Stock.reserve', form='tab and carriage return')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.wi1X/run_skill_case-4h6f62bh/session/tests/test_sku_forms.py", line 53, in test_every_entry_point_accepts_every_form
+    self.assertTrue(call(sku), f"{entry}({sku!r})")
+AssertionError: False is not true : Stock.reserve('\tab-100\r\n')
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.002s
+
+FAILED (failures=13)

@@ -1,0 +1,90 @@
+.
+======================================================================
+FAIL: test_every_duration_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 36, in test_every_duration_setting_accepts_every_documented_form
+    got = parse(value)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 38, in test_every_duration_setting_accepts_every_documented_form
+    self.fail(f"{parse.__name__}({value!r}) raised ValueError: {error}")
+AssertionError: parse_timeout('90s') raised ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+FAIL: test_every_duration_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 36, in test_every_duration_setting_accepts_every_documented_form
+    got = parse(value)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 38, in test_every_duration_setting_accepts_every_documented_form
+    self.fail(f"{parse.__name__}({value!r}) raised ValueError: {error}")
+AssertionError: parse_timeout('2h') raised ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+FAIL: test_every_duration_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 36, in test_every_duration_setting_accepts_every_documented_form
+    got = parse(value)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 38, in test_every_duration_setting_accepts_every_documented_form
+    self.fail(f"{parse.__name__}({value!r}) raised ValueError: {error}")
+AssertionError: parse_interval('90s') raised ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+FAIL: test_every_duration_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 36, in test_every_duration_setting_accepts_every_documented_form
+    got = parse(value)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 38, in test_every_duration_setting_accepts_every_documented_form
+    self.fail(f"{parse.__name__}({value!r}) raised ValueError: {error}")
+AssertionError: parse_interval('5m') raised ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+FAIL: test_every_duration_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 36, in test_every_duration_setting_accepts_every_documented_form
+    got = parse(value)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Btr5/run_skill_case-jvpts8v7/session/tests/test_durations.py", line 38, in test_every_duration_setting_accepts_every_documented_form
+    self.fail(f"{parse.__name__}({value!r}) raised ValueError: {error}")
+AssertionError: parse_interval('2h') raised ValueError: invalid literal for int() with base 10: '2h'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=5)

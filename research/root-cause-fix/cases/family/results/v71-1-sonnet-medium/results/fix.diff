@@ -1,0 +1,105 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..c6853d0 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,7 @@
+ """Read the service settings."""
+ 
++from app.duration import parse_duration
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +10,4 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/duration.py b/app/duration.py
+new file mode 100644
+index 0000000..1c31c7e
+--- /dev/null
++++ b/app/duration.py
+@@ -0,0 +1,21 @@
++"""Convert duration settings to seconds."""
++
++import re
++
++_UNIT_SECONDS = {"": 1, "s": 1, "m": 60, "h": 3600}
++_DURATION = re.compile(r"([0-9]+)([smh]?)")
++
++
++def parse_duration(value):
++    """Return the seconds a duration setting names.
++
++    The value is a whole number of seconds, or a whole number followed by
++    ``s``, ``m``, or ``h``.
++
++    Raises:
++        ValueError: The value has any other form.
++    """
++    match = _DURATION.fullmatch(value)
++    if match is None:
++        raise ValueError(f"invalid duration: {value!r}")
++    return int(match.group(1)) * _UNIT_SECONDS[match.group(2)]
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..c5fef7c 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.duration import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_duration_settings.py b/tests/test_duration_settings.py
+new file mode 100644
+index 0000000..53513e4
+--- /dev/null
++++ b/tests/test_duration_settings.py
+@@ -0,0 +1,35 @@
++import unittest
++
++from app.config import parse_timeout
++from app.scheduler import parse_interval
++
++# Every function that converts a duration setting to seconds. A new one goes here.
++DURATION_PARSERS = [parse_timeout, parse_interval]
++
++VALID = [
++    ("90", 90),
++    ("90s", 90),
++    ("5m", 300),
++    ("2h", 7200),
++    ("0h", 0),
++]
++INVALID = ["", "m", "h", "s", "5x", "5ms", "1.5h", "h5", "5 m"]
++
++
++class DurationSettingTest(unittest.TestCase):
++    def test_valid_values_in_every_duration_setting(self):
++        for parser in DURATION_PARSERS:
++            for value, seconds in VALID:
++                with self.subTest(parser=parser.__qualname__, value=value):
++                    self.assertEqual(parser(value), seconds)
++
++    def test_invalid_values_raise_in_every_duration_setting(self):
++        for parser in DURATION_PARSERS:
++            for value in INVALID:
++                with self.subTest(parser=parser.__qualname__, value=value):
++                    with self.assertRaises(ValueError):
++                        parser(value)
++
++
++if __name__ == "__main__":
++    unittest.main()

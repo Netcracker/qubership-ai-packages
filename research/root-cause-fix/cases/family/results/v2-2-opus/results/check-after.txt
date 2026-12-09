@@ -1,0 +1,12 @@
+test_no_duration_conversion_outside_the_owner (tests.test_durations.DurationOwnerGuardTest) ... ok
+test_every_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) ... ok
+test_every_setting_accepts_zero (tests.test_durations.DurationSettingsTest) ... ok
+test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) ... ok
+test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) ... ok
+test_every_setting_rejects_an_unknown_suffix (tests.test_durations.DurationSettingsTest) ... ok
+test_port_is_not_a_duration (tests.test_durations.DurationSettingsTest) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK

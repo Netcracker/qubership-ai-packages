@@ -1,0 +1,57 @@
+.........EE
+======================================================================
+ERROR: test_next_retry_adds_decimal_interval_to_float_timestamp (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round3-copy/tests/test_scheduler.py", line 29, in test_next_retry_adds_decimal_interval_to_float_timestamp
+    self.assertEqual(Fraction(2003, 2), next_retry(1000.0, Decimal("1.5")))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round3-copy/app/scheduler.py", line 13, in next_retry
+    return failed_at + parse_interval(interval_setting)
+TypeError: unsupported operand type(s) for +: 'float' and 'decimal.Decimal'
+
+======================================================================
+ERROR: test_next_retry_adds_large_interval_to_float_timestamp (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round3-copy/tests/test_scheduler.py", line 32, in test_next_retry_adds_large_interval_to_float_timestamp
+    self.assertEqual(10**309 + 1000, next_retry(1000.0, "1e309"))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round3-copy/app/scheduler.py", line 13, in next_retry
+    return failed_at + parse_interval(interval_setting)
+TypeError: unsupported operand type(s) for +: 'float' and 'decimal.Decimal'
+
+======================================================================
+FAIL: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1e-324')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round3-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+AssertionError: Fraction(1, 10000000000000000000000000000[292 chars]0000) != 0.0
+
+======================================================================
+FAIL: test_duration_values (tests.test_config.ParseTimeoutTest) (value='12345678901234567890123456789e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round3-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+AssertionError: Fraction(12345678901234567890123456789000[305 chars]0, 1) != Decimal('1.234567890123456789012345679E+337')
+
+======================================================================
+FAIL: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1e-324')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round3-copy/tests/test_scheduler.py", line 18, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+AssertionError: Fraction(1, 10000000000000000000000000000[292 chars]0000) != 0.0
+
+======================================================================
+FAIL: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='12345678901234567890123456789e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round3-copy/tests/test_scheduler.py", line 18, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+AssertionError: Fraction(12345678901234567890123456789000[305 chars]0, 1) != Decimal('1.234567890123456789012345679E+337')
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.002s
+
+FAILED (failures=4, errors=2)

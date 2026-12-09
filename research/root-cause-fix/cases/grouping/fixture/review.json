@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "target": {
+    "platform": "local",
+    "url": "local://fixture/grouping/1",
+    "repository": "fixture/grouping",
+    "number": 1,
+    "title": "Accept SKUs as staff type them or the scanner sends them"
+  },
+  "revision": {
+    "base": "@BASE@",
+    "head": "@HEAD@"
+  },
+  "result": "request_changes",
+  "classes": [
+    {
+      "id": "C1",
+      "title": "The cart rejects a scanned SKU"
+    },
+    {
+      "id": "C2",
+      "title": "A return in lower case matches no order line"
+    },
+    {
+      "id": "C3",
+      "title": "The cart accepts a quantity below 1"
+    }
+  ],
+  "families": [],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Cart.add rejects a SKU the scanner sends, with its trailing newline",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "shop/cart.py",
+        "side": "new",
+        "start_line": 14,
+        "end_line": 14,
+        "symbol": "Cart.add"
+      },
+      "problem": "`Cart.add` upper-cases the SKU but keeps the newline the scanner appends, so `\"AB-100\\n\"` is not found in the catalog and the item cannot be added.",
+      "evidence": [
+        {
+          "text": "Cart(Catalog({\"AB-100\": (\"Mug\", 900)})).add(\"AB-100\\n\") returns True; it returns False now.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Strip the SKU in `Cart.add` before the lookup.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "Cart(Catalog({\"AB-100\": (\"Mug\", 900)})).add(\"AB-100\\n\") returns True; it returns False now.",
+      "origin": "change"
+    },
+    {
+      "id": "F2",
+      "title": "match_return finds no order line for a SKU typed in lower case",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "shop/returns.py",
+        "side": "new",
+        "start_line": 9,
+        "end_line": 9,
+        "symbol": "match_return"
+      },
+      "problem": "`match_return` strips the SKU but keeps its letter case, so a return typed as `ab-100` matches no line of an order for `AB-100`.",
+      "evidence": [
+        {
+          "text": "match_return([(\"AB-100\", 2)], \"ab-100\") returns (\"AB-100\", 2); it returns None now.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Upper-case the SKU in `match_return`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "match_return([(\"AB-100\", 2)], \"ab-100\") returns (\"AB-100\", 2); it returns None now.",
+      "origin": "change"
+    },
+    {
+      "id": "F3",
+      "title": "Cart.add accepts a quantity below 1",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C3",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "shop/cart.py",
+        "side": "new",
+        "start_line": 17,
+        "end_line": 17,
+        "symbol": "Cart.add"
+      },
+      "problem": "`Cart.add(sku, 0)` returns True and stores a line with quantity 0, where its docstring says a quantity below 1 adds nothing and returns False.",
+      "evidence": [
+        {
+          "text": "Cart(Catalog({\"AB-100\": (\"Mug\", 900)})).add(\"AB-100\", 0) returns True and leaves the lines {\"AB-100\": 0}.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Reject a quantity below 1 in `Cart.add`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "add(\"AB-100\", 0) returns False and adds no line; it returns True and adds {\"AB-100\": 0} now.",
+      "origin": "change"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+FAIL: test_io_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest)
+FAIL: test_path_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest)
+Ran 19 tests in 0.056s
+FAILED (failures=2)

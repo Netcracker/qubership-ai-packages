@@ -1,0 +1,162 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..2ffd8d9 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,7 @@
+ """Read the service settings."""
+ 
++from app.durations import parse_duration
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +10,4 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/durations.py b/app/durations.py
+new file mode 100644
+index 0000000..d1958b4
+--- /dev/null
++++ b/app/durations.py
+@@ -0,0 +1,23 @@
++"""Convert duration settings to seconds."""
++
++import re
++
++_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600}
++_DURATION = re.compile(r"([0-9]+)([smh]?)", re.ASCII)
++
++
++def parse_duration(value):
++    """Return the seconds a duration setting names.
++
++    The setting is a non-negative whole number of ASCII digits, optionally followed
++    by one of the suffixes ``s``, ``m``, and ``h``, as ``docs/settings.md`` says.
++    No sign, space, or digit separator is accepted.
++
++    Raises:
++        ValueError: ``value`` is neither of those.
++    """
++    match = _DURATION.fullmatch(value)
++    if match is None:
++        raise ValueError(f"invalid duration: {value!r}")
++    number, suffix = match.groups()
++    return int(number) * _UNIT_SECONDS.get(suffix, 1)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..dab34ac 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.durations import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..5024268 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -15,6 +15,9 @@ class ParseTimeoutTest(unittest.TestCase):
+     def test_minutes(self):
+         self.assertEqual(parse_timeout("5m"), 300)
+ 
++    def test_hours(self):
++        self.assertEqual(parse_timeout("2h"), 7200)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..af2ba3e
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,62 @@
++"""Check that every duration setting converts the same way, and only the owner does the conversion."""
++import ast
++import pathlib
++import unittest
++
++from app.config import parse_timeout
++from app.scheduler import parse_interval
++
++PARSERS = {"parse_timeout": parse_timeout, "parse_interval": parse_interval}
++VALID = [("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200), ("0", 0)]
++INVALID = ["", "s", "m", "h", "5x", "1.5h", "5mm", "h5", "5M", "-5m", "-90", "+5", " 5m", "5m ", "5 m", "1_0s", "٣m"]
++OWNER = "durations.py"
++APP = pathlib.Path(__file__).resolve().parent.parent / "app"
++
++
++class DurationSettingsTest(unittest.TestCase):
++    def test_valid_values_in_every_setting(self):
++        for name, parse in PARSERS.items():
++            for text, seconds in VALID:
++                with self.subTest(setting=name, value=text):
++                    self.assertEqual(parse(text), seconds, f"{name}({text!r})")
++
++    def test_invalid_values_in_every_setting(self):
++        for name, parse in PARSERS.items():
++            for text in INVALID:
++                with self.subTest(setting=name, value=text):
++                    with self.assertRaises(ValueError, msg=f"{name}({text!r})"):
++                        parse(text)
++
++
++class NoConversionOutsideOwnerTest(unittest.TestCase):
++    """Only app/durations.py may test for a unit suffix or multiply by a unit's seconds."""
++
++    @staticmethod
++    def _members(tree):
++        for node in ast.walk(tree):
++            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
++                    and node.func.attr in ("endswith", "rstrip")
++                    and node.args and isinstance(node.args[0], ast.Constant)
++                    and isinstance(node.args[0].value, str) and node.args[0].value in ("s", "m", "h")):
++                yield node.lineno, f"suffix test .{node.func.attr}({node.args[0].value!r})"
++            if (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult)
++                    and any(isinstance(side, ast.Constant) and side.value in (60, 3600)
++                            for side in (node.left, node.right))):
++                yield node.lineno, "multiplication by 60 or 3600"
++
++    def test_app_modules(self):
++        found = []
++        for path in sorted(APP.rglob("*.py")):
++            if path.relative_to(APP).as_posix() == OWNER:
++                continue
++            for line, what in self._members(ast.parse(path.read_text())):
++                found.append(f"{path.relative_to(APP)}:{line}: {what}")
++        self.assertEqual(found, [], "duration conversion outside app/durations.py")
++
++    def test_control_port_is_not_flagged(self):
++        tree = ast.parse("def parse_port(value):\n    return int(value)\n")
++        self.assertEqual(list(self._members(tree)), [])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..caa8103 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -7,6 +7,9 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_interval_hours(self):
++        self.assertEqual(parse_interval("2h"), 7200)
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 

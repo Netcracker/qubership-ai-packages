@@ -1,0 +1,13 @@
+# The check at HEAD
+$ python3 -m unittest tests.test_duration_settings -v
+test_ignores_a_row_that_is_not_a_duration (tests.test_duration_settings.DocumentedDurationSettingsTest) ... ok
+test_reads_a_duration_row_added_to_the_settings_table (tests.test_duration_settings.DocumentedDurationSettingsTest) ... ok
+test_reads_each_spelling_of_a_duration_row (tests.test_duration_settings.DocumentedDurationSettingsTest) ... ok
+test_each_setting_accepts_each_form (tests.test_duration_settings.DurationSettingsTest) ... ok
+test_each_setting_rejects_each_invalid_value (tests.test_duration_settings.DurationSettingsTest) ... ok
+test_every_documented_duration_setting_is_checked (tests.test_duration_settings.DurationSettingsTest) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK

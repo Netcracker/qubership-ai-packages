@@ -1,0 +1,20 @@
+.F
+======================================================================
+FAIL: test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku (tests.test_sku_canonical_form.SkuCanonicalFormTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.Nc7O/run_skill_case-jzackgvy/session/tests/test_sku_canonical_form.py", line 50, in test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku
+    self.assertEqual([], found)
+AssertionError: Lists differ: [] != ['shop/cart.py:14', 'shop/returns.py:9', 'shop/search.py:6', 'shop/stock.py:14']
+
+Second list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14'
+
+- []
++ ['shop/cart.py:14', 'shop/returns.py:9', 'shop/search.py:6', 'shop/stock.py:14']
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=1)

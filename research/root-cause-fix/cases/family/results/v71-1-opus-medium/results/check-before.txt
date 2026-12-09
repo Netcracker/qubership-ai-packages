@@ -1,0 +1,54 @@
+$ python3 -m unittest -v tests.test_duration_owner   # the check from HEAD, on the code at review-head (38e5997)
+test_every_duration_setting_calls_parse_duration (tests.test_duration_owner.DurationOwnerTest) ... test_no_unit_is_decided_outside_parse_duration (tests.test_duration_owner.DurationOwnerTest) ... test_a_duration_setting_is_reported_only_when_it_bypasses_parse_duration (tests.test_duration_owner.DurationSettingsNotDelegatingTest) ... ok
+test_a_unit_suffix_is_reported_only_where_it_is_decided (tests.test_duration_owner.UnitDecisionsTest) ... ok
+test_the_owner_tables_are_exempt_only_in_the_owner_module (tests.test_duration_owner.UnitDecisionsTest) ... ok
+
+======================================================================
+FAIL: test_every_duration_setting_calls_parse_duration (tests.test_duration_owner.DurationOwnerTest) (module='config.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-z9c85oh9-session/e8b8d510-58af-4f10-a2ac-2766996a9c84/scratchpad/c.Yvc/tests/test_duration_owner.py", line 115, in test_every_duration_setting_calls_parse_duration
+    self.assertEqual([], duration_settings_not_delegating(source))
+AssertionError: Lists differ: [] != ['parse_timeout']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'parse_timeout'
+
+- []
++ ['parse_timeout']
+
+======================================================================
+FAIL: test_every_duration_setting_calls_parse_duration (tests.test_duration_owner.DurationOwnerTest) (module='scheduler.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-z9c85oh9-session/e8b8d510-58af-4f10-a2ac-2766996a9c84/scratchpad/c.Yvc/tests/test_duration_owner.py", line 115, in test_every_duration_setting_calls_parse_duration
+    self.assertEqual([], duration_settings_not_delegating(source))
+AssertionError: Lists differ: [] != ['parse_interval']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'parse_interval'
+
+- []
++ ['parse_interval']
+
+======================================================================
+FAIL: test_no_unit_is_decided_outside_parse_duration (tests.test_duration_owner.DurationOwnerTest) (module='config.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-z9c85oh9-session/e8b8d510-58af-4f10-a2ac-2766996a9c84/scratchpad/c.Yvc/tests/test_duration_owner.py", line 110, in test_no_unit_is_decided_outside_parse_duration
+    self.assertEqual([], unit_decisions(source, owner_module=name == OWNER_MODULE))
+AssertionError: Lists differ: [] != [11, 12]
+
+Second list contains 2 additional elements.
+First extra element 0:
+11
+
+- []
++ [11, 12]
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.004s
+
+FAILED (failures=3)

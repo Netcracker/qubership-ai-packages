@@ -1,0 +1,17 @@
+diff --git a/agent-packages/address-review/.apm/skills/address-review/SKILL.md b/agent-packages/address-review/.apm/skills/address-review/SKILL.md
+index ac3aeae5..0f86d352 100644
+--- a/agent-packages/address-review/.apm/skills/address-review/SKILL.md
++++ b/agent-packages/address-review/.apm/skills/address-review/SKILL.md
+@@ -46,8 +46,10 @@ Its plan's records are the earlier fixes that `root-cause-fix` section 8 reads.
+ 
+ Read the code each finding cites at the current head, write its row in the ledger, and keep the row current as the work
+ goes on. A finding claims a wrong result, which is an input or a path on which the code, a test, or a document is wrong,
+-or it makes a proposal: a change that no wrong result requires, such as another name, structure, or design, or a test or
+-a check that this run added made to reject code that is not in the repository. A row is `open` until its evidence
++or it makes a proposal: a change that no wrong result requires, such as another name, structure, or design, or a result
++on an input outside the domain stated for the code: by its documentation, a specification it implements, or the
++request's task statement, and, for a test or a check that this run added, by the record of its class. Where these state
++different domains, which one holds is a question only the project's intent answers. A row is `open` until its evidence
+ exists.
+ 
+ | Status | The claim | Evidence |

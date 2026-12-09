@@ -1,0 +1,37 @@
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_lowercase_sku (tests.test_cart.CartTest) ... ok
+test_add_rejects_inner_whitespace_and_empty_sku (tests.test_cart.CartTest) ... ok
+test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) ... ok
+test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_canonical_sku (tests.test_catalog.CatalogTest) ... ok
+test_canonical_sku_keeps_inner_whitespace_and_hyphen (tests.test_catalog.CatalogTest) ... ok
+test_canonical_sku_of_whitespace_only_is_empty (tests.test_catalog.CatalogTest) ... ok
+test_get_known_sku (tests.test_catalog.CatalogTest) ... ok
+test_get_unknown_sku (tests.test_catalog.CatalogTest) ... ok
+test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_scanned_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_sku_as_typed_or_scanned (tests.test_returns.MatchReturnTest) ... ok
+test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_no_match_with_inner_whitespace_or_empty_sku (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_finds_nothing_for_inner_whitespace_or_empty_sku (tests.test_search.LookupTest) ... ok
+test_lookup_lowercase_sku (tests.test_search.LookupTest) ... ok
+test_lookup_scanned_sku (tests.test_search.LookupTest) ... ok
+test_lookup_sku_as_typed_or_scanned (tests.test_search.LookupTest) ... ok
+test_ignores_a_sku_that_is_not_at_the_root_of_the_receiver (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_ignores_a_value_that_is_not_a_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_ignores_an_attribute_of_another_object (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_ignores_canonical_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reports_a_sku_name_in_upper_case (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reports_a_sku_normalized_outside_canonical_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reports_a_sku_returned_by_a_function (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reports_an_element_of_a_sku_collection (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_shop_normalizes_skus_only_in_canonical_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reserve_lowercase_sku (tests.test_stock.StockTest) ... ok
+test_reserve_rejects_inner_whitespace_and_empty_sku (tests.test_stock.StockTest) ... ok
+test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) ... ok
+test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.002s
+
+OK

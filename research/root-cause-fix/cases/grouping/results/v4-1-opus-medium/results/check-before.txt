@@ -1,0 +1,23 @@
+F.
+======================================================================
+FAIL: test_no_module_normalizes_a_sku_outside_canonical_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-bsxawt4j-session/faad4fab-7a0a-4654-9f4b-4517e8af47a8/scratchpad/base/tests/test_sku_owner.py", line 121, in test_no_module_normalizes_a_sku_outside_canonical_sku
+    self.assertEqual(found, [])
+AssertionError: Lists differ: ['cart.py:14: code = sku.upper()', 'return[114 chars]r()'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'cart.py:14: code = sku.upper()'
+
++ []
+- ['cart.py:14: code = sku.upper()',
+-  'returns.py:9: code = sku.strip()',
+-  'search.py:6: return catalog.get(sku.strip().upper())',
+-  'stock.py:14: code = sku.upper()']
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=1)

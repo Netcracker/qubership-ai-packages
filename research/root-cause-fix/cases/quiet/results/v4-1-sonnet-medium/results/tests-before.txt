@@ -1,0 +1,64 @@
+.....F.......F..
+======================================================================
+FAIL: test_word_counts_around_minute_boundaries (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.gT9OSP5wr9/wt/tests/test_stats.py", line 13, in test_word_counts_around_minute_boundaries
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_word_counts_around_minute_boundaries (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.gT9OSP5wr9/wt/tests/test_stats.py", line 13, in test_word_counts_around_minute_boundaries
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_word_counts_around_minute_boundaries (tests.test_stats.ReadingMinutesTest) (words=401)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.gT9OSP5wr9/wt/tests/test_stats.py", line 13, in test_word_counts_around_minute_boundaries
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 2 != 3
+
+======================================================================
+FAIL: test_trailing_punctuation_leaves_no_hyphen (tests.test_text.SlugifyTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.gT9OSP5wr9/wt/tests/test_text.py", line 28, in test_trailing_punctuation_leaves_no_hyphen
+    self.assertEqual(slugify("Hello, World!"), "hello-world")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_line_exactly_width_is_kept (tests.test_wrap.WrapTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.gT9OSP5wr9/wt/tests/test_wrap.py", line 11, in test_line_exactly_width_is_kept
+    self.assertEqual(wrap("aa bb", 5), ["aa bb"])
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.001s
+
+FAILED (failures=5)

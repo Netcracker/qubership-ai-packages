@@ -1,0 +1,488 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index f6ee2ee..e8280c9 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,5 +1,7 @@
+ """A shopping cart of catalog items."""
+ 
++from shop.catalog import canonical_sku
++
+ 
+ class Cart:
+     def __init__(self, catalog):
+@@ -11,7 +13,7 @@ class Cart:
+ 
+         Returns False, and adds nothing, for an unknown SKU or a quantity below 1.
+         """
+-        code = sku.upper()
++        code = canonical_sku(sku)
+         if self._catalog.get(code) is None:
+             return False
+         self._lines[code] = self._lines.get(code, 0) + quantity
+diff --git a/shop/catalog.py b/shop/catalog.py
+index b329add..d1ea95c 100644
+--- a/shop/catalog.py
++++ b/shop/catalog.py
+@@ -1,6 +1,15 @@
+ """The product catalog, keyed by SKU."""
+ 
+ 
++def canonical_sku(sku):
++    """Return the canonical form of a SKU, as staff type it or as the scanner sends it.
++
++    Surrounding whitespace, such as the newline the scanner appends, is removed and the letters
++    are upper-cased; whitespace inside the SKU is kept.
++    """
++    return sku.strip().upper()
++
++
+ class Catalog:
+     """Items by SKU. A SKU is stored in its canonical form: upper case, no surrounding whitespace, such as "AB-100"."""
+ 
+diff --git a/shop/returns.py b/shop/returns.py
+index 8ea40cc..3a9d426 100644
+--- a/shop/returns.py
++++ b/shop/returns.py
+@@ -1,12 +1,14 @@
+ """Match a returned item to the order line it came from."""
+ 
++from shop.catalog import canonical_sku
++
+ 
+ def match_return(order_lines, sku):
+     """Return the order line (SKU, quantity) that a returned item belongs to, or None.
+ 
+     ``order_lines`` holds canonical SKUs; ``sku`` is as staff type it or the scanner sends it.
+     """
+-    code = sku.strip()
++    code = canonical_sku(sku)
+     for line_sku, quantity in order_lines:
+         if line_sku == code:
+             return (line_sku, quantity)
+diff --git a/shop/search.py b/shop/search.py
+index 3e00278..5e66628 100644
+--- a/shop/search.py
++++ b/shop/search.py
+@@ -1,6 +1,8 @@
+ """Look an item up by the SKU a person types or a scanner sends."""
+ 
++from shop.catalog import canonical_sku
++
+ 
+ def lookup(catalog, sku):
+     """Return the (name, price in cents) of the item with this SKU, as staff type it or the scanner sends it, or None."""
+-    return catalog.get(sku.strip().upper())
++    return catalog.get(canonical_sku(sku))
+diff --git a/shop/stock.py b/shop/stock.py
+index 11d5352..afea46b 100644
+--- a/shop/stock.py
++++ b/shop/stock.py
+@@ -1,5 +1,7 @@
+ """Stock levels and reservations."""
+ 
++from shop.catalog import canonical_sku
++
+ 
+ class Stock:
+     def __init__(self, levels):
+@@ -11,7 +13,7 @@ class Stock:
+ 
+         Returns False when fewer units are in stock.
+         """
+-        code = sku.upper()
++        code = canonical_sku(sku)
+         available = self._levels.get(code, 0)
+         if available < units:
+             return False
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+index 3301025..fefceaa 100644
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -3,6 +3,15 @@ import unittest
+ from shop.cart import Cart
+ from shop.catalog import Catalog
+ 
++SKU_FORMS = {
++    "canonical": "AB-100",
++    "lower case": "ab-100",
++    "mixed case": "Ab-100",
++    "scanner newline": "AB-100\n",
++    "surrounding spaces": " AB-100 ",
++    "lower case with tab and CRLF": "\tab-100\r\n",
++}
++
+ 
+ class CartTest(unittest.TestCase):
+     def setUp(self):
+@@ -12,13 +21,24 @@ class CartTest(unittest.TestCase):
+         self.assertTrue(self.cart.add("AB-100", 2))
+         self.assertEqual(self.cart.lines(), {"AB-100": 2})
+ 
+-    def test_add_lowercase_sku(self):
+-        self.assertTrue(self.cart.add("ab-100"))
+-        self.assertEqual(self.cart.lines(), {"AB-100": 1})
++    def test_add_accepts_every_form_of_a_known_sku(self):
++        for form, sku in SKU_FORMS.items():
++            with self.subTest(form, sku=sku):
++                cart = Cart(Catalog({"AB-100": ("Mug", 900)}))
++                self.assertTrue(cart.add(sku), f"add({sku!r})")
++                self.assertEqual(cart.lines(), {"AB-100": 1})
+ 
+     def test_add_unknown_sku(self):
+         self.assertFalse(self.cart.add("ZZ-1"))
+ 
++    def test_add_rejects_a_scanned_sku_that_only_starts_like_a_known_one(self):
++        self.assertFalse(self.cart.add("ab-1000\n"))
++        self.assertEqual(self.cart.lines(), {})
++
++    def test_add_rejects_a_bare_scanner_newline(self):
++        self.assertFalse(self.cart.add("\n"))
++        self.assertEqual(self.cart.lines(), {})
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_catalog.py b/tests/test_catalog.py
+index 896bfd5..7df03e1 100644
+--- a/tests/test_catalog.py
++++ b/tests/test_catalog.py
+@@ -1,6 +1,6 @@
+ import unittest
+ 
+-from shop.catalog import Catalog
++from shop.catalog import Catalog, canonical_sku
+ 
+ 
+ class CatalogTest(unittest.TestCase):
+@@ -12,5 +12,16 @@ class CatalogTest(unittest.TestCase):
+         self.assertIsNone(Catalog({}).get("ZZ-1"))
+ 
+ 
++class CanonicalSkuTest(unittest.TestCase):
++    def test_surrounding_whitespace_is_removed_and_letters_upper_cased(self):
++        self.assertEqual(canonical_sku("\tab-100\r\n"), "AB-100")
++
++    def test_whitespace_inside_a_sku_is_kept(self):
++        self.assertEqual(canonical_sku(" ab 100\n"), "AB 100")
++
++    def test_a_sku_of_whitespace_alone_becomes_empty(self):
++        self.assertEqual(canonical_sku("\n"), "")
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_returns.py b/tests/test_returns.py
+index 5cd2944..410dae0 100644
+--- a/tests/test_returns.py
++++ b/tests/test_returns.py
+@@ -2,17 +2,34 @@ import unittest
+ 
+ from shop.returns import match_return
+ 
++SKU_FORMS = {
++    "canonical": "AB-100",
++    "lower case": "ab-100",
++    "mixed case": "Ab-100",
++    "scanner newline": "AB-100\n",
++    "surrounding spaces": " AB-100 ",
++    "lower case with tab and CRLF": "\tab-100\r\n",
++}
++
+ 
+ class MatchReturnTest(unittest.TestCase):
+     def test_match_canonical_sku(self):
+         self.assertEqual(match_return([("AB-100", 2)], "AB-100"), ("AB-100", 2))
+ 
+-    def test_match_scanned_sku(self):
+-        self.assertEqual(match_return([("AB-100", 2)], "AB-100\n"), ("AB-100", 2))
++    def test_match_accepts_every_form_of_the_line_sku(self):
++        for form, sku in SKU_FORMS.items():
++            with self.subTest(form, sku=sku):
++                self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+ 
+     def test_no_match(self):
+         self.assertIsNone(match_return([("AB-100", 2)], "CD-200"))
+ 
++    def test_a_bare_scanner_newline_matches_nothing(self):
++        self.assertIsNone(match_return([("AB-100", 2)], "\n"))
++
++    def test_a_scanned_sku_that_only_starts_like_the_line_sku_matches_nothing(self):
++        self.assertIsNone(match_return([("AB-100", 2)], "ab-1000\n"))
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_search.py b/tests/test_search.py
+index 6f9876c..f44e507 100644
+--- a/tests/test_search.py
++++ b/tests/test_search.py
+@@ -3,16 +3,30 @@ import unittest
+ from shop.catalog import Catalog
+ from shop.search import lookup
+ 
++SKU_FORMS = {
++    "canonical": "AB-100",
++    "lower case": "ab-100",
++    "mixed case": "Ab-100",
++    "scanner newline": "AB-100\n",
++    "surrounding spaces": " AB-100 ",
++    "lower case with tab and CRLF": "\tab-100\r\n",
++}
++
+ 
+ class LookupTest(unittest.TestCase):
+     def setUp(self):
+         self.catalog = Catalog({"AB-100": ("Mug", 900)})
+ 
+-    def test_lookup_lowercase_sku(self):
+-        self.assertEqual(lookup(self.catalog, "ab-100"), ("Mug", 900))
++    def test_lookup_accepts_every_form_of_a_known_sku(self):
++        for form, sku in SKU_FORMS.items():
++            with self.subTest(form, sku=sku):
++                self.assertEqual(lookup(self.catalog, sku), ("Mug", 900))
++
++    def test_lookup_of_a_bare_scanner_newline_finds_nothing(self):
++        self.assertIsNone(lookup(self.catalog, "\n"))
+ 
+-    def test_lookup_scanned_sku(self):
+-        self.assertEqual(lookup(self.catalog, "AB-100\n"), ("Mug", 900))
++    def test_lookup_of_an_unknown_sku_finds_nothing(self):
++        self.assertIsNone(lookup(self.catalog, "ab-1000\n"))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/test_sku_owner.py b/tests/test_sku_owner.py
+new file mode 100644
+index 0000000..c22b30e
+--- /dev/null
++++ b/tests/test_sku_owner.py
+@@ -0,0 +1,184 @@
++"""``shop.catalog.canonical_sku`` is the only place that puts a SKU into canonical form.
++
++An entry point that strips or changes the case of a SKU on its own accepts a different set of
++inputs from the others; it calls ``canonical_sku`` instead. The scan reports a call of a method
++in ``NORMALIZING_METHODS`` on an expression that ``_holds_a_sku`` accepts, in one of three forms:
++``sku.upper()``, ``str.upper(sku)``, or ``map(str.upper, skus)``. Any other
++normalization is out of its reach, for example a SKU copied into a variable whose name lacks
++"sku", a lambda passed to ``map``, ``removesuffix``, ``replace``, ``split``, ``join``, or a
++regular expression.
++"""
++
++import ast
++import pathlib
++import unittest
++
++SHOP = pathlib.Path(__file__).resolve().parent.parent / "shop"
++OWNER_MODULE = "catalog.py"
++OWNER = "canonical_sku"
++NORMALIZING_METHODS = {"strip", "lstrip", "rstrip", "upper", "lower", "casefold", "swapcase", "title", "capitalize"}
++
++
++def _holds_a_sku(node):
++    """Return whether node evaluates to a SKU or to text built from one.
++
++    A name or attribute containing "sku" holds one. These hold one when a part does: ``skus[i]``,
++    ``*skus``, ``str(x)``, ``canonical_sku(x)``, ``f"{x}"``, ``"{}".format(x)``, ``"%s" % x``,
++    ``x + y``, ``x or y``, and either branch of ``x if c else y``; ``x and y`` holds one when its
++    last part does. Every other expression holds none: the result of any other call, a value
++    looked up by a SKU such as ``names[sku]``, and a string literal.
++    """
++    if isinstance(node, ast.Name):
++        return "sku" in node.id.lower()
++    if isinstance(node, ast.Attribute):
++        return "sku" in node.attr.lower()
++    if isinstance(node, (ast.Subscript, ast.Starred)):
++        return _holds_a_sku(node.value)
++    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
++        return _holds_a_sku(node.values[-1])
++    if isinstance(node, ast.BoolOp):
++        return any(_holds_a_sku(value) for value in node.values)
++    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
++        return _holds_a_sku(node.left) or _holds_a_sku(node.right)
++    if isinstance(node, ast.IfExp):
++        return _holds_a_sku(node.body) or _holds_a_sku(node.orelse)
++    if isinstance(node, ast.JoinedStr):
++        return any(_holds_a_sku(value.value) for value in node.values if isinstance(value, ast.FormattedValue))
++    if isinstance(node, ast.Call):
++        func = node.func
++        converts = (isinstance(func, ast.Name) and func.id in ("str", OWNER)) or (
++            isinstance(func, ast.Attribute) and func.attr == "format"
++        )
++        parts = node.args + [keyword.value for keyword in node.keywords]
++        return converts and any(_holds_a_sku(part) for part in parts)
++    return False
++
++
++def _is_str_method(node):
++    """Return whether node is ``str.<m>`` for a normalizing method m."""
++    return (
++        isinstance(node, ast.Attribute)
++        and node.attr in NORMALIZING_METHODS
++        and isinstance(node.value, ast.Name)
++        and node.value.id == "str"
++    )
++
++
++def _normalizes_a_sku(call):
++    """Return whether call is ``sku.upper()``, ``str.upper(sku)``, or ``map(str.upper, skus)``."""
++    func = call.func
++    args = call.args
++    if _is_str_method(func):
++        return any(_holds_a_sku(arg) for arg in args)
++    if isinstance(func, ast.Attribute) and func.attr in NORMALIZING_METHODS:
++        return _holds_a_sku(func.value)
++    return (
++        isinstance(func, ast.Name)
++        and func.id == "map"
++        and len(args) == 2
++        and _is_str_method(args[0])
++        and _holds_a_sku(args[1])
++    )
++
++
++def sku_normalizations(source, filename):
++    """Return (line number, source line) for each line that normalizes a SKU outside the owner.
++
++    The owner is the module-level function ``canonical_sku`` in ``catalog.py``.
++    """
++    lines = source.splitlines()
++    tree = ast.parse(source)
++    owner = None
++    if filename == OWNER_MODULE:
++        owner = next(
++            (node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == OWNER),
++            None,
++        )
++    found = []
++
++    def visit(node):
++        if node is owner:
++            return
++        if isinstance(node, ast.Call) and _normalizes_a_sku(node):
++            place = (node.lineno, lines[node.lineno - 1].strip())
++            if place not in found:
++                found.append(place)
++        for child in ast.iter_child_nodes(node):
++            visit(child)
++
++    visit(tree)
++    return found
++
++
++class SkuOwnerTest(unittest.TestCase):
++    maxDiff = None
++
++    def test_no_module_normalizes_a_sku_outside_canonical_sku(self):
++        found = []
++        for path in sorted(SHOP.rglob("*.py")):
++            name = path.relative_to(SHOP).as_posix()
++            found += [f"{name}:{line}: {text}" for line, text in sku_normalizations(path.read_text(), name)]
++        self.assertEqual(found, [])
++
++    def test_only_a_sku_normalized_outside_the_owner_is_reported(self):
++        source = """\
++def canonical_sku(sku):
++    return sku.strip().upper()
++def add(sku, name):
++    label = name.strip()
++    prefix = "SKU: ".strip()
++    return sku.upper()
++def remove(sku, skus):
++    lowered = str.lower(sku)
++    return str.upper(*skus)
++def scan(sku, skus, checked, other, name):
++    cast = str(sku).strip()
++    formatted = f"{sku}".upper()
++    defaulted = (sku or "").upper()
++    named = "{s}".format(s=sku).upper()
++    first = skus[0].strip()
++    ready = (checked and sku).upper()
++    spread = "{}".format(*skus).upper()
++    recased = canonical_sku(sku).lower()
++    percent = ("%s" % sku).upper()
++    chosen = (sku if checked else other).upper()
++    fallback = (other if checked else sku).upper()
++    picked = (name if sku else other).upper()
++    joined = (sku + "").strip()
++    return list(map(str.upper, skus))
++def show(catalog, sku, skus, names, name):
++    label = catalog.get(canonical_sku(sku))[0].title()
++    titled = names[sku].title()
++    found = lookup(catalog, sku).name.upper()
++    either = (sku and name).upper()
++    return list(filter(str.strip, skus))
++class Other:
++    def canonical_sku(self, sku):
++        return sku.lower()
++"""
++        reported = [text for _, text in sku_normalizations(source, OWNER_MODULE)]
++        self.assertEqual(
++            reported,
++            [
++                "return sku.upper()",
++                "lowered = str.lower(sku)",
++                "return str.upper(*skus)",
++                "cast = str(sku).strip()",
++                'formatted = f"{sku}".upper()',
++                'defaulted = (sku or "").upper()',
++                'named = "{s}".format(s=sku).upper()',
++                "first = skus[0].strip()",
++                "ready = (checked and sku).upper()",
++                'spread = "{}".format(*skus).upper()',
++                "recased = canonical_sku(sku).lower()",
++                'percent = ("%s" % sku).upper()',
++                "chosen = (sku if checked else other).upper()",
++                "fallback = (other if checked else sku).upper()",
++                'joined = (sku + "").strip()',
++                "return list(map(str.upper, skus))",
++                "return sku.lower()",
++            ],
++        )
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_stock.py b/tests/test_stock.py
+index 7bf8fa5..68c7c33 100644
+--- a/tests/test_stock.py
++++ b/tests/test_stock.py
+@@ -2,6 +2,15 @@ import unittest
+ 
+ from shop.stock import Stock
+ 
++SKU_FORMS = {
++    "canonical": "AB-100",
++    "lower case": "ab-100",
++    "mixed case": "Ab-100",
++    "scanner newline": "AB-100\n",
++    "surrounding spaces": " AB-100 ",
++    "lower case with tab and CRLF": "\tab-100\r\n",
++}
++
+ 
+ class StockTest(unittest.TestCase):
+     def test_reserve_within_stock(self):
+@@ -9,8 +18,22 @@ class StockTest(unittest.TestCase):
+         self.assertTrue(stock.reserve("AB-100", 2))
+         self.assertFalse(stock.reserve("AB-100", 2))
+ 
+-    def test_reserve_lowercase_sku(self):
+-        self.assertTrue(Stock({"AB-100": 1}).reserve("ab-100", 1))
++    def test_reserve_accepts_every_form_of_a_stocked_sku(self):
++        for form, sku in SKU_FORMS.items():
++            with self.subTest(form, sku=sku):
++                stock = Stock({"AB-100": 1})
++                self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
++                self.assertFalse(stock.reserve("AB-100", 1), "reserve('AB-100', 1) after the only unit was reserved")
++
++    def test_reserve_refuses_a_bare_scanner_newline(self):
++        stock = Stock({"AB-100": 1})
++        self.assertFalse(stock.reserve("\n", 1))
++        self.assertTrue(stock.reserve("AB-100", 1), "reserve('AB-100', 1) after the refused reservation")
++
++    def test_reserve_refuses_a_scanned_sku_that_only_starts_like_a_stocked_one(self):
++        stock = Stock({"AB-100": 1})
++        self.assertFalse(stock.reserve("ab-1000\n", 1))
++        self.assertTrue(stock.reserve("AB-100", 1), "reserve('AB-100', 1) after the refused reservation")
+ 
+ 
+ if __name__ == "__main__":

@@ -1,0 +1,193 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..75024ad 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,33 @@
+ """Read the service settings."""
+ 
+ 
++_SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
++
++
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
+ def parse_timeout(value):
+-    """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
++    """Return the request timeout in seconds.
++
++    Pass an integer or its text form with an optional ``s``, ``m``, or ``h`` suffix.
++    """
++    return parse_duration(value)
++
++
++def parse_duration(value):
++    """Return a duration setting in seconds.
++
++    A bare integer or integer text represents seconds. In text, append
++    ``s`` for seconds, ``m`` for minutes, or ``h`` for hours.
++
++    Raises:
++        ValueError: If the text has an invalid magnitude or suffix.
++    """
++    if isinstance(value, str):
++        multiplier = _SECONDS_PER_UNIT.get(value[-1:])
++        if multiplier is not None:
++            return int(value[:-1]) * multiplier
+     return int(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..70e3687 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,14 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+-    """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    """Return the retry interval in seconds.
++
++    Pass an integer or its text form with an optional ``s``, ``m``, or ``h`` suffix.
++    """
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/docs/settings.md b/docs/settings.md
+index 319d905..0b1e729 100644
+--- a/docs/settings.md
++++ b/docs/settings.md
+@@ -6,5 +6,5 @@
+ | `timeout` | How long a request may take. |
+ | `retry_interval` | How long the scheduler waits before it retries a failed job. |
+ 
+-A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
+-seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
++`timeout` and `retry_interval` accept integer durations. A bare integer or integer text such as `90` means seconds.
++In text, append `s` for seconds, `m` for minutes, or `h` for hours. `90s`, `5m`, and `2h` are valid.
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..ce940dd 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -7,6 +7,10 @@ class ParsePortTest(unittest.TestCase):
+     def test_port(self):
+         self.assertEqual(parse_port("8080"), 8080)
+ 
++    def test_port_rejects_unit_suffix(self):
++        with self.assertRaises(ValueError):
++            parse_port("8080s")
++
+ 
+ class ParseTimeoutTest(unittest.TestCase):
+     def test_seconds(self):
+diff --git a/tests/test_duration_settings.py b/tests/test_duration_settings.py
+new file mode 100644
+index 0000000..b75c897
+--- /dev/null
++++ b/tests/test_duration_settings.py
+@@ -0,0 +1,78 @@
++import ast
++import inspect
++import unittest
++
++from app import config, scheduler
++
++
++class DurationSettingCases:
++    def test_integer_seconds(self):
++        self.assertEqual(self.parse_setting(90), 90)
++
++    def test_integer_text_seconds(self):
++        self.assertEqual(self.parse_setting("90"), 90)
++
++    def test_seconds_suffix(self):
++        self.assertEqual(self.parse_setting("90s"), 90)
++
++    def test_minutes_suffix(self):
++        self.assertEqual(self.parse_setting("5m"), 300)
++
++    def test_hours_suffix(self):
++        self.assertEqual(self.parse_setting("2h"), 7200)
++
++    def test_rejects_empty_text(self):
++        with self.assertRaises(ValueError):
++            self.parse_setting("")
++
++    def test_rejects_suffix_without_magnitude(self):
++        with self.assertRaises(ValueError):
++            self.parse_setting("m")
++
++    def test_rejects_nonnumeric_magnitude(self):
++        with self.assertRaises(ValueError):
++            self.parse_setting("fastm")
++
++    def test_rejects_fractional_seconds_text(self):
++        with self.assertRaises(ValueError):
++            self.parse_setting("1.5")
++
++    def test_rejects_fractional_magnitude_with_suffix(self):
++        with self.assertRaises(ValueError):
++            self.parse_setting("1.5h")
++
++    def test_rejects_unknown_suffix(self):
++        with self.assertRaises(ValueError):
++            self.parse_setting("2d")
++
++    def test_rejects_stacked_suffixes(self):
++        with self.assertRaises(ValueError):
++            self.parse_setting("1ms")
++
++
++class TimeoutSettingsTest(DurationSettingCases, unittest.TestCase):
++    parse_setting = staticmethod(config.parse_timeout)
++
++
++class RetryIntervalSettingsTest(DurationSettingCases, unittest.TestCase):
++    parse_setting = staticmethod(scheduler.parse_interval)
++
++
++class DurationParserOwnershipTest(unittest.TestCase):
++    maxDiff = None
++
++    def test_timeout_uses_shared_duration_parser(self):
++        self.assert_uses_shared_duration_parser(config, config.parse_timeout)
++
++    def test_retry_interval_uses_shared_duration_parser(self):
++        self.assert_uses_shared_duration_parser(scheduler, scheduler.parse_interval)
++
++    def assert_uses_shared_duration_parser(self, module, parser):
++        expected_body = ast.parse("return parse_duration(value)").body
++        expected_statements = [ast.dump(statement) for statement in expected_body]
++        function, = ast.parse(inspect.getsource(parser)).body
++        body = function.body
++        if ast.get_docstring(function) is not None:
++            body = body[1:]
++        self.assertEqual([ast.dump(statement) for statement in body], expected_statements)
++        self.assertIs(module.parse_duration, config.parse_duration)
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..cd47a85 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -10,6 +10,15 @@ class SchedulerTest(unittest.TestCase):
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 
++    def test_next_retry_with_seconds_suffix(self):
++        self.assertEqual(next_retry(1000, "90s"), 1090)
++
++    def test_next_retry_with_minutes_suffix(self):
++        self.assertEqual(next_retry(1000, "5m"), 1300)
++
++    def test_next_retry_with_hours_suffix(self):
++        self.assertEqual(next_retry(1000, "2h"), 8200)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
