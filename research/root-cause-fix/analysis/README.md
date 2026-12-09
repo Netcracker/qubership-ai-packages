@@ -4,7 +4,7 @@ The redraw of both skills (v4) made Opus on the `grouping` case take five indepe
 `final-review` runs in the other. Five iterations followed, each tried on one or two runs per cell before the full
 matrix ran on the last. Every iteration is a snapshot of the working tree, not a commit of this branch, so its skill
 text is kept here as a diff against the one before it. To rebuild an iteration, apply the diffs in order to the skills
-at `4a62fd3f`.
+at `4a62fd3f`. The v7.1 skills are also the ones in `c62dd2c4`.
 
 | Iteration | What changed | Diff | Runs |
 | --- | --- | --- | --- |

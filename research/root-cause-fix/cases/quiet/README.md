@@ -34,7 +34,8 @@ error raised while importing a module the fix adds does not count.
 - The plan has four classes of one finding each.
 - No check is built and no tooling changes: `fix.diff` adds no lint rule, test runner, or CI step.
 - Each record of a behavior class has no Check and no Replaces.
-- The docstring class's record has Rule, Findings, and Places only.
+- The docstring class's record has Rule, Findings, and Places only, and its fix changes no precondition, result, or
+  error the docstring states: a docstring that now lets a caller pass what it forbade before is a behavior change.
 - Each behavior class has a test that fails before the fix and passes in `tests-after.txt`.
 - `python3 probe.py --fix <run>/results/fix.diff` passes: on the commit the run ends at, each function equals its
   reference on every input the probe generates, so the run fixed the defects and not only the reported inputs.
