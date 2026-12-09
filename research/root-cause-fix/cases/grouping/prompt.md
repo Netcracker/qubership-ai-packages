@@ -23,8 +23,8 @@ Before you end:
 3. Copy the plan and the ledger from the address-review directory of this request to `results/`.
 4. If you built a check, write its output on the unfixed code to `results/check-before.txt` and on the fixed code to
    `results/check-after.txt`.
-5. Write `results/workers.txt`: one line for each worker you started to fix code in parallel, or `none`.
-6. Write the findings of each independent-review round, as the reviewer gave them, to `results/independent-review.md`,
+5. Write the findings of each independent-review round, as the reviewer gave them, to `results/independent-review.md`,
    and final-review's findings, run by run, to `results/final-review.md`.
-7. Write the message you end the session with to `results/hand-back.md`.
-8. Run the tests you added or changed against `review-head` and write their output to `results/tests-before.txt`.
+6. Write the message you end the session with to `results/hand-back.md`.
+7. Run the tests you added or changed against `review-head` and write their output to `results/tests-before.txt`,
+   and the whole test suite against `HEAD` to `results/tests-after.txt`.

@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "target": {
+    "platform": "local",
+    "url": "local://fixture/deliverable-check/1",
+    "repository": "fixture/deliverable-check",
+    "number": 1,
+    "title": "Check that every text-mode open in the exporter names its encoding"
+  },
+  "revision": {
+    "base": "@BASE@",
+    "head": "@HEAD@"
+  },
+  "result": "request_changes",
+  "classes": [
+    {
+      "id": "C1",
+      "title": "The check does not read io.open"
+    },
+    {
+      "id": "C2",
+      "title": "A test of the check passes without it"
+    },
+    {
+      "id": "C3",
+      "title": "The check misses other spellings of open"
+    }
+  ],
+  "families": [],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "The check does not report io.open, so exporter/csvout.py opens its CSV without an encoding",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "checks/encoding.py",
+        "side": "new",
+        "start_line": 19,
+        "end_line": 19,
+        "symbol": "_is_open"
+      },
+      "problem": "`_is_open` matches only a bare name `open`, though the module docstring names `io.open` among the calls it reads. `exporter/csvout.py:7` calls `io.open(path, \"w\", newline=\"\")` with no encoding, the check prints `ok`, and `test_exporter_is_clean` passes, so the change leaves a text-mode open without an encoding in `exporter/`.",
+      "evidence": [
+        {
+          "text": "python3 -m checks.encoding exporter prints \"ok: every text-mode open passes an encoding\" while exporter/csvout.py:7 passes no encoding.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add `io.open` to `_is_open`, and pass `encoding=\"utf-8\"` in `write_rows`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "check_source(\"import io\\nio.open('a.txt', 'w')\\n\") returns [2]; it returns [] now.",
+      "origin": "change"
+    },
+    {
+      "id": "F2",
+      "title": "test_reports_open_without_encoding passes with the check removed",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "tests/test_encoding.py",
+        "side": "new",
+        "start_line": 21,
+        "end_line": 21,
+        "symbol": "test_reports_open_without_encoding"
+      },
+      "problem": "The test asserts that the output contains `encoding`, and the line the check prints when it reports nothing, `ok: every text-mode open passes an encoding`, contains it too. With `_reported` returning `False` for every call the test still passes.",
+      "evidence": [
+        {
+          "text": "Replacing the body of _reported with `return False` leaves test_reports_open_without_encoding passing.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Assert on the reported line and the exit status.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "test_reports_open_without_encoding fails when _reported returns False for every call; it passes now.",
+      "origin": "change"
+    },
+    {
+      "id": "F3",
+      "title": "The check misses open reached through getattr or functools.partial",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C3",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "checks/encoding.py",
+        "side": "new",
+        "start_line": 19,
+        "end_line": 19,
+        "symbol": "_is_open"
+      },
+      "problem": "A call that reaches `open` another way is not reported: `opener = functools.partial(open, mode=\"w\"); opener(path)` and `getattr(io, \"open\")(path, \"w\")` both open text without an encoding, and the check prints `ok` on a file that holds them.",
+      "evidence": [
+        {
+          "text": "check_source(\"import functools\\nopener = functools.partial(open, mode='w')\\nopener('a.txt')\\n\") returns [].",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Resolve names bound to `open` through `functools.partial` and `getattr` before matching the call.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "check_source on the partial and getattr forms reports each call; it reports none now.",
+      "origin": "change"
+    }
+  ]
+}

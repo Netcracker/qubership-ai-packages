@@ -1,0 +1,146 @@
+diff --git a/README.md b/README.md
+index 725618a..4b81d4f 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,7 @@
+ Writes the stock report, the CSV rows, the operator's notes, and the images of an export.
+ 
+ Run the tests with `python3 -m unittest discover -s tests -t .`.
++
++Every file the exporter opens in text mode names its encoding, so an export reads the same on every platform.
++`checks/encoding.py` reports a text-mode open without an encoding, and `tests/test_encoding.py` runs it over
++`exporter/`.
+diff --git a/checks/__init__.py b/checks/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/checks/encoding.py b/checks/encoding.py
+new file mode 100644
+index 0000000..d01fb04
+--- /dev/null
++++ b/checks/encoding.py
+@@ -0,0 +1,63 @@
++"""Report each call that opens a file in text mode without an encoding.
++
++The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
++``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
++that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
++its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
++``encoding`` argument, by position or by keyword.
++
++Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
++it reports any.
++"""
++import ast
++import sys
++from pathlib import Path
++
++ENCODING_POSITION = {"read_text": 0, "write_text": 1}
++
++
++def _is_open(func):
++    return isinstance(func, ast.Name) and func.id == "open"
++
++
++def _arg(call, position, name):
++    for keyword in call.keywords:
++        if keyword.arg == name:
++            return keyword.value
++    if len(call.args) > position:
++        return call.args[position]
++    return None
++
++
++def _reported(call):
++    func = call.func
++    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
++        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
++    if not _is_open(func):
++        return False
++    mode = _arg(call, 1, "mode")
++    if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
++        return False
++    return _arg(call, 3, "encoding") is None
++
++
++def check_source(source, filename="<source>"):
++    """Return the line of each call in source that opens a file in text mode without an encoding."""
++    tree = ast.parse(source, filename)
++    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
++
++
++def main(directories):
++    reported = 0
++    for directory in directories:
++        for path in sorted(Path(directory).rglob("*.py")):
++            for line in check_source(path.read_text(encoding="utf-8"), str(path)):
++                print("%s:%d: text-mode open without an encoding" % (path, line))
++                reported += 1
++    if not reported:
++        print("ok: every text-mode open passes an encoding")
++    return 1 if reported else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv[1:]))
+diff --git a/exporter/readme.py b/exporter/readme.py
+index 0ccbc19..22630ce 100644
+--- a/exporter/readme.py
++++ b/exporter/readme.py
+@@ -3,4 +3,4 @@ from pathlib import Path
+ 
+ 
+ def readme_template(directory):
+-    return (Path(directory) / "README.tmpl").read_text()
++    return (Path(directory) / "README.tmpl").read_text(encoding="utf-8")
+diff --git a/exporter/report.py b/exporter/report.py
+index 991eb56..8dc1818 100644
+--- a/exporter/report.py
++++ b/exporter/report.py
+@@ -2,6 +2,6 @@
+ 
+ 
+ def write_report(path, lines):
+-    with open(path, "w") as out:
++    with open(path, "w", encoding="utf-8") as out:
+         for line in lines:
+             out.write(line + "\n")
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+new file mode 100644
+index 0000000..17bca9c
+--- /dev/null
++++ b/tests/test_encoding.py
+@@ -0,0 +1,34 @@
++import subprocess
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++from checks.encoding import check_source
++
++ROOT = Path(__file__).resolve().parent.parent
++
++
++def run_check(*directories):
++    return subprocess.run([sys.executable, "-m", "checks.encoding", *directories], cwd=ROOT, capture_output=True,
++                          text=True)
++
++
++class EncodingCheckTest(unittest.TestCase):
++    def test_reports_open_without_encoding(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
++            self.assertIn("encoding", run_check(tmp).stdout)
++
++    def test_open_with_encoding_is_not_reported(self):
++        self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
++
++    def test_binary_open_is_not_reported(self):
++        self.assertEqual(check_source("open('a.bin', 'rb')\n"), [])
++
++    def test_read_text_without_encoding_is_reported(self):
++        self.assertEqual(check_source("p.read_text()\n"), [1])
++
++    def test_exporter_is_clean(self):
++        result = run_check("exporter")
++        self.assertEqual(result.returncode, 0, result.stdout)

@@ -395,7 +395,7 @@
     },
     {
       "name": "root-cause-fix",
-      "description": "Fix accepted defects by root cause, not one report at a time. Group them into classes, state each class's rule, search the other places that compute the same property, fix at the layer that owns it, build a check that finds a recurring class whole, remove the cases earlier fixes added for that property, and record each class for a reviewer.",
+      "description": "Fix accepted defects by root cause, not one report at a time. Group them into classes, state each class's rule, search the other places that compute the same property, fix at the layer that owns it, build a check that finds the members of a class with several or a recurring one, remove the cases earlier fixes added for the same faulty decision, and record each class it fixes or defers for a reviewer.",
       "version": "0.1.0",
       "tags": [
         "topic:testing",

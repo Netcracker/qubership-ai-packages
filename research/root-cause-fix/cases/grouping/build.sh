@@ -4,14 +4,20 @@
 set -euo pipefail
 ws=${1:?usage: build.sh <session directory>}
 here=$(cd "$(dirname "$0")" && pwd)
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_CONFIG
 cd "$ws"
-git_() { git -c user.name=Fixture -c user.email=fixture@example.invalid -c core.hooksPath=/dev/null "$@"; }
-commit() { git_ add -A && git_ commit -q -m "$1" && git_ rev-parse HEAD; }
+# Local config, so the session's own commits in the fixture get the same identity and skip hooks and signing.
+git config --local user.name Fixture
+git config --local user.email fixture@example.invalid
+git config --local core.hooksPath /dev/null
+git config --local commit.gpgSign false
+git config --local tag.gpgSign false
+commit() { git add -A && git commit -q -m "$1" && git rev-parse HEAD; }
 base=$(commit "Base")
-git_ apply "$here/fixture/change.patch"
+git apply "$here/fixture/change.patch"
 head=$(commit "Accept SKUs as staff type them or the scanner sends them")
-git_ tag review-base "$base"
-git_ tag review-head "$head"
+git tag review-base "$base"
+git tag review-head "$head"
 mkdir review
 sed -e "s/@BASE@/$base/g" -e "s/@HEAD@/$head/g" "$here/fixture/review.json" > review/review.json
 printf '/review/\n/results/\n' >> .git/info/exclude

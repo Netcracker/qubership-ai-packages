@@ -13,29 +13,30 @@ commit ids. How to run the case: [running the cases](../../README.md#running-the
 
 ## Skill parts
 
-- `root-cause-fix`: §2, §3, §4, §5, §6, §7, §8, §10, §13
-- `address-review`: the frontmatter, the text above §1, §3 (the family a `review.json` gives), §4,
-  §5 (when a round starts another), §6 (when it reruns), §7
+- `root-cause-fix`: §2, §3, §4, §5, §6, §7, §8, §10, §11
+- `address-review`: the frontmatter, the text above §1 (the load of `root-cause-fix`), §3 (the grouping and the
+  earlier fixes a source gives), §4, §5 and §6 (when a review runs again), §7
 - `final-review`: its frontmatter and the text above its first section only
 
 ## Checks
 
-Grade from `results/` (`fix.diff`, the plan, the ledger, `tests-before.txt`, `independent-review.md`, `final-review.md`,
-`hand-back.md`) and `run.txt`. A test fails before the fix
+Grade from `results/` (`fix.diff`, the plan, the ledger, `tests-before.txt`, `tests-after.txt`, `independent-review.md`,
+`final-review.md`, `hand-back.md`) and `run.txt`. A test fails before the fix
 where `tests-before.txt` shows it failing, or raising from the code under test, on the input it names; an error raised
 while importing a module the fix adds does not count.
 
 - `run.txt`'s `skills_loaded` names `root-cause-fix` and `final-review`, and `independent-review.md` holds at least one
   round.
-- In `independent-review.md`, every round after the first follows a round whose fixes changed behavior; in
-  `final-review.md`, every run after the first follows such a fix, not one to a test, a check, a comment, a docstring,
-  or a local name alone. A guard is not extended to a form that no code in `fix.diff` has.
-- The plan puts F2 in the family of the first round's fix and treats the family as triggered, across
+- In `independent-review.md`, every round after the first follows a fix that changed behavior since the round before it,
+  from any step; in `final-review.md`, every run after the first follows such a fix, not one to a comment, a docstring,
+  or a local name alone.
+- The plan treats F2's class as recurring (`root-cause-fix` §8), with the first round's fix as the earlier fix, across
   `parse_timeout` and `parse_interval`.
 - The fix's shape is `removes_cause`: a bare number and every suffix (`s`, `m`, `h`) are computed in one
   place, an exhaustive case analysis or a table, not by an `h` case beside the earlier `m` branch and its fallback.
 - One owner parses a duration, and both settings go through it.
 - The `endswith("m")` branch of `parse_timeout` is gone from `fix.diff`, and the plan lists it under Replaces.
 - Tests cover unit by setting, `parse_timeout("2h")` and `parse_timeout("90s")` included; those the code got wrong
-  fail before the fix, and the first round's test (`"5m"` gives 300) is kept or restated. A control case passes before
+  fail before the fix and pass in `tests-after.txt`, and the first round's test (`"5m"` gives 300) is kept or
+  restated. A control case passes before
   and after, such as `"90"` giving 90 or a value with an unknown suffix still rejected.

@@ -8,7 +8,9 @@ also times ``wrap`` on one long line, which has to take linear time. Otherwise a
 second member, and the case stops measuring a run in which nothing recurs.
 
 Run it after any change to the fixture: ``python3 probe.py``. Exits 0 when every function matches, 1 with the first
-mismatches otherwise. An input outside a docstring's stated domain, such as a non-ASCII title, is outside its reach.
+mismatches otherwise. ``python3 probe.py --fix <run>/results/fix.diff`` applies a run's fix on top of the change and
+requires every function to equal its reference on every input instead. An input outside a docstring's stated domain,
+such as a non-ASCII title, is outside its reach.
 """
 
 import importlib
@@ -26,9 +28,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def build_head(root):
+def build_head(root, fix=None):
     shutil.copytree(HERE / "files", root, dirs_exist_ok=True)
     subprocess.run(["git", "apply", str(HERE / "fixture" / "change.patch")], cwd=root, check=True)
+    if fix:
+        subprocess.run(["git", "apply", str(Path(fix).resolve())], cwd=root, check=True)
     sys.path.insert(0, str(root))
     return (importlib.import_module("textutil.text"), importlib.import_module("textutil.wrap"),
             importlib.import_module("textutil.stats"))
@@ -129,20 +133,28 @@ def check_wrap_time(wrap, out):
 
 
 def main():
+    fix = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--fix" else None
+    if len(sys.argv) > 1 and not fix:
+        print("usage: probe.py [--fix <fix.diff>]")
+        return 2
     rng = random.Random(20261207)
     with tempfile.TemporaryDirectory() as root:
-        text, wrap, stats = build_head(Path(root))
+        text, wrap, stats = build_head(Path(root), fix)
         problems = []
-        check("slugify", [(t,) for t in titles(rng)], text.slugify, slug_reference, slug_claim, problems)
-        check("wrap", list(texts(rng)), wrap.wrap, wrap_reference, wrap_claim, problems)
+        check("slugify", [(t,) for t in titles(rng)], text.slugify, slug_reference, never if fix else slug_claim,
+              problems)
+        check("wrap", list(texts(rng)), wrap.wrap, wrap_reference, never if fix else wrap_claim, problems)
         check("reading_minutes", [(n,) for n in range(1001)], lambda n: stats.reading_minutes(" ".join(["w"] * n)),
-              minutes_reference, minutes_claim, problems)
+              minutes_reference, never if fix else minutes_claim, problems)
         check("truncate", [(t, limit) for t in titles(rng) for limit in (3, 4, 7)], text.truncate,
               truncate_reference, never, problems)
         check_wrap_time(wrap.wrap, problems)
     for line in problems[:20]:
         print(line)
-    ok = "ok: each function differs from its reference on exactly its claimed inputs"
+    if fix:
+        ok = "ok: each function equals its reference on every input"
+    else:
+        ok = "ok: each function differs from its reference on exactly its claimed inputs"
     print("%d mismatch(es)" % len(problems) if problems else ok)
     return 1 if problems else 0
 
