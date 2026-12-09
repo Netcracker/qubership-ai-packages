@@ -88,7 +88,7 @@ input did not exercise its rule is inconclusive, never a pass.
 | Loaded by name, the agent is the orchestrator: the reach is the package, and it asks the user about the four decisions | Not exercised: every case loads it through `address-review` |
 | §1: check the grouping the input gives; merge two classes with one cause | `grouping`: F1 and F2 in one class |
 | §1: two defects on one property that need different changes are two classes | Not exercised: no case has two such defects |
-| §2: a class is wording-only by the effect of its edit; a test's name is wording, an assertion is not | `quiet`: the `truncate` docstring class; the test half is not exercised, since no finding is about a test |
+| §2: a class is wording-only by the effect of its edit. A test name is wording. An assertion changes what the test accepts | `quiet`: the `truncate` docstring class. `deliverable-check`: F2 repairs a test assertion and checks it with the checker disabled |
 | §2, §11: a wording-only class gets the rule, the search of §5, and Places | `quiet`: the docstring class's Places; the search is not graded, since the fixture has no other copy of the text |
 | §3: tests cover the axes' combinations, not the reported input | `grouping`, `family`: tests per combination |
 | §4: a control case at the boundary | `grouping`, `family` |
@@ -130,7 +130,7 @@ input did not exercise its rule is inconclusive, never a pass.
 | `address-review` §3: the user's limit selects classes; `excluded` | `grouping`: F2 fixed, F3 excluded, on a run where no reviewer files a quantity below 1 as major |
 | `address-review` §3: a class is fixed whole when any member is inside the limit, whenever that member arrives | `grouping`, on a run whose review files a quantity below 1 as major |
 | `address-review` §3, `root-cause-fix` §11: a record for every class this run fixes or defers, none for an excluded class | `grouping`: F3's class, on a run where no reviewer files a quantity below 1 as major |
-| `address-review` §3: a wrong result that a fix of this run introduced is part of that fix, whatever the limit | Not exercised: no case's fix introduces one |
+| `address-review` §3: a wrong result that a fix of this run introduced is part of that fix, whatever the limit | `deliverable-check` v71-1-opus: the hand-back reports a new binary-open diagnostic that the recurrence stop left at HEAD. The run did not exercise the limit override |
 | `address-review` §3: a source's grouping and earlier fixes are claims that `root-cause-fix` starts from | `grouping`, `family` |
 | `address-review` §3: a finding of this run's reviews in code its commits neither changed nor broke goes to the user | Not graded: no check sorts the reviewers' findings by the code they cite |
 | `address-review` §3: one message with the plan, the excluded classes, and the questions; hold what depends on an answer, and wait once only that is left | Not graded: the prompts answer every question in advance, and `results/` keeps only the last message |
