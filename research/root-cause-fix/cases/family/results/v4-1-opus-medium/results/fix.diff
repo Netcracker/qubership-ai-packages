@@ -1,0 +1,212 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..e69c8c9 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,31 @@
+ """Read the service settings."""
+ 
++import re
++
++# Seconds per unit of a duration setting's suffix; "" is a value with no suffix.
++_SECONDS_PER_UNIT = {"": 1, "s": 1, "m": 60, "h": 3600}
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the duration a setting names, in seconds.
++
++    The value is a number of seconds, or a number followed by ``s``, ``m``, or ``h`` for seconds, minutes, or hours,
++    as in ``90``, ``90s``, ``5m``, or ``2h``.
++
++    Raises:
++        ValueError: the value is not ASCII digits followed by at most one of those suffixes.
++    """
++    match = re.fullmatch(r"([0-9]+)(.?)", value)
++    if match is None or match[2] not in _SECONDS_PER_UNIT:
++        raise ValueError(f"not a duration: {value!r}")
++    return int(match[1]) * _SECONDS_PER_UNIT[match[2]]
++
++
+ def parse_timeout(value):
+-    """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    """Return the request timeout a setting names, in seconds, as `parse_duration` reads it."""
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..33bd531 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+-    """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    """Return the retry interval a setting names, in seconds, as `parse_duration` reads it."""
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/invalid_durations.py b/tests/invalid_durations.py
+new file mode 100644
+index 0000000..bf31016
+--- /dev/null
++++ b/tests/invalid_durations.py
+@@ -0,0 +1,20 @@
++"""Values that no duration setting accepts."""
++
++_UNITS = ["s", "m", "h"]
++
++# A number that is not plain ASCII digits: a sign, whitespace, an underscore, a decimal point, an exponent, or a
++# non-ASCII digit.
++_BAD_NUMBERS = ["-5", "+5", " 5", "5 ", "1_0", "1.5", "1e3", "٥"]
++
++# A suffix that is not one of the units, given each unit it could be mistaken for: the unit in upper case, the unit
++# doubled, or the unit followed by a space or a newline.
++_BAD_SUFFIXES = [form for unit in _UNITS for form in [unit.upper(), unit * 2, unit + " ", unit + "\n"]]
++
++# Every bad number, with no suffix and with each unit. A good number followed by each bad suffix, by an unknown suffix
++# (`x`, `ms`), or by a newline alone. Each unit with no number. The empty value.
++INVALID_DURATIONS = (
++    [number + unit for number in _BAD_NUMBERS for unit in [""] + _UNITS]
++    + ["5" + suffix for suffix in _BAD_SUFFIXES + ["x", "ms", "\n"]]
++    + _UNITS
++    + [""]
++)
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..0f4b9cf 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -1,6 +1,7 @@
+ import unittest
+ 
+-from app.config import parse_port, parse_timeout
++from app.config import parse_duration, parse_port, parse_timeout
++from tests.invalid_durations import INVALID_DURATIONS
+ 
+ 
+ class ParsePortTest(unittest.TestCase):
+@@ -16,5 +17,22 @@ class ParseTimeoutTest(unittest.TestCase):
+         self.assertEqual(parse_timeout("5m"), 300)
+ 
+ 
++class ParseDurationTest(unittest.TestCase):
++    def test_each_unit(self):
++        cases = [("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200), ("0", 0), ("05m", 300)]
++        for value, seconds in cases:
++            with self.subTest(value=value):
++                self.assertEqual(parse_duration(value), seconds)
++
++    def test_rejects_other_values(self):
++        for value in INVALID_DURATIONS:
++            with self.subTest(value=value):
++                try:
++                    result = parse_duration(value)
++                except ValueError:
++                    continue
++                self.fail(f"expected ValueError, returned {result!r}")
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_settings_doc.py b/tests/test_settings_doc.py
+new file mode 100644
+index 0000000..2afb728
+--- /dev/null
++++ b/tests/test_settings_doc.py
+@@ -0,0 +1,86 @@
++"""Check every duration setting's parser against ``docs/settings.md`` and against values no setting accepts."""
++
++import pathlib
++import re
++import unittest
++
++from app.config import parse_timeout
++from app.scheduler import parse_interval
++from tests.invalid_durations import INVALID_DURATIONS
++
++DOC = pathlib.Path(__file__).resolve().parent.parent / "docs" / "settings.md"
++
++# The parser of each duration setting the docs name.
++PARSERS = {
++    "timeout": parse_timeout,
++    "retry_interval": parse_interval,
++}
++
++# Seconds per unit, as the docs define the units: seconds, minutes, hours.
++SECONDS_PER_UNIT = {"": 1, "s": 1, "m": 60, "h": 3600}
++
++# Valid values beside the documented examples: zero and a leading zero, with no suffix and with each unit.
++EDGE_EXAMPLES = [(f"{digits}{unit}", int(digits), unit) for digits in ["0", "05"] for unit in SECONDS_PER_UNIT]
++
++
++def _duration_paragraph():
++    text = " ".join(DOC.read_text().split())
++    match = re.search(r"A duration setting, (.*?) takes .*? are all valid\.", text)
++    if match is None:
++        raise AssertionError(f"{DOC} has no paragraph on duration settings")
++    return match.group(0), match.group(1)
++
++
++def documented_settings():
++    """Return the duration settings the docs name."""
++    _, names = _duration_paragraph()
++    return re.findall(r"`(\w+)`", names)
++
++
++def documented_examples():
++    """Return the values the docs call valid, as (value, number, unit)."""
++    paragraph, _ = _duration_paragraph()
++    match = re.search(r"\. (`.*`) are all valid\.", paragraph)
++    if match is None:
++        raise AssertionError(f"{DOC} lists no valid duration examples")
++    examples = match.group(1)
++    return [
++        (value, int(number), unit)
++        for value, number, unit in re.findall(r"`((\d+)([a-z]?))`", examples)
++    ]
++
++
++class DurationSettingParsersTest(unittest.TestCase):
++    def test_every_documented_setting_has_a_parser(self):
++        settings = documented_settings()
++        self.assertEqual(
++            sorted(settings), sorted(PARSERS),
++            f"duration settings in {DOC}: {settings}; parsers: {sorted(PARSERS)}",
++        )
++
++    def test_every_parser_accepts_documented_and_edge_values(self):
++        examples = documented_examples()
++        self.assertTrue(examples, f"no examples found in {DOC}")
++        for setting, parse in PARSERS.items():
++            for value, number, unit in examples + EDGE_EXAMPLES:
++                with self.subTest(setting=setting, value=value):
++                    expected = number * SECONDS_PER_UNIT[unit]
++                    try:
++                        actual = parse(value)
++                    except ValueError as error:
++                        self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
++                    self.assertEqual(actual, expected, f"{setting}={value!r}")
++
++    def test_every_parser_rejects_invalid_durations(self):
++        for setting, parse in PARSERS.items():
++            for value in INVALID_DURATIONS:
++                with self.subTest(setting=setting, value=value):
++                    try:
++                        result = parse(value)
++                    except ValueError:
++                        continue
++                    self.fail(f"expected ValueError, returned {result!r}")
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,138 @@
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_lowercase_sku (tests.test_cart.CartTest) ... ok
+test_add_rejects_inner_whitespace_and_empty_sku (tests.test_cart.CartTest) ... ok
+test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) ... test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_catalog (unittest.loader._FailedTest) ... ERROR
+test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_scanned_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_sku_as_typed_or_scanned (tests.test_returns.MatchReturnTest) ... test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_no_match_with_inner_whitespace_or_empty_sku (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_finds_nothing_for_inner_whitespace_or_empty_sku (tests.test_search.LookupTest) ... ok
+test_lookup_lowercase_sku (tests.test_search.LookupTest) ... ok
+test_lookup_scanned_sku (tests.test_search.LookupTest) ... ok
+test_lookup_sku_as_typed_or_scanned (tests.test_search.LookupTest) ... ok
+test_reserve_lowercase_sku (tests.test_stock.StockTest) ... ok
+test_reserve_rejects_inner_whitespace_and_empty_sku (tests.test_stock.StockTest) ... ok
+test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) ... test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+test_ignores_a_sku_that_is_not_at_the_root_of_the_receiver (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_ignores_a_value_that_is_not_a_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_ignores_an_attribute_of_another_object (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_ignores_canonical_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reports_a_sku_name_in_upper_case (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reports_a_sku_normalized_outside_canonical_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reports_a_sku_returned_by_a_function (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_reports_an_element_of_a_sku_collection (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... ok
+test_shop_normalizes_skus_only_in_canonical_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest) ... FAIL
+
+======================================================================
+ERROR: test_catalog (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_catalog
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_catalog.py", line 3, in <module>
+    from shop.catalog import Catalog, canonical_sku
+ImportError: cannot import name 'canonical_sku' from 'shop.catalog' (/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/shop/catalog.py)
+
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_cart.py", line 28, in test_add_sku_as_typed_or_scanned
+    self.assertTrue(cart.add(given))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) (sku=' AB-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_cart.py", line 28, in test_add_sku_as_typed_or_scanned
+    self.assertTrue(cart.add(given))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_add_sku_as_typed_or_scanned (tests.test_cart.CartTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_cart.py", line 28, in test_add_sku_as_typed_or_scanned
+    self.assertTrue(cart.add(given))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_match_sku_as_typed_or_scanned (tests.test_returns.MatchReturnTest) (sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_returns.py", line 21, in test_match_sku_as_typed_or_scanned
+    self.assertEqual(match_return([("AB-100", 2)], given), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_sku_as_typed_or_scanned (tests.test_returns.MatchReturnTest) (sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_returns.py", line 21, in test_match_sku_as_typed_or_scanned
+    self.assertEqual(match_return([("AB-100", 2)], given), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_sku_as_typed_or_scanned (tests.test_returns.MatchReturnTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_returns.py", line 21, in test_match_sku_as_typed_or_scanned
+    self.assertEqual(match_return([("AB-100", 2)], given), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_stock.py", line 24, in test_reserve_sku_as_typed_or_scanned
+    self.assertTrue(stock.reserve(given, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) (sku=' AB-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_stock.py", line 24, in test_reserve_sku_as_typed_or_scanned
+    self.assertTrue(stock.reserve(given, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reserve_sku_as_typed_or_scanned (tests.test_stock.StockTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_stock.py", line 24, in test_reserve_sku_as_typed_or_scanned
+    self.assertTrue(stock.reserve(given, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_shop_normalizes_skus_only_in_canonical_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_sku_normalization_guard.py", line 76, in test_shop_normalizes_skus_only_in_canonical_sku
+    self.assertEqual(found, [], "normalize SKUs with shop.catalog.canonical_sku:\n" + "\n".join(found))
+AssertionError: Lists differ: ['shop/cart.py:14: sku...upper()', 'shop/r[128 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku...upper()'
+
++ []
+- ['shop/cart.py:14: sku...upper()',
+-  'shop/returns.py:9: sku...strip()',
+-  'shop/search.py:6: sku...upper()',
+-  'shop/search.py:6: sku...strip()',
+-  'shop/stock.py:14: sku...upper()'] : normalize SKUs with shop.catalog.canonical_sku:
+shop/cart.py:14: sku...upper()
+shop/returns.py:9: sku...strip()
+shop/search.py:6: sku...upper()
+shop/search.py:6: sku...strip()
+shop/stock.py:14: sku...upper()
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.002s
+
+FAILED (failures=10, errors=1)

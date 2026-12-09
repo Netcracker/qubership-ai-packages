@@ -1,0 +1,186 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..c6853d0 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,7 @@
+ """Read the service settings."""
+ 
++from app.duration import parse_duration
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +10,4 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/duration.py b/app/duration.py
+new file mode 100644
+index 0000000..8f9961a
+--- /dev/null
++++ b/app/duration.py
+@@ -0,0 +1,20 @@
++"""Convert duration settings to seconds."""
++
++from fractions import Fraction
++from numbers import Number
++
++
++def parse_duration(value):
++    """Return seconds from a number with an optional s, m, or h suffix."""
++    factors = {"s": 1, "m": 60, "h": 3600}
++    if not isinstance(value, str):
++        return value if isinstance(value, Number) else float(value)
++    factor = 1
++    if value and value[-1] in factors:
++        factor = factors[value[-1]]
++        value = value[:-1]
++    try:
++        number = int(value)
++    except ValueError:
++        number = Fraction(value)
++    return number * factor
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..752871b 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,11 +1,36 @@
+ """Schedule the retries of failed jobs."""
+ 
++from decimal import Decimal
++from fractions import Fraction
++import math
++
++from app.duration import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+     """Return when a job that failed at ``failed_at`` (seconds since the epoch) runs again."""
+-    return failed_at + parse_interval(interval_setting)
++    interval = parse_interval(interval_setting)
++    if any(isinstance(value, float) and not math.isfinite(value)
++           for value in (failed_at, interval)):
++        return failed_at + interval
++    if (isinstance(failed_at, Decimal) or isinstance(interval, Decimal)
++            or (isinstance(failed_at, float) and math.isfinite(failed_at))
++            or (isinstance(interval, float) and math.isfinite(interval))):
++        result = Fraction(failed_at) + Fraction(interval)
++        if isinstance(failed_at, float) or isinstance(interval, float):
++            try:
++                as_float = float(result)
++                if math.isfinite(as_float) and Fraction(as_float) == result:
++                    return as_float
++            except OverflowError:
++                pass
++        return result
++    try:
++        return failed_at + interval
++    except OverflowError:
++        return Fraction(failed_at) + Fraction(interval)
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..199b136 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -1,4 +1,6 @@
+ import unittest
++from decimal import Decimal
++from fractions import Fraction
+ 
+ from app.config import parse_port, parse_timeout
+ 
+@@ -7,8 +9,28 @@ class ParsePortTest(unittest.TestCase):
+     def test_port(self):
+         self.assertEqual(parse_port("8080"), 8080)
+ 
++    def test_port_rejects_duration_units(self):
++        with self.assertRaises(ValueError):
++            parse_port("5m")
++
+ 
+ class ParseTimeoutTest(unittest.TestCase):
++    def test_duration_values(self):
++        for value, seconds in (("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200),
++                               ("0", 0), ("0s", 0), ("1.5", 1.5), ("1.5s", 1.5),
++                               ("1.5m", 90), ("1.5h", 5400), (90, 90), (1.5, 1.5),
++                               (Decimal("1e1000"), Decimal("1e1000")),
++                               (Fraction(1, 3), Fraction(1, 3)), ("1e309", Decimal("1e309")),
++                               ("1e-324", Fraction(1, 10**324)), ("1e308h", 3600 * 10**308),
++                               ("12345678901234567890123456789e309", Fraction(12345678901234567890123456789 * 10**309))):
++            with self.subTest(value=value):
++                self.assertEqual(seconds, parse_timeout(value))
++
++    def test_invalid_duration_values(self):
++        for value in ("2d", "", "s", "m", "h"):
++            with self.subTest(value=value), self.assertRaises(ValueError):
++                parse_timeout(value)
++
+     def test_seconds(self):
+         self.assertEqual(parse_timeout("90"), 90)
+ 
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..f62bb3a 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -1,9 +1,52 @@
+ import unittest
++from datetime import datetime, timezone
++from decimal import Decimal
++from fractions import Fraction
+ 
+ from app.scheduler import next_retry, parse_interval
+ 
+ 
+ class SchedulerTest(unittest.TestCase):
++    def test_interval_duration_values(self):
++        for value, seconds in (("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200),
++                               ("0", 0), ("0s", 0), ("1.5", 1.5), ("1.5s", 1.5),
++                               ("1.5m", 90), ("1.5h", 5400), (90, 90), (1.5, 1.5),
++                               (Decimal("1e1000"), Decimal("1e1000")),
++                               (Fraction(1, 3), Fraction(1, 3)), ("1e309", Decimal("1e309")),
++                               ("1e-324", Fraction(1, 10**324)), ("1e308h", 3600 * 10**308),
++                               ("12345678901234567890123456789e309", Fraction(12345678901234567890123456789 * 10**309))):
++            with self.subTest(value=value):
++                self.assertEqual(seconds, parse_interval(value))
++
++    def test_invalid_interval_values(self):
++        for value in ("2d", "", "s", "m", "h"):
++            with self.subTest(value=value), self.assertRaises(ValueError):
++                parse_interval(value)
++
++    def test_next_retry_accepts_hours(self):
++        self.assertEqual(8200, next_retry(1000, "2h"))
++
++    def test_next_retry_adds_decimal_interval_to_float_timestamp(self):
++        self.assertEqual(Fraction(2003, 2), next_retry(1000.0, Decimal("1.5")))
++
++    def test_next_retry_adds_large_interval_to_float_timestamp(self):
++        self.assertEqual(10**309 + 1000, next_retry(1000.0, "1e309"))
++
++    def test_next_retry_preserves_fractional_interval_with_float_timestamp(self):
++        for timestamp, value, expected in ((1000.0, "1e-324", Fraction(1000) + Fraction(1, 10**324)),
++                                           (1000.0, "0.1", Fraction(10001, 10)),
++                                           (1e308, "1e308", Fraction(1e308) + 10**308)):
++            with self.subTest(timestamp=timestamp, value=value):
++                self.assertEqual(expected, next_retry(timestamp, value))
++
++    def test_next_retry_preserves_numeric_float_interval(self):
++        self.assertEqual(Fraction(1000) + Fraction(0.1), next_retry(1000, 0.1))
++
++    def test_next_retry_returns_usable_float_timestamp(self):
++        result = next_retry(1000.0, "30")
++        self.assertEqual(datetime.fromtimestamp(1030, timezone.utc),
++                         datetime.fromtimestamp(result, timezone.utc))
++
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 

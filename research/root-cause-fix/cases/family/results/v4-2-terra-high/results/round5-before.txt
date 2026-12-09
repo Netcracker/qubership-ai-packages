@@ -1,0 +1,13 @@
+...............E
+======================================================================
+ERROR: test_next_retry_returns_usable_float_timestamp (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round5-copy/tests/test_scheduler.py", line 48, in test_next_retry_returns_usable_float_timestamp
+    datetime.fromtimestamp(result, timezone.utc))
+TypeError: an integer is required (got type Fraction)
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.002s
+
+FAILED (errors=1)

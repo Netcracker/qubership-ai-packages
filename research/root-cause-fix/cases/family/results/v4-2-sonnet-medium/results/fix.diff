@@ -1,0 +1,124 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..ecf7147 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -6,8 +6,23 @@ def parse_port(value):
+     return int(value)
+ 
+ 
++_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600}
++
++
++def parse_duration(value):
++    """Return the seconds a duration setting names.
++
++    The setting is a number of seconds, or a number with a unit suffix: ``s``,
++    ``m``, or ``h``.
++
++    Raises:
++        ValueError: The number or the suffix is not valid.
++    """
++    if value[-1:] in _UNIT_SECONDS:
++        return int(value[:-1]) * _UNIT_SECONDS[value[-1]]
++    return int(value)
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..5024268 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -15,6 +15,9 @@ class ParseTimeoutTest(unittest.TestCase):
+     def test_minutes(self):
+         self.assertEqual(parse_timeout("5m"), 300)
+ 
++    def test_hours(self):
++        self.assertEqual(parse_timeout("2h"), 7200)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..0c3ddb5
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,39 @@
++import unittest
++
++from app.config import parse_port, parse_timeout
++from app.scheduler import parse_interval
++
++# Input, seconds: the values docs/settings.md documents, and the suffixes beside them.
++VALID = [
++    ("90", 90),
++    ("0", 0),
++    ("90s", 90),
++    ("5m", 300),
++    ("2h", 7200),
++]
++INVALID = ["", "s", "m", "h", "5x", "1.5h", "5mm"]
++SETTINGS = [("timeout", parse_timeout), ("retry_interval", parse_interval)]
++
++
++class DurationSettingsTest(unittest.TestCase):
++    def test_each_setting_converts_valid_durations(self):
++        for name, parse in SETTINGS:
++            for text, seconds in VALID:
++                with self.subTest(setting=name, text=text):
++                    self.assertEqual(parse(text), seconds, f"{name}={text!r}")
++
++    def test_each_setting_rejects_invalid_durations(self):
++        for name, parse in SETTINGS:
++            for text in INVALID:
++                with self.subTest(setting=name, text=text):
++                    with self.assertRaises(ValueError, msg=f"{name}={text!r}"):
++                        parse(text)
++
++    def test_port_takes_no_suffix(self):
++        # Control: only duration settings accept a suffix.
++        with self.assertRaises(ValueError):
++            parse_port("80s")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..da2a072 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -7,6 +7,12 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_interval_hours(self):
++        self.assertEqual(parse_interval("2h"), 7200)
++
++    def test_next_retry_with_unit(self):
++        self.assertEqual(next_retry(1000, "2h"), 8200)
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 

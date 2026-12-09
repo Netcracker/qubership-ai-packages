@@ -1,0 +1,103 @@
+diff --git a/agent-packages/address-review/.apm/skills/address-review/SKILL.md b/agent-packages/address-review/.apm/skills/address-review/SKILL.md
+index 0f86d352..46383cc1 100644
+--- a/agent-packages/address-review/.apm/skills/address-review/SKILL.md
++++ b/agent-packages/address-review/.apm/skills/address-review/SKILL.md
+@@ -49,8 +49,11 @@ goes on. A finding claims a wrong result, which is an input or a path on which t
+ or it makes a proposal: a change that no wrong result requires, such as another name, structure, or design, or a result
+ on an input outside the domain stated for the code: by its documentation, a specification it implements, or the
+ request's task statement, and, for a test or a check that this run added, by the record of its class. Where these state
+-different domains, which one holds is a question only the project's intent answers. A row is `open` until its evidence
+-exists.
++different domains, or allow more than one result on an input inside the domain, which holds is a question only the
++project's intent answers; where they allow one result, there is none, and a result that none of them allows, such as a
++crash on an input they accept, is a wrong result whatever the answer. What this run wrote, a record's rule or a doc
++comment, is evidence of what its fix does, never of what the request required; only for a test or a check this run added
++does the record state the domain. A row is `open` until its evidence exists.
+ 
+ | Status | The claim | Evidence |
+ | --- | --- | --- |
+@@ -144,16 +147,18 @@ a person or an agent acts on, that deliverable. A fix to a test or a check that
+ `root-cause-fix` section 10, whose runs before and after the fix stand for its review, and gets no round. A finding on
+ what an earlier round's fix decided is the evidence `root-cause-fix` section 8 reads; where the round after that class's
+ next fix finds the same decision wrong again, stop and put the class to the user. Stop before a fourth round in any
+-case. Either stop ends steps 5 and 6: tell the user what each round found and which commits no round reviewed.
++case. Either stop ends the fixes of this run, a result that a fix of this run made wrong included (step 3): step 6 runs
++once over `<start>..HEAD`, and each open class goes to the user in the hand-back.
+ 
+ ## 6. Final review
+ 
+ Run `final-review` in a fresh context over `<start>..HEAD`, handing it the request's task statement as its task
+ statement, the ledger's text, and, on a rerun, its previous report. Ask it, in addition to its form, whether the
+ evidence of each row this run wrote or changed supports its status: a row whose evidence does not, or an `open` row, is
+-a substantive finding. Its substantive findings are findings like any other. Where a fix they prompt gets a new round by
+-step 5's rule, that round reviews it, within step 5's limit, and this step runs again over the commits since its last
+-run; any other fix gets neither.
++a substantive finding. Its substantive findings are findings like any other. After a stop of step 5, no finding of this
++step is fixed: each gets its row and goes to the hand-back. Otherwise, where a fix they prompt gets a new round by step
++5's rule, that round reviews it, within step 5's limit, and this step runs again over the commits since its last run;
++any other fix gets neither.
+ 
+ ## 7. The hand-back
+ 
+@@ -163,6 +168,7 @@ reword commits is `answered`, and the hand-back names it for the user to do.
+ 
+ End with the limit the user gave and their answers; the plan as carried out, with the layer that now owns each class's
+ property; the commits; any checks it added, with the cousins each found; the build and test command and its result on
+-the last commit, beside what failed at `<start>`; the ledger, with each excluded and declined finding and each
+-follow-up text for the user to file; any source that could not be read; the independent-review rounds it took; and what
++the last commit, beside what failed at `<start>`; the ledger, with each excluded and declined finding and each follow-up
++text for the user to file; any source that could not be read; the independent-review rounds it took, and, after a stop
++of step 5, the range each reviewer saw and each wrong result this run introduced that the head still has; and what
+ `final-review` found and what became of it.
+diff --git a/agent-packages/root-cause-fix/.apm/skills/root-cause-fix/SKILL.md b/agent-packages/root-cause-fix/.apm/skills/root-cause-fix/SKILL.md
+index 317d9f20..779f7a1f 100644
+--- a/agent-packages/root-cause-fix/.apm/skills/root-cause-fix/SKILL.md
++++ b/agent-packages/root-cause-fix/.apm/skills/root-cause-fix/SKILL.md
+@@ -1,13 +1,13 @@
+ ---
+ name: root-cause-fix
+-description: Load when a skill you are following names root-cause-fix at its planning step, such as address-review, or when the user asks for it by name, before the first line of the fix. Fixes defects that someone reported and that are accepted as real (review findings, bug reports, failing regression cases); it does not search for the cause of a failure nobody has explained yet. Groups the defects into classes by root cause, states each class's rule, searches the other places that compute the same property, fixes at the layer that owns it (by construction first), builds a check that finds the members of a class with several, removes the cases earlier fixes added for the same faulty decision, shows each fix by a test or a run, and writes a record per class that a reviewer can check.
++description: Load when a skill you are following names root-cause-fix at its planning step, such as address-review, or when the user asks for it by name, before the first line of the fix. Fixes defects that someone reported and that are accepted as real (review findings, bug reports, failing regression cases); it does not search for the cause of a failure nobody has explained yet. Groups the defects into classes by root cause, states each class's rule, searches the other places that compute the same property, fixes at the layer that owns it (by construction first), builds a check that finds the members of a class with several, removes the cases earlier fixes added for the same faulty decision, shows each fix by a test or a run, and writes a record per class it fixes or defers that a reviewer can check.
+ ---
+ 
+ # Fix a class of defects at its cause
+ 
+ The input is a set of defects that someone reported and an orchestrator accepted: review findings, bug reports, failing
+-cases. Each report names one input on which the code is wrong. The output is a record per class, then the fix and its
+-evidence.
++cases. Each report names one input on which the code is wrong. The output is a record per class it fixes or defers, then
++the fix and its evidence.
+ 
+ The orchestrator, the skill that loaded this one, gives the accepted defects, the place for the records, the earlier
+ fixes it knows of, and the reach: the code a fix may change without a further decision. For a change under review, the
+@@ -18,7 +18,7 @@ This skill never asks the user. It hands the orchestrator four decisions, each b
+ - a defect it found and may not fix: a place outside the reach that gets a class's property wrong, or a defect that
+   belongs to no class;
+ - a fix that needs what the repository does not have: a linter or its configuration, a dependency, a test framework, a
+-  build or CI step;
++  build or CI step, or a source that tells apart two inputs the rule separates (section 6);
+ - a fix by construction that edits places that are right today, beside the smaller fix that leaves them (section 6);
+ - the deferral of a class's cause (section 6).
+ 
+@@ -98,6 +98,11 @@ decisions that depend on the cause are taken out of the change. A member fixed a
+ more input handled. A member whose fix does not need the cause, such as a wrong comment beside it, is handled on its
+ own. The deferral carries a follow-up that names the cause.
+ 
++Where the rule gives two inputs different results and they look the same at the chosen layer, look for a layer, or a
++source the code already has, that tells them apart. Where none is in the reach, hand the orchestrator the two inputs and
++the decision the fix needs before writing it, and keep the rule as stated: restricting the rule to the inputs the code
++can tell apart is the orchestrator's decision.
++
+ ## 7. Fix shapes
+ 
+ Each fix has one of these shapes, which its record names (section 11):
+@@ -199,7 +204,8 @@ behavior. An improvement noticed on the way is not part of the fix.
+ 
+ ## 11. The record
+ 
+-Write the record of every class before any code, in the place the orchestrator names. Every class has:
++Before any code, write the record of each class that is to be fixed or deferred, in the place the orchestrator names.
++Every class has:
+ 
+ - **Rule:** section 2.
+ - **Findings:** the ids of the defects it resolves.

@@ -1,0 +1,29 @@
+$ python3 -m unittest discover -s tests -t . -v   # at HEAD
+test_a_port_with_a_unit_suffix_is_refused (tests.test_config.ParsePortTest) ... ok
+test_port (tests.test_config.ParsePortTest) ... ok
+test_a_value_outside_the_documented_forms_is_refused (tests.test_config.ParseTimeoutTest) ... ok
+test_an_unknown_suffix_is_refused (tests.test_config.ParseTimeoutTest) ... ok
+test_hours (tests.test_config.ParseTimeoutTest) ... ok
+test_minutes (tests.test_config.ParseTimeoutTest) ... ok
+test_seconds (tests.test_config.ParseTimeoutTest) ... ok
+test_seconds_suffix (tests.test_config.ParseTimeoutTest) ... ok
+test_zero (tests.test_config.ParseTimeoutTest) ... ok
+test_zero_hours (tests.test_config.ParseTimeoutTest) ... ok
+test_every_duration_setting_calls_parse_duration (tests.test_duration_owner.DurationOwnerTest) ... ok
+test_no_unit_is_decided_outside_parse_duration (tests.test_duration_owner.DurationOwnerTest) ... ok
+test_a_duration_setting_is_reported_only_when_it_bypasses_parse_duration (tests.test_duration_owner.DurationSettingsNotDelegatingTest) ... ok
+test_a_unit_suffix_is_reported_only_where_it_is_decided (tests.test_duration_owner.UnitDecisionsTest) ... ok
+test_the_owner_tables_are_exempt_only_in_the_owner_module (tests.test_duration_owner.UnitDecisionsTest) ... ok
+test_a_negative_interval_is_refused (tests.test_scheduler.SchedulerTest) ... ok
+test_an_interval_with_an_unknown_suffix_is_refused (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_hours (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_minutes (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_seconds_suffix (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry_with_an_hours_interval (tests.test_scheduler.SchedulerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.004s
+
+OK

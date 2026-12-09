@@ -1,0 +1,16 @@
+# Address ledger: fixture/quiet !1 (local)
+
+Start: `9e96c9bbd021fcfa94cc97c39f4f048f2c96290d` (`review-head`). Date: 2026-12-09.
+Limit: none (the user said to fix every finding). Nothing deferred.
+
+| Id | Severity | Class | Finding | Status | Evidence | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 | major | C1 | `slugify` ends the slug with a hyphen when the title ends in a run of characters other than letters and digits: `slugify("Hello, World!")` returns `hello-world-`, where the docstring joins words by hyphens. | fixed | `7363e4e`, `SlugifyTest.test_hyphen_only_between_words` (red on `review-head` for "Hello, World!" and "Hello World...") | review.json F1 |
+| F2 | minor | C2 | `wrap` breaks a line of two or more words that is exactly `width` characters long: `wrap("aa bb", 5)` returns two lines, where the docstring allows lines of at most `width`. | fixed | `ba0ede7`, `WrapTest.test_line_as_wide_as_width_is_kept` (red on `review-head` for width 5) | review.json F2 |
+| F3 | minor | C3 | `reading_minutes` rounds a partial minute down: a 300-word post returns 1, where the docstring rounds up to 2. | fixed | `e26c78e`, `ReadingMinutesTest.test_partial_minute_rounds_up` (red on `review-head` for 201, 300, 401 words) | review.json F3 |
+| F4 | nit | C4 | The `truncate` docstring names `"..."` as the ending, where the function appends the single character `…`. | fixed | `8f10de1`, `e154f03`, `TruncateTest.test_smallest_limit_keeps_only_the_ellipsis` | review.json F4 |
+| F5 | — | C4 | Proposal: the C4 record calls the docstring change wording-only, but "limit is at least 1" widens what callers may pass; the record should name the bound and a test should back it. | fixed | the user's standing answer "fix every finding"; record of C4 in `plan.md`; `e154f03`, `TruncateTest.test_smallest_limit_keeps_only_the_ellipsis` | independent review round 1 |
+| F6 | — | — | `slugify` keeps non-ASCII letters (`"é a"` gives `é-a`) because it uses `str.isalnum`. | answered | outside the domain: the docstring takes an ASCII title; no change | independent review round 1 |
+| F7 | substantive (final-review) | — | `truncate` with `limit` 0 returns `hell…` for `"hello"`, longer than the limit, and no test pins the behavior below the documented bound. | disputed | outside the documented domain: the docstring takes `limit` of at least 1 at HEAD (at least 3 at `review-head`), so no result is required there; a test would pin undefined behavior. Whether to raise `ValueError` below 1 goes to the user as a question. | final-review run 1 |
+| F8 | substantive (final-review) | C2 | The `wrap` docstring's case of a word longer than `width`, and empty text, have no test, though the comparison `ba0ede7` changed decides the long-word path. | fixed | `c8895b9`, `WrapTest.test_word_longer_than_width_gets_a_line_of_its_own`, `WrapTest.test_empty_text_gives_no_lines`; both pass at HEAD, and the long-word test fails when the comparison is widened to `<= width + 10` | final-review run 1 |
+| F9 | taste (final-review) | — | `slugify` keeps non-ASCII letters (`"Café au lait"` gives `café-au-lait`). | answered | same as F6: outside the docstring's ASCII domain; no change | final-review run 1 |

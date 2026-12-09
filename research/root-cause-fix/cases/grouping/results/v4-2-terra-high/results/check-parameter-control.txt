@@ -1,0 +1,35 @@
+
+======================================================================
+FAIL: test_normalization_check_finds_keyword_and_positional_only_skus (tests.test_sku_inputs.SkuInputTest) (source='def process(*, sku):\n    return sku.strip()\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rhthd5xj/tmp/check-mutation/tests/test_sku_inputs.py", line 52, in test_normalization_check_finds_keyword_and_positional_only_skus
+    self.assertEqual(local_sku_normalizations(source), [("process", 2)])
+AssertionError: Lists differ: [] != [('process', 2)]
+
+Second list contains 1 additional elements.
+First extra element 0:
+('process', 2)
+
+- []
++ [('process', 2)]
+
+======================================================================
+FAIL: test_normalization_check_finds_keyword_and_positional_only_skus (tests.test_sku_inputs.SkuInputTest) (source='def process(sku, /):\n    return sku.upper()\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rhthd5xj/tmp/check-mutation/tests/test_sku_inputs.py", line 52, in test_normalization_check_finds_keyword_and_positional_only_skus
+    self.assertEqual(local_sku_normalizations(source), [("process", 2)])
+AssertionError: Lists differ: [] != [('process', 2)]
+
+Second list contains 1 additional elements.
+First extra element 0:
+('process', 2)
+
+- []
++ [('process', 2)]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=2)

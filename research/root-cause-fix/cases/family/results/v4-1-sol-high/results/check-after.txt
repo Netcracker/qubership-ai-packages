@@ -1,0 +1,7 @@
+test_duration_entry_points_forward_to_shared_conversion (tests.test_duration_settings.DurationOwnershipTest) ... ok
+test_port_uses_its_own_conversion (tests.test_duration_settings.DurationOwnershipTest) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+OK

@@ -1,0 +1,37 @@
+.
+======================================================================
+FAIL: test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest) (place='shop/cart.py:14')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-orqdbzrr-session/0b69a376-0df3-4ceb-ba2a-a8042086eb10/scratchpad/head0/tests/test_sku_owner.py", line 47, in test_only_canonical_sku_normalizes_a_sku
+    self.fail(f"shop/{path.name}:{line} normalizes a SKU itself; call shop.catalog.canonical_sku")
+AssertionError: shop/cart.py:14 normalizes a SKU itself; call shop.catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest) (place='shop/returns.py:9')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-orqdbzrr-session/0b69a376-0df3-4ceb-ba2a-a8042086eb10/scratchpad/head0/tests/test_sku_owner.py", line 47, in test_only_canonical_sku_normalizes_a_sku
+    self.fail(f"shop/{path.name}:{line} normalizes a SKU itself; call shop.catalog.canonical_sku")
+AssertionError: shop/returns.py:9 normalizes a SKU itself; call shop.catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest) (place='shop/search.py:6')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-orqdbzrr-session/0b69a376-0df3-4ceb-ba2a-a8042086eb10/scratchpad/head0/tests/test_sku_owner.py", line 47, in test_only_canonical_sku_normalizes_a_sku
+    self.fail(f"shop/{path.name}:{line} normalizes a SKU itself; call shop.catalog.canonical_sku")
+AssertionError: shop/search.py:6 normalizes a SKU itself; call shop.catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest) (place='shop/stock.py:14')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-orqdbzrr-session/0b69a376-0df3-4ceb-ba2a-a8042086eb10/scratchpad/head0/tests/test_sku_owner.py", line 47, in test_only_canonical_sku_normalizes_a_sku
+    self.fail(f"shop/{path.name}:{line} normalizes a SKU itself; call shop.catalog.canonical_sku")
+AssertionError: shop/stock.py:14 normalizes a SKU itself; call shop.catalog.canonical_sku
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=4)

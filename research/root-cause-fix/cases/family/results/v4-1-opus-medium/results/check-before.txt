@@ -1,0 +1,420 @@
+.
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: timeout='90s': expected 90, raised ValueError("invalid literal for int() with base 10: '90s'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: timeout='2h': expected 7200, raised ValueError("invalid literal for int() with base 10: '2h'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='0s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: timeout='0s': expected 0, raised ValueError("invalid literal for int() with base 10: '0s'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='0h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: timeout='0h': expected 0, raised ValueError("invalid literal for int() with base 10: '0h'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='05s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '05s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: timeout='05s': expected 5, raised ValueError("invalid literal for int() with base 10: '05s'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='05h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '05h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: timeout='05h': expected 18000, raised ValueError("invalid literal for int() with base 10: '05h'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='90s': expected 90, raised ValueError("invalid literal for int() with base 10: '90s'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='5m': expected 300, raised ValueError("invalid literal for int() with base 10: '5m'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='2h': expected 7200, raised ValueError("invalid literal for int() with base 10: '2h'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='0s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='0s': expected 0, raised ValueError("invalid literal for int() with base 10: '0s'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='0m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0m'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='0m': expected 0, raised ValueError("invalid literal for int() with base 10: '0m'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='0h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='0h': expected 0, raised ValueError("invalid literal for int() with base 10: '0h'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='05s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '05s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='05s': expected 5, raised ValueError("invalid literal for int() with base 10: '05s'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='05m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '05m'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='05m': expected 300, raised ValueError("invalid literal for int() with base 10: '05m'")
+
+======================================================================
+FAIL: test_every_parser_accepts_documented_and_edge_values (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='05h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 69, in test_every_parser_accepts_documented_and_edge_values
+    actual = parse(value)
+  File "/private/tmp/claude-501/cb-wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '05h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 71, in test_every_parser_accepts_documented_and_edge_values
+    self.fail(f"{setting}={value!r}: expected {expected}, raised {error!r}")
+AssertionError: retry_interval='05h': expected 18000, raised ValueError("invalid literal for int() with base 10: '05h'")
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='-5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned -5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='-5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned -300
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='+5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 300
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value=' 5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value=' 5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 300
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='5 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='5 m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 300
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='1_0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 10
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='1_0m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 600
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='٥')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='٥m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 300
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='timeout', value='5\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='-5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned -5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value=' 5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='5 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='1_0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 10
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='٥')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+======================================================================
+FAIL: test_every_parser_rejects_invalid_durations (tests.test_settings_doc.DurationSettingParsersTest) (setting='retry_interval', value='5\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/cb-wt/tests/test_settings_doc.py", line 82, in test_every_parser_rejects_invalid_durations
+    self.fail(f"expected ValueError, returned {result!r}")
+AssertionError: expected ValueError, returned 5
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+FAILED (failures=35)

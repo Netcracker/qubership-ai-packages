@@ -1,0 +1,17 @@
+test_port (tests.test_config.ParsePortTest) ... ok
+test_minutes (tests.test_config.ParseTimeoutTest) ... ok
+test_seconds (tests.test_config.ParseTimeoutTest) ... ok
+test_a_port_takes_no_unit_suffix (tests.test_duration.DurationSettingTest) ... ok
+test_an_undocumented_form_is_refused (tests.test_duration.DurationSettingTest) ... ok
+test_each_documented_form_is_converted_to_seconds (tests.test_duration.DurationSettingTest) ... ok
+test_zero_and_leading_zeros_are_whole_numbers (tests.test_duration.DurationSettingTest) ... ok
+test_each_form_of_duration_parsing_is_found_in_any_module (tests.test_duration_parsing.DurationParsingTest) ... ok
+test_only_parse_duration_parses_a_duration_in_app (tests.test_duration_parsing.DurationParsingTest) ... ok
+test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry_reads_a_unit_suffix (tests.test_scheduler.SchedulerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK

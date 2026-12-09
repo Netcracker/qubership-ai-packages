@@ -1,0 +1,59 @@
+......
+======================================================================
+FAIL: test_duration_functions_do_not_convert_numbers_outside_owner (tests.test_duration_ownership.DurationOwnershipTest) (path='config.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-4r_hmoja/tmp/review-before/tests/test_duration_ownership.py", line 42, in test_duration_functions_do_not_convert_numbers_outside_owner
+    self.assertEqual(duration_conversions(path.read_text(), path == root / "duration.py"), [])
+AssertionError: Lists differ: [('parse_timeout', 12), ('parse_timeout', 13)] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+('parse_timeout', 12)
+
+- [('parse_timeout', 12), ('parse_timeout', 13)]
++ []
+
+======================================================================
+FAIL: test_duration_functions_do_not_convert_numbers_outside_owner (tests.test_duration_ownership.DurationOwnershipTest) (path='scheduler.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-4r_hmoja/tmp/review-before/tests/test_duration_ownership.py", line 42, in test_duration_functions_do_not_convert_numbers_outside_owner
+    self.assertEqual(duration_conversions(path.read_text(), path == root / "duration.py"), [])
+AssertionError: Lists differ: [('parse_interval', 6)] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+('parse_interval', 6)
+
+- [('parse_interval', 6)]
++ []
+
+======================================================================
+FAIL: test_duration_parsers_delegate_to_shared_owner (tests.test_duration_ownership.DurationOwnershipTest) (parser='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-4r_hmoja/tmp/review-before/tests/test_duration_ownership.py", line 86, in test_duration_parsers_delegate_to_shared_owner
+    self.assertEqual(ast.dump(ast.Module(body=body, type_ignores=[])),
+AssertionError: "Module(body=[If(test=Call(func=Attribute(value=Name(id[477 chars]=[])" != "Module(body=[Return(value=Call(func=Name(id='parse_dur[86 chars]=[])"
+- Module(body=[If(test=Call(func=Attribute(value=Name(id='value', ctx=Load()), attr='endswith', ctx=Load()), args=[Constant(value='m')], keywords=[]), body=[Return(value=BinOp(left=Call(func=Name(id='int', ctx=Load()), args=[Subscript(value=Name(id='value', ctx=Load()), slice=Slice(upper=UnaryOp(op=USub(), operand=Constant(value=1))), ctx=Load())], keywords=[]), op=Mult(), right=Constant(value=60)))], orelse=[]), Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))], type_ignores=[])
++ Module(body=[Return(value=Call(func=Name(id='parse_duration', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))], type_ignores=[])
+
+
+======================================================================
+FAIL: test_duration_parsers_delegate_to_shared_owner (tests.test_duration_ownership.DurationOwnershipTest) (parser='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-4r_hmoja/tmp/review-before/tests/test_duration_ownership.py", line 86, in test_duration_parsers_delegate_to_shared_owner
+    self.assertEqual(ast.dump(ast.Module(body=body, type_ignores=[])),
+AssertionError: "Modu[36 chars](id='int', ctx=Load()), args=[Name(id='value',[43 chars]=[])" != "Modu[36 chars](id='parse_duration', ctx=Load()), args=[Name([54 chars]=[])"
+- Module(body=[Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))], type_ignores=[])
+?                                                -
++ Module(body=[Return(value=Call(func=Name(id='parse_duration', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))], type_ignores=[])
+?                                              +++++++++++ +
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.015s
+
+FAILED (failures=4)

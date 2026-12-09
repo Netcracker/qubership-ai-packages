@@ -1,0 +1,367 @@
+........EFEF.
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='0s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0s'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1.5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.5'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1.5s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.5s'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1.5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 12, in parse_timeout
+    return int(value[:-1]) * 60
+ValueError: invalid literal for int() with base 10: '1.5'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1.5h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.5h'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value=90)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'int' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value=1.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'float' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value=Decimal('1E+1000'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'decimal.Decimal' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value=Fraction(1, 3))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'Fraction' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e309'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1e-324')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-324'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1e308h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e308h'
+
+======================================================================
+ERROR: test_duration_values (tests.test_config.ParseTimeoutTest) (value='12345678901234567890123456789e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_config.py", line 27, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '12345678901234567890123456789e309'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='0s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0s'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1.5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.5'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1.5s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.5s'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1.5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.5m'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1.5h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.5h'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e309'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1e-324')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-324'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1e308h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e308h'
+
+======================================================================
+ERROR: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='12345678901234567890123456789e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '12345678901234567890123456789e309'
+
+======================================================================
+ERROR: test_next_retry_accepts_hours (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 27, in test_next_retry_accepts_hours
+    self.assertEqual(8200, next_retry(1000, "2h"))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_next_retry_adds_large_interval_to_float_timestamp (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 33, in test_next_retry_adds_large_interval_to_float_timestamp
+    self.assertEqual(10**309 + 1000, next_retry(1000.0, "1e309"))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e309'
+
+======================================================================
+ERROR: test_next_retry_preserves_fractional_interval_with_float_timestamp (tests.test_scheduler.SchedulerTest) (timestamp=1000.0, value='1e-324')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 40, in test_next_retry_preserves_fractional_interval_with_float_timestamp
+    self.assertEqual(expected, next_retry(timestamp, value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-324'
+
+======================================================================
+ERROR: test_next_retry_preserves_fractional_interval_with_float_timestamp (tests.test_scheduler.SchedulerTest) (timestamp=1000.0, value='0.1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 40, in test_next_retry_preserves_fractional_interval_with_float_timestamp
+    self.assertEqual(expected, next_retry(timestamp, value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0.1'
+
+======================================================================
+ERROR: test_next_retry_preserves_fractional_interval_with_float_timestamp (tests.test_scheduler.SchedulerTest) (timestamp=1e+308, value='1e308')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 40, in test_next_retry_preserves_fractional_interval_with_float_timestamp
+    self.assertEqual(expected, next_retry(timestamp, value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e308'
+
+======================================================================
+FAIL: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value=1.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+AssertionError: 1.5 != 1
+
+======================================================================
+FAIL: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value=Fraction(1, 3))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 19, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+AssertionError: Fraction(1, 3) != 0
+
+======================================================================
+FAIL: test_next_retry_adds_decimal_interval_to_float_timestamp (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 30, in test_next_retry_adds_decimal_interval_to_float_timestamp
+    self.assertEqual(Fraction(2003, 2), next_retry(1000.0, Decimal("1.5")))
+AssertionError: Fraction(2003, 2) != 1001.0
+
+======================================================================
+FAIL: test_next_retry_preserves_numeric_float_interval (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/review-head-copy/tests/test_scheduler.py", line 43, in test_next_retry_preserves_numeric_float_interval
+    self.assertEqual(Fraction(1000) + Fraction(0.1), next_retry(1000, 0.1))
+AssertionError: Fraction(36032399898665864397, 36028797018963968) != 1000
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.003s
+
+FAILED (failures=4, errors=32)

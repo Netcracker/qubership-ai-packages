@@ -1,0 +1,25 @@
+test_direct_case_and_trim_calls_on_sku_are_confined_to_the_matcher (tests.test_sku_normalization.SkuNormalizationTest) ... FAIL
+test_non_sku_string_operations_are_allowed (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+
+======================================================================
+FAIL: test_direct_case_and_trim_calls_on_sku_are_confined_to_the_matcher (tests.test_sku_normalization.SkuNormalizationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_sku_normalization.py", line 38, in test_direct_case_and_trim_calls_on_sku_are_confined_to_the_matcher
+    self.assertEqual(violations, [])
+AssertionError: Lists differ: ['shop/cart.py:14 must use the shared SKU [161 chars]her'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14 must use the shared SKU matcher'
+
++ []
+- ['shop/cart.py:14 must use the shared SKU matcher',
+-  'shop/returns.py:9 must use the shared SKU matcher',
+-  'shop/search.py:6 must use the shared SKU matcher',
+-  'shop/stock.py:14 must use the shared SKU matcher']
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=1)

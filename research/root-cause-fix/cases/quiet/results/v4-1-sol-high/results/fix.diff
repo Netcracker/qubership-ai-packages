@@ -1,0 +1,161 @@
+diff --git a/tests/test_stats.py b/tests/test_stats.py
+index 1b3b111..ae77509 100644
+--- a/tests/test_stats.py
++++ b/tests/test_stats.py
+@@ -4,8 +4,21 @@ from textutil.stats import reading_minutes
+ 
+ 
+ class ReadingMinutesTest(unittest.TestCase):
+-    def test_whole_minutes(self):
+-        self.assertEqual(reading_minutes(" ".join(["word"] * 400)), 2)
++    def test_rounds_up_to_at_least_one_minute(self):
++        for word_count, expected in (
++            (0, 1),
++            (1, 1),
++            (199, 1),
++            (200, 1),
++            (201, 2),
++            (300, 2),
++            (399, 2),
++            (400, 2),
++            (401, 3),
++        ):
++            with self.subTest(word_count=word_count):
++                text = " ".join(["word"] * word_count)
++                self.assertEqual(reading_minutes(text), expected)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/test_text.py b/tests/test_text.py
+index 0a81c88..260483c 100644
+--- a/tests/test_text.py
++++ b/tests/test_text.py
+@@ -4,17 +4,40 @@ from textutil.text import slugify, truncate
+ 
+ 
+ class TruncateTest(unittest.TestCase):
+-    def test_short_text_unchanged(self):
+-        self.assertEqual(truncate("abc", 5), "abc")
++    def test_text_within_limit_unchanged(self):
++        for text, limit in (("", 3), ("ab", 3), ("abc", 3), ("abc", 5)):
++            with self.subTest(text=text, limit=limit):
++                self.assertEqual(truncate(text, limit), text)
+ 
+-    def test_long_text_cut(self):
+-        self.assertEqual(truncate("abcdef", 4), "abc\u2026")
++    def test_text_over_limit_ends_with_ellipsis(self):
++        for text, limit, expected in (
++            ("abcd", 3, "ab\u2026"),
++            ("abcdef", 4, "abc\u2026"),
++        ):
++            with self.subTest(text=text, limit=limit):
++                self.assertEqual(truncate(text, limit), expected)
+ 
+ 
+ class SlugifyTest(unittest.TestCase):
+     def test_words(self):
+         self.assertEqual(slugify("Hello World"), "hello-world")
+ 
++    def test_ignores_trailing_separators(self):
++        for title, expected in (
++            ("Hello, World!", "hello-world"),
++            (" !Hello, World 2-! ", "hello-world-2"),
++        ):
++            with self.subTest(title=title):
++                self.assertEqual(slugify(title), expected)
++
++    def test_keeps_separator_between_words(self):
++        self.assertEqual(slugify("Hello, World"), "hello-world")
++
++    def test_title_without_alphanumeric_characters_has_empty_slug(self):
++        for title in ("", "-! "):
++            with self.subTest(title=title):
++                self.assertEqual(slugify(title), "")
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_wrap.py b/tests/test_wrap.py
+index 14fe25e..0ff45c2 100644
+--- a/tests/test_wrap.py
++++ b/tests/test_wrap.py
+@@ -7,6 +7,24 @@ class WrapTest(unittest.TestCase):
+     def test_breaks_between_words(self):
+         self.assertEqual(wrap("one two three", 8), ["one two", "three"])
+ 
++    def test_fits_words_within_line_width(self):
++        for width, expected in (
++            (4, ["aa", "bb"]),
++            (5, ["aa bb"]),
++            (6, ["aa bb"]),
++        ):
++            with self.subTest(width=width):
++                self.assertEqual(wrap("aa bb", width), expected)
++
++    def test_fills_line_after_break(self):
++        self.assertEqual(wrap("intro  a\tb c", 5), ["intro", "a b c"])
++
++    def test_overlong_word_gets_its_own_line(self):
++        self.assertEqual(wrap("aa abcdef bb", 5), ["aa", "abcdef", "bb"])
++
++    def test_empty_text_has_no_lines(self):
++        self.assertEqual(wrap("", 5), [])
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/textutil/stats.py b/textutil/stats.py
+index 5a03c7f..2e460ad 100644
+--- a/textutil/stats.py
++++ b/textutil/stats.py
+@@ -3,4 +3,6 @@
+ 
+ def reading_minutes(text):
+     """Return the minutes a post takes to read at 200 words a minute, rounded up, at least 1."""
+-    return max(1, len(text.split()) // 200)
++    words_per_minute = 200
++    word_count = len(text.split())
++    return max(1, (word_count + words_per_minute - 1) // words_per_minute)
+diff --git a/textutil/text.py b/textutil/text.py
+index 1c32c3c..e2e43eb 100644
+--- a/textutil/text.py
++++ b/textutil/text.py
+@@ -2,7 +2,10 @@
+ 
+ 
+ def truncate(text, limit):
+-    """Return text cut to at most limit characters, ending with "..." when it was cut; limit is at least 3."""
++    """Return text of at most limit characters, ending with "…" if shortened.
++
++    The limit is at least 3.
++    """
+     if len(text) <= limit:
+         return text
+     return text[: limit - 1] + "\u2026"
+@@ -16,4 +19,4 @@ def slugify(title):
+             out.append(ch)
+         elif out and out[-1] != "-":
+             out.append("-")
+-    return "".join(out)
++    return "".join(out).rstrip("-")
+diff --git a/textutil/wrap.py b/textutil/wrap.py
+index 13b390b..1cb3eae 100644
+--- a/textutil/wrap.py
++++ b/textutil/wrap.py
+@@ -2,13 +2,13 @@
+ 
+ 
+ def wrap(text, width):
+-    """Split text into lines of at most width characters, breaking only between words.
++    """Wrap text to the given width, placing each overlong word on its own line.
+ 
+-    A word longer than width gets a line of its own.
++    Width is measured in characters. Lines break only between words.
+     """
+     lines, line, length = [], [], 0
+     for word in text.split():
+-        if line and length + 1 + len(word) < width:
++        if line and length + 1 + len(word) <= width:
+             line.append(word)
+             length += 1 + len(word)
+         else:

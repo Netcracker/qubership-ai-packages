@@ -1,0 +1,8 @@
+$ python3 -m checks.encoding exporter   # check and exporter at review-head (5eef048)
+ok: every text-mode open passes an encoding
+exit 0
+
+$ python3 -m checks.encoding exporter   # check at HEAD (2bdd0a6), exporter at review-head
+exporter/csvout.py:7: text-mode open without an encoding
+exporter/notes.py:7: text-mode open without an encoding
+exit 1

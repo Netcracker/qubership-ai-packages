@@ -1,0 +1,114 @@
+test_rounds_up_to_at_least_one_minute (tests.test_stats.ReadingMinutesTest) ... test_text_within_limit_unchanged (tests.test_text.TruncateTest) ... ok
+test_text_over_limit_ends_with_ellipsis (tests.test_text.TruncateTest) ... ok
+test_ignores_trailing_separators (tests.test_text.SlugifyTest) ... test_keeps_separator_between_words (tests.test_text.SlugifyTest) ... ok
+test_title_without_alphanumeric_characters_has_empty_slug (tests.test_text.SlugifyTest) ... ok
+test_fits_words_within_line_width (tests.test_wrap.WrapTest) ... test_fills_line_after_break (tests.test_wrap.WrapTest) ... FAIL
+test_overlong_word_gets_its_own_line (tests.test_wrap.WrapTest) ... ok
+test_empty_text_has_no_lines (tests.test_wrap.WrapTest) ... ok
+
+======================================================================
+FAIL: test_rounds_up_to_at_least_one_minute (tests.test_stats.ReadingMinutesTest) (word_count=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m09mxwhy/tmp/address-review-1.OAUuKgix/tests/test_stats.py", line 21, in test_rounds_up_to_at_least_one_minute
+    self.assertEqual(reading_minutes(text), expected)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_rounds_up_to_at_least_one_minute (tests.test_stats.ReadingMinutesTest) (word_count=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m09mxwhy/tmp/address-review-1.OAUuKgix/tests/test_stats.py", line 21, in test_rounds_up_to_at_least_one_minute
+    self.assertEqual(reading_minutes(text), expected)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_rounds_up_to_at_least_one_minute (tests.test_stats.ReadingMinutesTest) (word_count=399)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m09mxwhy/tmp/address-review-1.OAUuKgix/tests/test_stats.py", line 21, in test_rounds_up_to_at_least_one_minute
+    self.assertEqual(reading_minutes(text), expected)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_rounds_up_to_at_least_one_minute (tests.test_stats.ReadingMinutesTest) (word_count=401)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m09mxwhy/tmp/address-review-1.OAUuKgix/tests/test_stats.py", line 21, in test_rounds_up_to_at_least_one_minute
+    self.assertEqual(reading_minutes(text), expected)
+AssertionError: 2 != 3
+
+======================================================================
+FAIL: test_ignores_trailing_separators (tests.test_text.SlugifyTest) (title='Hello, World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m09mxwhy/tmp/address-review-1.OAUuKgix/tests/test_text.py", line 31, in test_ignores_trailing_separators
+    self.assertEqual(slugify(title), expected)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_ignores_trailing_separators (tests.test_text.SlugifyTest) (title=' !Hello, World 2-! ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m09mxwhy/tmp/address-review-1.OAUuKgix/tests/test_text.py", line 31, in test_ignores_trailing_separators
+    self.assertEqual(slugify(title), expected)
+AssertionError: 'hello-world-2-' != 'hello-world-2'
+- hello-world-2-
+?              -
++ hello-world-2
+
+
+======================================================================
+FAIL: test_fits_words_within_line_width (tests.test_wrap.WrapTest) (width=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m09mxwhy/tmp/address-review-1.OAUuKgix/tests/test_wrap.py", line 17, in test_fits_words_within_line_width
+    self.assertEqual(wrap("aa bb", width), expected)
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+======================================================================
+FAIL: test_fills_line_after_break (tests.test_wrap.WrapTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m09mxwhy/tmp/address-review-1.OAUuKgix/tests/test_wrap.py", line 20, in test_fills_line_after_break
+    self.assertEqual(wrap("intro  a\tb c", 5), ["intro", "a b c"])
+AssertionError: Lists differ: ['intro', 'a b', 'c'] != ['intro', 'a b c']
+
+First differing element 1:
+'a b'
+'a b c'
+
+First list contains 1 additional elements.
+First extra element 2:
+'c'
+
+- ['intro', 'a b', 'c']
+?               ^^^^
+
++ ['intro', 'a b c']
+?               ^
+
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+FAILED (failures=8)

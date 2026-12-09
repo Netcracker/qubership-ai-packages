@@ -1,0 +1,10 @@
+$ python3 -m unittest tests.test_duration_owner -v   # at HEAD
+test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) ... ok
+test_leaves_each_control_alone (tests.test_duration_owner.DiagnosticsForTest) ... ok
+test_scans_a_module_in_a_subpackage (tests.test_duration_owner.DiagnosticsForTest) ... ok
+test_no_duration_conversion_outside_owner (tests.test_duration_owner.DurationOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+OK

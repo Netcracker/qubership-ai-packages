@@ -1,0 +1,10 @@
+# The owner check at 82bd8b1 with its probes
+test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) ... ok
+test_leaves_each_control_alone (tests.test_duration_owner.DiagnosticsForTest) ... ok
+test_scans_a_module_in_a_subpackage (tests.test_duration_owner.DiagnosticsForTest) ... ok
+test_no_duration_conversion_outside_owner (tests.test_duration_owner.DurationOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+OK

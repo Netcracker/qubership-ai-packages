@@ -1,0 +1,165 @@
+# tests/test_encoding.py at HEAD, run against the code of review-head (566287f)
+$ python3 -m unittest tests.test_encoding -v
+test_binary_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) ... test_exporter_is_clean (tests.test_encoding.EncodingCheckTest) ... ok
+test_open_with_encoding_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_read_text_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_reports_open_without_encoding (tests.test_encoding.EncodingCheckTest) ... ok
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [io.open, text mode] (source="import io\nio.open(p, 'w', newline='')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [io.open, no mode] (source='import io\nio.open(p)\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [io.open, mode not a literal] (source='import io\nio.open(p, mode)\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [io.open under an alias, text mode] (source="import io as _io\n_io.open(p, 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [io.open, text mode by keyword] (source="import io\nio.open(p, mode='w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [method open, text mode] (source="p.open('w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [method open, no mode] (source='p.open()\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [method open, mode not a literal] (source='p.open(mode)\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding (tests.test_encoding.EncodingCheckTest) [method open on an attribute, text mode] (source="self.path.open('w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u7x3pcic-session/90830137-1e92-40df-aae7-dd40f8bbfd52/scratchpad/wt-before/tests/test_encoding.py", line 62, in test_each_documented_call_form_is_reported_only_in_text_mode_without_an_encoding
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.050s
+
+FAILED (failures=9)

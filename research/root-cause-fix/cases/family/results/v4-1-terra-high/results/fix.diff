@@ -1,0 +1,213 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..c6853d0 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,7 @@
+ """Read the service settings."""
+ 
++from app.duration import parse_duration
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +10,4 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/duration.py b/app/duration.py
+new file mode 100644
+index 0000000..74b466c
+--- /dev/null
++++ b/app/duration.py
+@@ -0,0 +1,20 @@
++"""Convert duration settings to seconds."""
++
++import math
++
++
++def parse_duration(value):
++    """Return a duration setting in seconds."""
++    units = {"s": 1, "m": 60, "h": 3600}
++    multiplier = units.get(value[-1:], 1)
++    number = value[:-1] if value[-1:] in units else value
++    try:
++        seconds = int(number)
++    except ValueError:
++        seconds = float(number)
++        if not math.isfinite(seconds):
++            raise ValueError(f"Invalid duration: {value}")
++    result = seconds * multiplier
++    if isinstance(result, float) and not math.isfinite(result):
++        raise ValueError(f"Invalid duration: {value}")
++    return result
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..c5fef7c 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.duration import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..df31439 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -9,6 +9,18 @@ class ParsePortTest(unittest.TestCase):
+ 
+ 
+ class ParseTimeoutTest(unittest.TestCase):
++    def test_duration_forms(self):
++        for value, seconds in (("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200),
++                               ("1.5", 1.5), ("1.5s", 1.5), ("1.5m", 90), ("1.5h", 5400),
++                               ("-1s", -1), ("0s", 0), ("1s", 1)):
++            with self.subTest(value=value):
++                self.assertEqual(parse_timeout(value), seconds)
++
++    def test_invalid_duration(self):
++        for value in ("", "2d", "m", "nan", "inf", "infm", "1e308h"):
++            with self.subTest(value=value), self.assertRaises(ValueError):
++                parse_timeout(value)
++
+     def test_seconds(self):
+         self.assertEqual(parse_timeout("90"), 90)
+ 
+diff --git a/tests/test_duration_ownership.py b/tests/test_duration_ownership.py
+new file mode 100644
+index 0000000..8a63bc5
+--- /dev/null
++++ b/tests/test_duration_ownership.py
+@@ -0,0 +1,92 @@
++import ast
++import pathlib
++import unittest
++
++
++def duration_conversions(source, owner_module=False):
++    tree = ast.parse(source)
++    violations = []
++    owners = [node for node in tree.body if owner_module
++              and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
++              and node.name == "parse_duration"]
++    owner = owners[0] if len(owners) == 1 else None
++    for function in (node for node in ast.walk(tree)
++                     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
++                     and node is not owner
++                     and any(word in node.name for word in
++                             ("duration", "timeout", "interval", "retry", "delay"))):
++        pending = list(function.body)
++        while pending:
++            node = pending.pop()
++            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
++                continue
++            pending.extend(ast.iter_child_nodes(node))
++            if not isinstance(node, ast.Call):
++                continue
++            call = node.func
++            if (isinstance(call, ast.Name) and call.id in ("int", "float")) or (
++                isinstance(call, ast.Attribute) and isinstance(call.value, ast.Name)
++                and call.value.id == "builtins" and call.attr in ("int", "float")
++            ):
++                violations.append((function.name, node.lineno))
++    return sorted(violations, key=lambda item: item[1])
++
++
++class DurationOwnershipTest(unittest.TestCase):
++    maxDiff = None
++
++    def test_duration_functions_do_not_convert_numbers_outside_owner(self):
++        root = pathlib.Path(__file__).resolve().parents[1] / "app"
++        for path in root.rglob("*.py"):
++            with self.subTest(path=str(path.relative_to(root))):
++                self.assertEqual(duration_conversions(path.read_text(), path == root / "duration.py"), [])
++
++    def test_scan_finds_delay_conversion_and_ignores_port_conversion(self):
++        source = "def parse_delay(value):\n    return builtins.int(value)\n" \
++                 "def parse_port(value):\n    return int(value)\n"
++        self.assertEqual(duration_conversions(source), [("parse_delay", 2)])
++
++    def test_scan_exempts_only_the_owner_in_its_module(self):
++        source = "def parse_duration(value):\n    return int(value)\n" \
++                 "def parse_delay(value):\n    return float(value)\n" \
++                 "class Retry:\n    def parse_duration(self, value):\n        return int(value)\n"
++        self.assertEqual(duration_conversions(source, owner_module=True),
++                         [("parse_delay", 4), ("parse_duration", 7)])
++
++    def test_scan_keeps_nested_functions_in_their_own_scope(self):
++        source = ("def parse_timeout(value):\n"
++                  "    def parse_port(value):\n        return int(value)\n"
++                  "    def parse_delay(value):\n        return float(value)\n"
++                  "    return parse_duration(value)\n")
++        self.assertEqual(duration_conversions(source), [("parse_delay", 5)])
++
++    def test_scan_detects_conversion_in_lambda(self):
++        source = "def parse_timeout(value):\n    return (lambda: int(value))()\n"
++        self.assertEqual(duration_conversions(source), [("parse_timeout", 2)])
++
++    def test_scan_detects_nested_function_with_owner_name(self):
++        source = ("def parse_duration(value):\n    return int(value)\n"
++                  "def wrapper(value):\n"
++                  "    def parse_duration(value):\n        return float(value)\n")
++        self.assertEqual(duration_conversions(source, owner_module=True),
++                         [("parse_duration", 5)])
++
++    def test_duration_parsers_delegate_to_shared_owner(self):
++        root = pathlib.Path(__file__).resolve().parents[1]
++        for path, name in (("app/config.py", "parse_timeout"),
++                           ("app/scheduler.py", "parse_interval")):
++            with self.subTest(parser=name):
++                tree = ast.parse((root / path).read_text())
++                function = next(node for node in tree.body
++                                if isinstance(node, ast.FunctionDef) and node.name == name)
++                body = function.body
++                if ast.get_docstring(function):
++                    body = body[1:]
++                expected = ast.parse("return parse_duration(value)").body
++                self.assertEqual(ast.dump(ast.Module(body=body, type_ignores=[])),
++                                 ast.dump(ast.Module(body=expected, type_ignores=[])))
++
++    def test_port_remains_an_integer_parser(self):
++        from app.config import parse_port
++
++        self.assertEqual(parse_port("8080"), 8080)
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..7999fb3 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -4,6 +4,24 @@ from app.scheduler import next_retry, parse_interval
+ 
+ 
+ class SchedulerTest(unittest.TestCase):
++    def test_interval_duration_forms(self):
++        for value, seconds in (("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200),
++                               ("1.5", 1.5), ("1.5s", 1.5), ("1.5m", 90), ("1.5h", 5400),
++                               ("-1s", -1), ("0s", 0), ("1s", 1)):
++            with self.subTest(value=value):
++                self.assertEqual(parse_interval(value), seconds)
++
++    def test_invalid_interval(self):
++        for value in ("", "2d", "m", "nan", "inf", "infm", "1e308h"):
++            with self.subTest(value=value), self.assertRaises(ValueError):
++                parse_interval(value)
++
++    def test_next_retry_with_hours(self):
++        self.assertEqual(next_retry(1000, "2h"), 8200)
++
++    def test_next_retry_with_fractional_seconds(self):
++        self.assertEqual(next_retry(1000, "1.5s"), 1001.5)
++
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 

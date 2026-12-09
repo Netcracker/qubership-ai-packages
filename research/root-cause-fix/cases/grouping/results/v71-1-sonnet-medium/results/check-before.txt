@@ -1,0 +1,24 @@
+F
+======================================================================
+FAIL: test_only_canonical_sku_changes_case_or_whitespace (tests.test_sku_canonical.SkuCanonicalOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_canonical.py", line 29, in test_only_canonical_sku_changes_case_or_whitespace
+    self.assertEqual(_stray_calls(), [])
+AssertionError: Lists differ: ['cart.py:14: .upper() outside canonical_s[188 chars]sku'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14: .upper() outside canonical_sku'
+
++ []
+- ['cart.py:14: .upper() outside canonical_sku',
+-  'returns.py:9: .strip() outside canonical_sku',
+-  'search.py:6: .upper() outside canonical_sku',
+-  'search.py:6: .strip() outside canonical_sku',
+-  'stock.py:14: .upper() outside canonical_sku']
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

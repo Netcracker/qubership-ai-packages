@@ -1,0 +1,525 @@
+$ python3 -m unittest tests.test_encoding -v   # tests/test_encoding.py at HEAD, everything else at review-head
+test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) ... test_binary_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) ... test_exporter_is_clean (tests.test_encoding.EncodingCheckTest) ... ok
+test_name_bound_twice_is_not_resolved (tests.test_encoding.EncodingCheckTest) ... ok
+test_open_of_another_module_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_open_with_encoding_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_read_text_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_reports_open_without_encoding (tests.test_encoding.EncodingCheckTest) ... ok
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [open bound in the same function]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [3] != [4]
+
+First differing element 0:
+3
+4
+
+- [3]
++ [4] : def save(path):
+    open = make_opener()
+    open(path, 'w')
+    path.open('w')
+
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [io bound in a class body]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [5]
+
+Second list contains 1 additional elements.
+First extra element 0:
+5
+
+- []
++ [5]
+?  +
+ : import io
+class Streams:
+    io = None
+io.open('x.dat', 'rb')
+io.open('a.txt', 'w', -1, None)
+
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [partial bound in a function]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+ : import functools
+def save(path):
+    opener = functools.partial(open, mode='w')
+    opener(path)
+
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [a module-level alias of partial]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+ : import functools
+bind = functools.partial
+opener = bind(open, mode='w')
+opener('a.txt')
+
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [an opener bound by a comprehension]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+ : import functools
+opener = functools.partial(open, mode='w')
+names = {opener: 1 for opener in openers}
+opener('a.txt')
+
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [open bound by a walrus in a comprehension]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [3] != [4]
+
+First differing element 0:
+3
+4
+
+- [3]
++ [4] : def save(path):
+    found = [(open := g) for g in openers]
+    open(path, 'w')
+    path.open('w')
+
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [a comprehension in a class body that binds open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [3, 4] != [4]
+
+First differing element 0:
+3
+4
+
+First list contains 1 additional elements.
+First extra element 1:
+4
+
+- [3, 4]
++ [4] : class Door:
+    open = make_opener()
+    open('a.txt', 'w')
+    files = [open(p, 'w') for p in paths]
+
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [open declared global in a nested function]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [3, 6] != [6]
+
+First differing element 0:
+3
+6
+
+First list contains 1 additional elements.
+First extra element 1:
+6
+
+- [3, 6]
++ [6] : def outer():
+    open = make_opener()
+    open('a.txt', 'w')
+    def inner(path):
+        global open
+        open(path, 'w')
+
+
+======================================================================
+FAIL: test_a_name_is_followed_only_in_its_own_scope (tests.test_encoding.EncodingCheckTest) [io imported twice]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 181, in test_a_name_is_followed_only_in_its_own_scope
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+ : import io
+import io
+io.open('x.dat', 'rb')
+io.open('a.txt', 'w', -1, None)
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [io.open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+ : import io
+io.open('a.txt', 'w', encoding='utf-8')
+io.open('a.txt', 'w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [io.open under another name]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+ : import io as text_io
+text_io.open('a.txt', 'w', -1, 'utf-8')
+text_io.open('a.txt', 'w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [open imported from io]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+ : from io import open as io_open
+io_open('a.txt', 'w', encoding='utf-8')
+io_open('a.txt', 'w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [builtins.open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+ : import builtins
+builtins.open('a.txt', encoding='utf-8')
+builtins.open('a.txt')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [Path.open with the mode by position]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : path.open('w', -1, 'utf-8')
+path.open('w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [Path.open with no mode]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : path.open(encoding='utf-8')
+path.open()
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [Path.open with a mode that is not a literal]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : path.open(mode, encoding='utf-8')
+path.open(mode)
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [open with encoding None]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : open('a.txt', 'w', encoding=enc)
+open('a.txt', 'w', encoding=None)
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [open with encoding None by position]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : open('a.txt', 'w', -1, enc)
+open('a.txt', 'w', -1, None)
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [getattr of io]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+ : import io
+getattr(io, name)('a.txt', 'w')
+getattr(io, 'open')('a.txt', 'w', encoding='utf-8')
+getattr(io, 'open')('a.txt', 'w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [getattr of a path]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : getattr(path, 'open')('w', encoding='utf-8')
+getattr(path, 'open')('w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [functools.partial with the mode bound]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [6]
+
+Second list contains 1 additional elements.
+First extra element 0:
+6
+
+- []
++ [6]
+?  +
+ : import functools
+binary = functools.partial(open, mode='rb')
+binary('a.bin')
+opener = functools.partial(open, mode='w')
+opener('a.txt', encoding='utf-8')
+opener('a.txt')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [functools.partial with the encoding bound]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [5]
+
+Second list contains 1 additional elements.
+First extra element 0:
+5
+
+- []
++ [5]
+?  +
+ : import functools
+utf8 = functools.partial(open, encoding='utf-8')
+utf8('a.txt', 'w')
+opener = functools.partial(open, 'a.txt')
+opener('w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [partial imported from functools and called at once]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+ : from functools import partial
+partial(open, 'a.txt', 'w', -1, 'utf-8')()
+partial(open, 'a.txt', 'w')()
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [partial of io.open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+ : import functools, io
+opener = functools.partial(io.open, mode='w')
+opener('a.txt')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) [open under another name]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5xfekcgx-session/73e3f709-f4d3-41cd-90ec-c13dba60ad01/scratchpad/before/tests/test_encoding.py", line 91, in test_each_spelling_of_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+ : opener = open
+opener('a.txt', 'rb')
+opener('a.txt', 'w')
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.067s
+
+FAILED (failures=25)

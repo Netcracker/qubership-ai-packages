@@ -1,0 +1,11 @@
+# Ledger, request 1, start 366da58, 2026-12-09
+| Id | Severity | Class | Finding | Status | Evidence | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 | major | C1 | `io.open(path, "w")` without encoding in `exporter/csvout.py` is not reported, check prints ok. | fixed | `f101c89`, `test_io_open_without_encoding_is_reported` (fails at review-head), `test_exporter_is_clean` (fails with the new check over the old exporter; passes at review-head only because the old check was blind); the UTF-8 tests pass on the old exporter on a UTF-8 locale and only guard other locales | review.json F1 |
+| B1 | major (rated here) | C1 | Cousin of F1: `Path.open("w")` in `exporter/notes.py` is not reported. | fixed | `f101c89`, `test_path_open_without_encoding_is_reported` (fails at review-head), `test_exporter_is_clean` (with the new check over the old exporter) | search |
+| F2 | minor | C2 | `test_reports_open_without_encoding` passes with `_reported` returning False. | fixed | `a54ed5f`; fails under that mutation | review.json F2 |
+| F3 | minor | — | Proposal: read `open` reached through `functools.partial` or `getattr`. | open (user decides) | outside the docstring's domain; no instance in `exporter/`; recommend decline | review.json F3 |
+| P2 | — | — | Proposal (independent review): a method named `open` is read by name alone, so `webbrowser.open(url)`, `tarfile.open(p)` are reported; as the docstring states. | open (user decides) | none in `exporter/`; recommend decline, or narrow to `Path` receivers if false positives appear | independent review r1 |
+| P3 | — | — | Proposal: `import io as i; i.open(p,'w',-1,'utf-8')` is read at the method positions. | open (user decides) | outside the docstring's `io.open`; recommend decline | independent review r1 |
+| P4 | — | — | Proposal: `encoding=None` counts as an encoding (as at review-head). | open (user decides) | docstring says an encoding is the argument; recommend take (report a literal None) | independent review r1 |
+| B2 | minor (rated here) | C4 | Final review: the docstring says a non-literal mode is always reported; it is reported only without an encoding. Also no test for `write_text` or non-literal mode. | fixed | wording and tests in the third commit; `test_non_literal_mode_*`, `test_write_text_*` | final-review run 1 |

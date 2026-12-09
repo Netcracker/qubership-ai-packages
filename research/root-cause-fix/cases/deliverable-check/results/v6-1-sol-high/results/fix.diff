@@ -1,0 +1,587 @@
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..e330be5 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -1,50 +1,235 @@
+-"""Report each call that opens a file in text mode without an encoding.
++"""Report direct text-mode file opens without an encoding.
+ 
+-The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+-``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+-that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+-its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
++The checker matches ``open``, ``builtins.open``, and ``io.open`` by name. It uses the ``pathlib.Path``
++signatures for other calls to methods named ``open``, ``read_text``, or ``write_text``.
++It accounts for the instance argument in calls on ``Path``, ``PosixPath``, and ``WindowsPath``,
++with or without the ``pathlib.`` prefix. It skips other direct module calls.
++Within straight-line code, assignments and function parameters can shadow these receiver
++names. The checker scans a function body using the enclosing bindings at its definition.
+ 
+-Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+-it reports any.
++The checker reads positional and keyword arguments, including unpacked tuple, list, and
++dictionary literals. It reads positional arguments before an unpacking of unknown length.
++In dictionaries, it reads literal string keys and treats a later unknown key as a possible
++override. A call with a literal mode containing ``b`` is exempt. For other calls it reports
++an omitted encoding or a literal ``None`` in the encoding argument.
++
++Pass directories to ``python3 -m checks.encoding`` to scan their Python files. The command
++prints one diagnostic per violation and exits with status 1 if it finds any, or 0 otherwise.
+ """
+ import ast
+ import sys
+ from pathlib import Path
+ 
+-ENCODING_POSITION = {"read_text": 0, "write_text": 1}
++FILE_OPEN_ARGUMENTS = (1, 3)
++PATH_METHOD_ARGUMENTS = {"open": (0, 2), "read_text": (None, 0), "write_text": (None, 1)}
++PATH_CLASSES = {"Path", "PosixPath", "WindowsPath"}
++FILE_OPEN_MODULES = {"builtins", "io"}
++RECEIVER_MODULES = FILE_OPEN_MODULES | {"os", "pathlib"}
++
++
++def _is_path_class(receiver, receivers):
++    if isinstance(receiver, ast.Name):
++        return receivers.get(receiver.id) in PATH_CLASSES
++    return (
++        isinstance(receiver, ast.Attribute)
++        and isinstance(receiver.value, ast.Name)
++        and receiver.value.id == "pathlib"
++        and receivers.get("pathlib") == "pathlib"
++        and receiver.attr in PATH_CLASSES
++    )
++
++
++def _argument_positions(func, receivers):
++    if isinstance(func, ast.Name):
++        return FILE_OPEN_ARGUMENTS if func.id == "open" else None
++    if not isinstance(func, ast.Attribute):
++        return None
++
++    receiver = func.value
++    path_class = _is_path_class(receiver, receivers)
++    if isinstance(receiver, ast.Name) and receiver.id in receivers and not path_class:
++        if func.attr == "open" and receivers[receiver.id] in FILE_OPEN_MODULES:
++            return FILE_OPEN_ARGUMENTS
++        return None
++
++    positions = PATH_METHOD_ARGUMENTS.get(func.attr)
++    if positions is None or not path_class:
++        return positions
++    mode, encoding = positions
++    return (mode + 1 if mode is not None else None), encoding + 1
++
+ 
++def _positional_args(args):
++    for arg in args:
++        if isinstance(arg, ast.Starred) and isinstance(arg.value, (ast.Tuple, ast.List)):
++            yield from _positional_args(arg.value.elts)
++        else:
++            yield arg
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++
++def _mapping_items(mapping):
++    """Yield literal string keys with their value expressions, and ``(None, None)`` for unknown keys."""
++    if not isinstance(mapping, ast.Dict):
++        yield None, None
++        return
++    for key, value in zip(mapping.keys, mapping.values):
++        if key is None:
++            yield from _mapping_items(value)
++        elif isinstance(key, ast.Constant) and isinstance(key.value, str):
++            yield key.value, value
++        else:
++            yield None, None
+ 
+ 
+ def _arg(call, position, name):
+     for keyword in call.keywords:
+         if keyword.arg == name:
+             return keyword.value
+-    if len(call.args) > position:
+-        return call.args[position]
++        if keyword.arg is None:
++            argument = None
++            for key, value in _mapping_items(keyword.value):
++                if key == name or key is None:
++                    argument = value
++            if argument is not None:
++                return argument
++
++    for index, argument in enumerate(_positional_args(call.args)):
++        if isinstance(argument, ast.Starred):
++            break
++        if index == position:
++            return argument
+     return None
+ 
+ 
+-def _reported(call):
+-    func = call.func
+-    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
++def _reported(call, receivers):
++    positions = _argument_positions(call.func, receivers)
++    if positions is None:
+         return False
+-    mode = _arg(call, 1, "mode")
+-    if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
+-        return False
+-    return _arg(call, 3, "encoding") is None
++    mode_position, encoding_position = positions
++    if mode_position is not None:
++        mode = _arg(call, mode_position, "mode")
++        if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
++            return False
++    encoding = _arg(call, encoding_position, "encoding")
++    return encoding is None or (isinstance(encoding, ast.Constant) and encoding.value is None)
++
++
++class _OpenScanner(ast.NodeVisitor):
++    def __init__(self):
++        self.receivers = {name: name for name in RECEIVER_MODULES | PATH_CLASSES}
++        self.class_enclosing_receivers = None
++        self.lines = []
++
++    def visit_Call(self, node):
++        if _reported(node, self.receivers):
++            self.lines.append(node.lineno)
++        self.generic_visit(node)
++
++    def visit_Name(self, node):
++        if isinstance(node.ctx, (ast.Store, ast.Del)):
++            self.receivers.pop(node.id, None)
++        if isinstance(node.ctx, ast.Del) and self.class_enclosing_receivers is not None:
++            if node.id in self.class_enclosing_receivers:
++                self.receivers[node.id] = self.class_enclosing_receivers[node.id]
++
++    def visit_Assign(self, node):
++        self.visit(node.value)
++        for target in node.targets:
++            self.visit(target)
++
++    def visit_AnnAssign(self, node):
++        self.visit(node.annotation)
++        if node.value is not None:
++            self.visit(node.value)
++            self.visit(node.target)
++
++    def visit_AugAssign(self, node):
++        if isinstance(node.target, ast.Name):
++            self.visit(node.value)
++            self.visit(node.target)
++        else:
++            self.generic_visit(node)
++
++    def visit_NamedExpr(self, node):
++        self.visit(node.value)
++        self.visit(node.target)
++
++    def visit_Import(self, node):
++        for entry in node.names:
++            module = entry.name if entry.asname else entry.name.split(".", 1)[0]
++            name = entry.asname or module
++            self.receivers[name] = module if name == module and module in RECEIVER_MODULES else None
++
++    def visit_ImportFrom(self, node):
++        for entry in node.names:
++            name = entry.asname or entry.name
++            self.receivers.pop(name, None)
++            if node.level == 0 and node.module == "pathlib" and name == entry.name and name in PATH_CLASSES:
++                self.receivers[name] = name
++
++    def visit_FunctionDef(self, node):
++        for decorator in node.decorator_list:
++            self.visit(decorator)
++        self.visit(node.args)
++        if node.returns is not None:
++            self.visit(node.returns)
++        self.receivers.pop(node.name, None)
++        self._visit_scope(node.body, node.args)
++
++    visit_AsyncFunctionDef = visit_FunctionDef
++
++    def visit_Lambda(self, node):
++        self.visit(node.args)
++        self._visit_scope((node.body,), node.args)
++
++    def visit_ClassDef(self, node):
++        for expression in (*node.decorator_list, *node.bases, *node.keywords):
++            self.visit(expression)
++        self._visit_scope(node.body, class_body=True)
++        self.receivers.pop(node.name, None)
++
++    def visit_ListComp(self, node):
++        self._visit_comprehension(node.generators, (node.elt,))
++
++    visit_SetComp = visit_ListComp
++    visit_GeneratorExp = visit_ListComp
++
++    def visit_DictComp(self, node):
++        self._visit_comprehension(node.generators, (node.key, node.value))
++
++    def visit_comprehension(self, node):
++        self.visit(node.iter)
++        self.visit(node.target)
++        for condition in node.ifs:
++            self.visit(condition)
++
++    def _visit_comprehension(self, generators, expressions):
++        outermost_generator, *nested_generators = generators
++        # Python evaluates the outermost iterable in the surrounding scope.
++        self.visit(outermost_generator.iter)
++        self._visit_scope((outermost_generator.target, *outermost_generator.ifs, *nested_generators, *expressions))
++
++    def _visit_scope(self, body, parameters=None, *, class_body=False):
++        outer_receivers = self.receivers
++        outer_class_enclosing = self.class_enclosing_receivers
++        enclosing_receivers = outer_receivers if outer_class_enclosing is None else outer_class_enclosing
++        self.receivers = enclosing_receivers.copy()
++        self.class_enclosing_receivers = enclosing_receivers if class_body else None
++        if parameters is not None:
++            for node in ast.iter_child_nodes(parameters):
++                if isinstance(node, ast.arg):
++                    self.receivers.pop(node.arg, None)
++        for statement in body:
++            self.visit(statement)
++        self.receivers = outer_receivers
++        self.class_enclosing_receivers = outer_class_enclosing
+ 
+ 
+ def check_source(source, filename="<source>"):
+-    """Return the line of each call in source that opens a file in text mode without an encoding."""
+-    tree = ast.parse(source, filename)
+-    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
++    """Return the sorted line numbers of the missing-encoding diagnostics in source."""
++    scanner = _OpenScanner()
++    scanner.visit(ast.parse(source, filename))
++    return sorted(scanner.lines)
+ 
+ 
+ def main(directories):
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..d3b86a7 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", encoding="utf-8", newline="") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..116a9eb 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -7,6 +7,22 @@ from pathlib import Path
+ from checks.encoding import check_source
+ 
+ ROOT = Path(__file__).resolve().parent.parent
++PATH_CLASSES = (
++    "Path", "pathlib.Path", "PosixPath", "pathlib.PosixPath", "WindowsPath", "pathlib.WindowsPath",
++)
++OPEN_CALLS = (
++    ("open", ("'a.txt'",)),
++    ("io.open", ("'a.txt'",)),
++    ("builtins.open", ("'a.txt'",)),
++    ("path.open", ()),
++    *((f"{target}.open", ("path",)) for target in PATH_CLASSES),
++)
++PATH_TEXT_CALLS = (
++    ("path.read_text", ()),
++    ("path.write_text", ("'data'",)),
++    *((f"{target}.read_text", ("path",)) for target in PATH_CLASSES),
++    *((f"{target}.write_text", ("path", "'data'")) for target in PATH_CLASSES),
++)
+ 
+ 
+ def run_check(*directories):
+@@ -17,8 +33,21 @@ def run_check(*directories):
+ class EncodingCheckTest(unittest.TestCase):
+     def test_reports_open_without_encoding(self):
+         with tempfile.TemporaryDirectory() as tmp:
+-            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++            path = Path(tmp) / "sample.py"
++            path.write_text(
++                "(open('a.txt', 'w'), open('b.txt'))\nopen('c.txt', encoding='utf-8')\nopen('d.txt')\n",
++                encoding="utf-8",
++            )
++            result = run_check(tmp)
++            expected = [f"{path}:{line}: text-mode open without an encoding" for line in (1, 1, 3)]
++            self.assertEqual(
++                (result.returncode, result.stdout.splitlines()),
++                (1, expected),
++                result.stderr,
++            )
++
++    def test_empty_source_is_not_reported(self):
++        self.assertEqual(check_source(""), [])
+ 
+     def test_open_with_encoding_is_not_reported(self):
+         self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
+@@ -29,6 +58,220 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_read_text_without_encoding_is_reported(self):
+         self.assertEqual(check_source("p.read_text()\n"), [1])
+ 
++    def test_os_open_is_not_reported(self):
++        source = "import os\nos.open('input.dat', os.O_RDONLY)"
++        self.assertEqual(check_source(source), [])
++
++    def test_os_submodule_import_preserves_descriptor_signature(self):
++        source = "import os.path\nos.open('input.dat', os.O_RDONLY)"
++        self.assertEqual(check_source(source), [])
++
++    def test_module_open_does_not_use_path_signature(self):
++        for import_statement, receiver in (("import gzip", "gzip"), ("import gzip as archive", "archive")):
++            source = f"{import_statement}\n{receiver}.open('input.dat')"
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_class_local_receiver_does_not_shadow_method_binding(self):
++        cases = (
++            (
++                "from pathlib import Path\n"
++                "class Export:\n"
++                "    Path = Path('input.dat')\n"
++                "    def read(self):\n"
++                "        return Path.open(Path('input.dat'), 'rb')\n",
++                [],
++            ),
++            (
++                "from pathlib import Path\n"
++                "class Export:\n"
++                "    Path = Path('input.dat')\n"
++                "    def write(self):\n"
++                "        return Path.open(Path('output.dat'), 'w', -1)\n",
++                [5],
++            ),
++            (
++                "from pathlib import Path\n"
++                "os = Path('input.dat')\n"
++                "class Export:\n"
++                "    import os\n"
++                "    def write(self):\n"
++                "        return os.open('w')\n",
++                [6],
++            ),
++            (
++                "import os\n"
++                "from pathlib import Path\n"
++                "class Export:\n"
++                "    os = Path('input.dat')\n"
++                "    def read(self):\n"
++                "        return os.open('input.dat', os.O_RDONLY)\n",
++                [],
++            ),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_class_comprehension_uses_enclosing_binding(self):
++        source = (
++            "from pathlib import Path\n"
++            "class Export:\n"
++            "    Path = Path('input.dat')\n"
++            "    streams = [\n"
++            "        Path.open(Path('input.dat'), 'rb')\n"
++            "        for item in (Path.open('w'),)\n"
++            "    ]\n"
++        )
++        self.assertEqual(check_source(source), [6], source)
++
++    def test_deleted_class_name_restores_enclosing_receiver(self):
++        source = (
++            "from pathlib import Path\n"
++            "class Export:\n"
++            "    Path = Path('input.dat')\n"
++            "    del Path\n"
++            "    stream = Path.open(Path('input.dat'), 'rb')\n"
++            "    output = Path.open(Path('output.dat'), 'w', -1)\n"
++        )
++        self.assertEqual(check_source(source), [6], source)
++
++    def test_augmented_assignment_reads_receiver_before_rebinding(self):
++        source = "from pathlib import Path\nPath |= type(Path.open(Path('input.dat'), 'rb').close())"
++        self.assertEqual(check_source(source), [])
++
++    def test_rebound_receiver_uses_bound_signature(self):
++        cases = (
++            ("Path", "open('rb')", []),
++            ("Path", "open('w', -1, 'utf-8')", []),
++            ("Path", "read_text('utf-8')", []),
++            ("Path", "write_text('data', 'utf-8')", []),
++            ("PosixPath", "open('rb')", []),
++            ("WindowsPath", "open('rb')", []),
++            ("pathlib", "open('rb')", []),
++            ("os", "open('w')", [3]),
++            ("io", "open('rb')", []),
++            ("builtins", "open('rb')", []),
++        )
++        for receiver, call, expected in cases:
++            source = f"import pathlib\n{receiver} = pathlib.Path('input.dat')\n{receiver}.{call}"
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_parameter_shadows_receiver_name(self):
++        source = (
++            "from pathlib import Path\n"
++            "def read_binary(Path):\n"
++            "    Path.open('rb')\n"
++            "Path.open(Path('input.dat'), 'w', -1)\n"
++        )
++        self.assertEqual(check_source(source), [4], source)
++
++    def test_import_restores_receiver_signature(self):
++        source = (
++            "import pathlib\n"
++            "Path = pathlib.Path('input.dat')\n"
++            "Path.open('rb')\n"
++            "from pathlib import Path\n"
++            "Path.open(Path('input.dat'), 'w', -1)\n"
++        )
++        self.assertEqual(check_source(source), [5], source)
++
++    def test_comprehension_target_shadows_receiver_inside_comprehension(self):
++        source = (
++            "from pathlib import Path\n"
++            "[Path.open('rb') for Path in paths]\n"
++            "Path.open(Path('input.dat'), 'w', -1)\n"
++        )
++        self.assertEqual(check_source(source), [3], source)
++
++    def test_open_call_requires_encoding(self):
++        cases = (
++            ((), [1]),
++            (("'w'",), [1]),
++            (("mode='w'",), [1]),
++            (("'rb'",), []),
++            (("mode='rb'",), []),
++            (("mode",), [1]),
++            (("mode=mode",), [1]),
++            (("encoding='utf-8'",), []),
++            (("'w'", "encoding='utf-8'"), []),
++            (("mode='w'", "encoding='utf-8'"), []),
++            (("'w'", "-1", "'utf-8'"), []),
++            (("mode=mode", "encoding='utf-8'"), []),
++        )
++        for target, leading_args in OPEN_CALLS:
++            for args, expected in cases:
++                source = f"{target}({', '.join(leading_args + args)})"
++                with self.subTest(source=source):
++                    self.assertEqual(check_source(source), expected)
++
++    def test_path_text_methods_require_encoding(self):
++        for target, leading_args in PATH_TEXT_CALLS:
++            for args, expected in (((), [1]), (("'utf-8'",), []), (("encoding='utf-8'",), [])):
++                source = f"{target}({', '.join(leading_args + args)})"
++                with self.subTest(source=source):
++                    self.assertEqual(check_source(source), expected)
++
++    def test_open_call_reports_none_encoding(self):
++        cases = (
++            (("encoding=None",), [1]),
++            (("'w'", "-1", "None"), [1]),
++            (("mode='rb'", "encoding=None"), []),
++            (("encoding=codec",), []),
++        )
++        for target, leading_args in OPEN_CALLS:
++            for args, expected in cases:
++                source = f"{target}({', '.join(leading_args + args)})"
++                with self.subTest(source=source):
++                    self.assertEqual(check_source(source), expected)
++
++    def test_path_text_methods_report_none_encoding(self):
++        for target, leading_args in PATH_TEXT_CALLS:
++            for args, expected in ((("None",), [1]), (("encoding=None",), [1]), (("encoding=codec",), [])):
++                source = f"{target}({', '.join(leading_args + args)})"
++                with self.subTest(source=source):
++                    self.assertEqual(check_source(source), expected)
++
++    def test_open_call_reads_unpacked_arguments(self):
++        cases = (
++            (("'w'", "-1", "*()"), [1]),
++            (("*()", "'rb'"), []),
++            (("*['w', -1, 'utf-8']",), []),
++            (("*('w', *[-1, None])",), [1]),
++            (("**{}",), [1]),
++            (("**{key: 'utf-8'}",), [1]),
++            (("**{'encoding': 'utf-8'}",), []),
++            (("**{'mode': 'rb'}",), []),
++            (("**{**{'encoding': 'utf-8'}, 'encoding': None}",), [1]),
++            (("**{'encoding': 'utf-8', **options}",), [1]),
++            (("**{**options, 'encoding': 'utf-8'}",), []),
++            (("*args", "'utf-8'"), [1]),
++            (("'rb'", "*args"), []),
++            (("*args", "encoding='utf-8'"), []),
++        )
++        for target, leading_args in OPEN_CALLS:
++            for args, expected in cases:
++                source = f"{target}({', '.join(leading_args + args)})"
++                with self.subTest(source=source):
++                    self.assertEqual(check_source(source), expected)
++
++    def test_path_text_methods_read_unpacked_arguments(self):
++        cases = (
++            (("*()",), [1]),
++            (("*()", "'utf-8'"), []),
++            (("*['utf-8']",), []),
++            (("**{}",), [1]),
++            (("**{key: 'utf-8'}",), [1]),
++            (("**{'encoding': 'utf-8'}",), []),
++            (("**{'encoding': None}",), [1]),
++        )
++        for target, leading_args in PATH_TEXT_CALLS:
++            for args, expected in cases:
++                source = f"{target}({', '.join(leading_args + args)})"
++                with self.subTest(source=source):
++                    self.assertEqual(check_source(source), expected)
++
+     def test_exporter_is_clean(self):
+         result = run_check("exporter")
+         self.assertEqual(result.returncode, 0, result.stdout)
+diff --git a/tests/test_exporter.py b/tests/test_exporter.py
+index f337904..b65b3e5 100644
+--- a/tests/test_exporter.py
++++ b/tests/test_exporter.py
+@@ -3,10 +3,23 @@ import unittest
+ from pathlib import Path
+ 
+ from exporter.assets import copy_asset
++from exporter.csvout import write_rows
++from exporter.notes import save_notes
+ from exporter.report import write_report
+ 
+ 
+ class ExporterTest(unittest.TestCase):
++    def test_csv_rows_are_written_as_utf8(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            path = Path(tmp) / "rows.csv"
++            write_rows(path, [["caf\u00e9", "tea"]])
++            self.assertEqual(path.read_bytes(), b"caf\xc3\xa9,tea\r\n")
++
++    def test_notes_are_written_as_utf8(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            save_notes(tmp, "caf\u00e9")
++            self.assertEqual((Path(tmp) / "NOTES.txt").read_bytes(), b"caf\xc3\xa9")
++
+     def test_report_has_one_line_per_item(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             path = Path(tmp) / "report.txt"

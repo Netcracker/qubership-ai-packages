@@ -1,0 +1,3 @@
+exporter/csvout.py:7: text-mode open without an encoding
+exporter/notes.py:7: text-mode open without an encoding
+exit 1

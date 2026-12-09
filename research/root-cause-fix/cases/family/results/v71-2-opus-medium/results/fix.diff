@@ -1,0 +1,330 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..a53177d 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,34 @@
+ """Read the service settings."""
+ 
++import re
++
++# Seconds per unit of a duration setting's suffix; a value without a suffix is in seconds.
++_DURATION_UNITS = {"s": 1, "m": 60, "h": 3600}
++_DURATION = re.compile(f"([0-9]+)([{''.join(_DURATION_UNITS)}]?)")
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the duration a setting names, in seconds.
++
++    The value is a whole number of seconds, or a whole number followed by
++    ``s``, ``m``, or ``h``, as ``docs/settings.md`` describes.
++
++    Raises:
++        ValueError: if the value has another form, such as a sign, whitespace,
++            ``_``, a non-ASCII digit, or another suffix.
++    """
++    match = _DURATION.fullmatch(value)
++    if match is None:
++        raise ValueError(f"not a duration: {value!r}")
++    number, unit = match.groups()
++    return int(number) * _DURATION_UNITS.get(unit, 1)
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/docs/settings.md b/docs/settings.md
+index 319d905..8c4e770 100644
+--- a/docs/settings.md
++++ b/docs/settings.md
+@@ -6,5 +6,6 @@
+ | `timeout` | How long a request may take. |
+ | `retry_interval` | How long the scheduler waits before it retries a failed job. |
+ 
+-A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
+-seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
++A duration setting, `timeout` or `retry_interval`, takes a whole number of seconds written in the digits `0` to `9`, or
++such a number with a unit suffix: `s` for seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all
++valid; `-5m`, `5 m`, and `1.5h` are not.
+diff --git a/tests/test_duration.py b/tests/test_duration.py
+new file mode 100644
+index 0000000..cbefb23
+--- /dev/null
++++ b/tests/test_duration.py
+@@ -0,0 +1,35 @@
++import unittest
++
++from app.config import parse_port, parse_timeout
++from app.scheduler import parse_interval
++
++DURATION_PARSERS = {"parse_timeout": parse_timeout, "parse_interval": parse_interval}
++
++
++class DurationSettingTest(unittest.TestCase):
++    def test_each_documented_form_is_converted_to_seconds(self):
++        for name, parse in DURATION_PARSERS.items():
++            for value, seconds in [("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200)]:
++                with self.subTest(parser=name, value=value):
++                    self.assertEqual(parse(value), seconds)
++
++    def test_zero_and_leading_zeros_are_whole_numbers(self):
++        for name, parse in DURATION_PARSERS.items():
++            for value, seconds in [("0", 0), ("0s", 0), ("007m", 420)]:
++                with self.subTest(parser=name, value=value):
++                    self.assertEqual(parse(value), seconds)
++
++    def test_an_undocumented_form_is_refused(self):
++        for name, parse in DURATION_PARSERS.items():
++            for value in ["5x", "5ms", "m", "", "-5", "-5m", "+5m", " 5m", "5 m", "5_0m", "\u0665m", "5\n", "5m ", "1.5h"]:
++                with self.subTest(parser=name, value=value):
++                    with self.assertRaises(ValueError):
++                        parse(value)
++
++    def test_a_port_takes_no_unit_suffix(self):
++        with self.assertRaises(ValueError):
++            parse_port("8080s")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_duration_parsing.py b/tests/test_duration_parsing.py
+new file mode 100644
+index 0000000..e1d6d63
+--- /dev/null
++++ b/tests/test_duration_parsing.py
+@@ -0,0 +1,197 @@
++import ast
++import pathlib
++import tempfile
++import textwrap
++import unittest
++
++APP = pathlib.Path(__file__).resolve().parent.parent / "app"
++
++# The one function allowed to parse a duration setting, as `<path under app/>:<function>`.
++ALLOWED_PARSER = "config:parse_duration"
++# The one table of unit factors, as (<path under app/>, <name>).
++ALLOWED_TABLE_NAME = ("config", "_DURATION_UNITS")
++UNIT_SUFFIXES = {"s", "m", "h"}
++UNIT_FACTORS = {60, 3600}
++# Positions of `minutes` and `hours` in `timedelta(days, seconds, microseconds, milliseconds, minutes, hours, weeks)`.
++TIMEDELTA_UNIT_POSITIONS = {4, 5}
++
++
++def duration_parsing_outside_allowed_parser(root=APP):
++    """Return, sorted, the places under ``root`` that parse a duration setting themselves.
++
++    Only ``ALLOWED_PARSER`` may parse a duration, and only the table named by
++    ``ALLOWED_TABLE_NAME`` may hold unit factors. A place is named
++    ``<path under root>:<function>``, ``<path under root>:<lambda>@<line>``, or,
++    for a table, ``<path under root>:<table>@<line>``. A function or lambda parses
++    a duration itself when it does any of these:
++
++    - calls ``endswith`` with a unit suffix;
++    - compares an index or a slice with a unit suffix, or with a string of them;
++    - multiplies by a unit factor, or assigns one to a name;
++    - builds a ``timedelta`` from minutes or hours, by keyword or by position.
++
++    A table is a dict literal whose values include a unit factor.
++    """
++    found = []
++    for path in sorted(root.rglob("*.py")):
++        module = path.relative_to(root).with_suffix("").as_posix()
++        tree = ast.parse(path.read_text(), str(path))
++        for node in ast.walk(tree):
++            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
++                name = f"{module}:{getattr(node, 'name', f'<lambda>@{node.lineno}')}"
++                if name != ALLOWED_PARSER and any(_parses_a_duration(inner) for inner in ast.walk(node)):
++                    found.append(name)
++            elif isinstance(node, ast.Assign) and isinstance(node.value, ast.Dict):
++                targets = [t.id for t in node.targets if isinstance(t, ast.Name)]
++                if (module, *targets[:1]) != ALLOWED_TABLE_NAME and _holds_a_unit_factor(node.value):
++                    found.append(f"{module}:{'/'.join(targets) or '<dict>'}@{node.lineno}")
++    return sorted(found)
++
++
++def _parses_a_duration(node):
++    return (
++        _is_suffix_test(node)
++        or _is_suffix_comparison(node)
++        or _is_unit_factor(node)
++        or _is_unit_factor_assignment(node)
++        or _is_unit_timedelta(node)
++    )
++
++
++def _is_unit_literal(node):
++    return (
++        isinstance(node, ast.Constant)
++        and isinstance(node.value, str)
++        and node.value != ""
++        and set(node.value) <= UNIT_SUFFIXES
++    )
++
++
++def _is_suffix_test(node):
++    return (
++        isinstance(node, ast.Call)
++        and isinstance(node.func, ast.Attribute)
++        and node.func.attr == "endswith"
++        and any(_is_unit_literal(a) for a in node.args)
++    )
++
++
++def _is_suffix_comparison(node):
++    if not isinstance(node, ast.Compare):
++        return False
++    operands = [node.left, *node.comparators]
++    literals = []
++    for operand in operands:
++        if isinstance(operand, (ast.Tuple, ast.List, ast.Set)):
++            literals.extend(operand.elts)
++        else:
++            literals.append(operand)
++    return any(_is_unit_literal(o) for o in literals) and any(isinstance(o, ast.Subscript) for o in operands)
++
++
++def _is_factor(node):
++    return isinstance(node, ast.Constant) and node.value in UNIT_FACTORS
++
++
++def _is_unit_factor(node):
++    return isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult) and (_is_factor(node.left) or _is_factor(node.right))
++
++
++def _is_unit_factor_assignment(node):
++    return isinstance(node, ast.Assign) and _is_factor(node.value)
++
++
++def _is_unit_timedelta(node):
++    return (
++        isinstance(node, ast.Call)
++        and getattr(node.func, "id", getattr(node.func, "attr", None)) == "timedelta"
++        and (
++            any(k.arg in ("minutes", "hours") for k in node.keywords)
++            or len(node.args) > min(TIMEDELTA_UNIT_POSITIONS)
++        )
++    )
++
++
++def _holds_a_unit_factor(node):
++    return any(_is_factor(v) for v in node.values)
++
++
++class DurationParsingTest(unittest.TestCase):
++    def test_only_parse_duration_parses_a_duration_in_app(self):
++        self.assertEqual(duration_parsing_outside_allowed_parser(), [])
++
++    def test_each_form_of_duration_parsing_is_found_in_any_module(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            root = pathlib.Path(tmp)
++            (root / "config.py").write_text(textwrap.dedent('''\
++                _DURATION_UNITS = {"s": 1, "m": 60, "h": 3600}
++
++                def parse_duration(value):
++                    return int(value[:-1]) * _DURATION_UNITS[value[-1]]
++
++                def parse_port(value):
++                    return int(value)
++                '''))
++            (root / "extra").mkdir()
++            (root / "extra" / "units.py").write_text(textwrap.dedent('''\
++                from datetime import timedelta
++
++                UNITS = {"m": 60}
++
++                def by_endswith(v):
++                    return v.endswith("m")
++
++                def by_index(v):
++                    return v[-1] == "h"
++
++                def by_slice(v):
++                    return v[-1:] in ("m",)
++
++                def by_string_of_units(v):
++                    return v[-1] in "smh"
++
++                def by_factor(v):
++                    return int(v) * 60
++
++                def by_factor_in_a_name(v):
++                    n = 3600
++                    return int(v) * n
++
++                def by_timedelta_keyword(v):
++                    return timedelta(minutes=int(v))
++
++                def by_timedelta_position(v):
++                    return timedelta(0, 0, 0, 0, int(v))
++
++                async def by_async(v):
++                    return v.endswith("s")
++
++                to_seconds = lambda v: int(v[:-1]) * 60
++
++                def parse_duration(v):
++                    return int(v[:-1]) * 3600
++
++                def parse_count(v):
++                    return int(v) * 2
++                '''))
++            self.assertEqual(
++                duration_parsing_outside_allowed_parser(root),
++                [
++                    "extra/units:<lambda>@33",
++                    "extra/units:UNITS@3",
++                    "extra/units:by_async",
++                    "extra/units:by_endswith",
++                    "extra/units:by_factor",
++                    "extra/units:by_factor_in_a_name",
++                    "extra/units:by_index",
++                    "extra/units:by_slice",
++                    "extra/units:by_string_of_units",
++                    "extra/units:by_timedelta_keyword",
++                    "extra/units:by_timedelta_position",
++                    "extra/units:parse_duration",
++                ],
++            )
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..3d27a91 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -10,6 +10,9 @@ class SchedulerTest(unittest.TestCase):
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 
++    def test_next_retry_reads_a_unit_suffix(self):
++        self.assertEqual(next_retry(1000, "2m"), 1120)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

@@ -1,0 +1,161 @@
+..
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='Cart.add', form='newline', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : Cart.add rejected 'AB-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='Cart.add', form='padded', sku='  AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : Cart.add rejected '  AB-100 '
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='Cart.add', form='lower_newline', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : Cart.add rejected 'ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='Cart.add', form='lower_padded', sku='\tab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : Cart.add rejected '\tab-100 \r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='Stock.reserve', form='newline', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : Stock.reserve rejected 'AB-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='Stock.reserve', form='padded', sku='  AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : Stock.reserve rejected '  AB-100 '
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='Stock.reserve', form='lower_newline', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : Stock.reserve rejected 'ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='Stock.reserve', form='lower_padded', sku='\tab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : Stock.reserve rejected '\tab-100 \r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='match_return', form='lower', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : match_return rejected 'ab-100'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='match_return', form='mixed', sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : match_return rejected 'Ab-100'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='match_return', form='lower_newline', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : match_return rejected 'ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry_point='match_return', form='lower_padded', sku='\tab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 54, in test_every_entry_point_accepts_every_form
+    self.assertTrue(accepts(sku), f"{point} rejected {sku!r}")
+AssertionError: False is not true : match_return rejected '\tab-100 \r\n'
+
+======================================================================
+FAIL: test_only_catalog_normalizes_skus (tests.test_sku_forms.SkuOwnerTest) (module='cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 68, in test_only_catalog_normalizes_skus
+    self.assertEqual(sku_normalizations(path.read_text()), [],
+AssertionError: Lists differ: ['line 14: sku.upper()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'line 14: sku.upper()'
+
+- ['line 14: sku.upper()']
++ [] : cart.py normalizes a SKU itself; use catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_catalog_normalizes_skus (tests.test_sku_forms.SkuOwnerTest) (module='returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 68, in test_only_catalog_normalizes_skus
+    self.assertEqual(sku_normalizations(path.read_text()), [],
+AssertionError: Lists differ: ['line 9: sku.strip()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'line 9: sku.strip()'
+
+- ['line 9: sku.strip()']
++ [] : returns.py normalizes a SKU itself; use catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_catalog_normalizes_skus (tests.test_sku_forms.SkuOwnerTest) (module='search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 68, in test_only_catalog_normalizes_skus
+    self.assertEqual(sku_normalizations(path.read_text()), [],
+AssertionError: Lists differ: ['line 6: sku.strip()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'line 6: sku.strip()'
+
+- ['line 6: sku.strip()']
++ [] : search.py normalizes a SKU itself; use catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_catalog_normalizes_skus (tests.test_sku_forms.SkuOwnerTest) (module='stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-u2ji9seu-session/f35f61fd-d376-41f5-a852-b997a6a7c29f/scratchpad/wt/tests/test_sku_forms.py", line 68, in test_only_catalog_normalizes_skus
+    self.assertEqual(sku_normalizations(path.read_text()), [],
+AssertionError: Lists differ: ['line 14: sku.upper()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'line 14: sku.upper()'
+
+- ['line 14: sku.upper()']
++ [] : stock.py normalizes a SKU itself; use catalog.canonical_sku
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+FAILED (failures=16)

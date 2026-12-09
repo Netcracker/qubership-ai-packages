@@ -1,0 +1,24 @@
+F.
+======================================================================
+FAIL: test_no_module_but_the_owner_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-btv5cl6n/session/tests/test_sku_owner.py", line 38, in test_no_module_but_the_owner_normalizes_a_sku
+    self.assertEqual(found, [], "call shop.sku.canonical_sku instead")
+AssertionError: Lists differ: ['shop/cart.py:14: sku.upper()', 'shop/ret[118 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
++ []
+- ['shop/cart.py:14: sku.upper()',
+-  'shop/returns.py:9: sku.strip()',
+-  'shop/search.py:6: sku.upper()',
+-  'shop/search.py:6: sku.strip()',
+-  'shop/stock.py:14: sku.upper()'] : call shop.sku.canonical_sku instead
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=1)

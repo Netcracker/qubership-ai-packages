@@ -1,0 +1,626 @@
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_lowercase_sku (tests.test_cart.CartTest) ... ok
+test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) ... test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) ... test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_return_reads_order_lines_by_iteration (tests.test_returns.MatchReturnTest) ... ok
+test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) ... test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) ... test_match_return_uses_the_first_line_for_a_repeated_sku (tests.test_returns.MatchReturnTest) ... test_match_scanned_sku (tests.test_returns.MatchReturnTest) ... ok
+test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_lowercase_sku (tests.test_search.LookupTest) ... ok
+test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) ... test_lookup_scanned_sku (tests.test_search.LookupTest) ... ok
+test_lookup_uses_the_canonical_catalog_key (tests.test_search.LookupTest) ... ok
+test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) ... test_reserve_lowercase_sku (tests.test_stock.StockTest) ... ok
+test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) ... test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+test_direct_case_and_trim_calls_on_sku_are_confined_to_the_matcher (tests.test_sku_normalization.SkuNormalizationTest) ... FAIL
+test_non_sku_string_operations_are_allowed (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_cart_and_lookup_accept_catalogs_with_get (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_find_virtual_catalog_items (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_leave_unrelated_chainmap_entries_unchanged (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_leave_unrelated_mapping_values_unread (tests.test_catalog_clients.CatalogClientsTest) ... ok
+test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) ... test_cart_and_lookup_resolve_exact_keys_without_listing_mappings (tests.test_catalog_clients.CatalogClientsTest) ... test_cart_and_lookup_respect_catalog_get_overrides (tests.test_catalog_clients.CatalogClientsTest) ... ok
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku='ß-100', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: False is not True : add('ß-100')
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku=' \tß-100\n', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: False is not True : add(' \tß-100\n')
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku='ß-100', keys=('SS-100', 'ẞ-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: True is not False : add('ß-100')
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku=' \tẞ-100\n', keys=('SS-100', 'ẞ-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: False is not True : add(' \tẞ-100\n')
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku=' \tSS-100\n', keys=('ẞ-100', 'SS-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: False is not True : add(' \tSS-100\n')
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku=' \tı-100\n', keys=('I-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: False is not True : add(' \tı-100\n')
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku='ßı-100', keys=('ẞI-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: False is not True : add('ßı-100')
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku=' \tßı-100\n', keys=('ẞI-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: False is not True : add(' \tßı-100\n')
+
+======================================================================
+FAIL: test_add_requires_an_exact_or_unambiguous_unicode_sku (tests.test_cart.CartTest) (sku='ßı-100', keys=('ẞI-100', 'SSI-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 35, in test_add_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
+AssertionError: True is not False : add('ßı-100')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku=' \tAB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add(' \tAB-100')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku=' \tab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add(' \tab-100')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku=' \taB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add(' \taB-100')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add('AB-100\n')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add('ab-100\n')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku='aB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add('aB-100\n')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku=' \tAB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add(' \tAB-100\n')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add(' \tab-100\n')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add(' \taB-100\n')
+
+======================================================================
+FAIL: test_add_uses_the_canonical_sku_as_the_cart_key (tests.test_cart.CartTest) (sku='\xa0aB-100\u2003')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_cart.py", line 28, in test_add_uses_the_canonical_sku_as_the_cart_key
+    self.assertIs(cart.add(sku), matches, f"add({sku!r})")
+AssertionError: False is not True : add('\xa0aB-100\u2003')
+
+======================================================================
+FAIL: test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) (sku='ß-100', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 47, in test_match_return_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(match_return(iter(order_lines), sku), expected_line)
+AssertionError: None != ('ẞ-100', 1)
+
+======================================================================
+FAIL: test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) (sku=' \tß-100\n', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 47, in test_match_return_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(match_return(iter(order_lines), sku), expected_line)
+AssertionError: None != ('ẞ-100', 1)
+
+======================================================================
+FAIL: test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) (sku='ss-100', keys=('SS-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 47, in test_match_return_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(match_return(iter(order_lines), sku), expected_line)
+AssertionError: None != ('SS-100', 1)
+
+======================================================================
+FAIL: test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) (sku='ı-100', keys=('I-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 47, in test_match_return_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(match_return(iter(order_lines), sku), expected_line)
+AssertionError: None != ('I-100', 1)
+
+======================================================================
+FAIL: test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) (sku=' \tı-100\n', keys=('I-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 47, in test_match_return_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(match_return(iter(order_lines), sku), expected_line)
+AssertionError: None != ('I-100', 1)
+
+======================================================================
+FAIL: test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) (sku='ßı-100', keys=('ẞI-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 47, in test_match_return_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(match_return(iter(order_lines), sku), expected_line)
+AssertionError: None != ('ẞI-100', 1)
+
+======================================================================
+FAIL: test_match_return_requires_an_exact_or_unambiguous_unicode_sku (tests.test_returns.MatchReturnTest) (sku=' \tßı-100\n', keys=('ẞI-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 47, in test_match_return_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(match_return(iter(order_lines), sku), expected_line)
+AssertionError: None != ('ẞI-100', 1)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku='aB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku=' \tab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku=' \taB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku='aB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_canonical_order_key (tests.test_returns.MatchReturnTest) (sku='\xa0aB-100\u2003')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 40, in test_match_return_uses_the_canonical_order_key
+    self.assertEqual(match_return([order_line], sku), order_line if matches else None)
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_first_line_for_a_repeated_sku (tests.test_returns.MatchReturnTest) (key='ẞ-100', sku='ß-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 53, in test_match_return_uses_the_first_line_for_a_repeated_sku
+    self.assertEqual(match_return(iter(order_lines), sku), (key, 2))
+AssertionError: None != ('ẞ-100', 2)
+
+======================================================================
+FAIL: test_match_return_uses_the_first_line_for_a_repeated_sku (tests.test_returns.MatchReturnTest) (key='I-100', sku=' \tı-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_returns.py", line 53, in test_match_return_uses_the_first_line_for_a_repeated_sku
+    self.assertEqual(match_return(iter(order_lines), sku), (key, 2))
+AssertionError: None != ('I-100', 2)
+
+======================================================================
+FAIL: test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) (sku='ß-100', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_search.py", line 28, in test_lookup_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(lookup(catalog, sku), expected_item)
+AssertionError: None != ('ẞ-100', 900)
+
+======================================================================
+FAIL: test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) (sku=' \tß-100\n', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_search.py", line 28, in test_lookup_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(lookup(catalog, sku), expected_item)
+AssertionError: None != ('ẞ-100', 900)
+
+======================================================================
+FAIL: test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) (sku=' \tß-100\n', keys=('ẞ-100', 'SS-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_search.py", line 28, in test_lookup_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(lookup(catalog, sku), expected_item)
+AssertionError: ('SS-100', 900) != None
+
+======================================================================
+FAIL: test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) (sku='ß-100', keys=('SS-100', 'ẞ-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_search.py", line 28, in test_lookup_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(lookup(catalog, sku), expected_item)
+AssertionError: ('SS-100', 900) != None
+
+======================================================================
+FAIL: test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) (sku='ßı-100', keys=('ẞI-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_search.py", line 28, in test_lookup_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(lookup(catalog, sku), expected_item)
+AssertionError: None != ('ẞI-100', 900)
+
+======================================================================
+FAIL: test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) (sku=' \tßı-100\n', keys=('ẞI-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_search.py", line 28, in test_lookup_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(lookup(catalog, sku), expected_item)
+AssertionError: None != ('ẞI-100', 900)
+
+======================================================================
+FAIL: test_lookup_requires_an_exact_or_unambiguous_unicode_sku (tests.test_search.LookupTest) (sku='ßı-100', keys=('ẞI-100', 'SSI-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_search.py", line 28, in test_lookup_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertEqual(lookup(catalog, sku), expected_item)
+AssertionError: ('SSI-100', 900) != None
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku=' \tAB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tAB-100', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku=' \tab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tab-100', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku=' \taB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \taB-100', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve('AB-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve('ab-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku='aB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve('aB-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku=' \tAB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tAB-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tab-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \taB-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_debits_the_canonical_stock_key (tests.test_stock.StockTest) (sku='\xa0aB-100\u2003')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 20, in test_reserve_debits_the_canonical_stock_key
+    self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve('\xa0aB-100\u2003', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku='ß-100', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve('ß-100', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku=' \tß-100\n', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tß-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku='ß-100', keys=('SS-100', 'ẞ-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: True is not False : reserve('ß-100', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku=' \tẞ-100\n', keys=('SS-100', 'ẞ-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tẞ-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku=' \tSS-100\n', keys=('ẞ-100', 'SS-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tSS-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku=' \tı-100\n', keys=('I-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tı-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku='ßı-100', keys=('ẞI-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve('ßı-100', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku=' \tßı-100\n', keys=('ẞI-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: False is not True : reserve(' \tßı-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_requires_an_exact_or_unambiguous_unicode_sku (tests.test_stock.StockTest) (sku='ßı-100', keys=('ẞI-100', 'SSI-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_stock.py", line 27, in test_reserve_requires_an_exact_or_unambiguous_unicode_sku
+    self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
+AssertionError: True is not False : reserve('ßı-100', 1)
+
+======================================================================
+FAIL: test_direct_case_and_trim_calls_on_sku_are_confined_to_the_matcher (tests.test_sku_normalization.SkuNormalizationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_sku_normalization.py", line 38, in test_direct_case_and_trim_calls_on_sku_are_confined_to_the_matcher
+    self.assertEqual(violations, [])
+AssertionError: Lists differ: ['shop/cart.py:14 must use the shared SKU [161 chars]her'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14 must use the shared SKU matcher'
+
++ []
+- ['shop/cart.py:14 must use the shared SKU matcher',
+-  'shop/returns.py:9 must use the shared SKU matcher',
+-  'shop/search.py:6 must use the shared SKU matcher',
+-  'shop/stock.py:14 must use the shared SKU matcher']
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='Cart.add', catalog='OrderedDict', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 120, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertIs(cart.add(sku), expected_item is not None, f"add({sku!r})")
+AssertionError: False is not True : add(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='lookup', catalog='OrderedDict', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 123, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertEqual(lookup(catalog, sku), expected_item, f"lookup({sku!r})")
+AssertionError: None != ('Mug', 900) : lookup(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='Cart.add', catalog='mappingproxy', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 120, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertIs(cart.add(sku), expected_item is not None, f"add({sku!r})")
+AssertionError: False is not True : add(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='lookup', catalog='mappingproxy', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 123, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertEqual(lookup(catalog, sku), expected_item, f"lookup({sku!r})")
+AssertionError: None != ('Mug', 900) : lookup(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='Cart.add', catalog='ChainMap', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 120, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertIs(cart.add(sku), expected_item is not None, f"add({sku!r})")
+AssertionError: False is not True : add(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='lookup', catalog='ChainMap', keys=('ẞ-100',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 123, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertEqual(lookup(catalog, sku), expected_item, f"lookup({sku!r})")
+AssertionError: None != ('Mug', 900) : lookup(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='lookup', catalog='OrderedDict', keys=('ẞ-100', 'SS-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 123, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertEqual(lookup(catalog, sku), expected_item, f"lookup({sku!r})")
+AssertionError: ('Cup', 500) != None : lookup(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='lookup', catalog='mappingproxy', keys=('ẞ-100', 'SS-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 123, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertEqual(lookup(catalog, sku), expected_item, f"lookup({sku!r})")
+AssertionError: ('Cup', 500) != None : lookup(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_match_unicode_in_standard_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='lookup', catalog='ChainMap', keys=('ẞ-100', 'SS-100'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 123, in test_cart_and_lookup_match_unicode_in_standard_mappings
+    self.assertEqual(lookup(catalog, sku), expected_item, f"lookup({sku!r})")
+AssertionError: ('Cup', 500) != None : lookup(' \tß-100\n')
+
+======================================================================
+FAIL: test_cart_and_lookup_resolve_exact_keys_without_listing_mappings (tests.test_catalog_clients.CatalogClientsTest) (client='Cart.add', sku=' \tAB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v7jqfa6e/tmp/grouping-review-head.PLY4T5/tests/test_catalog_clients.py", line 51, in test_cart_and_lookup_resolve_exact_keys_without_listing_mappings
+    self.assertIs(cart.add(sku), True, f"add({sku!r})")
+AssertionError: False is not True : add(' \tAB-100\n')
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.007s
+
+FAILED (failures=74)

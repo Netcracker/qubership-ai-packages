@@ -1,0 +1,10 @@
+# The check at HEAD on the fixed code
+$ python3 -m unittest -v tests.test_sku_canonical_owner
+test_no_sku_named_value_is_normalized_outside_canonical_sku (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_the_check_flags_a_sku_and_ignores_another_value (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_the_check_reads_modules_in_subpackages (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK

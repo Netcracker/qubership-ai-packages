@@ -1,0 +1,321 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..90b62b5 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,33 @@
+ """Read the service settings."""
+ 
++import re
++
++_DURATION = re.compile(r"([0-9]+)([smh]?)")
++_SECONDS_PER_UNIT = {"": 1, "s": 1, "m": 60, "h": 3600}
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the duration a setting names, in seconds.
++
++    The value is one or more of the digits 0 to 9, read as seconds, or
++    followed by a unit: ``s`` for seconds, ``m`` for minutes, ``h`` for hours.
++    Any other value is invalid.
++
++    Raises:
++        ValueError: if the value is not in one of these forms.
++    """
++    match = _DURATION.fullmatch(value)
++    if match is None:
++        raise ValueError(f"not a duration: {value!r}")
++    number, unit = match.groups()
++    return int(number) * _SECONDS_PER_UNIT[unit]
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..c1c4215 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -7,14 +7,40 @@ class ParsePortTest(unittest.TestCase):
+     def test_port(self):
+         self.assertEqual(parse_port("8080"), 8080)
+ 
++    def test_a_port_with_a_unit_suffix_is_refused(self):
++        with self.assertRaises(ValueError):
++            parse_port("80s")
++
+ 
+ class ParseTimeoutTest(unittest.TestCase):
+     def test_seconds(self):
+         self.assertEqual(parse_timeout("90"), 90)
+ 
++    def test_zero(self):
++        self.assertEqual(parse_timeout("0"), 0)
++
++    def test_zero_hours(self):
++        self.assertEqual(parse_timeout("0h"), 0)
++
++    def test_seconds_suffix(self):
++        self.assertEqual(parse_timeout("90s"), 90)
++
+     def test_minutes(self):
+         self.assertEqual(parse_timeout("5m"), 300)
+ 
++    def test_hours(self):
++        self.assertEqual(parse_timeout("2h"), 7200)
++
++    def test_an_unknown_suffix_is_refused(self):
++        with self.assertRaises(ValueError):
++            parse_timeout("5x")
++
++    def test_a_value_outside_the_documented_forms_is_refused(self):
++        for value in ["", "m", "-5m", "-5", "+2h", " 5m", "5 ", "5\n", "5m ", "5 m", "1_0s", "\u0665m", "5.5m", "5M", "5ms"]:
++            with self.subTest(value=value):
++                with self.assertRaises(ValueError):
++                    parse_timeout(value)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_duration_owner.py b/tests/test_duration_owner.py
+new file mode 100644
+index 0000000..b641ef9
+--- /dev/null
++++ b/tests/test_duration_owner.py
+@@ -0,0 +1,178 @@
++"""Keep the conversion of duration settings in ``app.config.parse_duration``."""
++
++import ast
++import pathlib
++import re
++import textwrap
++import unittest
++
++APP = pathlib.Path(__file__).resolve().parent.parent / "app"
++OWNER_MODULE = "config.py"
++OWNER = "parse_duration"
++OWNER_TABLES = {"_DURATION", "_SECONDS_PER_UNIT"}
++# A duration setting is recognized by this phrase in the docstring of the
++# function that parses it, as in `parse_timeout` and `parse_interval`.
++DURATION_DOC = "a setting names, in seconds"
++UNIT_LETTERS = set("smh")
++SECONDS_PER_UNIT = {60, 3600}
++SUFFIX_METHODS = {"endswith", "removesuffix", "rstrip", "strip"}
++REGEX_FUNCTIONS = {"compile", "match", "fullmatch", "search"}
++UNIT_CLASS = re.compile(r"\[[smh]+\]")
++FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
++
++
++def _is_unit_text(node):
++    return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value != "" and set(node.value) <= UNIT_LETTERS
++
++
++def _unit_texts(node):
++    """Return the unit-letter strings that ``node`` is, or that a tuple, list, or set ``node`` holds."""
++    if isinstance(node, (ast.Tuple, ast.List, ast.Set)):
++        return [element for element in node.elts if _is_unit_text(element)]
++    return [node] if _is_unit_text(node) else []
++
++
++def _is_owner(node, owner_module):
++    if not owner_module:
++        return False
++    if isinstance(node, FUNCTIONS):
++        return node.name == OWNER
++    if isinstance(node, ast.Assign):
++        return any(getattr(target, "id", None) in OWNER_TABLES for target in node.targets)
++    return False
++
++
++def _nodes_outside_owner(node, owner_module):
++    for child in ast.iter_child_nodes(node):
++        if _is_owner(child, owner_module):
++            continue
++        yield child
++        yield from _nodes_outside_owner(child, owner_module)
++
++
++def unit_decisions(source, owner_module=False):
++    """Return the lines of ``source`` outside the owner that decide a unit suffix or convert one to seconds.
++
++    A unit-letter string decides a suffix where it is passed to a suffix
++    method, compared with a value, or used as a dictionary key; 60 and 3600
++    convert where they multiply. A regular expression with a class of unit
++    letters, such as ``[smh]``, decides a suffix as well.
++    """
++    found = []
++    for node in _nodes_outside_owner(ast.parse(source), owner_module):
++        texts = []
++        if isinstance(node, ast.Call):
++            name = getattr(node.func, "attr", getattr(node.func, "id", None))
++            if name in SUFFIX_METHODS:
++                texts = [text for arg in node.args for text in _unit_texts(arg)]
++            elif name in REGEX_FUNCTIONS and node.args:
++                pattern = node.args[0]
++                if isinstance(pattern, ast.Constant) and isinstance(pattern.value, str) and UNIT_CLASS.search(pattern.value):
++                    found.append(node.lineno)
++        elif isinstance(node, ast.Compare):
++            texts = [text for operand in [node.left, *node.comparators] for text in _unit_texts(operand)]
++        elif isinstance(node, ast.Dict):
++            texts = [text for key in node.keys if key is not None for text in _unit_texts(key)]
++        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
++            operands = [node.left, node.right]
++            if any(isinstance(o, ast.Constant) and type(o.value) is int and o.value in SECONDS_PER_UNIT for o in operands):
++                found.append(node.lineno)
++        found.extend(text.lineno for text in texts)
++    return sorted(set(found))
++
++
++def duration_settings_not_delegating(source):
++    """Return the functions of ``source`` documented to return a setting in seconds that do not call the owner."""
++    found = []
++    for node in ast.walk(ast.parse(source)):
++        if not isinstance(node, FUNCTIONS) or node.name == OWNER:
++            continue
++        if DURATION_DOC not in (ast.get_docstring(node) or ""):
++            continue
++        calls_owner = any(
++            isinstance(call, ast.Call) and getattr(call.func, "id", getattr(call.func, "attr", None)) == OWNER
++            for call in ast.walk(node)
++        )
++        if not calls_owner:
++            found.append(node.name)
++    return found
++
++
++def _modules():
++    for path in sorted(APP.rglob("*.py")):
++        yield path.relative_to(APP).as_posix(), path.read_text()
++
++
++class DurationOwnerTest(unittest.TestCase):
++    def test_no_unit_is_decided_outside_parse_duration(self):
++        for name, source in _modules():
++            with self.subTest(module=name):
++                self.assertEqual([], unit_decisions(source, owner_module=name == OWNER_MODULE))
++
++    def test_every_duration_setting_calls_parse_duration(self):
++        for name, source in _modules():
++            with self.subTest(module=name):
++                self.assertEqual([], duration_settings_not_delegating(source))
++
++
++class UnitDecisionsTest(unittest.TestCase):
++    def test_a_unit_suffix_is_reported_only_where_it_is_decided(self):
++        source = textwrap.dedent('''\
++            import re
++
++            def plural(n):
++                return "s" if n != 1 else ""
++
++            MAX_JOBS = 60
++
++            def last_job(jobs):
++                return jobs[-1]
++
++            def is_python_file(name):
++                return name.endswith(".py")
++
++            async def parse_backoff(value):
++                if value.endswith(("s", "m", "h")):
++                    return int(value.rstrip("smh")) * 3600
++                if value[-1] == "m":
++                    return int(value[:-1]) * 60
++                return int(value)
++
++            _SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
++            _DURATION = re.compile(r"([0-9]+)([smh]?)")
++            ''')
++        self.assertEqual([15, 16, 17, 18, 21, 22], unit_decisions(source))
++
++    def test_the_owner_tables_are_exempt_only_in_the_owner_module(self):
++        source = textwrap.dedent('''\
++            import re
++
++            _SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
++            _DURATION = re.compile(r"([0-9]+)([smh]?)")
++
++            def parse_duration(value):
++                return int(value[:-1]) * 60 if value.endswith("m") else int(value)
++            ''')
++        self.assertEqual([], unit_decisions(source, owner_module=True))
++
++
++class DurationSettingsNotDelegatingTest(unittest.TestCase):
++    def test_a_duration_setting_is_reported_only_when_it_bypasses_parse_duration(self):
++        source = textwrap.dedent('''\
++            def parse_port(value):
++                """Return the TCP port a setting names."""
++                return int(value)
++
++            def parse_timeout(value):
++                """Return the request timeout a setting names, in seconds."""
++                return parse_duration(value)
++
++            async def parse_backoff(value):
++                """Return the backoff a setting names, in seconds."""
++                return int(value)
++            ''')
++        self.assertEqual(["parse_backoff"], duration_settings_not_delegating(source))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..8349b06 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -7,9 +7,29 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_interval_seconds_suffix(self):
++        self.assertEqual(parse_interval("90s"), 90)
++
++    def test_interval_minutes(self):
++        self.assertEqual(parse_interval("5m"), 300)
++
++    def test_interval_hours(self):
++        self.assertEqual(parse_interval("2h"), 7200)
++
++    def test_an_interval_with_an_unknown_suffix_is_refused(self):
++        with self.assertRaises(ValueError):
++            parse_interval("5x")
++
++    def test_a_negative_interval_is_refused(self):
++        with self.assertRaises(ValueError):
++            parse_interval("-5")
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 
++    def test_next_retry_with_an_hours_interval(self):
++        self.assertEqual(next_retry(1000, "2h"), 8200)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

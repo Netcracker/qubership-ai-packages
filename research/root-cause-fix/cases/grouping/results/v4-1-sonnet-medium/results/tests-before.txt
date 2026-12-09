@@ -1,0 +1,118 @@
+# review-head plus a canonical_sku shim in catalog.py (callers unchanged), so the tests import and run on the old behavior
+...
+======================================================================
+FAIL: test_cart_add (tests.test_sku_forms.SkuFormsTest) (form='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 25, in test_cart_add
+    self.assertTrue(cart.add(form), repr(form))
+AssertionError: False is not true : 'AB-100\n'
+
+======================================================================
+FAIL: test_cart_add (tests.test_sku_forms.SkuFormsTest) (form=' ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 25, in test_cart_add
+    self.assertTrue(cart.add(form), repr(form))
+AssertionError: False is not true : ' ab-100 '
+
+======================================================================
+FAIL: test_cart_add (tests.test_sku_forms.SkuFormsTest) (form='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 25, in test_cart_add
+    self.assertTrue(cart.add(form), repr(form))
+AssertionError: False is not true : 'ab-100\r\n'
+
+======================================================================
+FAIL: test_match_return (tests.test_sku_forms.SkuFormsTest) (form='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 34, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2), repr(form))
+AssertionError: None != ('AB-100', 2) : 'ab-100'
+
+======================================================================
+FAIL: test_match_return (tests.test_sku_forms.SkuFormsTest) (form=' ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 34, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2), repr(form))
+AssertionError: None != ('AB-100', 2) : ' ab-100 '
+
+======================================================================
+FAIL: test_match_return (tests.test_sku_forms.SkuFormsTest) (form='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 34, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2), repr(form))
+AssertionError: None != ('AB-100', 2) : 'ab-100\r\n'
+
+======================================================================
+FAIL: test_reserve (tests.test_sku_forms.SkuFormsTest) (form='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 42, in test_reserve
+    self.assertTrue(Stock({"AB-100": 1}).reserve(form, 1), repr(form))
+AssertionError: False is not true : 'AB-100\n'
+
+======================================================================
+FAIL: test_reserve (tests.test_sku_forms.SkuFormsTest) (form=' ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 42, in test_reserve
+    self.assertTrue(Stock({"AB-100": 1}).reserve(form, 1), repr(form))
+AssertionError: False is not true : ' ab-100 '
+
+======================================================================
+FAIL: test_reserve (tests.test_sku_forms.SkuFormsTest) (form='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_sku_forms.py", line 42, in test_reserve
+    self.assertTrue(Stock({"AB-100": 1}).reserve(form, 1), repr(form))
+AssertionError: False is not true : 'ab-100\r\n'
+
+======================================================================
+FAIL: test_only_catalog_canonicalizes (tests.test_canonical_sku.CanonicalSkuOwnerTest) (file='cart.py', line=14, method='upper')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_canonical_sku.py", line 27, in test_only_catalog_canonicalizes
+    self.fail(f"{path.name}:{line} calls .{method}(); use catalog.canonical_sku")
+AssertionError: cart.py:14 calls .upper(); use catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_catalog_canonicalizes (tests.test_canonical_sku.CanonicalSkuOwnerTest) (file='returns.py', line=9, method='strip')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_canonical_sku.py", line 27, in test_only_catalog_canonicalizes
+    self.fail(f"{path.name}:{line} calls .{method}(); use catalog.canonical_sku")
+AssertionError: returns.py:9 calls .strip(); use catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_catalog_canonicalizes (tests.test_canonical_sku.CanonicalSkuOwnerTest) (file='search.py', line=6, method='upper')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_canonical_sku.py", line 27, in test_only_catalog_canonicalizes
+    self.fail(f"{path.name}:{line} calls .{method}(); use catalog.canonical_sku")
+AssertionError: search.py:6 calls .upper(); use catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_catalog_canonicalizes (tests.test_canonical_sku.CanonicalSkuOwnerTest) (file='search.py', line=6, method='strip')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_canonical_sku.py", line 27, in test_only_catalog_canonicalizes
+    self.fail(f"{path.name}:{line} calls .{method}(); use catalog.canonical_sku")
+AssertionError: search.py:6 calls .strip(); use catalog.canonical_sku
+
+======================================================================
+FAIL: test_only_catalog_canonicalizes (tests.test_canonical_sku.CanonicalSkuOwnerTest) (file='stock.py', line=14, method='upper')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh2/tests/test_canonical_sku.py", line 27, in test_only_catalog_canonicalizes
+    self.fail(f"{path.name}:{line} calls .{method}(); use catalog.canonical_sku")
+AssertionError: stock.py:14 calls .upper(); use catalog.canonical_sku
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+FAILED (failures=14)

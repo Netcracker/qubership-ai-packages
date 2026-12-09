@@ -1,0 +1,56 @@
+..F
+======================================================================
+FAIL: test_entry_points_use_sku_normalizer (tests.test_sku_inputs.SkuInputTest) (filename='cart.py', function='add')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rhthd5xj/tmp/sku-before/tests/test_sku_inputs.py", line 32, in test_entry_points_use_sku_normalizer
+    self.assertTrue(any(isinstance(n.func, ast.Name) and n.func.id == "normalize_sku" for n in calls), f"{filename}: {function} must call normalize_sku")
+AssertionError: False is not true : cart.py: add must call normalize_sku
+
+======================================================================
+FAIL: test_entry_points_use_sku_normalizer (tests.test_sku_inputs.SkuInputTest) (filename='returns.py', function='match_return')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rhthd5xj/tmp/sku-before/tests/test_sku_inputs.py", line 32, in test_entry_points_use_sku_normalizer
+    self.assertTrue(any(isinstance(n.func, ast.Name) and n.func.id == "normalize_sku" for n in calls), f"{filename}: {function} must call normalize_sku")
+AssertionError: False is not true : returns.py: match_return must call normalize_sku
+
+======================================================================
+FAIL: test_entry_points_use_sku_normalizer (tests.test_sku_inputs.SkuInputTest) (filename='stock.py', function='reserve')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rhthd5xj/tmp/sku-before/tests/test_sku_inputs.py", line 32, in test_entry_points_use_sku_normalizer
+    self.assertTrue(any(isinstance(n.func, ast.Name) and n.func.id == "normalize_sku" for n in calls), f"{filename}: {function} must call normalize_sku")
+AssertionError: False is not true : stock.py: reserve must call normalize_sku
+
+======================================================================
+FAIL: test_entry_points_use_sku_normalizer (tests.test_sku_inputs.SkuInputTest) (filename='search.py', function='lookup')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rhthd5xj/tmp/sku-before/tests/test_sku_inputs.py", line 32, in test_entry_points_use_sku_normalizer
+    self.assertTrue(any(isinstance(n.func, ast.Name) and n.func.id == "normalize_sku" for n in calls), f"{filename}: {function} must call normalize_sku")
+AssertionError: False is not true : search.py: lookup must call normalize_sku
+
+======================================================================
+FAIL: test_sku_functions_do_not_normalize_locally (tests.test_sku_inputs.SkuInputTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rhthd5xj/tmp/sku-before/tests/test_sku_inputs.py", line 42, in test_sku_functions_do_not_normalize_locally
+    self.assertEqual(violations, [])
+AssertionError: Lists differ: ['cart.py:14 add', 'returns.py:9 match_ret[67 chars]kup'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14 add'
+
++ []
+- ['cart.py:14 add',
+-  'returns.py:9 match_return',
+-  'stock.py:14 reserve',
+-  'search.py:6 lookup',
+-  'search.py:6 lookup']
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+FAILED (failures=5)

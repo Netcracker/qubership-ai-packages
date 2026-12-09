@@ -1,0 +1,139 @@
+.............
+======================================================================
+FAIL: test_sku_variants (tests.test_cart.CartTest) (sku=' AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_cart.py", line 28, in test_sku_variants
+    self.assertTrue(cart.add(sku), f"Cart should accept {sku!r}")
+AssertionError: False is not true : Cart should accept ' AB-100 '
+
+======================================================================
+FAIL: test_sku_variants (tests.test_cart.CartTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_cart.py", line 28, in test_sku_variants
+    self.assertTrue(cart.add(sku), f"Cart should accept {sku!r}")
+AssertionError: False is not true : Cart should accept 'AB-100\n'
+
+======================================================================
+FAIL: test_sku_variants (tests.test_cart.CartTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_cart.py", line 28, in test_sku_variants
+    self.assertTrue(cart.add(sku), f"Cart should accept {sku!r}")
+AssertionError: False is not true : Cart should accept ' \tab-100\n'
+
+======================================================================
+FAIL: test_sku_variants (tests.test_returns.MatchReturnTest) (sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_returns.py", line 20, in test_sku_variants
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_sku_variants (tests.test_returns.MatchReturnTest) (sku='aB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_returns.py", line 20, in test_sku_variants
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_sku_variants (tests.test_returns.MatchReturnTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_returns.py", line 20, in test_sku_variants
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_sku_variants (tests.test_stock.StockTest) (sku=' AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_stock.py", line 20, in test_sku_variants
+    self.assertTrue(stock.reserve(sku, 1), f"Stock should accept {sku!r}")
+AssertionError: False is not true : Stock should accept ' AB-100 '
+
+======================================================================
+FAIL: test_sku_variants (tests.test_stock.StockTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_stock.py", line 20, in test_sku_variants
+    self.assertTrue(stock.reserve(sku, 1), f"Stock should accept {sku!r}")
+AssertionError: False is not true : Stock should accept 'AB-100\n'
+
+======================================================================
+FAIL: test_sku_variants (tests.test_stock.StockTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_stock.py", line 20, in test_sku_variants
+    self.assertTrue(stock.reserve(sku, 1), f"Stock should accept {sku!r}")
+AssertionError: False is not true : Stock should accept ' \tab-100\n'
+
+======================================================================
+FAIL: test_shop_modules_do_not_normalize_skus_locally (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/shop/cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_sku_normalization_owner.py", line 61, in test_shop_modules_do_not_normalize_skus_locally
+    self.assertEqual(local_sku_normalizations(path.read_text(), path.relative_to(shop).as_posix()), [], str(path))
+AssertionError: Lists differ: [14] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+14
+
+- [14]
++ [] : /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/shop/cart.py
+
+======================================================================
+FAIL: test_shop_modules_do_not_normalize_skus_locally (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/shop/returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_sku_normalization_owner.py", line 61, in test_shop_modules_do_not_normalize_skus_locally
+    self.assertEqual(local_sku_normalizations(path.read_text(), path.relative_to(shop).as_posix()), [], str(path))
+AssertionError: Lists differ: [9] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+9
+
+- [9]
+?  -
+
++ [] : /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/shop/returns.py
+
+======================================================================
+FAIL: test_shop_modules_do_not_normalize_skus_locally (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/shop/search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_sku_normalization_owner.py", line 61, in test_shop_modules_do_not_normalize_skus_locally
+    self.assertEqual(local_sku_normalizations(path.read_text(), path.relative_to(shop).as_posix()), [], str(path))
+AssertionError: Lists differ: [6, 6] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+6
+
+- [6, 6]
++ [] : /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/shop/search.py
+
+======================================================================
+FAIL: test_shop_modules_do_not_normalize_skus_locally (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/shop/stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/tests/test_sku_normalization_owner.py", line 61, in test_shop_modules_do_not_normalize_skus_locally
+    self.assertEqual(local_sku_normalizations(path.read_text(), path.relative_to(shop).as_posix()), [], str(path))
+AssertionError: Lists differ: [14] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+14
+
+- [14]
++ [] : /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvuojt0g/tmp/sku-before/shop/stock.py
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.005s
+
+FAILED (failures=13)
