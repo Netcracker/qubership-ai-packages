@@ -53,9 +53,9 @@ other class changes behavior.
 
 Load `test-authoring`, and list the axes of the rule, as its §4 defines them under *A bug fix is tested over the rule
 the bug broke*. They are often the place the value lands in, the kind of input, the configuration, the call path, or the
-size against a limit. The reported input is one point in that space. The evidence of section 10 covers the axes: the
-cases that paragraph counts, in the form `test-authoring` §7 gives them. Where that paragraph lets the explicit case
-alone be the test, say so in a line, with its reason, and name each case the fix leaves untested, with its reason.
+size against a limit. The evidence of section 10 covers the axes: the cases that paragraph counts, in the form
+`test-authoring` §7 gives them. Where that paragraph lets the explicit case alone be the test, say so in a line, with
+its reason, and name each case the fix leaves untested, with its reason.
 
 ## 4. The boundary
 

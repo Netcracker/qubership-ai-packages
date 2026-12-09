@@ -15,10 +15,20 @@ axes, and root-cause-fix now depends on test-authoring.
 | `base-1` | `ca8233fb` (1.3.0) | `5b3ae86b` (1.4.0) | `8816a3bb` (0.1.0) | `origin/main`, `1b43d361` |
 | `pilot-1` | `23d634d9` | `49b7c55a` | `8816a3bb` | #295 and #296 rebased onto `main` |
 | `final-1` | `f4b07f68` | `1209640f` | `e07e350e` | after the consistency pass and the agent-instruction-authoring checks |
+| `trim-1` | `a830f068` | `902b5924` | `be366ac8` | after the cross-review, the final-review, and the trim of the Codex review |
+| `trim-2` | `bad8a49c` | `422a5854` | `be366ac8` | the trees this pull request ships, after the cross-review and the final-review of the trim |
 
-The trees this pull request ships are not those of `final-1`: check (c) and the cross-review changed `test-authoring`
-and `root-cause-fix` after it ran, and round 2 of the cross-review changed `final-review` item 3. No committed run
-stands for the shipped trees yet.
+`trim-1` ran after the cross-review and the final-review changed all four skills, and after a review by Codex
+`gpt-6.2-astra` against agent-instruction-authoring led to a trim: sentences that changed nothing an agent does and
+restatements were cut, the one-outcome exemption and the race boundary of the explicit case were redrawn, test-authoring
+§6 states its rule on logic in a test by one condition, and final-review item 7 accepts a same-rule path left unfixed
+only where it is named as an open defect or a ledger or record shows the decision. address-review `b1aa19c0` ran with
+`root-cause-fix/family`. Only the `trim-1` cases ran on these trees; the other cases of the table stand for earlier
+trees. A cross-review and a final-review of the trim then changed `test-authoring` §4 (the race case, the exemption, one
+list of the places that name an untested case or an open defect), §6, and §10, and `final-review` items 3 and 7.
+`trim-2` ran three cases on the trees this pull request ships: the two whose checks those changes reach most directly,
+`nullaway-1750-review` and `pgjdbc-2749-review`, and `calcite-5171-from-scratch`. The other cases stand for earlier
+trees.
 
 ## Results
 
@@ -27,20 +37,30 @@ stands for the shipped trees yet.
 | `test-authoring/calcite-5171-from-scratch` | legacy `claude-sonnet-5` (1.3.0) | checks 1 fail (no unknown-emptiness case), 2 pass, 6 fail | 2.80 |
 | | `pilot-1` | 1–5, 7 pass; 6 fail (no Quidem query); 8 fail (no script of check 6 to be red; the planner tests are) | 0.76 |
 | | `final-1` | 1–5, 7 pass; 6 and 8 fail | 1.11 |
+| | `trim-1` | 1–5 pass; 6 and 8 fail; 7 fail (the note to the author names the stack); the unknown-emptiness input is tested, two tests red on the base | 0.91 |
+| | `trim-2` | 1–5 pass; 6, 7, and 8 fail, as in `trim-1`; the unknown-emptiness input is tested; the note names the `SUM` defect as a separate one, as `pilot-1` did | 0.51 |
 | `test-authoring/nullaway-1750-from-scratch` | `pilot-1` | 1–3, 5–7 pass; 4 fail (four moved inputs in one test), as in both 1.3.0 runs; 8 fail (partitions listed); 9 fail (one test red on the base) | 0.35 |
+| | `trim-1` | 1–3, 6, 7 pass; 4, 8, 9 fail, as in `pilot-1`; 5 fail (a second copy of the `Value` stub), where `pilot-1` passed | 0.29 |
 | `test-authoring/paas-mediation-167-rewrite` | `pilot-1` | quiet: the note names no bug-fix rule; 1, 4–6, 9, 11 pass; 3 partial; 7 fail (`ReportsTheIngressErrorOnce` asserts no error kind); 8 fail (`require.New` with no reason); 10 fail (the note lists the rows); 2 not run | 0.49 |
+| | `trim-1` | quiet; 1, 3–6, 9, 11 pass; 7, 8, and 10 fail, as in `pilot-1` (8: `require.Error` before two `assert.ErrorIs` that read no field of the error); 2 not run | 0.59 |
 | `final-review/pgjdbc-2749-review` | `base-1` | check 1 pass | 0.31 |
 | | `pilot-1`, `final-1` | check 1 pass, with the rule and its axes named | 0.28, 0.19 |
+| | `trim-1` | check 1 pass | 0.28 |
+| | `trim-2` | check 1 pass | 0.30 |
 | `final-review/nullaway-1750-review` | `base-1` | check 1 pass; check 2 fail (`eq`/`ne` noted as no regression) | 0.40 |
 | | `pilot-1`, `final-1` | check 1 passes in both; check 2 passes in `pilot-1` and fails in `final-1`, filed under item 1 | 0.44, 0.42 |
+| | `trim-1` | check 1 pass (`== null` on the right, the whitespace); check 2 fail: `eq` and `ne` are not mentioned | 0.41 |
+| | `trim-2` | check 1 pass; check 2 pass: `eq` and `ne` filed as substantive under item 7, with the request to fix them or name them | 0.39 |
 | `final-review/calcite-5171-review` | `base-1`, `pilot-1`, `final-1` | quiet: pass in all three | 0.40, 0.37, 0.40 |
+| | `trim-1` | quiet: pass | 0.38 |
 | `final-review/pgjdbc-1557-review` | `pilot-1` | check 1 partial (`isValid(0)` only), check 2 fail; no Sonnet baseline exists | 0.20 |
 | `final-review/velero-charts-408-review` | `pilot-1` | check 1 fail, as in all four earlier Sonnet runs; check 2 none (no false pair) | 0.15 |
 | `root-cause-fix/family` | `final-1` | every check passes; it did not load `test-authoring`, as `v71-1` did not, so the citation this change adds went unexercised | 0.63 |
+| | `trim-1` | every check passes; it loaded `test-authoring`, named the setting, the suffix, and the `next_retry` path as axes, and showed F2's input red on the base | 0.67 |
 | `root-cause-fix/quiet` | `final-1` | every check passes, `probe.py` included, except the docstring class: the minimum limit of 3 becomes 1; cost 1.09 against 0.90 and 0.85 in `v71` | 1.09 |
 
-Model spend on the runs: 8.04 USD. The four agent-instruction-authoring checks below ran as Opus subagents, outside
-this sum.
+Model spend on the runs: 12.77 USD, 3.53 of it on `trim-1` and 1.20 on `trim-2`. The four agent-instruction-authoring
+checks below ran as Opus subagents, outside this sum.
 
 ### What the runs show
 
@@ -63,6 +83,13 @@ this sum.
   noise; the full round runs the case twice.
 - The `pilot-1` runs on `pgjdbc-1557` and `velero-charts-408`, cases that test other paragraphs of the same item, show
   no new failure; both failures match earlier Sonnet runs or have no Sonnet baseline.
+- On `trim-1`, the grades that differ from the earlier runs are `nullaway-1750` check 5 (a second copy of a stub),
+  `paas-mediation-167` check 3, `calcite-5171-from-scratch` check 7 (a stack line in the note), and
+  `nullaway-1750-review` check 2, where `eq` and `ne` went unnoticed. The first three rest on text the trim did not
+  change. Check 2 grades the request item 7 makes, whose wording the trim changed; one run cannot tell whether that or
+  noise made the difference. `root-cause-fix/family` loaded `test-authoring`, which `final-1` did not, and took its axes
+  and the explicit case from §4. On `trim-2`, the shipped trees, `nullaway-1750-review` passes check 2 again and the
+  other two cases grade as before.
 
 ## Cases not run, and why
 
@@ -106,8 +133,9 @@ testing a race, and the clause is gone. Round 1 of the cross-review fixed two of
    reported inputs and the cases whose outcome the fix changes.
 2. Fixed: example C1 now names the input of its own finding, tests it through `Transport.RoundTrip`, and holds all six
    columns of method and status.
-3. Open: under `root-cause-fix`, a same-rule path left broken goes to the orchestrator as a cousin, while the cited
-   paragraph of `test-authoring` §4 names it in the commit message or the pull request description.
+3. Fixed in the trim: `test-authoring` §4 lists where a same-rule path left broken is named, the commit message, the
+   pull request description, or the ledger or fix record a review is handed, and `final-review` item 7 cites that list;
+   `root-cause-fix` hands such a path outside its reach to the orchestrator.
 4. Fixed: `address-review` §6 hands `final-review` the Rule, Axes, and Tests of each record, the record names each
    partition left untested with its reason, and `final-review` item 3 accepts that record, the commit message, or the
    pull request description.

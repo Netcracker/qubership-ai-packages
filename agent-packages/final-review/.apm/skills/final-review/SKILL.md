@@ -112,11 +112,11 @@ change coins none, the terms add nothing to the item's answer.
 
 ### Item 2: claimed cases covered
 
-List every case the task statement, the commit message, the pull request description, and the test class comments claim:
-each input type, each outcome, each setting or mode named, each error text quoted. Against each, the test method (or
-parameterized case) that exercises it, by name. A claimed case with no test, or a test whose name promises a case its
-body does not exercise, is a finding. Where the statement names a reason for the design (a warning avoided, a value
-preserved), the test that would fail if the design were replaced by the alternative is the one to name.
+List every case the task statement and the other sources of claims under *Inputs* claim: each input type, each outcome,
+each setting or mode named, each error text quoted. Against each, the test method (or parameterized case) that exercises
+it, by name. A claimed case with no test, or a test whose name promises a case its body does not exercise, is a finding.
+Where the statement names a reason for the design (a warning avoided, a value preserved), the test that would fail if
+the design were replaced by the alternative is the one to name.
 
 A command the change tells someone to run is a claimed case too: a command line in a page, a comment, a help text, or a
 recipe that the change adds or edits, or whose outcome depends on a configuration the change creates, with the outcome
@@ -178,10 +178,9 @@ Where the change fixes a bug in code, a script, or a configuration, name the rul
 depends on, as `test-authoring` §4 defines them under *A bug fix is tested over the rule the bug broke*. Read the tests,
 existing ones included, against them. A case that paragraph owes is a finding where neither a test nor a run the change
 records holds it. The request names the rule, each untested case, and an input for it. It is not a finding where that
-paragraph lets the explicit case alone be the test, or where the commit message, the pull request description, or a
-record handed to the reviewer with the change, such as the record of `root-cause-fix`, names the case as left untested,
-with a reason that holds. A path that applies the same rule and is still broken after the fix is a sibling, under *Item
-7: siblings of the change*.
+paragraph lets the explicit case alone be the test, or where the case is named as left untested, with a reason that
+holds, in a place the end of `test-authoring` §4 lists, such as the record of `root-cause-fix`. A path that applies the
+same rule and is still broken after the fix is a sibling, under *Item 7: siblings of the change*.
 
 ### Item 3a: level, placement, and the environment
 
@@ -224,11 +223,11 @@ literal, other readers of the same setting. For each helper the change touched o
 sites, with `git grep -n '<name>('`, or with `sb callers <name>` where the `sb` code-search command (a semantic index
 over the repository, installed separately) is on the path; where it is, one `sb search "<the task statement's first
 sentence>"` finds sites the name does not reach. For each site: the same defect applies, or it does not, and why. A site
-where it applies is a finding; the request is to fix it in the same change or to name it as an open defect in the commit
-message or the pull request description, never to leave it unsaid; a site already named there, or in a record handed to
-the reviewer with the change, is not a finding. Where a helper has more call sites than you can read, say how many there
-are and read the ones the change's own condition can reach: the callers that pass the value, the state, or the argument
-shape the defect needed. Report the count and the criterion, so that the reader knows what was not read.
+where it applies is a finding; the request is to fix it in the same change or to name it as an open defect in a place
+the end of `test-authoring` §4 lists, never to leave it unsaid; a site already named there is not a finding. Where a
+helper has more call sites than you can read, say how many there are and read the ones the change's own condition can
+reach: the callers that pass the value, the state, or the argument shape the defect needed. Report the count and the
+criterion, so that the reader knows what was not read.
 
 A change that adds a member to a set (a Makefile variable, an environment variable, a flag, a values key, a component, a
 build target) has a sibling in every place that lists the other members: a page's table of overrides, a help text, a CI

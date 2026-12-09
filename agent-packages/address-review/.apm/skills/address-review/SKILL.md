@@ -153,14 +153,14 @@ once over `<start>..HEAD`, and each open class goes to the user in the hand-back
 ## 6. Final review
 
 Run `final-review` in a fresh context over `<start>..HEAD`, handing it the request's task statement as its task
-statement, the ledger's text, the Rule, the Cousins, the Axes, and the Tests from the record of each class this run
-fixed that changes behavior, and, on a rerun, its previous report. Ask it, in addition to its form, whether the evidence
-of each row this run wrote or changed supports its status: a row whose evidence does not, or an `open` row, is a
-substantive finding. Its substantive findings are findings like any other. After a stop of step 5, no finding of this
-step is fixed: each gets its row and goes to the hand-back. Otherwise, where a fix they prompt gets a new round by step
-5's rule, that round reviews it, within step 5's limit, and this step runs again over the commits since its last run;
-any other fix gets neither. A row that a later fix writes or changes is no reason to run it again: the hand-back names
-the rows written after its last run, with the evidence the fix's tests or runs give them.
+statement, the ledger's text, the Rule, the Axes, and the Tests from the record of each class this run fixed that
+changes behavior, and, on a rerun, its previous report. Ask it, in addition to its form, whether the evidence of each
+row this run wrote or changed supports its status: a row whose evidence does not, or an `open` row, is a substantive
+finding. Its substantive findings are findings like any other. After a stop of step 5, no finding of this step is fixed:
+each gets its row and goes to the hand-back. Otherwise, where a fix they prompt gets a new round by step 5's rule, that
+round reviews it, within step 5's limit, and this step runs again over the commits since its last run; any other fix
+gets neither. A row that a later fix writes or changes is no reason to run it again: the hand-back names the rows
+written after its last run, with the evidence the fix's tests or runs give them.
 
 ## 7. The hand-back
 
