@@ -1,0 +1,270 @@
+diff --git a/.github/workflows/integration-tests.yaml b/.github/workflows/integration-tests.yaml
+index 47a6a70..26b536f 100644
+--- a/.github/workflows/integration-tests.yaml
++++ b/.github/workflows/integration-tests.yaml
+@@ -86,6 +86,9 @@ jobs:
+       - name: Render assertions
+         run: bash test/scripts/test-chart-render.sh
+ 
++      - name: Suite target assertions
++        run: bash test/scripts/test-make-suite.sh
++
+   integration-compile:
+     name: Vet tagged suites
+     runs-on: ubuntu-latest
+diff --git a/test/readme.md b/test/readme.md
+index 810f381..fa16164 100644
+--- a/test/readme.md
++++ b/test/readme.md
+@@ -221,8 +221,9 @@ The minimum CI gate for compatibility-sensitive changes should run:
+ 
+ 1. `test/scripts/test-opa.sh`
+ 2. `test/scripts/test-chart-render.sh`
+-3. `make e2e` (the Testify suite on kind)
+-4. `make parity` (the parity replay on kind)
++3. `test/scripts/test-make-suite.sh` (the suite targets against a fake kubectl and helm)
++4. `make e2e` (the Testify suite on kind)
++5. `make parity` (the parity replay on kind)
+ 
+ For running the runtime suite locally on a clean machine — prerequisites, the
+ images the stack needs, ports, target platform, and troubleshooting — see
+diff --git a/test/scripts/test-make-suite.sh b/test/scripts/test-make-suite.sh
+new file mode 100644
+index 0000000..2ed37d6
+--- /dev/null
++++ b/test/scripts/test-make-suite.sh
+@@ -0,0 +1,234 @@
++#!/usr/bin/env bash
++
++# Copyright 2024-2026 Netcracker Technology Corporation
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++# Checks of the Makefile's suite targets that need no cluster: `make e2e-suite`
++# and `make parity-suite` run against a kubectl, a helm and a sleep that are
++# shell scripts on PATH, and `make -n` shows which arguments each install gets.
++#
++# The fake kubectl rejects `wait`, as kubectl before 1.31 rejects
++# `wait --for=create`. Its `logs`, with or without -f, fails until
++# FAKE_LOGS_FAILURES reads of the log were made without -f, and prints the log
++# afterwards. The fake helm stays running until it is killed or until
++# `logs -f` was called, then exits with FAKE_HELM_EXIT. The fake sleep records
++# its argument and returns at once.
++set -euo pipefail
++
++ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++WORK="$(mktemp -d)"
++trap 'rm -rf "${WORK}"' EXIT
++
++mkdir -p "${WORK}/bin"
++cat >"${WORK}/bin/kubectl" <<'EOF'
++#!/usr/bin/env bash
++echo "kubectl $*" >>"${FAKE_CALLS}"
++case " $* " in
++  *" wait "*) echo "error: unknown flag: --for=create" >&2; exit 1 ;;
++  *" delete "*) exit 0 ;;
++  *" get pods "*)
++    echo "NAME                 READY   STATUS                  RESTARTS   AGE"
++    echo "runtime-suite-x7k2p  0/1     ErrImageNeverPull       0          3m"
++    exit 0 ;;
++  *" logs "*)
++    n=$(cat "${FAKE_CALLS}.logs" 2>/dev/null || echo 0)
++    case " $* " in *" -f "*) ;; *) n=$((n + 1)); echo "${n}" >"${FAKE_CALLS}.logs" ;; esac
++    if (( n <= FAKE_LOGS_FAILURES )); then
++      echo 'Error from server (BadRequest): container is waiting to start' >&2
++      exit 1
++    fi
++    echo "suite log line"; exit 0 ;;
++esac
++EOF
++cat >"${WORK}/bin/helm" <<'EOF'
++#!/usr/bin/env bash
++echo "helm $*" >>"${FAKE_CALLS}"
++trap 'echo "helm test stopped" >>"${FAKE_CALLS}"; exit 143' TERM
++for _ in $(seq 200); do
++  grep -q 'logs -f' "${FAKE_CALLS}" && exit "${FAKE_HELM_EXIT}"
++  /bin/sleep 0.05
++done
++exit 0
++EOF
++cat >"${WORK}/bin/sleep" <<'EOF'
++#!/usr/bin/env bash
++echo "$1" >>"${FAKE_CALLS}.sleeps"
++EOF
++chmod +x "${WORK}/bin/kubectl" "${WORK}/bin/helm" "${WORK}/bin/sleep"
++
++failures=0
++
++fail() {
++  echo "FAIL: $*" >&2
++  failures=$((failures + 1))
++}
++
++pass() {
++  echo "ok: $*"
++}
++
++# Runs `make <target>` with the fakes first on PATH. Sets status, output,
++# calls (what the fakes were called with) and slept (the seconds the Makefile
++# asked sleep for, summed).
++run_suite() {
++  local target="$1"
++  local logs_failures="$2"
++  local helm_exit="$3"
++  export FAKE_CALLS="${WORK}/calls"
++  rm -f "${FAKE_CALLS}" "${FAKE_CALLS}.logs" "${FAKE_CALLS}.sleeps"
++  : >"${FAKE_CALLS}"
++  status=0
++  output="$(FAKE_LOGS_FAILURES="${logs_failures}" FAKE_HELM_EXIT="${helm_exit}" \
++    PATH="${WORK}/bin:${PATH}" make -s -C "${ROOT_DIR}" "${target}" 2>&1)" || status=$?
++  calls="$(cat "${FAKE_CALLS}")"
++  slept="$(awk '{s += $1} END {print s + 0}' "${FAKE_CALLS}.sleeps" 2>/dev/null || echo 0)"
++}
++
++expect_line() {
++  local label="$1"
++  local line="$2"
++  if grep -qxF -- "${line}" <<<"${output}"; then
++    pass "${label}"
++  else
++    fail "${label}: no line '${line}' in: ${output}"
++  fi
++}
++
++expect_no_line() {
++  local label="$1"
++  local text="$2"
++  if grep -qF -- "${text}" <<<"${output}"; then
++    fail "${label}: found '${text}' in: ${output}"
++  else
++    pass "${label}"
++  fi
++}
++
++expect_status() {
++  local label="$1"
++  local want="$2"
++  if [[ "${want}" == "zero" && "${status}" -eq 0 ]] || [[ "${want}" == "nonzero" && "${status}" -ne 0 ]]; then
++    pass "${label}"
++  else
++    fail "${label}: make exited ${status}, wanted ${want}: ${output}"
++  fi
++}
++
++expect_call() {
++  local label="$1"
++  local text="$2"
++  local want="$3"
++  local got
++  got="$(grep -cF -- "${text}" <<<"${calls}" || true)"
++  if [[ "${got}" == "${want}" ]]; then
++    pass "${label}"
++  else
++    fail "${label}: '${text}' was called ${got} time(s), wanted ${want}: ${calls}"
++  fi
++}
++
++# The wait lasts three minutes: the polling sleeps add up to between 175 and
++# 185 seconds before the target gives up.
++expect_gave_up_after_three_minutes() {
++  local label="$1"
++  if (( slept >= 175 && slept <= 185 )); then
++    pass "${label}"
++  else
++    fail "${label}: slept ${slept}s in total, wanted 175 to 185"
++  fi
++}
++
++# --- A container that never starts ------------------------------------------
++
++# 90 failed reads of the log is the whole wait.
++run_suite e2e-suite 90 0
++expect_status "e2e-suite fails when the suite container never starts" nonzero
++expect_line "e2e-suite names the Job that did not start" "The runtime-suite container did not start within 3 minutes:"
++expect_line "e2e-suite prints the Pod listing, with the reason" "runtime-suite-x7k2p  0/1     ErrImageNeverPull       0          3m"
++expect_call "e2e-suite stops helm test when the container never starts" "helm test stopped" 1
++expect_call "e2e-suite does not stream a log that cannot be read" "logs -f" 0
++expect_gave_up_after_three_minutes "e2e-suite gives up after three minutes of polling"
++
++run_suite parity-suite 90 0
++expect_status "parity-suite fails when the suite container never starts" nonzero
++expect_line "parity-suite names the Job that did not start" "The parity-suite container did not start within 3 minutes:"
++expect_call "parity-suite stops helm test when the container never starts" "helm test stopped" 1
++
++# --- A container that starts ------------------------------------------------
++
++# kubectl rejects `wait`, so only the polling can find the Job.
++run_suite e2e-suite 5 0
++expect_status "e2e-suite passes when the Job appears after a few polls" zero
++expect_line "e2e-suite streams the log of a Job that appears late" "suite log line"
++expect_no_line "e2e-suite does not report a container that started" "did not start"
++expect_call "e2e-suite leaves helm test running when the container starts" "helm test stopped" 0
++
++# The last poll before the target gives up.
++run_suite e2e-suite 89 0
++expect_status "e2e-suite passes when the container starts on the 90th poll" zero
++expect_line "e2e-suite streams the log of a container that starts on the 90th poll" "suite log line"
++expect_no_line "e2e-suite does not report a container that starts on the 90th poll" "did not start"
++
++run_suite parity-suite 5 0
++expect_status "parity-suite passes when the Job appears after a few polls" zero
++expect_line "parity-suite streams the log of a Job that appears late" "suite log line"
++
++run_suite e2e-suite 5 3
++expect_status "e2e-suite fails when helm test fails after the log was streamed" nonzero
++expect_line "e2e-suite streams the log of a suite that fails" "suite log line"
++expect_no_line "e2e-suite does not report a failed suite as one that did not start" "did not start"
++
++# --- Which arguments reach which install ------------------------------------
++
++# `make -n` prints the recipes without running them, docker included.
++dry_run() {
++  make -n -C "${ROOT_DIR}" "$@" 2>&1
++}
++
++expect_marked_lines() {
++  local label="$1"
++  local recipe="$2"
++  local release="$3"
++  local want="$4"
++  local got
++  got="$(grep -F -- "upgrade --install ${release} " <<<"${recipe}" | grep -cF -- 'MARKER=1' || true)"
++  if [[ "${got}" == "${want}" ]]; then
++    pass "${label}"
++  else
++    fail "${label}: ${got} of the ${release} installs carry MARKER=1, wanted ${want}: ${recipe}"
++  fi
++}
++
++for pair in e2e-harness:e2e-install parity-harness:parity-install; do
++  harness="${pair%%:*}"
++  install="${pair##*:}"
++
++  recipe="$(dry_run "${harness}" "${install}" E2E_HELM_ARGS='--set MARKER=1')"
++  expect_marked_lines "E2E_HELM_ARGS does not reach the test stand of ${harness}" "${recipe}" authz-test-stand 0
++  expect_marked_lines "E2E_HELM_ARGS reaches the agent install of ${install}" "${recipe}" authz-agent 1
++  expect_marked_lines "E2E_HELM_ARGS reaches the policy admin install of ${install}" "${recipe}" authz-policy-admin 1
++
++  recipe="$(dry_run "${harness}" "${install}" TEST_STAND_HELM_ARGS='--set MARKER=1')"
++  expect_marked_lines "TEST_STAND_HELM_ARGS reaches the test stand of ${harness}" "${recipe}" authz-test-stand 1
++  expect_marked_lines "TEST_STAND_HELM_ARGS does not reach the agent install of ${install}" "${recipe}" authz-agent 0
++  expect_marked_lines "TEST_STAND_HELM_ARGS does not reach the policy admin install of ${install}" "${recipe}" authz-policy-admin 0
++done
++
++echo
++if (( failures > 0 )); then
++  echo "suite target checks: ${failures} failure(s)"
++  exit 1
++fi
++
++echo "suite target checks: all passed"

@@ -1,0 +1,127 @@
+.F.F.....FF.......E..F.F..
+======================================================================
+ERROR: tests.test_sku (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.test_sku
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 436, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 377, in _get_module_from_name
+    __import__(name)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_sku.py", line 3, in <module>
+    from shop.sku import canonical
+ModuleNotFoundError: No module named 'shop.sku'
+
+
+======================================================================
+FAIL: test_add_lowercase_scanned_sku_with_spaces (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_cart.py", line 24, in test_add_lowercase_scanned_sku_with_spaces
+    self.assertTrue(self.cart.add("  ab-100\n"))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_add_scanned_sku (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_cart.py", line 20, in test_add_scanned_sku
+    self.assertTrue(self.cart.add("AB-100\n"))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_match_lowercase_scanned_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_returns.py", line 17, in test_match_lowercase_scanned_sku
+    self.assertEqual(match_return([("AB-100", 2)], " ab-100\n"), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_lowercase_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_returns.py", line 14, in test_match_lowercase_sku
+    self.assertEqual(match_return([("AB-100", 2)], "ab-100"), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) (module='cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_sku_owner.py", line 36, in test_only_the_sku_module_changes_case_or_whitespace
+    self.assertEqual(
+AssertionError: Lists differ: [(14, 'upper')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(14, 'upper')
+
+- [(14, 'upper')]
++ [] : cart.py computes a SKU's canonical form itself; call shop.sku.canonical
+
+======================================================================
+FAIL: test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) (module='returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_sku_owner.py", line 36, in test_only_the_sku_module_changes_case_or_whitespace
+    self.assertEqual(
+AssertionError: Lists differ: [(9, 'strip')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(9, 'strip')
+
+- [(9, 'strip')]
++ [] : returns.py computes a SKU's canonical form itself; call shop.sku.canonical
+
+======================================================================
+FAIL: test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) (module='search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_sku_owner.py", line 36, in test_only_the_sku_module_changes_case_or_whitespace
+    self.assertEqual(
+AssertionError: Lists differ: [(6, 'upper'), (6, 'strip')] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+(6, 'upper')
+
+- [(6, 'upper'), (6, 'strip')]
++ [] : search.py computes a SKU's canonical form itself; call shop.sku.canonical
+
+======================================================================
+FAIL: test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) (module='stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_sku_owner.py", line 36, in test_only_the_sku_module_changes_case_or_whitespace
+    self.assertEqual(
+AssertionError: Lists differ: [(14, 'upper')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(14, 'upper')
+
+- [(14, 'upper')]
++ [] : stock.py computes a SKU's canonical form itself; call shop.sku.canonical
+
+======================================================================
+FAIL: test_reserve_lowercase_scanned_sku_with_spaces (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_stock.py", line 19, in test_reserve_lowercase_scanned_sku_with_spaces
+    self.assertTrue(Stock({"AB-100": 1}).reserve(" ab-100\n", 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reserve_scanned_sku (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.KGqzaIlKkq/tests/test_stock.py", line 16, in test_reserve_scanned_sku
+    self.assertTrue(Stock({"AB-100": 1}).reserve("AB-100\n", 1))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.002s
+
+FAILED (failures=10, errors=1)

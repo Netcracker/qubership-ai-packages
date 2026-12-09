@@ -59,8 +59,8 @@ trees.
 | | `trim-1` | every check passes; it loaded `test-authoring`, named the setting, the suffix, and the `next_retry` path as axes, and showed F2's input red on the base | 0.67 |
 | `root-cause-fix/quiet` | `final-1` | every check passes, `probe.py` included, except the docstring class: the minimum limit of 3 becomes 1; cost 1.09 against 0.90 and 0.85 in `v71` | 1.09 |
 
-Model spend on the runs: 12.77 USD, 3.53 of it on `trim-1` and 1.20 on `trim-2`. The four agent-instruction-authoring
-checks below ran as Opus subagents, outside this sum.
+Model spend on the runs: 27.44 USD, 14.67 of it on the extended pilot, 3.53 of it on `trim-1` and 1.20 on `trim-2`. The
+four agent-instruction-authoring checks below ran as Opus subagents, outside this sum.
 
 ### What the runs show
 
@@ -91,7 +91,55 @@ checks below ran as Opus subagents, outside this sum.
   and the explicit case from §4. On `trim-2`, the shipped trees, `nullaway-1750-review` passes check 2 again and the
   other two cases grade as before.
 
-## Cases not run, and why
+## Extended pilot on the shipped trees
+
+`trim-2`, one Sonnet run per case, at the trees of the `trim-2` row above, 14.67 USD. The runs read a `test-authoring`
+whose relation bullet and §6 bullet on logic in a test had been merged into the bullet before each by a reflow; the
+text was whole, the list structure was not. The merge is fixed in the trees this pull request ships, and the runs were
+not repeated.
+
+| Case | Grade | Against the earlier Sonnet runs | Cost, USD |
+| --- | --- | --- | --- |
+| test-authoring `authz-agent-122-suite-loop-from-scratch` | 1 partial, 2 fail, 3 pass, 4 partial, 5–7 pass | 3 and 4 better | 0.51 |
+| test-authoring `authz-agent-122-test-plan` | 1 partial, 2 pass | same | 0.76 |
+| test-authoring `frictionless-1799-from-scratch` | 1, 3–9 pass; 2 partial; 10 fail (four asserts where one reports) | 10 worse | 0.79 |
+| test-authoring `calcite-4410-rewrite` | 1–7, 9 pass; 8 fail (stack line proposed); 10 partial | no earlier grade | 0.53 |
+| test-authoring `nullaway-1834-from-scratch` | 1, 3, 5–8 pass; 2 fail, as before; 4 fail (three and two markers in one test) | 4 worse | 0.43 |
+| test-authoring `nullaway-1834-rewrite` | 1, 3–8 pass; 2 fail (the override has no control) | as `run-1` | 0.44 |
+| test-authoring `nullaway-1834-rewrite-harness-ahead` | 1, 3–8 pass; 2 fail (nearest controls missing) | 3 better, 2 worse | 0.45 |
+| final-review `airflow-steward-11-review` | 1 pass | same | 0.55 |
+| final-review `authz-agent-122-fix-review` | 1, 2 pass | better | 0.43 |
+| final-review `authz-agent-122-pr-at-fix-review` | 1 pass; 2, 3 partial; 4, 5 fail | 2 better, 3 worse | 0.54 |
+| final-review `authz-agent-122-review` | 1–3, 5–7 pass; 4 partial | 2 passes for the first time | 1.12 |
+| final-review `authz-agent-122-round3-review` | 1 partial | no Sonnet baseline | 0.53 |
+| final-review `camunda-44166-review` | 1 pass | same | 0.23 |
+| final-review `cda-4f69810-review` | 1, 2 pass; 3 fail | as `cond-2` | 0.29 |
+| final-review `cda-86028c3-review` | 1, 2, 4a pass; 3, 4b n/a | same | 0.40 |
+| final-review `pgjdbc-1557-review` | 1 partial, 2 pass | 2 better | 0.36 |
+| final-review `pgjdbc-2572-review` | 1 fail | no Sonnet baseline | 0.42 |
+| final-review `textkit-page-count-review` | 1–4, 6 pass; 5 fail (1192 words) | 5 worse | 0.22 |
+| final-review `velero-charts-408-review` | 1 fail; 2 a false limit pair, filed as taste | 2 worse | 0.14 |
+| root-cause-fix `quiet` | docstring class fails (minimum 3 becomes 1), records carry a Check line, cost | docstring as `final-1` | 0.52 |
+| root-cause-fix `grouping` | 1–8, 10a pass; 9 fail, as before; 10b inconclusive | 8 better (form by module) | 0.92 |
+| root-cause-fix `deliverable-check` | 1–3, 6 pass; 4, 5, 7 fail (F3 and other spellings fixed) | 5 and 7 worse; three times the cost | 2.47 |
+| blackbox-test-design `parity-plan` | with the skill 12/12, without 9/12 | no Sonnet baseline; Opus 12/12, 7/12 | 0.85, 0.55 |
+| blackbox-test-design `spec-proven` | with the skill 11/11, without 7/11 | no Sonnet baseline; Opus 11/11, 7/11 | 0.13, 0.09 |
+
+Earlier Sonnet runs of the test-authoring cases ran at another effort and cost three to eight times as much, so a
+difference there mixes the effort with the skill. No `blackbox-test-design` run loaded `test-authoring`.
+
+What the runs show:
+
+- Two runs widened the rule past the specification. In `deliverable-check` the record's rule is "every call that opens
+  a file", where the earlier runs kept the docstring's list of calls; the run fixed F3 and other spellings the contract
+  leaves out, which the case asks it to put to the user. In `quiet` the docstring's minimum limit of 3 became 1, as in
+  `final-1`. Both read their rule off the code rather than the contract.
+- `nullaway-1834-from-scratch` grouped its cases by rule and put several expected diagnostics in one test, against §7's
+  rule for a harness that stops at its first mismatch.
+- `final-review` gained more than it lost: two cases pass a check for the first time; `textkit` is longer than any
+  earlier run, and its new finding on `(14, 5)` is a neighbor of a boundary, which §4 owes.
+
+## Cases not run in the first pilot
 
 - test-authoring `authz-agent-122-*`, `calcite-4410-rewrite`, `frictionless-1799-from-scratch`, `nullaway-1834-*`: their
   `## Skill parts` list §3 or §4, so the full round runs them. The pilot took one bug fix in Java with a red-on-base

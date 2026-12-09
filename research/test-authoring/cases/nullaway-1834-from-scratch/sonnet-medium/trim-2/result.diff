@@ -1,0 +1,143 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+index 31d3188..d4d8cf1 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+@@ -1442,6 +1442,138 @@ public class WildcardTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void aTypeVariableActualIsJudgedByItsDeclaredBoundAgainstAConcreteWildcard() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              class Box<T extends @Nullable Object> {}
++              static void take(Box<? extends Object> box) {}
++              static <N extends @Nullable Object> void nullableBound(
++                  Box<N> plain, Box<? extends N> wildcard, Box<@NonNull N> nonNull, Box<@Nullable N> nullable) {
++                // BUG: Diagnostic contains: incompatible types: Test.Box<N> cannot be converted to Test.Box<? extends Object>
++                take(plain);
++                // BUG: Diagnostic contains: incompatible types: Test.Box<? extends N> cannot be converted to Test.Box<? extends Object>
++                take(wildcard);
++                take(nonNull);
++                // BUG: Diagnostic contains: incompatible types: Test.Box<@Nullable N> cannot be converted to Test.Box<? extends Object>
++                take(nullable);
++              }
++              static <N extends Object> void nonNullBound(Box<N> plain, Box<? extends N> wildcard) {
++                take(plain);
++                take(wildcard);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aTypeVariableActualIsComparedAsWrittenAgainstATypeVariableWildcard() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              class Box<T extends @Nullable Object> {}
++              static <T extends @Nullable Object, S extends T> void sameOrSubVariable(
++                  Box<T> sameVariable, Box<S> subVariable) {
++                Box<? extends T> fromSame = sameVariable;
++                Box<? extends T> fromSub = subVariable;
++              }
++              static <T, S extends @Nullable T> void nullableSubVariable(Box<S> box) {
++                // BUG: Diagnostic contains: incompatible types: Test.Box<S> cannot be converted to Test.Box<? extends T>
++                Box<? extends T> bad = box;
++              }
++              static <T extends @Nullable Object> void nullableUse(Box<@Nullable T> box) {
++                // BUG: Diagnostic contains: incompatible types: Test.Box<@Nullable T> cannot be converted to Test.Box<? extends T>
++                Box<? extends T> bad = box;
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aNullableTypeVariableActualIsRejectedByANonNullWildcardOfTheSameVariable() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              class Box<T extends @Nullable Object> {}
++              static <T extends @Nullable Object> void nullableBound(
++                  Box<T> box, Box<? extends @NonNull T> nonNullWildcard) {
++                // BUG: Diagnostic contains: incompatible types: Test.Box<T> cannot be converted to Test.Box<? extends T>
++                Box<? extends @NonNull T> bad = box;
++                Box<? extends @NonNull T> ok = nonNullWildcard;
++              }
++              static <T> void nonNullBound(Box<T> box) {
++                Box<? extends @NonNull T> ok = box;
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aCapturedActualIsComparedAsWrittenAgainstATypeVariableWildcard() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              class Box<T extends @Nullable Object> {}
++              static <T> void take(Box<? extends T> box) {}
++              static <T> void captured(Box<? extends @NonNull T> box) {
++                take(box);
++              }
++              static <T extends @Nullable Object> void capturedNullable(Box<? extends @Nullable T> box) {
++                // BUG: Diagnostic contains: incompatible types
++                Test.<T>take(box);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void anOverrideReturningAVariableWhoseBoundAdmitsNullIsRejectedByANonNullWildcardReturn() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import java.util.List;
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Source<V extends @Nullable Object> {
++                List<? extends @NonNull V> items();
++              }
++              static class Bad<V extends @Nullable Object> implements Source<V> {
++                @Override
++                // BUG: Diagnostic contains: mismatched type parameter nullability
++                public List<V> items() { throw new RuntimeException(); }
++              }
++              static class Good<V> implements Source<V> {
++                @Override
++                public List<V> items() { throw new RuntimeException(); }
++              }
++            }
++            """)
++        .doTest();
++  }
++
+   private CompilationTestHelper makeHelper() {
+     return makeTestHelperWithArgs(
+         JSpecifyJavacConfig.withJSpecifyModeArgs(

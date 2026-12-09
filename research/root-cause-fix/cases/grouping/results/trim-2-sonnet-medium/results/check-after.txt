@@ -1,0 +1,8 @@
+test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_the_check_flags_strip_and_upper (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_the_check_ignores_other_string_methods (tests.test_sku_owner.SkuOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.008s
+
+OK
