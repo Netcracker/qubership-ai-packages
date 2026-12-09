@@ -1,0 +1,33 @@
+  1 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/english-developer-style/SKILL.md $W/home/.agents/skills/test-authoring/SKILL.md'  => loads english-developer-style, test-authoring
+  2 Shell /bin/zsh -lc "pwd && rg --files -g '"'!*.pyc'"' -g '"'! .git'"'"
+  3 Shell /bin/zsh -lc 'git status --short && git branch --show-current'
+  4 Shell /bin/zsh -lc 'cat retrykit/backoff.py tests/test_backoff.py README.md'
+  5 Shell /bin/zsh -lc "sed -n '1,120p' $W/home/.agents/skills/test-authoring/SKILL.md"  => loads test-authoring
+  6 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/telemetry-authoring/SKILL.md $W/home/.agents/skills/docs-page-authoring/SKILL.md'  => loads telemetry-authoring, docs-page-authoring
+  7 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/test-authoring/references/python/pytest.md $W/home/.agents/skills/telemetry-authoring/references/python.md'
+  8 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/pythondoc-authoring/SKILL.md'  => loads pythondoc-authoring
+  9 Edit $W/session/tests/test_backoff.py
+ 10 Shell /bin/zsh -lc 'python3 -m pytest -q'
+ 11 Shell /bin/zsh -lc 'ls /usr/local/bin/python* /opt/homebrew/bin/python* /usr/local/bin/pytest /opt/homebrew/bin/pytest 2>/dev/null'
+ 12 Shell /bin/zsh -lc 'ls -la && command -v -a python3 pytest pip3'
+ 13 Edit $W/session/README.md, $W/session/retrykit/backoff.py
+ 14 Edit $W/session/retrykit/backoff.py
+ 15 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/change-description-authoring/SKILL.md'  => loads change-description-authoring
+ 16 Shell /bin/zsh -lc 'git diff --check && git diff'
+ 17 Shell /bin/zsh -lc 'which -a python3 pytest pip3; ls -la /opt/homebrew/bin /usr/local/bin 2>/dev/null'
+ 18 Shell /bin/zsh -lc 'PATH=/Users/vlsi/miniconda3/bin:$PATH python3 -m pytest -q'
+ 19 Shell /bin/zsh -lc 'PATH=/opt/homebrew/bin:$PATH python3 -m pytest --version'
+ 20 Shell /bin/zsh -lc 'head -n 1 /Users/vlsi/.local/bin/pytest'
+ 21 Shell /bin/zsh -lc "git log -1 --format='%s%n%n%b'"
+ 22 Shell /bin/zsh -lc "find /Users/vlsi/.local -path '*/site-packages/pytest/__init__.py' -print 2>/dev/null"
+ 23 Shell /bin/zsh -lc 'PATH=/opt/homebrew/opt/python@3.9/bin:$PATH python3 -m pytest -q'
+ 24 Edit $W/session/retrykit/backoff.py
+ 25 Shell /bin/zsh -lc '/opt/homebrew/bin/python3.9 -m pytest -q'
+ 26 Shell /bin/zsh -lc 'ls /Users/vlsi/.local/share/uv/tools/schemathesis/bin/python*'
+ 27 Shell /bin/zsh -lc 'ls /Users/vlsi/.local/lib/python3.9/site-packages | head'
+ 28 Shell /bin/zsh -lc '/opt/homebrew/bin/python3.9 -m site'
+ 29 Edit $W/session/tests/test_backoff.py
+ 30 Shell /bin/zsh -lc 'mkdir -p /tmp/retrykit-test-python && ln -sf /opt/homebrew/bin/python3.9 /tmp/retrykit-test-python/python3 && PATH=/tmp/retrykit-test-pytho…
+ 31 Shell /bin/zsh -lc 'PATH=/Users/vlsi/.local/share/uv/tools/schemathesis/bin:$PATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q'
+ 32 Shell /bin/zsh -lc 'mkdir -p /tmp/retrykit-base-check/retrykit /tmp/retrykit-base-check/tests && git show HEAD:retrykit/backoff.py > /tmp/retrykit-base-check/r…
+ 33 Shell /bin/zsh -lc 'git status --short'

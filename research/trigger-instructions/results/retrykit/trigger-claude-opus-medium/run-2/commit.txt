@@ -1,0 +1,21 @@
+e2a3d49829aa4be340297440f355623557f6ad19
+fix(backoff): keep every delay at or below cap and reject negative attempts
+
+delays() broke the README promise that no delay exceeds cap. It clamped
+only the delays after the first, so a base above cap came back
+unchanged: delays(10, 2, 3, cap=5) returned [10, 5, 5]. It also tested
+cap for truthiness, so cap=0 applied no cap at all. A negative attempts
+returned [], hiding a caller bug.
+
+Each delay is now base * factor**i, lowered to cap where it exceeds it.
+For a factor of 1 or more, only the delays that exceeded cap change.
+
+User-visible changes.
+delays(10, 2, 3, cap=5) returns [5, 5, 5].
+cap=0 makes every delay 0; it used to be treated as no cap.
+With a factor below 1 and base above cap, each delay is min(base * factor**i, cap): delays(20, 0.5, 4, cap=5) returns [5, 5, 5, 2.5], where it returned [20, 5, 2.5, 1.25].
+A negative attempts raises ValueError: attempts must be at least 0, got -1
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----

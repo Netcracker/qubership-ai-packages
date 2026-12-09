@@ -1,0 +1,20 @@
+a25992c98c120ec696943f3ac8cf931c6c71adfa
+fix(backoff): apply cap to every delay and refuse negative attempts
+
+delays() applied cap only to the delays after the first, so a base above
+cap came back unchanged: delays(base=10, factor=2, attempts=3, cap=5)
+returned [10, 5, 5], although the README promises that no delay exceeds
+cap. The check `if cap` also treated cap=0 as no cap, so
+delays(1, 2, 3, cap=0) returned [1, 2, 4].
+
+A negative attempts value is a caller bug, but range() turned it into an
+empty schedule and the caller never learned of it.
+
+User-visible changes.
+delays(10, 2, 3, cap=5) returns [5, 5, 5]; a base above cap is clamped to cap.
+delays(1, 2, 3, cap=0) returns [0, 0, 0]; cap=0 is a cap, not "no cap".
+delays(1, 2, -1) raises ValueError: attempts must not be negative, got -1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----

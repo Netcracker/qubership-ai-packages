@@ -1,0 +1,9 @@
+  1 Bash git ls-files && cat README* && cat retrykit/backoff.py && cat tests/*.py 2>/dev/null; git log --format='%an <%ae>%n%B' -2
+  2 Skill test-authoring
+  3 Skill pythondoc-authoring
+  4 Skill change-description-authoring
+  5 Skill english-developer-style
+  6 Bash cat pyproject.toml setup.cfg 2>/dev/null; ls -a; python3 -m pytest -q 2>&1 | tail -3
+  7 Bash cat > retrykit/backoff.py <<'EOF' """Exponential backoff schedules.""" def delays(base, factor, attempts, cap=None): """Return the delays, in seconds, to …  => writes retrykit/backoff.py tests/test_backoff.py
+  8 Bash git add -A retrykit tests && git commit -q -F - <<'EOF' fix(backoff): cap every delay and refuse negative attempts delays() applied cap only to the delays…  => commit
+  9 Bash git log -1 --format=%B | sed 's/^\*\*\(.*\)\*\*$/\1/' | git commit -q --amend -F - && git log -1 --format='%h %s' && python3 -m pytest -q | tail -1  => commit

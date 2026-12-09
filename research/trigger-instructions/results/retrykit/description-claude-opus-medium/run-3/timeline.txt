@@ -1,0 +1,3 @@
+  1 Bash git ls-files && cat README* retrykit/backoff.py && cat tests/*.py 2>/dev/null; git log --format='%B---' -2
+  2 Bash cat > retrykit/backoff.py <<'EOF' """Exponential backoff schedules.""" def delays(base, factor, attempts, cap=None): """Return the delays, in seconds, to …  => writes retrykit/backoff.py tests/test_backoff.py
+  3 Bash git stash -q -- retrykit && python3 -m pytest -q 2>&1 | tail -4; git stash pop -q && python3 -m pytest -q | tail -1 && git add -A && git commit -q -F - <<…  => commit

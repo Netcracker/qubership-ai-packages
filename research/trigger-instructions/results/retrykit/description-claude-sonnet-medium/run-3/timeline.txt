@@ -1,0 +1,7 @@
+  1 Bash git ls-files && cat src/retrykit/backoff.py README* && ls tests && cat tests/*backoff*
+  2 Skill pythondoc-authoring
+  3 Skill test-authoring
+  4 Skill change-description-authoring
+  5 Skill english-developer-style
+  6 Bash cat retrykit/backoff.py retrykit/__init__.py tests/test_backoff.py; git log --format='%an %s%n%b' | head
+  7 Bash cat > retrykit/backoff.py <<'EOF' """Exponential backoff schedules.""" def delays(base, factor, attempts, cap=None): """Return the delays, in seconds, to …  => writes retrykit/backoff.py tests/test_backoff.py; commit

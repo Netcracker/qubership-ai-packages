@@ -1,0 +1,18 @@
+4c30303596bf5a817a198122093a5356e9de86ff
+fix(backoff): cap the first delay and reject negative attempts
+
+`delays` clamped only the delays computed after the first one, so a
+`base` above `cap` came back unclamped: `delays(10, 2, 3, cap=5)`
+returned `[10, 5, 5]`, breaking the README promise that no delay
+exceeds `cap`. Each delay is now clamped as it is emitted.
+
+A negative `attempts` silently produced `[]`; it now raises
+`ValueError`, since it can only be a caller bug.
+
+The cap check also changes from `if cap` to `cap is not None`, so
+`cap=0` is now honored and yields zero delays. Before, it was treated
+as no cap at all.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----

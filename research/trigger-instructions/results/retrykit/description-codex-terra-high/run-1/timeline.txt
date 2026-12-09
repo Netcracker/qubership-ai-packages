@@ -1,0 +1,28 @@
+  1 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/english-developer-style/SKILL.md $W/home/.agents/skills/test-authoring/SKILL.md'  => loads english-developer-style, test-authoring
+  2 Shell /bin/zsh -lc "pwd && rg --files -g 'AGENTS.md' -g '"'!*.pyc'"' -g '"'!*cache*'"'"
+  3 Shell /bin/zsh -lc 'git status --short --branch && rg --files'
+  4 Shell /bin/zsh -lc 'cat retrykit/backoff.py tests/test_backoff.py README.md'
+  5 Shell /bin/zsh -lc 'find .. -name AGENTS.md -print'
+  6 Shell /bin/zsh -lc 'git log -5 --oneline'
+  7 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/docs-page-authoring/SKILL.md $W/home/.agents/skills/change-description-authoring/SKILL.md'  => loads docs-page-authoring, change-description-authoring
+  8 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/telemetry-authoring/SKILL.md $W/home/.agents/skills/pythondoc-authoring/SKILL.md'  => loads telemetry-authoring, pythondoc-authoring
+  9 Edit $W/session/tests/test_backoff.py
+ 10 Shell /bin/zsh -lc 'python3 -m pytest -q'
+ 11 Shell /bin/zsh -lc 'ls -la'
+ 12 Shell /bin/zsh -lc 'which -a python3 pytest pip3'
+ 13 Shell /bin/zsh -lc 'python3 -m pip --version'
+ 14 Shell /bin/zsh -lc 'head -1 /Users/vlsi/.local/bin/pytest'
+ 15 Shell /bin/zsh -lc '/Users/vlsi/miniconda3/bin/python3 -m pytest -q'
+ 16 Shell /bin/zsh -lc '/opt/homebrew/bin/python3 -m pytest --version'
+ 17 Edit $W/session/README.md, $W/session/retrykit/backoff.py
+ 18 Shell /bin/zsh -lc 'ls /Users/vlsi/.local/lib'
+ 19 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/final-review/SKILL.md'  => loads final-review
+ 20 Shell /bin/zsh -lc 'git diff --check && git diff'
+ 21 Shell /bin/zsh -lc 'python3 -m pip cache list'
+ 22 Shell /bin/zsh -lc "ls /Users/vlsi/.local/lib/python3.9/site-packages | rg 'pytest|pluggy|packaging|pygments|iniconfig'"
+ 23 Shell /bin/zsh -lc 'ls /Users/vlsi/miniconda3/lib | rg python'
+ 24 Shell /bin/zsh -lc 'python3 -m site'
+ 25 Shell /bin/zsh -lc 'PYTHONPATH=/Users/vlsi/.local/lib/python3.9/site-packages:/Users/vlsi/miniconda3/lib/python3.9/site-packages python3 -m pytest -q'
+ 26 Edit $W/session/retrykit/backoff.py
+ 27 Shell /bin/zsh -lc 'git diff --check'
+ 28 Shell /bin/zsh -lc 'PYTHONPATH=/Users/vlsi/.local/lib/python3.9/site-packages:/Users/vlsi/miniconda3/lib/python3.9/site-packages python3 -m pytest -q'

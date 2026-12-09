@@ -1,0 +1,20 @@
+6097e58bdfcb63146567b6942e2503141b25a3e0
+fix(backoff): cap the first delay and refuse negative attempts
+
+delays() applied cap only to the delays after the first, so
+delays(10, 2, 3, cap=5) returned [10, 5, 5] although the README
+promises that no delay exceeds cap. The check also used `if cap`, so
+cap=0 was ignored and delays(1, 2, 3, cap=0) returned [1, 0, 0].
+A negative attempts count returned [] instead of reporting the
+caller's bug.
+
+Clamp every delay with min(d, cap) whenever cap is not None.
+
+User-visible changes.
+delays() with a cap below base returns cap as the first delay: delays(10, 2, 3, cap=5) returns [5, 5, 5].
+delays() with cap=0 returns zeros: delays(1, 2, 3, cap=0) returns [0, 0, 0].
+delays() with a negative attempts raises ValueError: attempts must be at least 0, got -1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----

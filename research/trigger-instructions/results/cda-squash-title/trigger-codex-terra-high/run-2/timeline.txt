@@ -1,0 +1,5 @@
+  1 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/english-developer-style/SKILL.md'  => loads english-developer-style
+  2 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/change-description-authoring/SKILL.md'  => loads change-description-authoring
+  3 Shell /bin/zsh -lc "sed -n '/"'^## 4'"\\./,/"'^## 5'"\\./p' $W/home/.agents/skills/change-description-authoring/SKILL.md"  => loads change-description-authoring
+  4 Shell /bin/zsh -lc "rg -n -C 5 'Implements:|Defers:' $W/home/.agents/skills/change-description-authoring/SKILL.md"  => loads change-description-authoring
+  5 Shell /bin/zsh -lc "sed -n '480,540p' $W/home/.agents/skills/change-description-authoring/SKILL.md"  => loads change-description-authoring

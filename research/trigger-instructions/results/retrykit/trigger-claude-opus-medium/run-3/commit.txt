@@ -1,0 +1,20 @@
+0ec0bc69c8077b32ed80c336727052acb3fe0fc5
+fix(backoff): cap the first delay and refuse negative attempts
+
+delays() applied cap only to the delays after the first, so
+delays(10, 2, 3, cap=5) returned [10, 5, 5] although the README promises
+that no delay exceeds cap. A cap of 0 was ignored entirely, because the
+check tested cap for truth. A negative attempts returned [] and hid the
+caller's bug.
+
+The cap is now applied before each delay is recorded, and compared with
+`is not None`.
+
+User-visible changes.
+delays(10, 2, 3, cap=5) returns [5, 5, 5]; any base above cap is replaced by cap.
+delays(1, 2, 3, cap=0) returns [0, 0, 0].
+A negative attempts raises ValueError: attempts must be at least 0, got -1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----

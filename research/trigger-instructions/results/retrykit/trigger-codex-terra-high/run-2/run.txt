@@ -1,0 +1,11 @@
+task: retrykit
+arm: trigger
+harness: codex
+model: gpt-6.1-terra
+effort: high
+exit: 0
+usage: {"input_tokens": 966110, "cached_input_tokens": 931712, "cache_write_input_tokens": 0, "output_tokens": 3591, "reasoning_output_tokens": 300}
+duration_s: 153
+tool_calls: 27
+loads: english-developer-style@1, test-authoring@1, telemetry-authoring@1, pythondoc-authoring@1, docs-page-authoring@1, test-authoring@5, change-description-authoring@7
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-retrykit-qyd_a55v
