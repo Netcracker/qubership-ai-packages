@@ -1,0 +1,6 @@
+test_setting_parsers_forward_to_shared_duration_parser (tests.test_duration_architecture.DurationParserArchitectureTest) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK

@@ -1,0 +1,111 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..ddcf8b9 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1828,21 +1828,7 @@ public class FrameworkTests extends NullAwayTestsBase {
+ 
+   @Test
+   public void springValueFieldTest() {
+-    defaultCompilationHelper
+-        .addSourceLines(
+-            "Value.java",
+-            """
+-            package org.springframework.beans.factory.annotation;
+-            import java.lang.annotation.ElementType;
+-            import java.lang.annotation.Retention;
+-            import java.lang.annotation.RetentionPolicy;
+-            import java.lang.annotation.Target;
+-            @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})
+-            @Retention(RetentionPolicy.RUNTIME)
+-            public @interface Value {
+-              String value();
+-            }
+-            """)
++    addSpringValueAnnotationStub(defaultCompilationHelper)
+         .addSourceLines(
+             "NegativeCases.java",
+             """
+@@ -1888,6 +1874,83 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void springValueNullAsRightOperandOfNotEqualsIsNotAResult() {
++    checkOnlyTheNullResultIsReported(
++        "#{someBean != null ? someBean.value : 'default'}",
++        "#{someBean != null ? null : 'default'}");
++  }
++
++  @Test
++  public void springValueNullAsRightOperandOfEqualsIsNotAResult() {
++    checkOnlyTheNullResultIsReported(
++        "#{someBean == null ? 'default' : someBean.value}",
++        "#{someBean == null ? 'default' : null}");
++  }
++
++  @Test
++  public void springValueNullAsLeftOperandOfNotEqualsIsNotAResult() {
++    checkOnlyTheNullResultIsReported(
++        "#{null != someBean ? someBean.value : 'default'}",
++        "#{null != someBean ? null : 'default'}");
++  }
++
++  @Test
++  public void springValueNullComparisonWithoutSpacesIsNotAResult() {
++    checkOnlyTheNullResultIsReported(
++        "#{someBean!=null?someBean.value:'default'}", "#{someBean!=null?null:'default'}");
++  }
++
++  /**
++   * Adds a source stub for Spring's {@code @Value} annotation.
++   *
++   * @param helper the test helper to add the stub to
++   * @return {@code helper}, for chaining
++   */
++  private static CompilationTestHelper addSpringValueAnnotationStub(CompilationTestHelper helper) {
++    return helper.addSourceLines(
++        "Value.java",
++        """
++        package org.springframework.beans.factory.annotation;
++        import java.lang.annotation.ElementType;
++        import java.lang.annotation.Retention;
++        import java.lang.annotation.RetentionPolicy;
++        import java.lang.annotation.Target;
++        @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})
++        @Retention(RetentionPolicy.RUNTIME)
++        public @interface Value {
++          String value();
++        }
++        """);
++  }
++
++  /**
++   * Compiles a class with two uninitialized {@code @Value} fields and expects NullAway to report
++   * only the second one as not initialized.
++   *
++   * @param nullComparedOnly the SpEL expression of the first field, which mentions {@code null}
++   *     only as an operand of a comparison
++   * @param nullAsResult the SpEL expression of the second field, which can evaluate to {@code null}
++   */
++  private void checkOnlyTheNullResultIsReported(String nullComparedOnly, String nullAsResult) {
++    addSpringValueAnnotationStub(defaultCompilationHelper)
++        .addSourceLines(
++            "Test.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Test {
++              @Value("%s")
++              String nullComparedOnly;
++              @Value("%s")
++              // BUG: Diagnostic contains: @NonNull field 'nullAsResult' not initialized
++              String nullAsResult;
++            }
++            """
++                .formatted(nullComparedOnly, nullAsResult))
++        .doTest();
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

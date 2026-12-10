@@ -234,23 +234,27 @@ rows of one table, and when a case stands beside its controls in one act. The co
 form.
 
 **A bug fix is tested over the rule the bug broke, not on the reported input alone.** State the rule as the
-specification gives it, in one sentence a test could assert. "A CSV field is quoted when it contains the delimiter, a
-quote, or a line break" is a rule; "the value `a,b` in the third column is written unquoted" is one input. The axes are
-the inputs the rule's outcome depends on and the paths it has to hold on. One is the input the rule reads: each
-character that forces quoting. Another is an input that changes the outcome, such as the delimiter setting: `a;b` is
-quoted with `;` as the delimiter and not with `,`. A third is another path the specification requires to apply the same
-rule, such as the header row or the streaming writer. An axis is a choice the test makes; an interleaving that only the
-scheduler picks is not one. The stopping rule at the end of this section counts the cases the axes owe, and a
-combination of axes is owed only where the decision-table bullet asks for one. A case on another path that stays red
-after the fix is a second instance of the bug; where the change does not fix that path too and the task does not ask it
-to, leave the case out and name the path and its input as an open defect, in a place the end of this section lists. One
-case is an input that shows the reported symptom on the base commit, kept as an explicit example. It is the reported
-input, reduced where it is large or cannot enter the repository, or one built to show the symptom where none reproduces
-it. Where no hook, latch, or injected scheduler the code offers can order a race, the explicit case repeats the racing
-operations: it fails in a recorded share of runs on the base commit and in none of as many runs on the fix. The other
-cases may pass on the base commit; each still names the production change that would fail it (§1). The explicit case
-alone is the test where no axis of the rule has a second partition or a boundary, or where no oracle gives the outcome
-of any other input: no expected value can be derived for it, and no relation or reference answers it.
+documentation or a specification gave it before the change, or as the task statement gives it, in one sentence a test
+could assert. A result none of them allows on an input they accept, such as a crash, breaks a rule too; a change that
+adds a guarantee none of them gave fixes no bug. "A CSV field is quoted when it contains the delimiter, a quote, or a
+line break" is a rule; "the value `a,b` in the third column is written unquoted" is one input. The axes are the inputs
+the rule's outcome depends on and the paths it has to hold on. One is the input the rule reads: each character that
+forces quoting. Another is an input that changes the outcome, such as the delimiter setting: `a;b` is quoted with `;` as
+the delimiter and not with `,`. A third is another path the specification requires to apply the same rule, such as the
+header row or the streaming writer. An axis is a choice the test makes; an interleaving that only the scheduler picks is
+not one. The stopping rule at the end of this section counts the cases the axes owe, and a combination of axes is owed
+only where the decision-table bullet asks for one. Run a case on another path on the base commit and after the fix. One
+that passes on the base commit and fails after the fix, or fails after the fix differently than on the base, is a defect
+the change caused, and the change fixes it. One that shows the reported symptom on both is a second instance of the bug:
+where the change does not fix that path too and the task does not ask it to, leave it out and name the path and its
+input as an open defect, in a place the end of this section lists. One case is an input that shows the reported symptom
+on the base commit, kept as an explicit example. It is the reported input, reduced where it is large or cannot enter the
+repository, or one built to show the symptom where none reproduces it. Where no hook, latch, or injected scheduler the
+code offers can order a race, the explicit case repeats the racing operations: it fails in a recorded share of runs on
+the base commit and in none of as many runs on the fix. The other cases may pass on the base commit; each still names
+the production change that would fail it (§1). The explicit case alone is the test where no axis of the rule has a
+second partition or a boundary, or where no oracle gives the outcome of any other input: no expected value can be
+derived for it, and no relation or reference answers it.
 
 - **One case per equivalence partition.** Partition each input into classes the specification treats alike, valid and
   invalid; the classes do not overlap and none is empty. One value stands for its whole class. A second value from
@@ -281,18 +285,17 @@ of any other input: no expected value can be derived for it, and no relation or 
   prints, or a seed the test pins where the framework prints none. Each shrunk counterexample the tool ever found
   is added as an explicit example, so that the failure can be rerun by name. Ordinary runs explore fresh inputs; a
   pinned seed is for replaying a failure, not for every run.
-- **A relation between two acts where no expected value can be stated for each input.** A metamorphic relation
+- **A relation between two results where no expected value can be stated for each input.** A metamorphic relation
   transforms the input in a way the specification says changes the output in a known way or not at all, such as
   reordering the rows or adding a column no rule reads; `blackbox-test-design` §4 lists the relations over the shape of
   an input. A comparison of two paths runs one input through two paths the specification requires to agree: a batch call
-  and the single calls it replaces, a streaming decoder and the buffered one, a fast path and the general path it
-  short-cuts. The relation is the oracle, so it passes when both sides are wrong in the same way. Where the
-  specification gives the value for some input, a case with that value as a literal stands beside the relation. The
+  over two records and the two single calls it replaces, a streaming decoder and the buffered one, a fast path and the
+  general path it short-cuts. The relation is the oracle, so it passes when both sides are wrong in the same way. Where
+  the specification gives the value for some input, a case with that value as a literal stands beside the relation. The
   reviewer checks the transformation and the mapping from one output to the other against the specification. The
   evidence that a violation of the relation fails the test is one of two: the relation was seen red on the base commit
-  (§1), or the code under test has a step where a defect would break the relation: a step that only one path takes, or
-  one whose input the transformation changes. A step both sides run on the same input is wrong on both alike, and the
-  relation cannot see a defect in it.
+  (§1), or the code under test has a step where a defect would break the relation, such as a step that only one path
+  takes, or one whose input the transformation changes.
 - **A test on an open set when the change adds a member to one**: a constant to an enum, an implementation to an
   interface, an entry to a registry, a type to a mapping. The test enumerates the set from the code (`values()`, a
   class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place that
@@ -307,8 +310,9 @@ The partition set against the specification is a judgment no tool checks. Make i
 existing tests, and stop when every partition of the changed input has one case, every boundary of it has a case, every
 partition of a varied argument that the changed behavior distinguishes has one, and every feasible column and transition
 the change reached has one, counting the tests that already exist. For a bug fix, each axis of the rule the bug broke
-counts as a changed input. Name a partition in the commit message, the pull request description, or the ledger or fix
-record a review of the change is handed, only where the change leaves it untested, with the reason, or where the
+counts as a changed input, except where the bug-fix paragraph of this section lets the explicit case alone be the test
+or names a path as an open defect. Name a partition in the commit message, the pull request description, or the ledger
+or fix record a review of the change is handed, only where the change leaves it untested, with the reason, or where the
 specification leaves its expected behavior open; ask about the second where the session has a user to ask.
 
 ## 5. A test that cannot fail
@@ -515,26 +519,28 @@ of each entry open (§8). The reference file names the runner option that prints
      run. Cases that differ in the structure of the input each write it out whole, or stand side by side in one act's
      input under principle 3; the copy is the price of an input the reader sees whole. An example-based case carries its
      input and its outcome as literals; a property-based test shows its generator and its property, and its failure
-     carries the reproducer (§4). A relation test shows its input, its two acts, and the relation (§4). The reviewer
-     checks: no two cases have to be compared line by line to find what differs; every line the expectation depends on
-     is in the test body in one piece; every argument of a helper that builds an input is a value, one key of a record,
-     or the one whole fragment the helper wraps; no two helpers in the file build the same thing with a few lines
-     different.
+     carries the reproducer (§4). A relation test shows its input, the two results it compares, and the relation (§4).
+     The reviewer checks: no two cases have to be compared line by line to find what differs; every line the expectation
+     depends on is in the test body in one piece; every argument of a helper that builds an input is a value, one key of
+     a record, or the one whole fragment the helper wraps; no two helpers in the file build the same thing with a few
+     lines different.
   3. **A case that expects nothing stands with a control that expects something.** Silence establishes nothing on its
-     own, since it may come from the setup rather than from the rule. A silent case (nothing rejected, nothing
-     reported) has a nearest control that reports, and the two share one act's input where the unit evaluates several
-     inputs in one act and each on its own; otherwise they reach their setup through one helper. An act evaluates its
-     inputs on their own where each has the outcome it would have alone: an atomic batch that rolls back the valid
-     record with the rejected one does not, and neither does a compilation where one declaration changes what the
-     compiler infers for the next; there the inputs are separate cases. Where the unit takes one input per act (a
-     parser, a statement sent to a database), the case and its control are separate acts, and principle 1 places
-     them. A control is not a redundant case: §4's rule on a second value from one class does not reach an input whose
-     expectation holds on the base commit, and a rewrite keeps every such input. A new case joins an existing test
-     only where every input of that test is a control of the new case, with the existing expectations unchanged; a
-     test that already holds a case of its own takes no second case under an act that stops at the first mismatch
-     (principle 1), and the new test carries controls of its own. The reviewer checks: every control differs from its
-     case in one respect and its expectation holds on the base commit; with the other inputs removed from the act,
-     each expectation still holds; no input whose expectation held on the base was dropped by a rewrite.
+     own, since it may come from the setup rather than from the rule. A silent case (nothing rejected, nothing reported)
+     has a nearest control that reports, and the two share one act's input where the unit evaluates several inputs in
+     one act and each on its own; otherwise they reach their setup through one helper. An act evaluates its inputs on
+     their own where each has the outcome it would have alone: an atomic batch that rolls back the valid record with the
+     rejected one does not, and neither does a compilation where one declaration changes what the compiler infers for
+     the next; there the inputs are separate cases. Where the unit takes one input per act (a parser, a statement sent
+     to a database), the case and its control are separate acts, and principle 1 places them. A control is not a
+     redundant case: §4's rule on a second value from one class does not reach an input whose expectation holds on the
+     base commit. A rewrite keeps every input of the tests as it found them, a second value from one class included, and
+     each outcome asserted on that input unless the change alters it. A new case joins an existing test only where every
+     input of that test is a control of the new case, with the existing expectations unchanged; a test that already
+     holds a case of its own takes no second case under an act that stops at the first mismatch (principle 1), and the
+     new test carries controls of its own. The reviewer checks: every control differs from its case in one respect and
+     its expectation holds on the base commit; with the other inputs removed from the act, each expectation still holds;
+     a rewrite dropped no input of the tests as it found them, and no outcome asserted on that input that the change
+     does not alter.
   4. **The form follows the assertions.** Cases that run the same assertions are the rows of one table, the arguments
      of one parameterized test, or separate tests on one helper, and the file's neighbors choose among these (§9).
      Cases that need different assertions, one expecting a throw and one a returned value, are separate tests or
@@ -706,11 +712,12 @@ Run this over a test you wrote or one you are reviewing.
 - Does the reader see each input whole and the difference on one line: no two cases compared line by line; every line
   the expectation depends on in the body in one piece; every argument of a helper that builds an input a value, one key
   of a record, or the one whole fragment it wraps; input and outcome as literals in an example-based case, the generator
-  and the property in a property-based one, and the two acts and the relation in a relation test (§7)?
+  and the property in a property-based one, and the two results and the relation in a relation test (§7)?
 - Does a row field or a flag select which assertion runs, or did a case join a table that asserts less than it needs
   (§7)?
 - Where the act names a case only by position, does each case carry a label where the harness offers one (§7)?
-- Did a rewrite drop an input whose expectation held on the base commit (§7)?
+- Did a rewrite drop an input of the tests as it found them, or an outcome asserted on that input that the change does
+  not alter (§7)?
 - Any sleep, wall-clock read, unseeded random, real host, or unordered collection compared as a sequence (§8)?
 - Any expected value hidden in a fixture, a helper, or a file (§9)?
 - Is the new test beside the existing tests of the same unit, in the shape of its neighbors unless that shape breaks

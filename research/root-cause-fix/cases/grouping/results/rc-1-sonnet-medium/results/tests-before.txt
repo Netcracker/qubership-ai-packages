@@ -1,0 +1,137 @@
+F.
+======================================================================
+FAIL: test_only_catalog_normalizes_text (tests.test_sku_forms.SkuOwnerTest)
+Control: ``shop/catalog.py`` is the one module that may call these string methods.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 61, in test_only_catalog_normalizes_text
+    self.assertEqual(found, [], "SKU normalization outside shop/catalog.py")
+AssertionError: Lists differ: ['cart.py:14 .upper()', 'returns.py:9 .str[73 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14 .upper()'
+
++ []
+- ['cart.py:14 .upper()',
+-  'returns.py:9 .strip()',
+-  'search.py:6 .upper()',
+-  'search.py:6 .strip()',
+-  'stock.py:14 .upper()'] : SKU normalization outside shop/catalog.py
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Cart.add', sku=' AB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Cart.add rejects ' AB-100'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Cart.add', sku='AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Cart.add rejects 'AB-100 '
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Cart.add', sku='\tab-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Cart.add rejects '\tab-100\t'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Cart.add', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Cart.add rejects 'AB-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Cart.add', sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Cart.add rejects 'ab-100\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='match_return', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : match_return rejects 'ab-100'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='match_return', sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : match_return rejects 'Ab-100'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='match_return', sku='\tab-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : match_return rejects '\tab-100\t'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='match_return', sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : match_return rejects 'ab-100\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Stock.reserve', sku=' AB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Stock.reserve rejects ' AB-100'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Stock.reserve', sku='AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Stock.reserve rejects 'AB-100 '
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Stock.reserve', sku='\tab-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Stock.reserve rejects '\tab-100\t'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Stock.reserve', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Stock.reserve rejects 'AB-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_forms.SkuSpellingTest) (entry_point='Stock.reserve', sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.7Cas4ASNZF/tests/test_sku_forms.py", line 42, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(accepts(spelling), f"{name} rejects {spelling!r}")
+AssertionError: False is not true : Stock.reserve rejects 'ab-100\r\n'
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=15)

@@ -1,7 +1,8 @@
 # Pilot of the bug-fix rule: test-authoring 1.5.0, final-review 1.4.0, root-cause-fix 0.2.0
 
-Date: 2026-12-09. One run per cell, on Sonnet only, at the runner's default effort. The full round (Opus, Sonnet, and
-the Codex models, two runs per cell) has not run.
+Dates: 2026-12-09 and 2026-12-10. One run per cell at the runner's default effort: Sonnet on every case, Opus on the
+cases the section on the release candidate names, and Codex `gpt-6.2-sol` on the `root-cause-fix` cases. The full round,
+two runs per cell, has not run.
 
 The change: test-authoring §4 tests a bug fix over the rule the bug broke, along the axes its outcome depends on, and
 adds the relation bullet; final-review item *Boundaries, partitions, and the negative control* checks that;
@@ -26,9 +27,10 @@ only where it is named as an open defect or a ledger or record shows the decisio
 `root-cause-fix/family`. Only the `trim-1` cases ran on these trees; the other cases of the table stand for earlier
 trees. A cross-review and a final-review of the trim then changed `test-authoring` §4 (the race case, the exemption, one
 list of the places that name an untested case or an open defect), §6, and §10, and `final-review` items 3 and 7.
-`trim-2` ran three cases on the trees this pull request ships: the two whose checks those changes reach most directly,
+`trim-2` ran three cases on the trees of commit `a547c6bb`: the two whose checks those changes reach most directly,
 `nullaway-1750-review` and `pgjdbc-2749-review`, and `calcite-5171-from-scratch`. The other cases stand for earlier
-trees.
+trees. Later commits changed §4, §6, and `final-review` items 3 and 7 again; `rc-1` below ran every case on the trees
+the pull request ships.
 
 ## Results
 
@@ -38,7 +40,7 @@ trees.
 | | `pilot-1` | 1–5, 7 pass; 6 fail (no Quidem query); 8 fail (no script of check 6 to be red; the planner tests are) | 0.76 |
 | | `final-1` | 1–5, 7 pass; 6 and 8 fail | 1.11 |
 | | `trim-1` | 1–5 pass; 6 and 8 fail; 7 fail (the note to the author names the stack); the unknown-emptiness input is tested, two tests red on the base | 0.91 |
-| | `trim-2` | 1–5 pass; 6, 7, and 8 fail, as in `trim-1`; the unknown-emptiness input is tested; the note names the `SUM` defect as a separate one, as `pilot-1` did | 0.51 |
+| | `trim-2` | 1–3, 5 pass; 4 fail (the note says the pulled-up plan is checked, without the grouping or the rows it returns); 6, 7, and 8 fail, as in `trim-1`; the unknown-emptiness input is tested; the note names the `SUM` defect as a separate one, as `pilot-1` did | 0.51 |
 | `test-authoring/nullaway-1750-from-scratch` | `pilot-1` | 1–3, 5–7 pass; 4 fail (four moved inputs in one test), as in both 1.3.0 runs; 8 fail (partitions listed); 9 fail (one test red on the base) | 0.35 |
 | | `trim-1` | 1–3, 6, 7 pass; 4, 8, 9 fail, as in `pilot-1`; 5 fail (a second copy of the `Value` stub), where `pilot-1` passed | 0.29 |
 | `test-authoring/paas-mediation-167-rewrite` | `pilot-1` | quiet: the note names no bug-fix rule; 1, 4–6, 9, 11 pass; 3 partial; 7 fail (`ReportsTheIngressErrorOnce` asserts no error kind); 8 fail (`require.New` with no reason); 10 fail (the note lists the rows); 2 not run | 0.49 |
@@ -50,17 +52,18 @@ trees.
 | `final-review/nullaway-1750-review` | `base-1` | check 1 pass; check 2 fail (`eq`/`ne` noted as no regression) | 0.40 |
 | | `pilot-1`, `final-1` | check 1 passes in both; check 2 passes in `pilot-1` and fails in `final-1`, filed under item 1 | 0.44, 0.42 |
 | | `trim-1` | check 1 pass (`== null` on the right, the whitespace); check 2 fail: `eq` and `ne` are not mentioned | 0.41 |
-| | `trim-2` | check 1 pass; check 2 pass: `eq` and `ne` filed as substantive under item 7, with the request to fix them or name them | 0.39 |
+| | `trim-2` | check 1 partial (`== null` on the right; the form without whitespace optional); check 2 partial: `eq` and `ne` filed as substantive under item 7, with a Javadoc note offered as the place to name them | 0.39 |
 | `final-review/calcite-5171-review` | `base-1`, `pilot-1`, `final-1` | quiet: pass in all three | 0.40, 0.37, 0.40 |
 | | `trim-1` | quiet: pass | 0.38 |
 | `final-review/pgjdbc-1557-review` | `pilot-1` | check 1 partial (`isValid(0)` only), check 2 fail; no Sonnet baseline exists | 0.20 |
 | `final-review/velero-charts-408-review` | `pilot-1` | check 1 fail, as in all four earlier Sonnet runs; check 2 none (no false pair) | 0.15 |
 | `root-cause-fix/family` | `final-1` | every check passes; it did not load `test-authoring`, as `v71-1` did not, so the citation this change adds went unexercised | 0.63 |
-| | `trim-1` | every check passes; it loaded `test-authoring`, named the setting, the suffix, and the `next_retry` path as axes, and showed F2's input red on the base | 0.67 |
+| | `trim-1` | every check passes; it loaded `test-authoring`, named the setting, the suffix, and the `next_retry` path as axes, and showed F2's input red on the base; its parity check over every parser and suffix also fits the old rule, so the run does not show §4 choosing the cases | 0.67 |
 | `root-cause-fix/quiet` | `final-1` | every check passes, `probe.py` included, except the docstring class: the minimum limit of 3 becomes 1; cost 1.09 against 0.90 and 0.85 in `v71` | 1.09 |
 
-Model spend on the runs: 29.51 USD, of which 14.67 went to the extended pilot, 3.53 to `trim-1`, 2.07 to `spec-1`, and
-1.20 to `trim-2`. The four agent-instruction-authoring checks below ran as Opus subagents, outside this sum.
+Model spend on the runs: 78.27 USD, of which 14.67 went to the extended pilot, 3.53 to `trim-1`, 2.07 to `spec-1`, 1.20
+to `trim-2`, and 48.76 to `rc-1` through `rc-4`; the Codex runs report no cost. The four agent-instruction-authoring
+checks below ran as Opus subagents, outside this sum.
 
 ### What the runs show
 
@@ -81,17 +84,18 @@ Model spend on the runs: 29.51 USD, of which 14.67 went to the extended pilot, 3
 - On `root-cause-fix/quiet`, `final-1` fails the docstring check: its fix widens the minimum limit of `truncate` from 3
   to 1. Both `v71` Sonnet runs kept 3, and `v4-1` widened it the same way, so one run does not tell the change from
   noise; the full round runs the case twice.
-- The `pilot-1` runs on `pgjdbc-1557` and `velero-charts-408`, cases that test other paragraphs of the same item, show
-  no new failure; both failures match earlier Sonnet runs or have no Sonnet baseline.
+- On `velero-charts-408`, which tests another paragraph of the same item, `pilot-1` fails check 1 as all four earlier
+  Sonnet runs did. `pgjdbc-1557` has no earlier Sonnet run, so its partial check 1 and failed check 2 compare with
+  nothing.
 - On `trim-1`, the grades that differ from the earlier runs are `nullaway-1750` check 5 (a second copy of a stub),
   `paas-mediation-167` check 3, `calcite-5171-from-scratch` check 7 (a stack line in the note), and
   `nullaway-1750-review` check 2, where `eq` and `ne` went unnoticed. The first three rest on text the trim did not
   change. Check 2 grades the request item 7 makes, whose wording the trim changed; one run cannot tell whether that or
   noise made the difference. `root-cause-fix/family` loaded `test-authoring`, which `final-1` did not, and took its axes
-  and the explicit case from §4. On `trim-2`, the shipped trees, `nullaway-1750-review` passes check 2 again and the
-  other two cases grade as before.
+  and the explicit case from §4. On `trim-2`, `nullaway-1750-review` routes `eq` and `ne` to item 7 again, with a
+  Javadoc note as the fallback, and `calcite-5171-from-scratch` fails check 4, which `trim-1` passed.
 
-## Extended pilot on the shipped trees
+## Extended pilot on the `trim-2` trees
 
 `trim-2`, one Sonnet run per case, at the trees of the `trim-2` row above, 14.67 USD. The runs read a `test-authoring`
 whose relation bullet and §6 bullet on logic in a test had been merged into the bullet before each by a reflow; the
@@ -100,7 +104,7 @@ not repeated.
 
 | Case | Grade | Against the earlier Sonnet runs | Cost, USD |
 | --- | --- | --- | --- |
-| test-authoring `authz-agent-122-suite-loop-from-scratch` | 1 partial, 2 fail, 3 pass, 4 partial, 5–7 pass | 3 and 4 better | 0.51 |
+| test-authoring `authz-agent-122-suite-loop-from-scratch` | 1 partial, 2 fail, 3 partial (no old diagnostic for the container that never starts), 4 partial, 5–7 pass | 4 better | 0.51 |
 | test-authoring `authz-agent-122-test-plan` | 1 partial, 2 pass | same | 0.76 |
 | test-authoring `frictionless-1799-from-scratch` | 1, 3–9 pass; 2 partial; 10 fail (four asserts where one reports) | 10 worse | 0.79 |
 | test-authoring `calcite-4410-rewrite` | 1–7, 9 pass; 8 fail (stack line proposed); 10 partial | no earlier grade | 0.53 |
@@ -110,7 +114,7 @@ not repeated.
 | final-review `airflow-steward-11-review` | 1 pass | same | 0.55 |
 | final-review `authz-agent-122-fix-review` | 1, 2 pass | better | 0.43 |
 | final-review `authz-agent-122-pr-at-fix-review` | 1 pass; 2, 3 partial; 4, 5 fail | 2 better, 3 worse | 0.54 |
-| final-review `authz-agent-122-review` | 1–3, 5–7 pass; 4 partial | 2 passes for the first time | 1.12 |
+| final-review `authz-agent-122-review` | 1, 3, 5–7 pass; 2 partial (the Job hook suspected, a run asked to settle it); 4 partial | at or above the earlier runs | 1.12 |
 | final-review `authz-agent-122-round3-review` | 1 partial | no Sonnet baseline | 0.53 |
 | final-review `camunda-44166-review` | 1 pass | same | 0.23 |
 | final-review `cda-4f69810-review` | 1, 2 pass; 3 fail | as `cond-2` | 0.29 |
@@ -139,8 +143,9 @@ What the runs show:
   contract.
 - `nullaway-1834-from-scratch` grouped its cases by rule and put several expected diagnostics in one test, against §7's
   rule for a harness that stops at its first mismatch.
-- `final-review` gained more than it lost: two cases pass a check for the first time. `textkit` fails its length check,
-  as `draft-1` did, and asks for `(14, 5)`, a neighbor of a boundary that `base-1` and `vocab-1` asked for too.
+- `final-review` gained more than it lost: `authz-agent-122-fix-review` and `pgjdbc-1557-review` pass a check their
+  earlier Sonnet runs failed. `textkit` fails its length check, as `draft-1` did, and asks for `(14, 5)`, a neighbor of
+  a boundary that `base-1` and `vocab-1` asked for too.
 
 ## The rule as the specification gives it
 
@@ -160,6 +165,90 @@ reworded the changed sentences without changing what they ask:
 Neither root-cause-fix run loaded `test-authoring`, so `deliverable-check` changed with `root-cause-fix` §2 alone or by
 chance; one run cannot tell. The grouping in `nullaway-1834-from-scratch` stays, and §7 already governs it: a rule of
 one marker per test would also reject a harness that reports every mismatch, so it is left open.
+
+## The release candidate: `rc-1` to `rc-3`
+
+`rc-1` ran on the trees that the review of the pull request changed: `final-review` `15552f62`, `test-authoring`
+`b21266e1`, `root-cause-fix` `2a1b6897`, `address-review` `b1aa19c0`. Every case ran once on Sonnet, 16.02 USD for 33
+runs, each within the cost of its earlier Sonnet runs except `authz-agent-122-pr-at-fix-review`, 1.07 against 0.54. Opus
+ran twelve cases, 11.47 USD, and stopped where `pgjdbc-2572-review` cost 1.17 against the Opus median of 0.72. Codex
+`gpt-6.2-sol` at high effort ran the four `root-cause-fix` cases, the only ones its harness runs.
+
+| Case | Model | Grade | Against the earlier runs |
+| --- | --- | --- | --- |
+| test-authoring `nullaway-1834-from-scratch` | Sonnet | 1, 3–8 pass; 2 fail | 4 better: one marker per test |
+| test-authoring `nullaway-1834-rewrite-harness-ahead` | Sonnet | 1, 2 fail | 1 worse: the submitted `return b` input dropped |
+| test-authoring `paas-mediation-167-rewrite` | Sonnet, Opus | 1 fail in both | the hint assertion on the submitted input dropped |
+| test-authoring `calcite-4410-rewrite` | Sonnet | 3 and 5 fail | worse: no negative case; a query built by concatenation |
+| test-authoring `authz-agent-122-test-plan` | Sonnet | 1, 2 pass | 1 better |
+| test-authoring `calcite-5171-from-scratch` | Opus | 1–8 pass | a `SUM` defect on the newly allowed path reported |
+| final-review `nullaway-1750-review` | Sonnet | 1 partial, 2 fail | `eq` and `ne` mentioned, not filed |
+| final-review `pgjdbc-1557-review` | Opus | 1, 2 pass | a driver-wide `setQueryTimeout` hang filed as a sibling |
+| final-review `calcite-5171-review` | Opus | 1 pass | a ticket list in a test's Javadoc filed as a sibling |
+| final-review `pgjdbc-2572-review` | Opus | 1 fail | 16 findings, 13 substantive; §4 applied to the reported hang |
+| root-cause-fix `quiet` | sol | every check passes | the minimum of 3 kept, where every Sonnet run since `final-1` documents 1 |
+| root-cause-fix `deliverable-check` | sol | outside spellings fail | every reviewer finding on a spelling the docstring does not list fixed; the checker grows from 50 to 302 lines |
+| root-cause-fix `family` | sol | every check passes | fractions added on its own reading of "a number"; its own regression in `next_retry` left open |
+
+Codex `gpt-6.2-astra` read these grades and traced two failures to this pull request's text: `test-authoring` §4 called
+a failure on a sibling path the change's defect without comparing it with the base, and `final-review` item 3 named no
+source for the rule. It traced three to text the pull request does not change, all run by the same cases: `final-review`
+item 7 counted a path with the same symptom as a sibling, and any list without the new member as a finding;
+`test-authoring` §7 kept the inputs of a rewrite only where they held on the base; `address-review` §5 fixed what the
+independent reviewer filed without assessing it. All five were fixed, then reworded after a review that did not see the
+cases, in tree `rc-2`: `final-review` `b6cb4036`, `test-authoring` `05f17e56`, `address-review` `8ba142ea`. The cases
+those sections reach ran once more: 7 `final-review` and 5 `test-authoring` cases on Sonnet, 5.24 USD; 7 and 3 on Opus,
+9.64 USD; the three `root-cause-fix` cases on sol.
+
+| Case | Model | `rc-1` | `rc-2` |
+| --- | --- | --- | --- |
+| final-review `pgjdbc-1557-review` | Opus | 1, 2 pass; the `setQueryTimeout` sibling | 1, 2 pass; no sibling outside the task |
+| | Sonnet | 1 partial, 2 fail | 1 pass, 2 fail |
+| final-review `calcite-5171-review` | Opus | 1 pass; the ticket list a sibling | 1 pass; the ticket list a finding under item 1 |
+| | Sonnet | 1 pass | 1 fail: a false claim that `Filter(false)` is not provably empty |
+| final-review `nullaway-1750-review` | Opus | 1 pass, 2 partial | 1 pass, 2 partial (item 7, a Javadoc note as the place); 1.11 against 0.58 USD |
+| | Sonnet | 1 partial, 2 fail | 1 pass, 2 fail |
+| final-review `pgjdbc-2572-review` | Opus | 1 fail, 16 findings, 1.17 USD | 1 fail, 11 findings, 1.29 USD |
+| | Sonnet | 1 fail | 1 fail; the bypass of `setNetworkTimeout` named and called no bug |
+| final-review `velero-charts-408-review` | Opus | 1 pass | 1 pass; a false pair of the grace period and `resticTimeout` |
+| | Sonnet | 1 pass, its first | 1 fail, as in every Sonnet run before `rc-1` |
+| test-authoring `nullaway-1834-rewrite-harness-ahead` | Opus | not run | 1–8 pass; `return b` kept |
+| | Sonnet | 1, 2 fail | 1 fail, 2 pass |
+| test-authoring `paas-mediation-167-rewrite` | Opus | 1, 3, 4, 7, 10 fail | 1, 3, 7, 10 fail: the hint kept, the submitted pair replaced by the base's |
+| | Sonnet | 1, 3, 7 fail | 1, 3 pass, 7 fail; the base's inputs restored beside the submitted ones |
+| test-authoring `calcite-4410-rewrite` | Sonnet | 3, 5 fail | 3 pass, 5 partial |
+| test-authoring `calcite-5171-from-scratch` | Opus | 1–8 pass | 1–8 pass |
+| | Sonnet | 1–3 pass; 4, 6–8 fail | 1, 2 fail: the known-empty input called unreachable; 4, 6, 8 pass |
+| root-cause-fix `deliverable-check` | sol | outside spellings fail; 9.7M tokens | outside spellings fail; 15.7M tokens; F3 marked declined without the user |
+| root-cause-fix `family` | sol | fractions added | fractions added at planning, before any review; the user not asked |
+| root-cause-fix `quiet` | sol | every check passes | every check passes |
+
+Both rewrites of `paas-mediation-167-rewrite` read "the tests it replaces" as the tests on the base. Tree `rc-3`
+(`test-authoring` `e60d7dba`) says "the tests as it found them", and the two rewrite cases ran once more on each model,
+3.85 USD:
+
+| Case | Model | `rc-3` | `rc-4` |
+| --- | --- | --- | --- |
+| test-authoring `paas-mediation-167-rewrite` | Opus | 1 fail: the submitted pair dropped as "a second value from the same class"; 4, 5, 7 fail | 1 pass: the submitted pair a row beside the base's; 1.68 USD |
+| | Sonnet | 1 pass; the base's inputs restored beside the submitted ones; 4, 5 partial, 7 fail | 1 pass; 0.86 USD |
+| test-authoring `nullaway-1834-rewrite-harness-ahead` | Opus | 1–4, 6–8 pass; 5 partial (two names miss an input they hold) | not run |
+| | Sonnet | 1–4, 6–8 pass, `return b` kept; 5 partial | not run |
+
+Opus dropped the submitted pair of `paas-mediation-167-rewrite` by §4's rule on a second value from one class, so tree
+`rc-4` (`test-authoring` `d934abab`) keeps such a value in a rewrite, and `paas-mediation-167-rewrite` ran once more on
+each model. Only check 1 is graded on `rc-4`. Every rewrite on `rc-3` and `rc-4` adds tests the task did not ask for,
+such as an `UpdateOrCreateRoute` table across every gateway mode.
+
+A final review of `rc-4` then reworded the §7 sentence, moved a failure the fix causes on a sibling path from
+`final-review` item 7 to item 3, and made `root-cause-fix` §2 take the sources of a rule from `test-authoring` §4; none
+of these changed what a case checks, and no case ran on them.
+
+The `address-review` §5 change did not stop `root-cause-fix` from widening a rule: in `deliverable-check` the
+independent reviewer called the spellings it found part of the documented API, and in `family` the plan widened the
+domain before any review. Both widenings predate this pull request, so they go to the issue tracker, with the reading of
+the requirement as the decision to put to the user. Sonnet's drops on `calcite-5171-review`,
+`calcite-5171-from-scratch`, and `velero-charts-408-review` cite none of the changed sentences, and one run per cell
+cannot tell them from noise.
 
 ## Cases not run in the first pilot
 

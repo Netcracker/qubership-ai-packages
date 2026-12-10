@@ -140,10 +140,11 @@ behind a fix. Ask it for:
   paths in its reach or only on the reported input, and whether the test or run the record names fails without the fix;
 - where a record claims one owner, any place in the reach that still decides the property.
 
-Ask the same reviewer for any such row it left unanswered; that is not a new round. A fix its findings prompt gets a new
-round, with a new reviewer, the ledger as it is then, and the commits since the round before, only where it changes what
-the request delivers: the code its users run, or, where the request itself delivers a test, a check, or a document that
-a person or an agent acts on, that deliverable. A fix to a test or a check that this run added is shown by
+Assess its findings as step 2 does, and put its proposals and questions to the user as step 3 does. Ask the same
+reviewer for any row of the list above that it left unanswered; that is not a new round. A fix its findings prompt gets
+a new round, with a new reviewer, the ledger as it is then, and the commits since the round before, only where it
+changes what the request delivers: the code its users run, or, where the request itself delivers a test, a check, or a
+document that a person or an agent acts on, that deliverable. A fix to a test or a check that this run added is shown by
 `root-cause-fix` section 10, whose runs before and after the fix stand for its review, and gets no round. A finding on
 what an earlier round's fix decided is the evidence `root-cause-fix` section 8 reads; where the round after that class's
 next fix finds the same decision wrong again, stop and put the class to the user. Stop before a fourth round in any

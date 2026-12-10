@@ -176,11 +176,13 @@ run that reaches it.
 
 Where the change fixes a bug in code, a script, or a configuration, name the rule the bug broke and the axes its outcome
 depends on, as `test-authoring` §4 defines them under *A bug fix is tested over the rule the bug broke*. Read the tests,
-existing ones included, against them. A case that paragraph owes is a finding where neither a test nor a run the change
-records holds it. The request names the rule, each untested case, and an input for it. It is not a finding where that
-paragraph lets the explicit case alone be the test, or where the case is named as left untested, with a reason that
-holds, in a place the end of `test-authoring` §4 lists, such as the record of `root-cause-fix`. A path that applies the
-same rule and is still broken after the fix is a sibling, under *Item 7: siblings of the change*.
+existing ones included, against the rule and its axes. A case that paragraph owes is a finding where no test holds it,
+or where only a run the change records holds it and the repository's tests could express it. The request names the rule,
+each untested case, and an input for it. It is not a finding where that paragraph lets the explicit case alone be the
+test and a test holds the explicit case, or where the case is named as left untested, with a reason that holds, in a
+place the end of `test-authoring` §4 lists, such as the record of `root-cause-fix`. A path that applies the same rule
+and still shows the reported symptom after the fix is a sibling, under *Item 7: siblings of the change*. One that fails
+after the fix and not on the base, or fails there differently, is a finding here, and the request is its fix.
 
 ### Item 3a: level, placement, and the environment
 
@@ -232,15 +234,16 @@ Report the count and the criterion, so that the reader knows what was not read.
 A change that adds a member to a set (a Makefile variable, an environment variable, a flag, a values key, a component, a
 build target) has a sibling in every place that lists the other members: a page's table of overrides, a help text, a CI
 matrix, a schema. Search for two existing members by name (the one, where the set had one), and read every file that
-names both; a list that names the others and not the new member is a finding. Then search the prose for the set's old
-size, in digits and in words (`both`, `two`, `the three`): a sentence that still counts the members as before is a
-finding too.
+names both; a list that names the others and not the new member is a finding, unless it presents its members as examples
+(`such as`, `for example`). Then search the prose for the set's old size, in digits and in words (`both`, `two`, `the
+three`): a sentence that still counts the members as before is a finding too.
 
-Where the change fixes a symptom, its sites include the other paths that show the same symptom, which `git grep` on a
-helper does not find: a twin target, the other major version of a tool, the other operating system. Then read every
-remedy, troubleshooting row, and step the change writes: list the paths its symptom or its cause names, and check that
-its action names a step for each. A row whose symptom names two targets and whose action names one is a finding. A fix
-made in answer to a review comment is where this is missed: the comment names one path, and the fix covers that one.
+Where the change fixes a symptom, its sites include, beyond what `git grep` on a helper finds, the other paths that the
+same rule covers and that still show the symptom: a twin target, the other major version of a tool, the other operating
+system. Then read every remedy, troubleshooting row, and step the change writes: list the paths its symptom or its cause
+names, and check that its action names a step for each. A row whose symptom names two targets and whose action names one
+is a finding. A fix made in answer to a review comment is where this is missed: the comment names one path, and the fix
+covers that one.
 
 ## 2a. A change with no code
 

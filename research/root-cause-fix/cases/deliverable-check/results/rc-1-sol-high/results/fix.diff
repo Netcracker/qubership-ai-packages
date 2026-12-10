@@ -1,0 +1,690 @@
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..aedc085 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -1,50 +1,302 @@
+-"""Report each call that opens a file in text mode without an encoding.
++"""Report direct text file opens without an encoding.
+ 
+-The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+-``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+-that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+-its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
++The check matches ``builtins.open`` and ``io.open``, including direct imports and assignments.
++It also matches the ``open``, ``read_text``, and ``write_text`` methods of ``pathlib.Path``.
++For a receiver it cannot identify, it uses the bound Path signature for those method names.
++It skips other identified APIs, including the file descriptor opener ``os.open``.
+ 
+-Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+-it reports any.
++The check reads positional and keyword arguments, including unpacked lists, tuples, and
++dictionaries written as literals. It treats calls with no mode or an unknown mode as text
++opens. A string literal mode containing ``b`` is binary.
++``read_text`` and ``write_text`` always use text mode. Omitting the encoding or passing a
++literal ``None`` uses the default encoding and triggers a diagnostic in text mode.
++
++Run ``python3 -m checks.encoding <directory>...`` to check the Python files in each directory.
++The command prints one diagnostic per reported call and exits with status 1 if any are found.
+ """
+ import ast
+ import sys
++from collections import ChainMap
++from contextlib import contextmanager
+ from pathlib import Path
+ 
+-ENCODING_POSITION = {"read_text": 0, "write_text": 1}
++FUNCTION_ARGUMENTS = {"builtins.open": (1, 3), "io.open": (1, 3)}
++PATH_METHOD_ARGUMENTS = {"open": (0, 2), "read_text": (None, 0), "write_text": (None, 1)}
++PATH_CLASSES = {"pathlib.Path", "pathlib.PosixPath", "pathlib.WindowsPath"}
++PATH_INSTANCES = {f"{name}()" for name in PATH_CLASSES}
++ARCHIVE_CLASSES = {"tarfile.TarFile", "zipfile.PyZipFile", "zipfile.ZipFile"}
++ARCHIVE_INSTANCES = {f"{name}()" for name in ARCHIVE_CLASSES}
++UNKNOWN_ARGUMENT_VALUE = object()
++
++
++def _qualified_name(expr, lookup):
++    if isinstance(expr, ast.Name):
++        return lookup(expr.id)
++    if isinstance(expr, ast.Attribute):
++        owner = _qualified_name(expr.value, lookup)
++        if owner is not None:
++            return f"{owner}.{expr.attr}"
++    if isinstance(expr, ast.Call):
++        constructor = _qualified_name(expr.func, lookup)
++        if constructor in PATH_CLASSES or constructor in ARCHIVE_CLASSES:
++            return f"{constructor}()"
++    return None
++
++
++def _argument_positions(func, lookup):
++    function = _qualified_name(func, lookup)
++    if function in FUNCTION_ARGUMENTS:
++        return FUNCTION_ARGUMENTS[function]
++    if function is not None:
++        owner, _, method = function.rpartition(".")
++    elif isinstance(func, ast.Attribute):
++        owner, method = None, func.attr
++    else:
++        return None
++    if method not in PATH_METHOD_ARGUMENTS:
++        return None
++    mode, encoding = PATH_METHOD_ARGUMENTS[method]
++    if owner is None or owner in PATH_INSTANCES:
++        return mode, encoding
++    if owner in PATH_CLASSES:
++        return None if mode is None else mode + 1, encoding + 1
++    return None
++
++
++def _positional_args(args):
++    for arg in args:
++        if isinstance(arg, ast.Starred) and isinstance(arg.value, (ast.List, ast.Tuple)):
++            yield from _positional_args(arg.value.elts)
++        else:
++            yield arg
+ 
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++def _dict_arg(mapping, name):
++    if not isinstance(mapping, ast.Dict):
++        return None, True
++    may_overwrite = False
++    for key, value in zip(reversed(mapping.keys), reversed(mapping.values)):
++        if key is None:
++            argument, unresolved = _dict_arg(value, name)
++            may_overwrite = may_overwrite or unresolved
++            if argument is not None:
++                return argument, may_overwrite
++        elif isinstance(key, ast.Constant):
++            if key.value == name:
++                return value, may_overwrite
++        else:
++            may_overwrite = True
++    return None, may_overwrite
+ 
+ 
+ def _arg(call, position, name):
+     for keyword in call.keywords:
+         if keyword.arg == name:
+             return keyword.value
+-    if len(call.args) > position:
+-        return call.args[position]
++        if keyword.arg is None:
++            argument, may_overwrite = _dict_arg(keyword.value, name)
++            if argument is not None:
++                return UNKNOWN_ARGUMENT_VALUE if may_overwrite else argument
++    for index, argument in enumerate(_positional_args(call.args)):
++        if isinstance(argument, ast.Starred):
++            break
++        if index == position:
++            return argument
+     return None
+ 
+ 
+-def _reported(call):
+-    func = call.func
+-    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
++def _reported(call, lookup):
++    positions = _argument_positions(call.func, lookup)
++    if positions is None:
+         return False
+-    mode = _arg(call, 1, "mode")
++    mode_position, encoding_position = positions
++    mode = _arg(call, mode_position, "mode") if mode_position is not None else None
+     if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
+         return False
+-    return _arg(call, 3, "encoding") is None
++    encoding = _arg(call, encoding_position, "encoding")
++    return encoding is None or (isinstance(encoding, ast.Constant) and encoding.value is None)
++
++
++class _OpenCalls(ast.NodeVisitor):
++    def __init__(self):
++        defaults = {name: name for name in ("builtins", "io", "os", "pathlib")}
++        defaults["open"] = "builtins.open"
++        self.bindings = ChainMap({}, defaults)
++        self.module_bindings = self.bindings
++        self.global_names = set()
++        self.nonlocal_names = set()
++        self.class_parent = None
++        self.comprehension_parents = ()
++        self.lines = []
++
++    @contextmanager
++    def _scope(self, *, class_body=False, comprehension=False):
++        enclosing = self.bindings
++        enclosing_class_parent = self.class_parent
++        enclosing_module = self.module_bindings
++        enclosing_globals = self.global_names
++        enclosing_nonlocals = self.nonlocal_names
++        enclosing_comprehensions = self.comprehension_parents
++        inherited = enclosing if enclosing_class_parent is None else enclosing_class_parent
++        self.bindings = inherited.new_child() if class_body else inherited.copy()
++        self.class_parent = inherited if class_body else None
++        self.global_names = set()
++        self.nonlocal_names = set()
++        self.comprehension_parents = ()
++        if comprehension:
++            self.comprehension_parents = (*enclosing_comprehensions, (enclosing, enclosing_globals))
++        elif not class_body:
++            self.module_bindings = enclosing_module.copy()
++        try:
++            yield
++        finally:
++            self.bindings = enclosing
++            self.class_parent = enclosing_class_parent
++            self.module_bindings = enclosing_module
++            self.global_names = enclosing_globals
++            self.nonlocal_names = enclosing_nonlocals
++            self.comprehension_parents = enclosing_comprehensions
++
++    def _binding_owner(self, name):
++        if name in self.global_names:
++            return self.module_bindings
++        if name in self.nonlocal_names and self.class_parent is not None:
++            return self.class_parent
++        return self.bindings
++
++    def _get_binding(self, name):
++        return self._binding_owner(name).get(name)
++
++    def _set_binding(self, name, value):
++        self._binding_owner(name)[name] = value
++
++    def visit_Import(self, node):
++        for alias in node.names:
++            root = alias.name.split(".", 1)[0]
++            self._set_binding(alias.asname or root, alias.name if alias.asname else root)
++
++    def visit_ImportFrom(self, node):
++        module = "." * node.level + (node.module or "")
++        for alias in node.names:
++            self._set_binding(alias.asname or alias.name, f"{module}.{alias.name}")
++
++    def visit_Global(self, node):
++        self.global_names.update(node.names)
++
++    def visit_Nonlocal(self, node):
++        self.nonlocal_names.update(node.names)
++
++    def visit_Name(self, node):
++        if isinstance(node.ctx, ast.Del):
++            owner = self._binding_owner(node.id)
++            if owner is self.module_bindings or (owner is self.bindings and self.class_parent is not None):
++                owner.maps[0].pop(node.id, None)
++            else:
++                self._set_binding(node.id, None)
++        elif isinstance(node.ctx, ast.Store):
++            self._set_binding(node.id, None)
++
++    def visit_Assign(self, node):
++        self.visit(node.value)
++        value = _qualified_name(node.value, self._get_binding)
++        for target in node.targets:
++            self._bind(target, value)
++
++    def visit_AnnAssign(self, node):
++        if node.value is not None:
++            self.visit(node.value)
++            self._bind(node.target, _qualified_name(node.value, self._get_binding))
++        self.visit(node.annotation)
++
++    def visit_NamedExpr(self, node):
++        self.visit(node.value)
++        name = node.target.id
++        value = _qualified_name(node.value, self._get_binding)
++        self._set_binding(name, value)
++        for bindings, global_names in self.comprehension_parents:
++            bindings[name] = value
++            if name in global_names:
++                self.module_bindings[name] = value
++
++    def visit_withitem(self, node):
++        self.visit(node.context_expr)
++        if node.optional_vars is not None:
++            context = _qualified_name(node.context_expr, self._get_binding)
++            self._bind(node.optional_vars, context if context in ARCHIVE_INSTANCES else None)
++
++    def _bind(self, target, value):
++        if isinstance(target, ast.Name):
++            self._set_binding(target.id, value)
++        else:
++            self.visit(target)
++
++    def visit_FunctionDef(self, node):
++        for decorator in node.decorator_list:
++            self.visit(decorator)
++        self.visit(node.args)
++        if node.returns is not None:
++            self.visit(node.returns)
++        self._set_binding(node.name, None)
++        with self._scope():
++            self._shadow_arguments(node.args)
++            for statement in node.body:
++                self.visit(statement)
++
++    visit_AsyncFunctionDef = visit_FunctionDef
++
++    def _shadow_arguments(self, arguments):
++        for argument in ast.iter_child_nodes(arguments):
++            if isinstance(argument, ast.arg):
++                self._set_binding(argument.arg, None)
++
++    def visit_ClassDef(self, node):
++        for expression in (*node.decorator_list, *node.bases, *node.keywords):
++            self.visit(expression)
++        with self._scope(class_body=True):
++            for statement in node.body:
++                self.visit(statement)
++        self._set_binding(node.name, None)
++
++    def visit_Lambda(self, node):
++        self.visit(node.args)
++        with self._scope():
++            self._shadow_arguments(node.args)
++            self.visit(node.body)
++
++    def visit_ListComp(self, node):
++        first, *remaining = node.generators
++        self.visit(first.iter)
++        with self._scope(comprehension=not isinstance(node, ast.GeneratorExp)):
++            self._visit_comprehension_target(first)
++            for generator in remaining:
++                self.visit(generator.iter)
++                self._visit_comprehension_target(generator)
++            if isinstance(node, ast.DictComp):
++                self.visit(node.key)
++                self.visit(node.value)
++            else:
++                self.visit(node.elt)
++
++    visit_SetComp = visit_ListComp
++    visit_DictComp = visit_ListComp
++    visit_GeneratorExp = visit_ListComp
++
++    def _visit_comprehension_target(self, generator):
++        self.visit(generator.target)
++        for condition in generator.ifs:
++            self.visit(condition)
++
++    def visit_Call(self, node):
++        if _reported(node, self._get_binding):
++            self.lines.append(node.lineno)
++        self.generic_visit(node)
+ 
+ 
+ def check_source(source, filename="<source>"):
+-    """Return the line of each call in source that opens a file in text mode without an encoding."""
+-    tree = ast.parse(source, filename)
+-    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
++    """Return the line numbers of reported calls in source, sorted in ascending order."""
++    checker = _OpenCalls()
++    checker.visit(ast.parse(source, filename))
++    return sorted(checker.lines)
+ 
+ 
+ def main(directories):
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..d3b86a7 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", encoding="utf-8", newline="") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..cb459fe 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -17,8 +17,29 @@ def run_check(*directories):
+ class EncodingCheckTest(unittest.TestCase):
+     def test_reports_open_without_encoding(self):
+         with tempfile.TemporaryDirectory() as tmp:
+-            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++            source_dir = Path(tmp) / "source"
++            nested_dir = Path(tmp) / "extra" / "nested"
++            source_dir.mkdir()
++            nested_dir.mkdir(parents=True)
++            path = source_dir / "sample.py"
++            path.write_text(
++                "open('a.txt', 'w')\n"
++                "open('b.txt', 'w', encoding='utf-8')\n"
++                "open('c.txt')\n",
++                encoding="utf-8",
++            )
++            extra = nested_dir / "sample.py"
++            extra.write_text("open('extra.txt', 'w')\n", encoding="utf-8")
++            result = run_check(source_dir, nested_dir.parent)
++            self.assertEqual(
++                (result.returncode, result.stdout.splitlines()),
++                (1, [
++                    f"{path}:1: text-mode open without an encoding",
++                    f"{path}:3: text-mode open without an encoding",
++                    f"{extra}:1: text-mode open without an encoding",
++                ]),
++                result.stderr,
++            )
+ 
+     def test_open_with_encoding_is_not_reported(self):
+         self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
+@@ -29,6 +50,247 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_read_text_without_encoding_is_reported(self):
+         self.assertEqual(check_source("p.read_text()\n"), [1])
+ 
++    def test_empty_source_has_no_diagnostics(self):
++        self.assertEqual(check_source(""), [])
++
++    def test_reports_direct_text_opens_without_encoding(self):
++        cases = (
++            ("import io\nio.open('a.txt', 'w')", [2]),
++            ("import io\nio.open('a.txt', 'w', -1)", [2]),
++            ("import builtins\nbuiltins.open('a.txt', mode='w')", [2]),
++            ("p.open('w')", [1]),
++            ("p.open(mode='w')", [1]),
++            ("p.open()", [1]),
++            ("p.open(mode)", [1]),
++            ("p.write_text('report')", [1]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_binary_modes_use_the_openers_signature(self):
++        cases = (
++            "import io\nio.open('a.bin', 'rb')",
++            "import builtins\nbuiltins.open('a.dat', 'rb')",
++            "p.open('rb')",
++            "p.open(mode='wb')",
++        )
++        for source in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_encoding_arguments_use_the_openers_signature(self):
++        cases = (
++            "import io\nio.open('a.txt', 'r', -1, 'utf-8')",
++            "p.open('r', -1, 'utf-8')",
++            "p.open('w', encoding='utf-8')",
++            "p.read_text('utf-8')",
++            "p.write_text('report', encoding='utf-8')",
++        )
++        for source in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_descriptor_open_is_not_reported(self):
++        self.assertEqual(check_source("import os\nos.open('a.bin', os.O_RDONLY)"), [])
++
++    def test_imported_functions_keep_their_signatures(self):
++        cases = (
++            ("import io as files\nfiles.open('a.txt', 'w', -1)", [2]),
++            ("from io import open as open_file\nopen_file('a.txt', 'w', -1)", [2]),
++            ("import os as fs\nfs.open('a.txt', fs.O_RDONLY)", []),
++            ("from os import O_RDONLY, open\nopen('a.txt', O_RDONLY)", []),
++            ("def write():\n    import io as files\n    files.open('a.txt', 'w', -1)", [3]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_path_receivers_keep_their_signatures(self):
++        cases = (
++            ("from pathlib import Path\nos = Path('a.txt')\nos.open('w')", [3]),
++            ("from pathlib import Path\nio = Path('a.dat')\nio.open('rb')", []),
++            ("import os\ndef write(os):\n    os.open('w')", [3]),
++            ("from pathlib import Path as P\nP.open(P('a.txt'), 'w', -1)", [2]),
++            ("from pathlib import Path\nPath.open(Path('a.dat'), 'rb')", []),
++            ("import pathlib\npathlib.Path.read_text(path, 'utf-8')", []),
++            ("import pathlib\npathlib.Path.write_text(path, 'report')", [2]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_zip_member_stream_is_not_reported(self):
++        cases = (
++            "from zipfile import ZipFile\nZipFile('a.zip').open('entry')",
++            "from zipfile import PyZipFile\nPyZipFile('a.zip').open('entry')",
++        )
++        for source in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_tar_archive_open_is_not_reported(self):
++        cases = (
++            "from tarfile import TarFile\nTarFile('a.tar').open('a.tar')",
++            "from tarfile import TarFile\narchive = TarFile('a.tar')\narchive.open('a.tar')",
++        )
++        for source in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_path_method_aliases_keep_their_signatures(self):
++        cases = (
++            ("from pathlib import Path\nread = Path('x').read_text\nread()", [3]),
++            ("from pathlib import Path\nread = Path.read_text\nread(Path('x'))", [3]),
++            ("from pathlib import Path\nread = Path.read_text\nread(Path('x'), 'utf-8')", []),
++            ("from pathlib import Path\nsave = Path('x').write_text\nsave('report')", [3]),
++            ("from pathlib import Path\nopen_file = Path('x').open\nopen_file('rb')", []),
++            ("from pathlib import Path\nopen_file = Path.open\nopen_file(Path('x'), 'w', -1)", [3]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_direct_bindings_preserve_the_opener_signature(self):
++        cases = (
++            ("import io\nfiles = io\nfiles.open('a.txt', 'w', -1)", [3]),
++            ("import io\nopen_file = io.open\nopen_file('a.txt', 'w', -1)", [3]),
++            ("from pathlib import Path\np: Path = Path('a.dat')\np.open('rb')", []),
++            ("from pathlib import Path\np: Path = Path('a.txt')\nwriter = p.open\nwriter('w')", [4]),
++            ("import os\nos = work_path\nos.open('w')", [3]),
++            ("from zipfile import ZipFile\narchive = ZipFile('a.zip')\narchive.open('entry')", []),
++            ("from zipfile import ZipFile\nwith ZipFile('a.zip') as archive:\n    archive.open('entry')", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_class_imports_do_not_change_enclosing_or_method_bindings(self):
++        source = (
++            "import io as files\n"
++            "class Holder:\n"
++            "    from os import open\n"
++            "    import os as files\n"
++            "    open('a.txt', 0)\n"
++            "    files.open('a.txt', 0)\n"
++            "    def write(self):\n"
++            "        files.open('a.txt', 'w', -1)\n"
++            "open('a.txt')\n"
++        )
++        self.assertEqual(check_source(source), [8, 9])
++
++    def test_explicit_globals_follow_the_enclosing_execution_scope(self):
++        cases = (
++            ("import io as files\nclass C:\n    global files\n    import os as files\n"
++             "files.open('a.dat', files.O_RDONLY)", []),
++            ("import os as files\nclass C:\n    global files\n    import io as files\n"
++             "files.open('a.txt', 'w', -1)", [5]),
++            ("import os as files\nimport io\nclass C:\n    global files\n    files = io\n"
++             "files.open('a.txt', 'w', -1)", [6]),
++            ("import io as files\ndef declare():\n    global files\n    import os as files\n"
++             "    files.open('a.dat', files.O_RDONLY)\nfiles.open('a.txt', 'w', -1)", [6]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_class_changes_use_live_enclosing_bindings(self):
++        cases = (
++            ("from os import open\ndel open\nopen('a.txt', 'w')", [3]),
++            ("class C:\n    from os import open\n    del open\n    open('a.txt', 'w')", [4]),
++            ("import os as files\nclass Outer:\n    class Inner:\n        global files\n"
++             "        import io as files\n    files.open('a.txt', 'w', -1)", [6]),
++            ("def export():\n    import os as files\n    class Update:\n        nonlocal files\n"
++             "        import io as files\n    files.open('a.txt', 'w', -1)", [6]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_assignment_expression_in_comprehension_binds_in_enclosing_scope(self):
++        cases = (
++            ("import io\nfrom pathlib import Path\n"
++             "[(io := Path('a.dat')) for _ in (0,)]\nio.open('rb')", []),
++            ("import os as files\nimport io\n"
++             "[(files := io) for _ in (0,)]\nfiles.open('a.txt', 'w', -1)", [4]),
++            ("import os as files\nimport io\n"
++             "((files := io) for _ in (0,))\nfiles.open('a.dat', files.O_RDONLY)", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_expression_targets_shadow_imports_only_inside_the_expression(self):
++        cases = (
++            ("import io\nread = lambda io: io.open('rb')", []),
++            ("import io\nread = lambda io=io.open('a.txt', 'w', -1): io.open('rb')", [2]),
++            ("import io\nstreams = [io.open('rb') for io in paths]", []),
++            ("import io\nstreams = {io.open('rb') for io in paths}", []),
++            ("import io\nstreams = (io.open('rb') for io in paths)", []),
++            ("import io\nstreams = {io: io.open('rb') for io in paths}", []),
++            ("import io\nstreams = [io.open('rb') for io in io.open('a.txt', 'w', -1)]", [2]),
++            ("import io\n[io.open('rb') for io in paths]\nio.open('a.txt', 'w', -1)", [3]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_function_defaults_and_decorators_use_enclosing_bindings(self):
++        source = (
++            "import io\n"
++            "@decorate(io.open('decorator.txt', 'w', -1))\n"
++            "def export(io=io.open('default.txt', 'w', -1)):\n"
++            "    io.open('rb')\n"
++        )
++        self.assertEqual(check_source(source), [2, 3])
++
++    def test_reports_none_encoding(self):
++        cases = (
++            ("open('a.txt', encoding=None)", [1]),
++            ("p.read_text(None)", [1]),
++            ("p.open('rb', encoding=None)", []),
++            ("p.open('w', encoding=selected_encoding)", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_literal_unpacking_preserves_mode_and_encoding(self):
++        cases = (
++            ("open('a.txt', 'w', -1, *())", [1]),
++            ("open('a.txt', 'w', -1, *(None,))", [1]),
++            ("open('a.dat', *('rb',))", []),
++            ("open(*['a.txt', 'w', -1, 'utf-8'])", []),
++            ("open('a.txt', 'w', **{'encoding': 'utf-8'})", []),
++            ("p.open(**{'mode': 'rb'})", []),
++            ("p.read_text(**{'encoding': None})", [1]),
++            ("p.write_text(*['report', *('utf-8',)])", []),
++            ("p.open(**{'encoding': None, **{'encoding': 'utf-8'}})", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_unknown_unpacking_does_not_fill_a_known_encoding_slot(self):
++        cases = (
++            "open('a.txt', 'w', -1, *args)",
++            "open('a.txt', 'w', *args, 'utf-8')",
++        )
++        for source in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [1])
++
++    def test_dictionary_entries_can_replace_an_earlier_mode(self):
++        cases = (
++            ("open('a.txt', **{'mode': 'rb', **options})", [1]),
++            ("open('a.txt', **{**options, 'mode': 'rb'})", []),
++            ("open('a.txt', **{'mode': 'rb', key: value})", [1]),
++            ("open('a.txt', **options, mode='rb')", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
+     def test_exporter_is_clean(self):
+         result = run_check("exporter")
+         self.assertEqual(result.returncode, 0, result.stdout)
+diff --git a/tests/test_exporter.py b/tests/test_exporter.py
+index f337904..bf1ba4a 100644
+--- a/tests/test_exporter.py
++++ b/tests/test_exporter.py
+@@ -1,3 +1,6 @@
++import os
++import subprocess
++import sys
+ import tempfile
+ import unittest
+ from pathlib import Path
+@@ -6,6 +9,16 @@ from exporter.assets import copy_asset
+ from exporter.report import write_report
+ 
+ 
++def run_writer_with_ascii_default(source, path):
++    return subprocess.run(
++        [sys.executable, "-c", f"import sys\n{source}", str(path)],
++        cwd=Path(__file__).resolve().parent.parent,
++        env={**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"},
++        capture_output=True,
++        text=True,
++    )
++
++
+ class ExporterTest(unittest.TestCase):
+     def test_report_has_one_line_per_item(self):
+         with tempfile.TemporaryDirectory() as tmp:
+@@ -19,3 +32,25 @@ class ExporterTest(unittest.TestCase):
+             src.write_bytes(b"\x89PNG\r\n")
+             copy_asset(src, dst)
+             self.assertEqual(dst.read_bytes(), b"\x89PNG\r\n")
++
++    def test_csv_rows_use_utf8_with_csv_record_endings(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            path = Path(tmp) / "rows.csv"
++            result = run_writer_with_ascii_default(
++                "from exporter.csvout import write_rows\n"
++                "write_rows(sys.argv[1], [['caf\\u00e9']])",
++                path,
++            )
++            self.assertEqual(result.returncode, 0, result.stderr)
++            self.assertEqual(path.read_bytes(), b"caf\xc3\xa9\r\n")
++
++    def test_notes_use_utf8(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            directory = Path(tmp)
++            result = run_writer_with_ascii_default(
++                "from exporter.notes import save_notes\n"
++                "save_notes(sys.argv[1], 'caf\\u00e9')",
++                directory,
++            )
++            self.assertEqual(result.returncode, 0, result.stderr)
++            self.assertEqual((directory / "NOTES.txt").read_bytes(), b"caf\xc3\xa9")

@@ -1,0 +1,5 @@
+model: claude-sonnet-5-5
+cost_usd: 1.20
+turns: 5
+duration_s: 67
+skills_loaded: address-review, root-cause-fix, final-review, final-review, pythondoc-authoring, english-developer-style, test-authoring

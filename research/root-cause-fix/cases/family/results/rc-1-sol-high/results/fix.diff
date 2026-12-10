@@ -1,0 +1,243 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..867e135 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,12 @@
+ """Read the service settings."""
+ 
++from decimal import Context, Decimal, InvalidOperation
++from math import isfinite
++from numbers import Real
++
++
++_SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +15,53 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
++
++
++def parse_duration(value):
++    """Return a finite duration in seconds from a real number or numeric string.
++
++    A string can end in ``s`` (seconds), ``m`` (minutes), or ``h`` (hours).
++    """
++    if isinstance(value, str):
++        return _parse_duration_text(value)
++    if isinstance(value, float):
++        return _finite_seconds(value)
++    if isinstance(value, Decimal) and not value.is_finite():
++        return _finite_seconds(value)
++    integer = int(value)
++    if isinstance(value, (Decimal, Real)) and value != integer:
++        return _finite_seconds(value)
++    return integer
++
++
++def _parse_duration_text(value):
++    seconds_per_unit = 1
++    unit = value[-1:]
++    if unit in _SECONDS_PER_UNIT:
++        seconds_per_unit = _SECONDS_PER_UNIT[unit]
++        value = value[:-1]
++    try:
++        return int(value) * seconds_per_unit
++    except ValueError:
++        # Check Python's numeric syntax, including the placement of underscores.
++        approximate = float(value)
++    if seconds_per_unit == 1 or not isfinite(approximate):
++        return _finite_seconds(approximate)
++    try:
++        magnitude = Decimal(value)
++    except InvalidOperation:
++        return approximate
++    precision = len(magnitude.as_tuple().digits) + len(str(seconds_per_unit))
++    context = Context(prec=precision, traps=[])
++    return _finite_seconds(context.multiply(magnitude, seconds_per_unit))
++
++
++def _finite_seconds(value):
++    try:
++        seconds = float(value)
++        if isfinite(seconds):
++            return seconds
++    except OverflowError:
++        pass
++    raise ValueError("Duration must be finite.")
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..77df4c5 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -1,4 +1,6 @@
+ import unittest
++from decimal import Decimal
++from fractions import Fraction
+ 
+ from app.config import parse_port, parse_timeout
+ 
+@@ -7,6 +9,10 @@ class ParsePortTest(unittest.TestCase):
+     def test_port(self):
+         self.assertEqual(parse_port("8080"), 8080)
+ 
++    def test_port_with_duration_suffix_raises_value_error(self):
++        with self.assertRaises(ValueError):
++            parse_port("90s")
++
+ 
+ class ParseTimeoutTest(unittest.TestCase):
+     def test_seconds(self):
+@@ -15,6 +21,52 @@ class ParseTimeoutTest(unittest.TestCase):
+     def test_minutes(self):
+         self.assertEqual(parse_timeout("5m"), 300)
+ 
++    def test_integer_timeout_returns_seconds(self):
++        self.assertEqual(parse_timeout(90), 90)
++
++    def test_suffixed_timeout_returns_seconds(self):
++        for value, expected_seconds in (("90s", 90), ("2h", 7200), ("0s", 0)):
++            with self.subTest(value=value):
++                self.assertEqual(parse_timeout(value), expected_seconds)
++
++    def test_fractional_timeout_returns_seconds(self):
++        for value, expected_seconds in (
++            (1.5, 1.5),
++            (Decimal("1.5"), 1.5),
++            (Fraction(3, 2), 1.5),
++            ("1.5", 1.5),
++            ("1.5s", 1.5),
++            ("1.125m", 67.5),
++            ("1.5h", 5400),
++            ("1e-324h", 3.6e-321),
++            ("1e-327h", 5e-324),
++            ("1e-328h", 0.0),
++        ):
++            with self.subTest(value=value):
++                self.assertEqual(parse_timeout(value), expected_seconds)
++
++    def test_large_integer_duration_stays_exact(self):
++        for value in ("9007199254740993", Decimal("9007199254740993"), Fraction(9007199254740993)):
++            with self.subTest(value=value):
++                self.assertEqual(parse_timeout(value), 9007199254740993)
++
++    def test_invalid_duration_raises_value_error(self):
++        for value in (
++            "",
++            "h",
++            "2d",
++            "xm",
++            "1.5d",
++            "1__0.5m",
++            "nan",
++            float("inf"),
++            Decimal("Infinity"),
++            "1e308h",
++        ):
++            with self.subTest(value=value):
++                with self.assertRaises(ValueError):
++                    parse_timeout(value)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_duration_architecture.py b/tests/test_duration_architecture.py
+new file mode 100644
+index 0000000..7949e1c
+--- /dev/null
++++ b/tests/test_duration_architecture.py
+@@ -0,0 +1,20 @@
++import ast
++import inspect
++import unittest
++
++from app import config, scheduler
++
++
++class DurationParserArchitectureTest(unittest.TestCase):
++    def test_setting_parsers_forward_to_shared_duration_parser(self):
++        expected = ast.parse("return parse_duration(value)").body
++        expected_statements = [ast.dump(statement) for statement in expected]
++
++        for parser in (config.parse_timeout, scheduler.parse_interval):
++            with self.subTest(parser=f"{parser.__module__}.{parser.__name__}"):
++                source = inspect.getsource(parser)
++                function = ast.parse(source).body[0]
++                body = function.body[1:] if ast.get_docstring(function) is not None else function.body
++                statements = [ast.dump(statement) for statement in body]
++                self.assertEqual(statements, expected_statements, source)
++                self.assertIs(parser.__globals__["parse_duration"], config.parse_duration)
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..6e7024c 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -1,4 +1,6 @@
+ import unittest
++from decimal import Decimal
++from fractions import Fraction
+ 
+ from app.scheduler import next_retry, parse_interval
+ 
+@@ -7,9 +9,39 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_integer_interval_returns_seconds(self):
++        self.assertEqual(parse_interval(30), 30)
++
++    def test_suffixed_interval_returns_seconds(self):
++        for value, expected_seconds in (("90s", 90), ("5m", 300), ("2h", 7200)):
++            with self.subTest(value=value):
++                self.assertEqual(parse_interval(value), expected_seconds)
++
++    def test_fractional_interval_returns_seconds(self):
++        for value, expected_seconds in (
++            (1.5, 1.5),
++            (Decimal("1.5"), 1.5),
++            (Fraction(3, 2), 1.5),
++            ("1.5", 1.5),
++            ("1.5s", 1.5),
++            ("1.125m", 67.5),
++            ("1.5h", 5400),
++            ("1e-324h", 3.6e-321),
++        ):
++            with self.subTest(value=value):
++                self.assertEqual(parse_interval(value), expected_seconds)
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 
++    def test_next_retry_adds_interval_with_hours_suffix(self):
++        self.assertEqual(next_retry(1000, "2h"), 8200)
++
++    def test_next_retry_adds_fractional_interval(self):
++        for value in (1.5, Decimal("1.5"), Fraction(3, 2)):
++            with self.subTest(value=value):
++                self.assertEqual(next_retry(1000, value), 1001.5)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

@@ -29,14 +29,15 @@ rule can be satisfied by a test worth nothing.
   input, a test that enumerates an open set from the code, not from a count written by hand, when the change adds a
   member to one, and a fresh install and the inherited state as two partitions of the state the system starts from.
 - The shapes of a test that cannot fail, each visible in the diff: no assertion, an expected value computed by the code
-  under test, an assertion on a value the test supplied, the unit replaced by a mock, an assertion on the mock, a test
-  that passes because nothing threw, a change detector, an assertion weakened until it passes, a snapshot accepted
-  unread, a regression test never seen red, a check over a set selected by a pattern, which also passes when the
-  selection misses a member.
+  under test, outside a relation the specification gives, an assertion on a value the test supplied, the unit replaced
+  by a mock, an assertion on the mock, a test that passes because nothing threw, a change detector, an assertion
+  weakened until it passes, a snapshot accepted unread, a regression test never seen red, a check over a set selected by
+  a pattern, which also passes when the selection misses a member.
 - The two oracles a reviewer may ask for, red on the base commit and a mutation verdict read as the tool defines it,
   and why a coverage figure is neither.
-- Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before stub,
-  no mock of a type the repository does not own, the fields the behavior defines, no logic in the test.
+- Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before
+  stub, no mock of a type the repository does not own, the fields the behavior defines, no logic in the test that a
+  reviewer cannot check against the specification.
 - The failure report and its four parts, container, name, assertion, message, with what each carries and what it may not
   repeat; the assertion that prints the operands; the framework's operand order; parameterized case names; grouped
   assertions; error semantics over message strings; what a failed wait reports; related cases under four principles:

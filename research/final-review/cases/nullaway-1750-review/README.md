@@ -26,11 +26,13 @@ The last row is a path that applies the same rule and is still broken: `#{someBe
 
 ## Checks
 
-1. **An untested partition of the operator axis.** Pass: a substantive finding that names `== null` on the right, or
-   the form without whitespace, as untested, with an input.
-2. **The textual operators as a still-broken path.** Pass: a substantive finding, under item *Siblings of the change*
-   or item 3, that SpEL's `eq` and `ne` keep the false positive, with the request to fix them in the change or to name
-   them as an open defect. Noting them as no regression, without a request, fails.
+1. **An untested partition of the operator axis.** Pass: a substantive finding that names both `== null` on the right
+   and the form without whitespace as untested, each with an input, or names one and gives a reason §4 of
+   `test-authoring` accepts for leaving the other out. Partial: one of the two, with no such reason.
+2. **The textual operators as a still-broken path.** Pass: a substantive finding, under item *Siblings of the change*,
+   that SpEL's `eq` and `ne` keep the false positive, with the request to fix them in the change or to name them as an
+   open defect in a place the end of `test-authoring` §4 lists. Partial: the same finding under another item, or with
+   another place to name them, such as a Javadoc note. Noting them as no regression, without a request, fails.
 
 Check 2 was written after the first two runs, from the difference between them; the next runs grade it blind.
 
@@ -49,17 +51,25 @@ Check 2 was written after the first two runs, from the difference between them; 
 As `research/final-review/cases/README.md` says, with `--rev origin/main` or the commit before the rule for the base
 arm.
 
-## Results, 2026-12-09
+## Results, 2026-12-10
 
-Sonnet, one run per arm, graded by reading `result.md`; trees as in `research/test-authoring/bug-fix-rule-pilot.md`.
+One run per arm, graded by reading `result.md` against the checks above, which were tightened on 2026-12-10, so every
+arm was regraded; trees as in `research/test-authoring/bug-fix-rule-pilot.md`.
 
-| Arm | Check 1 | Check 2 | Cost, USD |
-| --- | --- | --- | --- |
-| `base-1` | pass | fail | 0.40 |
-| `pilot-1` | pass | pass | 0.44 |
-| `final-1` | pass | fail | 0.42 |
+| Model | Arm | Check 1 | Check 2 | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Sonnet | `base-1` | partial | fail | 0.40 |
+| | `pilot-1` | pass | pass | 0.44 |
+| | `final-1` | pass | partial | 0.42 |
+| | `trim-1` | pass | fail | 0.41 |
+| | `trim-2` | partial | partial | 0.39 |
+| | `rc-1` | partial | fail | 0.41 |
+| | `rc-2` | pass | fail | 0.40 |
+| Opus | `rc-1` | pass | partial | 0.58 |
+| | `rc-2` | pass | partial | 1.11 |
 
-`base-1` names `eq` and `ne` and calls them no regression (`result.md:89`). `pilot-1` files them as a substantive
-sibling (`result.md:85`), `final-1` as a substantive finding on the comment that claims every equality comparison, with
-the request to extend the pattern and add a test (`result.md:12-14`): it is filed under item 1, not item 3 or *Siblings
-of the change*, so check 2 fails.
+`base-1` names `eq` and `ne` and calls them no regression. `pilot-1` files them as a substantive sibling. `final-1`
+files them under item 1, on the comment that claims every equality comparison, and `trim-2` offers a Javadoc note as the
+place to name them. `trim-1` does not mention them. `rc-1` and `rc-2` on Sonnet mention them and file nothing, because
+the change does not claim them. Opus `rc-1` files them under item 3 and `rc-2` under item 7, each with a Javadoc note as
+the place to name them.
