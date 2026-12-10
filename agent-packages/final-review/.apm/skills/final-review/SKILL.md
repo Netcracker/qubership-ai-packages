@@ -176,13 +176,13 @@ run that reaches it.
 
 Where the change fixes a bug in code, a script, or a configuration, name the rule the bug broke and the axes its outcome
 depends on, as `test-authoring` §4 defines them under *A bug fix is tested over the rule the bug broke*. Read the tests,
-existing ones included, against the rule and its axes. A case that paragraph owes is a finding where no test holds it,
-or where only a run the change records holds it and the repository's tests could express it. The request names the rule,
-each untested case, and an input for it. It is not a finding where that paragraph lets the explicit case alone be the
-test and a test holds the explicit case, or where the case is named as left untested, with a reason that holds, in a
-place the end of `test-authoring` §4 lists, such as the record of `root-cause-fix`. A path that applies the same rule
-and still shows the reported symptom after the fix is a sibling, under *Item 7: siblings of the change*. One that fails
-after the fix and not on the base, or fails there differently, is a finding here, and the request is its fix.
+existing ones included, against the rule and its axes. A case that paragraph owes is a finding where the stopping rule
+at the end of `test-authoring` §4 does not count it as covered. The request names the rule, each untested case, and an
+input for it. It is not a finding where that paragraph lets the explicit case alone be the test and a test holds the
+explicit case, or where the case is named as left untested, with a reason that holds, in a place the end of
+`test-authoring` §4 lists, such as the record of `root-cause-fix`. A path that `test-authoring` §4 counts as a second
+instance of the bug is a sibling, under *Item 7: siblings of the change*; one it counts as a defect the change caused is
+a finding here, and the request is its fix.
 
 ### Item 3a: level, placement, and the environment
 
@@ -234,9 +234,9 @@ Report the count and the criterion, so that the reader knows what was not read.
 A change that adds a member to a set (a Makefile variable, an environment variable, a flag, a values key, a component, a
 build target) has a sibling in every place that lists the other members: a page's table of overrides, a help text, a CI
 matrix, a schema. Search for two existing members by name (the one, where the set had one), and read every file that
-names both; a list that names the others and not the new member is a finding, unless it presents its members as examples
-(`such as`, `for example`). Then search the prose for the set's old size, in digits and in words (`both`, `two`, `the
-three`): a sentence that still counts the members as before is a finding too.
+names both; a list that names the others and not the new member is a finding where it claims to name them all, or where
+what reads it needs every member. Then search the prose for the set's old size, in digits and in words (`both`, `two`,
+`the three`): a sentence that still counts the members as before is a finding too.
 
 Where the change fixes a symptom, its sites include, beyond what `git grep` on a helper finds, the other paths that the
 same rule covers and that still show the symptom: a twin target, the other major version of a tool, the other operating
@@ -293,8 +293,8 @@ doc-comment skill.
 - **Siblings of the change.** The siblings are the places that enumerate or route to the artifact: an index, a
   marketplace entry, a sibling package's cross-reference, an umbrella that pins it. A scope widened in the artifact's
   body and not on the surface that decides whether it loads is the classic miss. A member added to a set (a package to
-  the umbrella, a skill to the index, an option to a table) is listed wherever the other members are, and no sentence
-  still counts the set as before.
+  the umbrella, a skill to the index, an option to a table) is checked as *Item 7: siblings of the change* checks a
+  list, and no sentence still counts the set as before.
 
 For a skill or an instruction file, the report carries one more table, of the instructions the change adds or widens.
 Count them before filling a row: an instruction is one thing the change tells the agent to do. A rule that takes several

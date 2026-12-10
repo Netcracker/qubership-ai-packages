@@ -1,0 +1,125 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..7707796 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -161,6 +161,28 @@ private static RelOptFixture sql(String sql) {
+     sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
+   }
+ 
++  /**
++   * Tests that the rule does not apply when the aggregate has no group keys and
++   * its input may be empty, since the aggregate then returns one row that the
++   * pulled-up grouping would lose.
++   */
++  @Test void testNoPullGroupByWithEmptyGroupSetOverPossiblyEmptyInput() {
++    final String sql = "select g.total_sal, d.cnt\n"
++        + "from (select sum(sal) as total_sal from emp where deptno = -1) g\n"
++        + "join (select count(*) as cnt from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  /**
++   * Tests that the rule pulls up an aggregate with no group keys when its
++   * input is known to be non-empty.
++   */
++  @Test void testPullGroupByWithEmptyGroupSetOverNonEmptyInput() {
++    final String sql = "select g.total, d.cnt\n"
++        + "from (select count(*) as total from (values (1), (2)) as t(x)) g\n"
++        + "join (select count(*) as cnt from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).check();
++  }
+ 
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..0ff75ff 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -48,6 +48,26 @@ LogicalProject(JOB=[$0], CNT=[$1])
+       LogicalProject(JOB=[$2])
+         LogicalTableScan(table=[[scott, EMP]])
+     LogicalTableScan(table=[[scott, EMP]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullGroupByWithEmptyGroupSetOverPossiblyEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.total_sal, d.cnt
++from (select sum(sal) as total_sal from emp where deptno = -1) g
++join (select count(*) as cnt from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(TOTAL_SAL=[$0], CNT=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], TOTAL_SAL=[SUM($0)])
++      LogicalProject(SAL=[$5])
++        LogicalFilter(condition=[=(CAST($7):INTEGER, -1)])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, DEPT]])
+ ]]>
+     </Resource>
+   </TestCase>
+@@ -169,6 +189,36 @@ LogicalProject(DEPTNO=[$3], TOTAL_SAL=[$4], DNAME=[$1])
+           LogicalProject(DEPTNO=[$7], SAL=[$5])
+             LogicalTableScan(table=[[scott, EMP]])
+           LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testPullGroupByWithEmptyGroupSetOverNonEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.total, d.cnt
++from (select count(*) as total from (values (1), (2)) as t(x)) g
++join (select count(*) as cnt from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(TOTAL=[$0], CNT=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], TOTAL=[COUNT()])
++      LogicalValues(tuples=[[{ 0 }, { 0 }]])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++    <Resource name="planAfter">
++      <![CDATA[
++LogicalProject(TOTAL=[$0], CNT=[$1])
++  LogicalProject(TOTAL=[$1], CNT=[$0])
++    LogicalAggregate(group=[{1}], TOTAL=[COUNT()])
++      LogicalJoin(condition=[true], joinType=[inner])
++        LogicalValues(tuples=[[{ 0 }, { 0 }]])
++        LogicalAggregate(group=[{}], CNT=[COUNT()])
++          LogicalProject($f0=[0])
++            LogicalTableScan(table=[[scott, DEPT]])
+ ]]>
+     </Resource>
+   </TestCase>
+diff --git a/core/src/test/resources/sql/join-agg-transpose.iq b/core/src/test/resources/sql/join-agg-transpose.iq
+index 3cccb32..d139b4a 100644
+--- a/core/src/test/resources/sql/join-agg-transpose.iq
++++ b/core/src/test/resources/sql/join-agg-transpose.iq
+@@ -75,4 +75,19 @@ EnumerableCalc(expr#0..3=[{inputs}], DEPTNO=[$t0], TOTAL_SAL=[$t3], DNAME=[$t2])
+         EnumerableTableScan(table=[[scott, DEPT]])
+ !plan
+ 
++# An aggregate without group keys returns one row even over an empty input,
++# so it is not pulled above the join.
++
++select g.total_sal, d.cnt
++from (select sum(sal) as total_sal from emp where deptno = -1) g
++join (select count(*) as cnt from dept) d on true;
+++-----------+-----+
++| TOTAL_SAL | CNT |
+++-----------+-----+
++|           |   4 |
+++-----------+-----+
++(1 row)
++
++!ok
++
+ # End join-agg-transpose.iq

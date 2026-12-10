@@ -17,7 +17,7 @@ axes, and root-cause-fix now depends on test-authoring.
 | `pilot-1` | `23d634d9` | `49b7c55a` | `8816a3bb` | #295 and #296 rebased onto `main` |
 | `final-1` | `f4b07f68` | `1209640f` | `e07e350e` | after the consistency pass and the agent-instruction-authoring checks |
 | `trim-1` | `a830f068` | `902b5924` | `be366ac8` | after the cross-review, the final-review, and the trim of the Codex review |
-| `trim-2` | `bad8a49c` | `422a5854` | `be366ac8` | the trees this pull request ships, after the cross-review and the final-review of the trim |
+| `trim-2` | `bad8a49c` | `422a5854` | `be366ac8` | the trees after the cross-review and the final-review of the trim |
 
 `trim-1` ran after the cross-review and the final-review changed all four skills, and after a review by Codex
 `gpt-6.2-astra` against agent-instruction-authoring led to a trim: sentences that changed nothing an agent does and
@@ -30,7 +30,7 @@ list of the places that name an untested case or an open defect), §6, and §10,
 `trim-2` ran three cases on the trees of commit `a547c6bb`: the two whose checks those changes reach most directly,
 `nullaway-1750-review` and `pgjdbc-2749-review`, and `calcite-5171-from-scratch`. The other cases stand for earlier
 trees. Later commits changed §4, §6, and `final-review` items 3 and 7 again; `rc-1` below ran every case on the trees
-the pull request ships.
+its section names.
 
 ## Results
 
@@ -98,9 +98,9 @@ checks below ran as Opus subagents, outside this sum.
 ## Extended pilot on the `trim-2` trees
 
 `trim-2`, one Sonnet run per case, at the trees of the `trim-2` row above, 14.67 USD. The runs read a `test-authoring`
-whose relation bullet and §6 bullet on logic in a test had been merged into the bullet before each by a reflow; the
-text was whole, the list structure was not. The merge is fixed in the trees this pull request ships, and the runs were
-not repeated.
+whose relation bullet and §6 bullet on logic in a test had been merged into the bullet before each by a reflow; the text
+was whole, the list structure was not. The merge was fixed in commit `4a34ed8d`, before `spec-1`, and the runs were not
+repeated.
 
 | Case | Grade | Against the earlier Sonnet runs | Cost, USD |
 | --- | --- | --- | --- |

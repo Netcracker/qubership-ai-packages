@@ -243,18 +243,18 @@ forces quoting. Another is an input that changes the outcome, such as the delimi
 the delimiter and not with `,`. A third is another path the specification requires to apply the same rule, such as the
 header row or the streaming writer. An axis is a choice the test makes; an interleaving that only the scheduler picks is
 not one. The stopping rule at the end of this section counts the cases the axes owe, and a combination of axes is owed
-only where the decision-table bullet asks for one. Run a case on another path on the base commit and after the fix. One
-that passes on the base commit and fails after the fix, or fails after the fix differently than on the base, is a defect
-the change caused, and the change fixes it. One that shows the reported symptom on both is a second instance of the bug:
-where the change does not fix that path too and the task does not ask it to, leave it out and name the path and its
-input as an open defect, in a place the end of this section lists. One case is an input that shows the reported symptom
-on the base commit, kept as an explicit example. It is the reported input, reduced where it is large or cannot enter the
-repository, or one built to show the symptom where none reproduces it. Where no hook, latch, or injected scheduler the
-code offers can order a race, the explicit case repeats the racing operations: it fails in a recorded share of runs on
-the base commit and in none of as many runs on the fix. The other cases may pass on the base commit; each still names
-the production change that would fail it (§1). The explicit case alone is the test where no axis of the rule has a
-second partition or a boundary, or where no oracle gives the outcome of any other input: no expected value can be
-derived for it, and no relation or reference answers it.
+only where the decision-table bullet asks for one. Run a case on another path on the base commit and after the fix. A
+path whose result on some input after the fix breaks the rule in a way the base commit did not is a defect the change
+caused, and the change fixes it. One that shows the reported symptom on both is a second instance of the bug: where the
+change does not fix that path too and the task does not ask it to, leave it out and name the path and its input as an
+open defect, in a place the end of this section lists. One case is an input that shows the reported symptom on the base
+commit, kept as an explicit example. It is the reported input, reduced where it is large or cannot enter the repository,
+or one built to show the symptom where none reproduces it. Where no hook, latch, or injected scheduler the code offers
+can order a race, the explicit case repeats the racing operations: it fails in a recorded share of runs on the base
+commit and in none of as many runs on the fix. The other cases may pass on the base commit; each still names the
+production change that would fail it (§1). The explicit case alone is the test where no axis of the rule has a second
+partition or a boundary, or where no oracle gives the outcome of any other input: no expected value can be derived for
+it, and no relation or reference answers it.
 
 - **One case per equivalence partition.** Partition each input into classes the specification treats alike, valid and
   invalid; the classes do not overlap and none is empty. One value stands for its whole class. A second value from
@@ -290,12 +290,12 @@ derived for it, and no relation or reference answers it.
   reordering the rows or adding a column no rule reads; `blackbox-test-design` §4 lists the relations over the shape of
   an input. A comparison of two paths runs one input through two paths the specification requires to agree: a batch call
   over two records and the two single calls it replaces, a streaming decoder and the buffered one, a fast path and the
-  general path it short-cuts. The relation is the oracle, so it passes when both sides are wrong in the same way. Where
-  the specification gives the value for some input, a case with that value as a literal stands beside the relation. The
-  reviewer checks the transformation and the mapping from one output to the other against the specification. The
-  evidence that a violation of the relation fails the test is one of two: the relation was seen red on the base commit
-  (§1), or the code under test has a step where a defect would break the relation, such as a step that only one path
-  takes, or one whose input the transformation changes.
+  general path it short-cuts. The relation is the oracle, so a defect escapes it where the wrong results still satisfy
+  the relation. Where the specification gives the value for some input, a case with that value as a literal stands
+  beside the relation. The reviewer checks the transformation and the mapping from one output to the other against the
+  specification. The evidence that a violation of the relation fails the test is one of two: the relation was seen red
+  on the base commit (§1), or the code under test has a step where a defect would break the relation, such as a step
+  that only one path takes, or one whose input the transformation changes.
 - **A test on an open set when the change adds a member to one**: a constant to an enum, an implementation to an
   interface, an entry to a registry, a type to a mapping. The test enumerates the set from the code (`values()`, a
   class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place that
@@ -309,11 +309,12 @@ derived for it, and no relation or reference answers it.
 The partition set against the specification is a judgment no tool checks. Make it from the specification and the
 existing tests, and stop when every partition of the changed input has one case, every boundary of it has a case, every
 partition of a varied argument that the changed behavior distinguishes has one, and every feasible column and transition
-the change reached has one, counting the tests that already exist. For a bug fix, each axis of the rule the bug broke
-counts as a changed input, except where the bug-fix paragraph of this section lets the explicit case alone be the test
-or names a path as an open defect. Name a partition in the commit message, the pull request description, or the ledger
-or fix record a review of the change is handed, only where the change leaves it untested, with the reason, or where the
-specification leaves its expected behavior open; ask about the second where the session has a user to ask.
+the change reached has one, counting the tests that already exist, and a run the change records where the repository's
+existing test harness cannot express the case. For a bug fix, each axis of the rule the bug broke counts as a changed
+input, except where the bug-fix paragraph of this section lets the explicit case alone be the test or names a path as an
+open defect. Name a partition in the commit message, the pull request description, or the ledger or fix record a review
+of the change is handed, only where the change leaves it untested, with the reason, or where the specification leaves
+its expected behavior open; ask about the second where the session has a user to ask.
 
 ## 5. A test that cannot fail
 
@@ -665,8 +666,8 @@ Run this over a test you wrote or one you are reviewing.
 - Where an existing setting now reaches another consumer, are the names it shares with the old consumers listed, and
   does a test or a run give it a value meant for the old ones, not only the documented example, with the effect
   asserted and, where the fix keeps that value out, the §7 control (§3)?
-- Is there one case per partition, as a test of its own or in a form §7 allows, each invalid partition alone, and a
-  case at each boundary and its neighbors (§4)?
+- Is there one case per partition the stopping rule of §4 counts, as a test of its own or in a form §7 allows, each
+  invalid partition alone, and a case at each boundary and its neighbors (§4)?
 - Where the change sets or moves a limit, is there a case just past each other limit on the same work, and one showing
   that the inner limit fires first at the defaults (§4)?
 - Where another argument can influence the changed behavior, is it varied, one case per partition the behavior
