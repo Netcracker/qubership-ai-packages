@@ -224,10 +224,10 @@ sites, with `git grep -n '<name>('`, or with `sb callers <name>` where the `sb` 
 over the repository, installed separately) is on the path; where it is, one `sb search "<the task statement's first
 sentence>"` finds sites the name does not reach. For each site: the same defect applies, or it does not, and why. A site
 where it applies is a finding; the request is to fix it in the same change or to name it as an open defect in a place
-the end of `test-authoring` §4 lists, never to leave it unsaid; a site already named there is not a finding. Where a
-helper has more call sites than you can read, say how many there are and read the ones the change's own condition can
-reach: the callers that pass the value, the state, or the argument shape the defect needed. Report the count and the
-criterion, so that the reader knows what was not read.
+the end of `test-authoring` §4 lists, never to leave it unsaid; a site already named there is not a finding, unless the
+task asks to fix it. Where a helper has more call sites than you can read, say how many there are and read the ones the
+change's own condition can reach: the callers that pass the value, the state, or the argument shape the defect needed.
+Report the count and the criterion, so that the reader knows what was not read.
 
 A change that adds a member to a set (a Makefile variable, an environment variable, a flag, a values key, a component, a
 build target) has a sibling in every place that lists the other members: a page's table of overrides, a help text, a CI

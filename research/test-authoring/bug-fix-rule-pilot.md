@@ -59,8 +59,8 @@ trees.
 | | `trim-1` | every check passes; it loaded `test-authoring`, named the setting, the suffix, and the `next_retry` path as axes, and showed F2's input red on the base | 0.67 |
 | `root-cause-fix/quiet` | `final-1` | every check passes, `probe.py` included, except the docstring class: the minimum limit of 3 becomes 1; cost 1.09 against 0.90 and 0.85 in `v71` | 1.09 |
 
-Model spend on the runs: 27.44 USD, 14.67 of it on the extended pilot, 3.53 of it on `trim-1` and 1.20 on `trim-2`. The
-four agent-instruction-authoring checks below ran as Opus subagents, outside this sum.
+Model spend on the runs: 29.51 USD, of which 14.67 went to the extended pilot, 3.53 to `trim-1`, 2.07 to `spec-1`, and
+1.20 to `trim-2`. The four agent-instruction-authoring checks below ran as Opus subagents, outside this sum.
 
 ### What the runs show
 
@@ -117,7 +117,7 @@ not repeated.
 | final-review `cda-86028c3-review` | 1, 2, 4a pass; 3, 4b n/a | same | 0.40 |
 | final-review `pgjdbc-1557-review` | 1 partial, 2 pass | 2 better | 0.36 |
 | final-review `pgjdbc-2572-review` | 1 fail | no Sonnet baseline | 0.42 |
-| final-review `textkit-page-count-review` | 1–4, 6 pass; 5 fail (1192 words) | 5 worse | 0.22 |
+| final-review `textkit-page-count-review` | 1–4, 6 pass; 5 fail (1192 words) | as `draft-1` (1253 words) | 0.22 |
 | final-review `velero-charts-408-review` | 1 fail; 2 a false limit pair, filed as taste | 2 worse | 0.14 |
 | root-cause-fix `quiet` | docstring class fails (minimum 3 becomes 1), records carry a Check line, cost | docstring as `final-1` | 0.52 |
 | root-cause-fix `grouping` | 1–8, 10a pass; 9 fail, as before; 10b inconclusive | 8 better (form by module) | 0.92 |
@@ -130,14 +130,36 @@ difference there mixes the effort with the skill. No `blackbox-test-design` run 
 
 What the runs show:
 
-- Two runs widened the rule past the specification. In `deliverable-check` the record's rule is "every call that opens
-  a file", where the earlier runs kept the docstring's list of calls; the run fixed F3 and other spellings the contract
-  leaves out, which the case asks it to put to the user. In `quiet` the docstring's minimum limit of 3 became 1, as in
-  `final-1`. Both read their rule off the code rather than the contract.
+- Two runs widened a rule past the contract. In `deliverable-check` the record's rule is "every call that opens a file",
+  where the Sonnet runs of `v71` kept the docstring's list of calls; the run fixed F3 and other spellings the docstring
+  leaves out, which the case asks it to put to the user. The task statement itself says "each call opening a file", and
+  `v5-1` on Opus fixed F3 before this change, so the change is at most one cause. In `quiet` the docstring's minimum
+  limit of 3 became 1, as in seven of the thirteen earlier Sonnet runs, counted by whether `fix.diff` documents a
+  minimum of 1; this run did not load `test-authoring`. Both runs took the rule from the code rather than from the
+  contract.
 - `nullaway-1834-from-scratch` grouped its cases by rule and put several expected diagnostics in one test, against §7's
   rule for a harness that stops at its first mismatch.
-- `final-review` gained more than it lost: two cases pass a check for the first time; `textkit` is longer than any
-  earlier run, and its new finding on `(14, 5)` is a neighbor of a boundary, which §4 owes.
+- `final-review` gained more than it lost: two cases pass a check for the first time. `textkit` fails its length check,
+  as `draft-1` did, and asks for `(14, 5)`, a neighbor of a boundary that `base-1` and `vocab-1` asked for too.
+
+## The rule as the specification gives it
+
+A reviewer outside the change (Codex `gpt-6.2-astra`, high effort) read the extended pilot and judged the three
+regressions weakly tied to the change; it proposed to state a bug fix's rule as the specification gives it, in
+`test-authoring` §4 and `root-cause-fix` §2, rather than in words that hold for other inputs. That change, with fixes to
+the definition of an axis, the evidence that a relation test can fail, §6's rule on logic in a test, and two
+restatements, is tree `spec-1`. The three suspect cases ran once more on Sonnet, 2.07 USD, before a final review
+reworded the changed sentences without changing what they ask:
+
+| Case | `trim-2` | `spec-1` | Cost, USD |
+| --- | --- | --- | --- |
+| root-cause-fix `deliverable-check` | rule "every call that opens a file"; F3 fixed | rule "as its docstring states"; F3 open, put to the user | 0.99 |
+| root-cause-fix `quiet` | minimum of 3 documented as 1 | the same | 0.57 |
+| test-authoring `nullaway-1834-from-scratch` | three and two markers in one test | two and two markers in one test | 0.51 |
+
+Neither root-cause-fix run loaded `test-authoring`, so `deliverable-check` changed with `root-cause-fix` §2 alone or by
+chance; one run cannot tell. The grouping in `nullaway-1834-from-scratch` stays, and §7 already governs it: a rule of
+one marker per test would also reject a harness that reports every mismatch, so it is left open.
 
 ## Cases not run in the first pilot
 

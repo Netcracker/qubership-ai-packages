@@ -233,23 +233,24 @@ This section counts cases, and §7 decides their form. A case is usually a test 
 rows of one table, and when a case stands beside its controls in one act. The counts of this section hold in every
 form.
 
-**A bug fix is tested over the rule the bug broke, not on the reported input alone.** Name the rule in words that hold
-for inputs other than the reported one. "A CSV field is quoted when it contains the delimiter, a quote, or a line break"
-is a rule; "the value `a,b` in the third column is written unquoted" is one input. The axes are what the rule's outcome
-depends on. One is the input the rule reads: each character that forces quoting. Another is an input that changes the
-outcome, such as the delimiter setting: `a;b` is quoted with `;` as the delimiter and not with `,`. A third is another
-path the specification requires to apply the same rule, such as the header row or the streaming writer. An axis is an
-input the test chooses; an interleaving that only the scheduler picks is not one. The stopping rule at the end of this
-section counts the cases the axes owe, and a combination of axes is owed only where the decision-table bullet asks for
-one. A case on another path that stays red after the fix is a second instance of the bug; where the change does not fix
-that path too, leave the case out and name the path and its input as an open defect, in a place the end of this section
-lists. One case is an input that shows the reported symptom on the base commit, kept as an explicit example. It is the
-reported input, reduced where it is large or cannot enter the repository, or one built to show the symptom where none
-reproduces it. Where no hook, latch, or injected scheduler the code offers can order a race, the explicit case repeats
-the racing operations: it fails in a recorded share of runs on the base commit and in none of as many runs on the fix.
-The other cases may pass on the base commit; each still names the production change that would fail it (§1). The
-explicit case alone is the test where no axis of the rule has a second partition or a boundary, or where no oracle gives
-the outcome of any other input: no expected value can be derived for it, and no relation or reference answers it.
+**A bug fix is tested over the rule the bug broke, not on the reported input alone.** State the rule as the
+specification gives it, in one sentence a test could assert. "A CSV field is quoted when it contains the delimiter, a
+quote, or a line break" is a rule; "the value `a,b` in the third column is written unquoted" is one input. The axes are
+the inputs the rule's outcome depends on and the paths it has to hold on. One is the input the rule reads: each
+character that forces quoting. Another is an input that changes the outcome, such as the delimiter setting: `a;b` is
+quoted with `;` as the delimiter and not with `,`. A third is another path the specification requires to apply the same
+rule, such as the header row or the streaming writer. An axis is a choice the test makes; an interleaving that only the
+scheduler picks is not one. The stopping rule at the end of this section counts the cases the axes owe, and a
+combination of axes is owed only where the decision-table bullet asks for one. A case on another path that stays red
+after the fix is a second instance of the bug; where the change does not fix that path too and the task does not ask it
+to, leave the case out and name the path and its input as an open defect, in a place the end of this section lists. One
+case is an input that shows the reported symptom on the base commit, kept as an explicit example. It is the reported
+input, reduced where it is large or cannot enter the repository, or one built to show the symptom where none reproduces
+it. Where no hook, latch, or injected scheduler the code offers can order a race, the explicit case repeats the racing
+operations: it fails in a recorded share of runs on the base commit and in none of as many runs on the fix. The other
+cases may pass on the base commit; each still names the production change that would fail it (§1). The explicit case
+alone is the test where no axis of the rule has a second partition or a boundary, or where no oracle gives the outcome
+of any other input: no expected value can be derived for it, and no relation or reference answers it.
 
 - **One case per equivalence partition.** Partition each input into classes the specification treats alike, valid and
   invalid; the classes do not overlap and none is empty. One value stands for its whole class. A second value from
@@ -289,8 +290,9 @@ the outcome of any other input: no expected value can be derived for it, and no 
   specification gives the value for some input, a case with that value as a literal stands beside the relation. The
   reviewer checks the transformation and the mapping from one output to the other against the specification. The
   evidence that a violation of the relation fails the test is one of two: the relation was seen red on the base commit
-  (§1), or a step of the code under test gives the two sides different results. Such a step is one that only one path
-  takes, or one whose input the transformation changes; a step both sides run on the same input is wrong on both alike.
+  (§1), or the code under test has a step where a defect would break the relation: a step that only one path takes, or
+  one whose input the transformation changes. A step both sides run on the same input is wrong on both alike, and the
+  relation cannot see a defect in it.
 - **A test on an open set when the change adds a member to one**: a constant to an enum, an implementation to an
   interface, an entry to a registry, a type to a mapping. The test enumerates the set from the code (`values()`, a
   class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place that
@@ -369,13 +371,12 @@ change detectors of §5 show themselves, so flag every test it touches and exami
 - **Assert the fields the behavior defines.** Compare a whole value only where the whole value is the behavior, such as
   a pure function's result, and keep at most one whole-equality test per common case. Whole-object equality on an
   entity fails the day an unrelated field is added.
-- **No logic of the test's own on the path to an assertion.** No condition that decides whether an assertion runs, no
-  loop or computed string that produces the expected value. A test with logic can be wrong in the same way as the code:
-  an expected URL built by concatenation hides the double slash the literal would show. The comparison, the runner, and
-  the relation are not the test's own logic: `if got != want { t.Errorf(…) }` is the assertion; a loop that feeds a
-  table of cases to `t.Run` or a parameterized runner is the runner, and each row still carries its expected value as a
-  literal; a relation of §4's relation bullet, its transformation and its mapping included, is the oracle §4 has the
-  reviewer check.
+- **No logic on the path to an assertion that a reviewer cannot check against the specification.** No condition decides
+  whether an assertion runs, and no loop or concatenation computes the expected value: a test with such logic can be
+  wrong in the same way as the code, as an expected URL built by concatenation hides the double slash the literal would
+  show. What stays is code a reviewer checks at a glance or against the specification: the comparison (`if got != want {
+  t.Errorf(…) }`), a loop that feeds a table of literal cases to `t.Run` or to a parameterized runner, and the
+  transformation and the mapping of a relation of §4.
 - **Test the contract your code makes at its boundary, not the framework's mechanics.** That a router invoked a
   registered handler is the framework's test. A constructor, a getter, or a forwarding method earns a test only where
   it validates, defaults, derives, or causes a side effect.
@@ -567,17 +568,16 @@ before the test is. Each cause below has one fix, and every cause but the last i
 
 - **DAMP over DRY.** The values an assertion depends on, the input that varies between cases and the expected value,
   appear in the test body, where the reader can check the test by inspection, since tests have no tests of their own. A
-  property-based test shows its generator and its property there instead, and a relation test its two acts and the
-  relation (§7). A value hidden in `setUp`, in a loop, or in a file the test reads without showing is a mystery guest.
-  Helpers and per-test fixtures construct value objects and infrastructure, and the part that related cases share (a
-  request skeleton, a fixture record, a document with one varying value) is infrastructure. Where it is too long to
-  repeat, it is written once, in one of the forms §7 lists: one act's input that holds the cases, a helper that takes
-  the varying value, a table, or the engine's fixture. What varies between the cases stays in the body: the one value
-  where the cases differ in a value, and the whole input where they differ in its structure, whatever kind of text the
-  input is (§7). A helper that hides the input or the expectation is the mystery guest; one that hides the incidental
-  part is not. A constant the expectation depends on is not incidental: the balance of 5 that makes a withdrawal of 6
-  fail stays visible, as an argument or in the helper's name, `accountWithBalance(5)`. A validation helper asserts one
-  conceptual fact.
+  property-based test and a relation test show instead what §7 lists for them. A value hidden in `setUp`, in a loop, or
+  in a file the test reads without showing is a mystery guest. Helpers and per-test fixtures construct value objects and
+  infrastructure, and the part that related cases share (a request skeleton, a fixture record, a document with one
+  varying value) is infrastructure. Where it is too long to repeat, it is written once, in one of the forms §7 lists:
+  one act's input that holds the cases, a helper that takes the varying value, a table, or the engine's fixture. What
+  varies between the cases stays in the body: the one value where the cases differ in a value, and the whole input where
+  they differ in its structure, whatever kind of text the input is (§7). A helper that hides the input or the
+  expectation is the mystery guest; one that hides the incidental part is not. A constant the expectation depends on is
+  not incidental: the balance of 5 that makes a withdrawal of 6 fail stays visible, as an argument or in the helper's
+  name, `accountWithBalance(5)`. A validation helper asserts one conceptual fact.
 - **A new test takes the shape of its neighbors.** Where the file writes one case per method, several cases in one
   source, or rows of a table, the new test does the same, since a file with two shapes is read twice. Where the
   neighbors' shape breaks §7, the skill wins: the new test takes the form §7 asks for. The usual such shapes are several
@@ -629,7 +629,7 @@ The rules above fall into four buckets, and a review says which bucket each find
 | **From the diff** | The shapes of §5; the robustness rules of §6; the report rules of §7; the file-visible causes of §8; placement and DAMP of §9; the shared places that §9's rule on adding a test names; the boundary cases of §4 | Reading the test file and the diff, and the build file for §9's shared places |
 | **A run of the suite, or a citation of the harness** | Red on the base commit; the random-order run; the run that starts from the state an earlier version left behind, or the run of the documented remedy on it, where no test starts from it (§3); the runs of a replaced mechanism's failures on its replacement, with both durations and outputs (§3); for a setting that now reaches another consumer, the names that consumer shares with the old ones, each cited by the file and line that reads it, and its run with a value users pass for the old ones, where no test calls, renders, or parses it with that value (§3); the other limits on the work a changed limit bounds, each cited by the file and line that sets it (§4); the uniqueness of parameterized names; a property test's reproducer; which inputs of a test are cases and which are controls, settled on the base commit (§7); whether one act reports every mismatch and names each case by content, for each kind of mismatch, where no reference, stack line, or documentation of the harness records it: the run with two cases broken, or the harness's source cited by file and line | A run you make and whose output you paste, or the file and line you cite |
 | **A tool's verdict** | The mutation verdict, read as the tool defines it; coverage as the non-signal it is | The tool's own report, scoped to the diff |
-| **A judgment** | The partition set against the specification; the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step that gives its two sides different results (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases of one test belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
+| **A judgment** | The partition set against the specification; the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step where a defect would break it (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases of one test belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
 
 ## 11. Review checklist
 
@@ -667,8 +667,8 @@ Run this over a test you wrote or one you are reviewing.
   distinguishes, and would each fail with the changed behavior wrong for that value alone (§4)?
 - Does the change add a member to an open set, and does a test enumerate the set from the code, rather than compare
   it with a count or a list written by hand, where ordinary changes add members (§4, §9)?
-- Do the partitions come from the specification, or from the branches of the code, and do the commit message and the
-  pull request description name only a partition left untested or one the specification leaves open (§4)?
+- Do the partitions come from the specification, or from the branches of the code, and is a partition named only where
+  it is left untested or the specification leaves it open, in a place §4 lists?
 - Any expected value computed by the code under test, other than a relation of §4, or pasted from its output (§5)?
 - Any assertion on a value the test supplied, or on the mock where the call is not the behavior (§5)?
 - Is the unit under test, or the collaborator the test names, replaced by a double (§5)?
@@ -679,8 +679,7 @@ Run this over a test you wrote or one you are reviewing.
 - Any verification of a query, of call order, or of `no more interactions` that the contract does not define (§6)?
 - Any private name reached by reflection, a test-only export, or widened visibility (§6)?
 - Any mock of a type the repository does not own (§6)?
-- Any loop or concatenation that produces the expected value, other than a relation of §4, or condition that decides
-  whether an assertion runs (§6)?
+- Any logic on the path to an assertion that §6 does not keep?
 - Does the test name state the scenario and the outcome, or a location, or the outcomes of two inputs or scenarios
   joined by `and` or `but` (§7)?
 - Does the assertion print the operands, in the framework's order (§7)?

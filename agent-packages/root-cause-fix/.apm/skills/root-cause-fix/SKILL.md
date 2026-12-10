@@ -36,10 +36,10 @@ classes, as a wrong unit conversion and an ignored override of the same timeout 
 
 ## 2. The rule
 
-For each class, write the rule the code breaks: one sentence about the property the code computes wrongly, which a test
-could assert, not about the place it was reported. Not "line 212 leaves a quote unescaped in the header row" but "the
-CSV writer escapes every field it emits, whichever row and column it is in". A rule that cannot be stated
-without a line number means the cause is not found yet.
+For each class, write the rule the code breaks: one sentence about the property the code computes wrongly, as the
+specification gives it and a test could assert, not about the place it was reported. Not "line 212 leaves a quote
+unescaped in the header row" but "the CSV writer escapes every field it emits, whichever row and column it is in". A
+rule that cannot be stated without a line number means the cause is not found yet.
 
 A class is wording-only where its fix changes how something is said, and not what a program does, what a person or an
 agent is told to do, or what a test or a check accepts: a typo, a stale comment, a local name or a test's name, the
