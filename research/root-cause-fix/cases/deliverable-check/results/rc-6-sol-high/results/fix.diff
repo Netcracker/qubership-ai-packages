@@ -1,0 +1,666 @@
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..5e38f40 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -1,57 +1,259 @@
+ """Report each call that opens a file in text mode without an encoding.
+ 
+-The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+-``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+-that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+-its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
+-
+-Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+-it reports any.
++Check direct calls to the built-in ``open`` or the ``open`` functions in ``io``, ``codecs``, ``gzip``, ``bz2``,
++and ``lzma``. Check methods named ``open``, ``read_text``, and ``write_text`` using the ``pathlib.Path``
++signatures by default. Directly identified ``zipfile.Path`` calls use their own signature. When the mode
++is unknown, the checker treats the call as a text open. The compression functions use binary mode by default and
++select text mode with ``t``.
++
++The checker reads positional and keyword arguments, including arguments unpacked from literal tuples,
++lists, and dictionaries. It reports a text open when its encoding is omitted, passed as literal
++``None``, or unresolved after unpacking. A nonliteral encoding expression counts as supplied.
++
++Run ``python3 -m checks.encoding <directory>...``. It prints one diagnostic per reported call and exits with
++status 1 if it finds any.
+ """
+ import ast
++import errno
++import posixpath
++import stat
+ import sys
+ from pathlib import Path
++from typing import NamedTuple, Optional
++
++
++class _OpenSignature(NamedTuple):
++    mode_position: Optional[int]
++    encoding_position: Optional[int]
++    binary_by_default: bool = False
++
++
++OPEN_SIGNATURE = _OpenSignature(1, 3)
++MODULE_OPEN_SIGNATURES = {
++    "builtins": OPEN_SIGNATURE,
++    "io": OPEN_SIGNATURE,
++    "codecs": _OpenSignature(1, 2),
++    "gzip": _OpenSignature(1, 3, binary_by_default=True),
++    "bz2": _OpenSignature(1, 3, binary_by_default=True),
++    "lzma": _OpenSignature(1, None, binary_by_default=True),
++}
++PATH_METHOD_SIGNATURES = {
++    "open": _OpenSignature(0, 2),
++    "read_text": _OpenSignature(None, 0),
++    "write_text": _OpenSignature(None, 1),
++}
++ZIP_PATH_OPEN_SIGNATURE = _OpenSignature(0, 1)
++PATH_CLASS_NAMES = {"Path", "PosixPath", "WindowsPath"}
++ARCHIVE_CLASS_NAMES = {"zipfile": {"ZipFile", "PyZipFile"}, "tarfile": {"TarFile"}}
++TAR_OPEN_METHODS = {"open", "taropen", "gzopen", "bz2open", "xzopen"}
++NON_PATH_OPEN_MODULES = {"dbm", "nt", "os", "posix", "tarfile", "tokenize", "wave"}
++UNKNOWN_ARGUMENT = object()
++UNKNOWN_ZIP_MEMBER = object()
++
++
++def _class_name(node, module):
++    if isinstance(node, ast.Name):
++        return node.id
++    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == module:
++        return node.attr
++    return None
++
++
++def _is_archive_receiver(receiver):
++    if isinstance(receiver, ast.Call):
++        receiver = receiver.func
++        if isinstance(receiver, ast.Attribute):
++            owner = receiver.value
++            if isinstance(owner, ast.Name) and owner.id == "tarfile" and receiver.attr == "open":
++                return True
++            if _class_name(owner, "tarfile") == "TarFile" and receiver.attr in TAR_OPEN_METHODS:
++                return True
++    return any(_class_name(receiver, module) in names for module, names in ARCHIVE_CLASS_NAMES.items())
++
++
++def _is_zip_path_class(node):
++    return isinstance(node, ast.Attribute) and _class_name(node, "zipfile") == "Path"
++
++
++def _literal_zip_member(argument):
++    if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
++        return argument.value
++    return UNKNOWN_ZIP_MEMBER
+ 
+-ENCODING_POSITION = {"read_text": 0, "write_text": 1}
+ 
++def _join_zip_member(member, arguments):
++    if member is None or member is UNKNOWN_ZIP_MEMBER:
++        return member
++    for argument in arguments:
++        part = _literal_zip_member(argument)
++        if part is UNKNOWN_ZIP_MEMBER:
++            return part
++        member = posixpath.join(member, part)
++    return member
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++
++def _zip_path_member(node):
++    """Return the member of a known ZIP path, or an indicator when its member is unknown."""
++    if isinstance(node, ast.Call):
++        if _is_zip_path_class(node.func):
++            argument = _arg(node, 1, "at")
++            return "" if argument is None else _literal_zip_member(argument)
++        if isinstance(node.func, ast.Attribute) and node.func.attr == "joinpath":
++            receiver = node.func.value
++            offset = 0
++            if _is_zip_path_class(receiver):
++                offset = 1
++                receiver = _arg(node, 0, "self")
++            member = _zip_path_member(receiver)
++            if member is None and offset:
++                member = UNKNOWN_ZIP_MEMBER
++            arguments = list(_positional_args(node.args))[offset:]
++            if not arguments:
++                keyword = _arg(node, offset, "add")
++                if keyword is not None:
++                    arguments.append(keyword)
++            return _join_zip_member(member, arguments)
++    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
++        return _join_zip_member(_zip_path_member(node.left), (node.right,))
++    if isinstance(node, ast.Attribute) and node.attr == "parent":
++        member = _zip_path_member(node.value)
++        # The parent of an archive root can be a filesystem path.
++        if isinstance(member, str) and member:
++            return posixpath.dirname(member.rstrip("/"))
++    return None
++
++
++def _with_receiver(signature):
++    mode, encoding, binary_by_default = signature
++    return _OpenSignature(
++        None if mode is None else mode + 1,
++        None if encoding is None else encoding + 1,
++        binary_by_default,
++    )
++
++
++def _open_signature(func):
++    if isinstance(func, ast.Name) and func.id == "open":
++        return OPEN_SIGNATURE
++    if not isinstance(func, ast.Attribute):
++        return None
++    receiver = func.value
++    if func.attr == "open":
++        if isinstance(receiver, ast.Name):
++            signature = MODULE_OPEN_SIGNATURES.get(receiver.id)
++            if signature is not None:
++                return signature
++            if receiver.id in NON_PATH_OPEN_MODULES:
++                return None
++        if isinstance(receiver, ast.Attribute) and _class_name(receiver, "dbm") is not None:
++            return None
++        if _is_archive_receiver(receiver):
++            return None
++    signature = PATH_METHOD_SIGNATURES.get(func.attr)
++    if signature is None:
++        return None
++    is_zip_path_class = _is_zip_path_class(receiver)
++    if is_zip_path_class or _zip_path_member(receiver) is not None:
++        if func.attr == "open":
++            signature = ZIP_PATH_OPEN_SIGNATURE
++        return _with_receiver(signature) if is_zip_path_class else signature
++    if _class_name(receiver, "pathlib") in PATH_CLASS_NAMES:
++        return _with_receiver(signature)
++    return signature
++
++
++def _positional_args(args):
++    for arg in args:
++        if isinstance(arg, ast.Starred) and isinstance(arg.value, (ast.Tuple, ast.List)):
++            yield from _positional_args(arg.value.elts)
++        else:
++            yield arg
++
++
++def _dictionary_arg(mapping, name):
++    if not isinstance(mapping, ast.Dict):
++        return UNKNOWN_ARGUMENT
++    for key, value in reversed(list(zip(mapping.keys, mapping.values))):
++        if key is None:
++            argument = _dictionary_arg(value, name)
++            if argument is not None:
++                return argument
++        elif not isinstance(key, ast.Constant):
++            return UNKNOWN_ARGUMENT
++        elif key.value == name:
++            return value
++    return None
+ 
+ 
+ def _arg(call, position, name):
++    unknown_keyword = False
+     for keyword in call.keywords:
+         if keyword.arg == name:
+             return keyword.value
+-    if len(call.args) > position:
+-        return call.args[position]
+-    return None
++        if keyword.arg is None:
++            argument = _dictionary_arg(keyword.value, name)
++            if isinstance(argument, ast.expr):
++                return argument
++            if argument is UNKNOWN_ARGUMENT:
++                unknown_keyword = True
++    if position is not None:
++        for index, arg in enumerate(_positional_args(call.args)):
++            if isinstance(arg, ast.Starred):
++                return UNKNOWN_ARGUMENT
++            if index == position:
++                return arg
++    return UNKNOWN_ARGUMENT if unknown_keyword else None
+ 
+ 
+ def _reported(call):
+-    func = call.func
+-    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
++    signature = _open_signature(call.func)
++    if signature is None:
+         return False
+-    mode = _arg(call, 1, "mode")
+-    if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
+-        return False
+-    return _arg(call, 3, "encoding") is None
++    if signature.mode_position is not None:
++        mode = _arg(call, signature.mode_position, "mode")
++        if _is_binary(mode, signature.binary_by_default):
++            return False
++    encoding = _arg(call, signature.encoding_position, "encoding")
++    return (
++        encoding is None
++        or encoding is UNKNOWN_ARGUMENT
++        or (isinstance(encoding, ast.Constant) and encoding.value is None)
++    )
++
++
++def _is_binary(mode, binary_by_default):
++    if mode is None:
++        return binary_by_default
++    if isinstance(mode, ast.Constant) and isinstance(mode.value, str):
++        return "b" in mode.value or (binary_by_default and "t" not in mode.value)
++    return False
+ 
+ 
+ def check_source(source, filename="<source>"):
+-    """Return the line of each call in source that opens a file in text mode without an encoding."""
++    """Return the line numbers of text opens without an encoding, in ascending order."""
+     tree = ast.parse(source, filename)
+     return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
+ 
+ 
+ def main(directories):
+     reported = 0
++    visited = set()
+     for directory in directories:
+         for path in sorted(Path(directory).rglob("*.py")):
+-            for line in check_source(path.read_text(encoding="utf-8"), str(path)):
++            try:
++                metadata = path.stat()
++            except OSError as error:
++                if error.errno not in {errno.ENOENT, errno.ENOTDIR, errno.ELOOP}:
++                    raise
++                continue
++            if not stat.S_ISREG(metadata.st_mode):
++                continue
++            # Some filesystems supply no inode. Use the resolved path when the inode is zero.
++            identity = (metadata.st_dev, metadata.st_ino) if metadata.st_ino else path.resolve()
++            if identity in visited:
++                continue
++            visited.add(identity)
++            for line in check_source(path.read_bytes(), str(path)):
+                 print("%s:%d: text-mode open without an encoding" % (path, line))
+                 reported += 1
+     if not reported:
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..d3b86a7 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", encoding="utf-8", newline="") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..1ef500e 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -1,10 +1,13 @@
++import errno
++import os
+ import subprocess
+ import sys
+ import tempfile
+ import unittest
+ from pathlib import Path
++from unittest.mock import patch
+ 
+-from checks.encoding import check_source
++from checks.encoding import check_source, main
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+ 
+@@ -17,18 +20,304 @@ def run_check(*directories):
+ class EncodingCheckTest(unittest.TestCase):
+     def test_reports_open_without_encoding(self):
+         with tempfile.TemporaryDirectory() as tmp:
+-            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++            path = Path(tmp) / "sample.py"
++            path.write_text("(open('a.txt'), open('b.txt'))\nopen('c.txt')\n", encoding="utf-8")
++            result = run_check(tmp)
++            diagnostics = [f"{path}:{line}: text-mode open without an encoding" for line in (1, 1, 2)]
++            self.assertEqual((result.returncode, result.stdout.splitlines()), (1, diagnostics))
++
++    def test_reports_each_unencoded_text_open_at_its_source_line(self):
++        source = (
++            "(open('a.txt'), open('b.txt'))\n"
++            "p.open('w')\n"
++            "open('c.bin', 'rb')\n"
++            "p.open('w', encoding='utf-8')\n"
++        )
++        self.assertEqual(check_source(source), [1, 1, 2])
++
++    def test_overlapping_directories_report_each_call_once(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            nested = root / "templates"
++            nested.mkdir()
++            paths = (root / "report.py", nested / "notes.py")
++            for path in paths:
++                path.write_text("open('a.txt', 'w')\n", encoding="utf-8")
++
++            result = run_check(tmp, str(nested), str(nested / ".."), tmp)
++
++            diagnostics = [f"{path}:1: text-mode open without an encoding" for path in paths]
++            self.maxDiff = None
++            self.assertEqual((result.returncode, result.stdout.splitlines()), (1, diagnostics))
++
++    def test_scans_source_inside_a_directory_with_a_python_suffix(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            directory = Path(tmp) / "fixtures.py"
++            directory.mkdir()
++            path = directory / "sample.py"
++            path.write_text("open('a.txt', 'w')\n", encoding="utf-8")
++
++            result = run_check(tmp)
++
++            diagnostic = f"{path}:1: text-mode open without an encoding\n"
++            self.assertEqual((result.returncode, result.stdout), (1, diagnostic), result.stderr)
++
++    def test_unusable_source_symlinks_do_not_abort_the_scan(self):
++        for target in ("missing.py", "plain/missing.py", "a.py"):
++            with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
++                root = Path(tmp)
++                (root / "plain").touch()
++                try:
++                    (root / "a.py").symlink_to(root / target)
++                except (NotImplementedError, PermissionError):
++                    self.skipTest("Creating symlinks requires filesystem support and permission")
++                path = root / "z.py"
++                path.write_text("open('a.txt', 'w')\n", encoding="utf-8")
++
++                result = run_check(tmp)
++
++                diagnostic = f"{path}:1: text-mode open without an encoding\n"
++                self.assertEqual((result.returncode, result.stdout), (1, diagnostic), result.stderr)
++
++    def test_hard_link_to_source_is_reported_once(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            path = Path(tmp) / "report.py"
++            path.write_text("open('a.txt', 'w')\n", encoding="utf-8")
++            try:
++                os.link(path, Path(tmp) / "report_alias.py")
++            except (NotImplementedError, OSError) as error:
++                if isinstance(error, OSError) and error.errno not in {errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP}:
++                    raise
++                self.skipTest("The test filesystem does not support hard links")
++
++            result = run_check(tmp)
++
++            diagnostic = f"{path}:1: text-mode open without an encoding\n"
++            self.assertEqual((result.returncode, result.stdout), (1, diagnostic))
++
++    def test_source_permission_error_propagates(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            path = Path(tmp) / "report.py"
++            path.touch()
++            stat = Path.stat
++
++            def stat_with_unreadable_source(candidate, *args, **kwargs):
++                if candidate == path:
++                    raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
++                return stat(candidate, *args, **kwargs)
++
++            with patch.object(Path, "stat", stat_with_unreadable_source):
++                with self.assertRaises(PermissionError) as error:
++                    main([tmp])
++
++            self.assertEqual((error.exception.errno, error.exception.filename), (errno.EACCES, str(path)))
++
++    def test_reports_calls_in_python_source_with_an_encoding_header(self):
++        for filename, source, line in (
++            ("latin1.py", b"# coding: latin-1\nopen('caf\xe9.txt', 'w')\n", 2),
++            ("bom.py", b"\xef\xbb\xbfopen('a.txt', 'w')\n", 1),
++        ):
++            with self.subTest(filename=filename), tempfile.TemporaryDirectory() as tmp:
++                path = Path(tmp) / filename
++                path.write_bytes(source)
++
++                result = run_check(tmp)
++
++                diagnostic = f"{path}:{line}: text-mode open without an encoding\n"
++                self.assertEqual((result.returncode, result.stdout), (1, diagnostic), result.stderr)
+ 
+     def test_open_with_encoding_is_not_reported(self):
+         self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
+ 
+     def test_binary_open_is_not_reported(self):
+-        self.assertEqual(check_source("open('a.bin', 'rb')\n"), [])
++        for source in (
++            "open('a.bin', 'rb')",
++            "builtins.open(path, 'rb')",
++            "io.open('a.bin', mode='rb')",
++            "p.open('rb')",
++            "p.open(mode='rb')",
++            "Path.open(p, 'rb')",
++            "pathlib.Path.open(p, mode='rb')",
++            "pathlib.PosixPath.open(p, 'rb')",
++            "zipfile.Path.open(p, 'rb')",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_direct_calls_without_encoding_are_reported(self):
++        for source in (
++            "builtins.open(path, 'w', -1)",
++            "io.open(path, 'w', newline='')",
++            "io.open(path, mode='w')",
++            "io.open(path)",
++            "io.open(path, mode)",
++            "p.open('w')",
++            "p.open(mode='w')",
++            "p.open()",
++            "p.open(mode=mode)",
++            "Path.open(p, 'w')",
++            "pathlib.Path.open(p, 'w')",
++            "p.write_text('notes')",
++            "Path.read_text(p)",
++            "pathlib.PosixPath.read_text(p)",
++            "pathlib.Path.write_text(p, 'notes')",
++            "PosixPath.write_text(p, 'notes')",
++            "pathlib.WindowsPath.write_text(p, 'notes')",
++            "codecs.open(path, 'w')",
++            "zipfile.Path(zf, name).open()",
++            "zipfile.Path.read_text(p)",
++            "zipfile.Path(zf).joinpath(name).open('r')",
++            "zipfile.Path(zf, 'child/content').parent.joinpath('content').open('r')",
++            "zipfile.Path(zf).joinpath('child/content').parent.joinpath('content').open('r')",
++            "zipfile.Path(zf, '').parent.joinpath('notes.txt').open('r', -1)",
++            "zipfile.Path(zf).parent.joinpath('notes.txt').open('r', -1)",
++            "open(path, mode='r', **options)",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [1])
++
++    def test_direct_calls_with_encoding_are_not_reported(self):
++        for source in (
++            "open('a.txt', 'w', -1, 'utf-8')",
++            "open(path, encoding=ENCODING)",
++            "builtins.open(path, 'w', -1, 'utf-8')",
++            "io.open(path, 'w', -1, 'utf-8')",
++            "io.open(path, 'w', encoding='utf-8')",
++            "p.open('w', -1, 'utf-8')",
++            "p.open(encoding='utf-8')",
++            "Path.open(p, 'w', -1, 'utf-8')",
++            "p.read_text('utf-8')",
++            "Path.read_text(p, 'utf-8')",
++            "p.write_text('notes', encoding='utf-8')",
++            "p.write_text('notes', 'utf-8')",
++            "pathlib.Path.write_text(p, 'notes', 'utf-8')",
++            "pathlib.WindowsPath.write_text(p, 'notes', 'utf-8')",
++            "codecs.open(path, 'w', 'utf-8')",
++            "zipfile.Path(zf, name).open('r', 'utf-8')",
++            "zipfile.Path.open(p, 'r', 'utf-8')",
++            "zipfile.Path.read_text(p, 'utf-8')",
++            "zipfile.Path(zf).joinpath(name).open('r', 'utf-8')",
++            "(zipfile.Path(zf) / name).open('r', 'utf-8')",
++            "zipfile.Path.joinpath(p, name).open('r', 'utf-8')",
++            "zipfile.Path(zf, 'child/content').parent.joinpath('content').open('r', 'utf-8')",
++            "zipfile.Path(zf, at='child/content').parent.open('r', 'utf-8')",
++            "zipfile.Path(zf).joinpath('child/content').parent.joinpath('content').open('r', 'utf-8')",
++            "(zipfile.Path(zf) / 'child/content').parent.joinpath('content').open('r', 'utf-8')",
++            "zipfile.Path(zf, 'child/dir/content').parent.parent.joinpath('other').open('r', 'utf-8')",
++            "zipfile.Path(zf, '').parent.joinpath('notes.txt').open('r', -1, 'utf-8')",
++            "zipfile.Path(zf).parent.joinpath('notes.txt').open('r', -1, 'utf-8')",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
+ 
+     def test_read_text_without_encoding_is_reported(self):
+         self.assertEqual(check_source("p.read_text()\n"), [1])
+ 
++    def test_none_encoding_is_reported(self):
++        for source in (
++            "open('a.txt', encoding=None)",
++            "builtins.open(path, 'w', -1, None)",
++            "io.open(path, 'w', -1, None)",
++            "p.open(encoding=None)",
++            "p.open('w', -1, None)",
++            "p.read_text(None)",
++            "p.write_text('notes', encoding=None)",
++            "pathlib.PosixPath.open(p, 'w', -1, None)",
++            "pathlib.PosixPath.read_text(p, None)",
++            "codecs.open(path, 'w', None)",
++            "zipfile.Path.open(p, 'r', None)",
++            "zipfile.Path.read_text(p, None)",
++            "bz2.open(path, 'wt', 9, None)",
++            "lzma.open(path, 'wt', encoding=None)",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [1])
++
++    def test_unpacked_arguments_without_encoding_are_reported(self):
++        for source in (
++            "p.open(*(), 'r', -1)",
++            "open(*('a.txt', *()), 'w', -1)",
++            "io.open(path, *('w', -1), None, 'strict')",
++            "io.open(path, *['w'], **{'encoding': None})",
++            "p.open(**{**{'encoding': 'utf-8'}, 'encoding': None})",
++            "p.open(*args, 'w', -1)",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [1])
++
++    def test_unpacked_arguments_with_encoding_are_not_reported(self):
++        for source in (
++            "open(*['a.txt', *('w', -1, 'utf-8')])",
++            "io.open(path, *('w', -1, 'utf-8'))",
++            "open(path, **{'encoding': 'utf-8'})",
++            "p.read_text(**{'encoding': None, **{'encoding': 'utf-8'}})",
++            "p.open('r', -1, 'utf-8', *tail)",
++            "p.open(*args, encoding='utf-8')",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_binary_mode_unpacked_from_a_literal_is_not_reported(self):
++        for source in (
++            "open(path, *['rb'])",
++            "io.open(path, **{'mode': 'rb'})",
++            "open(path, **{**{'mode': 'rb'}})",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_unrelated_calls_are_not_reported(self):
++        for source in (
++            "p.read_bytes()",
++            "os.open(path, os.O_RDONLY)",
++            "posix.open(path, os.O_RDONLY)",
++            "nt.open(path, os.O_RDONLY)",
++            "dbm.dumb.open(path)",
++            "gzip.open(path)",
++            "ZipFile(archive).open(name)",
++            "zipfile.ZipFile(archive).open(name)",
++            "ZipFile.open(zf, name)",
++            "zipfile.ZipFile.open(zf, name)",
++            "zipfile.PyZipFile.open(zf, name)",
++            "tarfile.TarFile.open(path)",
++            "tarfile.TarFile(path).open(path)",
++            "tarfile.open(path).open(path)",
++            "tarfile.TarFile.open(path).open(path)",
++            "TarFile.gzopen(path).open(path)",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
++    def test_compression_apis_report_text_open_without_encoding(self):
++        for source in (
++            "gzip.open(path, 'wt')",
++            "bz2.open(path, 'wt')",
++            "lzma.open(path, mode='wt')",
++            "gzip.open(path, 'wt', encoding=None)",
++            "bz2.open(path, mode=mode)",
++            "gzip.open(path, *options)",
++            "gzip.open(path, **options)",
++            "lzma.open(path, **options)",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [1])
++
++    def test_compression_apis_accept_binary_or_explicit_encoding(self):
++        for source in (
++            "gzip.open(path)",
++            "gzip.open(path, **{})",
++            "bz2.open(path)",
++            "lzma.open(path)",
++            "gzip.open(path, 'r')",
++            "bz2.open(path, 'wb')",
++            "lzma.open(path, mode='rb')",
++            "gzip.open(path, 'wt', 9, 'utf-8')",
++            "bz2.open(path, 'wt', 9, 'utf-8')",
++            "lzma.open(path, 'wt', encoding='utf-8')",
++        ):
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), [])
++
+     def test_exporter_is_clean(self):
+         result = run_check("exporter")
+         self.assertEqual(result.returncode, 0, result.stdout)
+diff --git a/tests/test_exporter.py b/tests/test_exporter.py
+index f337904..fdd4332 100644
+--- a/tests/test_exporter.py
++++ b/tests/test_exporter.py
+@@ -3,10 +3,24 @@ import unittest
+ from pathlib import Path
+ 
+ from exporter.assets import copy_asset
++from exporter.csvout import write_rows
++from exporter.notes import save_notes
+ from exporter.report import write_report
+ 
+ 
+ class ExporterTest(unittest.TestCase):
++    def test_csv_is_written_as_utf8_with_csv_line_endings(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            path = Path(tmp) / "rows.csv"
++            write_rows(path, [["café", "tea"]])
++            self.assertEqual(path.read_bytes(), b"caf\xc3\xa9,tea\r\n")
++
++    def test_notes_are_written_as_utf8(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            directory = Path(tmp)
++            save_notes(directory, "café")
++            self.assertEqual((directory / "NOTES.txt").read_bytes(), b"caf\xc3\xa9")
++
+     def test_report_has_one_line_per_item(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             path = Path(tmp) / "report.txt"

@@ -1,0 +1,21 @@
+on the fix: 54 tests ran, 0 failed
+on the base: 54 tests ran, 5 failed
+  Gradle exited with 1.
+  WildcardTests.typeVariableActualWhoseBoundAdmitsNullIsRefusedByNonNullWildcard
+  WildcardTests.nonNullBoundedTypeVariableWildcardRefusesTypeVariableThatMayBeNull
+  WildcardTests.typeVariableActualInUnmarkedCodeIsRefusedByNonNullWildcard
+  WildcardTests.subtypeWhoseBoundAdmitsNullIsRefusedByTypeVariableWildcardOnlyWhenThatVariableCannotBeNull
+  WildcardTests.overrideReturningNullableBoundTypeArgumentIsRefusedWhereNonNullWildcardIsRequired
+  
+  54 tests completed, 5 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-a7lnh9vp/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 3s

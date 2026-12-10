@@ -1,0 +1,21 @@
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_lowercase_sku (tests.test_cart.CartTest) ... ok
+test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_get_known_sku (tests.test_catalog.CatalogTest) ... ok
+test_get_unknown_sku (tests.test_catalog.CatalogTest) ... ok
+test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_scanned_sku (tests.test_returns.MatchReturnTest) ... ok
+test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_lowercase_sku (tests.test_search.LookupTest) ... ok
+test_lookup_scanned_sku (tests.test_search.LookupTest) ... ok
+test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) ... ok
+test_other_skus_are_rejected_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) ... ok
+test_flags_a_call_and_ignores_other_methods (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_only_the_owner_strips_or_upper_cases (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_reserve_lowercase_sku (tests.test_stock.StockTest) ... ok
+test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.002s
+
+OK

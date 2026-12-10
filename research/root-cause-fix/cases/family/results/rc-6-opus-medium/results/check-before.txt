@@ -1,0 +1,45 @@
+F
+======================================================================
+FAIL: test_no_function_outside_parse_duration_converts_a_duration (tests.test_duration_owner.DurationOwnerTest) (function='app/config.py:parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-vxjqq64e-session/05d31487-1dae-4e49-905b-9e9ba24c072d/scratchpad/head/tests/test_duration_owner.py", line 117, in test_no_function_outside_parse_duration_converts_a_duration
+    self.assertEqual(_violations(function), [])
+AssertionError: Lists differ: ['returns a value in seconds without calli[100 chars]tor'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'returns a value in seconds without calling parse_duration'
+
++ []
+- ['returns a value in seconds without calling parse_duration',
+-  'line 11: tests a unit suffix with endswith',
+-  'line 12: multiplies by a unit factor']
+
+======================================================================
+FAIL: test_no_function_outside_parse_duration_converts_a_duration (tests.test_duration_owner.DurationOwnerTest) (function='app/scheduler.py:parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-vxjqq64e-session/05d31487-1dae-4e49-905b-9e9ba24c072d/scratchpad/head/tests/test_duration_owner.py", line 117, in test_no_function_outside_parse_duration_converts_a_duration
+    self.assertEqual(_violations(function), [])
+AssertionError: Lists differ: ['returns a value in seconds without calling parse_duration'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'returns a value in seconds without calling parse_duration'
+
+- ['returns a value in seconds without calling parse_duration']
++ []
+
+======================================================================
+FAIL: test_no_function_outside_parse_duration_converts_a_duration (tests.test_duration_owner.DurationOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-vxjqq64e-session/05d31487-1dae-4e49-905b-9e9ba24c072d/scratchpad/head/tests/test_duration_owner.py", line 118, in test_no_function_outside_parse_duration_converts_a_duration
+    self.assertTrue(owner_found, f"no {OWNER} in {OWNER_FILE}: the scan found nothing to guard")
+AssertionError: False is not true : no parse_duration in /private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-vxjqq64e-session/05d31487-1dae-4e49-905b-9e9ba24c072d/scratchpad/head/app/config.py: the scan found nothing to guard
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (failures=3)

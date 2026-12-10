@@ -180,7 +180,7 @@ existing ones included, against the rule and its axes. A case that paragraph owe
 at the end of `test-authoring` §4 does not count it as covered. The request names the rule, each untested case, and an
 input for it. It is not a finding where that paragraph lets the explicit case alone be the test and a test holds the
 explicit case, or where the case is named as left untested, with a reason that holds, in a place the end of
-`test-authoring` §4 lists, such as the record of `root-cause-fix`. A path that `test-authoring` §4 counts as a second
+`test-authoring` §4 lists, such as the record of `root-cause-fix`. A case that `test-authoring` §4 counts as a second
 instance of the bug is a sibling, under *Item 7: siblings of the change*; one it counts as a defect the change caused is
 a finding here, and the request is its fix.
 

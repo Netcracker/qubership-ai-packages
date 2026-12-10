@@ -1,0 +1,25 @@
+test_guard_reports_sku_normalization_only (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_no_direct_sku_normalization_outside_sku_module (tests.test_sku_normalization.SkuNormalizationTest) ... FAIL
+
+======================================================================
+FAIL: test_no_direct_sku_normalization_outside_sku_module (tests.test_sku_normalization.SkuNormalizationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_sku_normalization.py", line 31, in test_no_direct_sku_normalization_outside_sku_module
+    self.assertEqual(violations, [], "Use normalize_sku for typed and scanned SKUs.")
+AssertionError: Lists differ: ['shop/cart.py:14: sku.upper()', 'shop/ret[85 chars]r()'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
++ []
+- ['shop/cart.py:14: sku.upper()',
+-  'shop/returns.py:9: sku.strip()',
+-  'shop/search.py:6: sku.strip()',
+-  'shop/stock.py:14: sku.upper()'] : Use normalize_sku for typed and scanned SKUs.
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=1)

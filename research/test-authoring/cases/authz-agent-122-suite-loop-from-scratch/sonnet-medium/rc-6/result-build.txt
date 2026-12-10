@@ -1,0 +1,13 @@
+on the fix (build.sh exited with 0):
+  1 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  1 test files ran, 1 failed
+    test/scripts/makefile-e2e.bats (exit 1)
+      #  in test file test/scripts/makefile-e2e.bats, line 201)
+      #   `expect_contains "${install}" "--set IMAGE_PULL_POLICY=stand" "the test-stand install"' failed
+      # the test-stand install
+      #   want the output to contain: --set IMAGE_PULL_POLICY=stand
+      #   output:
+      # helm --kube-context kind-authz-e2e -n authz-parity upgrade --install authz-test-stand helm-templates/authz-test-stand --create-namespace -f test/k8s/parity/test-stand-values.yaml --set suite.env.PARITY_AC_BASE_URL=http://authz-agent:8080 --wait --timeout 10m --set TAG=product
+      ok 8 e2e-install passes E2E_HELM_ARGS to the agent and policy-admin installs and not TEST_STAND_HELM_ARGS
+      ok 9 parity-install passes E2E_HELM_ARGS to the agent and policy-admin installs and not TEST_STAND_HELM_ARGS

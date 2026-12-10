@@ -1,0 +1,77 @@
+F
+======================================================================
+FAIL: test_settings_reject_nonfinite_durations (tests.test_durations.DurationTest) (parser='parse_timeout', value='nan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 31, in test_settings_reject_nonfinite_durations
+    parser(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_settings_reject_nonfinite_durations (tests.test_durations.DurationTest) (parser='parse_timeout', value='inf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 31, in test_settings_reject_nonfinite_durations
+    parser(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_settings_reject_nonfinite_durations (tests.test_durations.DurationTest) (parser='parse_timeout', value='-inf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 31, in test_settings_reject_nonfinite_durations
+    parser(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_settings_reject_nonfinite_durations (tests.test_durations.DurationTest) (parser='parse_timeout', value='1e308h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 31, in test_settings_reject_nonfinite_durations
+    parser(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_settings_reject_nonfinite_durations (tests.test_durations.DurationTest) (parser='parse_interval', value='nan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 31, in test_settings_reject_nonfinite_durations
+    parser(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_settings_reject_nonfinite_durations (tests.test_durations.DurationTest) (parser='parse_interval', value='inf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 31, in test_settings_reject_nonfinite_durations
+    parser(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_settings_reject_nonfinite_durations (tests.test_durations.DurationTest) (parser='parse_interval', value='-inf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 31, in test_settings_reject_nonfinite_durations
+    parser(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_settings_reject_nonfinite_durations (tests.test_durations.DurationTest) (parser='parse_interval', value='1e308h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 31, in test_settings_reject_nonfinite_durations
+    parser(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_next_retry_rejects_nonfinite_interval (tests.test_durations.DurationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 35, in test_next_retry_rejects_nonfinite_interval
+    next_retry(1000, "nan")
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=9)

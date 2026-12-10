@@ -1,0 +1,35 @@
+test_duration_entry_points_have_no_local_integer_conversion (tests.test_duration_parsing.DurationParsingArchitectureTest) ... 
+======================================================================
+FAIL: test_duration_entry_points_have_no_local_integer_conversion (tests.test_duration_parsing.DurationParsingArchitectureTest) (parser='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-check.Hf5tAG/tests/test_duration_parsing.py", line 128, in test_duration_entry_points_have_no_local_integer_conversion
+    self.assertEqual(direct_conversions, [])
+AssertionError: Lists differ: ['int(value)', 'int(value[:-1])'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'int(value)'
+
+- ['int(value)', 'int(value[:-1])']
++ []
+
+======================================================================
+FAIL: test_duration_entry_points_have_no_local_integer_conversion (tests.test_duration_parsing.DurationParsingArchitectureTest) (parser='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-check.Hf5tAG/tests/test_duration_parsing.py", line 128, in test_duration_entry_points_have_no_local_integer_conversion
+    self.assertEqual(direct_conversions, [])
+AssertionError: Lists differ: ['int(value)'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'int(value)'
+
+- ['int(value)']
++ []
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (failures=2)

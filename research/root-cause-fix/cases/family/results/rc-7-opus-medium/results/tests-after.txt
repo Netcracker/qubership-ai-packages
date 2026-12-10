@@ -1,0 +1,22 @@
+test_a_number_with_or_without_a_unit_suffix_is_converted_to_seconds (tests.test_config.ParseDurationTest) ... ok
+test_a_value_other_than_digits_with_an_optional_unit_suffix_is_refused (tests.test_config.ParseDurationTest) ... ok
+test_port (tests.test_config.ParsePortTest) ... ok
+test_hours (tests.test_config.ParseTimeoutTest) ... ok
+test_minutes (tests.test_config.ParseTimeoutTest) ... ok
+test_seconds (tests.test_config.ParseTimeoutTest) ... ok
+test_seconds_suffix (tests.test_config.ParseTimeoutTest) ... ok
+test_a_port_parser_is_not_a_duration_parser (tests.test_duration_owner.DurationOwnerTest) ... ok
+test_a_seconds_parser_that_calls_int_is_flagged (tests.test_duration_owner.DurationOwnerTest) ... ok
+test_app_parses_durations_only_through_the_owner (tests.test_duration_owner.DurationOwnerTest) ... ok
+test_a_negative_interval_is_refused (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_hours (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_minutes (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_seconds_suffix (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry_with_an_hour_suffix (tests.test_scheduler.SchedulerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.005s
+
+OK

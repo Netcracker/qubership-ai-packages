@@ -243,18 +243,18 @@ forces quoting. Another is an input that changes the outcome, such as the delimi
 the delimiter and not with `,`. A third is another path the specification requires to apply the same rule, such as the
 header row or the streaming writer. An axis is a choice the test makes; an interleaving that only the scheduler picks is
 not one. The stopping rule at the end of this section counts the cases the axes owe, and a combination of axes is owed
-only where the decision-table bullet asks for one. Run a case on another path on the base commit and after the fix. A
-path whose result on some input after the fix breaks the rule in a way the base commit did not is a defect the change
-caused, and the change fixes it. One that shows the reported symptom on both is a second instance of the bug: where the
-change does not fix that path too and the task does not ask it to, leave it out and name the path and its input as an
-open defect, in a place the end of this section lists. One case is an input that shows the reported symptom on the base
-commit, kept as an explicit example. It is the reported input, reduced where it is large or cannot enter the repository,
-or one built to show the symptom where none reproduces it. Where no hook, latch, or injected scheduler the code offers
-can order a race, the explicit case repeats the racing operations: it fails in a recorded share of runs on the base
-commit and in none of as many runs on the fix. The other cases may pass on the base commit; each still names the
-production change that would fail it (§1). The explicit case alone is the test where no axis of the rule has a second
-partition or a boundary, or where no oracle gives the outcome of any other input: no expected value can be derived for
-it, and no relation or reference answers it.
+only where the decision-table bullet asks for one. Run a case on each other path the rule covers, and on another input
+of the same path that may show the reported symptom, on the base commit and after the fix. A case whose result after the
+fix breaks the rule in a way the base commit did not is a defect the change caused, and the change fixes it. One that
+shows the reported symptom on both is a second instance of the bug: where the change does not fix it too and the task
+does not ask it to, leave it out and name its path and input as an open defect, in a place the end of this section
+lists. One case is an input that shows the reported symptom on the base commit, kept as an explicit example. It is the
+reported input, reduced where it is large or cannot enter the repository, or one built to show the symptom where none
+reproduces it. Where no hook, latch, or injected scheduler the code offers can order a race, the explicit case repeats
+the racing operations: it fails in a recorded share of runs on the base commit and in none of as many runs on the fix.
+The other cases may pass on the base commit; each still names the production change that would fail it (§1). The
+explicit case alone is the test where no axis of the rule has a second partition or a boundary, or where no oracle gives
+the outcome of any other input: no expected value can be derived for it, and no relation or reference answers it.
 
 - **One case per equivalence partition.** Partition each input into classes the specification treats alike, valid and
   invalid; the classes do not overlap and none is empty. One value stands for its whole class. A second value from
@@ -311,7 +311,7 @@ existing tests, and stop when every partition of the changed input has one case,
 partition of a varied argument that the changed behavior distinguishes has one, and every feasible column and transition
 the change reached has one, counting the tests that already exist, and a run the change records where the repository's
 existing test harness cannot express the case. For a bug fix, each axis of the rule the bug broke counts as a changed
-input, except where the bug-fix paragraph of this section lets the explicit case alone be the test or names a path as an
+input, except where the bug-fix paragraph of this section lets the explicit case alone be the test or names a case as an
 open defect. Name a partition in the commit message, the pull request description, or the ledger or fix record a review
 of the change is handed, only where the change leaves it untested, with the reason, or where the specification leaves
 its expected behavior open; ask about the second where the session has a user to ask.

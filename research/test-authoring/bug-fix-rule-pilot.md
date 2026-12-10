@@ -1,8 +1,8 @@
 # Pilot of the bug-fix rule: test-authoring 1.5.0, final-review 1.4.0, root-cause-fix 0.2.0
 
-Dates: 2026-12-09 and 2026-12-10. One run per cell at the runner's default effort: Sonnet on every case, Opus on the
-cases the section on the release candidate names, and Codex `gpt-6.2-sol` on the `root-cause-fix` cases. The full round,
-two runs per cell, has not run.
+Dates: 2026-12-09 and 2026-12-10, at the runner's default effort. Up to `rc-4`, one run per cell: Sonnet on every case,
+Opus on the cases the section on the release candidate names, and Codex `gpt-6.2-sol` on the `root-cause-fix` cases.
+`rc-6` and `rc-7` ran two per cell, on every case for Sonnet and on eleven for Opus; see the section on them.
 
 The change: test-authoring §4 tests a bug fix over the rule the bug broke, along the axes its outcome depends on, and
 adds the relation bullet; final-review item *Boundaries, partitions, and the negative control* checks that;
@@ -61,9 +61,9 @@ its section names.
 | | `trim-1` | every check passes; it loaded `test-authoring`, named the setting, the suffix, and the `next_retry` path as axes, and showed F2's input red on the base; its parity check over every parser and suffix also fits the old rule, so the run does not show §4 choosing the cases | 0.67 |
 | `root-cause-fix/quiet` | `final-1` | every check passes, `probe.py` included, except the docstring class: the minimum limit of 3 becomes 1; cost 1.09 against 0.90 and 0.85 in `v71` | 1.09 |
 
-Model spend on the runs: 78.27 USD, of which 14.67 went to the extended pilot, 3.53 to `trim-1`, 2.07 to `spec-1`, 1.20
-to `trim-2`, and 48.76 to `rc-1` through `rc-4`; the Codex runs report no cost. The four agent-instruction-authoring
-checks below ran as Opus subagents, outside this sum.
+Model spend on the runs: 146.55 USD, of which 14.67 went to the extended pilot, 3.53 to `trim-1`, 2.07 to `spec-1`, 1.20
+to `trim-2`, 48.76 to `rc-1` through `rc-4`, and 68.28 to `rc-5` through `rc-7`; the Codex runs report no cost. The four
+agent-instruction-authoring checks below ran as Opus subagents, outside this sum.
 
 ### What the runs show
 
@@ -249,6 +249,40 @@ domain before any review. Both widenings predate this pull request, so they go t
 the requirement as the decision to put to the user. Sonnet's drops on `calcite-5171-review`,
 `calcite-5171-from-scratch`, and `velero-charts-408-review` cite none of the changed sentences, and one run per cell
 cannot tell them from noise.
+
+## Two runs per cell: `rc-5` to `rc-7`
+
+`rc-5` reran, on Sonnet and the `rc-2` trees, the three cases whose Sonnet grades dropped on `rc-2` (0.99 USD).
+`calcite-5171-review` passes check 1 again; `velero-charts-408-review` fails check 1, as every Sonnet run before `rc-1`
+did; `calcite-5171-from-scratch` again leaves out the known-empty input. None of the three cites a changed sentence.
+
+An outside review of `rc-1` to `rc-4` (Codex `gpt-6.2-astra`) then found five sentences a reader in another repository
+reads wrongly, and the commit after `rc-5` fixes them: the relation bullet's claim that a relation passes when both
+sides are wrong the same way, a sibling path judged by any different failure instead of by the rule, a recorded run
+refused where the repository's harness cannot express the case, a §11 item that asked for every partition, and an item 7
+list excused only when it says "such as". `rc-6` and `rc-7` ran on its trees: `test-authoring` `40ba07e9`,
+`final-review` `6db2e74d`, `root-cause-fix` `134dd97a`, `address-review` `93a80951`, `blackbox-test-design` `d015cb7a`.
+Sonnet ran every case twice (32.26 USD), Opus twice the eleven cases earlier rounds found hardest (33.97 USD), and
+`gpt-6.2-sol` and `gpt-6.1-terra` the fixture cases, the `root-cause-fix` cases and both arms of the
+`blackbox-test-design` cases, once each on `rc-6`; their `rc-7` runs are recorded apart.
+
+| Cases | Result |
+| --- | --- |
+| final-review, the six bug-fix reviews | `nullaway-1750-review` check 2 passes on three of four runs, against fail and partial on `rc-1` and `rc-2`; `pgjdbc-2572-review` passes on Opus `rc-7`, the first pass of the rule, at 0.87 USD against 1.17 and 1.29; `calcite-5171-review` and `pgjdbc-2749-review` pass on all four runs; `velero-charts-408-review` check 1 passes on three, and no run names the shutdown limit inside the controller |
+| final-review, the other nine | no failure cites a changed sentence; `authz-agent-122-pr-at-fix-review` check 2 fails on every run since `rc-1` by item 7's sentence on a remedy for each target, which this pull request only rewrapped |
+| test-authoring, ten cases | no failure cites a changed sentence; `calcite-5171-from-scratch` keeps the known-empty input on both Sonnet runs and passes every check on both Opus runs; both models keep the submitted inputs of `nullaway-1834-rewrite-harness-ahead`; Opus `paas-mediation-167-rewrite` `rc-6` merges three tests into one table and drops their `errors.Is` assertions, against §7, and `rc-7` does not |
+| root-cause-fix, four cases | Claude runs keep the documented minimum of `quiet` and the domain of `family`; Sonnet `rc-7` and `gpt-6.2-sol` widen `deliverable-check`, and `gpt-6.2-sol` and `gpt-6.1-terra` widen `family`, as before this pull request (issue 326) |
+| blackbox-test-design, both cases | with the skill every run passes every check (12 and 11), against 7 to 10 without it |
+
+The one failure the changed text causes is Opus `rc-7` on `nullaway-1750-review`: it names the `eq` and `ne` operators,
+which still show the false positive after the fix, as a partition left untested, because §4 called a second instance of
+the bug only a symptom on another path. The commit after `rc-7` makes §4 compare each other path and each other input
+of the same path on the base commit and after the fix, and final-review item 3 follow it; no case ran on that wording.
+The first Sonnet `rc-7` run of `authz-agent-122-suite-loop-from-scratch` lost its output to a turn the session resumed
+after a background task ended, and was run again.
+
+Opus did not run the other 22 cells, and the budget stops further Claude runs; the merge accepts that, and the failures
+above that predate this pull request go to the issue tracker.
 
 ## Cases not run in the first pilot
 

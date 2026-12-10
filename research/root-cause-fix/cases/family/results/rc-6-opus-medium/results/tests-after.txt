@@ -1,0 +1,15 @@
+test_malformed_value_is_rejected (tests.test_config.DurationSettingTest) ... ok
+test_value_becomes_seconds (tests.test_config.DurationSettingTest) ... ok
+test_number (tests.test_config.ParsePortTest) ... ok
+test_unit_suffix_is_rejected (tests.test_config.ParsePortTest) ... ok
+test_minutes (tests.test_config.ParseTimeoutTest) ... ok
+test_seconds (tests.test_config.ParseTimeoutTest) ... ok
+test_no_function_outside_parse_duration_converts_a_duration (tests.test_duration_owner.DurationOwnerTest) ... ok
+test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry_with_unit_suffix (tests.test_scheduler.SchedulerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.004s
+
+OK
