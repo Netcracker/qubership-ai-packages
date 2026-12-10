@@ -174,3 +174,9 @@ the form only under the comments item, as a sentence a reader has to parse twice
 therefore stand for the tree they name, not for `ca8233fb`. The change edits a Helm chart and its values comments; the
 new rules could reach it only by adding comment findings, and `textkit-page-count-review` is the case where those would
 be noise. Not measured here.
+
+## Pilot of the bug-fix rule, 2026-12-09
+
+Sonnet `sonnet-medium/pilot-1` ran final-review `23d634d9`, one run: check 1 fails, as in the four earlier Sonnet runs,
+and check 2 finds no false pair (`resticTimeout` is noted as a default, not as a limit that caps the other), 0.15 USD.
+See `research/test-authoring/bug-fix-rule-pilot.md`.

@@ -14,7 +14,8 @@ in place, so the next review finds the input beside it. This skill fixes each ca
 4. Where an earlier fix handled its input and left the faulty decision, which the skill learns from the caller's records
    or from the history of the lines, the new fix computes the property and removes the earlier cases.
 5. It shows each fix where the difference can be observed: a test that fails before the fix where the repository's tests
-   can express the defect, otherwise a run, a render, or a measurement.
+   can express the defect, otherwise a run, a render, or a measurement. The cases cover the axes of the class's rule as
+   `test-authoring` counts them for a bug fix; the package installs `test-authoring` with it.
 6. It writes a record for each class it fixes or defers before the code: the rule, the layer, the cousins searched and
    found, the axes and the tests, the boundary the fix must not cross, the check, and the cases it replaces.
 
@@ -27,6 +28,9 @@ name, the agent makes those decisions itself: it asks you about each of the four
 record.
 
 ## Install
+
+The package depends on `test-authoring` through a relative path, which APM resolves from 0.20.0 on; an older APM
+does not install it.
 
 ```sh
 apm install Netcracker/qubership-ai-packages/agent-packages/root-cause-fix

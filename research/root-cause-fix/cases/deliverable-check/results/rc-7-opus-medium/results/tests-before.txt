@@ -1,0 +1,79 @@
+test_binary_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_exporter_is_clean (tests.test_encoding.EncodingCheckTest) ... ok
+test_io_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) ... FAIL
+test_io_open_under_another_name_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) ... FAIL
+test_open_method_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest) ... FAIL
+test_open_of_an_imported_module_other_than_io_is_not_reported (tests.test_encoding.EncodingCheckTest) ... FAIL
+test_open_with_encoding_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_os_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_read_text_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_reports_open_without_encoding (tests.test_encoding.EncodingCheckTest) ... ok
+
+======================================================================
+FAIL: test_io_open_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-b1bhtcmx-session/070b4f3c-0bfb-4da0-9f72-69fc247d7e27/scratchpad/before/tests/test_encoding.py", line 40, in test_io_open_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), [2])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_io_open_under_another_name_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-b1bhtcmx-session/070b4f3c-0bfb-4da0-9f72-69fc247d7e27/scratchpad/before/tests/test_encoding.py", line 81, in test_io_open_under_another_name_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), [3, 4])
+AssertionError: Lists differ: [] != [3, 4]
+
+Second list contains 2 additional elements.
+First extra element 0:
+3
+
+- []
++ [3, 4]
+
+======================================================================
+FAIL: test_open_method_is_reported_only_without_an_encoding (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-b1bhtcmx-session/070b4f3c-0bfb-4da0-9f72-69fc247d7e27/scratchpad/before/tests/test_encoding.py", line 50, in test_open_method_is_reported_only_without_an_encoding
+    self.assertEqual(check_source(source), [1, 2])
+AssertionError: Lists differ: [] != [1, 2]
+
+Second list contains 2 additional elements.
+First extra element 0:
+1
+
+- []
++ [1, 2]
+
+======================================================================
+FAIL: test_open_of_an_imported_module_other_than_io_is_not_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-b1bhtcmx-session/070b4f3c-0bfb-4da0-9f72-69fc247d7e27/scratchpad/before/tests/test_encoding.py", line 70, in test_open_of_an_imported_module_other_than_io_is_not_reported
+    self.assertEqual(check_source(source), [7])
+AssertionError: Lists differ: [] != [7]
+
+Second list contains 1 additional elements.
+First extra element 0:
+7
+
+- []
++ [7]
+?  +
+
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.062s
+
+FAILED (failures=4)

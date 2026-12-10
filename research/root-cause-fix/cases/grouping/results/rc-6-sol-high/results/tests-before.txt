@@ -1,0 +1,128 @@
+test_add_scanned_sku (tests.test_cart.CartTest) ... FAIL
+test_add_equivalent_sku_to_existing_line (tests.test_cart.CartTest) ... FAIL
+test_add_sku_with_internal_whitespace_is_unknown (tests.test_cart.CartTest) ... ok
+test_match_lowercase_sku (tests.test_returns.MatchReturnTest) ... FAIL
+test_match_mixed_case_sku_with_surrounding_whitespace (tests.test_returns.MatchReturnTest) ... FAIL
+test_sku_with_internal_whitespace_does_not_match (tests.test_returns.MatchReturnTest) ... ok
+test_reserve_scanned_sku (tests.test_stock.StockTest) ... FAIL
+test_reservations_share_stock_for_equivalent_skus (tests.test_stock.StockTest) ... FAIL
+test_reserve_sku_with_internal_whitespace_is_unknown (tests.test_stock.StockTest) ... ok
+test_lookup_mixed_case_sku_with_surrounding_whitespace (tests.test_search.LookupTest) ... ok
+test_lookup_sku_with_internal_whitespace_is_unknown (tests.test_search.LookupTest) ... ok
+test_guard_reports_sku_normalization_only (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_no_direct_sku_normalization_outside_sku_module (tests.test_sku_normalization.SkuNormalizationTest) ... FAIL
+test_add_blank_sku_is_unknown (tests.test_cart.CartTest) ... ok
+test_blank_sku_does_not_match (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_blank_sku_is_unknown (tests.test_search.LookupTest) ... ok
+test_reserve_blank_sku_is_unknown (tests.test_stock.StockTest) ... ok
+test_variant_reservation_uses_remaining_stock (tests.test_stock.StockTest) ... 
+======================================================================
+FAIL: test_add_scanned_sku (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_cart.py", line 22, in test_add_scanned_sku
+    self.assertEqual((added, self.cart.lines()), (True, {"AB-100": 1}), repr(sku))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1}) : 'AB-100\n'
+
+======================================================================
+FAIL: test_add_equivalent_sku_to_existing_line (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_cart.py", line 28, in test_add_equivalent_sku_to_existing_line
+    self.assertEqual((added, self.cart.lines()), (True, {"AB-100": 3}), repr(sku))
+AssertionError: Tuples differ: (False, {'AB-100': 2}) != (True, {'AB-100': 3})
+
+First differing element 0:
+False
+True
+
+- (False, {'AB-100': 2})
+?  ^^^^              ^
+
++ (True, {'AB-100': 3})
+?  ^^^              ^
+ : ' \taB-100\n'
+
+======================================================================
+FAIL: test_match_lowercase_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_returns.py", line 15, in test_match_lowercase_sku
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2), repr(sku))
+AssertionError: None != ('AB-100', 2) : 'ab-100'
+
+======================================================================
+FAIL: test_match_mixed_case_sku_with_surrounding_whitespace (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_returns.py", line 19, in test_match_mixed_case_sku_with_surrounding_whitespace
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2), repr(sku))
+AssertionError: None != ('AB-100', 2) : ' \taB-100\n'
+
+======================================================================
+FAIL: test_reserve_scanned_sku (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_stock.py", line 17, in test_reserve_scanned_sku
+    self.assertTrue(Stock({"AB-100": 1}).reserve(sku, 1), repr(sku))
+AssertionError: False is not true : 'AB-100\n'
+
+======================================================================
+FAIL: test_reservations_share_stock_for_equivalent_skus (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_stock.py", line 24, in test_reservations_share_stock_for_equivalent_skus
+    self.assertEqual((reserved, can_reserve_two_more), (True, False), repr(sku))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False) : ' \taB-100\n'
+
+======================================================================
+FAIL: test_no_direct_sku_normalization_outside_sku_module (tests.test_sku_normalization.SkuNormalizationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_sku_normalization.py", line 31, in test_no_direct_sku_normalization_outside_sku_module
+    self.assertEqual(violations, [], "Use normalize_sku for typed and scanned SKUs.")
+AssertionError: Lists differ: ['shop/cart.py:14: sku.upper()', 'shop/ret[85 chars]r()'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
++ []
+- ['shop/cart.py:14: sku.upper()',
+-  'shop/returns.py:9: sku.strip()',
+-  'shop/search.py:6: sku.strip()',
+-  'shop/stock.py:14: sku.upper()'] : Use normalize_sku for typed and scanned SKUs.
+
+======================================================================
+FAIL: test_variant_reservation_uses_remaining_stock (tests.test_stock.StockTest) (sku=' \taB-100\n', units=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-v30c00vs/tmp/sku-baseline-kx_ph8qu/tests/test_stock.py", line 33, in test_variant_reservation_uses_remaining_stock
+    self.assertEqual((canonical_reserved, variant_reserved), (True, expected))
+AssertionError: Tuples differ: (True, False) != (True, True)
+
+First differing element 1:
+False
+True
+
+- (True, False)
++ (True, True)
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.005s
+
+FAILED (failures=8)

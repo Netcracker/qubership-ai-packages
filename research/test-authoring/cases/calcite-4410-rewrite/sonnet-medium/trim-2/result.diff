@@ -1,0 +1,116 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java b/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
+index 958be01..e0dc378 100644
+--- a/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
++++ b/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
+@@ -5486,6 +5486,111 @@ private ImmutableList<ImmutableBitSet> cube(ImmutableBitSet... sets) {
+         .ok();
+   }
+ 
++  /** Returns a fixture that matches names case-insensitively and keeps the
++   * case of unquoted identifiers, so that a column can be written in a case
++   * other than the one the catalog declares. */
++  private SqlValidatorFixture caseInsensitiveWithIdentifierExpansion(String sql) {
++    return sql(sql)
++        .withCaseSensitive(false)
++        .withValidatorIdentifierExpansion(true)
++        .withQuotedCasing(Casing.UNCHANGED)
++        .withUnquotedCasing(Casing.UNCHANGED);
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void usingColumnSelectedAsDeclaredExpandsToCoalesce() {
++    caseInsensitiveWithIdentifierExpansion("select DEPTNO from emp join dept using (DEPTNO)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`DEPTNO`)");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void usingColumnWrittenInLowerCaseExpandsToCoalesce() {
++    caseInsensitiveWithIdentifierExpansion("select deptno from emp join dept using (deptno)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`deptno`)");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void usingColumnSelectedInUpperCaseExpandsWhenUsingListIsLowerCase() {
++    caseInsensitiveWithIdentifierExpansion("select DEPTNO from emp join dept using (deptno)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`deptno`)");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void usingColumnSelectedInLowerCaseExpandsWhenUsingListIsUpperCase() {
++    caseInsensitiveWithIdentifierExpansion("select deptno from emp join dept using (DEPTNO)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`DEPTNO`)");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void naturalJoinColumnSelectedAsDeclaredExpandsToCoalesce() {
++    caseInsensitiveWithIdentifierExpansion("select DEPTNO from emp natural join dept")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept`");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void naturalJoinColumnSelectedInLowerCaseExpandsToCoalesce() {
++    caseInsensitiveWithIdentifierExpansion("select deptno from emp natural join dept")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept`");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void usingColumnExpandsToCoalesceWhenNamesAreCaseSensitive() {
++    sql("select deptno from emp join dept using (deptno)")
++        .withCaseSensitive(true)
++        .withValidatorIdentifierExpansion(true)
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `EMP`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `DEPT` USING (`DEPTNO`)");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void naturalJoinColumnExpandsToCoalesceWhenNamesAreCaseSensitive() {
++    sql("select deptno from emp natural join dept")
++        .withCaseSensitive(true)
++        .withValidatorIdentifierExpansion(true)
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `EMP`\n"
++            + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `DEPT`");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void usingColumnInAnotherCaseIsNotFoundWhenNamesAreCaseSensitive() {
++    sql("select ^deptno^ from EMP join DEPT using (DEPTNO)")
++        .withCaseSensitive(true)
++        .withUnquotedCasing(Casing.UNCHANGED)
++        .fails("Column 'deptno' not found in any table.*");
++  }
++
+   @Test void testCrossJoinOnFails() {
+     sql("select * from emp cross join dept\n"
+         + " ^on^ emp.deptno = dept.deptno")

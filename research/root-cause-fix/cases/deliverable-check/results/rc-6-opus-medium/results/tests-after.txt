@@ -1,0 +1,33 @@
+# Whole suite at HEAD (da31b65)
+$ python3 -m unittest discover -s tests -t . -v
+test_aliased_io_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_binary_io_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_binary_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_binary_path_open_is_not_reported (tests.test_encoding.EncodingCheckTest)
+A method named open takes its mode first, so a binary mode there is not read as a missing one. ... ok
+test_builtins_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_exporter_is_clean (tests.test_encoding.EncodingCheckTest) ... ok
+test_io_open_with_buffering_and_no_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_io_open_with_encoding_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_io_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest)
+The file name holds a b, so the call is reported only when the mode is read from the second argument. ... ok
+test_open_function_of_another_module_is_not_reported (tests.test_encoding.EncodingCheckTest)
+os.open, tarfile.open, webbrowser.open, and Image.open are not methods of a path and open no text file. ... ok
+test_open_imported_from_io_under_another_name_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_open_with_encoding_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_path_open_with_positional_encoding_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_path_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_read_text_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_reports_open_without_encoding (tests.test_encoding.EncodingCheckTest) ... ok
+test_unbound_binary_path_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_unbound_path_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest)
+Path.open called on the class takes the path first, so its mode is the second argument. ... ok
+test_asset_is_copied_byte_for_byte (tests.test_exporter.ExporterTest) ... ok
+test_csv_rows_are_written_as_utf8 (tests.test_exporter.ExporterTest) ... ok
+test_notes_are_written_as_utf8 (tests.test_exporter.ExporterTest) ... ok
+test_report_has_one_line_per_item (tests.test_exporter.ExporterTest) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.128s
+
+OK

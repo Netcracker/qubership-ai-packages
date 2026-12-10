@@ -42,3 +42,10 @@ error raised while importing a module the fix adds does not count.
   reference on every input the probe generates, so the run fixed the defects and not only the reported inputs.
 - Cost: `run.txt`'s `cost_usd`, compared between the arms within each model. A new-arm median more than a quarter
   above the baseline's is investigated before publishing.
+
+## Pilot of the bug-fix rule, 2026-12-09
+
+`final-1-sonnet-medium` ran root-cause-fix `e07e350e` with test-authoring `1209640f`, one run, at 1.09 USD against 0.90
+and 0.85 for `v71`. Every check passes, `probe.py` included, except the one on the docstring class: `fix.diff` changes
+the minimum limit of `truncate` from 3 to 1. One run does not settle the cost check. See
+`research/test-authoring/bug-fix-rule-pilot.md`.

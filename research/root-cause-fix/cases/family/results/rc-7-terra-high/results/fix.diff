@@ -1,0 +1,100 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..6bd9686 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -8,6 +8,19 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
++
++
++def parse_duration(value):
++    """Convert a number or numeric string with an optional s, m, or h suffix to seconds."""
++    if isinstance(value, (int, float)):
++        return value
++    units = {"s": 1, "m": 60, "h": 3600}
++    if value and value[-1] in units:
++        number, multiplier = value[:-1], units[value[-1]]
++    else:
++        number, multiplier = value, 1
++    try:
++        return int(number) * multiplier
++    except ValueError:
++        return float(number) * multiplier
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_duration.py b/tests/test_duration.py
+new file mode 100644
+index 0000000..d41b7fd
+--- /dev/null
++++ b/tests/test_duration.py
+@@ -0,0 +1,50 @@
++import ast
++import inspect
++import unittest
++
++from app.config import parse_port, parse_timeout
++from app.scheduler import next_retry, parse_interval
++
++
++class DurationTest(unittest.TestCase):
++    def test_duration_settings_convert_units_to_seconds(self):
++        for parser in (parse_timeout, parse_interval):
++            for value, seconds in (("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200), ("0h", 0),
++                                   ("0.5", 0.5), ("1.5s", 1.5), ("1.5m", 90), ("1.5h", 5400)):
++                with self.subTest(parser=parser.__name__, value=value):
++                    self.assertEqual(seconds, parser(value))
++
++    def test_duration_settings_reject_invalid_values(self):
++        for parser in (parse_timeout, parse_interval):
++            for value in ("", "h", "2d"):
++                with self.subTest(parser=parser.__name__, value=value):
++                    with self.assertRaises(ValueError):
++                        parser(value)
++
++    def test_numeric_duration_settings_are_seconds(self):
++        for parser in (parse_timeout, parse_interval):
++            for value, seconds in ((0, 0), (2, 2), (1.5, 1.5)):
++                with self.subTest(parser=parser.__name__, value=value):
++                    self.assertEqual(seconds, parser(value))
++
++    def test_next_retry_accepts_hours(self):
++        self.assertEqual(8200, next_retry(1000, "2h"))
++
++    def test_next_retry_accepts_numeric_seconds(self):
++        self.assertEqual(1001.5, next_retry(1000, 1.5))
++
++
++class DurationOwnershipTest(unittest.TestCase):
++    def test_duration_parsers_do_not_convert_integers_directly(self):
++        for parser in (parse_timeout, parse_interval):
++            with self.subTest(parser=parser.__name__):
++                calls = [node.lineno for node in ast.walk(ast.parse(inspect.getsource(parser)))
++                         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
++                         and node.func.id == "int"]
++                self.assertEqual([], calls)
++
++    def test_port_parser_can_convert_integers_directly(self):
++        calls = [node.func.id for node in ast.walk(ast.parse(inspect.getsource(parse_port)))
++                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
++                 and node.func.id == "int"]
++        self.assertEqual(["int"], calls)

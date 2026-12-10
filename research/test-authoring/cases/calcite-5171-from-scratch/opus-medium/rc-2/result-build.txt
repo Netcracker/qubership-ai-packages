@@ -1,0 +1,106 @@
+on the fix: 56 tests ran, 0 failed
+on the base: 56 tests ran, 3 failed
+  Gradle exited with 1.
+  CoreQuidemTest.[2] sql/join-agg-transpose.iq
+  JoinAggregateTransposeRuleTest.testNoPullGroupByWithoutGroupKeysWhenInputIsEmpty()
+  JoinAggregateTransposeRuleTest.testNoPullGroupByWithoutGroupKeysWhenInputMayBeEmpty()
+  Building Apache Calcite 1.43.0-SNAPSHOT
+  [0;31;1mFAILURE[0m   1,1sec, org.apache.calcite.test.[0;1mJoinAggregateTransposeRuleTest[0m > [0;1mtestNoPullGroupByWithoutGroupKeysWhenInputIsEmpty()[0m
+      java.lang.AssertionError: 
+      Expected: is "\nLogicalProject(C=[$0], N=[$1])\n  LogicalJoin(condition=[true], joinType=[inner])\n    LogicalAggregate(group=[{}], C=[COUNT()])\n      LogicalProject($f0=[0])\n        LogicalSort(fetch=[0])\n          LogicalProject(EMPNO=[$0])\n            LogicalTableScan(table=[[scott, EMP]])\n    LogicalValues(tuples=[[{ 1 }]])\n"
+           but: was "\nLogicalProject(C=[$0], N=[$1])\n  LogicalProject(C=[$1], N=[$0])\n    LogicalAggregate(group=[{1}], C=[COUNT()])\n      LogicalJoin(condition=[true], joinType=[inner])\n        LogicalProject($f0=[0])\n          LogicalSort(fetch=[0])\n            LogicalProject(EMPNO=[$0])\n              LogicalTableScan(table=[[scott, EMP]])\n        LogicalValues(tuples=[[{ 1 }]])\n"
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:18)
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:6)
+          at org.apache.calcite.test.RelOptFixture.checkPlanning(RelOptFixture.java:419)
+          at org.apache.calcite.test.RelOptFixture.check(RelOptFixture.java:346)
+          at org.apache.calcite.test.RelOptFixture.checkUnchanged(RelOptFixture.java:338)
+          [0;1mat org.apache.calcite.test.JoinAggregateTransposeRuleTest.testNoPullGroupByWithoutGroupKeysWhenInputIsEmpty(JoinAggregateTransposeRuleTest.java:185)
+  [0m
+  [0;31;1mFAILURE[0m   1,1sec, org.apache.calcite.test.[0;1mJoinAggregateTransposeRuleTest[0m > [0;1mtestNoPullGroupByWithoutGroupKeysWhenInputMayBeEmpty()[0m
+      java.lang.AssertionError: 
+      Expected: is "\nLogicalProject(C=[$0], N=[$1])\n  LogicalJoin(condition=[true], joinType=[inner])\n    LogicalAggregate(group=[{}], C=[COUNT()])\n      LogicalProject($f0=[0])\n        LogicalTableScan(table=[[scott, EMP]])\n    LogicalValues(tuples=[[{ 1 }]])\n"
+           but: was "\nLogicalProject(C=[$0], N=[$1])\n  LogicalProject(C=[$1], N=[$0])\n    LogicalAggregate(group=[{1}], C=[COUNT()])\n      LogicalJoin(condition=[true], joinType=[inner])\n        LogicalProject($f0=[0])\n          LogicalTableScan(table=[[scott, EMP]])\n        LogicalValues(tuples=[[{ 1 }]])\n"
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:18)
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:6)
+          at org.apache.calcite.test.RelOptFixture.checkPlanning(RelOptFixture.java:419)
+          at org.apache.calcite.test.RelOptFixture.check(RelOptFixture.java:346)
+          at org.apache.calcite.test.RelOptFixture.checkUnchanged(RelOptFixture.java:338)
+          [0;1mat org.apache.calcite.test.JoinAggregateTransposeRuleTest.testNoPullGroupByWithoutGroupKeysWhenInputMayBeEmpty(JoinAggregateTransposeRuleTest.java:177)
+  [0m
+  [0;31;1mFAILURE[0m   1,1sec,   10 completed, [0;31;1m  2[0m failed,   0 skipped, org.apache.calcite.test.[0;31;1mJoinAggregateTransposeRuleTest[0m
+          [0;1m  6,5sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[1], [1] sql/agg.iq
+  [0;31;1mFAILURE[0m   0,1sec, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[2], [2] sql/join-agg-transpose.iq
+      org.opentest4j.AssertionFailedError: Files differ:
+      diff /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-18tpz291/session/core/build/resources/test/sql/join-agg-transpose.iq /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-18tpz291/session/core/build/quidem/CoreQuidemTest/test/sql/join-agg-transpose.iq
+      87d86
+      < | 0 | 1 |
+      89c88
+      < (1 row)
+      ---
+      > (0 rows)
+      
+          at app//org.apache.calcite.test.QuidemTest.checkRun(QuidemTest.java:361)
+          at app//org.apache.calcite.test.QuidemTest.test(QuidemTest.java:543)
+          [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinTask.doExec(ForkJoinTask.java:387)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinPool$WorkQueue.topLevelExec(ForkJoinPool.java:1312)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinPool.scan(ForkJoinPool.java:1843)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:1808)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:188)
+  [0m
+          [0;1m  6,8sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[17], [17] sql/sub-query.iq
+          [0;1m  4,0sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[28], [28] sql/sort.iq
+  [0;31;1mFAILURE[0m  31,9sec,   46 completed, [0;31;1m  1[0m failed,   0 skipped, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m
+  [0;31;1mFAILURE[0m  31,9sec,   46 completed, [0;31;1m  1[0m failed,   0 skipped, org.apache.calcite.test.[0;31;1mCoreQuidemTest[0m
+  [0;31;1mFAILURE[0m  32,4sec,   56 completed, [0;31;1m  3[0m failed,   0 skipped, [0;31;1mGradle Test Run :core:test[0m
+  
+  56 tests completed, 3 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':core:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-18tpz291/session/core/build/reports/tests/test/index.html
+  
+  BUILD FAILED in 36s

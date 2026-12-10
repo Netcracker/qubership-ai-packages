@@ -1,0 +1,48 @@
+test_setting_parsers_forward_to_shared_duration_parser (tests.test_duration_architecture.DurationParserArchitectureTest) ... 
+======================================================================
+FAIL: test_setting_parsers_forward_to_shared_duration_parser (tests.test_duration_architecture.DurationParserArchitectureTest) (parser='app.config.parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-yjijsie6/session/tests/test_duration_architecture.py", line 19, in test_setting_parsers_forward_to_shared_duration_parser
+    self.assertEqual(statements, expected_statements, source)
+AssertionError: Lists differ: ["If(test=Call(func=Attribute(value=Name(id[461 chars]]))"] != ["Return(value=Call(func=Name(id='parse_dur[68 chars]]))"]
+
+First differing element 0:
+"If(test=Call(func=Attribute(value=Name(id[355 chars]=[])"
+"Return(value=Call(func=Name(id='parse_dur[67 chars][]))"
+
+First list contains 1 additional elements.
+First extra element 1:
+"Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))"
+
+Diff is 791 characters long. Set self.maxDiff to None to see it. : def parse_timeout(value):
+    """Return the request timeout a setting names, in seconds."""
+    if value.endswith("m"):
+        return int(value[:-1]) * 60
+    return int(value)
+
+
+======================================================================
+FAIL: test_setting_parsers_forward_to_shared_duration_parser (tests.test_duration_architecture.DurationParserArchitectureTest) (parser='app.scheduler.parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-yjijsie6/session/tests/test_duration_architecture.py", line 19, in test_setting_parsers_forward_to_shared_duration_parser
+    self.assertEqual(statements, expected_statements, source)
+AssertionError: Lists differ: ["Ret[24 chars](id='int', ctx=Load()), args=[Name(id='value',[25 chars]]))"] != ["Ret[24 chars](id='parse_duration', ctx=Load()), args=[Name([36 chars]]))"]
+
+First differing element 0:
+"Retu[23 chars](id='int', ctx=Load()), args=[Name(id='value',[24 chars][]))"
+"Retu[23 chars](id='parse_duration', ctx=Load()), args=[Name([35 chars][]))"
+
+- ["Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', "
+-  'ctx=Load())], keywords=[]))']
++ ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
++  "args=[Name(id='value', ctx=Load())], keywords=[]))"] : def parse_interval(value):
+    """Return the retry interval a setting names, in seconds."""
+    return int(value)
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.005s
+
+FAILED (failures=2)

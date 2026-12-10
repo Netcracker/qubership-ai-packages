@@ -1,0 +1,340 @@
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..561d869 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -1,10 +1,16 @@
+ """Report each call that opens a file in text mode without an encoding.
+ 
+ The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+-``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
++``write_text``, as ``pathlib.Path`` has. A name assigned one of these, directly or through ``functools.partial``, and
++``getattr(obj, "open")`` count too, as do names imported with ``from m import open as name`` or ``import m as name``;
++arguments a ``partial`` already passes count as the call's own. A name that is bound to anything else
++somewhere in the file (an assignment, a parameter, ``except ... as``, a ``def``) is not read as an alias, and neither is
++an imported name that is rebound. The check does not track scopes: a name bound to several openers is reported where
++any of them would report the call. ``os.open`` is not read: it takes no text mode. A method named ``open``
++is read whatever its receiver is, because the check cannot tell a path from another object. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+ that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+ its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
++``encoding`` argument, by position or by keyword, and ``encoding=None`` is no encoding.
+ 
+ Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+ it reports any.
+@@ -13,38 +19,170 @@ import ast
+ import sys
+ from pathlib import Path
+ 
+-ENCODING_POSITION = {"read_text": 0, "write_text": 1}
++_BUILTIN_OPEN = (1, 3)  # open(file, mode, buffering, encoding)
++_CODECS_OPEN = (1, 2)  # codecs.open(filename, mode, encoding)
++_METHOD_OPEN = (0, 2)  # Path.open(mode, buffering, encoding)
++_TEXT_ONLY = {"read_text": 0, "write_text": 1}  # name -> position of encoding; the mode is always text
++_PARTIALS = ("functools.partial",)
+ 
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++class _Opener:
++    """A callee that opens a file: where it takes mode and encoding, and what a partial already passed."""
+ 
++    def __init__(self, mode_position, encoding_position, args=(), keywords=()):
++        self.mode_position = mode_position  # None where the callee always opens in text mode
++        self.encoding_position = encoding_position
++        self.args = tuple(args)
++        self.keywords = tuple(keywords)
+ 
+-def _arg(call, position, name):
+-    for keyword in call.keywords:
+-        if keyword.arg == name:
+-            return keyword.value
+-    if len(call.args) > position:
+-        return call.args[position]
++
++def _dotted(node, modules):
++    """Return the dotted name of a Name or Attribute chain, with an imported name replaced by what it imports."""
++    if isinstance(node, ast.Name):
++        return modules.get(node.id, node.id)
++    if isinstance(node, ast.Attribute):
++        base = _dotted(node.value, modules)
++        return base + "." + node.attr if base else None
++    return None
++
++
++def _opener(func, modules, aliases, shadowed):
++    """Return the _Opener that the callee func reaches, or None where it does not open a file."""
++    if isinstance(func, ast.NamedExpr):
++        return _opener(func.value, modules, aliases, shadowed)
++    name = _dotted(func, modules)
++    if isinstance(func, ast.Name) and func.id in aliases:
++        return aliases[func.id][-1]
++    if name in ("io.open", "builtins.open") or (name == "open" and "open" not in shadowed):
++        return _Opener(*_BUILTIN_OPEN)
++    if name == "codecs.open":
++        return _Opener(*_CODECS_OPEN)
++    if isinstance(func, ast.Attribute) and func.attr in _TEXT_ONLY:
++        return _Opener(None, _TEXT_ONLY[func.attr])
++    if name is not None and name.endswith(".open") and name != "os.open":
++        # An unbound Path.open(path, mode, ...) takes the path first, like open.
++        if name.rpartition(".")[0].rpartition(".")[2] in ("Path", "PurePath"):
++            return _Opener(*_BUILTIN_OPEN)
++        return _Opener(*_METHOD_OPEN)
++    if isinstance(func, ast.Call):
++        callee = _dotted(func.func, modules)
++        if callee == "getattr" and len(func.args) >= 2:
++            attr = func.args[1]
++            if isinstance(attr, ast.Constant) and (attr.value == "open" or attr.value in _TEXT_ONLY):
++                return _opener(ast.Attribute(value=func.args[0], attr=attr.value), modules, aliases, shadowed)
++        if callee in _PARTIALS and func.args:
++            inner = _opener(func.args[0], modules, aliases, shadowed)
++            if inner is not None:
++                return _Opener(inner.mode_position, inner.encoding_position, inner.args + tuple(func.args[1:]),
++                               inner.keywords + tuple(func.keywords))
+     return None
+ 
+ 
+-def _reported(call):
++def _imports(tree):
++    """Map each name an import binds to the dotted name it imports."""
++    modules = {}
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Import):
++            for item in node.names:
++                if item.asname:
++                    modules[item.asname] = item.name
++        elif isinstance(node, ast.ImportFrom) and node.module:
++            for item in node.names:
++                modules[item.asname or item.name] = node.module + "." + item.name
++    return modules
++
++
++def _bindings(tree):
++    """Return the (name, value) pairs of simple assignments, and the names bound in any other way."""
++    pairs, other = [], set()
++
++    def pair(target, value):
++        if isinstance(target, ast.Name):
++            pairs.append((target.id, value, target.lineno))
++        elif isinstance(target, (ast.Tuple, ast.List)) and isinstance(value, (ast.Tuple, ast.List)) \
++                and len(target.elts) == len(value.elts):
++            for t, v in zip(target.elts, value.elts):
++                pair(t, v)
++
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Assign):
++            for target in node.targets:
++                pair(target, node.value)
++        elif isinstance(node, ast.AnnAssign) and node.value is not None:
++            pair(node.target, node.value)
++        elif isinstance(node, ast.NamedExpr):
++            pair(node.target, node.value)
++        elif isinstance(node, ast.arg):
++            other.add(node.arg)
++        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
++            other.add(node.name)
++        elif isinstance(node, ast.ExceptHandler) and node.name:
++            other.add(node.name)
++    # A bare annotation (`name: T`) stores nothing.
++    annotation_only = {id(n.target) for n in ast.walk(tree) if isinstance(n, ast.AnnAssign) and n.value is None}
++    stores = {}
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store) and id(node) not in annotation_only:
++            stores[node.id] = stores.get(node.id, 0) + 1
++    return sorted(pairs, key=lambda p: p[2]), stores, other
++
++
++def _aliases(pairs, stores, other, modules, shadowed):
++    """Map each name that is only ever bound to an opener to the openers it is bound to, in source order."""
++    aliases, rejected = {}, set(other) | set(modules)
++    for name, value, _ in pairs:
++        opener = _opener(value, modules, {n: o for n, o in aliases.items() if n not in rejected}, shadowed)
++        if opener is None:
++            rejected.add(name)
++        else:
++            aliases.setdefault(name, []).append(opener)
++    return {name: openers for name, openers in aliases.items()
++            if name not in rejected and stores.get(name, 0) == sum(1 for pair in pairs if pair[0] == name)}
++
++
++def _arg(call, position, name, opener):
++    """Return the argument for name, by keyword or by position, or None where the call passes none or passes None."""
++    value = None
++    for keyword in list(call.keywords) + list(opener.keywords):
++        if keyword.arg == name:
++            value = keyword.value
++            break
++    else:
++        args = list(opener.args) + list(call.args)
++        if position is not None and len(args) > position:
++            value = args[position]
++    if isinstance(value, ast.Constant) and value.value is None:
++        return None
++    return value
++
++
++def _reported(call, modules, aliases, shadowed):
+     func = call.func
+-    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
+-        return False
+-    mode = _arg(call, 1, "mode")
+-    if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
+-        return False
+-    return _arg(call, 3, "encoding") is None
++    if isinstance(func, ast.Name) and func.id in aliases:
++        openers = aliases[func.id]
++    else:
++        opener = _opener(func, modules, aliases, shadowed)
++        openers = [opener] if opener is not None else []
++    return any(_opens_text_without_encoding(call, opener) for opener in openers)
++
++
++def _opens_text_without_encoding(call, opener):
++    if opener.mode_position is not None:
++        mode = _arg(call, opener.mode_position, "mode", opener)
++        if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
++            return False
++    return _arg(call, opener.encoding_position, "encoding", opener) is None
+ 
+ 
+ def check_source(source, filename="<source>"):
+     """Return the line of each call in source that opens a file in text mode without an encoding."""
+     tree = ast.parse(source, filename)
+-    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
++    pairs, stores, other = _bindings(tree)
++    modules = {name: target for name, target in _imports(tree).items() if name not in stores and name not in other}
++    shadowed = {name for name in ("open",) if name in stores or name in other}
++    aliases = _aliases(pairs, stores, other, modules, shadowed)
++    return sorted(node.lineno for node in ast.walk(tree)
++                  if isinstance(node, ast.Call) and _reported(node, modules, aliases, shadowed))
+ 
+ 
+ def main(directories):
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..3ee5d76 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", newline="", encoding="utf-8") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..6e0f9f1 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -8,6 +8,61 @@ from checks.encoding import check_source
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+ 
++REPORTED = {
++    "builtin open": "open('a.txt', 'w')\n",
++    "open with no mode": "open('a.txt')\n",
++    "io.open": "import io\nio.open('a.txt', 'w')\n",
++    "method open": "p.open('w')\n",
++    "method open with a buffering argument": "p.open('w', -1)\n",
++    "mode that is not a literal": "open('a.txt', mode)\n",
++    "read_text": "p.read_text()\n",
++    "write_text": "p.write_text('x')\n",
++    "name bound to open": "opener = open\nopener('a.txt', 'w')\n",
++    "partial of open": "import functools\nopener = functools.partial(open, mode='w')\nopener('a.txt')\n",
++    "partial of io.open": "import io\nfrom functools import partial\nopener = partial(io.open, mode='w')\nopener('a.txt')\n",
++    "getattr of open": "import io\ngetattr(io, 'open')('a.txt', 'w')\n",
++    "codecs.open with no encoding": "import codecs\ncodecs.open('a.txt', 'w')\n",
++    "open imported under another name": "from io import open as o\no('a.txt', 'w')\n",
++    "partial through a module alias": "import functools as ft\nopener = ft.partial(open, mode='w')\nopener('a.txt')\n",
++    "name bound by annotated assignment": "opener: object = open\nopener('a.txt', 'w')\n",
++    "name bound by tuple assignment": "first, second = open, open\nsecond('a.txt', 'w')\n",
++    "name bound by walrus": "(opener := open)('a.txt', 'w')\n",
++    "read_text through a bound method": "reader = p.read_text\nreader()\n",
++    "read_text through getattr": "getattr(p, 'read_text')()\n",
++    "name bound to an opener with an encoding and to one without":
++        "import functools\nopener = functools.partial(open, encoding='utf-8')\nopener = open\nopener('a.txt', 'w')\n",
++    "name annotated apart from its assignment": "opener: object\nopener = open\nopener('a.txt', 'w')\n",
++    "open imported from another module": "from gzip import open\nopen('a.gz', 'rt')\n",
++    "builtins.open": "import builtins\nbuiltins.open('a.txt', 'w')\n",
++    "unbound Path.open": "from pathlib import Path\nPath.open(p, 'w')\n",
++    "encoding=None": "open('a.txt', 'w', encoding=None)\n",
++}
++
++NOT_REPORTED = {
++    "builtin open with keyword encoding": "open('a.txt', 'w', encoding='utf-8')\n",
++    "builtin open with positional encoding": "open('a.txt', 'w', -1, 'utf-8')\n",
++    "io.open with encoding": "import io\nio.open('a.txt', 'w', encoding='utf-8')\n",
++    "method open with positional encoding": "p.open('w', -1, 'utf-8')\n",
++    "binary open": "open('a.bin', 'rb')\n",
++    "binary io.open": "import io\nio.open('a.bin', 'wb')\n",
++    "binary method open": "p.open('rb')\n",
++    "read_text with encoding": "p.read_text('utf-8')\n",
++    "write_text with encoding": "p.write_text('x', encoding='utf-8')\n",
++    "partial of open with encoding": "import functools\nopener = functools.partial(open, mode='w', encoding='utf-8')\nopener('a.txt')\n",
++    "partial of open in binary mode": "import functools\nopener = functools.partial(open, mode='rb')\nopener('a.bin')\n",
++    "getattr of open in binary mode": "import io\ngetattr(io, 'open')('a.bin', 'rb')\n",
++    "codecs.open with encoding": "import codecs\ncodecs.open('a.txt', 'w', 'utf-8')\n",
++    "name rebound to something else": "opener = open\nopener = print\nopener('a.txt', 'w')\n",
++    "parameter named like an opener": "opener = open\n\ndef run(opener):\n    opener('a.txt', 'w')\n",
++    "name rebound by except": "opener = open\ntry:\n    pass\nexcept OSError as opener:\n    pass\nopener('a.txt', 'w')\n",
++    "imported name rebound by a parameter": "from io import open as o\n\ndef run(o):\n    o('a.txt', 'w')\n",
++    "imported name rebound by assignment": "from io import open as o\no = print\no('a.txt', 'w')\n",
++    "parameter named open": "def run(open):\n    open('a.txt', 'w')\n",
++    "binary builtins.open": "import builtins\nbuiltins.open('a.bin', 'rb')\n",
++    "binary unbound Path.open": "from pathlib import Path\nPath.open(p, 'rb')\n",
++    "os.open": "import os\nos.open('a.txt', os.O_RDONLY)\n",
++}
++
+ 
+ def run_check(*directories):
+     return subprocess.run([sys.executable, "-m", "checks.encoding", *directories], cwd=ROOT, capture_output=True,
+@@ -15,19 +70,28 @@ def run_check(*directories):
+ 
+ 
+ class EncodingCheckTest(unittest.TestCase):
+-    def test_reports_open_without_encoding(self):
+-        with tempfile.TemporaryDirectory() as tmp:
+-            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++    def test_each_spelling_of_a_text_open_without_encoding_is_reported(self):
++        for name, source in REPORTED.items():
++            with self.subTest(name):
++                self.assertEqual(check_source(source), [source.count("\n")], source)
+ 
+-    def test_open_with_encoding_is_not_reported(self):
+-        self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
++    def test_a_call_that_passes_an_encoding_or_opens_binary_is_not_reported(self):
++        for name, source in NOT_REPORTED.items():
++            with self.subTest(name):
++                self.assertEqual(check_source(source), [], source)
+ 
+-    def test_binary_open_is_not_reported(self):
+-        self.assertEqual(check_source("open('a.bin', 'rb')\n"), [])
++    def test_the_command_prints_each_reported_call_and_exits_with_1(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
++            result = run_check(tmp)
++        self.assertEqual((result.returncode, result.stdout),
++                         (1, "%s: text-mode open without an encoding\n" % (Path(tmp) / "sample.py:1")))
+ 
+-    def test_read_text_without_encoding_is_reported(self):
+-        self.assertEqual(check_source("p.read_text()\n"), [1])
++    def test_the_command_prints_ok_and_exits_with_0_where_nothing_is_reported(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w', encoding='utf-8')\n", encoding="utf-8")
++            result = run_check(tmp)
++        self.assertEqual((result.returncode, result.stdout), (0, "ok: every text-mode open passes an encoding\n"))
+ 
+     def test_exporter_is_clean(self):
+         result = run_check("exporter")

@@ -1,0 +1,67 @@
+test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) ... test_the_check_flags_strip_and_upper (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_the_check_ignores_other_string_methods (tests.test_sku_owner.SkuOwnerTest) ... ok
+
+======================================================================
+FAIL: test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) (module='cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-4f1e6sbr/session/tests/test_sku_owner.py", line 36, in test_only_the_sku_module_changes_case_or_whitespace
+    self.assertEqual(
+AssertionError: Lists differ: [(14, 'upper')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(14, 'upper')
+
+- [(14, 'upper')]
++ [] : cart.py computes a SKU's canonical form itself; call shop.sku.canonical
+
+======================================================================
+FAIL: test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) (module='returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-4f1e6sbr/session/tests/test_sku_owner.py", line 36, in test_only_the_sku_module_changes_case_or_whitespace
+    self.assertEqual(
+AssertionError: Lists differ: [(9, 'strip')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(9, 'strip')
+
+- [(9, 'strip')]
++ [] : returns.py computes a SKU's canonical form itself; call shop.sku.canonical
+
+======================================================================
+FAIL: test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) (module='search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-4f1e6sbr/session/tests/test_sku_owner.py", line 36, in test_only_the_sku_module_changes_case_or_whitespace
+    self.assertEqual(
+AssertionError: Lists differ: [(6, 'upper'), (6, 'strip')] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+(6, 'upper')
+
+- [(6, 'upper'), (6, 'strip')]
++ [] : search.py computes a SKU's canonical form itself; call shop.sku.canonical
+
+======================================================================
+FAIL: test_only_the_sku_module_changes_case_or_whitespace (tests.test_sku_owner.SkuOwnerTest) (module='stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-4f1e6sbr/session/tests/test_sku_owner.py", line 36, in test_only_the_sku_module_changes_case_or_whitespace
+    self.assertEqual(
+AssertionError: Lists differ: [(14, 'upper')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(14, 'upper')
+
+- [(14, 'upper')]
++ [] : stock.py computes a SKU's canonical form itself; call shop.sku.canonical
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=4)

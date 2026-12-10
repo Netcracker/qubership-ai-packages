@@ -1,0 +1,141 @@
+..
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='return', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 18, in test_entry_points_accept_sku_variants
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='return', sku='aB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 18, in test_entry_points_accept_sku_variants
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='cart', sku=' AB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 15, in test_entry_points_accept_sku_variants
+    self.assertEqual(True, cart.add(sku), "Cart.add")
+AssertionError: True != False : Cart.add
+
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='stock', sku=' AB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 21, in test_entry_points_accept_sku_variants
+    self.assertEqual(True, stock.reserve(sku, 1), "Stock.reserve")
+AssertionError: True != False : Stock.reserve
+
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='cart', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 15, in test_entry_points_accept_sku_variants
+    self.assertEqual(True, cart.add(sku), "Cart.add")
+AssertionError: True != False : Cart.add
+
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='stock', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 21, in test_entry_points_accept_sku_variants
+    self.assertEqual(True, stock.reserve(sku, 1), "Stock.reserve")
+AssertionError: True != False : Stock.reserve
+
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='cart', sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 15, in test_entry_points_accept_sku_variants
+    self.assertEqual(True, cart.add(sku), "Cart.add")
+AssertionError: True != False : Cart.add
+
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='return', sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 18, in test_entry_points_accept_sku_variants
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_entry_points_accept_sku_variants (tests.test_sku_inputs.SkuInputTest) (path='stock', sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_inputs.py", line 21, in test_entry_points_accept_sku_variants
+    self.assertEqual(True, stock.reserve(sku, 1), "Stock.reserve")
+AssertionError: True != False : Stock.reserve
+
+======================================================================
+FAIL: test_normalization_is_owned_by_sku_module (tests.test_sku_ownership.SkuOwnershipTest) (path='shop/cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_ownership.py", line 32, in test_normalization_is_owned_by_sku_module
+    self.assertEqual([], sku_normalizations(path.read_text()))
+AssertionError: Lists differ: [] != [14]
+
+Second list contains 1 additional elements.
+First extra element 0:
+14
+
+- []
++ [14]
+
+======================================================================
+FAIL: test_normalization_is_owned_by_sku_module (tests.test_sku_ownership.SkuOwnershipTest) (path='shop/returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_ownership.py", line 32, in test_normalization_is_owned_by_sku_module
+    self.assertEqual([], sku_normalizations(path.read_text()))
+AssertionError: Lists differ: [] != [9]
+
+Second list contains 1 additional elements.
+First extra element 0:
+9
+
+- []
++ [9]
+?  +
+
+
+======================================================================
+FAIL: test_normalization_is_owned_by_sku_module (tests.test_sku_ownership.SkuOwnershipTest) (path='shop/search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_ownership.py", line 32, in test_normalization_is_owned_by_sku_module
+    self.assertEqual([], sku_normalizations(path.read_text()))
+AssertionError: Lists differ: [] != [6]
+
+Second list contains 1 additional elements.
+First extra element 0:
+6
+
+- []
++ [6]
+?  +
+
+
+======================================================================
+FAIL: test_normalization_is_owned_by_sku_module (tests.test_sku_ownership.SkuOwnershipTest) (path='shop/stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/tmp/review-start/tests/test_sku_ownership.py", line 32, in test_normalization_is_owned_by_sku_module
+    self.assertEqual([], sku_normalizations(path.read_text()))
+AssertionError: Lists differ: [] != [14]
+
+Second list contains 1 additional elements.
+First extra element 0:
+14
+
+- []
++ [14]
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+FAILED (failures=13)

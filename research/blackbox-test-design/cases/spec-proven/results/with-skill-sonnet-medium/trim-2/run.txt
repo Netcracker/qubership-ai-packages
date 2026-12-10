@@ -1,0 +1,5 @@
+model: claude-sonnet-5-5
+cost_usd: 0.13
+turns: 4
+duration_s: 39
+skills_loaded: blackbox-test-design

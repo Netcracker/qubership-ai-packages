@@ -1,0 +1,8 @@
+Addressed the major SKU findings and committed the changes. Cart, returns, stock reservation, and lookup now use one SKU normalization function. The shared class also included the minor return finding; the separate minor quantity finding remains excluded under your “only majors” instruction. No changes were pushed or replies sent.
+
+The baseline suite passed 12 tests; the final suite passed all 16 with `python3 -m unittest discover -s tests -t .`. The added tests fail on `review-head` for the reported SKU defects and pass on HEAD. The ownership check found the four original normalization sites and passes after the fix; it detects direct `strip` and `upper` calls on a variable named `sku`, so aliases and other methods are outside its coverage.
+
+The independent review found no remaining SKU defects. Final review found three test and check gaps, which were corrected; its quantity finding remains excluded. The ledger rows for those test fixes were added after the final review and are supported by the recorded runs.
+
+Commits: `2ccb6df`, `a271496`, and `006e8b3`. The [plan](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/session/results/plan.md), [ledger](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/session/results/address-ledger.md), [final review](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/session/results/final-review.md), [independent review](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/session/results/independent-review.md), [diff](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cdkttrua/session/results/fix.diff), and before/after outputs are in `results/`.
+

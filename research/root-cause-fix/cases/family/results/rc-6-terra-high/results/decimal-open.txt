@@ -1,0 +1,2 @@
+Decimal infinity: Infinity
+Decimal NaN: NaN

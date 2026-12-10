@@ -1,0 +1,184 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+index 31d3188..58b67fd 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+@@ -1442,6 +1442,179 @@ public class WildcardTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void aTypeVariableWhoseBoundAdmitsNullIsRefusedWhereANonNullWildcardIsRequired() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test {
++              interface Box<T extends @Nullable Object> {}
++              static void require(Box<? extends Object> box) {}
++              <N extends @Nullable Object, M extends Object> void test(
++                  Box<N> declaredNullable, Box<M> declaredNonNull, Box<@NonNull N> annotatedNonNull) {
++                require(declaredNonNull);
++                require(annotatedNonNull);
++                // BUG: Diagnostic contains: incompatible types
++                require(declaredNullable);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aWildcardOverATypeVariableWhoseBoundAdmitsNullIsRefusedWhereANonNullWildcardIsRequired() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test {
++              interface Box<T extends @Nullable Object> {}
++              static void require(Box<? extends Object> box) {}
++              <N extends @Nullable Object, M extends Object> void test(
++                  Box<? extends N> overDeclaredNullable, Box<? extends M> overDeclaredNonNull) {
++                require(overDeclaredNonNull);
++                // BUG: Diagnostic contains: incompatible types
++                require(overDeclaredNullable);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aTypeVariableThatMayBeNullIsRefusedWhereATypeVariableWildcardMayNotBe() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test<T extends Object> {
++              interface Box<X extends @Nullable Object> {}
++              void require(Box<? extends T> box) {}
++              <S extends @Nullable T, U extends T> void test(
++                  Box<T> same, Box<U> narrower, Box<S> nullableNarrower) {
++                require(same);
++                require(narrower);
++                // BUG: Diagnostic contains: incompatible types
++                require(nullableNarrower);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aTypeVariableThatMayBeNullIsAcceptedWhereATypeVariableWildcardMayBeNullToo() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test<T extends @Nullable Object> {
++              interface Box<X extends @Nullable Object> {}
++              void require(Box<? extends T> box) {}
++              void requireObject(Box<? extends Object> box) {}
++              <S extends @Nullable T> void test(Box<S> nullableNarrower) {
++                require(nullableNarrower);
++                // BUG: Diagnostic contains: incompatible types
++                requireObject(nullableNarrower);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aTypeVariableIsRefusedWhereANonNullWildcardOverATypeVariableIsRequired() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test<T extends @Nullable Object> {
++              interface Box<X extends @Nullable Object> {}
++              void requireNonNull(Box<? extends @NonNull T> box) {}
++              void test(Box<@NonNull T> annotatedNonNull, Box<T> declaredNullable) {
++                requireNonNull(annotatedNonNull);
++                // BUG: Diagnostic contains: incompatible types
++                requireNonNull(declaredNullable);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aNullableUseOfATypeVariableIsRefusedWhereATypeVariableWildcardIsRequired() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test<T extends Object> {
++              interface Box<X extends @Nullable Object> {}
++              void require(Box<? extends T> box) {}
++              void test(Box<T> same, Box<@Nullable T> annotatedNullable) {
++                require(same);
++                // BUG: Diagnostic contains: incompatible types
++                require(annotatedNullable);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void anOverrideReturningATypeVariableThatMayBeNullIsRefusedWhereANonNullWildcardIsRequired() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import java.util.List;
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test<V extends @Nullable Object, W extends Object> {
++              interface Source<X extends @Nullable Object> {
++                List<? extends @NonNull X> get();
++              }
++              class NeverNull implements Source<W> {
++                @Override
++                public List<W> get() { throw new RuntimeException(); }
++              }
++              class MayBeNull implements Source<V> {
++                @Override
++                // BUG: Diagnostic contains: mismatched type parameter nullability
++                public List<V> get() { throw new RuntimeException(); }
++              }
++            }
++            """)
++        .doTest();
++  }
++
+   private CompilationTestHelper makeHelper() {
+     return makeTestHelperWithArgs(
+         JSpecifyJavacConfig.withJSpecifyModeArgs(

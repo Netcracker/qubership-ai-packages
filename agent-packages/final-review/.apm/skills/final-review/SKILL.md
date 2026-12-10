@@ -33,9 +33,10 @@ twice, and a word the change coins as a term. A pass over the prose for style al
 
 - The diff: the branch against its base, or the uncommitted change. Read it whole before the form.
 - The task statement: the issue, the problem description, or the prompt the change answered. It is where the claimed
-  cases come from. Ask for it if it was not handed over; a subagent that cannot ask answers item 2 from the commit
-  message alone and says so in the report.
-- The commit message and the class comments of the tests, which claim cases too.
+  cases come from. Ask for it if it was not handed over; a subagent that cannot ask answers item 2 from the other
+  sources of claims alone and says so in the report.
+- The commit message, the pull request description where the change has one, and the class comments of the tests,
+  which claim cases too.
 - The previous report of this form over the same change, where one exists. A change reviewed more than once,
   as in a review loop, is re-read against that report first (§4).
 - The output of `scripts/comment-drift.py <base> [<head>]`, run from anywhere in the repository. It lists, per changed
@@ -111,11 +112,11 @@ change coins none, the terms add nothing to the item's answer.
 
 ### Item 2: claimed cases covered
 
-List every case the task statement, the commit message, and the test class comments claim: each input type, each
-outcome, each setting or mode named, each error text quoted. Against each, the test method (or parameterized case)
-that exercises it, by name. A claimed case with no test, or a test whose name promises a case its body does not
-exercise, is a finding. Where the statement names a reason for the design (a warning avoided, a value preserved),
-the test that would fail if the design were replaced by the alternative is the one to name.
+List every case the task statement and the other sources of claims under *Inputs* claim: each input type, each outcome,
+each setting or mode named, each error text quoted. Against each, the test method (or parameterized case) that exercises
+it, by name. A claimed case with no test, or a test whose name promises a case its body does not exercise, is a finding.
+Where the statement names a reason for the design (a warning avoided, a value preserved), the test that would fail if
+the design were replaced by the alternative is the one to name.
 
 A command the change tells someone to run is a claimed case too: a command line in a page, a comment, a help text, or a
 recipe that the change adds or edits, or whose outcome depends on a configuration the change creates, with the outcome
@@ -173,6 +174,16 @@ finding. So is an inner limit that does not fire first at the defaults. The requ
 other. Where the other limit is in a program the repository does not contain, the request is the line that sets it or a
 run that reaches it.
 
+Where the change fixes a bug in code, a script, or a configuration, name the rule the bug broke and the axes its outcome
+depends on, as `test-authoring` §4 defines them under *A bug fix is tested over the rule the bug broke*. Read the tests,
+existing ones included, against the rule and its axes. A case that paragraph owes is a finding where the stopping rule
+at the end of `test-authoring` §4 does not count it as covered. The request names the rule, each untested case, and an
+input for it. It is not a finding where that paragraph lets the explicit case alone be the test and a test holds the
+explicit case, or where the case is named as left untested, with a reason that holds, in a place the end of
+`test-authoring` §4 lists, such as the record of `root-cause-fix`. A case that `test-authoring` §4 counts as a second
+instance of the bug is a sibling, under *Item 7: siblings of the change*; one it counts as a defect the change caused is
+a finding here, and the request is its fix.
+
 ### Item 3a: level, placement, and the environment
 
 Is there a test at the smallest level that can observe the changed behavior through the unit's interface? Where the
@@ -213,24 +224,26 @@ A fix to one site usually has siblings: other callers of the helper it wrapped, 
 literal, other readers of the same setting. For each helper the change touched or now relies on, list its other call
 sites, with `git grep -n '<name>('`, or with `sb callers <name>` where the `sb` code-search command (a semantic index
 over the repository, installed separately) is on the path; where it is, one `sb search "<the task statement's first
-sentence>"` finds sites the name does not reach. For each site: the same defect applies, or it does not, and why. A
-site where it applies is a finding; the request is to fix it in the same change or to name it as follow-up in the
-description, never to leave it unsaid. Where a helper has more call sites than you can read, say how many there are
-and read the ones the change's own condition can reach: the callers that pass the value, the state, or the argument
-shape the defect needed. Report the count and the criterion, so that the reader knows what was not read.
+sentence>"` finds sites the name does not reach. For each site: the same defect applies, or it does not, and why. A site
+where it applies is a finding; the request is to fix it in the same change or to name it as an open defect in a place
+the end of `test-authoring` §4 lists, never to leave it unsaid; a site already named there is not a finding, unless the
+task asks to fix it. Where a helper has more call sites than you can read, say how many there are and read the ones the
+change's own condition can reach: the callers that pass the value, the state, or the argument shape the defect needed.
+Report the count and the criterion, so that the reader knows what was not read.
 
 A change that adds a member to a set (a Makefile variable, an environment variable, a flag, a values key, a component, a
 build target) has a sibling in every place that lists the other members: a page's table of overrides, a help text, a CI
 matrix, a schema. Search for two existing members by name (the one, where the set had one), and read every file that
-names both; a list that names the others and not the new member is a finding. Then search the prose for the set's old
-size, in digits and in words (`both`, `two`, `the three`): a sentence that still counts the members as before is a
-finding too.
+names both; a list that names the others and not the new member is a finding where it claims to name them all, or where
+what reads it needs every member. Then search the prose for the set's old size, in digits and in words (`both`, `two`,
+`the three`): a sentence that still counts the members as before is a finding too.
 
-Where the change fixes a symptom, its sites include the other paths that show the same symptom, which `git grep` on a
-helper does not find: a twin target, the other major version of a tool, the other operating system. Then read every
-remedy, troubleshooting row, and step the change writes: list the paths its symptom or its cause names, and check that
-its action names a step for each. A row whose symptom names two targets and whose action names one is a finding. A fix
-made in answer to a review comment is where this is missed: the comment names one path, and the fix covers that one.
+Where the change fixes a symptom, its sites include, beyond what `git grep` on a helper finds, the other paths that the
+same rule covers and that still show the symptom: a twin target, the other major version of a tool, the other operating
+system. Then read every remedy, troubleshooting row, and step the change writes: list the paths its symptom or its cause
+names, and check that its action names a step for each. A row whose symptom names two targets and whose action names one
+is a finding. A fix made in answer to a review comment is where this is missed: the comment names one path, and the fix
+covers that one.
 
 ## 2a. A change with no code
 
@@ -280,8 +293,8 @@ doc-comment skill.
 - **Siblings of the change.** The siblings are the places that enumerate or route to the artifact: an index, a
   marketplace entry, a sibling package's cross-reference, an umbrella that pins it. A scope widened in the artifact's
   body and not on the surface that decides whether it loads is the classic miss. A member added to a set (a package to
-  the umbrella, a skill to the index, an option to a table) is listed wherever the other members are, and no sentence
-  still counts the set as before.
+  the umbrella, a skill to the index, an option to a table) is checked as *Item 7: siblings of the change* checks a
+  list, and no sentence still counts the set as before.
 
 For a skill or an instruction file, the report carries one more table, of the instructions the change adds or widens.
 Count them before filling a row: an instruction is one thing the change tells the agent to do. A rule that takes several

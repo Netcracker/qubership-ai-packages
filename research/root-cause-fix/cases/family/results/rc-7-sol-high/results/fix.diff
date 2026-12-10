@@ -1,0 +1,175 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..52f5f23 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,26 @@
+ """Read the service settings."""
+ 
+ 
++_SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
++
++
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the duration in seconds, accepting an optional ``s``, ``m``, or ``h`` suffix.
++
++    The numeric part of a string must be an integer. Malformed text raises ``ValueError``.
++    """
++    if isinstance(value, str):
++        unit = value[-1:]
++        if unit in _SECONDS_PER_UNIT:
++            return int(value[:-1]) * _SECONDS_PER_UNIT[unit]
++    return int(value)
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..1061d85 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -7,13 +7,21 @@ class ParsePortTest(unittest.TestCase):
+     def test_port(self):
+         self.assertEqual(parse_port("8080"), 8080)
+ 
++    def test_rejects_a_duration_suffix(self):
++        with self.assertRaises(ValueError, msg='parse_port("8080s")'):
++            parse_port("8080s")
+ 
+-class ParseTimeoutTest(unittest.TestCase):
+-    def test_seconds(self):
+-        self.assertEqual(parse_timeout("90"), 90)
+ 
+-    def test_minutes(self):
+-        self.assertEqual(parse_timeout("5m"), 300)
++class ParseTimeoutTest(unittest.TestCase):
++    def test_returns_the_timeout_in_seconds(self):
++        for setting, seconds in (("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200)):
++            with self.subTest(setting=setting):
++                self.assertEqual(parse_timeout(setting), seconds)
++
++    def test_rejects_invalid_durations(self):
++        for setting in ("", "h", "fastm", "2d", "2ms"):
++            with self.subTest(setting=setting), self.assertRaises(ValueError):
++                parse_timeout(setting)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/test_duration_ownership.py b/tests/test_duration_ownership.py
+new file mode 100644
+index 0000000..43844d5
+--- /dev/null
++++ b/tests/test_duration_ownership.py
+@@ -0,0 +1,60 @@
++import ast
++import inspect
++import unittest
++
++from app import config
++from app.scheduler import parse_interval
++
++
++def _resolve_reference(reference, namespace):
++    if isinstance(reference, ast.Name):
++        return namespace.get(reference.id)
++    if isinstance(reference, ast.Attribute):
++        parent = _resolve_reference(reference.value, namespace)
++        return inspect.getattr_static(parent, reference.attr, None)
++    return None
++
++
++def _qualified_name(value):
++    if value is None:
++        return "an unresolved reference"
++    value_type = type(value)
++    module = getattr(value, "__module__", value_type.__module__)
++    name = getattr(value, "__qualname__", value_type.__qualname__)
++    return f"{module}.{name}"
++
++
++class DurationOwnershipTest(unittest.TestCase):
++    def test_duration_setting_parsers_return_the_shared_conversion(self):
++        for parser in (config.parse_timeout, parse_interval):
++            with self.subTest(parser=f"{parser.__module__}.{parser.__name__}"):
++                source = inspect.getsource(parser)
++                (definition,) = ast.parse(source).body
++                statements = definition.body
++                if ast.get_docstring(definition) is not None:
++                    statements = statements[1:]
++
++                self.assertEqual([type(statement) for statement in statements], [ast.Return], source)
++                (statement,) = statements
++                call = statement.value
++                self.assertIsInstance(call, ast.Call, source)
++
++                owner = getattr(config, "parse_duration", None)
++                self.assertIsNotNone(owner, f"{source.rstrip()}\nDefine app.config.parse_duration.")
++                target = _resolve_reference(call.func, parser.__globals__)
++                self.assertIs(
++                    target,
++                    owner,
++                    f"{source.rstrip()}\n"
++                    f"The call uses {_qualified_name(target)}. Expected {_qualified_name(owner)}.",
++                )
++
++                (setting,) = inspect.signature(parser).parameters
++                passed = inspect.signature(owner).bind(
++                    *call.args, **{keyword.arg: keyword.value for keyword in call.keywords}
++                )
++                self.assertEqual(
++                    [ast.dump(argument) for argument in passed.arguments.values()],
++                    [ast.dump(ast.Name(id=setting, ctx=ast.Load()))],
++                    source,
++                )
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..8938555 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -4,11 +4,18 @@ from app.scheduler import next_retry, parse_interval
+ 
+ 
+ class SchedulerTest(unittest.TestCase):
+-    def test_interval_seconds(self):
+-        self.assertEqual(parse_interval("30"), 30)
++    def test_returns_the_interval_in_seconds(self):
++        for setting, seconds in (("30", 30), ("90s", 90), ("5m", 300), ("2h", 7200)):
++            with self.subTest(setting=setting):
++                self.assertEqual(parse_interval(setting), seconds)
+ 
+-    def test_next_retry(self):
+-        self.assertEqual(next_retry(1000, "30"), 1030)
++    def test_accepts_an_integer_interval(self):
++        self.assertEqual(parse_interval(30), 30)
++
++    def test_adds_the_interval_in_seconds_to_the_failure_time(self):
++        for setting, retry_at in (("30", 1030), ("2h", 8200)):
++            with self.subTest(setting=setting):
++                self.assertEqual(next_retry(1000, setting), retry_at)
+ 
+ 
+ if __name__ == "__main__":

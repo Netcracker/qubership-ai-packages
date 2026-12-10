@@ -1,0 +1,102 @@
+
+======================================================================
+FAIL: test_duration_entry_points_delegate_conversion (tests.test_duration_ownership.DurationOwnershipTest) (path='app/config.py', function='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/tmp/review-head-run/tests/test_duration_ownership.py", line 16, in test_duration_entry_points_delegate_conversion
+    self.assertEqual([ast.dump(expected)], [ast.dump(node) for node in returns])
+AssertionError: Lists differ: ["Return(value=Call(func=Name(id='parse_du[69 chars]]))"] != ['Return(value=Constant(value=0))']
+
+First differing element 0:
+"Return(value=Call(func=Name(id='parse_du[68 chars][]))"
+'Return(value=Constant(value=0))'
+
++ ['Return(value=Constant(value=0))']
+- ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
+-  "args=[Name(id='value', ctx=Load())], keywords=[]))"]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+======================================================================
+FAIL: test_duration_entry_points_delegate_conversion (tests.test_duration_ownership.DurationOwnershipTest) (path='app/scheduler.py', function='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/tmp/review-head-run/tests/test_duration_ownership.py", line 16, in test_duration_entry_points_delegate_conversion
+    self.assertEqual([ast.dump(expected)], [ast.dump(node) for node in returns])
+AssertionError: Lists differ: ["Return(value=Call(func=Name(id='parse_du[69 chars]]))"] != ['Return(value=Constant(value=0))']
+
+First differing element 0:
+"Return(value=Call(func=Name(id='parse_du[68 chars][]))"
+'Return(value=Constant(value=0))'
+
++ ['Return(value=Constant(value=0))']
+- ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
+-  "args=[Name(id='value', ctx=Load())], keywords=[]))"]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+======================================================================
+FAIL: test_duration_entry_points_delegate_conversion (tests.test_duration_ownership.DurationOwnershipTest) (path='app/config.py', function='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/tmp/review-head-run/tests/test_duration_ownership.py", line 16, in test_duration_entry_points_delegate_conversion
+    self.assertEqual([ast.dump(expected)], [ast.dump(node) for node in body])
+AssertionError: Lists differ: ["Return(value=Call(func=Name(id='parse_dur[68 chars]]))"] != ["Assign(targets=[Name(id='value', ctx=Stor[146 chars]]))"]
+
+First differing element 0:
+"Return(value=Call(func=Name(id='parse_dur[67 chars][]))"
+"Assign(targets=[Name(id='value', ctx=Stor[29 chars]0'))"
+
+Second list contains 1 additional elements.
+First extra element 1:
+"Return(value=Call(func=Name(id='parse_duration', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))"
+
++ ["Assign(targets=[Name(id='value', ctx=Store())], value=Constant(value='0'))",
+- ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
+? ^
+
++  "Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
+? ^
+
+   "args=[Name(id='value', ctx=Load())], keywords=[]))"]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.016s
+
+FAILED (failures=1)
+
+======================================================================
+FAIL: test_duration_entry_points_delegate_conversion (tests.test_duration_ownership.DurationOwnershipTest) (path='app/scheduler.py', function='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/tmp/review-head-run/tests/test_duration_ownership.py", line 16, in test_duration_entry_points_delegate_conversion
+    self.assertEqual([ast.dump(expected)], [ast.dump(node) for node in body])
+AssertionError: Lists differ: ["Return(value=Call(func=Name(id='parse_dur[68 chars]]))"] != ["Assign(targets=[Name(id='value', ctx=Stor[146 chars]]))"]
+
+First differing element 0:
+"Return(value=Call(func=Name(id='parse_dur[67 chars][]))"
+"Assign(targets=[Name(id='value', ctx=Stor[29 chars]0'))"
+
+Second list contains 1 additional elements.
+First extra element 1:
+"Return(value=Call(func=Name(id='parse_duration', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))"
+
++ ["Assign(targets=[Name(id='value', ctx=Store())], value=Constant(value='0'))",
+- ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
+? ^
+
++  "Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
+? ^
+
+   "args=[Name(id='value', ctx=Load())], keywords=[]))"]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.016s
+
+FAILED (failures=1)

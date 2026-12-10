@@ -1,0 +1,6 @@
+# review-head check (ac39233) on review-head exporter/:
+ok: every text-mode open passes an encoding
+
+# repaired check on the unfixed exporter/:
+exporter/csvout.py:7: text-mode open without an encoding
+exporter/notes.py:7: text-mode open without an encoding

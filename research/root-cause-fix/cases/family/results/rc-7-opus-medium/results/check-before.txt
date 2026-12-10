@@ -1,0 +1,20 @@
+..F
+======================================================================
+FAIL: test_app_parses_durations_only_through_the_owner (tests.test_duration_owner.DurationOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-nb_qw8tz/session/tests/test_duration_owner.py", line 47, in test_app_parses_durations_only_through_the_owner
+    self.assertEqual(found, [])
+AssertionError: Lists differ: ['config.py:parse_timeout', 'scheduler.py:parse_interval'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'config.py:parse_timeout'
+
+- ['config.py:parse_timeout', 'scheduler.py:parse_interval']
++ []
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.004s
+
+FAILED (failures=1)

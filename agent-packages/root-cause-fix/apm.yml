@@ -1,3 +1,7 @@
 name: root-cause-fix
-version: 0.1.0
+version: 0.2.0
 description: Fix accepted defects by root cause, not one report at a time. Group them into classes, state each class's rule, search the other places that compute the same property, fix at the layer that owns it, build a check that finds the members of a class with several or a recurring one, remove the cases earlier fixes added for the same faulty decision, and record each class it fixes or defers for a reviewer.
+dependencies:
+  apm:
+    # Sibling packages, resolved at the ref this package is installed at.
+    - ../test-authoring

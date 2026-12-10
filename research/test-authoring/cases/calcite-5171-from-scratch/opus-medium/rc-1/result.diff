@@ -1,0 +1,172 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..129c44a 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -161,6 +161,51 @@ private static RelOptFixture sql(String sql) {
+     sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
+   }
+ 
++  /**
++   * Tests that the rule pulls an aggregate without GROUP BY above the join
++   * when its input has at least one row.
++   *
++   * <p>See <a href="https://issues.apache.org/jira/browse/CALCITE-7702">
++   * [CALCITE-7702]</a>.
++   */
++  @Test void testPullAggregateWithoutGroupByWhenInputIsNonEmpty() {
++    final String sql = "select g.emp_cnt, d.cnt\n"
++        + "from (select count(*) as emp_cnt\n"
++        + "      from (values (1000), (2000)) as t(sal)) g\n"
++        + "join (select count(*) as cnt from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).check();
++  }
++
++  /**
++   * Tests that the rule does not pull an aggregate without GROUP BY when its
++   * input may be empty. On empty input such an aggregate returns one row, and
++   * the GROUP BY that the rule adds above the join would return none.
++   *
++   * <p>See <a href="https://issues.apache.org/jira/browse/CALCITE-7702">
++   * [CALCITE-7702]</a>.
++   */
++  @Test void testNoPullAggregateWithoutGroupByWhenInputMayBeEmpty() {
++    final String sql = "select g.emp_cnt, d.cnt\n"
++        + "from (select count(*) as emp_cnt\n"
++        + "      from emp where sal > 10000) g\n"
++        + "join (select count(*) as cnt from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  /**
++   * Tests that the rule does not pull an aggregate without GROUP BY when its
++   * input is known to be empty.
++   *
++   * <p>See <a href="https://issues.apache.org/jira/browse/CALCITE-7702">
++   * [CALCITE-7702]</a>.
++   */
++  @Test void testNoPullAggregateWithoutGroupByWhenInputIsEmpty() {
++    final String sql = "select g.emp_cnt, d.cnt\n"
++        + "from (select count(*) as emp_cnt\n"
++        + "      from emp where false) g\n"
++        + "join (select count(*) as cnt from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
+ 
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..ae19997 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -16,6 +16,48 @@
+   ~ limitations under the License.
+   -->
+ <Root>
++  <TestCase name="testNoPullAggregateWithoutGroupByWhenInputIsEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.emp_cnt, d.cnt
++from (select count(*) as emp_cnt
++      from emp where false) g
++join (select count(*) as cnt from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(EMP_CNT=[$0], CNT=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], EMP_CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalFilter(condition=[false])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullAggregateWithoutGroupByWhenInputMayBeEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.emp_cnt, d.cnt
++from (select count(*) as emp_cnt
++      from emp where sal > 10000) g
++join (select count(*) as cnt from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(EMP_CNT=[$0], CNT=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], EMP_CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalFilter(condition=[>(CAST($5):DECIMAL(12, 2), 10000.00)])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
+   <TestCase name="testNoPullGroupByAboveNonEquiJoin">
+     <Resource name="sql">
+       <![CDATA[select g.deptno
+@@ -48,6 +90,37 @@ LogicalProject(JOB=[$0], CNT=[$1])
+       LogicalProject(JOB=[$2])
+         LogicalTableScan(table=[[scott, EMP]])
+     LogicalTableScan(table=[[scott, EMP]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testPullAggregateWithoutGroupByWhenInputIsNonEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.emp_cnt, d.cnt
++from (select count(*) as emp_cnt
++      from (values (1000), (2000)) as t(sal)) g
++join (select count(*) as cnt from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(EMP_CNT=[$0], CNT=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], EMP_CNT=[COUNT()])
++      LogicalValues(tuples=[[{ 0 }, { 0 }]])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++    <Resource name="planAfter">
++      <![CDATA[
++LogicalProject(EMP_CNT=[$0], CNT=[$1])
++  LogicalProject(EMP_CNT=[$1], CNT=[$0])
++    LogicalAggregate(group=[{1}], EMP_CNT=[COUNT()])
++      LogicalJoin(condition=[true], joinType=[inner])
++        LogicalValues(tuples=[[{ 0 }, { 0 }]])
++        LogicalAggregate(group=[{}], CNT=[COUNT()])
++          LogicalProject($f0=[0])
++            LogicalTableScan(table=[[scott, DEPT]])
+ ]]>
+     </Resource>
+   </TestCase>
+diff --git a/core/src/test/resources/sql/join-agg-transpose.iq b/core/src/test/resources/sql/join-agg-transpose.iq
+index 3cccb32..ced61ec 100644
+--- a/core/src/test/resources/sql/join-agg-transpose.iq
++++ b/core/src/test/resources/sql/join-agg-transpose.iq
+@@ -75,4 +75,20 @@ EnumerableCalc(expr#0..3=[{inputs}], DEPTNO=[$t0], TOTAL_SAL=[$t3], DNAME=[$t2])
+         EnumerableTableScan(table=[[scott, DEPT]])
+ !plan
+ 
++# [CALCITE-7702] An aggregate without GROUP BY returns one row even when no
++# employee earns more than 10000, so the join returns one row.
++
++select g.emp_cnt, d.cnt
++from (select count(*) as emp_cnt
++      from emp where sal > 10000) g
++join (select count(*) as cnt from dept) d on true;
+++---------+-----+
++| EMP_CNT | CNT |
+++---------+-----+
++|       0 |   4 |
+++---------+-----+
++(1 row)
++
++!ok
++
+ # End join-agg-transpose.iq

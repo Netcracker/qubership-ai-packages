@@ -1,0 +1,377 @@
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..d555fe7 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -1,50 +1,181 @@
+ """Report each call that opens a file in text mode without an encoding.
+ 
+-The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+-``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+-that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+-its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
++The check matches direct calls to ``open``, ``io.open``, and ``builtins.open``. It recognizes class-qualified
++``Path`` methods and treats instance calls spelled ``.open()``, ``.read_text()``, or ``.write_text()`` as
++bound methods with ``pathlib.Path`` signatures. Imports and local bindings distinguish modules, classes,
++and instance receivers by name.
++It reads ``mode`` and ``encoding`` by position or keyword, including unpacked literal tuples, lists, and
++dictionaries. A string literal mode containing ``b`` selects binary mode. The check treats other modes,
++including an omitted mode, as text. ``read_text`` and
++``write_text`` always use text mode. For text calls, an omitted encoding or a literal ``None`` produces a diagnostic.
+ 
+ Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+ it reports any.
+ """
+ import ast
+ import sys
++from collections import ChainMap
+ from pathlib import Path
+ 
+ ENCODING_POSITION = {"read_text": 0, "write_text": 1}
++PATH_CLASS = "pathlib.Path"
++OTHER_MODULE = object()
++DEFAULT_NAMES = {
++    "open": "builtins.open",
++    "io": "io",
++    "builtins": "builtins",
++    "pathlib": "pathlib",
++    "Path": PATH_CLASS,
++    "os": OTHER_MODULE,
++    "webbrowser": OTHER_MODULE,
++}
++SUPPORTED_MODULES = ("io", "builtins", "pathlib")
++SUPPORTED_IMPORTS = {
++    (0, "pathlib", "Path"): PATH_CLASS,
++    (0, "io", "open"): "builtins.open",
++    (0, "builtins", "open"): "builtins.open",
++}
++FUNCTION_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
++SCOPES = (*FUNCTION_SCOPES, ast.ClassDef)
+ 
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++def _receiver_name(node, names):
++    if isinstance(node, ast.Name):
++        return names.get(node.id)
++    if isinstance(node, ast.Attribute) and node.attr == "Path" and isinstance(node.value, ast.Name):
++        if names.get(node.value.id) == "pathlib":
++            return PATH_CLASS
++    return None
++
++
++def _open_arg_positions(func, names):
++    if isinstance(func, ast.Name) and names.get(func.id) == "builtins.open":
++        return 1, 3
++    if not isinstance(func, ast.Attribute):
++        return None
++
++    receiver = _receiver_name(func.value, names)
++    if receiver in ("io", "builtins") and func.attr == "open":
++        return 1, 3
++    if receiver in SUPPORTED_MODULES or receiver is OTHER_MODULE:
++        return None
++
++    receiver_offset = 1 if receiver == PATH_CLASS else 0
++    if func.attr == "open":
++        return receiver_offset, receiver_offset + 2
++    if func.attr in ENCODING_POSITION:
++        return None, receiver_offset + ENCODING_POSITION[func.attr]
++    return None
++
++
++def _scope_nodes(nodes):
++    for node in nodes:
++        children = list(ast.iter_child_nodes(node))
++        if isinstance(node, SCOPES):
++            body = [node.body] if isinstance(node, ast.Lambda) else node.body
++            yield from _scope_nodes(child for child in children if child not in body)
++            yield node
++            continue
++        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and node.value is not None:
++            children.remove(node.value)
++            children.insert(0, node.value)
++        yield node
++        yield from _scope_nodes(children)
++
++
++def _bind_name(node, names):
++    if isinstance(node, ast.Import):
++        for alias in node.names:
++            module = alias.name.partition(".")[0]
++            name = alias.asname or module
++            names[name] = module if name == module and module in SUPPORTED_MODULES else OTHER_MODULE
++    elif isinstance(node, ast.ImportFrom):
++        for alias in node.names:
++            imported = (node.level, node.module, alias.name)
++            names[alias.asname or alias.name] = SUPPORTED_IMPORTS.get(imported) if alias.asname is None else None
++    elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
++        names[node.id] = None
++    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler)):
++        if node.name is not None:
++            names[node.name] = None
++
++
++def _function_parameters(args):
++    parameters = [*args.posonlyargs, *args.args, *args.kwonlyargs]
++    parameters.extend(arg for arg in (args.vararg, args.kwarg) if arg is not None)
++    return parameters
++
++
++def _reported_lines(body, inherited, parameters=()):
++    names = inherited.new_child(dict.fromkeys(parameter.arg for parameter in parameters))
++    for node in _scope_nodes(body):
++        _bind_name(node, names)
++        if isinstance(node, ast.Call) and _reported(node, names):
++            yield node.lineno
++        elif isinstance(node, FUNCTION_SCOPES):
++            nested_body = [node.body] if isinstance(node, ast.Lambda) else node.body
++            yield from _reported_lines(nested_body, names, _function_parameters(node.args))
++        elif isinstance(node, ast.ClassDef):
++            yield from _reported_lines(node.body, names)
++
++
++def _positional_args(args):
++    for arg in args:
++        if isinstance(arg, ast.Starred) and isinstance(arg.value, (ast.Tuple, ast.List)):
++            yield from _positional_args(arg.value.elts)
++        else:
++            yield arg
++
++
++def _literal_keywords(mapping):
++    keywords = {}
++    for key, value in zip(mapping.keys, mapping.values):
++        if isinstance(key, ast.Constant):
++            keywords[key.value] = value
++        elif key is None and isinstance(value, ast.Dict):
++            keywords.update(_literal_keywords(value))
++        else:
++            keywords.clear()
++    return keywords
+ 
+ 
+ def _arg(call, position, name):
+     for keyword in call.keywords:
+         if keyword.arg == name:
+             return keyword.value
+-    if len(call.args) > position:
+-        return call.args[position]
++        if keyword.arg is None and isinstance(keyword.value, ast.Dict):
++            value = _literal_keywords(keyword.value).get(name)
++            if value is not None:
++                return value
++    for index, argument in enumerate(_positional_args(call.args)):
++        if isinstance(argument, ast.Starred):
++            break
++        if index == position:
++            return argument
+     return None
+ 
+ 
+-def _reported(call):
+-    func = call.func
+-    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
+-        return False
+-    mode = _arg(call, 1, "mode")
+-    if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
++def _missing_encoding(call, position):
++    encoding = _arg(call, position, "encoding")
++    return encoding is None or (isinstance(encoding, ast.Constant) and encoding.value is None)
++
++
++def _reported(call, names):
++    positions = _open_arg_positions(call.func, names)
++    if positions is None:
+         return False
+-    return _arg(call, 3, "encoding") is None
++    mode_position, encoding_position = positions
++    if mode_position is not None:
++        mode = _arg(call, mode_position, "mode")
++        if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
++            return False
++    return _missing_encoding(call, encoding_position)
+ 
+ 
+ def check_source(source, filename="<source>"):
+-    """Return the line of each call in source that opens a file in text mode without an encoding."""
++    """Return the line numbers of direct text-mode calls without an encoding."""
+     tree = ast.parse(source, filename)
+-    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
++    return sorted(_reported_lines(tree.body, ChainMap(DEFAULT_NAMES)))
+ 
+ 
+ def main(directories):
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..d3b86a7 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", encoding="utf-8", newline="") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..023ad28 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -17,8 +17,24 @@ def run_check(*directories):
+ class EncodingCheckTest(unittest.TestCase):
+     def test_reports_open_without_encoding(self):
+         with tempfile.TemporaryDirectory() as tmp:
+-            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++            sample = Path(tmp) / "sample.py"
++            sample.write_text(
++                "open('a.txt', 'w')\n"
++                "open('b.txt', 'w', encoding='utf-8')\n"
++                "open('c.txt')\n",
++                encoding="utf-8",
++            )
++            result = run_check(tmp)
++        with self.subTest(output="diagnostics"):
++            self.assertEqual(
++                result.stdout.splitlines(),
++                [
++                    f"{sample}:1: text-mode open without an encoding",
++                    f"{sample}:3: text-mode open without an encoding",
++                ],
++            )
++        with self.subTest(output="exit status"):
++            self.assertEqual(result.returncode, 1, result.stderr)
+ 
+     def test_open_with_encoding_is_not_reported(self):
+         self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
+@@ -26,9 +42,117 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_binary_open_is_not_reported(self):
+         self.assertEqual(check_source("open('a.bin', 'rb')\n"), [])
+ 
++    def test_open_calls_use_their_signatures(self):
++        cases = (
++            ("open('a.txt', 'w', -1, 'utf-8')", []),
++            ("import io\nio.open('a.txt', 'w')\n", [2]),
++            ("io.open('rb')", [1]),
++            ("io.open('a.txt', mode='w')", [1]),
++            ("io.open('a.txt', mode=mode)", [1]),
++            ("io.open('a.txt', 'w', -1, 'utf-8')", []),
++            ("io.open('a.txt', mode=mode, encoding=encoding)", []),
++            ("io.open('a.bin', 'rb')", []),
++            ("builtins.open('a.txt', 'w')", [1]),
++            ("builtins.open('a.txt', 'w', -1, 'utf-8')", []),
++            ("builtins.open('a.bin', 'rb')", []),
++            ("path.open()", [1]),
++            ("path.open('w', -1)", [1]),
++            ("path.open(mode='w')", [1]),
++            ("path.open(mode=mode)", [1]),
++            ("path.open('w', -1, 'utf-8')", []),
++            ("path.open(mode=mode, encoding=encoding)", []),
++            ("path.open(mode='rb')", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
+     def test_read_text_without_encoding_is_reported(self):
+         self.assertEqual(check_source("p.read_text()\n"), [1])
+ 
++    def test_text_methods_use_their_encoding_arguments(self):
++        cases = (
++            ("path.read_text('utf-8')", []),
++            ("path.read_text(encoding='utf-8')", []),
++            ("path.write_text('text')", [1]),
++            ("path.write_text('text', 'utf-8')", []),
++            ("path.write_text('text', encoding='utf-8')", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_other_calls_are_ignored(self):
++        self.assertEqual(check_source("fetch(path)\npath.read_bytes()\n"), [])
++
++    def test_class_qualified_path_calls_use_their_signatures(self):
++        cases = (
++            ("pathlib.Path.open(path, 'w', -1)", [2]),
++            ("pathlib.Path.open(path, 'rb')", []),
++            ("pathlib.Path.open(path, 'w', -1, 'utf-8')", []),
++            ("pathlib.Path.read_text(path)", [2]),
++            ("pathlib.Path.read_text(path, 'utf-8')", []),
++            ("pathlib.Path.write_text(path, 'text')", [2]),
++            ("pathlib.Path.write_text(path, 'text', 'utf-8')", []),
++        )
++        for call, expected in cases:
++            with self.subTest(call=call):
++                self.assertEqual(check_source(f"import pathlib\n{call}\n"), expected)
++        self.assertEqual(check_source("from pathlib import Path\nPath.open(path)\n"), [2])
++
++    def test_open_calls_distinguish_modules_from_local_receivers(self):
++        cases = (
++            ("import webbrowser\nwebbrowser.open('https://example.com')\n", []),
++            ("import os\nos.open('a.bin', os.O_RDONLY)\n", []),
++            ("from pathlib import Path\nio = Path('a.bin')\nio.open('rb')\n", []),
++            ("from pathlib import Path\nio = Path('a.txt')\nio.open('w', -1)\n", [3]),
++            ("import io\ndef read_binary(io):\n    io.open('rb')\nio.open('a.txt', 'w')\n", [4]),
++            ("import io\nfrom pathlib import Path\nio.open('a.bin', 'rb')\nio = Path('b.txt')\nio.open('w', -1)\n", [5]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_none_uses_the_default_encoding(self):
++        cases = (
++            ("open('a.txt', encoding=None)", [1]),
++            ("io.open('a.txt', 'w', -1, None, 'ignore')", [1]),
++            ("builtins.open('a.txt', encoding=None)", [1]),
++            ("path.open('w', -1, None, 'ignore')", [1]),
++            ("path.read_text(encoding=None)", [1]),
++            ("path.write_text('text', None)", [1]),
++            ("path.open('rb', encoding=None)", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_open_calls_read_literal_positional_unpacking(self):
++        cases = (
++            ("open(*(), 'a.txt', 'w', -1)", [1]),
++            ("open(*('a.txt', 'w', -1, 'utf-8'))", []),
++            ("io.open(*('a.bin', 'rb'))", []),
++            ("io.open(*('a.txt', 'w', -1, None), 'ignore', None, True)", [1]),
++            ("path.open(*['w', -1, 'utf-8'])", []),
++            ("path.open(*['w', *[-1, 'utf-8']])", []),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
++    def test_open_calls_read_literal_keyword_unpacking(self):
++        cases = (
++            ("io.open('a.txt', **{'encoding': 'utf-8'})", []),
++            ("io.open('a.txt', **{'encoding': None})", [1]),
++            ("open('a.bin', **{'mode': 'rb'})", []),
++            ("path.open(**{'mode': 'w', **{'encoding': 'utf-8'}})", []),
++            ("path.open(**{'encoding': 'utf-8', **{'encoding': None}})", [1]),
++            ("path.write_text('text', **{'errors': 'strict'})", [1]),
++        )
++        for source, expected in cases:
++            with self.subTest(source=source):
++                self.assertEqual(check_source(source), expected)
++
+     def test_exporter_is_clean(self):
+         result = run_check("exporter")
+         self.assertEqual(result.returncode, 0, result.stdout)

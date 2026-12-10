@@ -1,0 +1,155 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..f1ec42b 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -38,6 +38,10 @@
+  * <li><a href="https://issues.apache.org/jira/browse/CALCITE-7604">
+  * [CALCITE-7604] Add rule to pull up GROUP BY above JOIN
+  * </a></li>
++ * <li><a href="https://issues.apache.org/jira/browse/CALCITE-7702">
++ * [CALCITE-7702] JoinAggregateTransposeRule produces a non-equivalent plan
++ * when the aggregate with empty input and empty group set
++ * </a></li>
+  * </ul>
+  */
+ class JoinAggregateTransposeRuleTest {
+@@ -161,6 +165,28 @@ private static RelOptFixture sql(String sql) {
+     sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
+   }
+ 
++  // An aggregate without GROUP BY returns one row even on empty input.
++  // The right side has one row, so the uniqueness check on its (empty) join keys passes.
++  @Test void testNoPullGroupByWithEmptyGroupSetOverEmptyInput() {
++    final String sql = "select g.c, d.m\n"
++        + "from (select count(*) as c from emp where false) g\n"
++        + "join (select max(deptno) as m from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  @Test void testNoPullGroupByWithEmptyGroupSetOverPossiblyEmptyInput() {
++    final String sql = "select g.c, d.m\n"
++        + "from (select count(*) as c from emp) g\n"
++        + "join (select max(deptno) as m from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  @Test void testPullGroupByWithEmptyGroupSetOverNonEmptyInput() {
++    final String sql = "select g.c, d.m\n"
++        + "from (select count(*) as c from (values (1), (2)) as t(x)) g\n"
++        + "join (select max(deptno) as m from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).check();
++  }
+ 
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..ca2fee8 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -48,6 +48,45 @@ LogicalProject(JOB=[$0], CNT=[$1])
+       LogicalProject(JOB=[$2])
+         LogicalTableScan(table=[[scott, EMP]])
+     LogicalTableScan(table=[[scott, EMP]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullGroupByWithEmptyGroupSetOverEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.c, d.m
++from (select count(*) as c from emp where false) g
++join (select max(deptno) as m from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(C=[$0], M=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], C=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalFilter(condition=[false])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], M=[MAX($0)])
++      LogicalProject(DEPTNO=[$0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullGroupByWithEmptyGroupSetOverPossiblyEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.c, d.m
++from (select count(*) as c from emp) g
++join (select max(deptno) as m from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(C=[$0], M=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], C=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], M=[MAX($0)])
++      LogicalProject(DEPTNO=[$0])
++        LogicalTableScan(table=[[scott, DEPT]])
+ ]]>
+     </Resource>
+   </TestCase>
+@@ -169,6 +208,36 @@ LogicalProject(DEPTNO=[$3], TOTAL_SAL=[$4], DNAME=[$1])
+           LogicalProject(DEPTNO=[$7], SAL=[$5])
+             LogicalTableScan(table=[[scott, EMP]])
+           LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testPullGroupByWithEmptyGroupSetOverNonEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.c, d.m
++from (select count(*) as c from (values (1), (2)) as t(x)) g
++join (select max(deptno) as m from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(C=[$0], M=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], C=[COUNT()])
++      LogicalValues(tuples=[[{ 0 }, { 0 }]])
++    LogicalAggregate(group=[{}], M=[MAX($0)])
++      LogicalProject(DEPTNO=[$0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++    <Resource name="planAfter">
++      <![CDATA[
++LogicalProject(C=[$0], M=[$1])
++  LogicalProject(C=[$1], M=[$0])
++    LogicalAggregate(group=[{1}], C=[COUNT()])
++      LogicalJoin(condition=[true], joinType=[inner])
++        LogicalValues(tuples=[[{ 0 }, { 0 }]])
++        LogicalAggregate(group=[{}], M=[MAX($0)])
++          LogicalProject(DEPTNO=[$0])
++            LogicalTableScan(table=[[scott, DEPT]])
+ ]]>
+     </Resource>
+   </TestCase>
+diff --git a/core/src/test/resources/sql/join-agg-transpose.iq b/core/src/test/resources/sql/join-agg-transpose.iq
+index 3cccb32..aeb638a 100644
+--- a/core/src/test/resources/sql/join-agg-transpose.iq
++++ b/core/src/test/resources/sql/join-agg-transpose.iq
+@@ -75,4 +75,19 @@ EnumerableCalc(expr#0..3=[{inputs}], DEPTNO=[$t0], TOTAL_SAL=[$t3], DNAME=[$t2])
+         EnumerableTableScan(table=[[scott, DEPT]])
+ !plan
+ 
++# An aggregate without GROUP BY returns one row on empty input,
++# and the rule must not move it above the join, where it would return none.
++
++select g.c, d.m
++from (select count(*) as c from emp where deptno = 99) g
++join (select max(deptno) as m from dept) d on true;
+++---+----+
++| C | M  |
+++---+----+
++| 0 | 40 |
+++---+----+
++(1 row)
++
++!ok
++
+ # End join-agg-transpose.iq

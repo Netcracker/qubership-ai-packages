@@ -1,0 +1,16 @@
+diff --git a/core/src/main/java/org/apache/calcite/rel/rules/JoinAggregateTransposeRule.java b/core/src/main/java/org/apache/calcite/rel/rules/JoinAggregateTransposeRule.java
+index 99cf46141d..39393e879a 100644
+--- a/core/src/main/java/org/apache/calcite/rel/rules/JoinAggregateTransposeRule.java
++++ b/core/src/main/java/org/apache/calcite/rel/rules/JoinAggregateTransposeRule.java
+@@ -106,6 +106,11 @@ protected JoinAggregateTransposeRule(Config config) {
+         // in case we decide to extend this rule for lazy aggregation.
+         && isAggregateSupported(left, true)
+         && groupOutput.contains(info.leftSet())
++        // An aggregate returns one row on empty input if its group set is empty.
++        // Pull-up adds group keys and may lose that row. Require the input to be
++        // known non-empty.
++        && (!left.getGroupSet().isEmpty()
++            || Boolean.FALSE.equals(mq.isEmpty(left.getInput())))
+         // The right side must be unique on its join keys (no row duplication)
+         && Boolean.TRUE.equals(mq.areColumnsUnique(right, info.rightSet()));
+   }

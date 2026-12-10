@@ -1,0 +1,69 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..ae34993 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1826,9 +1826,9 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
+-  @Test
+-  public void springValueFieldTest() {
+-    defaultCompilationHelper
++  /** Adds a source stub for Spring's {@code @Value} annotation. */
++  private static CompilationTestHelper addSpringValueStub(CompilationTestHelper helper) {
++    return helper
+         .addSourceLines(
+             "Value.java",
+             """
+@@ -1842,7 +1842,12 @@ public class FrameworkTests extends NullAwayTestsBase {
+             public @interface Value {
+               String value();
+             }
+-            """)
++            """);
++  }
++
++  @Test
++  public void springValueFieldTest() {
++    addSpringValueStub(defaultCompilationHelper)
+         .addSourceLines(
+             "NegativeCases.java",
+             """
+@@ -1888,6 +1893,37 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void aSpelNullIsReportedOnlyWhenItCanBeTheValueOfTheExpression() {
++    addSpringValueStub(defaultCompilationHelper)
++        .addSourceLines(
++            "Cases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Cases {
++              @Value("#{someBean != null ? someBean.value : 'default'}")
++              String notEqualToNullOnTheRight;
++              @Value("#{someBean == null ? 'default' : someBean.value}")
++              String equalToNullOnTheRight;
++              @Value("#{null != someBean ? someBean.value : 'default'}")
++              String notEqualToNullOnTheLeft;
++              @Value("#{null == someBean ? 'default' : someBean.value}")
++              String equalToNullOnTheLeft;
++              @Value("#{someBean != null ? null : 'default'}")
++              // BUG: Diagnostic contains: @NonNull field 'nullInTheTrueBranch' not initialized
++              String nullInTheTrueBranch;
++              @Value("#{someBean == null ? 'default' : null}")
++              // BUG: Diagnostic contains: @NonNull field 'nullInTheFalseBranch' not initialized
++              String nullInTheFalseBranch;
++              @Value("#{null == someBean ? 'default' : null}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAsBothOperandAndValue' not initialized
++              String nullAsBothOperandAndValue;
++            }
++            """)
++        .doTest();
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

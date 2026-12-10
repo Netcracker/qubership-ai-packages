@@ -1,0 +1,12 @@
+harness: codex
+cost_usd: n/a
+tokens: 72092
+cached_input_tokens: 59776
+reasoning_output_tokens: 49
+turns: n/a
+tool_items: 2
+duration_s: 60
+effort: high
+model: gpt-6.1-terra
+skills_loaded: blackbox-test-design
+usage_scope: main session

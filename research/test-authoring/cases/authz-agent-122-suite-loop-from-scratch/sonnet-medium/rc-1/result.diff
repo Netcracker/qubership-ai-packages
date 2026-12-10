@@ -1,0 +1,226 @@
+diff --git a/test/scripts/test-suite-targets.sh b/test/scripts/test-suite-targets.sh
+new file mode 100644
+index 0000000..2afa00c
+--- /dev/null
++++ b/test/scripts/test-suite-targets.sh
+@@ -0,0 +1,220 @@
++#!/usr/bin/env bash
++
++# Copyright 2024-2026 Netcracker Technology Corporation
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++# Runs `make e2e-suite` and `make parity-suite` against a fake kubectl, helm and
++# sleep, and reads the install lines `make -n` prints for the harness targets.
++# No cluster is needed: the fakes answer the way the real tools do in the
++# situations the targets have to survive, and record every call they get.
++#
++# The fake kubectl refuses `wait`, as a kubectl older than 1.31 refuses
++# `--for=create`. The fake sleep returns at once and records its argument, so
++# the three minutes the targets wait are counted, not waited.
++set -euo pipefail
++
++ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++
++WORK="$(mktemp -d)"
++trap 'rm -rf "${WORK}"' EXIT
++FAKES="${WORK}/bin"
++mkdir -p "${FAKES}"
++
++# What a call writes into ${FAKE_STATE}: one line per call in calls.log, the
++# number of `kubectl logs` attempts in attempts, and `helm-terminated` when
++# the fake helm got SIGTERM. FAKE_LOGS_READABLE_AFTER is how many attempts to
++# read the log fail first, or `never`; FAKE_HELM_EXIT is the suite's outcome,
++# and FAKE_HELM_HANGS makes `helm test` run until it is stopped.
++cat >"${FAKES}/kubectl" <<'EOF'
++#!/usr/bin/env bash
++echo "kubectl $*" >>"${FAKE_STATE}/calls.log"
++while [ "$#" -gt 0 ]; do
++  case "$1" in
++    --context | -n) shift 2 ;;
++    *) break ;;
++  esac
++done
++case "$1" in
++  delete) exit 0 ;;
++  wait)
++    echo "error: unrecognized condition: \"create\"" >&2
++    exit 1
++    ;;
++  get)
++    echo "NAME  READY  STATUS               RESTARTS  AGE"
++    echo "${FAKE_POD_LISTING}"
++    exit 0
++    ;;
++  logs)
++    if [ "${2:-}" = "-f" ]; then
++      echo "suite log line"
++      exit 0
++    fi
++    n=$(($(cat "${FAKE_STATE}/attempts" 2>/dev/null || echo 0) + 1))
++    echo "${n}" >"${FAKE_STATE}/attempts"
++    if [ "${FAKE_LOGS_READABLE_AFTER}" = never ] || [ "${n}" -le "${FAKE_LOGS_READABLE_AFTER}" ]; then
++      echo "Error from server (BadRequest): container is waiting to start" >&2
++      exit 1
++    fi
++    echo "suite log line"
++    exit 0
++    ;;
++esac
++exit 0
++EOF
++
++cat >"${FAKES}/helm" <<'EOF'
++#!/usr/bin/env bash
++echo "helm $*" >>"${FAKE_STATE}/calls.log"
++if [ "${FAKE_HELM_HANGS:-}" = 1 ]; then
++  trap 'echo helm-terminated >>"${FAKE_STATE}/events"; exit 143' TERM
++  for _ in $(seq 150); do /bin/sleep 0.2; done
++  exit 0
++fi
++exit "${FAKE_HELM_EXIT:-0}"
++EOF
++
++cat >"${FAKES}/sleep" <<'EOF'
++#!/usr/bin/env bash
++echo "$1" >>"${FAKE_STATE}/slept"
++EOF
++chmod +x "${FAKES}/kubectl" "${FAKES}/helm" "${FAKES}/sleep"
++
++failures=0
++
++fail() {
++  echo "FAIL: $*" >&2
++  failures=$((failures + 1))
++}
++
++pass() {
++  echo "ok: $*"
++}
++
++# check NAME GOT WANT: prints both values when they differ.
++check() {
++  if [ "$2" = "$3" ]; then
++    pass "$1"
++  else
++    fail "$1: got '$2', want '$3'"
++  fi
++}
++
++# outcome prints `failed` for a non-zero exit status and `passed` for zero, since
++# make reports any failed recipe as 2 whatever status the recipe had.
++outcome() {
++  if [ "${STATUS}" -ne 0 ]; then echo failed; else echo passed; fi
++}
++
++# run_target TARGET [VAR=value ...] runs `make TARGET` with the fakes first on
++# PATH and leaves what it did in ${OUT} (output), ${STATUS} (exit status) and
++# ${FAKE_STATE}. The defaults describe a suite that starts at once and passes.
++run_target() {
++  local target="$1"
++  shift
++  FAKE_STATE="$(mktemp -d "${WORK}/state.XXXXXX")"
++  export FAKE_STATE
++  : >"${FAKE_STATE}/calls.log"
++  OUT="${FAKE_STATE}/out"
++  STATUS=0
++  (
++    export FAKE_LOGS_READABLE_AFTER=0 FAKE_HELM_EXIT=0 FAKE_HELM_HANGS=0
++    export FAKE_POD_LISTING="${target}-pod  0/1  ErrImageNeverPull  0  3m"
++    for assignment in "$@"; do export "${assignment?}"; done
++    cd "${ROOT_DIR}"
++    PATH="${FAKES}:${PATH}" make --silent "${target}"
++  ) >"${OUT}" 2>&1 || STATUS=$?
++}
++
++count_calls() {
++  grep -c -- "$1" "${FAKE_STATE}/calls.log" || true
++}
++
++slept_seconds() {
++  awk '{s += $1} END {print s + 0}' "${FAKE_STATE}/slept" 2>/dev/null || echo 0
++}
++
++# --- a suite container that never starts ------------------------------------
++
++run_target e2e-suite FAKE_LOGS_READABLE_AFTER=never FAKE_HELM_HANGS=1
++check "e2e-suite fails when the suite container never starts" "$(outcome)" failed
++check "e2e-suite names the Job in the message when the container never starts" \
++  "$(grep -c '^The runtime-suite container did not start within 3 minutes:$' "${OUT}" || true)" 1
++check "e2e-suite prints the Pod of the Job that never started" \
++  "$(count_calls 'get pods -l job-name=runtime-suite -o wide')" 1
++check "e2e-suite reads the log 90 times before it gives up" \
++  "$(cat "${FAKE_STATE}/attempts")" 90
++check "e2e-suite waits 180 seconds in all before it gives up" "$(slept_seconds)" 180
++check "e2e-suite stops helm test when the container never starts" \
++  "$(cat "${FAKE_STATE}/events" 2>/dev/null || echo 'helm test was not stopped')" helm-terminated
++check "e2e-suite does not follow a log that cannot be read" "$(count_calls 'logs -f')" 0
++
++run_target parity-suite FAKE_LOGS_READABLE_AFTER=never FAKE_HELM_HANGS=1
++check "parity-suite fails when the suite container never starts" "$(outcome)" failed
++check "parity-suite names its own Job and namespace when the container never starts" \
++  "$(grep -c -e '^The parity-suite container did not start within 3 minutes:$' "${OUT}" || true)/$(count_calls '-n authz-parity get pods -l job-name=parity-suite')" 1/1
++
++# --- a suite that starts late, on a kubectl that refuses `wait` -------------
++
++run_target e2e-suite FAKE_LOGS_READABLE_AFTER=3
++check "e2e-suite succeeds once the log becomes readable" "$(outcome)" passed
++check "e2e-suite follows the log of a Job that appeared late" "$(count_calls 'logs -f job/runtime-suite')" 1
++check "e2e-suite prints the suite log" "$(grep -c '^suite log line$' "${OUT}" || true)" 1
++check "e2e-suite stops reading after the log became readable" "$(cat "${FAKE_STATE}/attempts")" 4
++check "e2e-suite prints no start failure for a Job that appeared late" \
++  "$(grep -c 'did not start' "${OUT}" || true)" 0
++
++run_target parity-suite FAKE_LOGS_READABLE_AFTER=3
++check "parity-suite follows the log of a Job that appeared late" \
++  "$(outcome)/$(count_calls 'logs -f job/parity-suite')" passed/1
++
++# --- the suite's own outcome reaches make -----------------------------------
++
++run_target e2e-suite FAKE_HELM_EXIT=1
++check "e2e-suite fails when the suite fails" "$(outcome)" failed
++check "e2e-suite streams the log of a suite that fails" "$(count_calls 'logs -f job/runtime-suite')" 1
++
++# --- which install arguments reach which chart ------------------------------
++
++# `make -n` prints the recipe without running it, so the docker and helm of the
++# harness targets are not needed. A value meant for the agent chart carries
++# TAG, which the test stand reads for images of its own.
++install_line() {
++  make -n --no-print-directory -C "${ROOT_DIR}" "$1" \
++    E2E_HELM_ARGS='--set TAG=for-agent' \
++    TEST_STAND_HELM_ARGS='--set IMAGE_PULL_POLICY=for-stand' \
++    | grep -F -e "$2" | head -n 1
++}
++
++for target in e2e-harness parity-harness; do
++  line="$(install_line "${target}" 'upgrade --install authz-test-stand')"
++  check "${target} passes TEST_STAND_HELM_ARGS to the test stand" \
++    "$(grep -c -F -e '--set IMAGE_PULL_POLICY=for-stand' <<<"${line}" || true)" 1
++  check "${target} keeps E2E_HELM_ARGS away from the test stand" \
++    "$(grep -c -F -e '--set TAG=for-agent' <<<"${line}" || true)" 0
++done
++
++for target in e2e-install parity-install; do
++  line="$(install_line "${target}" 'upgrade --install authz-agent ')"
++  check "${target} still passes E2E_HELM_ARGS to the agent chart" \
++    "$(grep -c -F -e '--set TAG=for-agent' <<<"${line}" || true)" 1
++  check "${target} keeps TEST_STAND_HELM_ARGS away from the agent chart" \
++    "$(grep -c -F -e '--set IMAGE_PULL_POLICY=for-stand' <<<"${line}" || true)" 0
++done
++
++if [ "${failures}" -ne 0 ]; then
++  echo "${failures} check(s) failed" >&2
++  exit 1
++fi
++echo "all suite-target checks passed"

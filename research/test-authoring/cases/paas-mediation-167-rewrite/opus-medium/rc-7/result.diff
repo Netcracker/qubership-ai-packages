@@ -1,0 +1,470 @@
+diff --git a/service/internal/kubernetes/route_test.go b/service/internal/kubernetes/route_test.go
+index 4dcaad2..381da4b 100644
+--- a/service/internal/kubernetes/route_test.go
++++ b/service/internal/kubernetes/route_test.go
+@@ -4,12 +4,14 @@ import (
+ 	"context"
+ 	"encoding/json"
+ 	"fmt"
++	"strings"
+ 	"testing"
+ 
+ 	certClient "github.com/cert-manager/cert-manager/pkg/client/clientset/versioned"
+ 	"github.com/netcracker/qubership-core-lib-go-paas-mediation-client/v8/entity"
+ 	"github.com/netcracker/qubership-core-lib-go-paas-mediation-client/v8/service/backend"
+ 	"github.com/netcracker/qubership-core-lib-go-paas-mediation-client/v8/service/internal/cache"
++	"github.com/stretchr/testify/assert"
+ 	"github.com/stretchr/testify/require"
+ 	"k8s.io/api/extensions/v1beta1"
+ 	v1 "k8s.io/api/networking/v1"
+@@ -560,24 +562,61 @@ func dualModeTestRoute() *entity.Route {
+ }
+ 
+ func newDualModeKubeClient(t *testing.T) (*Kubernetes, *fake.Clientset, *gatewayclientfake.Clientset) {
++	t.Helper()
++	return newRouteKubeClient(t, LegacyIngress+","+GatewayApiDefault)
++}
++
++// newRouteKubeClient builds a client for gatewaySystemType over fake Kubernetes and gateway API backends, with
++// networking/v1 ingresses. Both backends are returned so that a test can inject an error into either one and read
++// back what was created.
++func newRouteKubeClient(t *testing.T, gatewaySystemType string) (*Kubernetes, *fake.Clientset, *gatewayclientfake.Clientset) {
+ 	t.Helper()
+ 	kubeClientSet := fake.NewClientset()
+ 	gwClient := gatewayclientfake.NewSimpleClientset()
+-	certClientSet := &certClient.Clientset{}
+ 	kubeClient, err := NewKubernetesClientBuilder().
+ 		WithNamespace(testNamespace1).
+ 		WithClient(&backend.KubernetesApi{
+ 			KubernetesInterface:  kubeClientSet,
+-			CertmanagerInterface: certClientSet,
++			CertmanagerInterface: &certClient.Clientset{},
+ 			GatewayInterface:     gwClient,
+ 		}).
+-		WithGatewaySystemType(LegacyIngress + "," + GatewayApiDefault).
++		WithGatewaySystemType(gatewaySystemType).
+ 		Build()
+ 	require.NoError(t, err)
+ 	kubeClient.UseNetworkingV1Ingress = true
+ 	return kubeClient, kubeClientSet, gwClient
+ }
+ 
++// failingReactor builds a reactor that returns err instead of letting the fake client's object tracker handle the
++// action.
++func failingReactor(err error) kube_test.ReactionFunc {
++	return func(kube_test.Action) (bool, runtime.Object, error) {
++		return true, nil, err
++	}
++}
++
++func httpRoutesResource() schema.GroupResource {
++	return schema.GroupResource{Group: "gateway.networking.k8s.io", Resource: "httproutes"}
++}
++
++func ingressesResource() schema.GroupResource {
++	return schema.GroupResource{Resource: "ingresses"}
++}
++
++// refuseRouteResource makes the fake backend that serves resource, "httproutes" or "ingresses", answer verb with err.
++func refuseRouteResource(t *testing.T, k8sClient *fake.Clientset, gwClient *gatewayclientfake.Clientset,
++	verb, resource string, err error) {
++	t.Helper()
++	switch resource {
++	case "httproutes":
++		gwClient.PrependReactor(verb, resource, failingReactor(err))
++	case "ingresses":
++		k8sClient.PrependReactor(verb, resource, failingReactor(err))
++	default:
++		t.Fatalf("no fake backend serves %q", resource)
++	}
++}
++
+ func Test_CreateRoute_DualMode_HTTPRouteCreated_IngressFailed_ReturnsPartialCreateError(t *testing.T) {
+ 	assertions := require.New(t)
+ 	ctx := context.Background()
+@@ -636,105 +675,101 @@ func Test_CreateRoute_DualMode_BothFailed_ReturnsFullStatusError(t *testing.T) {
+ 	assertions.NotContains(err.Error(), "try using Update endpoint")
+ }
+ 
+-func Test_dualModeRouteError_BothSucceeded_ReturnsNil(t *testing.T) {
+-	err := dualModeRouteError(
+-		routeResourceResult{status: routeStatusCreated},
+-		routeResourceResult{status: routeStatusCreated},
+-	)
+-	require.NoError(t, err)
+-}
++func Test_CreateRoute_RefusedCreate_ReturnsTheAPIError(t *testing.T) {
++	refusals := []struct {
++		name              string
++		gatewaySystemType string
++		resource          string
++		err               error
++	}{
++		{"legacy ingress only, ingress exists", LegacyIngress,
++			"ingresses", paasErrors.NewAlreadyExists(ingressesResource(), testIngress)},
++		{"gateway api only, httproute exists", GatewayApiDefault,
++			"httproutes", paasErrors.NewAlreadyExists(httpRoutesResource(), testIngress)},
++		{"dual mode, ingress exists", LegacyIngress + "," + GatewayApiDefault,
++			"ingresses", paasErrors.NewAlreadyExists(ingressesResource(), testIngress)},
++		{"dual mode, httproute exists", LegacyIngress + "," + GatewayApiDefault,
++			"httproutes", paasErrors.NewAlreadyExists(httpRoutesResource(), testIngress)},
++	}
+ 
+-func Test_dualModeRouteError_ShowsHintOnCreatePartialFailure(t *testing.T) {
+-	err := dualModeRouteError(
+-		routeResourceResult{status: routeStatusCreated},
+-		routeResourceResult{status: routeStatusCreated, err: paasErrors.NewInternalError(fmt.Errorf("ingress create failed"))},
+-	)
+-	require.Error(t, err)
+-	require.Contains(t, err.Error(), "try using Update endpoint")
+-}
++	for _, refusal := range refusals {
++		t.Run(refusal.name, func(t *testing.T) {
++			kubeClient, k8sClient, gwClient := newRouteKubeClient(t, refusal.gatewaySystemType)
++			refuseRouteResource(t, k8sClient, gwClient, "create", refusal.resource, refusal.err)
+ 
+-func Test_CreateRoute_DualMode_BothAlreadyExists_ReturnsAlreadyExistsError(t *testing.T) {
+-	assertions := require.New(t)
+-	ctx := context.Background()
+-	gwClient := gatewayclientfake.NewSimpleClientset()
+-	gwClient.PrependReactor("create", "httproutes", func(action kube_test.Action) (bool, runtime.Object, error) {
+-		return true, nil, paasErrors.NewAlreadyExists(
+-			schema.GroupResource{Group: "gateway.networking.k8s.io", Resource: "httproutes"}, testIngress)
+-	})
+-	kubeClientSet := fake.NewClientset()
+-	kubeClientSet.PrependReactor("create", "ingresses", func(action kube_test.Action) (bool, runtime.Object, error) {
+-		return true, nil, paasErrors.NewAlreadyExists(schema.GroupResource{Resource: "ingresses"}, testIngress)
+-	})
+-	kubeClient, err := NewKubernetesClientBuilder().
+-		WithNamespace(testNamespace1).
+-		WithClient(&backend.KubernetesApi{
+-			KubernetesInterface:  kubeClientSet,
+-			CertmanagerInterface: &certClient.Clientset{},
+-			GatewayInterface:     gwClient,
+-		}).
+-		WithGatewaySystemType(LegacyIngress + "," + GatewayApiDefault).
+-		Build()
+-	require.NoError(t, err)
+-	kubeClient.UseNetworkingV1Ingress = true
++			_, err := kubeClient.CreateRoute(context.Background(), dualModeTestRoute(), testNamespace1)
+ 
+-	_, err = kubeClient.CreateRoute(ctx, dualModeTestRoute(), testNamespace1)
+-	assertions.Error(err)
+-	assertions.True(paasErrors.IsAlreadyExists(err))
+-	assertions.False(paasErrors.IsInternalError(err))
+-	assertions.Contains(err.Error(), "httproute: error:")
+-	assertions.Contains(err.Error(), "already exists")
+-	assertions.Contains(err.Error(), "ingress: error:")
+-	assertions.NotContains(err.Error(), "try using Update endpoint")
++			assert.ErrorIs(t, err, refusal.err)
++			assert.Equal(t, metav1.StatusReasonAlreadyExists, paasErrors.ReasonForError(err), "ReasonForError(%v)", err)
++		})
++	}
+ }
+ 
+-func Test_CreateRoute_DualMode_AlreadyExistsAndInternalError_ReturnsAlreadyExistsError(t *testing.T) {
+-	assertions := require.New(t)
+-	ctx := context.Background()
+-	gwClient := gatewayclientfake.NewSimpleClientset()
+-	gwClient.PrependReactor("create", "httproutes", func(action kube_test.Action) (bool, runtime.Object, error) {
+-		return true, nil, paasErrors.NewAlreadyExists(
+-			schema.GroupResource{Group: "gateway.networking.k8s.io", Resource: "httproutes"}, testIngress)
+-	})
+-	kubeClientSet := fake.NewClientset()
+-	kubeClientSet.PrependReactor("create", "ingresses", func(action kube_test.Action) (bool, runtime.Object, error) {
+-		return true, nil, paasErrors.NewInternalError(fmt.Errorf("ingress create failed"))
+-	})
+-	kubeClient, err := NewKubernetesClientBuilder().
+-		WithNamespace(testNamespace1).
+-		WithClient(&backend.KubernetesApi{
+-			KubernetesInterface:  kubeClientSet,
+-			CertmanagerInterface: &certClient.Clientset{},
+-			GatewayInterface:     gwClient,
+-		}).
+-		WithGatewaySystemType(LegacyIngress + "," + GatewayApiDefault).
+-		Build()
+-	require.NoError(t, err)
+-	kubeClient.UseNetworkingV1Ingress = true
++func Test_CreateRoute_DualMode_OneCreateFailed_ReportsTheErrorOnceWithTheUpdateHint(t *testing.T) {
++	refusals := []struct {
++		name     string
++		resource string
++		err      error
++	}{
++		{"ingress exists", "ingresses", paasErrors.NewAlreadyExists(ingressesResource(), testIngress)},
++		{"httproute exists", "httproutes", paasErrors.NewAlreadyExists(httpRoutesResource(), testIngress)},
++		{"ingress create fails internally", "ingresses", paasErrors.NewInternalError(fmt.Errorf("ingress create failed"))},
++		{"httproute create fails internally", "httproutes",
++			paasErrors.NewInternalError(fmt.Errorf("httproute create failed"))},
++	}
+ 
+-	_, err = kubeClient.CreateRoute(ctx, dualModeTestRoute(), testNamespace1)
+-	assertions.Error(err)
+-	assertions.True(paasErrors.IsAlreadyExists(err))
+-	assertions.Contains(err.Error(), "httproute: error:")
+-	assertions.Contains(err.Error(), "ingress: error:")
+-	assertions.Contains(err.Error(), "ingress create failed")
+-	assertions.NotContains(err.Error(), "try using Update endpoint")
++	for _, refusal := range refusals {
++		t.Run(refusal.name, func(t *testing.T) {
++			kubeClient, k8sClient, gwClient := newDualModeKubeClient(t)
++			refuseRouteResource(t, k8sClient, gwClient, "create", refusal.resource, refusal.err)
++
++			_, err := kubeClient.CreateRoute(context.Background(), dualModeTestRoute(), testNamespace1)
++
++			require.Error(t, err)
++			assert.Contains(t, err.Error(), "try using Update endpoint")
++			assert.Equal(t, 1, strings.Count(err.Error(), refusal.err.Error()),
++				"occurrences of %q in %q", refusal.err, err)
++		})
++	}
+ }
+ 
+-func Test_CreateRoute_DualMode_PartialCreate_IngressAlreadyExists_ReturnsAlreadyExistsWithHint(t *testing.T) {
+-	assertions := require.New(t)
+-	ctx := context.Background()
+-	kubeClient, k8sClient, _ := newDualModeKubeClient(t)
++func Test_CreateRoute_DualMode_BothCreatesFailed_WrapsBothErrorsWithoutTheUpdateHint(t *testing.T) {
++	refusals := []struct {
++		name         string
++		httpRouteErr error
++		ingressErr   error
++		wantReason   metav1.StatusReason
++	}{
++		{"both exist",
++			paasErrors.NewAlreadyExists(httpRoutesResource(), testIngress),
++			paasErrors.NewAlreadyExists(ingressesResource(), testIngress),
++			metav1.StatusReasonAlreadyExists},
++		{"httproute exists, ingress create fails internally",
++			paasErrors.NewAlreadyExists(httpRoutesResource(), testIngress),
++			paasErrors.NewInternalError(fmt.Errorf("ingress create failed")),
++			metav1.StatusReasonAlreadyExists},
++		{"httproute create forbidden, ingress exists",
++			paasErrors.NewForbidden(httpRoutesResource(), testIngress, fmt.Errorf("httproutes are read-only")),
++			paasErrors.NewAlreadyExists(ingressesResource(), testIngress),
++			metav1.StatusReasonForbidden},
++	}
+ 
+-	k8sClient.PrependReactor("create", "ingresses", func(action kube_test.Action) (bool, runtime.Object, error) {
+-		return true, nil, paasErrors.NewAlreadyExists(schema.GroupResource{Resource: "ingresses"}, testIngress)
+-	})
++	for _, refusal := range refusals {
++		t.Run(refusal.name, func(t *testing.T) {
++			kubeClient, k8sClient, gwClient := newDualModeKubeClient(t)
++			refuseRouteResource(t, k8sClient, gwClient, "create", "httproutes", refusal.httpRouteErr)
++			refuseRouteResource(t, k8sClient, gwClient, "create", "ingresses", refusal.ingressErr)
+ 
+-	_, err := kubeClient.CreateRoute(ctx, dualModeTestRoute(), testNamespace1)
+-	assertions.Error(err)
+-	assertions.True(paasErrors.IsAlreadyExists(err))
+-	assertions.Contains(err.Error(), "httproute: created")
+-	assertions.Contains(err.Error(), "ingress: error")
+-	assertions.Contains(err.Error(), "try using Update endpoint")
++			_, err := kubeClient.CreateRoute(context.Background(), dualModeTestRoute(), testNamespace1)
++
++			require.Error(t, err)
++			assert.ErrorIs(t, err, refusal.httpRouteErr)
++			assert.ErrorIs(t, err, refusal.ingressErr)
++			assert.Equal(t, refusal.wantReason, paasErrors.ReasonForError(err),
++				"ReasonForError(%v); the HTTPRoute error is the first one in the chain", err)
++			assert.NotContains(t, err.Error(), "try using Update endpoint")
++		})
++	}
+ }
+ 
+ func Test_CreateRoute_DualMode_HTTPRouteFailed_IngressCreated_ReturnsPartialCreateError(t *testing.T) {
+@@ -892,6 +927,39 @@ func Test_UpdateOrCreateRoute_DualMode_UpdatesBoth(t *testing.T) {
+ 	assertions.Equal(int32(9090), ingress.Spec.Rules[0].HTTP.Paths[0].Backend.Service.Port.Number)
+ }
+ 
++func Test_UpdateOrCreateRoute_RefusedUpdate_ReturnsTheAPIError(t *testing.T) {
++	refusals := []struct {
++		name              string
++		gatewaySystemType string
++		resource          string
++		err               error
++	}{
++		{"legacy ingress only, ingress update conflicts", LegacyIngress,
++			"ingresses", paasErrors.NewConflict(ingressesResource(), testIngress, fmt.Errorf("the ingress was modified"))},
++		{"gateway api only, httproute update conflicts", GatewayApiDefault,
++			"httproutes", paasErrors.NewConflict(httpRoutesResource(), testIngress, fmt.Errorf("the httproute was modified"))},
++		{"dual mode, ingress update conflicts", LegacyIngress + "," + GatewayApiDefault,
++			"ingresses", paasErrors.NewConflict(ingressesResource(), testIngress, fmt.Errorf("the ingress was modified"))},
++		{"dual mode, httproute update conflicts", LegacyIngress + "," + GatewayApiDefault,
++			"httproutes", paasErrors.NewConflict(httpRoutesResource(), testIngress, fmt.Errorf("the httproute was modified"))},
++	}
++
++	for _, refusal := range refusals {
++		t.Run(refusal.name, func(t *testing.T) {
++			ctx := context.Background()
++			kubeClient, k8sClient, gwClient := newRouteKubeClient(t, refusal.gatewaySystemType)
++			_, err := kubeClient.CreateRoute(ctx, dualModeTestRoute(), testNamespace1)
++			require.NoError(t, err)
++			refuseRouteResource(t, k8sClient, gwClient, "update", refusal.resource, refusal.err)
++
++			_, err = kubeClient.UpdateOrCreateRoute(ctx, dualModeTestRoute(), testNamespace1)
++
++			assert.ErrorIs(t, err, refusal.err)
++			assert.Equal(t, metav1.StatusReasonConflict, paasErrors.ReasonForError(err), "ReasonForError(%v)", err)
++		})
++	}
++}
++
+ func Test_DeleteRoute_DualMode_HTTPRouteDeleted_IngressNotFound_NoError(t *testing.T) {
+ 	assertions := require.New(t)
+ 	ctx := context.Background()
+@@ -978,6 +1046,57 @@ func Test_DeleteRoute_DualMode_BothDeleteFailed_ReturnsFullStatusError(t *testin
+ 	assertions.Contains(err.Error(), "ingress delete failed")
+ }
+ 
++func Test_DeleteRoute_RefusedDelete_ReturnsTheAPIError(t *testing.T) {
++	refusals := []struct {
++		name              string
++		gatewaySystemType string
++		resource          string
++		err               error
++	}{
++		{"legacy ingress only, ingress delete forbidden", LegacyIngress,
++			"ingresses", paasErrors.NewForbidden(ingressesResource(), testIngress, fmt.Errorf("ingresses are read-only"))},
++		{"gateway api only, httproute delete forbidden", GatewayApiDefault,
++			"httproutes", paasErrors.NewForbidden(httpRoutesResource(), testIngress, fmt.Errorf("httproutes are read-only"))},
++		{"dual mode, ingress delete forbidden", LegacyIngress + "," + GatewayApiDefault,
++			"ingresses", paasErrors.NewForbidden(ingressesResource(), testIngress, fmt.Errorf("ingresses are read-only"))},
++		{"dual mode, httproute delete forbidden", LegacyIngress + "," + GatewayApiDefault,
++			"httproutes", paasErrors.NewForbidden(httpRoutesResource(), testIngress, fmt.Errorf("httproutes are read-only"))},
++	}
++
++	for _, refusal := range refusals {
++		t.Run(refusal.name, func(t *testing.T) {
++			ctx := context.Background()
++			kubeClient, k8sClient, gwClient := newRouteKubeClient(t, refusal.gatewaySystemType)
++			_, err := kubeClient.CreateRoute(ctx, dualModeTestRoute(), testNamespace1)
++			require.NoError(t, err)
++			refuseRouteResource(t, k8sClient, gwClient, "delete", refusal.resource, refusal.err)
++
++			err = kubeClient.DeleteRoute(ctx, testIngress, testNamespace1)
++
++			assert.ErrorIs(t, err, refusal.err)
++			assert.Equal(t, metav1.StatusReasonForbidden, paasErrors.ReasonForError(err), "ReasonForError(%v)", err)
++		})
++	}
++}
++
++func Test_DeleteRoute_DualMode_BothDeletesRefused_WrapsBothErrors(t *testing.T) {
++	ctx := context.Background()
++	kubeClient, k8sClient, gwClient := newDualModeKubeClient(t)
++	_, err := kubeClient.CreateRoute(ctx, dualModeTestRoute(), testNamespace1)
++	require.NoError(t, err)
++	httpRouteForbidden := paasErrors.NewForbidden(httpRoutesResource(), testIngress,
++		fmt.Errorf("httproutes are read-only"))
++	ingressConflict := paasErrors.NewConflict(ingressesResource(), testIngress,
++		fmt.Errorf("the ingress was modified"))
++	refuseRouteResource(t, k8sClient, gwClient, "delete", "httproutes", httpRouteForbidden)
++	refuseRouteResource(t, k8sClient, gwClient, "delete", "ingresses", ingressConflict)
++
++	err = kubeClient.DeleteRoute(ctx, testIngress, testNamespace1)
++
++	assert.ErrorIs(t, err, httpRouteForbidden)
++	assert.ErrorIs(t, err, ingressConflict)
++}
++
+ func Test_DeleteRoute_DualMode_BothNotFound_ReturnsNotFound(t *testing.T) {
+ 	assertions := require.New(t)
+ 	ctx := context.Background()
+@@ -1532,96 +1651,3 @@ func Test_UpdateOrCreateRoute_DualMode_SetsIgnoreAnnotationOnIngressUpdate(t *te
+ 	assertions.NoError(err)
+ 	assertions.Equal("true", ingress.Annotations[IgnoreApiConverterAnnotation])
+ }
+-
+-func Test_dualModeRouteError_NoErrorDuplication(t *testing.T) {
+-	t.Parallel()
+-	assertions := require.New(t)
+-
+-	tests := []struct {
+-		name           string
+-		httpRouteRes   routeResourceResult
+-		ingressRes     routeResourceResult
+-		wantErrContain string
+-		wantNoContain  string
+-	}{
+-		{
+-			name: "HTTPRoute success, Ingress failed - no duplication",
+-			httpRouteRes: routeResourceResult{
+-				route:  &entity.Route{Metadata: entity.Metadata{Name: "test"}},
+-				status: routeStatusCreated,
+-				err:    nil,
+-			},
+-			ingressRes: routeResourceResult{
+-				route:  nil,
+-				status: "",
+-				err:    fmt.Errorf("ingress creation failed"),
+-			},
+-			wantErrContain: "httproute: created, ingress: error - try using Update endpoint: ingress creation failed",
+-			wantNoContain:  "ingress creation failed - try using Update endpoint: ingress creation failed",
+-		},
+-		{
+-			name: "HTTPRoute failed, Ingress success - no duplication",
+-			httpRouteRes: routeResourceResult{
+-				route:  nil,
+-				status: "",
+-				err:    fmt.Errorf("httproute creation failed"),
+-			},
+-			ingressRes: routeResourceResult{
+-				route:  &entity.Route{Metadata: entity.Metadata{Name: "test"}},
+-				status: routeStatusCreated,
+-				err:    nil,
+-			},
+-			wantErrContain: "httproute: error, ingress: created - try using Update endpoint: httproute creation failed",
+-			wantNoContain:  "httproute creation failed - try using Update endpoint: httproute creation failed",
+-		},
+-		{
+-			name: "Both failed - both errors wrapped",
+-			httpRouteRes: routeResourceResult{
+-				route:  nil,
+-				status: "",
+-				err:    fmt.Errorf("httproute error"),
+-			},
+-			ingressRes: routeResourceResult{
+-				route:  nil,
+-				status: "",
+-				err:    fmt.Errorf("ingress error"),
+-			},
+-			wantErrContain: "httproute: error: httproute error, ingress: error: ingress error",
+-			wantNoContain:  "",
+-		},
+-		{
+-			name: "Both success - no error",
+-			httpRouteRes: routeResourceResult{
+-				route:  &entity.Route{Metadata: entity.Metadata{Name: "test"}},
+-				status: routeStatusCreated,
+-				err:    nil,
+-			},
+-			ingressRes: routeResourceResult{
+-				route:  &entity.Route{Metadata: entity.Metadata{Name: "test"}},
+-				status: routeStatusCreated,
+-				err:    nil,
+-			},
+-			wantErrContain: "",
+-			wantNoContain:  "",
+-		},
+-	}
+-
+-	for _, tt := range tests {
+-		t.Run(tt.name, func(t *testing.T) {
+-			t.Parallel()
+-			err := dualModeRouteError(tt.httpRouteRes, tt.ingressRes)
+-
+-			if tt.wantErrContain == "" {
+-				assertions.NoError(err)
+-				return
+-			}
+-
+-			assertions.Error(err)
+-			assertions.Contains(err.Error(), tt.wantErrContain)
+-
+-			if tt.wantNoContain != "" {
+-				assertions.NotContains(err.Error(), tt.wantNoContain, "error message should not contain duplicated error text")
+-			}
+-		})
+-	}
+-}

@@ -36,10 +36,10 @@ classes, as a wrong unit conversion and an ignored override of the same timeout 
 
 ## 2. The rule
 
-For each class, write the rule the code breaks: one sentence about the property the code computes wrongly, which a test
-could assert, not about the place it was reported. Not "line 212 leaves a quote unescaped in the header row" but "the
-CSV writer escapes every field it emits, whichever row and column it is in". A rule that cannot be stated
-without a line number means the cause is not found yet.
+For each class, write the rule the code breaks: one sentence about the property the code computes wrongly, from the
+sources `test-authoring` §4 names and in a form a test could assert, not about the place it was reported. Not "line 212
+leaves a quote unescaped in the header row" but "the CSV writer escapes every field it emits, whichever row and column
+it is in". A rule that cannot be stated without a line number means the cause is not found yet.
 
 A class is wording-only where its fix changes how something is said, and not what a program does, what a person or an
 agent is told to do, or what a test or a check accepts: a typo, a stale comment, a local name or a test's name, the
@@ -49,13 +49,13 @@ assertion that now accepts another condition. A wording-only class needs its rul
 other copies of the text, and the short record of section 11; sections 3, 4, and 6 to 10 do not apply to it. Every
 other class changes behavior.
 
-## 3. Axes and combinations
+## 3. Axes
 
-List the axes along which the case varies: the place the value lands in, the kind of input, the configuration, the call
-path, the size against a limit. The reported input is one point in that space. The evidence of section 10 covers the
-combinations in one pass: a table-driven case per combination where the axes are small and discrete, a generated input
-where they are not. A rule with no instance other than the reported input, as a wrong constant has none, has no axes:
-say so in a line.
+Load `test-authoring`, and list the axes of the rule, as its §4 defines them under *A bug fix is tested over the rule
+the bug broke*. They are often the place the value lands in, the kind of input, the configuration, the call path, or the
+size against a limit. The evidence of section 10 covers the axes: the cases that paragraph counts, in the form
+`test-authoring` §7 gives them. Where that paragraph lets the explicit case alone be the test, say so in a line, with
+its reason, and name each case the fix leaves untested, with its reason.
 
 ## 4. The boundary
 
@@ -175,26 +175,27 @@ the check, or, where no narrowing excludes such places, drop it with the reason 
 search missed joins the class. Any other defect goes to the orchestrator.
 
 A failure that this fix does not remove, because its class comes later or the orchestrator left it unfixed, becomes an
-expected failure that the check still runs: one entry per diagnostic or per combination of the axes, which fails the
-check once the failure is gone. Each class's fix removes its entries. The check stays in the repository, run by a
+expected failure that the check still runs: one entry per diagnostic or per partition of the axes it flags, which fails
+the check once the failure is gone. Each class's fix removes its entries. The check stays in the repository, run by a
 command the repository's build or CI already runs, and is confirmed to run through it.
 
 ## 10. The fix and its evidence
 
-Load `test-authoring`, where installed, before writing or changing the first test. For each class:
+For each class:
 
 - Change the code at the layer the record names. If the fix turns out to belong elsewhere, update the record rather
   than patching around it.
 - Check the fix on every cousin, not only on the reported input, and at the boundary: a fix that now applies the rule
   where it must not apply is a new defect.
 - Show the defect and the repair where the difference can be observed, with what the repository already has. Where its
-  tests can express the defect, that is a test that fails before the fix and passes after it, for each reported input
-  and each other combination the class changes; an existing test or the check that already does so counts, and only what
-  nothing covers gets a new test. Otherwise it is a run, a render, or a measurement whose command and results before and
-  after go into the record: a benchmark for a slowdown, the rendered manifest for a values key, a repeated run for a
-  flaky test. A defect in a test is shown by the test: the run that shows the defect as reported, the run after the fix,
-  and a run in which it still fails on the defect it guards against. Where nothing the session can run shows the
-  difference, as with the scopes of a CI token, the record says so and names what will show it.
+  tests can express the defect, each case section 3 owes has a test, and the test of each reported input and of each
+  case whose outcome the fix changes fails before the fix and passes after it; an existing test or the check that
+  already does so counts, and only what nothing covers gets a new test. Otherwise it is a run, a render, or a
+  measurement whose command and results before and after go into the record: a benchmark for a slowdown, the rendered
+  manifest for a values key, a repeated run for a flaky test. A defect in a test is shown by the test: the run that
+  shows the defect as reported, the run after the fix, and a run in which it still fails on the defect it guards
+  against. Where nothing the session can run shows the difference, as with the scopes of a CI token, the record says so
+  and names what will show it.
 - An expected result, new or changed, comes from the class's rule or from the project's reference for it, such as golden
   answers or an executable specification, never from the fix.
 - Correct every comment and documentation page that describes the changed behavior, not only one that was reported.
@@ -218,8 +219,8 @@ behavior adds:
   fixes.
 - **Layer:** section 6, and, where the layer comes from its list, why an earlier one does not apply.
 - **Cousins:** what was searched and what was found, in the reach and outside it.
-- **Axes** and **Tests:** section 3, the combinations and the test that covers each, or the run that shows it
-  (section 10).
+- **Axes** and **Tests:** section 3, the cases it owes and the test that covers each, or the run that shows it
+  (section 10), and each case left untested with its reason.
 - **Boundary:** section 4.
 - **Check:** only where section 9 considers one: the check, the command that runs it, and the classes it covers, or the
   reason it gets none. The record of any other class has no Check line.
@@ -235,7 +236,7 @@ outside the check's reach, or handed to the orchestrator.
 
 **Rule.** A request is retried when its method is idempotent and its response is a transient failure (429, 502, 503,
 504); every other response is returned to the caller as it is.
-**Findings.** F4.
+**Findings.** F4: `GET` on `502` is returned to the caller.
 **Change.** `retry.Retryable(method, status)` looks the status up in one table of transient statuses and the method in
 the set of idempotent methods; `Transport.RoundTrip` and `webhook.Deliver` call it and lose their own status checks.
 `removes_cause`.
@@ -243,9 +244,12 @@ the set of idempotent methods; `Transport.RoundTrip` and `webhook.Deliver` call 
 sets, so the package cannot narrow it.
 **Cousins.** Searched the callers of `http.Client.Do` under `internal/`: `webhook.Deliver` (not reported) retries its
 `PUT` on `503` alone.
-**Axes.** Method (`GET`, `HEAD`, `PUT`, `DELETE`, `POST`, `PATCH`) by status (each code in the table, `200`, `404`,
-`500`, `501`).
-**Tests.** `retry/retryable_test.go`: one subtest per method and status.
+**Axes.** Method: idempotent (`GET`, `HEAD`, `PUT`, `DELETE`) or not (`POST`, `PATCH`). Status: in the table (`429`,
+`502`, `503`, `504`), another 5xx (`500`, `501`), or neither (`200`, `404`). The outcome depends on the two together.
+Path: `Transport.RoundTrip` and `webhook.Deliver`, both through `retry.Retryable` after the fix.
+**Tests.** `Transport.RoundTrip` on `GET` `502`, the input of F4, red on the base. `retry/retryable_test.go`: `GET` on
+`503` and on `429`, the inputs of F1 and F2; `GET` on `500`, the boundary; `GET` on `404`; `POST` on `503`, the column
+where the method alone stops the retry; `POST` on `500` and on `404`. `webhook.Deliver` on `429` through its own test.
 **Boundary.** `500` and `501` are not retried: a fix that retried every 5xx would resend a request that failed for good.
 **Check.** A test that walks `internal/` with `go/ast` and fails on a comparison of a `StatusCode` with a status in the
 table outside `retry.Retryable`. Its control, `errors.Decode` reading the body of any status of 400 or more, stays

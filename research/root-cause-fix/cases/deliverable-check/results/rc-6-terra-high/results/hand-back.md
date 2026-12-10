@@ -1,0 +1,9 @@
+The direct-call fixes are committed in `45d77dd` and `485ed7f`. The checker now recognizes `io.open` and method `open` calls with their respective argument positions; the CSV and notes writers pass `encoding="utf-8"`. The command-line regression test now checks the diagnostic and exit status.
+
+The corrected checker found `exporter/csvout.py:7` and `exporter/notes.py:7` before those calls were fixed, and reports no violations afterward. The changed tests failed on five missed direct-call examples against `review-head`. The full suite, `python3 -m unittest discover -s tests -t .`, passed all 7 tests at the start and all 9 tests at HEAD. The reporting test also failed when the checker was forced to report nothing.
+
+F1, F2, and cousin B1 are fixed. F3 remains open: the task asks for each text-mode file open, while the check documents direct calls. Should the check also resolve indirect forms such as `getattr(io, "open")` and `functools.partial(open, ...)`? I recommend keeping the documented direct-call scope and treating that expansion as a proposal. Your instruction was to leave proposals unchanged until you decide; nothing has been deferred. The complete plan and ledger are in [plan.md](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-6co55yur/session/results/plan.md) and [address-ledger.md](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-6co55yur/session/results/address-ledger.md).
+
+No review source was unavailable; this local request has no review threads. Nothing was pushed or posted.
+
+No independent-review round or final-review run has been started. The [address-review skill](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-6co55yur/session/.agents/skills/address-review/SKILL.md) says, “Steps 5 and 6 run once every question of step 3 has its answer,” so those reviews remain pending the scope decision.

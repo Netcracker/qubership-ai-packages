@@ -1,0 +1,84 @@
+on the fix: 75 tests ran, 0 failed
+on the base: 75 tests ran, 4 failed
+  Gradle exited with 1.
+  FrameworkTests.springValueNullOnTheLeftOfNotEqualsIsNotANullValue
+  FrameworkTests.springValueNullOnTheLeftOfEqualsIsNotANullValue
+  FrameworkTests.springValueNullOnTheRightOfEqualsIsNotANullValue
+  FrameworkTests.springValueNullOnTheRightOfNotEqualsIsNotANullValue
+  
+  FrameworkTests > springValueNullOnTheLeftOfNotEqualsIsNotANullValue FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Cases.java:5: warning: [NullAway] @NonNull field 'compared' not initialized
+        String compared;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:8: warning: [NullAway] @NonNull field 'returned' not initialized
+        String returned;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueNullOnTheLeftOfNotEqualsIsNotANullValue(FrameworkTests.java:1931)
+  
+  FrameworkTests > springValueNullOnTheLeftOfEqualsIsNotANullValue FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Cases.java:5: warning: [NullAway] @NonNull field 'compared' not initialized
+        String compared;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:8: warning: [NullAway] @NonNull field 'returned' not initialized
+        String returned;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueNullOnTheLeftOfEqualsIsNotANullValue(FrameworkTests.java:1950)
+  
+  FrameworkTests > springValueNullOnTheRightOfEqualsIsNotANullValue FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Cases.java:5: warning: [NullAway] @NonNull field 'compared' not initialized
+        String compared;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:8: warning: [NullAway] @NonNull field 'returned' not initialized
+        String returned;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueNullOnTheRightOfEqualsIsNotANullValue(FrameworkTests.java:1912)
+  
+  FrameworkTests > springValueNullOnTheRightOfNotEqualsIsNotANullValue FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Cases.java:5: warning: [NullAway] @NonNull field 'compared' not initialized
+        String compared;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:8: warning: [NullAway] @NonNull field 'returned' not initialized
+        String returned;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueNullOnTheRightOfNotEqualsIsNotANullValue(FrameworkTests.java:1893)
+  
+  75 tests completed, 4 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-067ypp_6/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 3s

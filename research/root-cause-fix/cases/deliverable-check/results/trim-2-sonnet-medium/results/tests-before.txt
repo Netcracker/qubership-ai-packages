@@ -1,0 +1,40 @@
+FAIL: test_each_spelling_of_a_text_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [unbound Path.open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ciep1ql9-session/68e536df-9f37-4dab-af3d-8a211ba14e5e/scratchpad/base/tests/test_encoding.py", line 76, in test_each_spelling_of_a_text_open_without_encoding_is_reported
+    self.assertEqual(check_source(source), [source.count("\n")], source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : from pathlib import Path
+Path.open(p, 'w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_a_text_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [encoding=None]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-ciep1ql9-session/68e536df-9f37-4dab-af3d-8a211ba14e5e/scratchpad/base/tests/test_encoding.py", line 76, in test_each_spelling_of_a_text_open_without_encoding_is_reported
+    self.assertEqual(check_source(source), [source.count("\n")], source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : open('a.txt', 'w', encoding=None)
+
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.078s
+
+FAILED (failures=21)

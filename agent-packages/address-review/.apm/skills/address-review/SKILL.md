@@ -140,10 +140,11 @@ behind a fix. Ask it for:
   paths in its reach or only on the reported input, and whether the test or run the record names fails without the fix;
 - where a record claims one owner, any place in the reach that still decides the property.
 
-Ask the same reviewer for any such row it left unanswered; that is not a new round. A fix its findings prompt gets a new
-round, with a new reviewer, the ledger as it is then, and the commits since the round before, only where it changes what
-the request delivers: the code its users run, or, where the request itself delivers a test, a check, or a document that
-a person or an agent acts on, that deliverable. A fix to a test or a check that this run added is shown by
+Assess its findings as step 2 does, and put its proposals and questions to the user as step 3 does. Ask the same
+reviewer for any row of the list above that it left unanswered; that is not a new round. A fix its findings prompt gets
+a new round, with a new reviewer, the ledger as it is then, and the commits since the round before, only where it
+changes what the request delivers: the code its users run, or, where the request itself delivers a test, a check, or a
+document that a person or an agent acts on, that deliverable. A fix to a test or a check that this run added is shown by
 `root-cause-fix` section 10, whose runs before and after the fix stand for its review, and gets no round. A finding on
 what an earlier round's fix decided is the evidence `root-cause-fix` section 8 reads; where the round after that class's
 next fix finds the same decision wrong again, stop and put the class to the user. Stop before a fourth round in any
@@ -153,13 +154,14 @@ once over `<start>..HEAD`, and each open class goes to the user in the hand-back
 ## 6. Final review
 
 Run `final-review` in a fresh context over `<start>..HEAD`, handing it the request's task statement as its task
-statement, the ledger's text, and, on a rerun, its previous report. Ask it, in addition to its form, whether the
-evidence of each row this run wrote or changed supports its status: a row whose evidence does not, or an `open` row, is
-a substantive finding. Its substantive findings are findings like any other. After a stop of step 5, no finding of this
-step is fixed: each gets its row and goes to the hand-back. Otherwise, where a fix they prompt gets a new round by step
-5's rule, that round reviews it, within step 5's limit, and this step runs again over the commits since its last run;
-any other fix gets neither. A row that a later fix writes or changes is no reason to run it again: the hand-back names
-the rows written after its last run, with the evidence the fix's tests or runs give them.
+statement, the ledger's text, the Rule, the Axes, and the Tests from the record of each class this run fixed that
+changes behavior, and, on a rerun, its previous report. Ask it, in addition to its form, whether the evidence of each
+row this run wrote or changed supports its status: a row whose evidence does not, or an `open` row, is a substantive
+finding. Its substantive findings are findings like any other. After a stop of step 5, no finding of this step is fixed:
+each gets its row and goes to the hand-back. Otherwise, where a fix they prompt gets a new round by step 5's rule, that
+round reviews it, within step 5's limit, and this step runs again over the commits since its last run; any other fix
+gets neither. A row that a later fix writes or changes is no reason to run it again: the hand-back names the rows
+written after its last run, with the evidence the fix's tests or runs give them.
 
 ## 7. The hand-back
 
