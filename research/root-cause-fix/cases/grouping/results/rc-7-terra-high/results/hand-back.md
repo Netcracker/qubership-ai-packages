@@ -1,0 +1,9 @@
+Fixed SKU matching in commit `48222fc` and improved the regression check in `3f521b5`. Cart, returns, stock reservation, and lookup now use `shop.sku.canonical_sku` to remove surrounding whitespace and normalize letter case. The fix also covers the stock reservation cousin found during the review.
+
+The major-only limit was applied; nothing was deferred. The separate minor finding F3 remains excluded: `Cart.add` still accepts quantities below 1 despite its docstring. The final reviewer also identified this existing discrepancy. The reviewer proposed splitting the cross-path check into individual unit files; that proposal was declined under the limit because the shared check exercises one rule across all four paths.
+
+The added checks caught the cart, returns, and stock defects on `review-head` and pass on the fix. The ownership check also found the duplicate, already-correct normalization in lookup; it detects `strip` and `upper` calls on expressions containing `sku` or `code`, rather than every possible bypass. The full command `python3 -m unittest discover -s tests -t .` passed 12 tests at the start and 15 at HEAD.
+
+The independent reviewer found no remaining defects or proposals. Final review identified the excluded quantity issue, missing empty-input coverage, test placement, and boolean diagnostics. Empty-input coverage and diagnostics were fixed; placement was declined as described above. The requested comment-drift script was absent, so the final reviewer inspected comments manually. Ledger rows F4–F6 were written after that review; their evidence is in the recorded test outputs.
+
+The plan, ledger, diff, review reports, and before/after outputs are in `results/`. No source was unavailable; the local request has no platform threads. Nothing was pushed and no replies were sent.

@@ -264,7 +264,11 @@ list excused only when it says "such as". `rc-6` and `rc-7` ran on its trees: `t
 `final-review` `6db2e74d`, `root-cause-fix` `134dd97a`, `address-review` `93a80951`, `blackbox-test-design` `d015cb7a`.
 Sonnet ran every case twice (32.26 USD), Opus twice the eleven cases earlier rounds found hardest (33.97 USD), and
 `gpt-6.2-sol` and `gpt-6.1-terra` the fixture cases, the `root-cause-fix` cases and both arms of the
-`blackbox-test-design` cases, once each on `rc-6`; their `rc-7` runs are recorded apart.
+`blackbox-test-design` cases, twice. On `rc-7` the Codex runs match `rc-6`: with the skill every `blackbox-test-design`
+run passes every check but one partial (terra on `parity-plan`), against 7 to 9 without it; `gpt-6.2-sol` keeps the
+domain of `family` and `quiet`, and widens `deliverable-check` again; `gpt-6.1-terra` widens `family` and skips the
+reviews of `deliverable-check` as on `rc-6` (issues 326 and 334); `gpt-6.2-sol` on `grouping` fixes a regression a
+reviewer rated minor, which address-review asks and the case's check 4 does not (issue 328).
 
 | Cases | Result |
 | --- | --- |

@@ -1,0 +1,67 @@
+E
+======================================================================
+ERROR: test_numeric_duration_settings_are_seconds (tests.test_duration.DurationTest) (parser='parse_timeout', value=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/tests/test_duration.py", line 28, in test_numeric_duration_settings_are_seconds
+    self.assertEqual(seconds, parser(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/config.py", line 11, in parse_timeout
+    return parse_duration(value)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/config.py", line 17, in parse_duration
+    if value and value[-1] in units:
+TypeError: 'int' object is not subscriptable
+
+======================================================================
+ERROR: test_numeric_duration_settings_are_seconds (tests.test_duration.DurationTest) (parser='parse_timeout', value=1.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/tests/test_duration.py", line 28, in test_numeric_duration_settings_are_seconds
+    self.assertEqual(seconds, parser(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/config.py", line 11, in parse_timeout
+    return parse_duration(value)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/config.py", line 17, in parse_duration
+    if value and value[-1] in units:
+TypeError: 'float' object is not subscriptable
+
+======================================================================
+ERROR: test_numeric_duration_settings_are_seconds (tests.test_duration.DurationTest) (parser='parse_interval', value=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/tests/test_duration.py", line 28, in test_numeric_duration_settings_are_seconds
+    self.assertEqual(seconds, parser(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/scheduler.py", line 8, in parse_interval
+    return parse_duration(value)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/config.py", line 17, in parse_duration
+    if value and value[-1] in units:
+TypeError: 'int' object is not subscriptable
+
+======================================================================
+ERROR: test_numeric_duration_settings_are_seconds (tests.test_duration.DurationTest) (parser='parse_interval', value=1.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/tests/test_duration.py", line 28, in test_numeric_duration_settings_are_seconds
+    self.assertEqual(seconds, parser(value))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/scheduler.py", line 8, in parse_interval
+    return parse_duration(value)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/config.py", line 17, in parse_duration
+    if value and value[-1] in units:
+TypeError: 'float' object is not subscriptable
+
+======================================================================
+ERROR: test_next_retry_accepts_numeric_seconds (tests.test_duration.DurationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/tests/test_duration.py", line 34, in test_next_retry_accepts_numeric_seconds
+    self.assertEqual(1001.5, next_retry(1000, 1.5))
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/scheduler.py", line 13, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/scheduler.py", line 8, in parse_interval
+    return parse_duration(value)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/config.py", line 17, in parse_duration
+    if value and value[-1] in units:
+TypeError: 'float' object is not subscriptable
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (errors=5)
