@@ -23,8 +23,9 @@ demands an answer to every item can, and the form is short enough that the items
    handed over, a hunk that changes behavior, a version, or a dependency beyond what they claim is a finding too, even
    where a commit message claims it. The title and the description add no case that needs a test. Text that is also the
    task statement is read as the task statement, so a behavior it promises and the reviewed tree lacks is a case to
-   implement, not a sentence to delete. Where the merge base is missing, or this repository does not have it, a field is
-   read only for a change that the reviewed tree contradicts (`SKILL.md` §1 and item *Claimed cases covered*).
+   implement, or, where the caller says the task has narrowed, a sentence to correct to the narrower task. Where the
+   merge base is missing, or this repository does not have it, a field is read only for a change that the reviewed tree
+   contradicts (`SKILL.md` §1 and item *Claimed cases covered*).
 3. Boundaries, invalid partitions, the empty value, the negative control that stays green on the base commit, and, where
    the change reads or replaces state an earlier version left behind, a test or run that starts from it. Where the
    change sets or exposes a limit, the other limits on the same work: none caps a documented setting, and the inner one
@@ -79,7 +80,7 @@ before it becomes a finding.
 - [`test-authoring`](../test-authoring/) owns what a test establishes, how its failure reads, and how tests share
   setup; items 2, 3, 5, and 8 cite it.
 - [`change-description-authoring`](../change-description-authoring/) owns what a commit message and a pull request's
-  title and description carry; item 2 cites it for what a request on the pull request text may add.
+  title and description carry; item 2 cites it for the slot that a claim of an unclaimed hunk goes in.
 - [`root-cause-fix`](../root-cause-fix/) owns how a recurring class of defects is fixed; item 8 cites it for its
   request.
 - The doc-comment skill of the change's programming language owns what a comment says, and item 1 cites it:

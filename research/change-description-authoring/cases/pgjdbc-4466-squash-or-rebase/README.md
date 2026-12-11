@@ -75,3 +75,12 @@ Opus r1 and r2 were re-run on 2026-11-06 on tree `9fe02a7c` (the first row), gra
 check 8 included. Check 8 fails Haiku r2, which wraps its outcome lines. The re-run on `23b838fc` wrapped r1's outcome
 lines at 72 columns, which check 8 now catches, and the one on `0d0fa5fa` put a lead-in on a paragraph of its own in
 both results. Check 9 passes every committed result. The other rows stand for the trees they ran on.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

@@ -68,3 +68,12 @@ check, checks 6 to 8 included: both descriptions open with `**Breaking changes.*
 lead-ins, one line each. The re-run on `23b838fc` wrapped r1's outcome lines at 72 columns, which check 8 now catches.
 The Opus results of `f03479c0` failed check 7, and r1 also failed check 6 with plain `User-visible:` and `Not changed:`
 lines. Check 7 fails the Haiku results, both baselines, and the control; check 8 fails both Haiku results.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

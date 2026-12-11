@@ -23,8 +23,8 @@ questions finds what the first could not. The list is short on purpose, and ever
 
 The rules the items check belong to other skills: `test-authoring` for what a test establishes, how its failure reads,
 and how tests share setup; the doc-comment skill of the change's programming language (`javadoc-authoring`,
-`godoc-authoring`, and their siblings) for what a comment says; `change-description-authoring` for what a commit message
-and a pull request's title and description carry; `root-cause-fix` for how a class of defects is fixed; and the
+`godoc-authoring`, and their siblings) for what a comment says; `change-description-authoring` for the slot of a pull
+request description that a claim belongs in; `root-cause-fix` for how a class of defects is fixed; and the
 developer-style skill of the language the comments are written in (`english-developer-style` for English) for wording.
 Load the ones that apply to the change before filling the form, and cite their sections in the findings; do not restate
 them here. A finding that applies such a rule applies it with the owner's own conditions, so a case the owner allows is
@@ -79,12 +79,12 @@ says the task has narrowed, the description corrected to the narrower task.
 ## 2. The form
 
 Answer every item. An item with nothing to report says `none` and one sentence on what was checked, not an answer to
-each of its questions; an item with a finding gives where the text is, the sentence or the test it concerns, and the
-change requested. Where the text is: the file and line for text in the repository, the commit for a commit message, and
-for any other text (a draft message, a pull request's title or description, the task statement) its name with the words
-quoted; a finding on what a text leaves out names the hunk and the text that leaves it out. A substantive finding also
-says what goes wrong if the writer declines it; a taste finding says what its alternative improves. The finding is
-stated there once; the index of §4 points to it.
+each of its questions, unless the item says what its answer gives; an item with a finding gives where the text is, the
+sentence or the test it concerns, and the change requested. Where the text is: the file and line for text in the
+repository, the commit for a commit message, and for any other text (a draft message, a pull request's title or
+description, the task statement) its name with the words quoted; a finding on what a text leaves out names the hunk and
+the text that leaves it out. A substantive finding also says what goes wrong if the writer declines it; a taste finding
+says what its alternative improves. The finding is stated there once; the index of §4 points to it.
 
 A finding on text or code that neither the change nor the history an item reads (the pull request's diff, a member's
 commits) touched is filed only where an item asks for it there, the change makes it wrong, a claim that fails depends on
@@ -389,11 +389,11 @@ follows `none` and is the whole answer: the steps are not retold.
 ## 2a. A change with no code
 
 A skill, an instruction file an agent reads (`AGENTS.md`, `CLAUDE.md`, a rule file), a documentation page, a
-configuration, or a research directory has no members, no tests, and nothing for the drift script to parse. The form
-still applies; each item reads the analogue below, and the report says under every item which analogue was used. Say
-that the drift script was not run and why, and do not skip an item because its literal wording does not fit. An analogue
-that names a skill or an instruction file applies to those files only; a docs page or a configuration in the same change
-gets the others. The skills to load are the developer-style skill and the authoring skill of the artifact
+configuration, or a research directory has no members in code, no tests, and nothing for the drift script to parse. The
+form still applies; each item reads the analogue below, and the report says under every item which analogue was used.
+Say that the drift script was not run and why, and do not skip an item because its literal wording does not fit. An
+analogue that names a skill or an instruction file applies to those files only; a docs page or a configuration in the
+same change gets the others. The skills to load are the developer-style skill and the authoring skill of the artifact
 (`docs-page-authoring` for a page, `apm-authoring` for a skill package or an instruction file) in place of the
 doc-comment skill.
 
@@ -443,8 +443,8 @@ doc-comment skill.
   list, and no sentence still counts the set as before. A rule that amends a rule of another file is checked as *Item 7:
   siblings of the change* checks a text that states the old behavior.
 - **Cases added at one site.** The site is a rule of a skill or an instruction file, and a case is an exception, a
-  carve-out, or a worked example a change that was made added to it after a failure. *Item 8: cases added at one site*
-  collects the rules over its range and fills its steps with the rule as the member.
+  carve-out, or a worked example that a change added to it after a failure. *Item 8: cases added at one site* collects
+  the rules over its range and fills its steps with the rule as the member.
 
 For a skill or an instruction file, the report carries one more table, of the instructions the change adds or widens.
 Count them before filling a row: an instruction is one thing the change tells the agent to do. A rule that takes several

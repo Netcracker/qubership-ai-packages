@@ -941,14 +941,15 @@ better for it, and a fact that vanished leaves no trace in the text that replace
   branch (§5)?
 - Open issue: where every commit says `See #n` and none says `Fixes #n`, does the description say in
   one sentence why the issue stays open (§4)?
-- Identifiers: does every issue, pull request, commit, rule, and version number exist, or, except
-  for a `Defers` target, stand as a visible placeholder (§5, *Identifiers*)? Does the first mention
-  of a section of a repository document carry its heading text (§5)? Links: does each first mention
-  of a rendered section, code outside the diff, a specification, or another project's documentation
-  carry a link built from a known pattern, at the merge-base commit for content the pull request
-  leaves unchanged and at its head for content it adds or changes, rebuilt after a push that changes
-  it, never at a branch name, none to text inside the diff, and in a commit body or under §4 rule 5
-  none to this repository's code and the external ones only as a `Link:` trailer or a footnote (§5)?
+- Identifiers: does every issue, pull request, commit, and version number exist, or stand as a
+  visible placeholder (§5, *Identifiers*), and does every rule number and `Defers` target exist (§2,
+  *Scope*)? Does the first mention of a section of a repository document carry its heading text
+  (§5)? Links: does each first mention of a rendered section, code outside the diff, a
+  specification, or another project's documentation carry a link built from a known pattern, at the
+  merge-base commit for content the pull request leaves unchanged and at its head for content it
+  adds or changes, rebuilt after a push that changes it, never at a branch name, none to text inside
+  the diff, and in a commit body or under §4 rule 5 none to this repository's code and the external
+  ones only as a `Link:` trailer or a footnote (§5)?
 - House style: prefix, limit, sign-off applied only where the workflow consumes them (§6)?
 - Nothing: no entry for noise, no empty section, no diff paraphrase, no predicted merge difficulty
   (§7)?
