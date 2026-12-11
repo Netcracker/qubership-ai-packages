@@ -785,7 +785,8 @@ consumer decides whether it is worth writing.
   `V3ReplicationProtocol.configureSocketTimeout`), never `here`; one link per identifier, at its
   first mention. Code in a JDK or another project is named with its version and linked only where
   the URL was opened, and no link is written whose URL was neither built from one of these patterns
-  nor opened, just as no identifier is written that does not exist (the last item of this list).
+  nor opened, just as no identifier is written that does not exist (the bullet on a number that does
+  not exist yet, below).
 - In a commit body, or in a description that a squash of "title and description" copies into one
   (§4 rule 5), code of this repository is named by path and identifier and carries no URL: the
   reader has `git show` and `git blame`. A specification, another project's documentation, or

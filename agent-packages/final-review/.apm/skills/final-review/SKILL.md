@@ -71,10 +71,10 @@ Each source of claims is read for its own purpose and over its own range:
 | The pull request's title and description | whether each claim holds, and, where both are handed over, the hunks they claim | the diff from the pull request's merge base |
 
 *Item 2: claimed cases covered* does each reading. The title and the description add no case that needs a test, so a
-true claim about a commit before the change under review asks nothing of it. A sentence that is both in the task
-statement and in the description is read as the task statement: where the tree under review does not do what it says,
-the finding is a claimed case the change does not cover, and the request is its implementation, or, where the caller
-says the task has narrowed, the description corrected to the narrower task.
+true claim about a commit before the change under review asks nothing of it. A claim that the task statement makes and
+the title or the description repeats, in any wording, is read as the task statement: where the tree under review does
+not do what it says, the finding is a claimed case the change does not cover, and the request is its implementation, or,
+where the caller says the task has narrowed, the field corrected to the narrower task.
 
 ## 2. The form
 
@@ -161,11 +161,11 @@ change coins none, the terms add nothing to the item's answer.
 
 ### Item 2: claimed cases covered
 
-List every case that the sources §1 reads for cases claim: each input type, each outcome, each setting or mode named,
-each error text quoted. Against each, the test method (or parameterized case) that exercises it, by name. A claimed case
-with no test, or a test whose name promises a case its body does not exercise, is a finding. Where the statement names a
-reason for the design (a warning avoided, a value preserved), the test that would fail if the design were replaced by
-the alternative is the one to name.
+List every case claimed by a source that §1 reads for cases, the rows marked *each with a test*: each input type, each
+outcome, each setting or mode named, each error text quoted. Against each, the test method (or parameterized case) that
+exercises it, by name. A claimed case with no test, or a test whose name promises a case its body does not exercise, is
+a finding. Where the statement names a reason for the design (a warning avoided, a value preserved), the test that would
+fail if the design were replaced by the alternative is the one to name.
 
 A command the change tells someone to run is a claimed case too: a command line in a page, a comment, a help text, or a
 recipe that the change adds or edits, or whose outcome depends on a configuration the change creates, with the outcome
@@ -191,17 +191,18 @@ the change goes into, compute the diff §1 reads them over, from the merge base 
 review reads: the last commit of the range under review for a committed change, the index for a staged change reviewed
 alone, and otherwise `HEAD` with the edits and the new files of the change under review and no other edit. Each field
 handed over is read on its own: a title, or a sentence of the description, that says the pull request makes a change
-that this diff does not make is a finding. Its request is that title or sentence with the false part deleted, or, where
-the merge base is known, corrected to what this diff does to the same thing; it adds no other claim, and where no part
-holds, it deletes the sentence or says that no part of the title holds. Read the claims the other way over this diff
-only where both fields are handed over, a field the caller says is empty included, with the title and the description in
-place of the commit message: each hunk that this reading files is a finding even where a commit message claims it. Its
-request is the hunk moved to a change of its own, or a claim of what the hunk changes, in the slot of a pull request
-description that `change-description-authoring` gives it (section *The slots*), with the evidence that slot asks for.
-Where the merge base is missing, or this repository does not have it, the diff is unknown: the report says so, a field
-is read only for a change that the tree under review contradicts, and nothing is read the other way. Text that this
-change leaves true is not a finding. What else the title and the description carry is `change-description-authoring`'s,
-and this paragraph files nothing more.
+that this diff does not make is a finding, unless the task statement makes the same claim, which §1 reads as the task
+statement. Its request is that title or sentence with the false part deleted, or, where the merge base is known,
+corrected to what this diff does to the same thing; it adds no other claim, and where no part holds, it deletes the
+sentence or says that no part of the title holds. Read the claims the other way over this diff only where both fields
+are handed over, a field the caller says is empty included, with the title and the description in place of the commit
+message: each hunk that this reading files is a finding even where a commit message claims it. Its request is the hunk
+moved to a change of its own, or a claim of what the hunk changes, in the slot of a pull request description that
+`change-description-authoring` gives it (section *The slots*), with the evidence that slot asks for. Where the merge
+base is missing, or this repository does not have it, the diff is unknown: the report says so, a field is read only for
+a change that the tree under review contradicts, and nothing is read the other way. Text that this change leaves true is
+not a finding. What else the title and the description carry is `change-description-authoring`'s, and this paragraph
+files nothing more.
 
 ### Item 3: boundaries, partitions, and the negative control
 
@@ -352,7 +353,7 @@ Collect the members first, in three choices that do not depend on each other:
 - **The screen.** A member is read further only where it has three or more changes: each commit of the range that
   changed it, merges left out; the uncommitted change, as one more; and each fix that the previous report of this form
   (§1) requested at the member and that neither carries yet. The screen limits the reading to the members worth it and
-  proves nothing: only step 1 shows a pattern, from the changes that were made.
+  proves nothing: only the step *Find the pattern* shows one, from the changes that were made.
 
 ```bash
 git --literal-pathspecs log --no-merges --follow --format='%h %s' <base>..<end> -- <file>
@@ -382,17 +383,18 @@ git --literal-pathspecs log --no-merges --follow --format='%h %s' <base>..<end> 
    Adding the inputs as further cases is not a remedy. Where every input tried gets the right answer, the entry is
    `none`.
 
-The item's answer gives each member that reached step 3 with its property and the inputs tried, and the other collected
-members in one sentence, with their count and the step that stopped them. Where no member reached step 3, that sentence
-follows `none` and is the whole answer: the steps are not retold.
+The item's answer gives each member whose inputs were tried (step *Try inputs the list does not name*) with its property
+and those inputs, and the other collected members in one sentence, with their count and the step that stopped them.
+Where no member had inputs tried, that sentence follows `none` and is the whole answer: the steps are not retold.
 
 ## 2a. A change with no code
 
 A skill, an instruction file an agent reads (`AGENTS.md`, `CLAUDE.md`, a rule file), a documentation page, a
 configuration, or a research directory has no members in code, no tests, and nothing for the drift script to parse. The
 form still applies; each item reads the analogue below, and the report says under every item which analogue was used.
-Say that the drift script was not run and why, and do not skip an item because its literal wording does not fit. An
-analogue that names a skill or an instruction file applies to those files only; a docs page or a configuration in the
+Say that the drift script did not run over the change and why; *Item 8: cases added at one site* still runs its
+`--history` where its range holds code in a JVM language. Do not skip an item because its literal wording does not fit.
+An analogue that names a skill or an instruction file applies to those files only; a docs page or a configuration in the
 same change gets the others. The skills to load are the developer-style skill and the authoring skill of the artifact
 (`docs-page-authoring` for a page, `apm-authoring` for a skill package or an instruction file) in place of the
 doc-comment skill.

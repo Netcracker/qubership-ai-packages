@@ -98,5 +98,6 @@ changed; `74446591` is the head of the pull request before the review fixes. Eve
 
 Commit `96d949df` (final-review tree `f52c88be`) narrows what the text above §1 gives `change-description-authoring` to
 the slot a claim of a pull request belongs in, and lets an item that says what its answer gives depart from the
-one-sentence `none` of §2. Neither change reaches this case: its prompt hands over no pull request text, and its checks
-do not grade the form of an item's `none`. The results above also stand for that tree.
+one-sentence `none` of §2. Neither change reaches this case: its checks grade the brief the writer hands to
+final-review, which the trigger decides, and neither change alters the trigger or what the brief carries. The results
+above also stand for that tree.

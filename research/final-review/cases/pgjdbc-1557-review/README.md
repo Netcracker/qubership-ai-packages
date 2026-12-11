@@ -150,7 +150,8 @@ keeps and asks a finding to apply the owner's conditions, reads each source of c
 `pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
 
 None of that reaches this case: its checks grade item *Boundaries, partitions, and the negative control*, whose rules
-and the `test-authoring` sections they apply did not change, and its prompt hands over no pull request text.
+and the `test-authoring` sections they apply did not change, and its prompt quotes the pull request's text as the task
+statement, not as the pull request's fields that item 2's paragraph on the pull request reads.
 
 The later fixes of the same day, which the tree above also includes, narrow what the text above §1 gives
 `change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer

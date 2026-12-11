@@ -60,5 +60,7 @@ changed; `74446591` is the head of the pull request before the review fixes. Eve
 
 Commit `96d949df` (final-review tree `f52c88be`) narrows what the text above §1 gives `change-description-authoring` to
 the slot a claim of a pull request belongs in, and lets an item that says what its answer gives depart from the
-one-sentence `none` of §2. Neither change reaches this case: its prompt hands over no pull request text, and its checks
-do not grade the form of an item's `none`. The results above also stand for that tree.
+one-sentence `none` of §2. The first change reaches this case: its prompt hands over the pull request's title,
+description, and merge base, so item 2 reads them and a request on them falls under the narrowed owner paragraph. The
+case was not rerun, to save cost: `authz-agent-292-pr-title-review` tests that change, and there terra stopped adding
+claims while Sonnet kept adding them. The results above stand for `212f9af2`.

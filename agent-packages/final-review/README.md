@@ -12,20 +12,21 @@ demands an answer to every item can, and the form is short enough that the items
    has to parse twice, an inline comment that restates its callee, an added expression a reader would misread that
    carries no comment, and a term the change coins: one that neither the field, nor the code, nor a definition in the
    change gives a source.
-2. Every case the task statement, the commit message, and the test class comments claim, covered by a named test
-   anywhere in the reviewed tree, including the test that separates the chosen design from its alternative, and every
-   command the change adds or edits, or whose outcome depends on a configuration it creates, matched to a script or CI
-   job that runs that exact form. In the other direction, every hunk that changes behavior, a version, or a dependency
-   belongs to a sentence of the commit message, or of the pull request's title and description. Where the caller hands
-   over the title or the description of the open pull request or merge request the change goes into, with the merge base
-   its diff will start from once the change is pushed, each claim in a field handed over is checked against that diff,
-   and a claim the diff does not make is a finding whose request corrects that claim alone. Only where both fields are
-   handed over, a hunk that changes behavior, a version, or a dependency beyond what they claim is a finding too, even
-   where a commit message claims it. The title and the description add no case that needs a test. Text that is also the
-   task statement is read as the task statement, so a behavior it promises and the reviewed tree lacks is a case to
-   implement, or, where the caller says the task has narrowed, a sentence to correct to the narrower task. Where the
-   merge base is missing, or this repository does not have it, a field is read only for a change that the reviewed tree
-   contradicts (`SKILL.md` §1 and item *Claimed cases covered*).
+2. Every case the task statement, the commit message, and the test class comments claim, covered by a named test (for
+   the task statement, anywhere in the reviewed tree; for a commit message or a test class, in the change under review),
+   including the test that separates the chosen design from its alternative, and every command the change adds or edits,
+   or whose outcome depends on a configuration it creates, matched to a script or CI job that runs that exact form. In
+   the other direction, every hunk that changes behavior, a version, or a dependency belongs to a sentence of the commit
+   message, or of the pull request's title and description. Where the caller hands over the title or the description of
+   the open pull request or merge request the change goes into, with the merge base its diff will start from once the
+   change is pushed, each claim in a field handed over is checked against that diff, and a claim the diff does not make
+   is a finding whose request corrects that claim alone. Only where both fields are handed over, a hunk that changes
+   behavior, a version, or a dependency beyond what they claim is a finding too, even where a commit message claims it.
+   The title and the description add no case that needs a test. Text that is also the task statement is read as the task
+   statement, so a behavior it promises and the reviewed tree lacks is a case to implement, or, where the caller says
+   the task has narrowed, a sentence to correct to the narrower task. Where the merge base is missing, or this
+   repository does not have it, a field is read only for a change that the reviewed tree contradicts (`SKILL.md` §1 and
+   item *Claimed cases covered*).
 3. Boundaries, invalid partitions, the empty value, the negative control that stays green on the base commit, and, where
    the change reads or replaces state an earlier version left behind, a test or run that starts from it. Where the
    change sets or exposes a limit, the other limits on the same work: none caps a documented setting, and the inner one
