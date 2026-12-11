@@ -382,8 +382,9 @@ git --literal-pathspecs log --no-merges --follow --format='%h %s' <base>..<end> 
    Adding the inputs as further cases is not a remedy. Where every input tried gets the right answer, the entry is
    `none`.
 
-The item's answer gives each member that reached step 3 with its property and the inputs tried, and the other
-collected members in one sentence, with their count and the step that stopped each.
+The item's answer gives each member that reached step 3 with its property and the inputs tried, and the other collected
+members in one sentence, with their count and the step that stopped them. Where no member reached step 3, that sentence
+follows `none` and is the whole answer: the steps are not retold.
 
 ## 2a. A change with no code
 
