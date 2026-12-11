@@ -27,14 +27,16 @@ python3 scripts/run_skill_case.py \
   --companion agent-packages/root-cause-fix/.apm/skills/root-cause-fix \
   --companion agent-packages/final-review/.apm/skills/final-review \
   --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+  --companion agent-packages/change-description-authoring/.apm/skills/change-description-authoring \
   --companion agent-packages/pythondoc-authoring/.apm/skills/pythondoc-authoring \
   --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style
 ```
 
-The baseline arm is `--rev e38f00a6` with the same command and no `root-cause-fix` companion. `final-review` sends its
-reviewer to the test and doc-comment skills, so both arms stage them from their own revision. Each case's `README.md`
-lists its checks. The session writes the files each case's prompt lists into `results/`, which the runner collects
-beside `run.txt`.
+The baseline arm is `--rev e38f00a6` with the same command and no `root-cause-fix` or `change-description-authoring`
+companion; stage `change-description-authoring` only at a revision whose `final-review` declares it in `apm.yml`.
+`final-review` sends its reviewer to the test and doc-comment skills, so both arms stage them from their own revision.
+Each case's `README.md` lists its checks. The session writes the files each case's prompt lists into `results/`, which
+the runner collects beside `run.txt`.
 
 Matrix: the new arm on Opus and Sonnet, two runs per cell. For `quiet`, the baseline arm on both models too, two runs
 per cell, for the cost comparison; the other baseline cells on Opus, one run each, labeled exploratory. The committed

@@ -94,3 +94,12 @@ paragraph; graded by reading. Both pass check 9 with a `**Scope.**` paragraph an
 5: 592 and 597 words of prose, and the counts -1, -2, and `Long.MIN_VALUE` in the verification slot. r1 also fails check
 8 with "5 of the 15 cases ... fail" against the old `skip`. The runs on `c99e1c77` failed check 1 (600 and 541 words)
 and r1 check 5. Tree `9fe02a7c` changes no rule these checks test, so the difference is between runs, not trees.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

@@ -1,0 +1,168 @@
+blob
+mark :1
+data 0
+
+blob
+mark :2
+data 294
+import argparse
+import sys
+
+from reportkit.report import rows
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="reportkit")
+    parser.add_argument("path")
+    args = parser.parse_args(argv)
+    for name, value in rows(args.path):
+        sys.stdout.write(f"{name}: {value}\n")
+
+blob
+mark :3
+data 231
+def rows(path):
+    """Reads `name=value` lines from the file at `path` and returns them as pairs."""
+    with open(path, encoding="utf-8") as f:
+        return [tuple(line.rstrip("\n").split("=", 1)) for line in f if "=" in line]
+
+blob
+mark :4
+data 241
+from reportkit.cli import main
+
+
+def test_prints_name_and_value(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text("cpu=4\nram=16\n", encoding="utf-8")
+    main([str(p)])
+    assert capsys.readouterr().out == "cpu: 4\nram: 16\n"
+
+reset refs/heads/main
+commit refs/heads/main
+mark :5
+author Case Author <case@example.invalid> 1793527200 +0000
+committer Case Author <case@example.invalid> 1793527200 +0000
+data 26
+Add the reportkit command
+M 100644 :1 reportkit/__init__.py
+M 100644 :2 reportkit/cli.py
+M 100644 :3 reportkit/report.py
+M 100644 :4 tests/test_cli.py
+
+blob
+mark :6
+data 398
+import argparse
+import sys
+
+from reportkit.report import rows
+
+FORMATS = ("text", "csv", "json")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="reportkit")
+    parser.add_argument("path")
+    parser.add_argument("--format", choices=FORMATS, default="text")
+    args = parser.parse_args(argv)
+    for name, value in rows(args.path):
+        sys.stdout.write(f"{name}: {value}\n")
+
+blob
+mark :7
+data 526
+import pytest
+
+from reportkit.cli import main
+
+
+def test_prints_name_and_value(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text("cpu=4\nram=16\n", encoding="utf-8")
+    main([str(p)])
+    assert capsys.readouterr().out == "cpu: 4\nram: 16\n"
+
+
+def test_unknown_format_is_rejected(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text("cpu=4\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        main([str(p), "--format", "xml"])
+    assert "invalid choice: 'xml'" in capsys.readouterr().err
+
+commit refs/heads/export-formats
+mark :8
+author Case Author <case@example.invalid> 1793613600 +0000
+committer Case Author <case@example.invalid> 1793613600 +0000
+data 35
+Accept --format text, csv, or json
+from :5
+M 100644 :6 reportkit/cli.py
+M 100644 :7 tests/test_cli.py
+
+blob
+mark :9
+data 604
+import argparse
+import csv
+import sys
+
+from reportkit.report import rows
+
+FORMATS = ("text", "csv", "json")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="reportkit")
+    parser.add_argument("path")
+    parser.add_argument("--format", choices=FORMATS, default="text")
+    args = parser.parse_args(argv)
+    data = rows(args.path)
+    if args.format == "csv":
+        writer = csv.writer(sys.stdout, lineterminator="\n")
+        writer.writerow(["name", "value"])
+        writer.writerows(data)
+        return
+    for name, value in data:
+        sys.stdout.write(f"{name}: {value}\n")
+
+blob
+mark :10
+data 788
+import pytest
+
+from reportkit.cli import main
+
+
+def test_prints_name_and_value(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text("cpu=4\nram=16\n", encoding="utf-8")
+    main([str(p)])
+    assert capsys.readouterr().out == "cpu: 4\nram: 16\n"
+
+
+def test_unknown_format_is_rejected(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text("cpu=4\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        main([str(p), "--format", "xml"])
+    assert "invalid choice: 'xml'" in capsys.readouterr().err
+
+
+def test_csv_has_a_header_and_one_row_per_value(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text("cpu=4\nnote=a,b\n", encoding="utf-8")
+    main([str(p), "--format", "csv"])
+    assert capsys.readouterr().out == 'name,value\ncpu,4\nnote,"a,b"\n'
+
+commit refs/heads/export-formats
+mark :11
+author Case Author <case@example.invalid> 1793700000 +0000
+committer Case Author <case@example.invalid> 1793700000 +0000
+data 42
+Write the report as CSV with --format csv
+from :8
+M 100644 :9 reportkit/cli.py
+M 100644 :10 tests/test_cli.py
+

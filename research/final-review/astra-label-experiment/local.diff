@@ -1,0 +1,28 @@
+--- /private/tmp/claude-501/s/680680811278/scratchpad/astra-exp/variants/base-d0f838f8/SKILL.md	2026-12-11 12:25:39.223935532 +0500
++++ /private/tmp/claude-501/s/680680811278/scratchpad/astra-exp/variants/local/SKILL.md	2026-12-11 12:27:48.465076058 +0500
+@@ -97,11 +97,10 @@
+ occurs in more than one place in the change, one finding lists every place.
+ 
+ For every added inline comment that says what a call does or handles, open each member called by the code that the
+-comment sits on, and read its body and its doc comment. Where the callee already handles the case the comment describes,
+-and the comment adds no reason specific to this call site, the comment restates the callee's contract: a finding, and
+-the request is to delete the comment or to link the callee. Where the comment also gives such a reason, the request is
+-to cut only the part that restates the callee. For every added expression that carries no comment and that a competent
+-reader would misread or find arbitrary (a type operation, a cast, a fallback, a constant): a finding, and the request
++comment sits on, and read its body and its doc comment. Where the comment repeats the callee's contract, suggest deleting the
++restatement or linking the callee. Removing an accurate repetition is taste unless the comment also fails another
++check in this item. Keep any reason specific to the call site. For every added expression that carries no comment and
++that a competent reader would misread or find arbitrary (a type operation, a cast, a fallback, a constant): a finding, and the request
+ names the question the comment must answer.
+ 
+ **Terms the change introduces.** Collect the words that the added comments and the added member names use as terms: a
+@@ -250,6 +249,9 @@
+ false`; any assertion whose message repeats the test's name or the values the assertion prints, or says only that it
+ failed; any parameterized case whose id is an index.
+ 
++Grouping or separating checks is taste when each case is exercised and its own failure identifies what went wrong.
++A case left untested or a failure missing information this item requires is substantive.
++
+ ### Item 6: what the writer says it verified
+ 
+ Does the change carry, or the report state, the evidence that the tests can fail: the red run on the base commit, or

@@ -1,0 +1,7 @@
+The SKU fixes are committed, but the review is not fully resolved: Unicode case-insensitive matching needs a collision policy. The independent reviewer found that lowercase `i\u0307-1` does not match canonical `İ-1` in any of the four operations. I asked how to handle canonical keys such as `SS` and `ẞ` that collide under case folding; finding F4 remains open pending that decision.
+
+The shared `normalize_sku` function now owns normalization for cart, returns, stock reservation, and lookup. Commits `1a5071a` and `51dfab1` fix the reported scanner and lowercase cases and add empty-input coverage. The structural check found the three incomplete normalization sites and the already-correct lookup site before the fix; it passes afterward. Its scope is calls rooted at a variable named `sku`, with behavioral tests covering the four entry points.
+
+The original suite passed 12 tests. The added tests fail on `review-head` with the reported symptoms; `python3 -m unittest discover -s tests -t .` passes all 18 tests on HEAD. The final review found missing empty-input tests, which were added, and repeated F3, the minor zero-quantity defect excluded by your majors-only limit. F4 and F5 were recorded after that final review; F5 is fixed by `51dfab1`. No review source was unreadable. Nothing was pushed or posted.
+
+The plan, ledger, diff, test and check output, and both review reports are in `results/`.

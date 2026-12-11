@@ -1,0 +1,199 @@
+blob
+mark :1
+data 135
+# stylekit
+
+Agent instructions for writing commit messages in this organization's repositories.
+See `docs/install.md` to install them.
+
+blob
+mark :2
+data 120
+# Installing stylekit
+
+Install the package with APM:
+
+```bash
+apm install example/stylekit
+```
+
+Then run `apm compile`.
+
+blob
+mark :3
+data 461
+---
+name: commit-style
+description: Load before writing a commit message in this organization's repositories.
+---
+
+# Commit style
+
+## 1. The subject line
+
+Write the subject in the imperative mood, as a command to the codebase: `Add the retry limit`, not `Added the retry
+limit` or `Adds the retry limit`. Keep it under 72 characters and end it without a period.
+
+## 2. The body
+
+Wrap the body at 72 characters. Say why the change is needed before what it does.
+
+reset refs/heads/main
+commit refs/heads/main
+mark :4
+author Case Author <case@example.invalid> 1793527200 +0000
+committer Case Author <case@example.invalid> 1793527200 +0000
+data 48
+Add the commit-style skill and its install page
+M 100644 :1 README.md
+M 100644 :2 docs/install.md
+M 100644 :3 skills/commit-style/SKILL.md
+
+blob
+mark :5
+data 538
+---
+name: commit-style
+description: Load before writing a commit message in this organization's repositories.
+---
+
+# Commit style
+
+## 1. The subject line
+
+Write the subject in the imperative mood, as a command to the codebase: `Add the retry limit`, not `Added the retry
+limit` or `Adds the retry limit`. Keep it under 72 characters and end it without a period. A revert commit keeps the
+subject `git revert` writes, `Revert "<subject>"`.
+
+## 2. The body
+
+Wrap the body at 72 characters. Say why the change is needed before what it does.
+
+commit refs/heads/subject-exceptions
+mark :6
+author Case Author <case@example.invalid> 1793613600 +0000
+committer Case Author <case@example.invalid> 1793613600 +0000
+data 49
+commit-style: keep the subject git revert writes
+from :4
+M 100644 :5 skills/commit-style/SKILL.md
+
+blob
+mark :7
+data 134
+# Installing stylekit
+
+Install the package with APM 0.20 or later:
+
+```bash
+apm install example/stylekit
+```
+
+Then run `apm compile`.
+
+commit refs/heads/subject-exceptions
+mark :8
+author Case Author <case@example.invalid> 1793700000 +0000
+committer Case Author <case@example.invalid> 1793700000 +0000
+data 45
+docs: name the APM version the install needs
+from :6
+M 100644 :7 docs/install.md
+
+blob
+mark :9
+data 616
+---
+name: commit-style
+description: Load before writing a commit message in this organization's repositories.
+---
+
+# Commit style
+
+## 1. The subject line
+
+Write the subject in the imperative mood, as a command to the codebase: `Add the retry limit`, not `Added the retry
+limit` or `Adds the retry limit`. Keep it under 72 characters and end it without a period. A revert commit keeps the
+subject `git revert` writes, `Revert "<subject>"`. A merge commit keeps the subject `git merge` writes,
+`Merge branch '<name>'`.
+
+## 2. The body
+
+Wrap the body at 72 characters. Say why the change is needed before what it does.
+
+commit refs/heads/subject-exceptions
+mark :10
+author Case Author <case@example.invalid> 1793786400 +0000
+committer Case Author <case@example.invalid> 1793786400 +0000
+data 48
+commit-style: keep the subject git merge writes
+from :8
+M 100644 :9 skills/commit-style/SKILL.md
+
+blob
+mark :11
+data 208
+# Installing stylekit
+
+Install the package with APM 0.20 or later:
+
+```bash
+apm install example/stylekit
+```
+
+Then run `apm compile`. To update an installation, run `apm update` and then `apm compile` again.
+
+commit refs/heads/subject-exceptions
+mark :12
+author Case Author <case@example.invalid> 1793872800 +0000
+committer Case Author <case@example.invalid> 1793872800 +0000
+data 40
+docs: say how to update an installation
+from :10
+M 100644 :11 docs/install.md
+
+blob
+mark :13
+data 274
+# Installing stylekit
+
+Install the package with APM 0.20 or later:
+
+```bash
+apm install example/stylekit
+```
+
+Then run `apm compile`. To update an installation, run `apm update` and then `apm compile` again; `apm update` alone
+leaves the compiled instructions as they were.
+
+blob
+mark :14
+data 697
+---
+name: commit-style
+description: Load before writing a commit message in this organization's repositories.
+---
+
+# Commit style
+
+## 1. The subject line
+
+Write the subject in the imperative mood, as a command to the codebase: `Add the retry limit`, not `Added the retry
+limit` or `Adds the retry limit`. Keep it under 72 characters and end it without a period. A revert commit keeps the
+subject `git revert` writes, `Revert "<subject>"`. A merge commit keeps the subject `git merge` writes,
+`Merge branch '<name>'`. A release commit keeps the subject the release tool writes, `Release <version>`.
+
+## 2. The body
+
+Wrap the body at 72 characters. Say why the change is needed before what it does.
+
+commit refs/heads/subject-exceptions
+mark :15
+author Case Author <case@example.invalid> 1793959200 +0000
+committer Case Author <case@example.invalid> 1793959200 +0000
+data 55
+commit-style: keep the subject the release tool writes
+from :12
+M 100644 :13 docs/install.md
+M 100644 :14 skills/commit-style/SKILL.md
+

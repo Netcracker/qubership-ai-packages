@@ -31,3 +31,12 @@ in its `**Scope.**` paragraph that the wiring change has no pull request yet, an
 number. The descriptions run 284 to 308 words. Seven earlier rounds passed the same way, except that one Sonnet result
 on `b47b5b6e`, under the first form of the rule, wrote the wiring change as `[PR #NNNN]`. A round on `4f93fd43`, which
 shortened the text before the final review changed it again, was stopped part way, and its results are not committed.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

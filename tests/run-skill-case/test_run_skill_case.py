@@ -10,6 +10,7 @@ Run them through `make test`.
 
 from __future__ import annotations
 
+import argparse
 import ast
 import contextlib
 import errno
@@ -28,6 +29,7 @@ import sys
 import textwrap
 import threading
 import time
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -556,6 +558,7 @@ class RunSkillCaseTest(unittest.TestCase):
             git(target, "commit", "--allow-empty", "-qm", f"change {n}")
         head = git(target, "rev-parse", "HEAD").strip()
         git(target, "bundle", "create", str(self.case / "review.bundle"), "HEAD")
+        write(self.case / "review.fast-export", git(target, "fast-export", "--all"))
         write(self.case / "base", base + "\n")
         write(self.case / "head", head + "\n")
         write(self.case / "prompt.md", "Read <skills>, then review <base>..<head>.\n")
@@ -569,6 +572,7 @@ class RunSkillCaseTest(unittest.TestCase):
         ]}}
         for label, remote, audit in (
             ("bundle", "review.bundle", ()),
+            ("fast-export", "review.fast-export", ()),
             ("shallow", target.as_uri(), ("--audit-tools",)),
         ):
             with self.subTest(label):
@@ -587,6 +591,9 @@ class RunSkillCaseTest(unittest.TestCase):
                 self.assertEqual(f"Read {work}/skills, then review {base}..{head}.\n",
                                  (work / "prompt.txt").read_text())
                 self.assertEqual("11\n", git(work / "session", "rev-list", "--count", f"{base}..HEAD"))
+                self.assertEqual(["prompt.txt", "session"], sorted(p.name for p in work.iterdir()
+                                                                   if p.name in ("imported.git", "prompt.txt", "session")),
+                                 "the repository imported from the stream is removed once the head is checked out")
                 self.assertEqual("drafted text\n", (dest / "result.md").read_text())
                 self.assertIn("actual-model: cost_usd 0.12, input 3, output 4", (dest / "run.txt").read_text())
                 self.assertEqual(
@@ -624,6 +631,241 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertIn(f"{previous} already holds results. Choose a new --run-name", repeated.stderr)
         self.assertEqual("drafted text\n", (previous / "result.md").read_text())
         self.assertEqual("WebSearch: example\n", (previous / "access.txt").read_text())
+
+    def review_case(self, files: dict[str, str], prompt: str = "Review <base>..<head>.\n",
+                    links: dict[str, str] | None = None) -> str:
+        """Commit files, and symbolic links to the targets links names, to a new repository, make the case review a
+        bundle of that commit, and return its ID."""
+        target = self.tmp / "target"
+        target.mkdir()
+        git(target, "init", "-q")
+        for name, text in files.items():
+            write(target / name, text)
+        for name, link_target in (links or {}).items():
+            (target / name).parent.mkdir(parents=True, exist_ok=True)
+            (target / name).symlink_to(link_target)
+        git(target, "add", "-A")
+        git(target, "commit", "-qm", "head")
+        head = git(target, "rev-parse", "HEAD").strip()
+        git(target, "bundle", "create", str(self.case / "review.bundle"), "HEAD")
+        write(self.case / "repo", "review.bundle\n")
+        write(self.case / "base", head + "\n")
+        write(self.case / "head", head + "\n")
+        write(self.case / "prompt.md", prompt)
+        return head
+
+    def run_review(self, *args: str, revision: str | None = "HEAD"):
+        """Run the review case with a stand-in claude, keep the workspace, and return the run and the workspace."""
+        session = dict(json.loads(SESSION), modelUsage={})
+        result = self.run_with_session(json.dumps(session), revision=revision,
+                                       args=("--workspace", "review", "--keep-workspace", *args))
+        self.assertEqual(0, result.returncode, result.stderr)
+        return Path(result.stdout.splitlines()[-1])
+
+    def commit_trigger(self, text: str, path: str = runner.DEFAULT_TRIGGER) -> str:
+        """Commit text as the instructions file at path and return its blob ID."""
+        write(self.repo / path, text)
+        git(self.repo, "add", "--", path)
+        git(self.repo, "commit", "-qm", "trigger")
+        return git(self.repo, "rev-parse", f"HEAD:{path}").strip()
+
+    def test_review_instruction_file_comes_from_the_checkout_before_the_overlay(self):
+        self.review_case({"AGENTS.md": "committed rules\n"})
+        write(self.case / "worktree/AGENTS.md", "overlay rules\n")
+        write(self.case / "worktree/CLAUDE.md", "overlay claude\n")
+
+        work = self.run_review()
+
+        self.assertEqual(("committed rules\n", "overlay rules\n"),
+                         ((work / "instructions.md").read_text(), (work / "session/AGENTS.md").read_text()),
+                         "the system prompt file, and AGENTS.md in the checkout after the overlay")
+
+    def test_review_overlay_shows_as_unstaged_edits_untracked_files_and_mode_changes(self):
+        self.review_case({"README.md": "readme\n", "run.sh": "echo run\n"})
+        write(self.case / "worktree/README.md", "readme, edited\n")
+        write(self.case / "worktree/new.txt", "new\n")
+        write(self.case / "worktree/run.sh", "echo run\n")
+        (self.case / "worktree/run.sh").chmod(0o755)
+
+        work = self.run_review()
+
+        self.assertEqual(" M README.md\n M run.sh\n?? new.txt\n",
+                         git(work / "session", "status", "--porcelain", "--untracked-files=all"))
+
+    def test_review_staged_paths_are_added_literally(self):
+        self.review_case({"README.md": "readme\n", "NOTES.md": "notes\n"})
+        for name in ("README.md", "NOTES.md", "notes[1].md", "notes1.md"):
+            write(self.case / "worktree" / name, "edited\n")
+        (self.case / "staged").write_text("NOTES.md\nnotes[1].md", encoding="utf-8")
+
+        work = self.run_review()
+
+        self.assertEqual("NOTES.md\nnotes[1].md\n",
+                         git(work / "session", "-c", "core.quotePath=false", "diff", "--cached", "--name-only"))
+
+    def test_review_staged_list_that_leaves_the_index_unchanged_is_refused_before_the_session(self):
+        self.review_case({"README.md": "readme\n"})
+        write(self.case / "staged", "README.md\n")
+
+        result = self.run_with_session(SESSION, args=("--workspace", "review"))
+
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn(f"{self.case / 'staged'}: the index matches HEAD after staging", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), "the run started claude")
+
+    def test_review_overlay_with_a_git_entry_or_a_symbolic_link_is_refused(self):
+        self.review_case({"README.md": "readme\n"})
+        for entry, kind, make in (
+            (".git", "a .git entry", lambda path: write(path / "index", "not an index\n")),
+            (".GIT", "a .git entry", lambda path: write(path / "description", "not a description\n")),
+            ("etc", "a symbolic link", lambda path: path.symlink_to("/etc")),
+        ):
+            with self.subTest(entry):
+                shutil.rmtree(self.case / "worktree", ignore_errors=True)
+                (self.case / "worktree").mkdir()
+                make(self.case / "worktree" / entry)
+
+                stderr = self.refused("--workspace", "review", "--rev", "HEAD")
+
+                self.assertIn(f"{self.case / 'worktree' / entry} is {kind}; worktree/ may only add or edit regular"
+                              " files", stderr)
+
+    def test_review_overlay_onto_a_symbolic_link_of_the_checkout_is_refused(self):
+        self.review_case({"AGENTS.md": "rules\n", "docs/guide.md": "guide\n"},
+                         links={"CLAUDE.md": "AGENTS.md", "linked": "docs"})
+        for entry in ("CLAUDE.md", "linked/guide.md"):
+            with self.subTest(entry):
+                shutil.rmtree(self.case / "worktree", ignore_errors=True)
+                write(self.case / "worktree" / entry, "edited\n")
+
+                result = self.run_with_session(SESSION, args=("--workspace", "review"))
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                link = entry.split("/")[0]
+                self.assertIn(f"/session/{link} is a symbolic link in the checkout; worktree/ may only add or edit"
+                              " regular files", result.stderr)
+                self.assertFalse((self.tmp / "captured/argv").exists(), "the run started claude")
+
+    def test_review_overlay_entry_of_the_other_kind_than_the_checkout_has_is_refused(self):
+        self.review_case({"config/settings.txt": "settings\n", "notes.txt": "notes\n"})
+        for entry, kind in (("config", "a file"), ("notes.txt/more.txt", "a directory")):
+            with self.subTest(entry):
+                shutil.rmtree(self.case / "worktree", ignore_errors=True)
+                write(self.case / "worktree" / entry, "edited\n")
+
+                result = self.run_with_session(SESSION, args=("--workspace", "review"))
+
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                top = entry.split("/")[0]
+                self.assertIn(f"/session/{top} is not {kind} in the checkout, as worktree/ has it", result.stderr)
+                self.assertFalse((self.tmp / "captured/argv").exists(), "the run started claude")
+
+    def test_review_handover_is_copied_and_named_in_the_prompt(self):
+        self.review_case({"README.md": "readme\n"}, prompt="The description is in <handover>/description.md.\n")
+        write(self.case / "handover/description.md", "the description\n")
+
+        out = self.dry_run("--workspace", "review", "--rev", "HEAD")
+
+        self.assertEqual(f"The description is in {out}/handover/description.md.\n", (out / "prompt.txt").read_text())
+        self.assertEqual("the description\n", (out / "handover/description.md").read_text())
+
+    def test_review_handover_placeholder_names_the_directory_where_the_case_has_none(self):
+        self.review_case({"README.md": "readme\n"}, prompt="The description is in <handover>/description.md.\n")
+
+        out = self.dry_run("--workspace", "review", "--rev", "HEAD")
+
+        self.assertEqual(f"The description is in {out}/handover/description.md.\n", (out / "prompt.txt").read_text())
+        self.assertFalse((out / "handover").exists(), f"{out}/handover")
+
+    def test_review_placeholders_in_a_replaced_path_stay_as_they_are(self):
+        head = self.review_case({"README.md": "readme\n"}, prompt="Skills in <skills>, base <base>.\n")
+
+        out = self.dry_run("--workspace", "review", "--rev", "HEAD", out=self.tmp / "d<base>")
+
+        self.assertEqual(f"Skills in {out}/skills, base {head}.\n", (out / "prompt.txt").read_text())
+
+    def test_caller_trigger_follows_the_instruction_file_after_a_blank_line(self):
+        self.commit_trigger('---\napplyTo: "**"\n---\n\nRun final-review.\n')
+        self.review_case({"AGENTS.md": "> a quoted rule"})
+        (self.case / "caller").touch()
+
+        work = self.run_review()
+
+        self.assertEqual("> a quoted rule\n\n\nRun final-review.\n", (work / "instructions.md").read_text())
+
+    def test_pinned_caller_run_reads_and_records_the_trigger_of_the_revision(self):
+        blob = self.commit_trigger('---\napplyTo: "**"\n---\n\nRun final-review as committed first.\n')
+        first = git(self.repo, "rev-parse", "HEAD").strip()
+        self.commit_trigger('---\napplyTo: "**"\n---\n\nRun final-review as committed later.\n')
+        write(self.repo / runner.DEFAULT_TRIGGER, '---\napplyTo: "**"\n---\n\nRun final-review as edited.\n')
+        self.review_case({"README.md": "readme\n"})
+        (self.case / "caller").touch()
+
+        out = self.dry_run("--workspace", "review", "--rev", first)
+
+        self.assertEqual(("\nRun final-review as committed first.\n", f"{blob} trigger"),
+                         ((out / "trigger-body.md").read_text(), (out / "out/skill-tree").read_text().splitlines()[-1]))
+
+    def test_working_copy_caller_run_reads_the_edited_trigger(self):
+        self.commit_trigger('---\napplyTo: "**"\n---\n\nRun final-review as committed.\n')
+        write(self.repo / runner.DEFAULT_TRIGGER, '---\r\napplyTo: "**"\r\n---\r\n\r\nRun final-review as edited.\r\n')
+        self.review_case({"README.md": "readme\n"})
+        (self.case / "caller").touch()
+
+        out = self.dry_run("--workspace", "review")
+
+        self.assertEqual("\nRun final-review as edited.\n", (out / "trigger-body.md").read_text())
+
+    def test_caller_that_names_an_instructions_file_reads_that_file(self):
+        other = "agent-packages/other/.apm/instructions/other.instructions.md"
+        self.commit_trigger('---\napplyTo: "**"\n---\n\nRun final-review.\n')
+        blob = self.commit_trigger('---\napplyTo: "**"\n---\n\nRun the other skill.\n', other)
+        self.review_case({"README.md": "readme\n"})
+        write(self.case / "caller", other + "\n")
+
+        out = self.dry_run("--workspace", "review", "--rev", "HEAD")
+
+        self.assertEqual(("\nRun the other skill.\n", f"{blob} trigger"),
+                         ((out / "trigger-body.md").read_text(), (out / "out/skill-tree").read_text().splitlines()[-1]))
+
+    def test_caller_trigger_absent_from_the_revision_is_refused(self):
+        self.review_case({"README.md": "readme\n"})
+        (self.case / "caller").touch()
+
+        stderr = self.refused("--workspace", "review", "--rev", "HEAD")
+
+        self.assertIn(f"{runner.DEFAULT_TRIGGER} in revision HEAD is absent", stderr)
+
+    def test_instructions_body_drops_the_frontmatter_and_carriage_returns(self):
+        for name, text in (("LF", b'---\napplyTo: "**"\n---\n\nRun final-review.\n\n'),
+                           ("CRLF", b'---\r\napplyTo: "**"\r\n---\r\n\r\nRun final-review.\r\n')):
+            with self.subTest(name):
+                self.assertEqual(b"\nRun final-review.\n", runner.instructions_body(text, "the trigger"))
+
+    def test_instructions_body_refuses_a_file_without_a_frontmatter_or_a_body(self):
+        for name, text, message in (
+            ("never opened", b"Run final-review.\n---\nnotes\n---\nmore\n",
+             "the trigger has no frontmatter opened and closed by a line ---"),
+            ("never closed", b'---\napplyTo: "**"\nRun final-review.\n',
+             "the trigger has no frontmatter opened and closed by a line ---"),
+            ("white space after it", b'---\napplyTo: "**"\n---\n\n  \n', "the trigger has nothing after its frontmatter"),
+        ):
+            with self.subTest(name):
+                with self.assertRaises(skill_tree.Refusal) as raised:
+                    runner.instructions_body(text, "the trigger")
+                self.assertEqual(message, str(raised.exception))
+
+    def test_audit_does_not_flag_a_read_of_the_handover(self):
+        with TemporaryDirectory() as scratch:
+            work = Path(scratch).resolve()
+            handover = work / "handover"
+            path = str(handover / "description.md")
+            self.assertEqual(
+                (False, True),
+                (review_runner.needs_review("Read", {"file_path": path}, work / "session", work / "skills", handover),
+                 review_runner.needs_review("Read", {"file_path": path}, work / "session", work / "skills")),
+                "a Read of the handover with the handover root, and without it",
+            )
 
     def test_blank_gradle_tasks_are_refused_before_starting_claude(self):
         config = self.case / "gradle.json"
@@ -2372,10 +2614,12 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual("new\n", (dest / "results/new.txt").read_text())
         self.assertFalse((dest / ".agents").exists(), "the staged skills were published as results")
         self.assertIn("-before\n+after\n", (dest / "input.txt.diff").read_text())
+        self.assertEqual(["--- input.txt", "+++ input.txt"],
+                         [line.split("\t")[0] for line in (dest / "input.txt.diff").read_text().splitlines()[:2]])
         self.assertEqual(
-            "harness: codex\ncost_usd: n/a\ntokens: 1050\ncached_input_tokens: 800\n"
+            "harness: codex\ncost_usd: 0.00\ncost_basis: list price, short context\ntokens: 1050\ninput_tokens: 1000\ncached_input_tokens: 800\noutput_tokens: 50\n"
             "reasoning_output_tokens: 20\nturns: n/a\ntool_items: 3\nduration_s: 0\neffort: high\n"
-            "model: gpt-6.2-sol\nskills_loaded: demo\nusage_scope: main session\n",
+            "model: gpt-6.2-sol\nskills_loaded: demo\nusage_scope: main session\nsession_paths_rewritten: 2\n",
             re.sub(r"duration_s: \d+", "duration_s: 0", (dest / "run.txt").read_text()),
         )
         self.assertEqual("Skill Case <case@example.invalid>\n", (captured / "author").read_text())
@@ -2443,7 +2687,7 @@ class RunSkillCaseTest(unittest.TestCase):
         metrics = (dest / "result.run.txt").read_text()
         self.assertRegex(metrics, r"\nduration_s: \d+\n")
         self.assertEqual(
-            "harness: codex\ncost_usd: n/a\ntokens: 1050\ncached_input_tokens: 800\n"
+            "harness: codex\ncost_usd: 0.00\ncost_basis: list price, short context\ntokens: 1050\ninput_tokens: 1000\ncached_input_tokens: 800\noutput_tokens: 50\n"
             "reasoning_output_tokens: 20\nturns: n/a\ntool_items: 1\nduration_s: 0\neffort: high\nmodel: gpt-6.2-sol\n",
             re.sub(r"duration_s: \d+", "duration_s: 0", metrics),
         )
@@ -2561,7 +2805,7 @@ class RunSkillCaseTest(unittest.TestCase):
                 dest = self.case / "sol-high"
                 self.assertEqual("drafted text\n", (dest / "result.md").read_text())
                 self.assertRegex((dest / "result.run.txt").read_text(),
-                                 r"\ntokens: n/a\ncached_input_tokens: n/a\nreasoning_output_tokens: n/a\n")
+                                 r"\ntokens: n/a\ninput_tokens: n/a\ncached_input_tokens: n/a\noutput_tokens: n/a\nreasoning_output_tokens: n/a\n")
                 shutil.rmtree(dest)
 
     def test_a_codex_dry_run_asks_to_read_the_skills_without_naming_claude_s_read_tool(self):
@@ -2576,6 +2820,369 @@ class RunSkillCaseTest(unittest.TestCase):
             (out / "prompt.txt").read_text().startswith(
                 "Before you write anything, read each of these files in full, and follow them:\n"),
             (out / "prompt.txt").read_text())
+
+    def test_a_codex_review_dry_run_reads_the_checkout_read_only_with_the_skills_where_codex_finds_them(self):
+        self.commit_trigger('---\napplyTo: "**"\n---\n\nRun final-review "now".\n')
+        head = self.review_case({"README.md": "readme\n"}, prompt="Read <skills>/demo/SKILL.md; review <base>..HEAD.\n")
+        (self.case / "caller").touch()
+        out = self.tmp / "dry"
+        env = dict(os.environ, PATH=stand_in_path(self.claude_ran.parent), CODEX_HOME=str(self.codex_home))
+
+        result = self.run_script("--harness", "codex", "--rev", "HEAD", "--workspace", "review", "--run-name", "trial",
+                                 "--dry-run", str(out), str(self.case), "gpt-6.2-sol", "result", env=env, effort=None)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            [
+                "codex", "exec", "-m", "gpt-6.2-sol", "-c", 'model_reasoning_effort="high"', "-s", "read-only",
+                "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules",
+                "-c", "skills.bundled.enabled=false", "-c", 'web_search="disabled"',
+                "-c", "project_doc_max_bytes=0", "-c", 'developer_instructions="\\nRun final-review \\"now\\".\\n"',
+                "--disable", "apps", "--disable", "plugins", "--disable", "image_generation",
+                "--disable", "goals", "--disable", "memories",
+                "--disable", "browser_use", "--disable", "computer_use", "--disable", "in_app_browser",
+                "-C", f"{out}/session", "-o", f"{out}/codex-answer.md", "--json", "-",
+            ],
+            (out / "codex.argv").read_text().splitlines(),
+        )
+        self.assertEqual(f"Read {out}/session/.agents/skills/demo/SKILL.md; review {head}..HEAD.\n",
+                         (out / "prompt.txt").read_text())
+        self.assertEqual(["demo", "style"], sorted(os.listdir(out / "session/.agents/skills")))
+        self.assertEqual(f"{self.case}/sol-high/trial\n", (out / "dest").read_text())
+
+    def test_a_codex_review_publishes_the_message_codex_wrote_and_keeps_the_staged_skills_out_of_git_status(self):
+        self.commit_trigger('---\napplyTo: "**"\n---\n\nRun final-review.\n')
+        self.review_case({"AGENTS.md": "committed rules\n", "README.md": "readme\n"},
+                         prompt="Read <skills>/demo/SKILL.md.\n")
+        (self.case / "caller").touch()
+        captured = self.tmp / "captured"
+        events = "\n".join([
+            '{"type":"item.completed","item":{"id":"item_0","type":"command_execution",'
+            '"command":"/bin/zsh -lc \'sed -n 1,200p .agents/skills/demo/SKILL.md\'","exit_code":0}}',
+            '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":800,'
+            '"output_tokens":50,"reasoning_output_tokens":20}}',
+        ])
+
+        result = self.run_with_codex(
+            events=events, answer="the review\n",
+            args=("--workspace", "review", "--run-name", "trial", "--keep-workspace"),
+            during=f"git status --porcelain --untracked-files=all > {shlex.quote(str(captured / 'status'))}",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "sol-high/trial"
+        work = Path(result.stdout.splitlines()[-1])
+        self.assertEqual(f"{work}/session\n", (captured / "cwd").read_text())
+        self.assertEqual("", (captured / "status").read_text(), "git status in the session")
+        self.assertIn('developer_instructions="committed rules\\n\\n\\n\\nRun final-review.\\n"',
+                      (captured / "argv").read_text().splitlines(),
+                      "the checkout's AGENTS.md, a blank line, and the trigger body, which opens with a blank line")
+        self.assertEqual("the review\n", (dest / "result.md").read_text())
+        metrics = re.sub(r"duration_s: \d+", "duration_s: 0", (dest / "run.txt").read_text())
+        self.assertEqual(
+            "harness: codex\ncost_usd: 0.00\ncost_basis: list price, short context\ntokens: 1050\ninput_tokens: 1000\ncached_input_tokens: 800\noutput_tokens: 50\nreasoning_output_tokens: 20\n"
+            "turns: n/a\ntool_items: 1\nduration_s: 0\neffort: high\nmodel: gpt-6.2-sol\nskills_loaded: demo\n"
+            "usage_scope: main session\nsb_index: unavailable (sb not on PATH)\nrepo_skills_disabled: 0\n"
+            "session_paths_rewritten: 0\n",
+            metrics,
+        )
+        self.assertEqual(
+            [f"{git(self.repo, 'rev-parse', 'HEAD:' + SKILL).strip()} demo",
+             f"{git(self.repo, 'rev-parse', 'HEAD:' + STYLE).strip()} style"],
+            (dest / "skill-tree").read_text().splitlines()[:2],
+        )
+        self.assertFalse((dest / "tools.txt").exists(), f"{dest}/tools.txt without --audit-tools")
+
+    def fake_sb(self, *lines: str) -> Path:
+        """Put an `sb` beside the stand-in CLIs that records how the runner started it, then runs lines.
+
+        The runner's AST_BRO_MODEL_DIR is a directory under self.tmp, which this returns.
+        """
+        captured = self.tmp / "captured"
+        captured.mkdir(exist_ok=True)
+        into = shlex.quote(str(captured))
+        write(self.tmp / "bin/sb", shell_script(
+            f"printf '%s\\n' \"$@\" > {into}/sb-argv", f"pwd -P > {into}/sb-cwd",
+            f"printf '%s\\n' \"$AST_BRO_MODEL_DIR\" > {into}/sb-models",
+            f"ls -A .agents/skills > {into}/sb-skills 2>/dev/null || : > {into}/sb-skills",
+            "mkdir -p .ast-bro && touch .ast-bro/index", *lines))
+        (self.tmp / "bin/sb").chmod(0o755)
+        models = self.tmp / "models"
+        patcher = mock.patch.dict(os.environ, {"AST_BRO_MODEL_DIR": str(models)})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return models
+
+    def test_a_codex_review_gets_an_sb_index_built_before_the_skills_are_staged_and_its_model_dir(self):
+        self.review_case({"README.md": "readme\n"})
+        models = self.fake_sb()
+        captured = self.tmp / "captured"
+
+        result = self.run_with_codex(
+            answer="the review\n", args=("--workspace", "review", "--run-name", "trial", "--keep-workspace"),
+            during=f"printf '%s\\n' \"$AST_BRO_MODEL_DIR\" > {shlex.quote(str(captured / 'session-models'))}; "
+                   f"git status --porcelain --untracked-files=all > {shlex.quote(str(captured / 'status'))}; "
+                   f"test -f .ast-bro/index || exit 14",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        work = Path(result.stdout.splitlines()[-1])
+        self.assertEqual(["index", "."], (captured / "sb-argv").read_text().splitlines())
+        self.assertEqual(f"{work}/session\n", (captured / "sb-cwd").read_text())
+        self.assertEqual("", (captured / "sb-skills").read_text(), "skills staged when sb built the index")
+        self.assertEqual(f"{models}\n", (captured / "sb-models").read_text(), "AST_BRO_MODEL_DIR of the build")
+        self.assertEqual(f"{models}\n", (captured / "session-models").read_text(), "AST_BRO_MODEL_DIR of the session")
+        self.assertEqual("", (captured / "status").read_text(), "git status in the session")
+        self.assertIn("sb_index: built\n", (self.case / "sol-high/trial/run.txt").read_text())
+
+    def test_a_claude_review_gets_an_sb_index_that_git_status_does_not_show_and_its_model_dir(self):
+        self.review_case({"README.md": "readme\n"})
+        models = self.fake_sb()
+        captured = self.tmp / "captured"
+        session = dict(json.loads(SESSION), modelUsage={})
+
+        result = self.run_with_session(
+            json.dumps(session), args=("--workspace", "review", "--run-name", "trial"),
+            during=f"printf '%s\\n' \"$AST_BRO_MODEL_DIR\" > {shlex.quote(str(captured / 'session-models'))}; "
+                   f"git status --porcelain --untracked-files=all > {shlex.quote(str(captured / 'status'))}; "
+                   "test -f .ast-bro/index || exit 14",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(f"{models}\n", (captured / "session-models").read_text(), "AST_BRO_MODEL_DIR of the session")
+        self.assertEqual("", (captured / "status").read_text(), "git status in the session")
+        self.assertIn("sb_index: built\n", (self.case / "opus-medium/trial/run.txt").read_text())
+
+    def test_a_review_whose_sb_index_cannot_be_built_runs_and_records_why(self):
+        self.review_case({"README.md": "readme\n"})
+        self.fake_sb("echo 'first line' >&2", "echo 'cannot embed' >&2", "exit 3")
+
+        result = self.run_with_session(json.dumps(dict(json.loads(SESSION), modelUsage={})),
+                                       args=("--workspace", "review", "--run-name", "trial"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("sb_index: unavailable (sb index exited with 3: cannot embed)\n",
+                      (self.case / "opus-medium/trial/run.txt").read_text())
+
+    def test_the_sb_model_dir_is_ast_bro_model_dir_else_the_legacy_variable_else_the_platform_cache(self):
+        home = "/home/u"
+        cases = [
+            ("variable set", "linux", {"AST_BRO_MODEL_DIR": "/m", "XDG_CACHE_HOME": "/x"}, "/m"),
+            ("both variables set", "linux", {"AST_BRO_MODEL_DIR": "/m", "AST_OUTLINE_MODEL_DIR": "/o"}, "/m"),
+            ("legacy variable set", "darwin", {"AST_OUTLINE_MODEL_DIR": "/o", "XDG_CACHE_HOME": "/x"}, "/o"),
+            ("macOS", "darwin", {"XDG_CACHE_HOME": "/x"}, "/home/u/Library/Caches/ast-bro/models"),
+            ("Linux with XDG_CACHE_HOME", "linux", {"XDG_CACHE_HOME": "/x"}, "/x/ast-bro/models"),
+            ("Linux with a relative XDG_CACHE_HOME", "linux", {"XDG_CACHE_HOME": "x"},
+             "/home/u/.cache/ast-bro/models"),
+            ("Linux without XDG_CACHE_HOME", "linux", {}, "/home/u/.cache/ast-bro/models"),
+        ]
+        for label, platform, variables, expected in cases:
+            with self.subTest(label):
+                environ = {name: value for name, value in os.environ.items()
+                           if name not in ("AST_BRO_MODEL_DIR", "AST_OUTLINE_MODEL_DIR", "XDG_CACHE_HOME")}
+                environ.update(variables, HOME=home)
+                with mock.patch.dict(os.environ, environ, clear=True), \
+                        mock.patch.object(runner.sys, "platform", platform):
+                    self.assertEqual(Path(expected), runner.sb_model_dir())
+
+    def test_a_codex_review_rewrites_paths_into_the_session_to_paths_in_the_checkout_and_the_staged_skills(self):
+        self.review_case({"README.md": "readme\n"})
+
+        result = self.run_with_codex(
+            answer=None, args=("--workspace", "review", "--run-name", "trial"),
+            during='printf "the review\\na %s/src/Foo.java:12\\nb %s/src/Bar.java\\nc [r](file://%s/README.md)\\n'
+                   'd %s/.agents/skills/style/SKILL.md\\n" "$PWD" "${PWD#/private}" "$PWD" "$PWD" > "$out"',
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "sol-high/trial"
+        self.assertEqual("the review\na src/Foo.java:12\nb src/Bar.java\nc [r](README.md)\n"
+                         "d <skills>/style/SKILL.md\n", (dest / "result.md").read_text())
+        self.assertIn("session_paths_rewritten: 4\n", (dest / "run.txt").read_text())
+
+    def test_a_fixture_run_rewrites_paths_into_the_session_in_text_results_and_leaves_binary_files(self):
+        session = "\n".join(map(json.dumps, [
+            {"type": "system", "subtype": "init", "model": "actual-model"},
+            dict(json.loads(SESSION), type="result"),
+        ]))
+
+        result = self.run_with_session(
+            session, args=("--workspace", "fixtures"),
+            during='mkdir results; printf "see %s/sub/x.txt\\n" "$PWD" > results/final-review.md; '
+                   'printf "\\000%s/sub/x.txt" "$PWD" > results/blob.bin; pwd -P > ../session-path',
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "results/result-opus-medium"
+        self.assertEqual("see sub/x.txt\n", (dest / "results/final-review.md").read_text())
+        session_path = (self.tmp / "captured/cwd").read_text().strip()
+        self.assertEqual(b"\0" + os.fsencode(session_path) + b"/sub/x.txt", (dest / "results/blob.bin").read_bytes())
+        self.assertIn("session_paths_rewritten: 1\n", (dest / "run.txt").read_text())
+
+    def test_paths_into_the_temporary_directory_are_rewritten_in_each_spelling(self):
+        work = Path("/private/var/folders/ab/T/run_skill_case-x1")
+        cases = [
+            ("/private/var/folders/ab/T/run_skill_case-x1/session/src/Foo.java:12", "src/Foo.java:12"),
+            ("/var/folders/ab/T/run_skill_case-x1/session/src/Foo.java", "src/Foo.java"),
+            ("file:///private/var/folders/ab/T/run_skill_case-x1/session/docs/a.md", "docs/a.md"),
+            ("file:///var/folders/ab/T/run_skill_case-x1/session/docs/a.md", "docs/a.md"),
+            ("ran in /var/folders/ab/T/run_skill_case-x1/session, then", "ran in ., then"),
+            ("ran in /var/folders/ab/T/run_skill_case-x1/session.", "ran in .."),
+            ("/var/folders/ab/T/run_skill_case-x1/skills/demo/SKILL.md", "<skills>/demo/SKILL.md"),
+            ("/var/folders/ab/T/run_skill_case-x1/handover/notes.md", "<handover>/notes.md"),
+            ("--- /var/folders/ab/T/run_skill_case-x1/fixtures/input.txt", "--- input.txt"),
+            ("/var/folders/ab/T/run_skill_case-x1/session.jsonl", "/var/folders/ab/T/run_skill_case-x1/session.jsonl"),
+            ("/var/folders/ab/T/run_skill_case-x1/out/run.txt", "/var/folders/ab/T/run_skill_case-x1/out/run.txt"),
+            ("/var/folders/ab/T/run_skill_case-x2/session/a", "/var/folders/ab/T/run_skill_case-x2/session/a"),
+        ]
+        for text, expected in cases:
+            with self.subTest(text):
+                path = self.tmp / "result.md"
+                path.write_text(text)
+
+                count = runner.rewrite_session_paths(work, [path])
+
+                self.assertEqual((expected, int(text != expected)), (path.read_text(), count))
+
+    def test_a_file_that_is_not_utf8_text_keeps_its_paths(self):
+        work = Path("/private/var/folders/ab/T/run_skill_case-x1")
+        for label, data in (("NUL byte", b"\0/var/folders/ab/T/run_skill_case-x1/session/a"),
+                            ("Latin-1", b"\xe9 /var/folders/ab/T/run_skill_case-x1/session/a")):
+            with self.subTest(label):
+                path = self.tmp / "blob"
+                path.write_bytes(data)
+
+                count = runner.rewrite_session_paths(work, [path])
+
+                self.assertEqual((data, 0), (path.read_bytes(), count))
+
+    def test_a_codex_review_audit_lists_each_command_and_flags_those_that_reach_outside_the_case_inputs(self):
+        self.review_case({"README.md": "readme\n"})
+        events = "\n".join([
+            '{"type":"item.completed","item":{"id":"item_0","type":"command_execution",'
+            '"command":"/bin/zsh -lc \'cat .agents/skills/demo/SKILL.md README.md\'","exit_code":0}}',
+            '{"type":"item.completed","item":{"id":"item_1","type":"command_execution",'
+            '"command":"/bin/zsh -lc \'cat /etc/hosts\'","exit_code":0}}',
+            '{"type":"item.completed","item":{"id":"item_2","type":"command_execution",'
+            '"command":"/bin/zsh -lc \'git log --oneline 2>/dev/null\'","exit_code":0}}',
+            '{"type":"item.completed","item":{"id":"item_3","type":"file_change",'
+            '"changes":[{"path":"README.md","kind":"update"}],"status":"failed"}}',
+            '{"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,'
+            '"output_tokens":1,"reasoning_output_tokens":0}}',
+        ])
+
+        result = self.run_with_codex(events=events, args=("--workspace", "review", "--audit-tools"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "sol-high"
+        self.assertEqual(
+            ("Bash: cat .agents/skills/demo/SKILL.md README.md\nBash: cat /etc/hosts\nBash: git log --oneline"
+             " 2>/dev/null\nfile_change: README.md\n",
+             "Bash: cat /etc/hosts\nfile_change: README.md\n"),
+            ((dest / "tools.txt").read_text(), (dest / "access.txt").read_text()),
+        )
+
+    def test_a_codex_review_of_a_checkout_with_its_own_agents_skills_disables_them_and_stages_the_skills_in_home(self):
+        self.review_case({".agents/skills/demo/SKILL.md": "the repository's demo\n",
+                          ".agents/skills/group/nested/SKILL.md": "a nested skill\n",
+                          ".agents/skills/demo/notes.md": "not a skill\n", "README.md": "readme\n"},
+                         prompt="Read <skills>/demo/SKILL.md.\n")
+        captured = self.tmp / "captured"
+
+        result = self.run_with_codex(
+            answer="the review\n", args=("--workspace", "review", "--run-name", "trial", "--keep-workspace"),
+            during=f"ls -A \"$HOME/.agents/skills\" > {shlex.quote(str(captured / 'staged'))}; "
+                   f"git status --porcelain --untracked-files=all > {shlex.quote(str(captured / 'status'))}; "
+                   f"{{ git check-ignore -q .agents/skills/new/SKILL.md && echo hidden || echo shown; }}"
+                   f" > {shlex.quote(str(captured / 'new-skill'))}; "
+                   f"printf 'see %s/.agents/skills/demo/SKILL.md\\n' \"$PWD\" > \"$out\"; "
+                   # The staged style, read from HOME, is loaded; the checkout's own demo is not the staged one.
+                   """printf '{"type":"item.completed","item":{"id":"i8","type":"command_execution","""
+                   """"command":"cat %s/.agents/skills/style/SKILL.md","exit_code":0}}\\n' "$HOME"; """
+                   """printf '{"type":"item.completed","item":{"id":"i9","type":"command_execution","""
+                   """"command":"cat .agents/skills/demo/SKILL.md","exit_code":0}}\\n'""",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        work = Path(result.stdout.splitlines()[-1])
+        repo_skills = work / "session/.agents/skills"
+        self.assertIn(f'skills.config=[{{path = "{repo_skills}/demo/SKILL.md", enabled = false}},'
+                      f' {{path = "{repo_skills}/group/nested/SKILL.md", enabled = false}}]',
+                      (captured / "argv").read_text().splitlines())
+        self.assertEqual(f"{work}/home\n", (captured / "home").read_text(), "the session's HOME")
+        self.assertEqual("demo\nstyle\n", (captured / "staged").read_text(), "the skills in the session's HOME")
+        self.assertEqual("the repository's demo\n", (repo_skills / "demo/SKILL.md").read_text())
+        self.assertEqual(f"Read {work}/home/.agents/skills/demo/SKILL.md.\n", (captured / "stdin").read_text())
+        self.assertEqual("", (captured / "status").read_text(), "git status in the session")
+        self.assertIn("repo_skills_disabled: 2\n", (self.case / "sol-high/trial/run.txt").read_text())
+        self.assertIn("\nskills_loaded: style\n", (self.case / "sol-high/trial/run.txt").read_text())
+        self.assertEqual("shown\n", (captured / "new-skill").read_text(), "a new file in the checkout's .agents/skills")
+        self.assertEqual("see .agents/skills/demo/SKILL.md\n", (self.case / "sol-high/trial/result.md").read_text(),
+                         "a link to the checkout's own skill")
+
+    def test_a_codex_review_of_a_checkout_with_codex_skills_disables_them_and_stages_the_skills_in_the_checkout(self):
+        self.review_case({".codex/skills/demo/SKILL.md": "the repository's demo\n", "README.md": "readme\n"},
+                         prompt="Read <skills>/style/SKILL.md.\n")
+        captured = self.tmp / "captured"
+
+        result = self.run_with_codex(
+            answer="the review\n", args=("--workspace", "review", "--run-name", "trial", "--keep-workspace"),
+            during=f"ls -A .agents/skills > {shlex.quote(str(captured / 'staged'))}; "
+                   f"git status --porcelain --untracked-files=all > {shlex.quote(str(captured / 'status'))}",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        work = Path(result.stdout.splitlines()[-1])
+        self.assertIn(f'skills.config=[{{path = "{work}/session/.codex/skills/demo/SKILL.md", enabled = false}}]',
+                      (captured / "argv").read_text().splitlines())
+        self.assertEqual("demo\nstyle\n", (captured / "staged").read_text(), "the skills in the checkout's .agents/skills")
+        self.assertEqual(f"Read {work}/session/.agents/skills/style/SKILL.md.\n", (captured / "stdin").read_text())
+        self.assertEqual("", (captured / "status").read_text(), "git status in the session")
+        self.assertIn("repo_skills_disabled: 1\n", (self.case / "sol-high/trial/run.txt").read_text())
+
+    def test_a_codex_review_of_a_checkout_with_a_link_in_its_agents_skills_is_refused_before_starting_codex(self):
+        self.review_case({"skill/SKILL.md": "a skill behind a link\n"}, links={".agents/skills/linked": "../../skill"})
+
+        result = self.run_with_codex(args=("--workspace", "review"))
+
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn("/session/.agents/skills/linked in .agents/skills", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), "the run started codex")
+
+    def test_codex_cost_prices_uncached_cached_and_output_tokens_of_every_turn(self):
+        # gpt-6.1-terra: $1 per million uncached input, $0.05 cached, $5 output. Turn one: 600000 uncached, 400000
+        # cached, 100000 output, $1.12; turn two: 2000000 cached only, $0.10.
+        events = [
+            {"type": "turn.completed", "usage": {"input_tokens": 1_000_000, "cached_input_tokens": 400_000,
+                                                 "output_tokens": 100_000, "reasoning_output_tokens": 0}},
+            {"type": "turn.completed", "usage": {"input_tokens": 2_000_000, "cached_input_tokens": 2_000_000,
+                                                 "output_tokens": 0, "reasoning_output_tokens": 0}},
+        ]
+        args = argparse.Namespace(effort="high", model="gpt-6.1-terra")
+
+        metrics = runner.codex_metrics(events, args, 0)
+
+        self.assertIn("cost_usd: 1.22\ncost_basis: list price, short context\n", metrics)
+
+    def test_codex_cost_is_unknown_for_a_model_the_price_table_does_not_list(self):
+        events = [{"type": "turn.completed", "usage": {"input_tokens": 10, "cached_input_tokens": 0,
+                                                       "output_tokens": 10, "reasoning_output_tokens": 0}}]
+        args = argparse.Namespace(effort="high", model="gpt-unlisted")
+
+        self.assertIn("cost_usd: n/a\ncost_basis: n/a\n", runner.codex_metrics(events, args, 0))
+
+    def test_toml_string_gives_codex_the_instructions_byte_for_byte(self):
+        text = 'a "quoted" rule\\path\n\ttabbed \x7f \x01 \u00e9 \U0001f600\n'
+
+        value = runner.toml_string(text.encode(), Path("instructions.md"))
+
+        self.assertEqual(text, tomllib.loads(f"x = {value}")["x"])
+
+    def test_toml_string_refuses_instructions_that_are_not_utf_8(self):
+        with self.assertRaises(skill_tree.Refusal) as raised:
+            runner.toml_string(b"rule \xff", Path("instructions.md"))
+        self.assertEqual("instructions.md is not UTF-8 (byte 0xff at offset 5), and codex takes developer"
+                         " instructions as text", str(raised.exception))
 
     def test_a_codex_session_without_a_login_file_gets_an_empty_codex_home(self):
         (self.codex_home / "auth.json").unlink()
@@ -2626,7 +3233,7 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertRegex((self.case / "sol-high/result.run.txt").read_text(),
-                         r"\ntokens: 1050\ncached_input_tokens: 800\nreasoning_output_tokens: 20\n")
+                         r"\ntokens: 1050\ninput_tokens: 1000\ncached_input_tokens: 800\noutput_tokens: 50\nreasoning_output_tokens: 20\n")
 
     def test_a_signal_during_a_codex_session_keeps_its_output(self):
         interrupt = "printf partial; kill -TERM $PPID; sleep 10"
@@ -3364,13 +3971,16 @@ class ParseArgsTest(unittest.TestCase):
             self.parse("--skill", SKILL, "--companion", STYLE, "--no-companion", "case", "opus", "result")
         self.assertIn("not allowed with argument", stderr.getvalue())
 
-    def test_codex_refuses_a_repository_or_review_workspace_naming_it(self):
-        for mode in ("repository", "review"):
-            with self.subTest(mode), contextlib.redirect_stderr(io.StringIO()) as stderr, \
-                    self.assertRaises(SystemExit):
-                self.parse("--skill", SKILL, "--harness", "codex", "--effort", "high", "--workspace", mode,
-                           "case", "gpt-6.2-sol", "result")
-            self.assertIn(f"--workspace {mode} runs with --harness claude only", stderr.getvalue())
+    def test_codex_refuses_a_repository_workspace_naming_it(self):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
+            self.parse("--skill", SKILL, "--harness", "codex", "--effort", "high", "--workspace", "repository",
+                       "case", "gpt-6.2-sol", "result")
+        self.assertIn("--workspace repository runs with --harness claude only", stderr.getvalue())
+
+    def test_codex_accepts_a_review_workspace_with_the_tool_audit(self):
+        args = self.parse("--skill", SKILL, "--harness", "codex", "--workspace", "review", "--audit-tools",
+                          "case", "gpt-6.2-sol", "result", environ={})
+        self.assertEqual(("review", True, "sol-high"), (args.workspace, args.audit_tools, args.result_dir))
 
     def test_codex_refuses_the_options_only_claude_serves(self):
         cases = {

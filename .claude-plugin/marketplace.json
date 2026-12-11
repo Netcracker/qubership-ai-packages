@@ -300,7 +300,7 @@
     {
       "name": "change-description-authoring",
       "description": "Structure and content rules for commit messages, pull request descriptions, and changelog entries: which reader each part serves, what goes where, and what the merge model does to it.",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "tags": [
         "topic:documentation",
         "topic:code-review",
@@ -348,8 +348,8 @@
     },
     {
       "name": "final-review",
-      "description": "A checklist pass over a finished change, run in a fresh subagent before the commit is final: comments consistent with the code and with each other, every claimed case covered by a test, boundaries and the negative control present, names by content rather than position, assertions that print the operands.",
-      "version": "1.4.0",
+      "description": "A checklist pass over a finished change, run in a fresh subagent before the commit is final: comments consistent with the code and with each other, every claimed case covered by a test, boundaries and the negative control present, names by content rather than position, assertions that print the operands, a member the branch kept adding cases to, the pull request's title and description against its diff.",
+      "version": "1.5.0",
       "tags": [
         "topic:testing",
         "topic:code-review",
@@ -420,7 +420,7 @@
     {
       "name": "address-review",
       "description": "Work through the findings of a pull or merge request review: assess each, ask about intent where a fix depends on it, fix the valid ones by root cause through root-cause-fix (all of them, or the subset the user names when invoking it), and check the result with an independent review and a final-review against the ledger.",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "tags": [
         "topic:code-review",
         "activity:code-review",

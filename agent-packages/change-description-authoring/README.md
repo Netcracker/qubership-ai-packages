@@ -115,10 +115,12 @@ log under either method.
 
 ## Pairs with
 
-- [`english-developer-style`](../english-developer-style/) owns wording, tense, mood, sentence
-  length, and dialect, and keeps its own per-surface modules for commits, pull requests, and
-  changelogs. This package decides what goes in which slot and for whom; that one writes the
-  sentences. Install both.
+- The developer-style skill of the language the text is written in, such as
+  [`english-developer-style`](../english-developer-style/) or
+  [`russian-developer-style`](../russian-developer-style/), owns wording, tense, mood, sentence
+  length, and dialect; `english-developer-style` also keeps per-surface modules for commits, pull
+  requests, and changelogs. This package decides what goes in which slot and for whom; that one
+  writes the sentences. Install both.
 - [`problem-report-authoring`](../problem-report-authoring/) governs the artifacts that report a
   problem nobody has fixed yet: an issue in someone else's project or your own tracker, a feature
   request, a question, a support ticket, a message to a colleague. Their readers hold no diff, so the

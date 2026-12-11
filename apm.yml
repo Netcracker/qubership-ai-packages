@@ -171,7 +171,7 @@ marketplace:
     - name: change-description-authoring
       description: "Structure and content rules for commit messages, pull request descriptions, and changelog entries: which reader each part serves, what goes where, and what the merge model does to it."
       source: ./agent-packages/change-description-authoring
-      version: 1.9.0
+      version: 1.9.1
       tags: ["topic:documentation", "topic:code-review", "activity:authoring", "activity:code-review", "audience:public"]
 
     - name: docs-page-authoring
@@ -193,9 +193,9 @@ marketplace:
       tags: ["topic:testing", "activity:authoring", "activity:code-review", "audience:public"]
 
     - name: final-review
-      description: "A checklist pass over a finished change, run in a fresh subagent before the commit is final: comments consistent with the code and with each other, every claimed case covered by a test, boundaries and the negative control present, names by content rather than position, assertions that print the operands."
+      description: "A checklist pass over a finished change, run in a fresh subagent before the commit is final: comments consistent with the code and with each other, every claimed case covered by a test, boundaries and the negative control present, names by content rather than position, assertions that print the operands, a member the branch kept adding cases to, the pull request's title and description against its diff."
       source: ./agent-packages/final-review
-      version: 1.4.0
+      version: 1.5.0
       tags: ["topic:testing", "topic:code-review", "activity:code-review", "audience:public"]
 
     - name: problem-report-authoring
@@ -231,7 +231,7 @@ marketplace:
     - name: address-review
       description: "Work through the findings of a pull or merge request review: assess each, ask about intent where a fix depends on it, fix the valid ones by root cause through root-cause-fix (all of them, or the subset the user names when invoking it), and check the result with an independent review and a final-review against the ledger."
       source: ./agent-packages/address-review
-      version: 0.3.0
+      version: 0.4.0
       tags: ["topic:code-review", "activity:code-review", "audience:public"]
 
     - name: meeting-analysis

@@ -8,15 +8,16 @@ description: >-
   changelog entry at all. Governs what each artifact says and for whom: the reviewer, the future
   git blame reader, the on-call engineer holding a stack trace, the upgrading user, the backporter;
   the slots of a commit body and a description; the merge model and what survives it; trailers;
-  house style gated on the workflow; identifiers that are never invented. Wording is
-  english-developer-style's; load both.
+  house style gated on the workflow; identifiers that are never invented. Wording belongs to the
+  developer-style skill of the language the text is written in; load both.
 ---
 
 # Authoring a change description
 
 This skill governs **what a change description says, in what order, and for whom**. Wording, tense,
-mood, sentence length, punctuation, and dialect belong to `english-developer-style`; load it too,
-and let it own the sentences. Subject length limits, prefix grammar, and trailer syntax belong to
+mood, sentence length, punctuation, and dialect belong to the developer-style skill of the language
+the text is written in (`english-developer-style` for English); load it too, and let it own the
+sentences. Subject length limits, prefix grammar, and trailer syntax belong to
 commitlint or the platform, not to a prompt.
 
 A report of a problem nobody has fixed yet is a different artifact with a different reader, and it is
@@ -760,8 +761,8 @@ consumer decides whether it is worth writing.
 - A link, in a pull request or issue description, to what the diff does not show. The diff shows
   changed lines as source, so a link is owed at the first mention of the rendered section a docs
   change edits, of code outside the diff, of a specification, of another project's documentation,
-  and of a pull request or issue by number. Not of text inside the diff: the reviewer has it open.
-  A specification links by its own anchor (`https://www.rfc-editor.org/rfc/rfc9110#section-15.5.1`,
+  and of a pull request or issue by number. Not of text inside the diff: the reviewer has it open. A
+  specification links by its own anchor (`https://www.rfc-editor.org/rfc/rfc9110#section-15.5.1`,
   the JLS or PostgreSQL page with the release in its path). A file in the repository links by a
   permalink, `https://github.com/<owner>/<repo>/blob/<sha>/<path>`, with `#L<from>-L<to>` for code
   and the heading anchor for rendered Markdown (the heading lowercased, punctuation other than
@@ -784,7 +785,8 @@ consumer decides whether it is worth writing.
   `V3ReplicationProtocol.configureSocketTimeout`), never `here`; one link per identifier, at its
   first mention. Code in a JDK or another project is named with its version and linked only where
   the URL was opened, and no link is written whose URL was neither built from one of these patterns
-  nor opened, as `english-developer-style` §7 rules out an invented issue or pull request number.
+  nor opened, just as no identifier is written that does not exist (the bullet on a number that does
+  not exist yet, below).
 - In a commit body, or in a description that a squash of "title and description" copies into one
   (§4 rule 5), code of this repository is named by path and identifier and carries no URL: the
   reader has `git show` and `git blame`. A specification, another project's documentation, or
@@ -794,6 +796,11 @@ consumer decides whether it is worth writing.
   reference has its footnote.
 - Identical messages across branches when back-patching, where tooling groups them; where the
   branches diverge in behavior, one branch-specific line beats a misdescription.
+- An issue, pull request, commit, or version number that does not exist yet is written as a visible
+  placeholder (`[PR #NNNN]`, `TBD`) or left out, never guessed from the last one in view, and the
+  pull request description says which placeholder is to be filled in before the merge. A wrong number
+  sends the reader to someone else's change. `english-developer-style` §7 states the same rule for
+  English.
 
 ## 6. House style, gated on the workflow
 
@@ -834,7 +841,8 @@ slot, a label); keep the user-facing sentence separate from the reviewer-facing 
 ## 7a. Editing an existing description
 
 The "which review decision becomes harder" test and the rule that each causal link is stated once
-(§2), and the literal treatment of a quoted diagnostic (§3, and `english-developer-style` §5), apply
+(§2), and the literal treatment of a quoted diagnostic (§3, and `english-developer-style` §5 for
+English), apply
 here unchanged. The growth budget is the authoring skills' shared rule: **restructuring is free, and growth
 is paid for by a fact the old version did not carry** (a symptom, a condition, a version, a measured
 value, a dependency between changes); name the fact, or keep the old wording. A description already
@@ -934,15 +942,15 @@ better for it, and a fact that vanished leaves no trace in the text that replace
   branch (§5)?
 - Open issue: where every commit says `See #n` and none says `Fixes #n`, does the description say in
   one sentence why the issue stays open (§4)?
-- Identifiers: does every issue, pull request, commit, rule, and version number exist, or, except for a
-  `Defers` target, stand as a visible placeholder (`english-developer-style` §7)? Does the first
-  mention of a section of a repository document carry its heading text (§5)? Links: does each first
-  mention of a rendered section, code outside the diff, a specification, or another project's
-  documentation carry a link built from a known pattern, at the merge-base commit for content the
-  pull request leaves unchanged and at its head for content it adds or changes, rebuilt after a push
-  that changes it, never at a branch name, none to text inside the diff, and in a commit body or
-  under §4 rule 5 none to this repository's code and the external ones only as a `Link:` trailer or
-  a footnote (§5)?
+- Identifiers: does every issue, pull request, commit, and version number exist, or stand as a
+  visible placeholder (§5, *Identifiers*), and does every rule number and `Defers` target exist (§2,
+  *Scope*)? Does the first mention of a section of a repository document carry its heading text
+  (§5)? Links: does each first mention of a rendered section, code outside the diff, a
+  specification, or another project's documentation carry a link built from a known pattern, at the
+  merge-base commit for content the pull request leaves unchanged and at its head for content it
+  adds or changes, rebuilt after a push that changes it, never at a branch name, none to text inside
+  the diff, and in a commit body or under §4 rule 5 none to this repository's code and the external
+  ones only as a `Link:` trailer or a footnote (§5)?
 - House style: prefix, limit, sign-off applied only where the workflow consumes them (§6)?
 - Nothing: no entry for noise, no empty section, no diff paraphrase, no predicted merge difficulty
   (§7)?

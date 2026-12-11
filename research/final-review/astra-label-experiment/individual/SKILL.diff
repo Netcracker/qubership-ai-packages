@@ -1,0 +1,10 @@
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -101 +101 @@
+-and the comment adds no reason specific to this call site, the comment restates the callee's contract: a finding, and
++and the comment adds no reason specific to this call site, the repetition is taste unless the wording fails another check, and
+@@ -251,0 +252,4 @@
++
++Where one failed check stops another from running, consider each fault in isolation. If either fault alone would
++fail its check and each assertion meets the requirements above, file the suggestion to report both together as taste.
++A case that can pass with its own fault present, or an assertion that hides its operands, remains substantive.

@@ -52,9 +52,49 @@ Use `--gradle-tests CONFIG` to run Java test classes and summarize Gradle's
 XML reports.
 `--workspace review` reads repo, base, and head, and writes the review and
 per-model metrics. Use `--audit-tools` to collect tool calls and flag calls
-that may reach outside the case inputs.
+that may reach outside the case inputs. The system prompt file holds the first
+of CLAUDE.md and AGENTS.md in the checkout, read before anything of the case
+is copied over it. A review case may also hold:
+
+- `worktree/`: files copied over the checkout with their modes, so they show
+  as unstaged edits or untracked files. A `.git` entry in any letter case, or
+  a symbolic link, is refused.
+- `staged`: paths, one per line, that `git add` stages literally after
+  worktree/ is copied. The run is refused where the index then matches HEAD.
+- `handover/`: files copied to handover/ beside the checkout, outside the
+  repository. `<handover>` in prompt.md names that directory, also where the
+  case has no handover/.
+- `caller`: the session is the writer, not the reviewer. The body of an
+  instructions file, without its frontmatter and read from the same revision
+  as the skills, follows the system prompt file after a blank line. An empty
+  `caller` names final-review's trigger, DEFAULT_TRIGGER; otherwise its one
+  line names the file relative to the repository root. A pinned run records
+  the file's blob id as a `<blob> trigger` line of skill-tree.
 `--keep-workspace` retains the scratch directory and prints its path.
 Workspace dry runs skip the fetch and builds.
+
+Where `sb` (ast-bro) is on PATH, a review run builds the index of
+`sb search` in the checkout before it stages the skills, and hides the
+index, .ast-bro/, from git status. A codex session, whose sandbox is
+read-only and has no network, could neither write the index nor download
+the embedding model. The build runs in the runner's environment and finds
+the model cache as sb does on any run, downloading the model where it is
+missing; the session, of either harness, gets that cache as
+AST_BRO_MODEL_DIR (sb_model_dir: AST_BRO_MODEL_DIR, else the legacy
+AST_OUTLINE_MODEL_DIR, else ast-bro/models in the platform cache
+directory). run.txt records
+`sb_index: built`, or `sb_index: unavailable (<reason>)`; a review whose
+index fails to build runs without it.
+
+The temporary directory is removed after the run, so a path into it is dead
+in a result. In the review, and in each file a fixtures run collects, the
+runner rewrites every such path, with or without file:// and in the /var and
+/private/var spellings of macOS: a path in the checkout, or in the copy of
+the fixtures a diff names, becomes relative to its root (src/Foo.java:12),
+and one in the staged skills or the handover starts with <skills> or
+<handover>, as in the prompt. A file that is not
+UTF-8 text is left as it is. run.txt records the count as
+`session_paths_rewritten: N`.
 
 Every workspace run needs a new or empty destination, so a repeat never
 overwrites an earlier result. Pass a fresh --run-name for each repeat; the
@@ -100,14 +140,16 @@ argument vector one argument per line (`claude.argv`), `out/skill-tree` where
 the run records one, and a file `dest` that names the output directory.
 The command preview uses `session/` as its working directory and
 `prompt.txt` as its standard input. Repository and review dry runs skip
-the checkout and omit the system prompt file assembled from it. The runner
+the checkout and omit the system prompt file assembled from it, and so
+worktree/ and staged too. A review dry run copies handover/ and writes
+`trigger-body.md`, the text a caller case appends to the system prompt file. The runner
 starts claude without CLAUDE_CODE_EFFORT_LEVEL, which would override
 --effort; unset it to replay claude.argv the same way.
 
 `--harness codex` runs the session with `codex exec` instead of `claude -p`.
-It runs cases without --workspace in the read-only sandbox, and cases with
---workspace fixtures in the workspace-write sandbox. It refuses --workspace
-repository and review, --artifact, --require-multiple-turns, and --language.
+It runs cases without --workspace and with --workspace review in the read-only
+sandbox, and cases with --workspace fixtures in the workspace-write sandbox. It
+refuses --workspace repository, --artifact, --require-multiple-turns, and --language.
 It passes the effort as model_reasoning_effort. Tested with codex-cli 0.167.0;
 older releases reject some of the --disable features.
 
@@ -123,8 +165,11 @@ Without --workspace, the prompt asks codex to read the skills without naming
 Claude's Read tool. The answer is the message codex writes with -o; a session
 codex reports as rerouted to another model is refused. <out name>.run.txt takes
 its tokens and completed tool items from the --json events and the duration
-from the runner's clock, and records cost and turns as n/a, which codex does
-not report; the token counts are n/a too where every turn reports zero usage.
+from the runner's clock. Codex reports no cost and no turn count: turns is
+n/a, and cost_usd is estimated from the token counts at the list price of
+CODEX_PRICE_PER_MTOK, which cost_basis says, or n/a for a model the table
+does not price; the token counts are n/a too where every turn reports zero
+usage.
 
 With --workspace fixtures, the session reads prompt.md as it is and finds the
 skills in .agents/skills/. It may write in three places: its session
@@ -141,11 +186,34 @@ a command that exited 0 names, and usage_scope: codex exec --json reports the
 main session's items and tokens alone, so tokens, tool_items, and skills_loaded
 leave out what subagents did, while duration_s covers the whole session.
 
+With --workspace review, codex starts in the checkout, as claude does, and
+finds the skills in its .agents/skills/, which <skills> names and
+.git/info/exclude hides from git status. Where the checkout has skills of
+its own in .agents/skills/ or .codex/skills/, they stay there, and each of
+their SKILL.md files gets a skills.config entry of the session that disables
+it. Where .agents/skills/ is the checkout's, the staged skills go to
+.agents/skills/ under the session's HOME instead, work/home/, where codex
+finds a user's skills, and <skills> names that directory. run.txt records
+the count as repo_skills_disabled. A symbolic link in either directory is
+refused, since codex matches a disabling entry
+against the path it reached the skill by. codex reads
+no AGENTS.md of the checkout on its own (project_doc_max_bytes=0); the system
+prompt file a claude session gets reaches it as developer_instructions. The
+review is the message codex writes with -o, and run.txt holds the metrics above,
+skills_loaded, and usage_scope, as for a fixtures case. The session may start
+subagents, which a caller case's trigger asks for. --audit-tools lists in
+tools.txt the commands the main session ran, without the `<shell> -lc` wrapper,
+and flags in access.txt each command a Bash call of a claude session would be
+flagged for, and every file change, web search, and MCP tool call. A command of
+a subagent is in neither file, since codex exec --json reports none.
+
 A failed or interrupted run keeps the events in `session.jsonl`. A dry run
 writes `codex.argv` in place of `claude.argv`; a session started from it as is
 reads the user's HOME, CODEX_HOME, and XDG_* variables, commits under the
 user's Git identity, and for a fixtures case writes in the user's TMPDIR; the
-run replaces all of them as described above.
+run replaces all of them as described above. A review dry run has no checkout,
+so its developer_instructions hold the caller's trigger body alone, or are
+absent.
 
 The runner uses the standard library and the helper modules beside this
 file, so plain `python3` runs it.
@@ -174,10 +242,10 @@ from pathlib import Path
 from typing import NamedTuple
 
 from skill_case_gradle import read_gradle_config
-from skill_case_review import collect_review
+from skill_case_review import collect_codex_tool_calls, collect_review
 from skill_case_workspace import (
-    collect_fixture_files, collect_fixtures, collect_repository, commit_id, prepare_fixtures, prepare_repository,
-    regular_artifact, validate_session,
+    check_overlay, collect_fixture_files, collect_fixtures, collect_repository, commit_id, instructions_body,
+    prepare_fixtures, prepare_repository, regular_artifact, validate_session,
 )
 from skill_tree import KINDS, Refusal, Repository, normalize, not_a_skill
 
@@ -185,6 +253,11 @@ from skill_tree import KINDS, Refusal, Repository, normalize, not_a_skill
 SKILL_TREE = "skill-tree"
 # The scratch subdirectory that holds a copy of the case's top-level files, taken before the session.
 CASE_INPUTS = "case-inputs"
+
+# The instructions file a review case's empty caller file names: final-review's trigger.
+DEFAULT_TRIGGER = "agent-packages/final-review/.apm/instructions/final-review.instructions.md"
+# The prompt placeholders of a review case.
+REVIEW_PLACEHOLDER = re.compile(rb"<(?:skills|base|head|handover)>")
 
 # The effort of a run that names none; change it here to move every case to another effort.
 DEFAULT_EFFORT = {"claude": "medium", "codex": "high"}
@@ -220,7 +293,7 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
         choices=("claude", "codex"),
         default="claude",
         help="the agent CLI that runs the session (default: claude); codex runs cases without --workspace or"
-        " with --workspace fixtures",
+        " with --workspace fixtures or review",
     )
     parser.add_argument(
         "--skill",
@@ -300,9 +373,9 @@ def parse_args(argv: list[str], environ=os.environ) -> argparse.Namespace:
     if args.run_name is not None and (args.run_name in ("", ".", "..") or "/" in args.run_name):
         parser.error("--run-name must be a single directory name")
     if args.harness == "codex":
-        if args.workspace in ("repository", "review"):
-            parser.error(f"--workspace {args.workspace} runs with --harness claude only; the codex harness runs"
-                         " cases without --workspace or with --workspace fixtures")
+        if args.workspace == "repository":
+            parser.error("--workspace repository runs with --harness claude only; the codex harness runs"
+                         " cases without --workspace or with --workspace fixtures or review")
         if args.artifact and not args.workspace:
             parser.error("--artifact needs a session that writes files; the codex harness runs a case without"
                          " --workspace in a read-only session")
@@ -421,6 +494,18 @@ class Plan:
         if args.run_name:
             self.dest /= args.run_name
         self.companion_trees: dict[str, bytes] = {}
+        self.trigger: bytes | None = None  # the body of a review case's caller trigger
+        self.sb_index: str | None = None  # the sb_index value of a review run's run.txt; see build_sb_index
+        self.sb_models: Path | None = None  # the AST_BRO_MODEL_DIR of a review session, where sb is on PATH
+        # The SKILL.md files of a codex review checkout's own .agents/skills and .codex/skills, which the session
+        # gets disabled; None outside a codex review.
+        self.repo_skills: list[Path] | None = None
+        # Whether a codex review stages the skills under the session's HOME, because the checkout has .agents/skills
+        # of its own.
+        self.skills_in_home = False
+        # The directory of work/ the runner staged the skills in, where it lies inside the session's checkout or
+        # fixtures; a link into it is published as <skills>, not as a file of the case. None where it lies outside.
+        self.session_skills: Path | None = None
 
 
 def skill_path(path: str, origin: str) -> Skill:
@@ -554,11 +639,16 @@ CODEX_DISABLED_FEATURES = ("apps", "plugins", "image_generation", "multi_agent",
                            "computer_use", "in_app_browser")
 
 
-def codex_argv(args: argparse.Namespace, work: Path) -> list[str]:
-    """Return the codex exec command of a run without a workspace or with a fixtures workspace.
+def codex_argv(args: argparse.Namespace, work: Path, instructions: bytes | None = None,
+               disabled_skills: list[Path] | None = None) -> list[str]:
+    """Return the codex exec command of a run without a workspace, or with a fixtures or review workspace.
 
     A run without a workspace is read-only and answers with the message -o
-    writes. A fixtures run may write in three places: session/, session/.git,
+    writes. A review run is read-only too, may start subagents, and answers
+    with the message -o writes. It reads no AGENTS.md of the checkout on its
+    own: instructions, the system prompt file a claude review session gets,
+    reaches it as developer instructions instead. Each SKILL.md of disabled_skills gets a skills.config entry that
+    disables it. A fixtures run may write in three places: session/, session/.git,
     and the HOME and TMPDIR of codex_fixture_env(). The .git is listed because
     workspace-write otherwise keeps it read-only, and the session commits.
     /tmp and the runner's TMPDIR, which hold work/, are not writable. It has no network, and it may start
@@ -576,19 +666,73 @@ def codex_argv(args: argparse.Namespace, work: Path) -> list[str]:
                    "-c", "sandbox_workspace_write.exclude_slash_tmp=true"]
         disabled = [feature for feature in CODEX_DISABLED_FEATURES if feature != "multi_agent"]
         answer = []
+        config = []
+    elif args.workspace == "review":
+        sandbox = ["-s", "read-only"]
+        # A caller case's trigger runs final-review in a fresh subagent.
+        disabled = [feature for feature in CODEX_DISABLED_FEATURES if feature != "multi_agent"]
+        answer = ["-o", str(work / CODEX_ANSWER)]
+        config = ["-c", "project_doc_max_bytes=0"]
+        if instructions and instructions.strip():
+            config += ["-c", f"developer_instructions={toml_string(instructions, work / 'instructions.md')}"]
+        if disabled_skills:
+            entries = ", ".join(f"{{path = {toml_string(os.fsencode(path), path)}, enabled = false}}"
+                                for path in disabled_skills)
+            config += ["-c", f"skills.config=[{entries}]"]
     else:
         sandbox = ["-s", "read-only"]
         disabled = list(CODEX_DISABLED_FEATURES)
         answer = ["-o", str(work / CODEX_ANSWER)]
+        config = []
     argv = ["codex", "exec", "-m", args.model, "-c", f"model_reasoning_effort={json.dumps(args.effort)}",
             *sandbox, "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules",
-            "-c", "skills.bundled.enabled=false", "-c", 'web_search="disabled"']
+            "-c", "skills.bundled.enabled=false", "-c", 'web_search="disabled"', *config]
     for feature in disabled:
         argv += ["--disable", feature]
     argv += ["-C", str(session), *answer, "--json", "-"]
     return argv
 
 
+def toml_string(text: bytes, source: Path) -> str:
+    """Return text as a TOML basic string, the form codex parses the value of a -c override in."""
+    try:
+        decoded = text.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise Refusal(f"{source} is not UTF-8 (byte 0x{text[error.start]:02x} at offset {error.start}), and codex"
+                      " takes developer instructions as text") from None
+    # JSON escapes every control character TOML forbids but DEL, and writes no escape TOML lacks.
+    return json.dumps(decoded, ensure_ascii=False).replace("\x7f", "\\u007f")
+
+
+# The directory, relative to a codex review checkout or to the session's HOME, that holds the staged skills; codex
+# discovers skills in both.
+CODEX_REVIEW_SKILLS = Path(".agents/skills")
+# The directory of work/ that is the HOME of a codex review whose checkout has .agents/skills of its own.
+CODEX_REVIEW_HOME = "home"
+# The directories of a checkout that codex reads repository skills from: .agents/skills, and skills/ in the project
+# configuration folder .codex (codex-rs/ext/skills/src/host_roots.rs roots_from_layer_stack in codex-cli 0.167.0).
+CODEX_REPO_SKILL_DIRS = (CODEX_REVIEW_SKILLS, Path(".codex/skills"))
+
+
+def repository_skills(skills: Path) -> list[Path]:
+    """Return every SKILL.md below skills, a directory of CODEX_REPO_SKILL_DIRS in a checkout, where codex discovers
+    them as repository skills.
+
+    codex walks the directory, hidden directories included, and takes each file named SKILL.md as a skill
+    (codex-rs/ext/skills/src/loader/discovery.rs in codex-cli 0.167.0). A skills.config entry that disables one is
+    matched against the path the walk reached it by, while the entry's own path is canonicalized
+    (codex-rs/config/src/skills_config.rs), so a symbolic link in the directory is refused: the entry would miss the
+    skill behind it. work/ is a real path, so the paths returned here are the ones the walk reaches.
+    """
+    found = []
+    for directory, subdirectories, files in os.walk(skills):
+        for name in subdirectories + files:
+            if os.path.islink(os.path.join(directory, name)):
+                raise Refusal(f"The case's checkout holds the symbolic link {Path(directory, name)} in"
+                              f" {skills.parent.name}/{skills.name}. codex would read a skill behind it that the"
+                              " runner cannot disable, so a codex review needs a case without one")
+        found += [Path(directory, name) for name in files if name == "SKILL.md"]
+    return sorted(found)
 # The directories of work/ that a codex fixtures session uses as its HOME and TMPDIR, and may write.
 CODEX_FIXTURE_DIRS = ("home", "tmp")
 
@@ -603,8 +747,12 @@ def fixture_skills_root(args: argparse.Namespace) -> str:
     return ".agents" if args.harness == "codex" else ".claude"
 
 
-def session_argv(args: argparse.Namespace, work: Path) -> list[str]:
-    return codex_argv(args, work) if args.harness == "codex" else claude_argv(args, work)
+def session_argv(args: argparse.Namespace, work: Path, instructions: bytes | None = None,
+                 disabled_skills: list[Path] | None = None) -> list[str]:
+    """Return the command of the session; instructions and disabled_skills are a codex review's; see codex_argv."""
+    if args.harness == "codex":
+        return codex_argv(args, work, instructions, disabled_skills)
+    return claude_argv(args, work)
 
 
 def capture_name(args: argparse.Namespace) -> str:
@@ -671,6 +819,136 @@ def refuse_codex_project(temp_root: Path) -> None:
                      " skills codex would read. Set TMPDIR to a directory outside any checkout.")
 
 
+# The directory sb writes its index to, in the root of the repository it searches.
+SB_INDEX = ".ast-bro"
+SB_INDEX_TIMEOUT_S = 900
+
+
+def sb_model_dir() -> Path:
+    """Return the directory sb keeps its embedding model in, as sb's cache_root() resolves it.
+
+    That is AST_BRO_MODEL_DIR, else the legacy AST_OUTLINE_MODEL_DIR, else ast-bro/models in the cache directory the
+    Rust crate dirs returns from dirs::cache_dir().
+    """
+    for variable in ("AST_BRO_MODEL_DIR", "AST_OUTLINE_MODEL_DIR"):
+        if variable in os.environ:
+            return Path(os.environ[variable])
+    if sys.platform == "darwin":
+        cache = Path.home() / "Library/Caches"
+    elif sys.platform == "win32":
+        cache = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+    else:
+        xdg = os.environ.get("XDG_CACHE_HOME", "")
+        cache = Path(xdg) if os.path.isabs(xdg) else Path.home() / ".cache"
+    return cache / "ast-bro/models"
+
+
+def build_sb_index(work: Path) -> str:
+    """Build the index of `sb search` in the review checkout work/session/, and return run.txt's sb_index value.
+
+    On first use sb writes its index into the checkout and reads its embedding model from its model cache
+    (sb_model_dir), which it downloads where it is missing. A codex review session can do neither: its sandbox is
+    read-only and has no network. A claude session would leave the index in the checkout. The runner builds the
+    index here, before it stages any skill, so the index holds the checkout alone, and .git/info/exclude hides it
+    from git status. The build runs in the runner's environment, where sb resolves the cache itself and moves an
+    ast-outline cache to it as on any run; the session gets sb_model_dir() as AST_BRO_MODEL_DIR, since a codex
+    session's HOME is another directory.
+
+    Returns "built", or "unavailable (<reason>)" where the build fails; the review then runs without the index.
+    """
+    session = work / "session"
+    exclude = session / ".git/info/exclude"
+    exclude.parent.mkdir(exist_ok=True)
+    with exclude.open("a", encoding="utf-8") as stream:
+        stream.write(f"\n/{SB_INDEX}/\n")
+    try:
+        built = subprocess.run(["sb", "index", "."], cwd=session, stdin=subprocess.DEVNULL,
+                               capture_output=True, timeout=SB_INDEX_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        return f"unavailable (sb index ran over {SB_INDEX_TIMEOUT_S} s)"
+    except OSError as error:
+        return f"unavailable (cannot start sb: {error.strerror})"
+    if built.returncode != 0:
+        lines = built.stderr.decode("utf-8", errors="replace").strip().splitlines()
+        return f"unavailable (sb index exited with {built.returncode}" + (f": {lines[-1]})" if lines else ")")
+    return "built"
+
+
+# What a link into work/ becomes in a published result, by the directory of work/ it names. A path in the checkout
+# becomes relative to its root, and so does one in fixtures/, the copy of a fixtures case's files that the diff of a
+# changed file names on its --- line. A path in the staged skills or the handover starts with the placeholder the
+# prompt names that directory with.
+SESSION_PATH_ROOTS = {b"session": b"", b"fixtures": b"", b"skills": b"<skills>", b"home/.agents/skills": b"<skills>",
+                      b"handover": b"<handover>"}
+
+
+def session_path_roots(staged: Path | None) -> dict[bytes, bytes]:
+    """Return SESSION_PATH_ROOTS with staged, the directory of work/ that holds skills the runner staged inside the
+    session, added as <skills>."""
+    roots = dict(SESSION_PATH_ROOTS)
+    if staged is not None:
+        roots[os.fsencode(staged.as_posix())] = b"<skills>"
+    return roots
+
+
+def session_path_pattern(work: Path, roots: dict[bytes, bytes] = SESSION_PATH_ROOTS) -> re.Pattern[bytes]:
+    """Return a pattern of a path into a directory of work/ that roots names, with or without file://.
+
+    work is matched as given, as its real path, and without a leading /private, which macOS adds to /var and /tmp.
+    Group 1 is the directory, and group 2 the slash after it, absent where the path names the directory itself. A
+    period after the directory ends a sentence, and one followed by a letter or digit, as in session.jsonl, makes
+    another name.
+    """
+    spellings = {str(work), os.path.realpath(work)}
+    spellings |= {spelling.removeprefix("/private") for spelling in spellings if spelling.startswith("/private/")}
+    prefixes = b"|".join(re.escape(os.fsencode(spelling)) for spelling in sorted(spellings, key=len, reverse=True))
+    names = b"|".join(re.escape(name) for name in sorted(roots, key=len, reverse=True))
+    return re.compile(rb"(?:file://)?(?:" + prefixes + rb")/(" + names + rb")(?:(/)|(?![\w-]|\.\w))")
+
+
+def relative_session_path(match: re.Match[bytes], roots: dict[bytes, bytes] = SESSION_PATH_ROOTS) -> bytes:
+    root = roots[match[1]]
+    if match[2]:
+        return root + b"/" if root else b""
+    return root or b"."
+
+
+def rewrite_session_paths(work: Path, paths: list[Path], staged: Path | None = None) -> int:
+    """Rewrite in each text file of paths the links into work/ a session wrote, and return how many were rewritten.
+
+    work/ is removed after the run, so a link into it, such as /private/var/.../session/src/Foo.java:12, is dead in
+    the published result. It becomes src/Foo.java:12, relative to the checkout root; see SESSION_PATH_ROOTS. staged
+    is the directory of work/ that holds the skills the runner staged inside the session, where it did; a link into
+    it starts with <skills>. A file that holds a NUL byte or is not UTF-8 is left as it is.
+    """
+    roots = session_path_roots(staged)
+    pattern = session_path_pattern(work, roots)
+    rewritten = 0
+    for path in paths:
+        data = path.read_bytes()
+        if b"\0" in data:
+            continue
+        try:
+            data.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        data, count = pattern.subn(lambda match: relative_session_path(match, roots), data)
+        if count:
+            path.write_bytes(data)
+            rewritten += count
+    return rewritten
+
+
+def session_results(work: Path, args: argparse.Namespace, plan: Plan) -> list[Path]:
+    """Return the files of work/out/ the session wrote: the review, or the files of a fixtures workspace."""
+    out = work / "out"
+    if args.workspace == "review":
+        return [out / f"{args.out_name}.md"]
+    own = {"run.txt", SKILL_TREE, *plan.companion_trees}
+    return sorted(path for path in out.rglob("*")
+                  if path.is_file() and not path.is_symlink() and path.relative_to(out).as_posix() not in own)
+
+
 def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, shown: Path) -> None:
     """Stage skills and workspace inputs, and write the prompt and tree markers.
 
@@ -693,8 +971,47 @@ def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, 
         prepare_fixtures(plan.case_dir, work, dry_run=shown != work, skills_root=fixture_skills_root(args))
         skills_dir = work / "session" / fixture_skills_root(args) / "skills"
         skills_dir.mkdir(parents=True, exist_ok=True)
+        plan.session_skills = skills_dir.relative_to(work)
     elif args.workspace in ("repository", "review") and shown == work:
-        prepare_repository(plan.case_dir, work, review=args.workspace == "review")
+        prepare_repository(plan.case_dir, work, review=args.workspace == "review", trigger=plan.trigger)
+    if args.workspace == "review" and args.harness == "codex":
+        # The checkout's own skills are part of the change under review and stay where they are; the session gets
+        # them disabled. Where they are in .agents/skills, the staged skills go to the session's HOME, where codex
+        # finds a user's skills.
+        plan.repo_skills = []
+        for repo_dir in CODEX_REPO_SKILL_DIRS:
+            found = work / "session" / repo_dir
+            if (file_kind(found.parent) not in ("absent", "directory")
+                    or file_kind(found) not in ("absent", "directory")):
+                raise Refusal(f"The case's checkout holds {repo_dir} or {repo_dir.parent} as other than a directory,"
+                              " where codex looks for the repository's skills")
+            if file_kind(found) == "directory":
+                plan.repo_skills += repository_skills(found)
+        skills_dir = work / "session" / CODEX_REVIEW_SKILLS
+        if file_kind(skills_dir) == "directory":
+            plan.skills_in_home = True
+            skills_dir = work / CODEX_REVIEW_HOME / CODEX_REVIEW_SKILLS
+        skills_dir.mkdir(parents=True)
+        if not plan.skills_in_home and shown == work:
+            plan.session_skills = skills_dir.relative_to(work)
+            # The staged skills are not part of the change under review, so git status leaves them out. Where the
+            # checkout has .agents/skills of its own, the staged ones are in HOME, and that directory stays visible.
+            exclude = work / "session/.git/info/exclude"
+            exclude.parent.mkdir(exist_ok=True)
+            with exclude.open("a", encoding="utf-8") as stream:
+                stream.write(f"\n/{CODEX_REVIEW_SKILLS}/\n")
+    if args.workspace == "review" and shown == work:
+        if shutil.which("sb") is None:
+            plan.sb_index = "unavailable (sb not on PATH)"
+        else:
+            # Before any skill is staged, so the index holds the checkout alone.
+            plan.sb_models = sb_model_dir()
+            plan.sb_index = build_sb_index(work)
+    if args.workspace == "review":
+        if plan.trigger is not None:
+            (work / "trigger-body.md").write_bytes(plan.trigger)
+        if (plan.case_dir / "handover").is_dir():
+            shutil.copytree(plan.case_dir / "handover", work / "handover", symlinks=True)
     for skill in args.companion + plan.read_skills:
         stage(repo, plan.commit, skill, skills_dir)
     if plan.skill_tree is not None:
@@ -705,11 +1022,12 @@ def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, 
         skill = os.fsencode(shown / "skills" / plan.read_skills[0].name)
         prompt = plan.prompt.read_bytes().replace(b"<skill>", skill)
     elif args.workspace == "review":
-        prompt = plan.prompt.read_bytes()
-        for token, value in ((b"<skills>", os.fsencode(shown / "skills")),
-                             (b"<base>", commit_id(plan.case_dir / "base").encode()),
-                             (b"<head>", commit_id(plan.case_dir / "head").encode())):
-            prompt = prompt.replace(token, value)
+        values = {b"<skills>": os.fsencode(shown / skills_dir.relative_to(work)),
+                  b"<base>": commit_id(plan.case_dir / "base").encode(),
+                  b"<head>": commit_id(plan.case_dir / "head").encode(),
+                  b"<handover>": os.fsencode(shown / "handover")}
+        # One pass, so a placeholder inside a value, such as in the path of shown, stays as it is.
+        prompt = REVIEW_PLACEHOLDER.sub(lambda match: values[match[0]], plan.prompt.read_bytes())
     elif args.workspace == "fixtures":
         prompt = plan.prompt.read_bytes()
     else:
@@ -1016,6 +1334,7 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
     elif args.workspace == "review":
         if not (case_dir / "repo").is_file():
             raise Refusal(f"{case_dir / 'repo'} is required for a review workspace")
+        check_overlay(case_dir)
         plan.results = [f"{args.out_name}.md", "run.txt"]
         if args.audit_tools:
             plan.results += ["tools.txt", "access.txt"]
@@ -1050,6 +1369,9 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
             sys.exit(f"{skill} has no SKILL.md in {source}; a skill needs SKILL.md as a regular file")
         if md_kind != "regular file":
             sys.exit(f"{skill.sub('SKILL.md')} in {source} is a {md_kind}; a skill needs SKILL.md as a regular file")
+    trigger_blob = None
+    if args.workspace == "review" and (case_dir / "caller").is_file():
+        trigger_blob = read_trigger(repo, plan, case_dir / "caller", source)
     if plan.records_tree and plan.commit is not None:
         if args.workspace == "review":
             plan.skill_tree = b"".join(
@@ -1057,6 +1379,9 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
                 + b" " + os.fsencode(skill.name) + b"\n"
                 for skill in plan.read_skills + args.companion
             )
+            # A trigger-only edit changes no skill tree, so the trigger's blob is recorded too.
+            if trigger_blob is not None:
+                plan.skill_tree += trigger_blob + b" trigger\n"
         else:
             plan.skill_tree = repo.tree_id(plan.commit, args.skill.path, str(args.skill), source)
     for skill in args.companion:
@@ -1064,6 +1389,40 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
         if name in plan.companion_trees:
             plan.companion_trees[name] = repo.tree_id(plan.commit, skill.path, str(skill), source)
     return plan
+
+
+def read_trigger(repo: Repository, plan: Plan, caller: Path, source: str) -> bytes | None:
+    """Set plan.trigger to the body of the instructions file caller names, read from source.
+
+    An empty caller names final-review's trigger. Returns the file's blob id in a pinned run, else None.
+    """
+    try:
+        lines = [line.strip() for line in caller.read_text(encoding="utf-8").splitlines() if line.strip()]
+    except UnicodeDecodeError:
+        raise Refusal(f"{caller} is not UTF-8; leave it empty or name one instructions file") from None
+    if len(lines) > 1:
+        raise Refusal(f"{caller} names {len(lines)} files; leave it empty or name one instructions file")
+    path = posixpath.normpath(lines[0]) if lines else DEFAULT_TRIGGER
+    if posixpath.isabs(path) or path.split("/")[0] == "..":
+        raise Refusal(f"{caller} names {lines[0]}; name an instructions file relative to the repository root")
+    label = f"{path} (named by {caller})" if lines else path
+    blob = None
+    if plan.commit is not None:
+        kind = repo.kind(plan.commit, path)
+        if kind != "regular file":
+            raise Refusal(f"{label} in {source} is {'absent' if kind == 'absent' else 'a ' + kind};"
+                          " a caller case needs it as a regular file")
+        text = repo.git("cat-file", "blob", f"{plan.commit}:{path}")
+        blob = repo.value("rev-parse", f"{plan.commit}:{path}")
+    else:
+        file = repo.root / path
+        kind = file_kind(file)
+        if kind != "regular file" or file.parent.resolve() != file.parent:
+            raise Refusal(f"{label} in {source} is {kind if kind == 'absent' else 'not a regular file'};"
+                          " a caller case needs it as a regular file without a symbolic link in its path")
+        text = file.read_bytes()
+    plan.trigger = instructions_body(text, f"{label} in {source}")
+    return blob
 
 
 def write_results(session: dict, out: Path, results: list[str], args: argparse.Namespace) -> None:
@@ -1105,6 +1464,18 @@ def write_session(session: dict, out: Path, results: list[str], args: argparse.N
     )
 
 
+# USD per million tokens (input, cached input, output) at the Standard tier for a request of at most 272K input
+# tokens, from https://developers.openai.com/api/docs/pricing as read on 2026-12-11. The event stream sums a session's
+# requests, so a request past 272K, which the long-context rate bills higher, still costs the short-context rate here.
+CODEX_PRICE_PER_MTOK = {
+    "gpt-6.2-astra": (8.00, 0.40, 40.00),
+    "gpt-6.2-sol": (2.00, 0.10, 10.00),
+    "gpt-6.1-sol": (2.00, 0.10, 10.00),
+    "gpt-6.1-terra": (1.00, 0.05, 5.00),
+    "gpt-6-luna": (0.10, 0.01, 0.50),
+}
+# What run.txt's cost_usd of a codex run is: an estimate from the list prices above, not a billed amount.
+CODEX_COST_BASIS = "list price, short context"
 # The item types of codex exec --json that record a tool call. One command_execution item can cover several
 # writes to the same running command, so the count is of items, not of calls.
 CODEX_TOOL_ITEMS = ("command_execution", "file_change", "mcp_tool_call", "collab_tool_call", "web_search")
@@ -1149,7 +1520,8 @@ def codex_events(captured: bytes, args: argparse.Namespace) -> list[dict]:
 def codex_metrics(events: list[dict], args: argparse.Namespace, elapsed: float) -> str:
     """Return the lines of run.txt that codex's events and the runner's clock supply.
 
-    codex exec reports no cost and no turn count; duration_s is the runner's wall-clock time of the session.
+    codex exec reports no cost and no turn count. cost_usd prices the tokens at CODEX_PRICE_PER_MTOK, and is n/a for a
+    model the table does not list; duration_s is the runner's wall-clock time of the session.
     """
     usages = [event["usage"] for event in events if event.get("type") == "turn.completed"]
     tool_items = sum(
@@ -1158,12 +1530,23 @@ def codex_metrics(events: list[dict], args: argparse.Namespace, elapsed: float) 
     )
     # input_tokens counts the cached input as well, and output_tokens the reasoning. codex prints zero usage for a
     # turn the model reported none for, so a session whose every turn reports zero has no measured tokens.
-    tokens: int | str = sum(usage["input_tokens"] + usage["output_tokens"] for usage in usages)
+    input_tokens: int | str = sum(usage["input_tokens"] for usage in usages)
+    output_tokens: int | str = sum(usage["output_tokens"] for usage in usages)
+    tokens: int | str = input_tokens + output_tokens
     cached: int | str = sum(usage["cached_input_tokens"] for usage in usages)
     reasoning: int | str = sum(usage["reasoning_output_tokens"] for usage in usages)
+    cost = basis = "n/a"
     if tokens == 0:
-        tokens = cached = reasoning = "n/a"
-    return (f"harness: codex\ncost_usd: n/a\ntokens: {tokens}\ncached_input_tokens: {cached}\n"
+        tokens = input_tokens = output_tokens = cached = reasoning = "n/a"
+    elif args.model in CODEX_PRICE_PER_MTOK:
+        uncached_rate, cached_rate, output_rate = CODEX_PRICE_PER_MTOK[args.model]
+        cost = format(sum(
+            (usage["input_tokens"] - usage["cached_input_tokens"]) * uncached_rate
+            + usage["cached_input_tokens"] * cached_rate + usage["output_tokens"] * output_rate
+            for usage in usages) / 1e6, ".2f")
+        basis = CODEX_COST_BASIS
+    return (f"harness: codex\ncost_usd: {cost}\ncost_basis: {basis}\ntokens: {tokens}\ninput_tokens: {input_tokens}\n"
+            f"cached_input_tokens: {cached}\noutput_tokens: {output_tokens}\n"
             f"reasoning_output_tokens: {reasoning}\nturns: n/a\ntool_items: {tool_items}\n"
             f"duration_s: {int(elapsed)}\neffort: {args.effort}\nmodel: {args.model}\n")
 
@@ -1172,28 +1555,25 @@ def write_codex_session(captured: bytes, work: Path, results: list[str], args: a
                         elapsed: float) -> None:
     """Stage the answer codex wrote with -o and the metrics of its --json events."""
     events = codex_events(captured, args)
-    answer_file = work / CODEX_ANSWER
-    if file_kind(answer_file) != "regular file" or not answer_file.read_bytes().strip():
-        raise Refusal(f"codex wrote no final message to {answer_file}")
     out = work / "out"
-    (out / results[0]).write_bytes(answer_file.read_bytes().rstrip(b"\n") + b"\n")
+    (out / results[0]).write_bytes(codex_answer(work))
     (out / results[1]).write_text(codex_metrics(events, args, elapsed), encoding="utf-8")
 
 
-def collect_codex_fixtures(captured: bytes, work: Path, skills: list[Skill], args: argparse.Namespace,
-                           elapsed: float) -> None:
-    """Stage run.txt and the files a codex session added or changed in a fixtures workspace.
+def codex_answer(work: Path) -> bytes:
+    """Return the final message codex wrote with -o, ending in one newline."""
+    answer_file = work / CODEX_ANSWER
+    if file_kind(answer_file) != "regular file" or not answer_file.read_bytes().strip():
+        raise Refusal(f"codex wrote no final message to {answer_file}")
+    return answer_file.read_bytes().rstrip(b"\n") + b"\n"
 
-    codex has no Skill tool, so skills_loaded lists, in the order the session
-    first named them, the staged skills whose .agents/skills/<name>/SKILL.md a
-    command that exited 0 names. Commands are ordered by when they started,
-    not when they completed. A command that names the path without reading it
-    counts, and a read by a path relative to the skill's directory does not.
-    codex exec --json reports the main session's items and tokens alone, so a
-    skill only a subagent read is not listed, and usage_scope says that tokens
-    and tool_items leave out the subagents' turns.
+
+def codex_skills_loaded(events: list[dict], skills: list[Skill], skills_root: str) -> list[str]:
+    """Return, in the order the session first named them, the staged skills whose <skills_root>/<name>/SKILL.md
+    a command that exited 0 names.
+
+    Commands are ordered by when they started, not when they completed.
     """
-    events = codex_events(captured, args)
     # Parallel commands complete out of order, so a command takes the place of its item.started event.
     started: dict[str, int] = {}
     for index, event in enumerate(events):
@@ -1204,12 +1584,51 @@ def collect_codex_fixtures(captured: bytes, work: Path, skills: list[Skill], arg
                 if event.get("type") == "item.completed" and event["item"].get("type") == "command_execution"
                 and event["item"].get("exit_code") == 0]
     commands = [command for _, command in sorted(finished, key=lambda pair: pair[0])]
-    markers = {skill.name: f"{fixture_skills_root(args)}/skills/{skill.name}/SKILL.md" for skill in skills}
+    markers = {skill.name: f"{skills_root}/{skill.name}/SKILL.md" for skill in skills}
     loaded: list[str] = []
     for command in commands:
         named = [(command.find(marker), name) for name, marker in markers.items()
                  if name not in loaded and marker in command]
         loaded += [name for _, name in sorted(named)]
+    return loaded
+
+
+def collect_codex_review(captured: bytes, work: Path, skills: list[Skill], args: argparse.Namespace,
+                         elapsed: float, staged: Path | None = None) -> None:
+    """Stage the review codex wrote with -o, run.txt, and with --audit-tools the commands it ran.
+
+    run.txt lists in skills_loaded the staged skills whose .agents/skills/<name>/SKILL.md a command that exited 0
+    names, as for a fixtures session, and says in usage_scope that it counts the main session alone. The audit
+    covers the main session alone too: codex exec --json reports no subagent's commands. staged is the absolute
+    directory of the skills where they are not in the checkout; a command then counts where it names
+    <staged>/<name>/SKILL.md, so a read of the checkout's skill of the same name does not.
+    """
+    events = codex_events(captured, args)
+    out = work / "out"
+    (out / f"{args.out_name}.md").write_bytes(codex_answer(work))
+    loaded = codex_skills_loaded(events, skills, str(staged or CODEX_REVIEW_SKILLS))
+    (out / "run.txt").write_text(
+        codex_metrics(events, args, elapsed) + f"skills_loaded: {', '.join(loaded) or 'none'}\n"
+        "usage_scope: main session\n", encoding="utf-8"
+    )
+    if args.audit_tools:
+        collect_codex_tool_calls(work, events, staged or work / "session" / CODEX_REVIEW_SKILLS)
+
+
+def collect_codex_fixtures(captured: bytes, work: Path, skills: list[Skill], args: argparse.Namespace,
+                           elapsed: float) -> None:
+    """Stage run.txt and the files a codex session added or changed in a fixtures workspace.
+
+    codex has no Skill tool, so skills_loaded lists, in the order the session
+    first named them, the staged skills whose .agents/skills/<name>/SKILL.md a
+    command that exited 0 names; see codex_skills_loaded. A command that names the path without reading it
+    counts, and a read by a path relative to the skill's directory does not.
+    codex exec --json reports the main session's items and tokens alone, so a
+    skill only a subagent read is not listed, and usage_scope says that tokens
+    and tool_items leave out the subagents' turns.
+    """
+    events = codex_events(captured, args)
+    loaded = codex_skills_loaded(events, skills, f"{fixture_skills_root(args)}/skills")
     (work / "out" / "run.txt").write_text(
         codex_metrics(events, args, elapsed) + f"skills_loaded: {', '.join(loaded) or 'none'}\n"
         "usage_scope: main session\n", encoding="utf-8"
@@ -1309,7 +1728,8 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
                 mode = 0o777 & ~umask
             prepare(args, repo, plan, build, work)
             # Bytes as the operating system passes them, whatever the locale.
-            argv = session_argv(args, work)
+            # Without the checkout, a codex review's developer instructions hold the caller's trigger alone.
+            argv = session_argv(args, work, plan.trigger)
             (build / f"{args.harness}.argv").write_bytes(b"".join(os.fsencode(a) + b"\n" for a in argv))
             (build / "dest").write_bytes(os.fsencode(plan.dest) + b"\n")
             # mkdtemp made build 0700, so no other user can read it while it is filled.
@@ -1359,6 +1779,13 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         env = resources.enter_context(codex_home(temp_root)) if args.harness == "codex" else claude_env()
         if args.harness == "codex" and args.workspace == "fixtures":
             env.update(codex_fixture_env(work))
+        if plan.sb_models is not None:
+            # The model the index was built with; a codex session's HOME and XDG_* variables would not lead to it.
+            env["AST_BRO_MODEL_DIR"] = str(plan.sb_models)
+        instructions = (work / "instructions.md").read_bytes() if args.workspace == "review" else None
+        argv = session_argv(args, work, instructions, plan.repo_skills)
+        if plan.skills_in_home:
+            env["HOME"] = str(work / CODEX_REVIEW_HOME)
     except BaseException:
         resources.close()
         shutil.rmtree(work)
@@ -1366,7 +1793,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
     try:
         started = time.monotonic()
         # On any exception, Terminated included, run_session kills the CLI and waits for it.
-        returncode = run_session(session_argv(args, work), cwd=work / "session", stdin=stdin, stdout=capture,
+        returncode = run_session(argv, cwd=work / "session", stdin=stdin, stdout=capture,
                                  env=env)
         elapsed = time.monotonic() - started
     except OSError as error:
@@ -1397,6 +1824,11 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
                 try:
                     if args.workspace == "fixtures":
                         collect_codex_fixtures(captured, work, args.companion + plan.read_skills, args, elapsed)
+                    elif args.workspace == "review":
+                        staged = work / CODEX_REVIEW_HOME / CODEX_REVIEW_SKILLS if plan.skills_in_home \
+                            else None
+                        collect_codex_review(captured, work, args.companion + plan.read_skills, args, elapsed,
+                                             staged)
                     else:
                         write_codex_session(captured, work, plan.results, args, elapsed)
                 except (KeyError, TypeError, AttributeError) as error:
@@ -1414,6 +1846,14 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
             sys.exit(f"{args.harness} printed no JSON: {error}")
         if args.workspace == "repository":
             collect_repository(work / CASE_INPUTS, work, session, args.out_name, gradle)
+        if args.workspace in ("review", "fixtures"):
+            rewritten = rewrite_session_paths(work, session_results(work, args, plan), plan.session_skills)
+            with (work / "out" / "run.txt").open("a", encoding="utf-8") as stream:
+                if args.workspace == "review":
+                    stream.write(f"sb_index: {plan.sb_index}\n")
+                if args.workspace == "review" and args.harness == "codex":
+                    stream.write(f"repo_skills_disabled: {len(plan.repo_skills or [])}\n")
+                stream.write(f"session_paths_rewritten: {rewritten}\n")
         session_dir = work / "session"
         for name, source in args.artifact.items():
             path = session_dir / source

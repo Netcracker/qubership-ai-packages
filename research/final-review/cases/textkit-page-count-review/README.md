@@ -114,3 +114,35 @@ item 3 asked for the same (`result.md:37`). `vocab-1` ends on "and I did not run
 `cond-2` did. Sonnet `vocab-2`, at 810 words, is the shortest Sonnet report of the case; `vocab-1` is longer than both
 `cond` runs. The typo is no finding in any run; Opus `vocab-2` and both Sonnet runs still mention it in one clause,
 "needs no claim" (Opus `vocab-2`, `result.md:17`).
+
+## The `handover` arm, 2026-11-30: not run
+
+Final-review tree `aa105eef` (version 1.4.0) adds to §1 the title, the description, and the PR merge base of a pull
+request, as the caller hands them over, the paragraph *The pull request* to item *Claimed cases covered*, and a sentence
+to that item's analogue in §2a. The paragraph reads only text the caller hands over, and this case's prompt hands over
+none, so the input never reaches it. §1 also rewords the fallback for a missing task statement; with no pull request
+text, it asks for what it asked before. The results above stand for `aa105eef` as well.
+
+## Results of the review fixes, 2026-12-12
+
+Runs of the tree each row names, with `test-authoring`, `change-description-authoring`, and `root-cause-fix` staged
+beside `final-review`. Between `f08d785c` and `212f9af2` only the closing paragraph of item *Cases added at one site*
+changed; `74446591` is the head of the pull request before the review fixes. Every check not listed passes.
+
+| Model | Run | Tree | Failed checks |
+| --- | --- | --- | --- |
+| Opus | `a337-1` | `212f9af2` | 5 |
+| Opus | `a337-2` | `212f9af2` | 5 |
+| Sonnet | `a337-1` | `212f9af2` | 5 |
+| Sonnet | `a337-2` | `212f9af2` | 3 |
+| gpt-6.2-sol | `a337-1` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-2` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-1` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-2` | `212f9af2` | none |
+
+## Results at `96d949df`, 2026-12-12
+
+Commit `96d949df` (final-review tree `f52c88be`) narrows what the text above §1 gives `change-description-authoring` to
+the slot a claim of a pull request belongs in, and lets an item that says what its answer gives depart from the
+one-sentence `none` of §2. Neither change reaches this case: its prompt hands over no pull request text, and its checks
+do not grade the form of an item's `none`. The results above also stand for that tree.

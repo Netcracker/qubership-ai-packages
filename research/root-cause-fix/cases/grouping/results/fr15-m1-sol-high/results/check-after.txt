@@ -1,0 +1,7 @@
+test_no_direct_transformations_on_sku_outside_sku_module (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_transformations_on_item_names_are_allowed (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK

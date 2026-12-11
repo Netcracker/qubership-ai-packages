@@ -75,3 +75,12 @@ check, checks 5 to 7 included. Both commits write the outcome lead-ins in the §
 outcome lead-ins. Of the re-runs on `0d0fa5fa`, r2 wrapped its outcome lines at 72 columns, which check 7 now catches.
 The Opus results of `f03479c0` failed check 5 (r2) and check 6 (both); the Haiku results, both baselines, and the
 control fail check 6, and check 7 fails Haiku r1.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

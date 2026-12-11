@@ -1,0 +1,49 @@
+--- base-d0f838f8/SKILL.md
++++ display/SKILL.md
+@@ -8,10 +8,9 @@
+   file; every claimed case covered by a named test; boundaries, invalid partitions, and the
+   negative control present; names by content rather than by position; assertions that print the
+   operands; a member the branch kept adding cases to. Every item gets an answer, "none" included,
+-  with evidence. Findings are sorted substantive, taste, or churn, and only the first kind is a
+-  request. A change with no code, such as a skill, AGENTS.md, a docs page, or a configuration,
+-  fills the same form through the analogues the skill names. Not a general code review; for that
+-  use the code-review skills.
++  with evidence. The report lists substantive requests first, then optional taste findings. A change
++  with no code, such as a skill, AGENTS.md, a docs page, or a configuration, fills the same form
++  through the analogues the skill names. Not a general code review; for that use the code-review skills.
+ ---
+ 
+ # Final review of a change
+@@ -438,7 +437,7 @@
+ 
+ ## 3. Sorting the findings
+ 
+-Every finding carries one of three labels, and the label is the reader's cue for what to do with it.
++Publish findings under two labels.
+ 
+ - **Substantive**: a reader could read the sentence wrongly, the sentence states something false, a claimed case has no
+   test, a boundary or the control is missing, a list of cases fails on the inputs beside it (*Item 8: cases added at one
+@@ -448,10 +447,9 @@
+ - **Taste**: two readings or two implementations, and both are right; the finding names the one the reviewer prefers.
+   Any other finding is taste where declining it leaves no statement false, no case untested, and no defect in what the
+   change ships, however sure the reviewer is. Say so, and expect it to be declined without discussion.
+-- **Churn**: the suggested version has the property it objects to, or changes wording with no fact behind it. Do not
+-  report it; if it slipped in, delete it before the report goes out.
+-
+-A finding whose label you cannot decide is taste.
++
++A finding whose label you cannot decide is taste. Before publishing, delete any suggestion whose version has the
++property it objects to or changes wording with no fact behind it.
+ 
+ ## 4. The report
+ 
+@@ -464,7 +462,8 @@
+ One section per item, in the order above, each headed by the item's name and answered even when the answer is `none`.
+ For a skill or an instruction file, the section of *Boundaries, partitions, and the negative control* carries the table
+ of added instructions from §2a, or the line that replaces it, and its `Not findings:` line. Then an index of the
+-findings, one row each, in these four columns; the request stays in the item's section:
++findings, one row each, with substantive findings first and taste findings after them. The request stays in the item's
++section:
+ 
+ | Finding | Label | File and line | Item |
+ | --- | --- | --- | --- |
