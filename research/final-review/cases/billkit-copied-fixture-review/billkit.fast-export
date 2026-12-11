@@ -1,0 +1,226 @@
+blob
+mark :1
+data 0
+
+blob
+mark :2
+data 266
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Client:
+    """A customer with a billing currency, a tax rate, and a credit limit."""
+
+    name: str
+    currency: str
+    tax_rate: float
+    credit_limit: int
+    tags: list = field(default_factory=list)
+
+blob
+mark :3
+data 711
+class Invoice:
+    """An invoice for one client; amounts are in the client's currency, in cents."""
+
+    def __init__(self, client):
+        self.client = client
+        self.lines = []
+        self.discount = 0
+
+    def add(self, description, amount):
+        self.lines.append((description, amount))
+
+    def apply_discount(self, percent):
+        if not 0 <= percent <= 100:
+            raise ValueError(f"discount must be between 0 and 100, got {percent}")
+        self.discount = percent
+
+    def subtotal(self):
+        return sum(amount for _, amount in self.lines)
+
+    def total(self):
+        net = self.subtotal() * (100 - self.discount) // 100
+        return net + round(net * self.client.tax_rate)
+
+blob
+mark :4
+data 453
+class Ledger:
+    """A running balance in cents."""
+
+    def __init__(self):
+        self.balance = 0
+
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError(f"deposit must be positive, got {amount}")
+        self.balance += amount
+
+    def withdraw(self, amount):
+        if amount > self.balance:
+            raise ValueError(f"withdrawal of {amount} exceeds the balance of {self.balance}")
+        self.balance -= amount
+
+blob
+mark :5
+data 491
+import pytest
+
+from billkit.client import Client
+from billkit.invoice import Invoice
+
+
+@pytest.fixture
+def invoice():
+    client = Client(
+        name="Acme",
+        currency="EUR",
+        tax_rate=0.2,
+        credit_limit=500_000,
+        tags=["wholesale", "eu"],
+    )
+    return Invoice(client)
+
+
+def test_total_adds_tax(invoice):
+    invoice.add("widgets", 1000)
+    assert invoice.total() == 1200
+
+
+def test_total_of_empty_invoice_is_zero(invoice):
+    assert invoice.total() == 0
+
+blob
+mark :6
+data 402
+import pytest
+
+from billkit.ledger import Ledger
+
+
+def test_withdraw_reduces_balance():
+    ledger = Ledger()
+    ledger.deposit(100)
+    ledger.withdraw(30)
+    assert ledger.balance == 70
+
+
+def test_withdraw_more_than_balance_fails():
+    ledger = Ledger()
+    ledger.deposit(100)
+    with pytest.raises(ValueError, match="withdrawal of 150 exceeds the balance of 100"):
+        ledger.withdraw(150)
+
+reset refs/heads/main
+commit refs/heads/main
+mark :7
+author Case Author <case@example.invalid> 1793527200 +0000
+committer Case Author <case@example.invalid> 1793527200 +0000
+data 26
+Add invoices and a ledger
+M 100644 :1 billkit/__init__.py
+M 100644 :2 billkit/client.py
+M 100644 :3 billkit/invoice.py
+M 100644 :4 billkit/ledger.py
+M 100644 :5 tests/test_invoice.py
+M 100644 :6 tests/test_ledger.py
+
+blob
+mark :8
+data 552
+class Ledger:
+    """A running balance in cents."""
+
+    def __init__(self):
+        self.balance = 0
+
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError(f"deposit must be positive, got {amount}")
+        self.balance += amount
+
+    def withdraw(self, amount):
+        if amount <= 0:
+            raise ValueError(f"withdrawal must be positive, got {amount}")
+        if amount > self.balance:
+            raise ValueError(f"withdrawal of {amount} exceeds the balance of {self.balance}")
+        self.balance -= amount
+
+blob
+mark :9
+data 696
+import pytest
+
+from billkit.client import Client
+from billkit.invoice import Invoice
+
+
+@pytest.fixture
+def invoice():
+    client = Client(
+        name="Acme",
+        currency="EUR",
+        tax_rate=0.2,
+        credit_limit=500_000,
+        tags=["wholesale", "eu"],
+    )
+    return Invoice(client)
+
+
+def test_discount_applies_before_tax(invoice):
+    invoice.add("widgets", 1000)
+    invoice.apply_discount(10)
+    assert invoice.total() == 1080
+
+
+@pytest.mark.parametrize("percent", [-1, 101])
+def test_discount_outside_0_to_100_fails(invoice, percent):
+    with pytest.raises(ValueError, match=f"discount must be between 0 and 100, got {percent}"):
+        invoice.apply_discount(percent)
+
+blob
+mark :10
+data 670
+import pytest
+
+from billkit.ledger import Ledger
+
+
+def test_withdraw_reduces_balance():
+    ledger = Ledger()
+    ledger.deposit(100)
+    ledger.withdraw(30)
+    assert ledger.balance == 70
+
+
+def test_withdraw_more_than_balance_fails():
+    ledger = Ledger()
+    ledger.deposit(100)
+    with pytest.raises(ValueError, match="withdrawal of 150 exceeds the balance of 100"):
+        ledger.withdraw(150)
+
+
+@pytest.mark.parametrize("amount", [0, -5])
+def test_withdraw_of_non_positive_amount_fails(amount):
+    ledger = Ledger()
+    ledger.deposit(100)
+    with pytest.raises(ValueError, match=f"withdrawal must be positive, got {amount}"):
+        ledger.withdraw(amount)
+
+commit refs/heads/main
+mark :11
+author Case Author <case@example.invalid> 1793613600 +0000
+committer Case Author <case@example.invalid> 1793613600 +0000
+data 344
+Reject a non-positive withdrawal, and test invoice discounts
+
+Ledger.withdraw accepted 0 and negative amounts, and a negative one raised the balance. It now raises ValueError for
+an amount of 0 or less, as deposit does. The discount of an invoice had no tests: they cover a discount applied before
+tax and the two values just outside 0 to 100.
+from :7
+M 100644 :8 billkit/ledger.py
+M 100644 :9 tests/test_invoice_discount.py
+M 100644 :10 tests/test_ledger.py
+

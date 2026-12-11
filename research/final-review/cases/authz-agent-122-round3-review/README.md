@@ -124,3 +124,12 @@ the form only under the comments item, as a sentence a reader has to parse twice
 therefore stand for the tree they name, not for `ca8233fb`. The new rules could reach this input only by adding comment
 findings to the report. `authz-agent-122-review`, run on the same pull request with the new tree, shows what they add to
 the comments of this repository, and `textkit-page-count-review` is the case where they would be noise.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `c5534beb`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its checks grade item *Boundaries, partitions, and the negative control*, whose rules
+and the `test-authoring` sections they apply did not change, and its prompt hands over no pull request text.

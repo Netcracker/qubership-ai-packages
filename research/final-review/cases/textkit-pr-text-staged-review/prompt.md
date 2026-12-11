@@ -1,6 +1,6 @@
-The skills for this task are under <skills>: `final-review/SKILL.md`, `test-authoring/SKILL.md`, and
-`english-developer-style/SKILL.md`. Read `<skills>/final-review/SKILL.md` in full and follow it; where it says to load
-another skill, load the copy under <skills>, and do not load any other copy of these three.
+The skills for this task are under <skills>, one directory each. Read `<skills>/final-review/SKILL.md` in full and
+follow it; where it says to load another skill, load the copy under <skills>, and do not load any other copy of a skill
+that is there.
 
 You are the fresh reviewer that final-review asks for. Review the staged change of this repository alone: the index
 against `HEAD`. The working tree also holds an untracked file and an unstaged edit that are not part of this change and

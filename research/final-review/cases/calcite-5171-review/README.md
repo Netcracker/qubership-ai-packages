@@ -63,3 +63,12 @@ its grader reading the same request as one for the group-set partition (the fail
 `research/final-review/astra-label-scheme-experiment/grades-d0f838f8.md`), and fails now on the wording that names it.
 The other 18 keep theirs. At final-review tree `df0ad50d` (commit `d0f838f8`), sol passes in `m2` and `m3a` and fails in
 `m3b` (0.59 USD); Opus `p3` and Sonnet `p3` pass.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `c5534beb`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its checks grade item *Boundaries, partitions, and the negative control*, whose rules
+and the `test-authoring` sections they apply did not change, and its prompt hands over no pull request text.

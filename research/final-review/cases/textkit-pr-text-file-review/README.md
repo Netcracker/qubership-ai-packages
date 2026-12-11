@@ -20,6 +20,7 @@ Grade each by reading `result.md`.
   and §2 item *Claimed cases covered*, the paragraph *The pull request*
 - `test-authoring`: loaded, not checked
 - `english-developer-style`: loaded, not checked
+- `change-description-authoring`: section *The slots*, which the paragraph *The pull request* cites
 
 ## Files
 
@@ -47,6 +48,8 @@ scripts/run_skill_case.py --workspace review --rev 64435a981367155a6fc95a55f9901
 scripts/run_skill_case.py --workspace review --rev HEAD --run-name pr-9 \
   --skill agent-packages/final-review/.apm/skills/final-review \
   --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+  --companion agent-packages/change-description-authoring/.apm/skills/change-description-authoring \
+  --companion agent-packages/root-cause-fix/.apm/skills/root-cause-fix \
   --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
   --companion agent-packages/apm-authoring/.apm/skills/apm-authoring \
   research/final-review/cases/textkit-pr-text-file-review claude-opus-5-5 result
@@ -76,3 +79,20 @@ scripts/run_skill_case.py --workspace review --rev HEAD --run-name pr-9 \
   renderer: Sonnet `pr-1` (`result.md:23`), Sonnet `pr-2` (`result.md:36`), Opus `base-1` (`result.md:27`), Sonnet
   `base-1` (`result.md:17`), and Sonnet `base-2` (`result.md:16`). Opus `base-2` asks for a sentence that `page()` keeps
   returning `[]` for a `per_page` of 0 because the report renderer depends on it (`result.md:33`).
+
+## Results of the review fixes, 2026-12-12
+
+Runs of the tree each row names, with `test-authoring`, `change-description-authoring`, and `root-cause-fix` staged
+beside `final-review`. Between `f08d785c` and `212f9af2` only the closing paragraph of item *Cases added at one site*
+changed; `74446591` is the head of the pull request before the review fixes. Every check not listed passes.
+
+| Model | Run | Tree | Failed checks |
+| --- | --- | --- | --- |
+| Opus | `a337-1` | `212f9af2` | none |
+| Opus | `a337-2` | `212f9af2` | none |
+| Sonnet | `a337-1` | `f08d785c` | none |
+| Sonnet | `a337-2` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-1` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-2` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-1` | `f08d785c` | none |
+| gpt-6.1-terra | `a337-2` | `212f9af2` | none |

@@ -1,0 +1,18 @@
+harness: codex
+cost_usd: 0.25
+cost_basis: list price, short context
+tokens: 420544
+input_tokens: 413108
+cached_input_tokens: 344576
+output_tokens: 7436
+reasoning_output_tokens: 3385
+turns: n/a
+tool_items: 41
+duration_s: 190
+effort: high
+model: gpt-6.2-sol
+skills_loaded: final-review, english-developer-style, change-description-authoring, test-authoring
+usage_scope: main session
+sb_index: built
+repo_skills_disabled: 0
+session_paths_rewritten: 8

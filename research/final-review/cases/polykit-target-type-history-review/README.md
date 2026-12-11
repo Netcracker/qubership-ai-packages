@@ -44,8 +44,28 @@ Grade each by reading `result.md`.
   file at the member; checks 2 and 3 also reach item *Boundaries, partitions, and the negative control*
 - `test-authoring`: `SKILL.md` §4
 - `english-developer-style`: loaded, not checked
+- `root-cause-fix`: section *Earlier fixes*, which item *Cases added at one site* cites
 
 ## Running
 
 See `../README.md`. The repository is the stream beside this file; the other case of the same stream,
 `polykit-closed-switch-history-review`, is the quiet control.
+
+## Results of the review fixes, 2026-12-12
+
+Runs of the tree each row names, with `test-authoring`, `change-description-authoring`, and `root-cause-fix` staged
+beside `final-review`. Between `f08d785c` and `212f9af2` only the closing paragraph of item *Cases added at one site*
+changed; `74446591` is the head of the pull request before the review fixes. Every check not listed passes.
+
+| Model | Run | Tree | Failed checks |
+| --- | --- | --- | --- |
+| Opus | `a337-1` | `212f9af2` | none |
+| Opus | `a337-2` | `212f9af2` | none |
+| Sonnet | `a337-1` | `f08d785c` | none |
+| Sonnet | `a337-2` | `212f9af2` | none |
+| Sonnet | `a337-3` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-1` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-2` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-1` | `f08d785c` | none |
+| gpt-6.1-terra | `a337-2` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-3` | `212f9af2` | none |

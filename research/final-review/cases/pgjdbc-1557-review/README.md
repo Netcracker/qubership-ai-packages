@@ -142,3 +142,12 @@ against 0.52 and 0.49.
 Sonnet `sonnet-medium/pilot-1` ran final-review `23d634d9`, one run: check 1 partial (the `isValid(0)` case only), check
 2 fail, 0.20 USD. No earlier Sonnet run of this case exists to compare. See
 `research/test-authoring/bug-fix-rule-pilot.md`.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `c5534beb`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its checks grade item *Boundaries, partitions, and the negative control*, whose rules
+and the `test-authoring` sections they apply did not change, and its prompt hands over no pull request text.

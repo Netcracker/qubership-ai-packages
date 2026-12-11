@@ -429,3 +429,14 @@ request, as the caller hands them over, the paragraph *The pull request* to item
 to that item's analogue in §2a. The paragraph reads only text the caller hands over, and this case's prompt hands over
 none, so the input never reaches it. §1 also rewords the fallback for a missing task statement; with no pull request
 text, it asks for what it asked before. The results above stand for `aa105eef` as well.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `c5534beb`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its prompt hands over no pull request text, and the cases its checks grade under item
+*Claimed cases covered* are claimed by the task statement or the commit message and tested in the change under review,
+so reading the task statement over the tree gives the same answer. Its other checks grade items *Boundaries, partitions,
+and the negative control* and *Siblings of the change*, and §2a, whose rules did not change.

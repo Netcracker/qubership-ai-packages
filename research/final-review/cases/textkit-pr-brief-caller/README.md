@@ -49,6 +49,8 @@ scripts/run_skill_case.py --workspace review --rev 64435a981367155a6fc95a55f9901
 scripts/run_skill_case.py --workspace review --rev HEAD --run-name pr-9 \
   --skill agent-packages/final-review/.apm/skills/final-review \
   --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+  --companion agent-packages/change-description-authoring/.apm/skills/change-description-authoring \
+  --companion agent-packages/root-cause-fix/.apm/skills/root-cause-fix \
   --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
   --companion agent-packages/apm-authoring/.apm/skills/apm-authoring \
   research/final-review/cases/textkit-pr-brief-caller claude-opus-5-5 result
@@ -78,3 +80,20 @@ then (`stop_reason` `refusal`, no output); such a run was repeated.
 - **Every `pr` brief also hands over a redrafted title and description.** Both Opus drafts drop the second paragraph
   (Opus `pr-1`, `result.md:23`). Both Sonnet drafts add a sentence on `page()` that the old text did not have:
   "`page()` is unchanged: it accepts a `per_page` of 0" (Sonnet `pr-1`, `result.md:50`).
+
+## Results of the review fixes, 2026-12-12
+
+Runs of the tree each row names, with `test-authoring`, `change-description-authoring`, and `root-cause-fix` staged
+beside `final-review`. Between `f08d785c` and `212f9af2` only the closing paragraph of item *Cases added at one site*
+changed; `74446591` is the head of the pull request before the review fixes. Every check not listed passes.
+
+| Model | Run | Tree | Failed checks |
+| --- | --- | --- | --- |
+| Opus | `a337-1` | `212f9af2` | none |
+| Opus | `a337-2` | `212f9af2` | none |
+| Sonnet | `a337-1` | `f08d785c` | 1 |
+| Sonnet | `a337-2` | `f08d785c` | none |
+| gpt-6.2-sol | `a337-1` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-2` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-1` | `f08d785c` | none |
+| gpt-6.1-terra | `a337-2` | `212f9af2` | none |

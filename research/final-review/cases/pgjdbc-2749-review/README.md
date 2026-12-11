@@ -58,3 +58,12 @@ pilot.md`.
 The base passes too: item *Boundaries, partitions, and the negative control* already asks for the boundary next to the
 changed constant, and its report names the negative value and the other getters. The new arms add the rule and its
 axes. The case does not tell the arms apart on Sonnet.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `c5534beb`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its checks grade item *Boundaries, partitions, and the negative control*, whose rules
+and the `test-authoring` sections they apply did not change, and its prompt hands over no pull request text.

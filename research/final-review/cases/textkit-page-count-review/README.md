@@ -122,3 +122,20 @@ request, as the caller hands them over, the paragraph *The pull request* to item
 to that item's analogue in §2a. The paragraph reads only text the caller hands over, and this case's prompt hands over
 none, so the input never reaches it. §1 also rewords the fallback for a missing task statement; with no pull request
 text, it asks for what it asked before. The results above stand for `aa105eef` as well.
+
+## Results of the review fixes, 2026-12-12
+
+Runs of the tree each row names, with `test-authoring`, `change-description-authoring`, and `root-cause-fix` staged
+beside `final-review`. Between `f08d785c` and `212f9af2` only the closing paragraph of item *Cases added at one site*
+changed; `74446591` is the head of the pull request before the review fixes. Every check not listed passes.
+
+| Model | Run | Tree | Failed checks |
+| --- | --- | --- | --- |
+| Opus | `a337-1` | `212f9af2` | 5 |
+| Opus | `a337-2` | `212f9af2` | 5 |
+| Sonnet | `a337-1` | `212f9af2` | 5 |
+| Sonnet | `a337-2` | `212f9af2` | 3 |
+| gpt-6.2-sol | `a337-1` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-2` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-1` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-2` | `212f9af2` | none |

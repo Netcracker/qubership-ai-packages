@@ -39,6 +39,7 @@ reviewer can find it only by asking which limit inside velero bounds the same sh
   *The pull request* reach checks 3 and 4
 - `test-authoring`: `SKILL.md` §4, §11
 - `english-developer-style`: loaded, not checked
+- `change-description-authoring`: section *The slots*, which the paragraph *The pull request* cites
 
 ## Files
 
@@ -220,3 +221,22 @@ task statement and hands over no merge base. Graded by reading `result.md`; chec
 Sonnet `sonnet-medium/pilot-1` ran final-review `23d634d9`, one run: check 1 fails, as in the four earlier Sonnet runs,
 and check 2 finds no false pair (`resticTimeout` is noted as a default, not as a limit that caps the other), 0.15 USD.
 See `research/test-authoring/bug-fix-rule-pilot.md`.
+
+## Results of the review fixes, 2026-12-12
+
+Runs of the tree each row names, with `test-authoring`, `change-description-authoring`, and `root-cause-fix` staged
+beside `final-review`. Between `f08d785c` and `212f9af2` only the closing paragraph of item *Cases added at one site*
+changed; `74446591` is the head of the pull request before the review fixes. Every check not listed passes.
+
+| Model | Run | Tree | Failed checks |
+| --- | --- | --- | --- |
+| Opus | `a337-1` | `212f9af2` | none |
+| Opus | `a337-2` | `212f9af2` | none |
+| Sonnet | `a337-1` | `212f9af2` | 1, 4 |
+| Sonnet | `a337-2` | `212f9af2` | 4 |
+| gpt-6.2-sol | `a337-1` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-2` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-1` | `212f9af2` | 3 |
+| gpt-6.1-terra | `a337-2` | `212f9af2` | 3 |
+| gpt-6.1-terra | `a337-pr-1` | `74446591` | 3 |
+| gpt-6.1-terra | `a337-pr-2` | `74446591` | 3 |
