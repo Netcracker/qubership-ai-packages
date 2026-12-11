@@ -11,12 +11,18 @@ fi
 rev=$1; name=$2; model=$3; shift 3
 logs=$(mktemp -d "${TMPDIR:-/tmp}/final-review-pilot.XXXXXX") || exit
 echo "logs: $logs"
+# Stage test-authoring, which every revision's cases ran with, and the packages final-review's apm.yml declares at
+# <rev>, so a baseline revision runs with the companions it had.
+deps=(--companion agent-packages/test-authoring/.apm/skills/test-authoring)
+for d in $(git show "${rev}:agent-packages/final-review/apm.yml" | sed -n 's|^ *- \.\./\([a-z0-9-]*\)$|\1|p'); do
+  [[ $d == test-authoring ]] || deps+=(--companion "agent-packages/$d/.apm/skills/$d")
+done
 failed=0
 for c in "$@"; do
   log="$logs/$c-$name-$model.log"
   if scripts/run_skill_case.py --harness "${HARNESS:-claude}" --workspace review --rev "$rev" --run-name "$name" \
     --skill agent-packages/final-review/.apm/skills/final-review \
-    --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+    "${deps[@]}" \
     --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
     --companion agent-packages/apm-authoring/.apm/skills/apm-authoring \
     "research/final-review/cases/$c" "$model" result > "$log" 2>&1; then

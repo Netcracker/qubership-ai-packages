@@ -5,3 +5,5 @@ dependencies:
   apm:
     # Sibling packages, resolved at the ref this package is installed at.
     - ../test-authoring
+    - ../change-description-authoring
+    - ../root-cause-fix

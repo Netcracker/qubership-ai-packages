@@ -6,6 +6,8 @@ Run from the repository root:
 scripts/run_skill_case.py --workspace review --rev HEAD --run-name trial-1 \
   --skill agent-packages/final-review/.apm/skills/final-review \
   --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+  --companion agent-packages/change-description-authoring/.apm/skills/change-description-authoring \
+  --companion agent-packages/root-cause-fix/.apm/skills/root-cause-fix \
   --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
   --companion agent-packages/apm-authoring/.apm/skills/apm-authoring \
   research/final-review/cases/textkit-page-count-review opus result

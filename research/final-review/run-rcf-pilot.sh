@@ -12,6 +12,11 @@ fi
 rev=$1; name=$2; model=$3; harness=$4; shift 4
 logs=$(mktemp -d "${TMPDIR:-/tmp}/rcf-pilot.XXXXXX") || exit
 echo "logs: $logs"
+# Stage change-description-authoring only at a revision whose final-review declares it, as a consumer install does.
+deps=()
+if git show "${rev}:agent-packages/final-review/apm.yml" | grep -q '^ *- \.\./change-description-authoring$'; then
+  deps=(--companion agent-packages/change-description-authoring/.apm/skills/change-description-authoring)
+fi
 failed=0
 for c in "$@"; do
   log="$logs/$c-$name-$model.log"
@@ -23,6 +28,7 @@ for c in "$@"; do
     --companion agent-packages/root-cause-fix/.apm/skills/root-cause-fix \
     --companion agent-packages/final-review/.apm/skills/final-review \
     --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+    "${deps[@]}" \
     --companion agent-packages/pythondoc-authoring/.apm/skills/pythondoc-authoring \
     --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
     > "$log" 2>&1; then

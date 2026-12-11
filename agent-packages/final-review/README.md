@@ -12,17 +12,18 @@ demands an answer to every item can, and the form is short enough that the items
    has to parse twice, an inline comment that restates its callee, an added expression a reader would misread that
    carries no comment, and a term the change coins: one that neither the field, nor the code, nor a definition in the
    change gives a source.
-2. Every case the task statement, the commit message, and the test class comments claim, covered by a named test,
-   including the test that separates the chosen design from its alternative, and every command the change adds or edits,
-   or whose outcome depends on a configuration it creates, matched to a script or CI job that runs that exact form. In
-   the other direction, every hunk that changes behavior, a version, or a dependency belongs to a sentence of the commit
-   message or the description. Where the caller hands over the title and the description of the open pull request or
-   merge request the change goes into, with the merge base its diff will start from once the change is pushed, they are
-   read against that diff. A title or a sentence that says the pull request makes a change that the diff does not make
-   is a finding, and its request corrects that claim alone. A hunk that changes behavior, a version, or a dependency
-   beyond what the title and the description claim is a finding too, even where a commit message claims it. Where only
-   one field is handed over, and the caller does not say the other is empty, it is read for its own claims, and no hunk
-   is filed for being absent from it. Where the merge base is missing, or this repository does not have it, a field is
+2. Every case the task statement, the commit message, and the test class comments claim, covered by a named test
+   anywhere in the reviewed tree, including the test that separates the chosen design from its alternative, and every
+   command the change adds or edits, or whose outcome depends on a configuration it creates, matched to a script or CI
+   job that runs that exact form. In the other direction, every hunk that changes behavior, a version, or a dependency
+   belongs to a sentence of the commit message, or of the pull request's title and description. Where the caller hands
+   over the title or the description of the open pull request or merge request the change goes into, with the merge base
+   its diff will start from once the change is pushed, each claim in a field handed over is checked against that diff,
+   and a claim the diff does not make is a finding whose request corrects that claim alone. Only where both fields are
+   handed over, a hunk that changes behavior, a version, or a dependency beyond what they claim is a finding too, even
+   where a commit message claims it. The title and the description add no case that needs a test. Text that is also the
+   task statement is read as the task statement, so a behavior it promises and the reviewed tree lacks is a case to
+   implement, not a sentence to delete. Where the merge base is missing, or this repository does not have it, a field is
    read only for a change that the reviewed tree contradicts (`SKILL.md` §1 and item *Claimed cases covered*).
 3. Boundaries, invalid partitions, the empty value, the negative control that stays green on the base commit, and, where
    the change reads or replaces state an earlier version left behind, a test or run that starts from it. Where the
@@ -41,12 +42,12 @@ demands an answer to every item can, and the form is short enough that the items
    list and count of a set the change adds a member to; every parallel path a fix has to cover; every text outside the
    diff that still states the old behavior as current. A sibling is fixed in the same change or named as an open defect;
    a text outside the diff is named so only where it cannot change in this change.
-8. Cases added at one site: a member with three or more changes, counting the commits of the branch that changed it
-   (`comment-drift.py --history`, from the pull request's merge base where the caller hands one over), the uncommitted
-   change, and each fix the previous report asked for there that neither carries yet, where two of those changes each
-   handled one more input shape. The review states the property the cases stand in for and tries two inputs beside them;
-   one that fails is a request to compute the property in one place, or to narrow the change and open an issue, not to
-   add a case.
+8. Cases added at one site: over the branch from the pull request's merge base where the caller hands one over, a
+   member, or a rule of a skill, with three or more changes, counting its commits (`comment-drift.py --history` for the
+   JVM languages, `git log` for other files), the uncommitted change, and each fix the previous report asked for there
+   that neither carries yet. Where two changes that were made each handled one more input for one decision, the review
+   states the property the cases stand in for and tries up to two inputs beside them whose answer a source gives; one
+   that fails is a request for the fix of a recurring class as `root-cause-fix` defines it, not for one more case.
 
 A change with no code (a skill, an `AGENTS.md` or `CLAUDE.md`, a docs page, a configuration) is checked through the same
 items read as analogues. For a skill or an instruction file the report adds a table of the instructions the change adds
@@ -75,8 +76,12 @@ before it becomes a finding.
 
 ## Pairs with
 
-- [`test-authoring`](../test-authoring/) owns what a test establishes and how its failure reads; items 2, 3, and 5
-  cite it.
+- [`test-authoring`](../test-authoring/) owns what a test establishes, how its failure reads, and how tests share
+  setup; items 2, 3, 5, and 8 cite it.
+- [`change-description-authoring`](../change-description-authoring/) owns what a commit message and a pull request's
+  title and description carry; item 2 cites it for what a request on the pull request text may add.
+- [`root-cause-fix`](../root-cause-fix/) owns how a recurring class of defects is fixed; item 8 cites it for its
+  request.
 - The doc-comment skill of the change's programming language owns what a comment says, and item 1 cites it:
   [`javadoc-authoring`](../javadoc-authoring/), [`godoc-authoring`](../godoc-authoring/),
   [`rustdoc-authoring`](../rustdoc-authoring/), [`pythondoc-authoring`](../pythondoc-authoring/), or
@@ -87,8 +92,8 @@ before it becomes a finding.
 
 ## Install
 
-The package depends on `test-authoring` through a relative path, which APM resolves from 0.20.0 on; an older APM
-does not install it.
+The package depends on `test-authoring`, `change-description-authoring`, and `root-cause-fix` through relative paths,
+which APM resolves from 0.20.0 on; an older APM does not install them.
 
 ```sh
 apm install Netcracker/qubership-ai-packages/agent-packages/final-review
