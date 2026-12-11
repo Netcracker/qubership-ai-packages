@@ -37,16 +37,17 @@ results, and the separation between the checkout and the model session.
 
 ## The Codex harness
 
-`--harness codex` runs a case without `--workspace`, or with `--workspace fixtures`, through `codex exec`. It is tested
-with codex-cli 0.167.0; older releases reject some of the features it disables. A case without `--workspace` runs in the
-read-only sandbox. A fixtures case runs in the workspace-write sandbox and may write in three places: the session
-directory, its `.git`, and a `HOME` and `TMPDIR` of its own. The `.git` is listed because workspace-write keeps it
-read-only and the case commits. The session cannot change the run's files in `/tmp` or the runner's `TMPDIR`. It has no
-network, unlike a claude session, and finds the skills in `.agents/skills/`. Its `run.txt` counts the tokens, tool
-calls, and loaded skills of the main session alone, since `codex exec --json` reports no subagent's, and says so in
-`usage_scope`. Without `XDG_*` variables (below), a cache the session keeps, such as the address-review ledger, goes to
-the empty `$HOME/.cache`, so every Codex run starts with an empty cache, and an `XDG_CACHE_HOME` the caller sets has no
-effect.
+`--harness codex` runs a case without `--workspace`, or with `--workspace fixtures` or `--workspace review`, through
+`codex exec`. It is tested with codex-cli 0.167.0; older releases reject some of the features it disables. A case
+without `--workspace`, and a review case, run in the read-only sandbox. A review case finds the skills in the checkout's
+`.agents/skills/`, and the instruction file and trigger a claude session gets as its system prompt reach it as developer
+instructions. A fixtures case runs in the workspace-write sandbox and may write in three places: the session directory,
+its `.git`, and a `HOME` and `TMPDIR` of its own. The `.git` is listed because workspace-write keeps it read-only and
+the case commits. The session cannot change the run's files in `/tmp` or the runner's `TMPDIR`. It has no network,
+unlike a claude session, and finds the skills in `.agents/skills/`. Its `run.txt` counts the tokens, tool calls, and
+loaded skills of the main session alone, since `codex exec --json` reports no subagent's, and says so in `usage_scope`.
+Without `XDG_*` variables (below), a cache the session keeps, such as the address-review ledger, goes to the empty
+`$HOME/.cache`, so every Codex run starts with an empty cache, and an `XDG_CACHE_HOME` the caller sets has no effect.
 
 Codex reads `AGENTS.md` from `CODEX_HOME` and skills from `HOME` whatever its flags, and project files from every
 directory between the session's and the nearest one with `.git`. A session that sees any of them reads the maintainer's
@@ -58,10 +59,34 @@ system Codex configuration, such as `/etc/codex/config.toml`, still applies, and
 Review a change to that environment or to the flags as a change to what the result measures. A session that Codex
 reports as rerouted to another model is refused, since its answer would sit under the requested model's directory.
 
+A review checkout may hold `.agents/skills/` or `.codex/skills/` of its own, as this repository holds the first. Codex
+reads skills from both directories of the session's directory and of each parent up to the project root, and no flag
+turns that off. The runner keeps those skills in place and passes one `skills.config` entry with `enabled = false` for
+each `SKILL.md` under them; Codex matches the entry against the path its walk reached the file by, so a symbolic link
+there is refused. Where the checkout has `.agents/skills/`, the staged skills go to `.agents/skills/` under the
+session's own `HOME`. `run.txt` records `repo_skills_disabled`.
+
 Codex follows that link when it refreshes the login and replaces the file the link names, so the refreshed login lands
 in the user's file. No lock covers the refresh request itself, so two Codex processes that refresh the same login at the
 same moment, two runs or a run and an interactive `codex`, can send one refresh token twice, and the slower one fails.
 Start one run alone first when runs fail that way.
+
+## Semantic search and paths in results
+
+A review session may run `sb search` (ast-bro), which writes its index into the repository root on first use and
+downloads its embedding model where it is missing. A Codex session can do neither in its read-only sandbox, and a claude
+session would leave the index in the checkout. Where `sb` is on `PATH`, the runner builds the index in the checkout
+before it stages the skills and hides `.ast-bro/` through `.git/info/exclude`. The build runs in the runner's
+environment, so `sb` finds its model cache as on any run and downloads the model there. The session gets that cache as
+`AST_BRO_MODEL_DIR`: the runner's `AST_BRO_MODEL_DIR`, else its legacy `AST_OUTLINE_MODEL_DIR`, else `ast-bro/models` in
+the platform cache directory. A failed build does not fail the run; `run.txt` records `sb_index: built` or
+`sb_index: unavailable (<reason>)`.
+
+The runner removes its temporary directory after the run, so a path into it is dead in a published result. In the
+review and in the files a fixtures run collects, it rewrites each such path, in its `/var` and `/private/var` spellings
+and with or without `file://`: a path in the checkout becomes relative to its root, and one in the staged skills or the
+handover starts with `<skills>` or `<handover>`. A file that is not UTF-8 text is left alone, and `run.txt` records
+`session_paths_rewritten`.
 
 ## Result paths
 

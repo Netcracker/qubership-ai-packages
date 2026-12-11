@@ -14,14 +14,18 @@ from skill_case_gradle import GradleConfig, GradleTests
 from skill_tree import Refusal
 
 
-def workspace_git(workspace: Path, *args: str) -> bytes:
+# The suffix of a case repository kept as the text of `git fast-export --all`, which the runner imports.
+FAST_EXPORT_SUFFIX = ".fast-export"
+
+def workspace_git(workspace: Path, *args: str, stdin: Path | None = None) -> bytes:
     env = dict(os.environ, GIT_NO_REPLACE_OBJECTS="1")
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
                  "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE"):
         env.pop(name, None)
     # A session can write .git/config; core.fsmonitor there would run a program from ls-files.
-    return subprocess.run(["git", "-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false", *args],
-                          cwd=workspace, env=env, check=True, stdout=subprocess.PIPE).stdout
+    with open(stdin if stdin else os.devnull, "rb") as source:
+        return subprocess.run(["git", "-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false", *args],
+                              cwd=workspace, env=env, check=True, stdin=source, stdout=subprocess.PIPE).stdout
 
 
 def prepare_fixtures(case: Path, work: Path, *, dry_run: bool, skills_root: str = ".claude") -> None:
@@ -54,15 +58,15 @@ def commit_id(path: Path) -> str:
     return value
 
 
-def fetch_range(session: Path, remote: str, target: str, base: str, *, bundle: bool) -> None:
+def fetch_range(session: Path, remote: str, target: str, base: str, *, local: bool) -> None:
     for depth in (10, 20, 40, 80, 160, 320, 640):
-        options = [] if bundle else [f"--depth={depth}"]
+        options = [] if local else [f"--depth={depth}"]
         workspace_git(session, "fetch", "-q", *options, "--", remote, target)
         try:
             workspace_git(session, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
             workspace_git(session, "merge-base", "--is-ancestor", base, "FETCH_HEAD")
         except subprocess.CalledProcessError:
-            if bundle:
+            if local:
                 break
             continue
         shallow = session / ".git/shallow"
@@ -75,23 +79,36 @@ def fetch_range(session: Path, remote: str, target: str, base: str, *, bundle: b
     raise Refusal(f"Could not fetch the complete range from {base} to {target} from {remote}")
 
 
-def prepare_repository(case: Path, work: Path, *, review: bool = False) -> None:
+def prepare_repository(case: Path, work: Path, *, review: bool = False, trigger: bytes | None = None) -> None:
+    """Check out the case's commit in work/session/ and write the system prompt file work/instructions.md.
+
+    The instruction file comes from the checkout before a review case's worktree/ and staged are applied, so an
+    overlay cannot put text into the system prompt. trigger, where given, follows it after a blank line.
+    """
     session = work / "session"
     remote = (case / "repo").read_text().strip()
-    bundle = (case / remote).is_file()
-    if bundle:
+    local = (case / remote).is_file()
+    imported = work / "imported.git"
+    if local and remote.endswith(FAST_EXPORT_SUFFIX):
+        workspace_git(work, "init", "-q", "--bare", str(imported))
+        # fast-import reads and writes no file but its repository: a stream that asks for marks files is refused.
+        workspace_git(imported, "fast-import", "--quiet", stdin=case / remote)
+        remote = str(imported)
+    elif local:
         remote = str((case / remote).resolve())
     base = commit_id(case / "base")
     workspace_git(session, "init", "-q")
     if review:
-        fetch_range(session, remote, commit_id(case / "head"), base, bundle=bundle)
+        fetch_range(session, remote, commit_id(case / "head"), base, local=local)
     elif (case / "tag").is_file():
         target = "refs/tags/" + (case / "tag").read_text().strip()
-        fetch_range(session, remote, target, base, bundle=bundle)
+        fetch_range(session, remote, target, base, local=local)
     else:
-        options = [] if bundle else ["--depth=2"]
+        options = [] if local else ["--depth=2"]
         workspace_git(session, "fetch", "-q", *options, "--", remote, base)
     workspace_git(session, "checkout", "-q", "--detach", "FETCH_HEAD")
+    if imported.exists():
+        shutil.rmtree(imported)
     if not review and not (case / "tag").is_file():
         workspace_git(session, "apply", "--index", "--", str(case / "change.patch"))
         workspace_git(session, "-c", "user.name=Case Author", "-c", "user.email=case@example.invalid",
@@ -106,7 +123,76 @@ def prepare_repository(case: Path, work: Path, *, review: bool = False) -> None:
     extra = case / "instructions.md"
     if extra.is_file():
         instructions += b"\n" + extra.read_bytes()
+    if trigger is not None:
+        # The blank line keeps the trigger from continuing a quote or a list item that ends the instruction file.
+        instructions += b"\n\n" + trigger
     (work / "instructions.md").write_bytes(instructions)
+    if review:
+        apply_overlay(case, session)
+
+
+def check_overlay(case: Path) -> None:
+    """Refuse a worktree/ in case that holds a .git entry, in any letter case, or a symbolic link."""
+    for directory, subdirs, files in os.walk(case / "worktree"):
+        for name in subdirs + files:
+            path = Path(directory) / name
+            if name.lower() == ".git" or path.is_symlink():
+                kind = "a symbolic link" if path.is_symlink() else "a .git entry"
+                raise Refusal(f"{path} is {kind}; worktree/ may only add or edit regular files")
+
+
+def check_overlay_destinations(case: Path, session: Path) -> None:
+    """Refuse a worktree/ in case whose entries land on a symbolic link of the checkout in session, or on an entry of
+    the other kind.
+
+    A copy follows a link, and copies a file into a directory that holds its path, so the change would show at
+    another path than the one the case names."""
+    overlay = case / "worktree"
+    for directory, subdirs, files in os.walk(overlay):
+        for names, kind in ((subdirs, "a directory"), (files, "a file")):
+            for name in names:
+                destination = session / (Path(directory) / name).relative_to(overlay)
+                if destination.is_symlink():
+                    raise Refusal(f"{destination} is a symbolic link in the checkout; worktree/ may only add or edit"
+                                  " regular files")
+                if destination.exists() and destination.is_dir() != (kind == "a directory"):
+                    raise Refusal(f"{destination} is not {kind} in the checkout, as worktree/ has it; worktree/ may"
+                                  " only add or edit regular files")
+
+
+def apply_overlay(case: Path, session: Path) -> None:
+    """Copy the case's worktree/ over the checkout, keeping modes, then stage the paths its staged file lists."""
+    overlay = case / "worktree"
+    if overlay.is_dir():
+        check_overlay(case)
+        check_overlay_destinations(case, session)
+        shutil.copytree(overlay, session, dirs_exist_ok=True)
+    staged = case / "staged"
+    if staged.is_file():
+        paths = [os.fsdecode(line) for line in staged.read_bytes().splitlines() if line]
+        if paths:
+            workspace_git(session, "--literal-pathspecs", "add", "--", *paths)
+        if not workspace_git(session, "diff", "--cached", "--name-only", "-z"):
+            raise Refusal(f"{staged}: the index matches HEAD after staging; list a path that worktree/ changes")
+
+
+def instructions_body(text: bytes, name: str) -> bytes:
+    """Return an instructions file without its frontmatter, as apm compile merges it into AGENTS.md or CLAUDE.md.
+
+    Carriage returns are dropped, so a file with CRLF line endings gives the same body, and the body ends in one
+    newline.
+
+    Raises:
+        Refusal: No line "---" opens and closes the frontmatter, or only white space follows it; the message names
+            the file as name.
+    """
+    lines = text.replace(b"\r", b"").split(b"\n")
+    if lines[0] != b"---" or b"---" not in lines[1:]:
+        raise Refusal(f"{name} has no frontmatter opened and closed by a line ---")
+    body = b"\n".join(lines[lines.index(b"---", 1) + 1:]).rstrip(b"\n") + b"\n"
+    if not body.strip():
+        raise Refusal(f"{name} has nothing after its frontmatter")
+    return body
 
 
 def regular_artifact(root: Path, path: Path) -> bytes:

@@ -1,0 +1,22 @@
+--- /private/tmp/claude-501/s/680680811278/scratchpad/astra-exp/variants/base-d0f838f8/SKILL.md	2026-12-11 12:25:39.223935532 +0500
++++ /private/tmp/claude-501/s/680680811278/scratchpad/astra-exp/variants/individual/SKILL.md	2026-12-11 12:36:28.855166025 +0500
+@@ -98,7 +98,7 @@
+ 
+ For every added inline comment that says what a call does or handles, open each member called by the code that the
+ comment sits on, and read its body and its doc comment. Where the callee already handles the case the comment describes,
+-and the comment adds no reason specific to this call site, the comment restates the callee's contract: a finding, and
++and the comment adds no reason specific to this call site, the repetition is taste unless the wording fails another check, and
+ the request is to delete the comment or to link the callee. Where the comment also gives such a reason, the request is
+ to cut only the part that restates the callee. For every added expression that carries no comment and that a competent
+ reader would misread or find arbitrary (a type operation, a cast, a fallback, a constant): a finding, and the request
+@@ -250,6 +250,10 @@
+ false`; any assertion whose message repeats the test's name or the values the assertion prints, or says only that it
+ failed; any parameterized case whose id is an index.
+ 
++Where one failed check stops another from running, consider each fault in isolation. If either fault alone would
++fail its check and each assertion meets the requirements above, file the suggestion to report both together as taste.
++A case that can pass with its own fault present, or an assertion that hides its operands, remains substantive.
++
+ ### Item 6: what the writer says it verified
+ 
+ Does the change carry, or the report state, the evidence that the tests can fail: the red run on the base commit, or

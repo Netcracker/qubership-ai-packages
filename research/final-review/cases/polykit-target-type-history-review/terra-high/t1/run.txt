@@ -1,0 +1,17 @@
+harness: codex
+cost_usd: 0.07
+tokens: 205923
+input_tokens: 202653
+cached_input_tokens: 156928
+output_tokens: 3270
+reasoning_output_tokens: 462
+turns: n/a
+tool_items: 24
+duration_s: 79
+effort: high
+model: gpt-6.1-terra
+skills_loaded: final-review, english-developer-style, test-authoring
+usage_scope: main session
+sb_index: built
+repo_skills_disabled: 0
+session_paths_rewritten: 4

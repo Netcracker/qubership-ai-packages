@@ -1,0 +1,29 @@
+--- /private/tmp/claude-501/s/680680811278/scratchpad/astra-exp/variants/base-d0f838f8/SKILL.md	2026-12-11 12:25:39.223935532 +0500
++++ /private/tmp/claude-501/s/680680811278/scratchpad/astra-exp/variants/criterion/SKILL.md	2026-12-11 12:27:48.465590924 +0500
+@@ -97,11 +97,10 @@
+ occurs in more than one place in the change, one finding lists every place.
+ 
+ For every added inline comment that says what a call does or handles, open each member called by the code that the
+-comment sits on, and read its body and its doc comment. Where the callee already handles the case the comment describes,
+-and the comment adds no reason specific to this call site, the comment restates the callee's contract: a finding, and
+-the request is to delete the comment or to link the callee. Where the comment also gives such a reason, the request is
+-to cut only the part that restates the callee. For every added expression that carries no comment and that a competent
+-reader would misread or find arbitrary (a type operation, a cast, a fallback, a constant): a finding, and the request
++comment sits on, and read its body and its doc comment. Where the comment repeats the callee's contract, suggest deleting the
++restatement or linking the callee. Removing an accurate repetition is taste unless the comment also fails another
++check in this item. Keep any reason specific to the call site. For every added expression that carries no comment and
++that a competent reader would misread or find arbitrary (a type operation, a cast, a fallback, a constant): a finding, and the request
+ names the question the comment must answer.
+ 
+ **Terms the change introduces.** Collect the words that the added comments and the added member names use as terms: a
+@@ -451,7 +450,9 @@
+ - **Churn**: the suggested version has the property it objects to, or changes wording with no fact behind it. Do not
+   report it; if it slipped in, delete it before the report goes out.
+ 
+-A finding whose label you cannot decide is taste.
++For a request, name the check the current version fails and the evidence that meets its condition. An item's topic or
++a companion skill's preference alone is insufficient. When the current version passes the check, an improvement in how
++the same facts or results are presented is taste. A finding whose label you cannot decide is taste.
+ 
+ ## 4. The report
+ 

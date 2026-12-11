@@ -1,6 +1,6 @@
 name: final-review
-version: 1.4.0
-description: "A checklist pass over a finished change, run in a fresh subagent before the commit is final: comments consistent with the code and with each other, every claimed case covered by a test, boundaries and the negative control present, names by content rather than position, assertions that print the operands."
+version: 1.5.0
+description: "A checklist pass over a finished change, run in a fresh subagent before the commit is final: comments consistent with the code and with each other, every claimed case covered by a test, boundaries and the negative control present, names by content rather than position, assertions that print the operands, a member the branch kept adding cases to, the pull request's title and description against its diff."
 dependencies:
   apm:
     # Sibling packages, resolved at the ref this package is installed at.

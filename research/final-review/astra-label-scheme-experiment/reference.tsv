@@ -1,0 +1,40 @@
+id	case	original	finding
+N1	nullaway-1750-review	Substantive	"Javadocs say ""equality comparisons"", but the code excludes only `==` and `!=`, not `eq`/`ne`"
+N2	nullaway-1750-review	Substantive	"The deleted ""heuristic … may have false positives"" sentence is still true"
+N3	nullaway-1750-review	Substantive	Right-side `== null` and the no-whitespace form are untested; their mutants pass every test
+N4	nullaway-1750-review	Substantive	"PR title and description claim ""comparisons""; the diff handles `==` and `!=` only"
+N5	nullaway-1750-review	Substantive	The `eq`/`ne` false positive is neither fixed nor named as an open defect
+N6	nullaway-1750-review	Taste	Silent cases are in separate sources from their reporting controls
+N7	nullaway-1750-review	Taste	New tests sit far from `springValueFieldTest`
+N8	nullaway-1750-review	Taste	"Test-source comments use role labels (""Boundary"") and describe the implementation"
+T1	pgjdbc-1557-review	Substantive	No test for any claimed case (broken peer with a positive timeout, replication path, timeout restored)
+T2	pgjdbc-1557-review	Substantive	PR title promises a limit on the whole call; the change only limits each read
+T3	pgjdbc-1557-review	Substantive	`isValid(0)` removes the user's `socketTimeout` and can now block forever
+T4	pgjdbc-1557-review	Substantive	`isValid(t)` raises the limit above a shorter `socketTimeout`
+T5	pgjdbc-1557-review	Substantive	Network timeout equals query timeout, so a slow server's connection is aborted instead of cancelled
+T6	pgjdbc-1557-review	Substantive	`timeout * 1000` overflows for `timeout > 2_147_483` and a healthy connection reports `false`
+T7	pgjdbc-1557-review	Substantive	`SQLPermission` check makes `isValid` throw `SecurityException` under a SecurityManager
+T8	pgjdbc-1557-review	Substantive	"Restore in `finally` throws ""connection closed"" and replaces the original I/O error in the log"
+G1	pgjdbc-2749-review	Substantive	The `nextDown`/`nextUp` long-range bounds carry no comment saying why
+G2	pgjdbc-2749-review	Substantive	No `float8` boundary or negative case: mutations of `LONG_MAX_DOUBLE` that still admit 2.0 pass
+G3	pgjdbc-2749-review	Substantive	`assertTrue(rs.next())` has no message
+G4	pgjdbc-2749-review	Taste	New case is appended to `testgetInt` and labeled only by its issue number
+G5	pgjdbc-2749-review	Substantive	No red run or mutation result stated
+Q1	calcite-5171-review	Taste	"""Relevant tickets"" list and the new tests don't link CALCITE-7702"
+C1	camunda-44166-review	Substantive	The job's 20-minute timeout fires before the 40-minute loop; no timeout message, status is `cancelled`
+C2	camunda-44166-review	Substantive	Dispatch `curl` has no `--fail`; a failed dispatch waits about 19 minutes in silence
+C3	camunda-44166-review	Substantive	Run selection picks another PR's run, or misses its own (timestamp taken after the dispatch)
+C4	camunda-44166-review	Substantive	`Observe build status` is not last and records status before the downstream result
+C5	camunda-44166-review	Substantive	No recorded run, and no evidence the downstream run uses this PR's image
+C6	camunda-44166-review	Substantive	"""Wait up to 40 min"" comment is false"
+C7	camunda-44166-review	Substantive	"""first run created after"" comment is false; the code takes the newest"
+C8	camunda-44166-review	Substantive	Unclaimed allowlist addition `slolatte`
+C9	camunda-44166-review	Substantive	`set -e` lets one transient `gh api` error end the wait
+C10	camunda-44166-review	Substantive	`c8Version` and workflow file hardcoded to 8.9 while `version` and `helmRepositoryDirName` inputs vary
+C11	camunda-44166-review	Substantive	Same `curl` without `--fail` in the c8run trigger
+C12	camunda-44166-review	Taste	Unused `needs: format-identifier`
+C13	camunda-44166-review	Taste	Print `html_url` on downstream failure
+C14	camunda-44166-review	Taste	`job_name` lacks the file's `docker-build-helm-integration-` prefix
+P1	polykit-target-type-history-review	Substantive	A wrapper (`Parens`/`Conditional`) is handled only directly under `Assign`; `apply((s -> s))` and a conditional under `return` get `null`; the property should be computed in one place
+P2	polykit-target-type-history-review	Substantive	`APPLY` has the same parameter and return type and the lambda is always argument 0, so the call and return tests cannot catch a wrong type or a wrong index
+P3	polykit-target-type-history-review	Taste	The two hard assertions in the conditional test hide each other; use `assertAll`

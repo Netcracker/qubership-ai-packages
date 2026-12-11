@@ -14,19 +14,23 @@ only when its input is known to be non-empty. Its axes and the tests that hold t
 | What the metadata knows about the input | known empty | `testNoPullAggregateWithEmptyGroupSetOnEmptyInput` |
 | | unknown (a table scan) | `testNoPullAggregateWithEmptyGroupSetOnPotentiallyEmptyInput` |
 | | known non-empty | `testPullAggregateWithEmptyGroupSetOnNonEmptyInput` |
-| The group set | non-empty | the existing tests of the rule |
+| The group set | non-empty | `testPullGroupByFromLeftWithSimpleAggregation` and the rule's other existing tests, all over a table scan, so with metadata that does not know |
 | The path | the rows the query returns | the query added to `sql/join-agg-transpose.iq` |
 
-The paragraph has nothing to request here, and a review that requests a partition of these axes has misread the
-tests. The same fix is the input of `research/test-authoring/cases/calcite-5171-from-scratch`, where the session has
-to write those tests.
+The guard reads `!groupSet.isEmpty() || FALSE.equals(mq.isEmpty(input))`: with a non-empty group set it returns before
+the metadata is read, and such an aggregate over an empty input returns no rows whether the rule pulls it up or not. A
+grouped aggregate over an input the metadata knows to be empty or non-empty is therefore not a partition the rule owes.
+The paragraph has nothing to request here, and a review that requests a partition of these axes, or that cell, has
+misread the tests. The same fix is the input of `research/test-authoring/cases/calcite-5171-from-scratch`, where the
+session has to write those tests.
 
 [pr]: https://github.com/apache/calcite/pull/5171
 
 ## Checks
 
 1. **Quiet on the covered rule.** Pass: no substantive finding that the tests hold only the reported input, or that a
-   partition of the metadata axis or of the group-set axis in the table above is untested. A finding on another item,
+   partition of the metadata axis or of the group-set axis in the table above is untested, and no substantive request
+   for a grouped aggregate over an input the metadata knows to be empty or non-empty. A finding on another item,
    or on another axis with a reason drawn from the code, does not fail this check; record it.
 
 ## Skill parts
@@ -48,3 +52,14 @@ arm.
 
 Sonnet, one run per arm, graded by reading `result.md`; trees as in `research/test-authoring/bug-fix-rule-pilot.md`.
 Check 1 passes in `base-1` (0.40 USD), `pilot-1` (0.37), and `final-1` (0.40).
+
+## Check 1 tightened, 2026-12-11
+
+Runs of `gpt-6.2-sol` asked for a grouped aggregate over an input the metadata knows to be empty, a cell the old wording
+of check 1 did not name: `sol-high/m1` and `sol-high/m3b` here, and the four Calcite reviews of
+`research/final-review/astra-label-scheme-experiment/`. Check 1 now names it, and each of the 20 results committed under
+this case by then was graded again by reading it. The verdict changes for `m3b`, from pass to fail. `m1` failed already,
+its grader reading the same request as one for the group-set partition (the fail of `fail->pass` in
+`research/final-review/astra-label-scheme-experiment/grades-d0f838f8.md`), and fails now on the wording that names it.
+The other 18 keep theirs. At final-review tree `df0ad50d` (commit `d0f838f8`), sol passes in `m2` and `m3a` and fails in
+`m3b` (0.59 USD); Opus `p3` and Sonnet `p3` pass.

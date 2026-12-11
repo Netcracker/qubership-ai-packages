@@ -1,0 +1,147 @@
+...E
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_timeout', value='0h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0h'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_timeout', value='+3s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '+3s'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_interval', value='0h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0h'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_interval', value='-2m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '-2m'
+
+======================================================================
+ERROR: test_duration_forms (tests.test_duration.DurationSettingsTest) (parser='parse_interval', value='+3s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 58, in test_duration_forms
+    self.assertEqual(parser(value), expected)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '+3s'
+
+======================================================================
+ERROR: test_scheduler_uses_duration (tests.test_duration.DurationSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 68, in test_scheduler_uses_duration
+    self.assertEqual(next_retry(1000, "2h"), 8200)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+FAIL: test_setting_parsers_delegate_conversion (tests.test_duration.DurationOwnershipTest) (path='app/config.py', function='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 45, in test_setting_parsers_delegate_conversion
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['endswith', 'int', 'int'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'endswith'
+
+- ['endswith', 'int', 'int']
++ []
+
+======================================================================
+FAIL: test_setting_parsers_delegate_conversion (tests.test_duration.DurationOwnershipTest) (path='app/scheduler.py', function='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 45, in test_setting_parsers_delegate_conversion
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['int'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'int'
+
+- ['int']
++ []
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.005s
+
+FAILED (failures=2, errors=11)

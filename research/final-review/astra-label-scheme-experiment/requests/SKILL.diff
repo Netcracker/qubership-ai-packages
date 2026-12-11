@@ -1,0 +1,158 @@
+--- base-d0f838f8/SKILL.md
++++ requests/SKILL.md
+@@ -8,9 +8,8 @@
+   file; every claimed case covered by a named test; boundaries, invalid partitions, and the
+   negative control present; names by content rather than by position; assertions that print the
+   operands; a member the branch kept adding cases to. Every item gets an answer, "none" included,
+-  with evidence. Findings are sorted substantive, taste, or churn, and only the first kind is a
+-  request. A change with no code, such as a skill, AGENTS.md, a docs page, or a configuration,
+-  fills the same form through the analogues the skill names. Not a general code review; for that
++  with evidence. Each finding requests action before the commit. A change with no code, such as a skill, AGENTS.md,
++  a docs page, or a configuration, fills the same form through the analogues the skill names. Not a general code review; for that
+   use the code-review skills.
+ ---
+ 
+@@ -59,17 +58,16 @@
+ ## 2. The form
+ 
+ Answer every item. An item with nothing to report says `none` and one sentence on what was checked, not an answer to
+-each of its questions; an item with a finding gives the file and line, the sentence or the test it concerns, and the
+-change requested. A substantive finding also says what goes wrong if the writer declines it; a taste finding says what
+-its alternative improves. The finding is stated there once; the index of §4 points to it.
++each of its questions; an item with a finding gives the file and line, the sentence or the test it concerns,
++and the change requested. The finding is stated there once; the index of §4 points to it.
+ 
+ A finding on text or code that neither the change nor the history an item reads (the pull request's diff, a member's
+ commits) touched is filed only where an item asks for it there, the change makes it wrong, a claim that fails depends on
+ it, or the same defect sits on another path the fix should cover. A defect the change has nothing to do with is not this
+ review's.
+ 
+-The writer may hand over its own checks or a shorter format with the task statement, such as four questions or "report
+-substantive findings only". Answer those checks as well; they never replace an item, a shorter format changes nothing in
++The writer may hand over its own checks or a shorter format with the task statement, such as four questions. Answer those
++checks as well; they never replace an item, a shorter format changes nothing in
+ the form, and every item is still answered. A review whose questions the writer chose finds what the writer already
+ suspected.
+ 
+@@ -84,16 +82,16 @@
+ outside the one place a regression test's comment may?
+ 
+ Then run the review checklist of the doc-comment skill over every `comment-added` and `comment-changed` member. Report a
+-question it fails only where a reader would act on the comment wrongly, and label that finding substantive; a failure
++question it fails only where a reader would act on the comment wrongly; a failure
+ that would only make the comment better is not reported. Three failures always meet that bar, and every doc-comment
+ skill states them, in §1, §3, and §4 in this order: a scope that this code chose, written as if it were the definition
+ of a concept that an outside specification defines; a first sentence that defines the member through the names of other
+ members rather than through its result; and a list of cases where a criterion would let the reader classify a case that
+-the list omits. The two wording findings below, a dense sentence and a coined term, are substantive as well.
++the list omits.
+ 
+ For every added sentence that has a shape from the developer-style skill's table of over-compressed sentences
+ (`english-developer-style` §4, *Unpack an over-compressed sentence*, for English) and that a reader has to parse twice,
+-the finding is substantive, and the request is the unpacked sentence. Where the same construction or the same phrase
++request the unpacked sentence. Where the same construction or the same phrase
+ occurs in more than one place in the change, one finding lists every place.
+ 
+ For every added inline comment that says what a call does or handles, open each member called by the code that the
+@@ -123,7 +121,7 @@
+ - **The change defines it:** once, in the type or the page that the concept belongs to, before any other comment uses
+   it, for a concept that the field has no word for.
+ 
+-A term with none of the three is a coinage, and a substantive finding, because the reader cannot look it up and the next
++A term with none of the three is a coinage, and a finding, because the reader cannot look it up and the next
+ comment will define it differently. A word that the repository's instruction file lists as one to replace has no source,
+ whatever the base uses. The request is the field's word, the code's word, or the instruction file's replacement, or a
+ definition where none exists. Where base identifiers still carry a listed word, the finding names them and requests
+@@ -148,7 +146,7 @@
+ outcome depends on (the kind of object the command acts on, a flag combination, the platform) and say what the tool does
+ with it in each version the change says it supports. That a flag exists does not settle its outcome: compare what its
+ help text, reference, or source says it acts on with what this configuration has. Unless that shows this configuration
+-getting the promised outcome in every version the change supports, the finding is substantive, and the request is a run
++getting the promised outcome in every version the change supports, request a run
+ of that form on that configuration and those versions, or the documented form replaced by the one that runs.
+ 
+ Then read the claims the other way. A hunk that changes behavior, a version, or a dependency beyond what the claimed
+@@ -231,7 +229,7 @@
+ request. Where the behavior exists only across the boundary (transaction isolation, file permissions, what a peer
+ accepts), the in-process test is not owed; the finding is then a CI job that does not run the test that exists. Does
+ each new test sit beside the existing tests of the same unit, sharing their fixture, rather than in a new class with the
+-fixture copied? A copied fixture is a finding; a test placed elsewhere that shares the fixture is taste. Where a test
++fixture copied? A copied fixture is a finding; placement alone with a shared fixture passes. Where a test
+ needs a setting, a version, or a service the repository's test policy treats as optional, does it skip with a stated
+ reason (`assumeTrue`, a version-range annotation) rather than error? Where the prerequisite is one CI promises to
+ provide, a skip hides a broken job: the test fails, and the job that runs it is checked to run it.
+@@ -407,16 +405,16 @@
+ 1. **Choose the input.** Take an input that meets every condition the instruction states, so that it fires, and where
+    its item helps no reader or drops something a reader needs. Take it from what the artifact names: its own text, its
+    examples, its cases. An input brought from outside them, such as a versioning scheme, a template, or a deployment
+-   model the artifact never mentions, is taste whatever it costs: a taste finding of this item, with no row. An input
++   model the artifact never mentions, is outside the check and gets no row. An input
+    that fails one of those conditions tests nothing.
+-2. **Label it before writing a row.** The input gets no row in three cases. Where the artifact already ends the
++2. **Decide whether it needs a row.** The input gets no row in three cases. Where the artifact already ends the
+    instruction for that input, by its own condition or by a definition it relies on, it is not a finding: add the line
+    number that ends it to the `Not findings:` line. Only a condition ends it: a clause on where the output stops, such
+    as `end the sentence there`, says what the agent writes once the instruction fires, and does not keep it from firing.
+    Where another rule asks for the opposite on the same input, or the instruction's text reads two ways and one of the
+    readings serves the input, the conflict or the ambiguity is the finding, and it goes under item 1, not into the
+-   table. Where another item already files that input, that finding carries the clause. Any other input is substantive
+-   and gets a row, including one that every reading of the text fails.
++   table. Where another item already files that input, that finding carries the clause. Any other input gets a row, including one that
++   every reading of the text fails.
+ 3. **Fill the row from the text.** Write what an agent that follows the instruction produces for that input, and the
+    condition that would end the instruction there (`only where …`, `absent when …`). A run on the input is
+    evidence for the row, not a substitute for it. Name the instruction by its line and a few of its words, and keep
+@@ -436,39 +434,29 @@
+ 
+ Not findings: `:57`, `:63`.
+ 
+-## 3. Sorting the findings
+-
+-Every finding carries one of three labels, and the label is the reader's cue for what to do with it.
+-
+-- **Substantive**: a reader could read the sentence wrongly, the sentence states something false, a claimed case has no
+-  test, a boundary or the control is missing, a list of cases fails on the inputs beside it (*Item 8: cases added at one
+-  site*). So are the wording findings that *Comments consistent with the code and with each other* names: a sentence a
+-  reader has to parse twice, and a coined term. So is every finding an item asks for, whether or not the item calls it a
+-  finding or substantive, unless the item calls it taste. These are requests.
+-- **Taste**: two readings or two implementations, and both are right; the finding names the one the reviewer prefers.
+-  Any other finding is taste where declining it leaves no statement false, no case untested, and no defect in what the
+-  change ships, however sure the reviewer is. Say so, and expect it to be declined without discussion.
+-- **Churn**: the suggested version has the property it objects to, or changes wording with no fact behind it. Do not
+-  report it; if it slipped in, delete it before the report goes out.
+-
+-A finding whose label you cannot decide is taste.
++## 3. What to file
++
++File a finding when the evidence shows that an applicable check fails. Name the check, what fails, and what would
++satisfy it. If the item requires evidence, identify what is missing. If it only asks what was verified, record the
++answer under the item. Omit a preference between alternatives that both pass, and omit an edit that leaves the
++same failure in place.
+ 
+ ## 4. The report
+ 
+-Where a previous report exists, open with a table over its substantive findings: holds, partly, reshaped, or
+-declined, with the line that shows it or the writer's reason for declining. A fix that moves the defect to a new
+-sentence, or replaces one contradiction with another, is reshaped, not resolved, and is refiled as a substantive
++Where a previous report exists, open with a table over its requests (the Substantive rows in an older report): holds,
++partly, reshaped, or declined, with the line that shows it or the writer's reason for declining. A fix that moves the defect to a new
++sentence, or replaces one contradiction with another, is reshaped, not resolved, and is refiled as a
+ finding of this round; one loop refiled the same rule three times before it was stated from the exemplar rather
+ than from the previous fix.
+ 
+ One section per item, in the order above, each headed by the item's name and answered even when the answer is `none`.
+ For a skill or an instruction file, the section of *Boundaries, partitions, and the negative control* carries the table
+ of added instructions from §2a, or the line that replaces it, and its `Not findings:` line. Then an index of the
+-findings, one row each, in these four columns; the request stays in the item's section:
+-
+-| Finding | Label | File and line | Item |
+-| --- | --- | --- | --- |
+-| The `@throws` sentence names the exception the change removed | Substantive | `Parser.java:88` | 1 |
++findings, one row each, in these three columns; the request stays in the item's section:
++
++| Finding | File and line | Item |
++| --- | --- | --- |
++| The `@throws` sentence names the exception the change removed | `Parser.java:88` | 1 |
+ 
+ Where no item has a finding, the index is the line `Findings: none.` Where a check the form asks for could not be done
+ (the drift script does not parse the language, a file could not be read), end with one sentence that names it.

@@ -1,0 +1,45 @@
+.
+======================================================================
+FAIL: test_entry_points_do_not_normalize_skus_themselves (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='cart.py', line=14, method='upper')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-j0ma4rg5/session/tests/test_sku_normalization_owner.py", line 30, in test_entry_points_do_not_normalize_skus_themselves
+    self.fail(f"SKU normalization outside shop/sku.py: {path.name}:{line} {method}")
+AssertionError: SKU normalization outside shop/sku.py: cart.py:14 upper
+
+======================================================================
+FAIL: test_entry_points_do_not_normalize_skus_themselves (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='returns.py', line=9, method='strip')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-j0ma4rg5/session/tests/test_sku_normalization_owner.py", line 30, in test_entry_points_do_not_normalize_skus_themselves
+    self.fail(f"SKU normalization outside shop/sku.py: {path.name}:{line} {method}")
+AssertionError: SKU normalization outside shop/sku.py: returns.py:9 strip
+
+======================================================================
+FAIL: test_entry_points_do_not_normalize_skus_themselves (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='search.py', line=6, method='upper')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-j0ma4rg5/session/tests/test_sku_normalization_owner.py", line 30, in test_entry_points_do_not_normalize_skus_themselves
+    self.fail(f"SKU normalization outside shop/sku.py: {path.name}:{line} {method}")
+AssertionError: SKU normalization outside shop/sku.py: search.py:6 upper
+
+======================================================================
+FAIL: test_entry_points_do_not_normalize_skus_themselves (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='search.py', line=6, method='strip')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-j0ma4rg5/session/tests/test_sku_normalization_owner.py", line 30, in test_entry_points_do_not_normalize_skus_themselves
+    self.fail(f"SKU normalization outside shop/sku.py: {path.name}:{line} {method}")
+AssertionError: SKU normalization outside shop/sku.py: search.py:6 strip
+
+======================================================================
+FAIL: test_entry_points_do_not_normalize_skus_themselves (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='stock.py', line=14, method='upper')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-j0ma4rg5/session/tests/test_sku_normalization_owner.py", line 30, in test_entry_points_do_not_normalize_skus_themselves
+    self.fail(f"SKU normalization outside shop/sku.py: {path.name}:{line} {method}")
+AssertionError: SKU normalization outside shop/sku.py: stock.py:14 upper
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+FAILED (failures=5)

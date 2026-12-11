@@ -1,0 +1,7 @@
+test_duration_settings_delegate_to_shared_parser (tests.test_duration_ownership.DurationOwnershipTest) ... ok
+test_port_rejects_duration_suffix (tests.test_duration_ownership.DurationOwnershipTest) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK

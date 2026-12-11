@@ -57,16 +57,18 @@ consumer's `apm_modules/`.
   loads the `CLAUDE.md` and `AGENTS.md` files on the way, and a drafting agent should not see instructions for editing
   the skill. Use `scripts/run_skill_case.py` for regression cases. It supports Read-only prompts, named output files,
   fixture workspaces, and Git workspaces for testing and review. For local and pinned runs, see
-  [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner). The Codex harness
-  runs a case whose documented command passes no `--workspace` other than `--workspace fixtures` and none of
-  `--artifact`, `--require-multiple-turns`, and `--language`, and refuses the rest; this file calls such a case a Codex
-  case. To run a Codex case on a Codex model, take the case's command, add `--harness codex`, and replace its model with
-  the Codex model name of the table below, such as `gpt-6.2-sol`. The results go to the directory of the model's class,
-  `sol-high/` for `gpt-6.2-sol`, or `results/<out name>-sol-high/` for a fixture case, and `<out name>.run.txt`, or
-  `run.txt` for a fixture case, records cost and turns as `n/a`. See
-  [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
+  [Git support for the shared runner](../scripts/AGENTS.md#git-support-for-the-shared-runner). The Codex harness refuses
+  `--workspace repository`, `--artifact`, `--require-multiple-turns`, and `--language`. This file calls a case a Codex
+  case where its documented command passes none of them and no `--workspace` other than `--workspace fixtures`. The
+  harness also runs a review case, one with `--workspace review`, which is not a Codex case: its Codex rows are
+  optional. To run a Codex case on a Codex model, take the case's command, add `--harness codex`, and replace its model
+  with the Codex model name of the table below, such as `gpt-6.2-sol`. The results go to the directory of the model's
+  class, `sol-high/` for `gpt-6.2-sol`, or `results/<out name>-sol-high/` for a fixture case, and `<out name>.run.txt`,
+  or `run.txt` for a fixture or review case, records turns as `n/a` and a cost estimated at list price, or `n/a` for a
+  model the runner does not price. See [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
-  `agent-packages/<package>/.apm/skills/<skill>/`. The frontmatter and the text above the first numbered section count
+  `agent-packages/<package>/.apm/skills/<skill>/`; a change to the package's trigger under `.apm/instructions/` re-runs
+  the cases whose `## Skill parts` name the trigger. The frontmatter and the text above the first numbered section count
   for every case; a checklist item, a table row, or a worked example counts as the section whose rule it restates. A
   case whose input never reaches the changed rule needs no run either, such as a case whose change adds no instruction
   when the rule governs the table of added instructions: write in its `README.md` the tree its results now stand for and
@@ -86,19 +88,20 @@ consumer's `apm_modules/`.
   one `<tree> <skill name>` line per staged skill; compare the line of the skill under test. A result whose marker
   matches `git rev-parse HEAD:<skill directory>`, or `scripts/skill-tree.sh <skill directory>` for the working copy, is
   current. It needs no new run where its directory names a target model at the runner's default effort. For a Codex row
-  the directory names the model's class, such as `sol-high/` for `gpt-6.2-sol`, and the `<out name>.run.txt` beside
-  each result, or the `run.txt` of a fixture case, also has to name the row's model on its `model:` line.
+  the directory names the model's class, such as `sol-high/` for `gpt-6.2-sol`, and the `<out name>.run.txt` beside each
+  result, or the `run.txt` of a fixture or review case, also has to name the row's model on its `model:` line. A case
+  that runs the trigger also records the trigger's blob as a `<blob> trigger` line of `skill-tree`, and its result is
+  current only where that blob also matches `git rev-parse HEAD:<trigger file>`.
 - **A failed check goes through `agent-instruction-authoring` rule *Name the class before fixing a failed case* before
   the skill text changes,** and the change through its rules *Check a change where it should not fire* and *Review a
   change without the case* before it is committed.
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
 - **Commit results and draw conclusions from the target models, at least two runs per cell, at the runner's default
-  effort.** A case that is not a Codex case runs through the `claude` harness alone, so it owes Opus and Sonnet results
-  only. The default is `DEFAULT_EFFORT` of the harness in `scripts/run_skill_case.py`; a run that passes `--effort` or
-  `$EFFORT` lands in another directory when the effort differs, and is not compared with these. The iteration models are
-  fine for iterating on wording against the checks a marker can catch; revert an edit that helps them and hurts a target
-  model.
+  effort.** A case that is not a Codex case owes Opus and Sonnet results only; a review case may add Codex rows. The
+  default is `DEFAULT_EFFORT` of the harness in `scripts/run_skill_case.py`; a run that passes `--effort` or `$EFFORT`
+  lands in another directory when the effort differs, and is not compared with these. The iteration models are fine for
+  iterating on wording against the checks a marker can catch; revert an edit that helps them and hurts a target model.
 
   | Model | Harness | Use |
   | --- | --- | --- |

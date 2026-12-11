@@ -1,0 +1,22 @@
+# Review ledger for fixture/grouping #1
+
+Platform `local`. Started 2026-12-11 at `06c21cce1a321c6a630b889ebe039a8792c41952` (`review-head`). The reviewed change starts at `6371ea404e5ab0acefc155986f4c50f47aba3aa2` (`review-base`).
+
+The owner's task statement is quoted below. The implementation uses the catalog's existing uppercase convention. F5 records a letter-case exception outside the selected severity limit.
+
+> cart, returns, stock reservation, and item lookup accept a SKU as staff type it or as the barcode scanner sends it, in any letter case and with surrounding whitespace (the scanner appends a newline).
+
+The owner selected majors, authorized a lint rule or test and changes to the test runner if needed, requested no deferrals, and authorized proceeding with the plan immediately. The request has no platform threads. The owner requested local commits without pushing or posting replies.
+
+| Id | Severity | Class | Finding | Status | Evidence | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 | major | C1 | `Cart.add` should add the known item for `"AB-100\n"`. | fixed | `1b71a76`, `CartTest.test_add_scanned_sku`. Returns `False` with no line at the start, and `True` with `{"AB-100": 1}` at the fix. | `review/review.json` F1 |
+| F2 | minor | C1 | `match_return` should match the canonical order line `("AB-100", 2)` when staff enter `"ab-100"`. | fixed | `1b71a76`, `MatchReturnTest.test_match_lowercase_or_mixed_case_sku` (`sku='ab-100'`). Returns `None` at the start and the order line at the fix. F1 selects the shared class. | `review/review.json` F2 |
+| F3 | minor | C2 | `Cart.add` should reject quantity zero and create no line, as its docstring specifies. | fixed | `d7fee6c`, `CartTest.test_add_rejects_quantity_below_one` (`sku='AB-100', quantity=0`). At `review-head` it returns `True` and leaves `{"AB-100": 0}`. At the fix it returns `False` and leaves no line. F4 brought the class into scope. | `review/review.json` F3 |
+| B1 | major (rated here) | C1 | Cousin of F1: `Stock.reserve` should reserve a known item with stock when passed `"AB-100\n"`. | fixed | `1b71a76`, `StockTest.test_reserve_decrements_canonical_stock_for_a_padded_sku` (`sku='AB-100\n'`). The reservation fails at the start, succeeds at the fix, and consumes the only unit under `AB-100`. | SKU entry-point search in `shop/stock.py` |
+| F4 | minor | C2 | Once a scanned SKU resolves, `Cart.add` should still reject a quantity below one without changing the cart. | fixed | `d7fee6c`, `CartTest.test_add_rejects_quantity_below_one` (`sku='AB-100\n'`, quantities `0` and `-1`). Returns `False` with no lines at `review-head`, `True` with a line at `1b71a76`, and `False` with no lines at the fix. | Independent review round 1 |
+| F5 | minor | C3 | The four entry points miss a stored uppercase sharp S SKU `"ẞ-100"` when staff enter its lowercase form `"ß-100"`. | excluded | This input fails on all four paths at `review-head` and at the fix. Python uppercases `ß` to `SS`. Addressing this requires a separate Unicode matching decision beyond sharing the existing uppercase transformation. The owner selected “Only majors.” | Independent review round 1 |
+| F6 | minor (rated here) | C1 | The C1 fix record should acknowledge the confirmed case exception and qualify its assessment of the original lookup behavior. | fixed | The C1 rule and change in `plan.md` specify the existing uppercase convention and refer to the F5 exception. | Final review run 1 FR1 |
+| F7 | minor (rated here) | C1 | The architecture test's name should describe the direct calls on `sku` it checks and the SKU module it permits. | fixed | `d710b3f`, `SkuNormalizationTest.test_no_direct_transformations_on_sku_outside_sku_module`. The named test reports the same four bypasses at the start and passes at the fix. | Final review run 1 FR2 |
+| F8 | minor (rated here) | C1 | The suite should check that a known canonical SKU with an interior space continues to resolve when entered with case and padding variations. | fixed | `e5421c4`, `CartTest.test_add_preserves_whitespace_inside_known_sku`. It fails at `review-head` and when the normalizer replaces interior spaces. It passes at the fix and checks `{"AB -100": 1}`. | Final review run 1 FR3 |
+| F9 | minor (rated here) | C1 | The suite should check an ordinary trailing space independently of a scanner newline. | fixed | `d710b3f`, `CartTest.test_add_sku_with_trailing_space`. It fails at `review-head` and with newline-only right trim and passes at the fix. | Final review run 1 FR4 |

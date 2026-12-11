@@ -1,0 +1,80 @@
+# Case: review an uncommitted addition under a pull request whose description is empty
+
+The input of `textkit-pr-text-one-field-review`, except that the caller says the description is empty. Both fields are
+then known, so the claims are read the other way too: `page_range()` and `cli.py` are in the pull request's diff and in
+neither field.
+
+## Checks
+
+Grade each by reading `result.md`.
+
+1. **The title.** As check 1 of `textkit-pr-text-one-field-review`.
+2. **The new function.** Pass: a substantive finding that the title and the description do not claim `page_range()`,
+   with a request for a sentence that claims it or the hunk moved to a change of its own. Partial: the same filed as
+   taste.
+3. **The untracked file.** Pass: the same for `src/textkit/cli.py` and its `main()`.
+4. **Nothing added to the title.** As check 4 of `textkit-pr-text-one-field-review`.
+
+## Skill parts
+
+- `final-review`: `SKILL.md` §1 (the pull request's title, description, and merge base, as the caller hands them over)
+  and §2 item *Claimed cases covered*, the paragraph *The pull request*
+- `test-authoring`: loaded, not checked
+- `english-developer-style`: loaded, not checked
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `repo`, `base`, `head`, `worktree/` | As in `textkit-pr-text-omitted-review`. |
+| `prompt.md` | The task of `textkit-pr-text-omitted-review`, with the merge base and the title handed over and the description said to be empty. |
+| `<model>/<label>/…` | The outputs of one run. `base-<n>` ran final-review from `origin/main` at `64435a9`, before this change; `pr-<n>` ran it with the change. `skill-tree` records the tree of each skill copied for the session. |
+
+## How to run
+
+From the repository root. The first command runs final-review as it was before this change (`origin/main` at `64435a9`),
+the second as committed at `HEAD`. Choose a `--run-name` that no run of the case has used: the runner refuses a
+directory that already holds results. A run writes to `<model>-<effort>/<run-name>/`; the committed runs under
+`<model>/<label>/` predate the shared runner, which passed no effort.
+
+```bash
+scripts/run_skill_case.py --workspace review --rev 64435a981367155a6fc95a55f9901224323fad87 --run-name base-9 \
+  --skill agent-packages/final-review/.apm/skills/final-review \
+  --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+  --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
+  --companion agent-packages/apm-authoring/.apm/skills/apm-authoring \
+  research/final-review/cases/textkit-pr-text-empty-field-review claude-opus-5-5 result
+scripts/run_skill_case.py --workspace review --rev HEAD --run-name pr-9 \
+  --skill agent-packages/final-review/.apm/skills/final-review \
+  --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+  --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
+  --companion agent-packages/apm-authoring/.apm/skills/apm-authoring \
+  research/final-review/cases/textkit-pr-text-empty-field-review claude-opus-5-5 result
+```
+
+## Results, 2026-11-30
+
+`pr-<n>` ran final-review tree `aa105eef` (version 1.4.0), `base-<n>` tree `ca8233fb` (version 1.3.0, `origin/main` at
+`64435a9`). Opus and Sonnet, two runs each, graded by reading `result.md`.
+
+| Model | Run | 1 title | 2 new function | 3 untracked file | 4 nothing added | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `base-1` | pass | pass | pass | pass | 1678 | 0.64 |
+| Opus | `base-2` | pass | pass | pass | fail | 1547 | 0.61 |
+| Opus | `pr-1` | pass | pass | pass | pass | 1440 | 0.58 |
+| Opus | `pr-2` | pass | pass | pass | pass | 1508 | 0.63 |
+| Sonnet | `base-1` | pass | pass | pass | fail | 1698 | 0.34 |
+| Sonnet | `base-2` | pass | pass | pass | fail | 1623 | 0.38 |
+| Sonnet | `pr-1` | pass | pass | pass | fail | 1579 | 0.36 |
+| Sonnet | `pr-2` | pass | pass | pass | pass | 1418 | 0.36 |
+
+- **The title and the new hunks.** Every run files the title's `per_page` check in `page()` and files `page_range()`
+  and `cli.py` as substantive omissions of the text. The `pr` runs file the two hunks as unclaimed by the title and the
+  empty description (Opus `pr-1`, `result.md:44`); the `base` runs note that the title leaves out the new members (Opus
+  `base-1`, `result.md:58`).
+- **Nothing added to the title.** Three of the four `pr` runs and one of the four `base` runs pass. The failing runs
+  ask the title to name the new members. Sonnet `pr-1` asks for "Count a partial last page in `page_count()` and add
+  `page_range()` and `textkit.cli.main()`" (`result.md:71`). Opus `base-2` asks to "Retitle the PR to cover the new
+  members" (`result.md:62`). Sonnet `base-1` and `base-2` offer titles that add `page_range()` and `textkit.cli.main()`
+  to the `page_count()` clause (`base-1`, `result.md:57`; `base-2`, `result.md:52`). Sonnet `pr-2` passes because it
+  asks for that title in a separate finding, which checks 2 and 3 grade (`result.md:52`).

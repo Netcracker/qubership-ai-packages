@@ -1,0 +1,267 @@
+Case nullaway-1750
+## 1. Comments consistent with the code and with each other
+
+- **[label removed].** The Javadocs describe the patterns as recognizing standalone SpEL tokens and equality operands. Both patterns match raw text. For example, `#{'!= null'}` matches the comparison pattern even though the characters are inside a string literal. Describe the text each pattern matches and state the limits of the heuristic in the method’s summary and `@return`. The current wording gives maintainers a stronger guarantee than the scanner provides. [SpringHandler.java:20](nullaway/src/main/java/com/uber/nullaway/handlers/SpringHandler.java:20)
+- **[label removed].** The comment above `replaceAll` repeats the comparison pattern’s documented contract. Keep the reason for scanning again, such as “A separate `null` literal can still be the result of the expression.” The repeated description gives readers a second place to check when the pattern changes. [SpringHandler.java:67](nullaway/src/main/java/com/uber/nullaway/handlers/SpringHandler.java:67)
+- **[label removed].** The fixture comments use the compressed labels “SpEL conditional” and “Boundary,” and “comparison-only nulls” introduces shorthand for `null` used as an operand. Remove the comments that restate the expressions and diagnostic markers. In particular, “The heuristic correctly strips comparison-only nulls” describes the implementation and overstates what the fixture establishes. See `english-developer-style` §§4 and 4a and `test-authoring` §7. [FrameworkTests.java:3250](nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java:3250), [ternary comments](nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java:3268), [left-operand comments](nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java:3290)
+
+## 2. Claimed cases covered
+
+| Claimed behavior | Named test |
+| --- | --- |
+| `someBean != null` in the reported ternary produces no field-initialization diagnostic | `springValueSpelWithNullInConditional`. The base pattern matches this input. |
+| A comparison followed by a ternary branch that returns `null` still produces the initialization diagnostic | `springValueSpelNullAsReturnValue`. Both branches are covered, with field-specific `@NonNull field '…' not initialized` expectations. |
+| A left-hand `null` operand of `!=` or `==` produces no diagnostic | `springValueSpelNullComparisonLeftSide`. Both operators are present. |
+| Existing behavior for property placeholders, literal values, and SpEL that returns `null` directly or through a placeholder default | `springValueFieldTest`. The fixture extraction preserves these cases and their expectations. |
+
+The broader claims about comparison operands and preserving diagnostics have counterexamples in items 3 and 7. The reviewed range contains no unclaimed behavior hunk or documented command. The quoted title and description were checked against the reviewed tree. The PR merge base was not separately identified. [FrameworkTests.java:1848](nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java:1848), [new regression tests](nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java:3242)
+
+## 3. Boundaries, partitions, and the negative control
+
+The rule is that a comparison operand alone should leave the initialization check suppressed, while a `null` result should keep the check active. The relevant inputs are the role of `null`, the operator and operand side, token boundaries, and the enclosing expression.
+
+- **[label removed].** `#{1 == null ? {'fallback'}[0] : null}` evaluates to `null`. The base regex reports the field because it sees the comparison operand before the inline list’s closing brace. After removal, the second scan stops at that brace and misses the result `null`. Scan the full SpEL fragment before deciding to skip initialization checking, and add a regression that requires the diagnostic for this input. [SpringHandler.java:64](nullaway/src/main/java/com/uber/nullaway/handlers/SpringHandler.java:64)
+- **[label removed].** Add coverage for right-hand `==` with no intervening whitespace, such as `#{1==null?'yes':'no'}`, and for an empty annotation value and an identifier containing `null`, such as `#{#nullValue}`. The current fixtures leave the right-hand equality spelling, empty input, and the identifier boundary unverified. The existing else-branch case is a base-green control by inspection. Pair each silent regression with a field in the same compilation that keeps the comparison and changes one result branch to `null`. That control shows the checker is active in the same fixture. See `test-authoring` §§4 and 7. [FrameworkTests.java:3242](nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java:3242)
+
+## 3a. Level, placement, and the environment
+
+**[label removed].** Move the three new methods beside `springValueFieldTest` so the Spring `@Value` coverage can be read together. The tests already use the existing compilation fixture and exercise the diagnostic without a Spring runtime or external service. [FrameworkTests.java:1848](nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java:1848)
+
+## 4. Names by content, not by position
+
+None. Left operand, then branch, and else branch identify syntactic roles that affect the cases.
+
+## 5. The failure report
+
+**[label removed].** `springValueSpelNullAsReturnValue` and `springValueSpelNullComparisonLeftSide` each put two independent cases in one compilation. The configured Error Prone 2.50.0 helper stops checking at the first mismatch (`DiagnosticTestHelper.java:261` and `:289`). If both expected ternary diagnostics disappear, the report identifies only the first missing one. Give each scenario a named test, with its nearest control in the same compilation where applicable. The existing diagnostic markers already identify the expected field and warning. See `test-authoring` §7. [FrameworkTests.java:3260](nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java:3260)
+
+## 6. What the writer says it verified
+
+None. The commit message describes a test-first sequence, but the reviewed range contains one commit and supplies neither a recorded failing run on the base nor a mutation verdict.
+
+## 7. Siblings of the change
+
+**[label removed].** The same false positive remains for `#{null == null ? 'yes' : 'no'}`, `#{1 ne null ? 'yes' : 'no'}`, `#{1 != (null) ? 'yes' : 'no'}`, and `#{1 != null ? 'null' : 'no'}`. The first leaves one operand behind because the regex matches cannot overlap. The next two evade removal, and the last leaves `null` inside a quoted result that the second scan counts as a literal. Each expression yields a non-null string. Cover these forms or narrow the claim and record the remaining inputs as open defects. See `test-authoring` §4. [SpringHandler.java:33](nullaway/src/main/java/com/uber/nullaway/handlers/SpringHandler.java:33)
+
+`SpringHandler.shouldSkipFieldInitializationCheck` is the sole caller of the SpEL helper. NullAway’s field checks reach it through `CompositeHandler`. The Jakarta persistence sibling reads JPA annotations, and the four callers of the new test stub only supply the annotation declaration. The repository search found no separate SpEL handler or current documentation stating the old behavior. [SpringHandler.java:37](nullaway/src/main/java/com/uber/nullaway/handlers/SpringHandler.java:37)
+
+## 8. Cases added at one site
+
+None. The history drift scan found no production member changed by three or more commits. The reviewed range contains one commit.
+
+## Findings index
+
+
+Findings to label in order:
+1. Pattern Javadocs overstate what the regex recognizes
+2. Inline comment repeats the pattern contract
+3. Fixture comments repeat cases and introduce shorthand
+4. Inline-list brace hides a real `null` result
+5. Input boundaries and paired controls are missing
+6. New tests sit apart from existing `@Value` coverage
+7. First mismatch can hide another failing scenario
+8. Other comparison forms still produce false positives
+
+Case polykit-target-type-history
+# Final review: `3d482ce..HEAD`, `TargetTypes.of` and four lambda contexts
+
+I loaded `test-authoring` and `english-developer-style`. The change is Java, but no `javadoc-authoring` copy came with this case, so no doc-comment checklist was run. The change adds no doc comment, so item 1 needed only the drift check. I ran both modes of `comment-drift.py`. Inputs I used: the issue quoted in the task, the four commit messages, and the writer's red-run claim. No pull request text or earlier report was handed over.
+
+## Item 1: comments consistent with the code and with each other
+
+none for anything owned by this item. The drift script tags one member, `TargetTypes.of(Node)` @14, as `code-changed, comment-unchanged`. Its comment says it returns "the type the context of `expr` expects, or null where the context gives no type". That is false for inputs like `apply((s -> s))`, where the context does give a type and `of` returns null. That is the defect filed under item 8, and fixing it there makes the comment true again. Nothing else changed in the comments: no comment was added or edited, nothing narrates the change, and no term is coined. "Target type", used in the commit subjects, is the field's term (JLS §15.27.3).
+
+## Item 2: claimed cases covered
+
+| Claimed case | Test |
+| --- | --- |
+| #11, a lambda passed as a call argument gets the parameter type | `lambdaPassedAsAnArgumentGetsTheParameterType` (only partly; see finding 2a) |
+| #12, a returned lambda gets the method's return type | `returnedLambdaGetsTheReturnType` (only partly; see finding 2a) |
+| #14, a parenthesized lambda | `parenthesizedLambdaInAnAssignmentGetsTheVariableType` covers only parentheses inside an assignment. The issue says "a parenthesized lambda" with no limit (item 8). |
+| #15, a lambda in a conditional, both branches | `lambdaInAConditionalBranchGetsTheVariableType` covers only a conditional inside an assignment (item 8). |
+
+**Finding 2a ([label removed]): the tests cannot tell the parameter type from the return type.**
+- **Where:** `TargetTypesTest.java:17`, `:27–39`.
+- **Problem:** `APPLY` is `new Method("apply", List.of(FN), FN)`, so its one parameter type and its return type are the same `FN`. Every test expects `FN`. Three wrong implementations pass every test:
+  - the `Call` branch returns `call.method().returnType()`;
+  - the `Return` branch returns `paramTypes().get(0)`;
+  - the `Call` branch returns `paramTypes().get(0)` instead of looking up the lambda's position with `indexOf`.
+- **Effect:** the test names promise "the parameter type" and "the return type", but the bodies never check which one is used.
+- **Request:**
+  - Give the method fixture three different types, for example `new Method("m", List.of(STRING, FN), PRED)`.
+  - Pass the lambda as the second argument and assert `FN`.
+  - Return the lambda from that method and assert `PRED`.
+- **details:** any of those three mutations ships green, so a lambda gets checked against the wrong type.
+
+Reading the claims the other way: every hunk is one of the four claimed fixes or its test. The imports `TargetTypes` uses were already there at the base. Nothing unclaimed. The change documents no command.
+
+## Item 3: boundaries, partitions, and the negative control
+
+**Rule the bug broke:** a lambda's target type is the type its context expects. A parenthesized expression and either branch of a conditional pass their own context's target type through to the operand (JLS §15.8.5, §15.25.3).
+
+**Axes:**
+- the context kind: assignment, call argument, return;
+- the wrapper between the lambda and that context: none, parentheses, a conditional branch, or wrappers nested inside each other.
+
+The suite tests the wrapper axis only under assignment. It also has no negative control: no test asserts `null`, for example for a conditional's condition or a lambda with no parent. Item 8 takes over `TargetTypes.of`, so the missing cases and the negative controls are filed once there.
+
+## Item 3a: level, placement, and the environment
+
+none. All four tests are small and run in one process. They sit in the existing `TargetTypesTest` beside the assignment test, share its `FN`/`APPLY` fixture, and need no optional environment.
+
+## Item 4: names by content, not by position
+
+none. The test names and the variables `whenTrue`/`whenFalse` name content. There are no ordinals and no "above"/"below".
+
+## Item 5: the failure report
+
+**Finding 5a ([label removed]): the two assertions in the conditional test should report together.**
+- **Where:** `TargetTypesTest.java:52–53`.
+- **Problem:** two `assertEquals` calls on two separate acts, the true branch and the false branch, are hard assertions. If the first fails, the report hides whether the second would have failed (`test-authoring` §7, *Several assertions on one behavior report together*).
+- **Request:** wrap them in `assertAll`.
+- **details:** one red run shows whether one branch or both lost the type.
+
+Everything else uses `assertEquals(expected, actual)` in JUnit's operand order, so the operands are printed. There are no boolean assertions and no parameterized cases.
+
+## Item 6: what the writer says it verified
+
+The writer says each new test fails on the commit before the one that adds it and passes on HEAD, but gives no output, file, or line. I did not run anything, as instructed. Reading the code agrees with the claim: on each parent commit, the new test's lambda reaches `return null`, and `Parens`, `Call`, `Return` and `Conditional` all exist at the base, so the failure is a wrong value, not a missing symbol. No mutation verdict is stated. Finding 2a shows which mutants would survive.
+
+## Item 7: siblings of the change
+
+`TargetTypes.of` has no caller outside the tests (`git grep -n 'of('` over `src`). The README sentence "`TargetTypes.of` returns that type for an expression" stays true. The other sites with the same defect, wrappers under call and return contexts, are owned by item 8.
+
+## Item 8: cases added at one site
+
+`--history` lists `TargetTypes.of(Node)` with four commits: 02a3550, b6aa0fe, 4607b57 and 7b767d6.
+
+1. **Pattern:** each commit adds one early-return `instanceof` branch to the same decision, "which context gives `expr` its type". Two of the branches (`Parens`, `Conditional`) handle a wrapper, but only when an `Assign` is directly above it.
+2. **Property:** an expression's target type is the target type of the nearest context above it that is neither parentheses nor a conditional branch.
+3. **Two inputs the list does not name:**
+   - `apply((s -> s))`, a lambda inside `Parens` inside `Call`. The parent is `Parens`, but `parens.parent()` is a `Call`, not an `Assign`, so `of` returns **null**. Expected: the parameter type.
+   - `return flag ? s -> s : s -> s + "!";`, a lambda in a `Conditional` inside `Return`. `cond.parent()` is a `Return`, so `of` returns **null**. Expected: the return type.
+   - Also checked: `f = ((s -> s));` (nested parentheses) and `f = (flag ? a : b);` (a conditional inside parentheses). Both return **null**.
+4. **Decision — finding 8a ([label removed]):**
+   - **What fails:** the property gets the wrong answer on every input above. These inputs bypass the cases of 02a3550 and b6aa0fe (call and return are reached only without a wrapper) and of 4607b57 and 7b767d6 (wrappers are handled only directly under `Assign`). Issues #14 and #15 are stated without the "in an assignment" limit, so the branch only partly fixes them.
+   - **Request:** compute the property in one place. When the parent is `Parens`, or a `Conditional` and `expr` is not its condition, return `of(parent)`. That replaces the two branches at `TargetTypes.java:25–30`. The alternative is to narrow #14 and #15 to assignments and open an issue that names the property and the inputs above. Adding these inputs as more branches is not a fix.
+   - **Tests the fix owes** (`test-authoring` §4):
+     - one wrapper under each non-assignment context: `Parens` in `Call`, `Conditional` in `Return`;
+     - nested wrappers: `Parens` in `Parens`, `Conditional` in `Parens`;
+     - a negative control: the conditional's condition gets `null`, not the branch type, which checks the `cond.condition() != expr` guard that no test covers now;
+     - a node with no context, such as a lambda with no parent or an operand of a `Binary`, gets `null`.
+   - **details:** the next wrapped lambda in a call or return reaches `null` and is not checked. The `of` comment then states something false (item 1).
+
+## Index
+
+
+Findings to label in order:
+1. A wrapper (`Parens`/`Conditional`) is handled only directly under `Assign`; `apply((s -> s))` and a conditional under `return` get `null`; the property should be computed in one place
+2. `APPLY` has the same parameter and return type and the lambda is always argument 0, so the call and return tests cannot catch a wrong type or a wrong index
+3. The two hard assertions in the conditional test hide each other; use `assertAll`
+
+Case pgjdbc-2749
+I've filled in the review form. Below are the report, the findings and an index.
+
+# Final review: `2956b74..661f9dd`, fix for issue #2748 (`LONG_MAX_DOUBLE` copy-paste)
+
+**Inputs used.**
+- The task statement: the pull request title and issue #2748 as quoted.
+- The commit message, which has a subject line and no body.
+- The diff: one line in `PgResultSet.java` and six lines in `ResultSetTest.java`.
+- Both drift-script runs.
+- The skills `test-authoring` and `english-developer-style`.
+
+I was not given a separate pull request description or its merge base, so the pull request is read only through the title quoted in the task statement. No previous report exists.
+
+The fix itself is correct. `StrictMath.nextDown((double) Long.MAX_VALUE)` is the largest double below 2^63, so it fits in a `long`. The old constant was derived from `Long.MIN_VALUE`, which made `d <= LONG_MAX_DOUBLE && d >= LONG_MIN_DOUBLE` unsatisfiable. As a result, every binary `float8` read through `getByte`, `getShort`, `getInt` or `getLong` threw an exception.
+
+## Item 1: comments consistent with the code and with each other
+
+The drift script tags `readDoubleValue(byte[], int, String) @3447` as `code-changed, comment-unchanged`. That is a misattribution by the parser. The changed line is the field `LONG_MAX_DOUBLE` at `PgResultSet.java:3470`, which has no comment. The comment on `readDoubleValue` and the comment on `readLongValue` (`:3473–3491`) are both still true. The inline comment in the `FLOAT8` branch (`:3519`, "for double values within the values of a long, just directly cast to long") is true again now that the bound is fixed.
+
+The change adds one comment, `// test for Issue #2748`. It coins no term and has no over-compressed sentence.
+
+**Finding ([label removed]): an uncommented constant expression.** `PgResultSet.java:3468–3471`. The changed line is one of four bounds built from `nextDown` and `nextUp`, and nothing says why those calls are there. That missing reason is how the copy-paste error got through review: the line looked like its neighbors, and no sentence stated what it had to be.
+- **Request:** add one comment over the four constants that answers "why `nextDown` / `nextUp`?". For example: they are the largest and smallest float or double values that lie inside the `long` range, because `(double) Long.MAX_VALUE` rounds up to 2^63, which is outside that range.
+- **details:** the next edit to this block has no stated invariant to check against. The comment would also bring out that `nextUp` on the minimum is stricter than it needs to be, because -2^63 is exactly representable.
+
+## Item 2: claimed cases covered
+
+| Claimed case | Test |
+| --- | --- |
+| `getInt()` on a `double precision` value of 2.0 returns 2 (binary path) | `ResultSetTest.testgetInt[binary = FORCE]`, the new block at `ResultSetTest.java:601–605`. FORCE mode sets `prepareThreshold=-1`, so the plain `Statement` receives `FLOAT8` in binary and the call reaches `readLongValue`. |
+| Error text "Bad value for type int : 2" no longer thrown | The same block. On the base commit, `rs.getInt(1)` throws that `PSQLException` and the test errors with it. |
+| `LONG_MAX_DOUBLE` derived from `Long.MAX_VALUE` (the stated cause) | No test fails if the bound is wrong in a way that still admits 2.0. See item 3. |
+
+No hunk goes beyond the claimed change.
+
+## Item 3: boundaries, partitions, and the negative control
+
+**The rule the bug broke:** on the binary path, a `float8` value inside the `long` range converts to its truncated `long` and is then checked against the target type's range. A value outside the `long` range throws "Bad value for type …".
+
+**Axes:**
+- the value: its sign, the upper `long` bound and the lower `long` bound;
+- the target getter: `getByte`, `getShort`, `getInt` or `getLong`, which all call `readLongValue`;
+- the transfer mode.
+
+**Control:** present. The parameterized `binary = REGULAR` run takes the text path and stays green on the base commit.
+
+**Finding ([label removed]): the suite tests only the reported value, not the bound the fix changed.** `ResultSetTest.java:601–605`. With `getInt`, the int range check after the cast is the limit that actually applies. `LONG_MAX_DOUBLE` decides the outcome only near 2^63, which only `getLong` can show. Two mutations of the fixed line pass the new test:
+- `(double) Long.MAX_VALUE` without `nextDown`: 2^63 is then accepted and saturates silently to `Long.MAX_VALUE`.
+- `Double.MAX_VALUE`: same effect.
+
+The `float4` twin of this check already has boundary rows: `testboolfloat` rows 12–15 at `:119–126`, asserted in `testgetLong` at `:782–795`. `float8` has none.
+- **Request:** add `float8` cases to `testgetLong`, next to the `testboolfloat` block:
+  - `-2.0::float8` → `-2` (a negative value);
+  - `9223372036854774784::float8` (that is, `nextDown(2^63)`) → accepted;
+  - `9223372036854775807::float8` (that is, 2^63) → `SQLException`.
+
+  In REGULAR mode the text path rounds through the decimal string. The accepted case therefore needs the same tolerance the neighboring `float4` rows use, or an `assumeBinaryModeForce()`.
+- **details:** the next regression of this exact constant, in the direction that accepts too much, ships with a green suite.
+
+## Item 3a: level, placement, and the environment
+
+Not a finding:
+- `readLongValue` is private and is reached only through a `PgResultSet` that needs a server. Every neighboring test in `ResultSetTest` needs one too, so no in-process level is available.
+- The case sits in the existing test class and reuses its setup.
+- No optional prerequisite is involved.
+
+## Item 4: names by content, not by position
+
+None. I checked the added comment and the code: they contain no ordinal or positional reference. (Naming the case only by its issue number is covered in item 5.)
+
+## Item 5: the failure report
+
+**Finding ([label removed], details): a boolean assertion with no message.** `ResultSetTest.java:603`, `assertTrue(rs.next());`. If it fails, the report says only `expected true but was false`.
+- **Request:** add a message that names the query, for example `"select 2.0::double precision returns one row"`.
+- **details:** this failure is unlikely, but when it happens the report does not say which query returned no row.
+
+**Finding ([label removed]): the new case is appended to `testgetInt`.** It runs after an unrelated loop over `testnumeric`, and its only label is `// test for Issue #2748` (`test-authoring` §7: one behavior per test, and no issue number in place of a name).
+- **Alternative:** a separate test such as `getIntOnDoublePrecisionColumn`. Its failure line would name the `float8` scenario, and an earlier failure in `testgetInt` could not hide it.
+- **details:** clarity only. Declining it leaves nothing false and nothing untested. (The trailing blank line at `:606` is not reported.)
+
+## Item 6: what the writer says it verified
+
+The commit message has no body. It states neither a red run on `2956b74` nor a mutation result. From reading the code, the new block would fail on the base commit in FORCE mode, but the change does not show that.
+
+## Item 7: siblings of the change
+
+- **The constant:** `LONG_MAX_DOUBLE` is read only at `PgResultSet.java:3520`. There are no other `nextDown`/`nextUp` bounds in the main source code.
+- **The `float4` twin:** `LONG_MAX_FLOAT`/`LONG_MIN_FLOAT` at `:3468–3469` are correct, and its tests exist.
+- **Callers of `readLongValue`:** `getByte :2415`, `getShort :2474`, `getInt :2501` and `getLong :2529`. The fix to the shared constant covers all four.
+- **The lower bound:** -2^63 exactly is rejected on the binary path because of `nextUp`. The text path also rejects it: the decimal string -9.223372036854776e18 is below `LONGMIN`. Neither result changed with this fix, so it is not a sibling of this bug.
+- **Texts that state the old behavior:** none. `CHANGELOG.md` has an empty `Unreleased/Fixed` section; adding an entry there is optional for this repository.
+
+## Item 8: cases added at one site
+
+None. `--history` listed no member that three or more commits of the branch changed; the branch is a single commit.
+
+## Index
+
+
+Findings to label in order:
+1. The `nextDown`/`nextUp` long-range bounds carry no comment saying why
+2. No `float8` boundary or negative case: mutations of `LONG_MAX_DOUBLE` that still admit 2.0 pass
+3. `assertTrue(rs.next())` has no message
+4. New case is appended to `testgetInt` and labeled only by its issue number
+5. No red run or mutation result stated
