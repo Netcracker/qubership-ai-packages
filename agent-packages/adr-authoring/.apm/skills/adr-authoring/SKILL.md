@@ -83,9 +83,11 @@ recording.
   editorial fix that changes no rule, such as a broken link.
 - **Superseding a whole record**: when the new record is accepted, set the old record's status to `Superseded`, and
   name the reason in the new record's **Consequences**.
-- **Superseding part of a record**: the old record stays `Accepted`. The new record names what it replaces under
-  **Related ADRs**, by rule number, or by section and a short quote where the old record has no numbers. When the new
-  record is accepted, the old record gains a line under **Related ADRs** that names the same statements.
+- **Superseding part of a record**: the old record stays `Accepted`. Under **Related ADRs**, the new record names each
+  statement of the old record that it replaces, by rule number, or by section and a short quote where the old record
+  has no numbers, and each requirement it adds, by its own rule number. When the new record is accepted, the old record
+  gains a line under **Related ADRs** that names the same. A `Proposed` record in the same repository is not superseded
+  in part: the change edits it in place (**Follow-ups**), and the new record names nothing of it as replaced or added.
 
 ## Template
 
@@ -112,7 +114,9 @@ Fill this structure. `references/structural-invariant.md` is a whole record writ
 
 ### Related ADRs
 
-- [ADR-NNNN: <title>](<link>): <what this link gives, by rule number where the target has them>.
+- [ADR-NNNN: <title>](<link>): <"replaces it whole" or "replaced whole by it". Otherwise, what this record replaces
+  in the linked one or adds to it, or what the linked one replaces in this record or adds to it, named as
+  **Superseding part of a record** says. Any other record gets the link alone.>
 
 ## Context
 
@@ -218,6 +222,11 @@ A rule is one requirement that a checker can turn into a test with a definite re
   today. Name the role, such as "policy evaluation", rather than the engine that fills it, such as OPA, unless the
   record is the one that chose the engine. An internal field layout or function name belongs in the code; a field of a
   published interface or of a persisted format that the record decides is part of the contract, and a rule states it.
+  For a diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the
+  setting, or the member at fault, and, where the accepted values form a set, those values. How the text is worded,
+  quoted, escaped, or truncated, and how its remedy reads, belong in the code: "a start error names the setting and the
+  values it accepts" is a rule, and "the log line quotes the value and cuts it to 200 bytes" is not. Where a program
+  matches the text, such as an alert or a log query, the text is a published interface.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -232,7 +241,11 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Result**: a constraint on a file or a setting names what happens when it is broken.
 - **Exceptions**: an exception sits inside the rule it limits, or the rule points at it by number. A rule that reads as
   unconditional gets checked as unconditional.
-- **Precedence**: where two rules can apply to one case, one of them says which wins.
+- **Precedence**: where two rules can apply to one case, one of them says which wins. Before numbering a rule, search
+  the other records for rules on the same case, by the status, the setting, or the subject they decide. Where the rule
+  that loses belongs to another record and reads as unconditional, it names the exception too, because a checker reads
+  it alone: a `Proposed` record in the same repository gains the exception in the same change, an accepted one is
+  handled as **Superseding part of a record** says, and one in another repository gets a follow-up.
 - **Layer**: `(<layer>)` names the code the rule constrains, and the checker looks there first, so read the code before
   you tag a rule. For a behavior rule, that is the component whose code produces the result; for a structural rule, it
   is the code the invariant ranges over, build files included. A rule over the whole repository carries the tag of every
@@ -241,14 +254,44 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Numbers freeze**: number rules in reading order, and renumber them freely until the record merges or one of its
   rule numbers appears in an issue, a commit, or another pull request. After either, never renumber or reuse a
   number. A rule added before the record is accepted and merged takes the next free number, under whichever topic it
-  belongs to, and a removed rule leaves a gap. Outside its record, always cite a rule with its record, as `ADR-0091 R7`.
-- **One home**: a requirement is stated once. Every other mention cites it by number and does not restate its
-  conditions, because a restatement drifts. A table that summarizes rules holds rule numbers rather than conditions.
+  belongs to, and a removed rule leaves a gap. Outside its record, always cite a rule with its record, as `ADR-0091 R7`,
+  and a rule of a record in another repository as `owner/repo ADR-NNNN Rn`. Every record the text cites appears under
+  **Related ADRs**, and so does a record that this one replaces or adds a requirement to, or that replaces this one or
+  adds a requirement to it; no other record does.
+- **One home**: a requirement is stated once, in one rule. Everywhere else, in this record or another, cite it by
+  number (by section and a short quote where the record has no numbers) and by what it is about, not by what it
+  decides: "the retry limit of ADR-0031 R4", not "ADR-0031 R4 allows three retries". A restatement drifts. A table
+  that summarizes rules holds rule numbers.
+  A property that holds for every component of its kind, such as one line per log record, no secret in a log, or how a
+  volume is mounted, is not a decision about one feature. Its home is a record about that property, the repository's
+  agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
+  meets it. A feature that departs from the property is a decision, an exception to the rule that is its home, written
+  as **Precedence** says. Where the property has no home yet, tell the user instead of giving it one in the feature's
+  record. A machine-readable artifact that the record governs, such as a JSON Schema, encodes what its consumers
+  validate and need not encode every rule: a rule it leaves out keeps the check that **Confirmation** names.
+- **A citation changes the outcome**: a rule cites another rule only to make an exception to it, to take precedence
+  over it, or to use something it defines, such as its response. A rule that repeats a requirement, or says that
+  another rule applies, adds a number and no requirement. Leave it out; where an approver needs the link, give it in
+  the Justification.
+- **Cite only what the reader needs**: in any section, a citation earns its place where removing it would change what
+  a checker tests, or would leave an approver without the reason for a rule or the cost of a consequence. Leave out a
+  citation that only shows the writer knows the neighboring records: a "see also", a rule that shares a word or a
+  subject with this one, a rule the change must merely not break, a reminder that a rule still applies. A rule in
+  force applies to every change whether or not it is cited. Where a rule reads unclearly without a citation, fix the
+  rule rather than adding one.
+- **Fix a rule where it lives**: a case that another record's rule leaves unclear is settled in that rule. While its
+  record is `Proposed`, propose the edit to the user; once it is `Accepted`, replace the rule whole (**Superseding part
+  of a record**) instead of narrowing it from another record.
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
-  **Confirmation** and **Implementation notes** included. A reference such as "as ADR-0091 states" points at a rule that
-  says it.
+  **Confirmation** and **Implementation notes** included. Such a section cites the rule, not the record.
+- **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. A rule for an
+  improbable misconfiguration or input, or a diagnostic for one, earns that cost only where the failure would otherwise
+  be silent or open a security hole: "the service-account token is never sent to a key address outside the cluster"
+  stays. Where the failure is already loud, such as a request that fails with an error naming the cause, or harmless,
+  write no rule: a start warning for a legacy token mounted from a Secret is one to leave out. Where you cannot tell how
+  likely the case is, write the rule and an open point that asks whether it is worth its cost. Where the user asks for
+  the rule once its cost is named, it is a **Decision**.
 - **No position words**: "the addresses above" and "the check below" stop working when the text moves. Cite the rule.
-- **No pointer rules**: a rule that only says that another rule applies adds a number and no requirement.
 
 Reasons belong in the Justification. Keep a reason inside a rule only where it limits how the rule reads.
 
@@ -285,8 +328,11 @@ decision accepts.
   existing callers get, name the case and the test that shows it. Where it changes a default, a required setting, or
   what the system trusts, a rule states what an existing installation gets on upgrade, and Negative cites it.
 
-- **Follow-ups** carries work outside the code the record governs, such as a record to update. A follow-up never holds a
-  requirement.
+- **Follow-ups** carries work outside the code the record governs that this change cannot do, such as an update to an
+  accepted record or to a record in another repository. A `Proposed` record in the same repository that the decision
+  changes is edited in the same change: a follow-up such as "when this rule is accepted" leaves the two records
+  contradicting each other on the main branch until then. Another open change that edits the same record is no reason
+  to defer the edit. A follow-up never holds a requirement.
 
 ## Open points
 
@@ -304,11 +350,11 @@ rule nor the open point: propose its issue (**What belongs in an ADR**).
 
 ## Delivery stays out of the record
 
-A record states what the code must do, not when it arrives. Delivery state goes stale, and an accepted record takes only
-the edits that **Immutability** lists. So in a repository whose guide asks for the trailers (**The reading guide**), a
-change to code that a binding record governs declares delivery itself. Two trailers at the end of its commit message and
-of its pull request description name the rules it brings and, under `Defers`, the change that will bring each rule it
-leaves out:
+A record states what the code must do, not when it arrives. No section of it tracks delivery, such as which open change
+brings, moves, or removes a rule. Delivery state goes stale, and an accepted record takes only the edits that
+**Immutability** lists. So in a repository whose guide asks for the trailers (**The reading guide**), a change to code
+that a binding record governs declares delivery itself. Two trailers at the end of its commit message and of its pull
+request description name the rules it brings and, under `Defers`, the change that will bring each rule it leaves out:
 
 ```text
 Implements: ADR-0092 R6, R8; ADR-0091 R54
@@ -347,7 +393,9 @@ The guide holds the following, and no copy of this skill's procedure:
   rule that replaces an accepted rule still binds nothing until its record is accepted, and the accepted rule governs
   until then;
 - what the agent that writes code reads in the records that govern it, **Terms**, **Rules**, **Confirmation**, and
-  **Implementation notes**, and that anything no rule states is its choice;
+  **Implementation notes**, and that anything no rule states is its choice. Where a rule cites a rule of another
+  record, the agent also reads that record's **Related ADRs**, where a line names any later record that replaces the
+  cited rule;
 - the two trailers;
 - a link to **Checking a change** in this skill: to a copy that `apm install` deploys into the repository, such as
   `.agents/skills/adr-authoring/SKILL.md`, or, where the repository does not commit deployed files, to the skill on
@@ -449,8 +497,8 @@ the departure. Where the user says that the departure is deliberate, or asks for
 it is a decision, and it gets a rule.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
-number, one check**, **Precedence**, **One home**, and **Every requirement is a rule**, across the whole set of related
-records. Two checks have no rule of their own:
+number, one check**, **Precedence**, **One home**, **Every requirement is a rule**, and **A rule pays for itself**,
+across the whole set of related records. Two checks have no rule of their own:
 
 1. Test each defined word on its least convenient member.
 2. Read each cited rule, and confirm that it says what the citation claims.
