@@ -38,9 +38,10 @@ uncommitted changes, stop and ask the user to commit them or set them aside.
 Keep this skill's files, `address-ledger.md` and `plan.md`, in `$(git rev-parse --git-path address-review)/<number>/`,
 where `<number>` is the request's number: inside the repository's Git directory, so they belong to this checkout, are
 never committed, and are not part of any diff. Where an earlier run's files are there, continue them. Its rows are
-sources, matched to the other sources by their *Source* column: a row keeps its status where its evidence still holds at
-the head and none of its sources has a reply after the date the earlier run wrote, and any other row is assessed again.
-Its plan's records are the earlier fixes that `root-cause-fix` section 8 reads.
+sources, matched to the other sources by their *Source* column: a row keeps its status where the status still fits its
+claim by the table of step 2 and its evidence still holds at the head, or, for a `pending user action` row, in the field
+or the history it names, and none of its sources has a reply after the date the earlier run wrote, and any other row is
+assessed again. Its plan's records are the earlier fixes that `root-cause-fix` section 8 reads.
 
 ## 2. Assess each claim
 
@@ -58,9 +59,10 @@ does the record state the domain. A row is `open` until its evidence exists.
 | Status | The claim | Evidence |
 | --- | --- | --- |
 | `fixed` | a wrong result that is there, or a proposal the user took; this run makes the change | the commit, and, where its class changes behavior, the evidence its class record names |
-| `already fixed` | a wrong result that is gone at the head | the commit that removed it |
+| `pending user action` | a wrong result that is there, or a proposal the user took, whose fix is an action this skill does not take: an edit of the request's title or description, or a rewrite of the branch's history | the action, where it applies, and the replacement text or the commits it rewrites |
+| `already fixed` | a wrong result that is gone at the head, or an action this skill does not take that a finding asks for and that the field or the history now shows | the commit that removed it, or the text or the commits there now |
 | `disputed` | a wrong result that is not there | the code, a run, the specification, or an agreement it contradicts |
-| `answered` | asks for no change to the code, or every author who raised it withdrew it | the answer or the reply |
+| `answered` | asks for no change, or every author who raised it withdrew it | the answer or the reply |
 | `declined` | a proposal the user did not take | the reason, and the user's words |
 | `deferred` | a wrong result that is there; the user agreed to fix it elsewhere | the user's words, and an issue or the text of one |
 | `excluded` | a wrong result that is there; the user said to leave it | the user's words |
@@ -126,12 +128,12 @@ learned.
 
 ## 5. Independent review
 
-Steps 5 and 6 run once every question of step 3 has its answer, and only when a commit of this run changes behavior.
-Start a reviewer in a fresh context: a subagent, or a new agent session where the agent cannot start one. Its brief
-holds the request's task statement, the ledger's text, the range `<start>..HEAD` with the rest of the request as
-context, and, from the record of each class this run fixed that changes behavior, the Rule, the Change with its shape,
-the Layer, the Tests, and the Check with its Results. It holds nothing else from this session, and none of the reasoning
-behind a fix. Ask it for:
+Steps 5 and 6 run once every question of step 3 has its answer, and only when a commit of this run changes behavior;
+step 6 also runs where a `pending user action` row carries replacement text. Start a reviewer in a fresh context: a
+subagent, or a new agent session where the agent cannot start one. Its brief holds the request's task statement, the
+ledger's text, the range `<start>..HEAD` with the rest of the request as context, and, from the record of each class
+this run fixed that changes behavior, the Rule, the Change with its shape, the Layer, the Tests, and the Check with its
+Results. It holds nothing else from this session, and none of the reasoning behind a fix. Ask it for:
 
 - the wrong results the commits introduced or left in a class they fix, each with a file and line, a severity, the input
   or path that shows it at the head, and its result at `<start>`; anything else it would change, as proposals in a list
@@ -153,22 +155,25 @@ once over `<start>..HEAD`, and each open class goes to the user in the hand-back
 
 ## 6. Final review
 
-Run `final-review` in a fresh context over `<start>..HEAD`, handing it the request's task statement as its task
-statement, the ledger's text, the Rule, the Axes, and the Tests from the record of each class this run fixed that
-changes behavior, for a pull or merge request the title, the description, and the merge base that `final-review`'s
-trigger asks the caller to hand over, and, on a rerun, its previous report. Ask it, in addition to its form, whether the
-evidence of each row this run wrote or changed supports its status: a row whose evidence does not, or an `open` row, is
-a substantive finding. Its substantive findings are findings like any other. After a stop of step 5, no finding of this
-step is fixed: each gets its row and goes to the hand-back. Otherwise, where a fix they prompt gets a new round by step
-5's rule, that round reviews it, within step 5's limit, and this step runs again over the commits since its last run;
-any other fix gets neither. A row that a later fix writes or changes is no reason to run it again: the hand-back names
-the rows written after its last run, with the evidence the fix's tests or runs give them.
+Run `final-review` in a fresh context over `<start>..HEAD`, handing it the request's task statement, narrowed by any
+answer of step 3 that narrowed the task, as its task statement, the ledger's text, the Rule, the Axes, and the Tests
+from the record of each class this run fixed that changes behavior, for a pull or merge request the title, the
+description, and the merge base that `final-review`'s trigger asks the caller to hand over, with the replacement text of
+each `pending user action` row applied (a replacement commit message as a draft that replaces the message of the commit
+it names), and, on a rerun, its previous report. Ask it, in addition to its form, whether the evidence of each row this
+run wrote or changed supports its status: a row whose evidence does not, or an `open` row, is a substantive finding. Its
+substantive findings are findings like any other. After a stop of step 5, no finding of this step is fixed: each gets
+its row and goes to the hand-back. Otherwise, where a fix they prompt gets a new round by step 5's rule, that round
+reviews it, within step 5's limit, and this step runs again over the commits since its last run; a replacement text one
+of its findings changes is checked by a rerun of this step within the same limit; any other fix gets neither. A row that
+a later fix writes or changes is no reason to run it again: the hand-back names the rows written after its last run,
+with the evidence the fix's tests or runs give them.
 
 ## 7. The hand-back
 
 The run ends with the commits on the request's branch and the ledger. This skill does not rewrite the branch's history,
-push, post replies, or file issues; each ledger row gives what a reply needs. A finding that asks to squash, reorder, or
-reword commits is `answered`, and the hand-back names it for the user to do.
+push, post replies, or file issues; each ledger row gives what a reply needs. Each `pending user action` row goes to the
+hand-back with its action, for the user to take.
 
 End with the limit the user gave and their answers; the plan as carried out, with the layer that now owns each class's
 property; the commits; any checks it added, with the cousins each found; the build and test command and its result on
