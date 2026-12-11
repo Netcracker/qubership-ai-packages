@@ -98,3 +98,11 @@ changed; `74446591` is the head of the pull request before the review fixes. Eve
 | gpt-6.2-sol | `a337-2` | `212f9af2` | none |
 | gpt-6.1-terra | `a337-1` | `f08d785c` | none |
 | gpt-6.1-terra | `a337-2` | `212f9af2` | none |
+
+## Results at `96d949df`, 2026-12-12
+
+Commit `96d949df` (final-review tree `f52c88be`) narrows what the text above §1 gives `change-description-authoring` to
+the slot a claim of a pull request belongs in, and lets an item that says what its answer gives depart from the
+one-sentence `none` of §2. The first change reaches this case's checks on what a request on the pull request text may
+add, but the case was not rerun, to save cost: `authz-agent-292-pr-title-review` tests that change, and there terra
+stopped adding claims while Sonnet kept adding them. The results above stand for `212f9af2`.
