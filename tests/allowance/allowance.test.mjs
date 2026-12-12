@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { catalog, price } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
@@ -12,6 +13,7 @@ const cli = new URL(
   '../../agent-packages/allowance/.apm/skills/allowance/scripts/allowance.mjs',
   import.meta.url,
 )
+const cliPath = fileURLToPath(cli)
 const task = ['--session', 'task:demo']
 const calibration = [
   '--claude',
@@ -29,7 +31,7 @@ function fixture(t) {
   t.after(() => rmSync(home, { recursive: true, force: true }))
   const env = { HOME: home, ALLOWANCE_HOME: home, ALLOWANCE_OFFLINE: '1', PATH: process.env.PATH }
   function invoke(exit, ...args) {
-    const r = spawnSync(process.execPath, [cli.pathname, args[0], '--json', ...args.slice(1)], {
+    const r = spawnSync(process.execPath, [cliPath, args[0], '--json', ...args.slice(1)], {
       env,
       encoding: 'utf8',
     })
@@ -101,7 +103,7 @@ test('reserves before launch and replaces the reservation with the receipt', (t)
   writeFileSync(
     script,
     `import os, json, subprocess
-p=subprocess.run([${JSON.stringify(process.execPath)},${JSON.stringify(cli.pathname)},'budget','--session','task:demo','--estimate','opus=5.01'],capture_output=True)
+p=subprocess.run([${JSON.stringify(process.execPath)},${JSON.stringify(cliPath)},'budget','--session','task:demo','--estimate','opus=5.01'],capture_output=True)
 assert p.returncode == 3, p
 with open(os.environ['ALLOWANCE_RECEIPT'],'x') as out:
     json.dump(dict(provider='claude',model='opus',usd=9),out)
@@ -146,7 +148,11 @@ test('charges only new messages after start in the current session', (t) => {
   invoke(0, 'start', '--usd', '1')
   writeFileSync(join(base, 'abc.jsonl'), [message('before'), message('after'), message('after')].join('\n'))
   assert.equal(invoke(0, 'status').remaining_usd, 0.9)
+  const run = invoke(0, 'reserve', '--case-dir', home, '--model', 'opus', '--estimate', 'opus=0.5')
+  invoke(0, 'settle', '--attempt', run.attempt, '--actual', 'opus=0.4')
+  assert.equal(invoke(0, 'status').known_usd, 0.5)
   assert.equal(invoke(0, 'status', '--total').known_usd, 0.2)
+  assert.equal(invoke(0, 'status', '--total', '--tree').tree.subtree_usd, 0.2)
 })
 
 test('T3 counts each native thread once, including grandchildren and excluding inherited usage', (t) => {
@@ -323,7 +329,7 @@ exit 3
   const r = spawnSync(
     process.execPath,
     [
-      cli.pathname,
+      cliPath,
       'run',
       ...task,
       '--estimate',
@@ -361,7 +367,7 @@ echo '{"type":"turn.completed","usage":{"input_tokens":100000,"cached_input_toke
     spawnSync(
       process.execPath,
       [
-        cli.pathname,
+        cliPath,
         'run',
         ...task,
         '--estimate',
@@ -483,7 +489,17 @@ test('a refreshed shared-limit ratio stays cached offline and the active task pi
     ok: true,
     json: async () => ({ snapshot: { date: bundled.date, observations } }),
   })
-  const fresh = await planRates(home, false, { claude: 'claude-ultra' }, {}, fetchPlans)
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const request = t.mock.fn(fetchPlans)
+  const online = () => planRates(home, false, { claude: 'claude-ultra' }, {}, request)
+  const fresh = await online()
+  now += 86400000 - 1
+  await online()
+  assert.equal(request.mock.callCount(), 1)
+  now++
+  await online()
+  assert.equal(request.mock.callCount(), 2)
   assert.equal(fresh.weekly['claude-fable-5-2'], 1153.85)
   const offline = invoke(0, 'budget', '--claude', '1%', '--claude-plan', 'claude-ultra')
   assert.equal(offline.priors['claude-fable-5-2'].usd, 1153.85)
@@ -758,7 +774,7 @@ test('the cost tree separates a T3 delegation from a named Claude agent and tota
   assert.equal(docs.title, 'Docs')
   assert.equal(docs.share_percent, 20)
   assert.equal(docs.subtree_share_percent.toFixed(1), '60.0')
-  const text = spawnSync(process.execPath, [cli.pathname, 'status', '--tree'], { env, encoding: 'utf8' })
+  const text = spawnSync(process.execPath, [cliPath, 'status', '--tree'], { env, encoding: 'utf8' })
   assert.equal(text.status, 0, text.stderr)
   assert.match(text.stdout, /Estimated weekly usage: .*codex .*%/)
   assert.match(text.stdout, /Docs  [$]0[.]2000  20[.]0% [(]branch [$]0[.]6000, 60[.]0%[)]/)
@@ -867,7 +883,7 @@ test('missing model pricing leaves the known branches visible with an incomplete
   const r = invoke(1, 'status', '--tree')
   assert.equal(r.tree.known_usd, 0.4)
   assert.equal(r.tree.children[0].models[0].usd, null)
-  const text = spawnSync(process.execPath, [cli.pathname, 'status', '--tree'], { env, encoding: 'utf8' })
+  const text = spawnSync(process.execPath, [cliPath, 'status', '--tree'], { env, encoding: 'utf8' })
   assert.equal(text.status, 1, text.stderr)
   assert.match(text.stderr, /Unknown cost for claude-missing/)
   assert.match(text.stdout, /[+] unknown/)
