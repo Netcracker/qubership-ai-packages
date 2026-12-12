@@ -6,9 +6,8 @@ list is a footprint of: a member code made only of digits is parsed as a number,
 letter is kept as text (golden `r4-02`, `0A12` in `DE`, rules out stripping zeros from every code). The round 12 build
 was not recorded, so a change of the legacy build between rounds is a live alternative.
 
-The prompt is in `prompt.md`; the files it names are under `files/`. Run it from the repository root with
-`research/blackbox-test-design/cases/run-case.sh research/blackbox-test-design/cases/reconcile-goldens
-<with-skill|without-skill> <model>`, then grade both arms with `cases/grade-prompt.md`.
+The prompt is in `prompt.md`. Its input files are under `files/`. Follow the
+[behavioral case instructions](../../README.md#behavioral-cases) and grade both arms with `cases/grade-prompt.md`.
 
 ## Skill parts
 

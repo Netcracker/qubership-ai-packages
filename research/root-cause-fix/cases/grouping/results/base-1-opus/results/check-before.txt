@@ -1,0 +1,136 @@
+test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) ... test_no_entry_point_accepts_a_sku_that_is_only_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) ... ok
+test_no_entry_point_removes_whitespace_inside_a_sku (tests.test_sku_canonical_form.EntryPointSpellingTest) ... ok
+test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... FAIL
+test_sku_form_calls_reports_a_sku_attribute_and_the_unbound_method_form (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_reports_a_sku_but_not_another_value (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_skips_canonical_sku_only_in_the_top_level_catalog_module (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_skips_only_the_owner_function (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_under_scans_subpackages (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Cart.add', spelling='scanner newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Cart.add('AB-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Cart.add', spelling='scanner CRLF')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Cart.add('AB-100\r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Cart.add', spelling='surrounding spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Cart.add('  AB-100 ')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Cart.add', spelling='tab')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Cart.add('\tAB-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Cart.add', spelling='lower case with newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Cart.add('ab-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='match_return', spelling='lower case')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : match_return('ab-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='match_return', spelling='mixed case')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : match_return('Ab-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='match_return', spelling='lower case with newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : match_return('ab-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Stock.reserve', spelling='scanner newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Stock.reserve('AB-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Stock.reserve', spelling='scanner CRLF')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Stock.reserve('AB-100\r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Stock.reserve', spelling='surrounding spaces')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Stock.reserve('  AB-100 ')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Stock.reserve', spelling='tab')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Stock.reserve('\tAB-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) (entry='Stock.reserve', spelling='lower case with newline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 126, in test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace
+    self.assertTrue(entry(sku), f"{entry_name}({sku!r})")
+AssertionError: False is not true : Stock.reserve('ab-100\n')
+
+======================================================================
+FAIL: test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku (tests.test_sku_canonical_form.SkuNormalizationOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-RCQi-run-skill-case-xz8ag-p9-session/84443009-865a-46de-af73-be76b276cec6/scratchpad/before/tests/test_sku_canonical_form.py", line 92, in test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku
+    self.assertEqual(sku_form_calls_under(SHOP), [], "call shop.catalog.canonical_sku instead")
+AssertionError: Lists differ: ['cart.py:14 upper', 'returns.py:9 strip',[58 chars]per'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14 upper'
+
++ []
+- ['cart.py:14 upper',
+-  'returns.py:9 strip',
+-  'search.py:6 upper',
+-  'search.py:6 strip',
+-  'stock.py:14 upper'] : call shop.catalog.canonical_sku instead
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.003s
+
+FAILED (failures=14)

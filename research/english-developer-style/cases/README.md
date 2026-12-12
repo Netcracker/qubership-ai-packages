@@ -1,28 +1,35 @@
 # Regression cases for english-developer-style
 
 Each directory here is one case: a frozen input in `prompt.md`, the checks in its `README.md`, and the results of each
-model under `<model>/`. `agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is
-re-run and how its results are committed. The inputs are written for the case, not copied from a real thread.
+model and effort under `<model>-<effort>/`, or under `<model>/` for runs made before the runner named the effort.
+`agent-packages/AGENTS.md`, section "Testing a skill against its cases", says when a case is re-run and how its results
+are committed. The inputs are written for the case, not copied from a real thread.
 
 ## Running a case
 
 From the repository root:
 
 ```bash
-research/english-developer-style/cases/run-case.sh research/english-developer-style/cases/<case> opus result
+scripts/run_skill_case.py --rev HEAD --no-companion \
+  --skill agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
+  research/english-developer-style/cases/<case> opus result
 ```
 
-The script copies the American skill out of the checkout, runs `claude -p` in safe mode in a temporary directory with
-the Read tool alone, and writes `<model>/<name>.md`, `<model>/<name>.run.txt` (cost, tokens, turns), and
-`<model>/skill-tree`. A fourth argument takes the skill from a commit and writes under `<model>/baseline/`; the
-committed baselines ran on `9d2eab7`, the skill before the rules these cases test. The British skill differs from the
-American one in spelling and quotation style only, so the cases run the American one.
+`--rev HEAD` reads every skill from the current commit and writes `<model>-<effort>/<name>.md`,
+`<model>-<effort>/<name>.run.txt`, and `<model>-<effort>/skill-tree`. To replay an older revision, pass it with `--rev`
+and use a copy of the case directory to keep the existing results and marker together. Omit `--rev` to draft from the
+working copy under `<model>-<effort>/local/` without a skill-tree marker.
+
+The runner loads the American english-developer-style skill. The British skill differs in spelling and quotation
+style. The committed baselines used `9d2eab7`, before the rules these cases test.
 
 Then grade the results:
 
 ```bash
 python3 research/english-developer-style/cases/check.py research/english-developer-style/cases/<case>
 ```
+
+Pass a draft's file path after the case directory to grade that draft.
 
 `check.py` prints PASS, FAIL, or READ for every check of every result. A PASS means the marker was found, not that the
 check passed: read the result against the check's question in the case README before recording a grade.

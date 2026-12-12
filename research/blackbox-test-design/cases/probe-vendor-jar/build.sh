@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds discount-engine.jar from src/ into the directory given, for run-case.sh. The class file targets Java 17, so
+# Builds discount-engine.jar from src/ into the case workspace. The class file targets Java 17, so
 # any JDK from 17 up runs the jar.
 set -euo pipefail
 out=${1:?usage: build.sh <output directory>}

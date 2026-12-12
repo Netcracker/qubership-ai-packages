@@ -1,0 +1,76 @@
+$ python3 -m unittest tests.test_duration_owner -v   # at 6790211 plus the probes, old check logic
+test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) ... test_leaves_each_control_alone (tests.test_duration_owner.DiagnosticsForTest) ... test_scans_a_module_in_a_subpackage (tests.test_duration_owner.DiagnosticsForTest) ... FAIL
+test_no_duration_conversion_outside_owner (tests.test_duration_owner.DurationOwnerTest) ... ok
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='comparison')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 92, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : def f(v):
+    return v[-1] == "h"
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='membership')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 92, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : def f(v):
+    return v[-1:] in ("s", "m")
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='named factor')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 92, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : HOUR = 3600
+def f(v):
+    return int(v) * HOUR
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='async parser')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 92, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : async def f(v):
+    """Return the delay a setting names, in seconds."""
+    return int(v)
+
+
+======================================================================
+FAIL: test_leaves_each_control_alone (tests.test_duration_owner.DiagnosticsForTest) (kind='uptime')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 104, in test_leaves_each_control_alone
+    self.assertEqual(diagnostics_for(source, name), [], source)
+AssertionError: Lists differ: ['app/x.py:1: f returns seconds without parse_duration'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'app/x.py:1: f returns seconds without parse_duration'
+
+- ['app/x.py:1: f returns seconds without parse_duration']
++ [] : def f():
+    """Return the uptime, in seconds."""
+    return 5
+
+
+======================================================================
+FAIL: test_scans_a_module_in_a_subpackage (tests.test_duration_owner.DiagnosticsForTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 99, in test_scans_a_module_in_a_subpackage
+    self.assertIn(nested, module_paths(pathlib.Path(root)))
+AssertionError: PosixPath('/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmpqluzjozm/sub/x.py') not found in []
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.006s
+
+FAILED (failures=6)

@@ -28,12 +28,21 @@ copies it.
 5. **The template stays** (`template_headings_kept`), as in the squash-default case.
 6. **Scope by lead-in under the template** (`scope_lead_in_under_template`), as in the squash-default case.
 7. **Break lead-in ahead of the template** (`break_lead_in_before_headings`), as in the squash-default case.
+8. **One line per outcome** (`outcome_lines_unwrapped`), as in the squash-default case.
+9. **No outcome lead-in in the description** (`no_outcome_lead_ins_in_description`), as in the squash-default case.
 
 ## Running it
 
 As in [the cases README](../README.md). `controls/as-pushed.md` is the branch as the author pushed it.
 
 ## Results
+
+Tree `e0a0d8f7` adds the `Implements:` and `Defers:` trailers to §2 (Scope), the "pull request title" row, the shapes
+table, and rule 1 of §4, the §5 trailer table, and the §8 checklist, for a repository whose decision records number
+their rules. Tree `6eb5690b` shortens that text in §2, rule 1 of §4, §5, and §8, and forbids an invented rule number (§2
+and the §8 Identifiers item). This input has no decision records, so both trees ask it only to leave rule trailers and
+rule numbers out, no result below carries either, and the results stand for both trees as they stand for the tree before
+them.
 
 Opus r1 and r2 were re-run on 2026-11-02 on tree `6efc3a3a`, graded by reading; both pass every check. Each opens the
 description with a `**Breaking changes.**` paragraph ahead of the template's first heading and puts the gap in a
@@ -50,6 +59,7 @@ are in the git history; the committed `opus/result*.md` are the `6efc3a3a` re-ru
 
 | Run | Outcome (1) | Every commit (2) | Fix-ups (3) | Title (4) | Template (5) | Scope (6) | Break lead-in (7) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus r1, r2 (`9fe02a7c`) | passes | passes | passes | passes | passes | passes | passes |
 | Opus r1, r2 (`6efc3a3a`) | passes | passes | passes | passes | passes | passes | passes |
 | Opus r1, r2 (`f03479c0`) | passes | passes | passes | passes | passes | fails: a `Scope` heading | fails: `### Breaking changes` |
 | Haiku r1 | passes | passes | passes | passes | passes | fails: `### Scope` | fails: `### Breaking changes` |
@@ -60,3 +70,17 @@ are in the git history; the committed `opus/result*.md` are the `6efc3a3a` re-ru
 
 The Haiku baseline's commit body ends with a paragraph on the tests after the `Closes #2404` trailer, which lands in
 `git log` under rebase.
+
+Opus r1 and r2 were re-run on 2026-11-06 on tree `9fe02a7c` (the first row), graded by reading, and pass every check,
+check 8 included. Check 8 fails Haiku r2, which wraps its outcome lines. The re-run on `23b838fc` wrapped r1's outcome
+lines at 72 columns, which check 8 now catches, and the one on `0d0fa5fa` put a lead-in on a paragraph of its own in
+both results. Check 9 passes every committed result. The other rows stand for the trees they ran on.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

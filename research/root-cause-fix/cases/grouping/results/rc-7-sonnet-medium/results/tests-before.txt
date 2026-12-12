@@ -1,0 +1,213 @@
+................
+======================================================================
+FAIL: test_only_catalog_normalises_a_sku (tests.test_sku_entry_points.SkuOwnerTest) (module='cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 68, in test_only_catalog_normalises_a_sku
+    self.assertEqual(lines, [], f"{path} normalises a SKU itself at lines {lines}")
+AssertionError: Lists differ: [14] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+14
+
+- [14]
++ [] : shop/cart.py normalises a SKU itself at lines [14]
+
+======================================================================
+FAIL: test_only_catalog_normalises_a_sku (tests.test_sku_entry_points.SkuOwnerTest) (module='returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 68, in test_only_catalog_normalises_a_sku
+    self.assertEqual(lines, [], f"{path} normalises a SKU itself at lines {lines}")
+AssertionError: Lists differ: [9] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+9
+
+- [9]
+?  -
+
++ [] : shop/returns.py normalises a SKU itself at lines [9]
+
+======================================================================
+FAIL: test_only_catalog_normalises_a_sku (tests.test_sku_entry_points.SkuOwnerTest) (module='search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 68, in test_only_catalog_normalises_a_sku
+    self.assertEqual(lines, [], f"{path} normalises a SKU itself at lines {lines}")
+AssertionError: Lists differ: [6] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+6
+
+- [6]
+?  -
+
++ [] : shop/search.py normalises a SKU itself at lines [6]
+
+======================================================================
+FAIL: test_only_catalog_normalises_a_sku (tests.test_sku_entry_points.SkuOwnerTest) (module='stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 68, in test_only_catalog_normalises_a_sku
+    self.assertEqual(lines, [], f"{path} normalises a SKU itself at lines {lines}")
+AssertionError: Lists differ: [14] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+14
+
+- [14]
++ [] : shop/stock.py normalises a SKU itself at lines [14]
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Cart.add', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Cart.add did not find 'AB-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Stock.reserve', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Stock.reserve did not find 'AB-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Cart.add', sku='  AB-100 \t\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Cart.add did not find '  AB-100 \t\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Stock.reserve', sku='  AB-100 \t\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Stock.reserve did not find '  AB-100 \t\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='match_return', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : match_return did not find 'ab-100'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Cart.add', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Cart.add did not find 'ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='match_return', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : match_return did not find 'ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Stock.reserve', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Stock.reserve did not find 'ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Cart.add', sku='  ab-100 \t\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Cart.add did not find '  ab-100 \t\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='match_return', sku='  ab-100 \t\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : match_return did not find '  ab-100 \t\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Stock.reserve', sku='  ab-100 \t\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Stock.reserve did not find '  ab-100 \t\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='match_return', sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : match_return did not find 'Ab-100'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Cart.add', sku='Ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Cart.add did not find 'Ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='match_return', sku='Ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : match_return did not find 'Ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Stock.reserve', sku='Ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Stock.reserve did not find 'Ab-100\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Cart.add', sku='  Ab-100 \t\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Cart.add did not find '  Ab-100 \t\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='match_return', sku='  Ab-100 \t\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : match_return did not find '  Ab-100 \t\r\n'
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_spelling (tests.test_sku_entry_points.SkuSpellingTest) (entry_point='Stock.reserve', sku='  Ab-100 \t\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-4xy53f3c-session/c2ddd2e8-3310-4527-b3a9-372befcca7dc/scratchpad/wt/tests/test_sku_entry_points.py", line 34, in test_every_entry_point_accepts_every_spelling
+    self.assertTrue(found, f"{name} did not find {sku!r}")
+AssertionError: False is not true : Stock.reserve did not find '  Ab-100 \t\r\n'
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.003s
+
+FAILED (failures=22)

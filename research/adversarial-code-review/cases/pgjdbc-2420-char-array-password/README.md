@@ -57,12 +57,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `d281a788b227b73e5a5236a10f3e5f5e73d011e7` (the parent of the pull request's commit), and `a0cab93be327f9379533e27469f28821006cd5b8` (the reviewed commit). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-2420-char-array-password <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

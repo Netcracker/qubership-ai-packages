@@ -1,0 +1,23 @@
+2d599325d2fa8b1724665062d764ed162f4b07bf
+fix(backoff): cap the first delay and reject negative attempts
+
+delays() applied cap only after multiplying, so the first delay went
+out unchecked: delays(10, 2, 3, cap=5) returned [10, 5, 5] although
+the README promises that no delay exceeds cap. The check also used
+`if cap`, which treated cap=0 as no cap.
+
+A negative attempts returned [] silently, which hides a bug in the
+caller.
+
+delays() now applies cap to every delay, the first included, and
+tests it with `cap is not None`. A negative attempts raises
+ValueError.
+
+**User-visible changes.**
+delays(10, 2, 3, cap=5) returns [5, 5, 5] where it returned [10, 5, 5]; a first delay above cap is lowered to cap.
+delays(1, 2, 3, cap=0) returns [0, 0, 0] where it returned [1, 2, 4].
+delays(1, 2, -1) raises ValueError("attempts must be 0 or greater, got -1") where it returned [].
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+----

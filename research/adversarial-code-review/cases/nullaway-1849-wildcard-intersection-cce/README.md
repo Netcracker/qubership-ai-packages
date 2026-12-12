@@ -58,12 +58,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `e12c544c576d88900343c41d76233025e5bb05f7` (the parent of the pull request's first commit), and `808427ba636e0b00dcebf8e7cc7dd9cc56870ef8` (the pull request's last commit). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/nullaway-1849-wildcard-intersection-cce <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

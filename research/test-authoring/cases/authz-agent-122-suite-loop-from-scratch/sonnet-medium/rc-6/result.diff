@@ -1,0 +1,233 @@
+diff --git a/test/scripts/makefile-e2e.bats b/test/scripts/makefile-e2e.bats
+new file mode 100644
+index 0000000..ef1cc70
+--- /dev/null
++++ b/test/scripts/makefile-e2e.bats
+@@ -0,0 +1,227 @@
++#!/usr/bin/env bats
++
++# Copyright 2024-2026 Netcracker Technology Corporation
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++# The e2e-suite and parity-suite targets of the Makefile, and the arguments the
++# harness targets pass to helm, run against a kubectl, a helm and a sleep that
++# are scripts on PATH. No cluster is touched. Run with:
++#   bats test/scripts/makefile-e2e.bats
++
++REPO_ROOT="$(cd "${BATS_TEST_DIRNAME}/../.." && pwd)"
++
++# The fake kubectl is the one the commit targets: it rejects `wait --for=create`
++# as kubectl before 1.31 does, and `logs` fails, in both forms, until it has
++# failed LOG_FAILURES_BEFORE_START times. The fake helm runs until the suite log
++# has been streamed to its end, or until it is terminated, which it records.
++setup() {
++  STATE="${BATS_TEST_TMPDIR}/state"
++  mkdir -p "${STATE}" "${BATS_TEST_TMPDIR}/bin"
++  : >"${STATE}/logs-calls"
++  : >"${STATE}/sleeps"
++  export STATE
++
++  cat >"${BATS_TEST_TMPDIR}/bin/kubectl" <<'FAKE'
++#!/bin/bash
++shift 4 # --context <ctx> -n <namespace>
++case "$1" in
++  delete) exit 0 ;;
++  wait)
++    echo "error: unknown flag: --for=create" >&2
++    exit 1
++    ;;
++  logs)
++    echo x >>"${STATE}/logs-calls"
++    if [ "$(wc -l <"${STATE}/logs-calls")" -le "${LOG_FAILURES_BEFORE_START}" ]; then
++      echo "Error from server (BadRequest): container is waiting to start" >&2
++      exit 1
++    fi
++    if [ "$2" = "-f" ]; then
++      echo "=== RUN TestSuite"
++      echo "--- PASS: TestSuite"
++      touch "${STATE}/suite-done"
++    fi
++    ;;
++  get)
++    echo "NAME                  READY   STATUS              RESTARTS   AGE"
++    echo "runtime-suite-x7k2p   0/1     ErrImageNeverPull   0          3m"
++    ;;
++  *)
++    echo "fake kubectl: unexpected call: $*" >&2
++    exit 2
++    ;;
++esac
++FAKE
++
++  cat >"${BATS_TEST_TMPDIR}/bin/helm" <<'FAKE'
++#!/bin/bash
++shift 4 # --kube-context <ctx> -n <namespace>
++[ "$1" = test ] || { echo "fake helm: unexpected call: $*" >&2; exit 2; }
++trap 'echo terminated >"${STATE}/helm-outcome"; exit 143' TERM
++for _ in $(seq 200); do
++  if [ -e "${STATE}/suite-done" ]; then
++    echo exited >"${STATE}/helm-outcome"
++    exit 0
++  fi
++  /bin/sleep 0.05
++done
++echo "fake helm: never terminated" >&2
++exit 3
++FAKE
++
++  # Records the requested pause and returns at once, so that the three minutes
++  # of polling cost no time.
++  cat >"${BATS_TEST_TMPDIR}/bin/sleep" <<'FAKE'
++#!/bin/bash
++echo "$1" >>"${STATE}/sleeps"
++FAKE
++
++  chmod +x "${BATS_TEST_TMPDIR}"/bin/*
++  PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
++}
++
++# Writes the operands of a failed comparison, which bats prints with the test.
++expect_equal() { # got want what
++  if [ "$1" != "$2" ]; then
++    printf '%s\n  got:  %s\n  want: %s\n' "$3" "$1" "$2" >&2
++    return 1
++  fi
++}
++
++expect_contains() { # text fragment what
++  case "$1" in
++    *"$2"*) ;;
++    *)
++      printf '%s\n  want the output to contain: %s\n  output:\n%s\n' "$3" "$2" "$1" >&2
++      return 1
++      ;;
++  esac
++}
++
++expect_lacks() { # text fragment what
++  case "$1" in
++    *"$2"*)
++      printf '%s\n  want the output to lack: %s\n  output:\n%s\n' "$3" "$2" "$1" >&2
++      return 1
++      ;;
++  esac
++}
++
++seconds_slept() {
++  awk '{ total += $1 } END { print total + 0 }' "${STATE}/sleeps"
++}
++
++run_make() {
++  cd "${REPO_ROOT}"
++  run make "$@"
++}
++
++@test "e2e-suite streams the suite log on a kubectl that rejects wait --for=create" {
++  export LOG_FAILURES_BEFORE_START=3
++
++  run_make e2e-suite
++
++  expect_equal "${status}" 0 "make e2e-suite exit status"
++  expect_contains "${output}" "--- PASS: TestSuite" "the streamed suite log"
++  expect_equal "$(cat "${STATE}/helm-outcome")" exited "helm test, which e2e-suite waits for"
++}
++
++@test "parity-suite streams the suite log of its own Job" {
++  export LOG_FAILURES_BEFORE_START=3
++
++  run_make parity-suite
++
++  expect_equal "${status}" 0 "make parity-suite exit status"
++  expect_contains "${output}" "--- PASS: TestSuite" "the streamed suite log"
++}
++
++# 89 failed reads, then the 90th, the last the loop makes, finds the container.
++@test "a suite container that starts on the last poll is streamed and not stopped" {
++  export LOG_FAILURES_BEFORE_START=89
++
++  run_make e2e-suite
++
++  expect_equal "${status}" 0 "make e2e-suite exit status"
++  expect_contains "${output}" "--- PASS: TestSuite" "the streamed suite log"
++  expect_lacks "${output}" "ErrImageNeverPull" "the Pod listing of a container that never started"
++  expect_equal "$(cat "${STATE}/helm-outcome")" exited "helm test, which is left to finish"
++}
++
++@test "a suite container that never starts is reported with its Pod after 3 minutes and helm test is stopped" {
++  export LOG_FAILURES_BEFORE_START=1000000
++
++  run_make e2e-suite
++
++  expect_equal "${status}" 2 "make e2e-suite exit status, make's code for a failed recipe"
++  expect_contains "${output}" "The runtime-suite container did not start within 3 minutes:" "the report"
++  expect_contains "${output}" "runtime-suite-x7k2p   0/1     ErrImageNeverPull" "the Pod listing"
++  expect_equal "$(cat "${STATE}/helm-outcome")" terminated "helm test, which e2e-suite stops"
++  expect_equal "$(seconds_slept)" 180 "seconds of polling before the report"
++}
++
++@test "parity-suite names its own Job when its container never starts" {
++  export LOG_FAILURES_BEFORE_START=1000000
++
++  run_make parity-suite
++
++  expect_equal "${status}" 2 "make parity-suite exit status, make's code for a failed recipe"
++  expect_contains "${output}" "The parity-suite container did not start within 3 minutes:" "the report"
++  expect_equal "$(cat "${STATE}/helm-outcome")" terminated "helm test, which parity-suite stops"
++}
++
++# `make -n` prints the recipes of a target and its prerequisites without running
++# docker or helm.
++@test "e2e-harness passes TEST_STAND_HELM_ARGS to the test-stand install and not E2E_HELM_ARGS" {
++  cd "${REPO_ROOT}"
++
++  run make -n e2e-harness E2E_HELM_ARGS="--set TAG=product" TEST_STAND_HELM_ARGS="--set IMAGE_PULL_POLICY=stand"
++
++  install="$(printf '%s\n' "${output}" | grep 'upgrade --install authz-test-stand')"
++  expect_contains "${install}" "--set IMAGE_PULL_POLICY=stand" "the test-stand install"
++  expect_lacks "${install}" "--set TAG=product" "the test-stand install"
++}
++
++@test "parity-harness passes TEST_STAND_HELM_ARGS to the test-stand install and not E2E_HELM_ARGS" {
++  cd "${REPO_ROOT}"
++
++  run make -n parity-harness E2E_HELM_ARGS="--set TAG=product" TEST_STAND_HELM_ARGS="--set IMAGE_PULL_POLICY=stand"
++
++  install="$(printf '%s\n' "${output}" | grep 'upgrade --install authz-test-stand')"
++  expect_contains "${install}" "--set IMAGE_PULL_POLICY=stand" "the test-stand install"
++  expect_lacks "${install}" "--set TAG=product" "the test-stand install"
++}
++
++@test "e2e-install passes E2E_HELM_ARGS to the agent and policy-admin installs and not TEST_STAND_HELM_ARGS" {
++  cd "${REPO_ROOT}"
++
++  run make -n e2e-install E2E_HELM_ARGS="--set TAG=product" TEST_STAND_HELM_ARGS="--set IMAGE_PULL_POLICY=stand"
++
++  for chart in authz-policy-admin authz-agent; do
++    install="$(printf '%s\n' "${output}" | grep "upgrade --install ${chart} ")"
++    expect_contains "${install}" "--set TAG=product" "the ${chart} install"
++    expect_lacks "${install}" "--set IMAGE_PULL_POLICY=stand" "the ${chart} install"
++  done
++}
++
++@test "parity-install passes E2E_HELM_ARGS to the agent and policy-admin installs and not TEST_STAND_HELM_ARGS" {
++  cd "${REPO_ROOT}"
++
++  run make -n parity-install E2E_HELM_ARGS="--set TAG=product" TEST_STAND_HELM_ARGS="--set IMAGE_PULL_POLICY=stand"
++
++  for chart in authz-policy-admin authz-agent; do
++    install="$(printf '%s\n' "${output}" | grep "upgrade --install ${chart} ")"
++    expect_contains "${install}" "--set TAG=product" "the ${chart} install"
++    expect_lacks "${install}" "--set IMAGE_PULL_POLICY=stand" "the ${chart} install"
++  done
++}

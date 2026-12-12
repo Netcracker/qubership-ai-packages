@@ -1,0 +1,76 @@
+empty wrap (exit 1)
+
+======================================================================
+FAIL: test_width_boundary (tests.test_wrap.WrapTest) (text='', width=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-np59ds2x/session/results/tmppatoc47f/tests/test_wrap.py", line 19, in test_width_boundary
+    self.assertEqual(wrap(text, width), expected)
+AssertionError: Lists differ: [''] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+''
+
+- ['']
++ []
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)
+
+single-word slug (exit 1)
+
+======================================================================
+FAIL: test_slug_separators (tests.test_text.SlugifyTest) (title='Hello')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-np59ds2x/session/results/tmp5jrf8vxg/tests/test_text.py", line 33, in test_slug_separators
+    self.assertEqual(slugify(title), expected)
+AssertionError: '' != 'hello'
++ hello
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)
+
+truncate boundary (exit 1)
+
+======================================================================
+FAIL: test_minimum_limit_boundary (tests.test_text.TruncateTest) (text='abc')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-np59ds2x/session/results/tmpma4z89dl/tests/test_text.py", line 16, in test_minimum_limit_boundary
+    self.assertEqual(truncate(text, 3), expected)
+AssertionError: 'ab…' != 'abc'
+- ab…
+?   ^
++ abc
+?   ^
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)
+
+truncate minimum cut (exit 1)
+
+======================================================================
+FAIL: test_minimum_limit_boundary (tests.test_text.TruncateTest) (text='abcd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-np59ds2x/session/results/tmp9u8fkhl0/tests/test_text.py", line 16, in test_minimum_limit_boundary
+    self.assertEqual(truncate(text, 3), expected)
+AssertionError: 'a…' != 'ab…'
+- a…
++ ab…
+?  +
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)

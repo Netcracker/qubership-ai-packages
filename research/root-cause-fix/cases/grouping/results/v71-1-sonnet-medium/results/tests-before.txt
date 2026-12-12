@@ -1,0 +1,96 @@
+..........F...
+======================================================================
+FAIL: test_only_canonical_sku_changes_case_or_whitespace (tests.test_sku_canonical.SkuCanonicalOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_canonical.py", line 29, in test_only_canonical_sku_changes_case_or_whitespace
+    self.assertEqual(_stray_calls(), [])
+AssertionError: Lists differ: ['cart.py:14: .upper() outside canonical_s[188 chars]sku'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14: .upper() outside canonical_sku'
+
++ []
+- ['cart.py:14: .upper() outside canonical_sku',
+-  'returns.py:9: .strip() outside canonical_sku',
+-  'search.py:6: .upper() outside canonical_sku',
+-  'search.py:6: .strip() outside canonical_sku',
+-  'stock.py:14: .upper() outside canonical_sku']
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_cart', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _cart('AB-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_cart', sku='  ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _cart('  ab-100 \r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_cart', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _cart('ab-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_return', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _return('ab-100')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_return', sku='  ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _return('  ab-100 \r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_return', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _return('ab-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_reserve', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _reserve('AB-100\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_reserve', sku='  ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _reserve('  ab-100 \r\n')
+
+======================================================================
+FAIL: test_every_entry_point_accepts_every_form (tests.test_sku_forms.SkuFormsTest) (entry='_reserve', sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_sku_forms.py", line 37, in test_every_entry_point_accepts_every_form
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r})")
+AssertionError: False is not true : _reserve('ab-100\n')
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.002s
+
+FAILED (failures=10)

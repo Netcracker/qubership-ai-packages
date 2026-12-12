@@ -1,0 +1,20 @@
+..F
+======================================================================
+FAIL: test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.4aW3TrXw5q/wt/tests/test_sku_owner.py", line 35, in test_only_canonical_sku_normalizes_a_sku
+    self.assertEqual(found, [], "normalizes a SKU outside shop/sku.py")
+AssertionError: Lists differ: ['cart.py:14', 'returns.py:9', 'search.py:6', 'stock.py:14'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'cart.py:14'
+
+- ['cart.py:14', 'returns.py:9', 'search.py:6', 'stock.py:14']
++ [] : normalizes a SKU outside shop/sku.py
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=1)

@@ -1,0 +1,11 @@
+task: telemetry-negative-timeout
+arm: trigger
+harness: codex
+model: gpt-6.1-terra
+effort: high
+exit: 0
+usage: {"input_tokens": 67570, "cached_input_tokens": 37888, "cache_write_input_tokens": 0, "output_tokens": 358, "reasoning_output_tokens": 38}
+duration_s: 26
+tool_calls: 5
+loads: telemetry-authoring@1, docs-page-authoring@2, english-developer-style@3, telemetry-authoring@5
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-telemetry-negative-timeout-03w_vxdo

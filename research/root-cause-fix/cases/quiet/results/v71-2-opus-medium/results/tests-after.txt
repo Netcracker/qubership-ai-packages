@@ -1,0 +1,26 @@
+test_empty_post_takes_one_minute (tests.test_stats.ReadingMinutesTest) ... ok
+test_exactly_one_minute_is_not_rounded_up (tests.test_stats.ReadingMinutesTest) ... ok
+test_half_minute_rounds_up (tests.test_stats.ReadingMinutesTest) ... ok
+test_one_word_over_a_minute_rounds_up (tests.test_stats.ReadingMinutesTest) ... ok
+test_whole_minutes (tests.test_stats.ReadingMinutesTest) ... ok
+test_digits_are_kept (tests.test_text.SlugifyTest) ... ok
+test_leading_separator_run_leaves_no_hyphen (tests.test_text.SlugifyTest) ... ok
+test_separator_run_between_words_is_one_hyphen (tests.test_text.SlugifyTest) ... ok
+test_title_without_letters_or_digits_is_empty (tests.test_text.SlugifyTest) ... ok
+test_trailing_punctuation_leaves_no_hyphen (tests.test_text.SlugifyTest) ... ok
+test_trailing_separator_run_leaves_no_hyphen (tests.test_text.SlugifyTest) ... ok
+test_words (tests.test_text.SlugifyTest) ... ok
+test_limit_one_leaves_only_the_ellipsis (tests.test_text.TruncateTest) ... ok
+test_long_text_cut (tests.test_text.TruncateTest) ... ok
+test_short_text_unchanged (tests.test_text.TruncateTest) ... ok
+test_text_exactly_limit_long_unchanged (tests.test_text.TruncateTest) ... ok
+test_breaks_between_words (tests.test_wrap.WrapTest) ... ok
+test_line_exactly_width_long_stays_whole (tests.test_wrap.WrapTest) ... ok
+test_line_one_over_width_breaks (tests.test_wrap.WrapTest) ... ok
+test_word_exactly_width_long_fills_a_line (tests.test_wrap.WrapTest) ... ok
+test_word_longer_than_width_gets_a_line_of_its_own (tests.test_wrap.WrapTest) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.001s
+
+OK

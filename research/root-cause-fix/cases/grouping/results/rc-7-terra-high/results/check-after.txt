@@ -1,0 +1,8 @@
+test_distinct_skus_do_not_match_on_any_path (tests.test_sku_inputs.SkuInputTest) ... ok
+test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) ... ok
+test_sku_normalization_is_owned_by_sku_module (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

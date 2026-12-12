@@ -1,0 +1,37 @@
+.
+======================================================================
+FAIL: test_duration_parsers_do_not_convert_integers_directly (tests.test_duration.DurationOwnershipTest) (parser='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/tests/test_duration.py", line 34, in test_duration_parsers_do_not_convert_integers_directly
+    self.assertEqual([], calls)
+AssertionError: Lists differ: [] != [5, 4]
+
+Second list contains 2 additional elements.
+First extra element 0:
+5
+
+- []
++ [5, 4]
+
+======================================================================
+FAIL: test_duration_parsers_do_not_convert_integers_directly (tests.test_duration.DurationOwnershipTest) (parser='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/tests/test_duration.py", line 34, in test_duration_parsers_do_not_convert_integers_directly
+    self.assertEqual([], calls)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+FAILED (failures=2)

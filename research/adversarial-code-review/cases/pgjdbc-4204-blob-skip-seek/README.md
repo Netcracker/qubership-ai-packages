@@ -60,12 +60,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `40b6b0718410c09ef6316d9c66dfa490d9126d8e` (the parent of the pull request's first commit), and `070636d8653a912265d9d403d959eb659cfecc45` (the pull request's last commit). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-4204-blob-skip-seek <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

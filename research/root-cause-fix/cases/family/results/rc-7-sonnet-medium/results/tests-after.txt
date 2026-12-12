@@ -1,0 +1,12 @@
+test_port (tests.test_config.ParsePortTest) ... ok
+test_minutes (tests.test_config.ParseTimeoutTest) ... ok
+test_seconds (tests.test_config.ParseTimeoutTest) ... ok
+test_each_duration_setting_accepts_every_documented_form (tests.test_durations.DurationSettingTest) ... ok
+test_each_duration_setting_refuses_an_unknown_suffix (tests.test_durations.DurationSettingTest) ... ok
+test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK

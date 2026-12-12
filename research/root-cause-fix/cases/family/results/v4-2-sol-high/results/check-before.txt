@@ -1,0 +1,60 @@
+test_retry_interval_uses_shared_duration_parser (tests.test_duration_settings.DurationParserOwnershipTest) ... FAIL
+test_timeout_uses_shared_duration_parser (tests.test_duration_settings.DurationParserOwnershipTest) ... FAIL
+
+======================================================================
+FAIL: test_retry_interval_uses_shared_duration_parser (tests.test_duration_settings.DurationParserOwnershipTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 68, in test_retry_interval_uses_shared_duration_parser
+    self.assert_uses_shared_duration_parser(scheduler, scheduler.parse_interval)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 77, in assert_uses_shared_duration_parser
+    self.assertEqual([ast.dump(statement) for statement in body], expected_statements)
+AssertionError: Lists differ: ["Ret[24 chars](id='int', ctx=Load()), args=[Name(id='value',[25 chars]]))"] != ["Ret[24 chars](id='parse_duration', ctx=Load()), args=[Name([36 chars]]))"]
+
+First differing element 0:
+"Retu[23 chars](id='int', ctx=Load()), args=[Name(id='value',[24 chars][]))"
+"Retu[23 chars](id='parse_duration', ctx=Load()), args=[Name([35 chars][]))"
+
+- ["Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', "
+-  'ctx=Load())], keywords=[]))']
++ ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
++  "args=[Name(id='value', ctx=Load())], keywords=[]))"]
+
+======================================================================
+FAIL: test_timeout_uses_shared_duration_parser (tests.test_duration_settings.DurationParserOwnershipTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 65, in test_timeout_uses_shared_duration_parser
+    self.assert_uses_shared_duration_parser(config, config.parse_timeout)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-s9ro7wle/tmp/duration-review-head.IOUXhS/tests/test_duration_settings.py", line 77, in assert_uses_shared_duration_parser
+    self.assertEqual([ast.dump(statement) for statement in body], expected_statements)
+AssertionError: Lists differ: ["If(test=Call(func=Attribute(value=Name(id[461 chars]]))"] != ["Return(value=Call(func=Name(id='parse_dur[68 chars]]))"]
+
+First differing element 0:
+"If(test=Call(func=Attribute(value=Name(id[355 chars]=[])"
+"Return(value=Call(func=Name(id='parse_dur[67 chars][]))"
+
+First list contains 1 additional elements.
+First extra element 1:
+"Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))"
+
+- ["If(test=Call(func=Attribute(value=Name(id='value', ctx=Load()), "
+-  "attr='endswith', ctx=Load()), args=[Constant(value='m')], keywords=[]), "
+-  "body=[Return(value=BinOp(left=Call(func=Name(id='int', ctx=Load()), "
+? ^ ------            -----------                      -
+
++ ["Return(value=Call(func=Name(id='parse_duration', ctx=Load()), "
+? ^                                 +++++++++++ +
+
++  "args=[Name(id='value', ctx=Load())], keywords=[]))"]
+-  "args=[Subscript(value=Name(id='value', ctx=Load()), "
+-  'slice=Slice(upper=UnaryOp(op=USub(), operand=Constant(value=1))), '
+-  'ctx=Load())], keywords=[]), op=Mult(), right=Constant(value=60)))], '
+-  'orelse=[])',
+-  "Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', "
+-  'ctx=Load())], keywords=[]))']
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.004s
+
+FAILED (failures=2)

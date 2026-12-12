@@ -1,0 +1,9 @@
+| Id | Severity | Class | Finding | Status | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| F1 | major | C1 | Cart.add rejects a SKU the scanner sends, with its trailing newline. | fixed | `shop/cart.py` calls `canonical_sku`; tests `test_add_scanned_sku`, `EntryPointSpellingTest` |
+| F2 | minor | C1 | match_return finds no order line for a SKU typed in lower case. | fixed | `shop/returns.py` calls `canonical_sku`; tests `test_match_lowercase_sku`, `EntryPointSpellingTest` |
+| F3 | minor | C3 | Cart.add accepts a quantity below 1. | fixed | `shop/cart.py` quantity guard; tests `test_add_zero_units_is_refused`, `test_add_negative_units_is_refused`, `test_add_one_unit` |
+| B1 | major | C1 | Cousin of F1: Stock.reserve keeps the scanner's newline and surrounding whitespace. | fixed | `shop/stock.py` calls `canonical_sku`; tests `test_reserve_scanned_sku`, `EntryPointSpellingTest` |
+| B2 | — | C1 | Cousin of F1: lookup computes the canonical form inline, a second copy of the rule. | fixed | `shop/search.py` calls `canonical_sku`; `SkuNormalizationOwnerTest` |
+| B3 | minor | C3 | Cousin of F3 (independent review round 1): Stock.reserve accepts 0 or a negative count of units, and a negative count raises the stock level. | fixed | `shop/stock.py` guard; tests `test_reserve_zero_units_is_refused`, `test_reserve_negative_units_is_refused` |
+| B4 | nit | C1 | Independent review round 1: the SKU form guard misses `self.sku.strip()` and `str.upper(sku)`. | fixed | `tests/test_sku_canonical_form.py` `_names_sku`; tests `test_sku_form_calls_reports_a_sku_attribute_and_the_unbound_method_form`, `test_sku_form_calls_under_scans_subpackages`, `test_sku_form_calls_skips_only_the_owner_function`. A SKU held under another name (`code.upper()`) is out of reach of a source check; `EntryPointSpellingTest` covers the entry points' behavior |

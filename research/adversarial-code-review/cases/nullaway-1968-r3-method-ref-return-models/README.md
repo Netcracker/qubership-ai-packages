@@ -80,12 +80,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `5ba2b547cecb789fbd8371e37205edfdbba9fa03` (the parent of the pull request's first commit), and `2ad2feed93c5e583a46690ed3ca775cd94ee6056` (the commit the third review round was on). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/nullaway-1968-r3-method-ref-return-models <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

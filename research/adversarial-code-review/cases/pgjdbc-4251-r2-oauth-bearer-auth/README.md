@@ -183,12 +183,8 @@ Check 4 was also raised in round 1, as a hard limit on the number of mechanisms
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `15df70efac3cd70419e42f4e75307c6bfe5a9f06` (the parent of the first commit of the rebased pull request), and `71d1f287c7dd94e75038246fe3a8e47c8c61ead6` (the commit the second round reviewed). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-4251-r2-oauth-bearer-auth <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

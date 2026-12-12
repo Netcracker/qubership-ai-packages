@@ -1,0 +1,8 @@
+ERROR: test_valid_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='90s')
+ERROR: test_valid_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='2h')
+ERROR: test_valid_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='90s')
+ERROR: test_valid_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='5m')
+ERROR: test_valid_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='2h')
+FAIL: test_invalid_values_are_rejected (tests.test_durations.DurationSettingsTest) (setting='timeout', value='5 m')
+Ran 7 tests in 0.001s
+FAILED (failures=1, errors=5)

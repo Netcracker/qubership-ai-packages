@@ -1,0 +1,11 @@
+task: retrykit
+arm: description
+harness: codex
+model: gpt-6.1-terra
+effort: high
+exit: 0
+usage: {"input_tokens": 458629, "cached_input_tokens": 424832, "cache_write_input_tokens": 0, "output_tokens": 2999, "reasoning_output_tokens": 237}
+duration_s: 106
+tool_calls: 28
+loads: english-developer-style@1, test-authoring@1, pythondoc-authoring@3, telemetry-authoring@3, docs-page-authoring@3, telemetry-authoring@6, docs-page-authoring@7, pythondoc-authoring@8, change-description-authoring@11, final-review@19
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-retrykit-ah4msbak

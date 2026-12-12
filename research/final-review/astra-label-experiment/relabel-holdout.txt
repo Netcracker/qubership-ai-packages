@@ -1,0 +1,241 @@
+Case nullaway-1750
+# Final review: `bbceff5..HEAD` (commit f1ab72a, SpringHandler SpEL null comparisons)
+
+**Inputs.** I had the diff, the task statement (the PR description, which is also the squashed commit message), and the output of `comment-drift.py`. The drift run tagged `SpringHandler` @14 `code-changed, comment-unchanged`; `containsNullSpELExpression(String)` `comment-added`; the field comments `comment-changed` (attributed to the next member, @37); and the test helper `comment-added`. `--history` returned nothing. No previous report exists. I did not get a merge base separate from `bbceff5`, so I read the PR title and description only against this tree. I loaded `test-authoring` and `english-developer-style`. There is no `javadoc-authoring` copy under the skills directory, so I could not run its checklist.
+
+## Item 1: comments consistent with the code and with each other
+
+- **finding-1, [label removed]. `SpringHandler.java:29` and `:57`.** Both Javadocs state the criterion as "equality comparisons": "Matches `null` used as an operand in equality comparisons" and "Occurrences of `null` that are only operands of an equality comparison are not counted". The code handles only the symbol forms `==` and `!=`. SpEL also has the textual equality operators `eq` and `ne`, so `#{someBean ne null ? someBean.value : 'default'}` is an equality comparison that is still counted and still flagged.
+  - The `:29` parenthetical lists four symbol forms, while its criterion classifies `ne null` as excluded.
+  - Request: either handle `eq` and `ne` (see finding-4), or narrow both sentences to "operands of `==` or `!=`".
+  - details, a reader trusts the comment and expects `ne null` to be safe.
+- **finding-2, [label removed]. `SpringHandler.java:20–24`.** The change deleted "This is a heuristic match and may have false positives." from the `VALUE_NULL_SPEL_PATTERN` comment, but the sentence is still true.
+  - `#{'null'}` (a SpEL string literal) still matches `\bnull\b`.
+  - The `eq` and `ne` forms are still false positives.
+  - The first sentence still says the pattern can tell expressions that "may produce `null`" apart from other text. Without the qualifier, that reads as an exact test.
+  - Request: restore the sentence (`english-developer-style` §4, *Shorten by cutting sentences, never by cutting qualifiers*).
+- **Other checks: none.** The unchanged comments on `SpringHandler` @14 and in `shouldSkipFieldInitializationCheck` (the `FieldSkipResult.YES` rationale) are still true. No comment narrates the change. The inline comment at `:67–68` describes `Pattern` calls and repeats no repository callee's contract. The change coins no term.
+
+## Item 2: claimed cases covered
+
+| Claimed case | Test |
+| --- | --- |
+| `#{someBean != null ? someBean.value : 'default'}` is not flagged | `springValueSpelWithNullInConditional` |
+| `null` as the then-branch value is still flagged | `springValueSpelNullAsReturnValue` (`nullInThenBranch`) |
+| `null` as the else-branch value is still flagged | `springValueSpelNullAsReturnValue` (`nullInElseBranch`) |
+| `null !=` on the left is not flagged | `springValueSpelNullComparisonLeftSide` (`nullOnLeftNeq`) |
+| `null ==` on the left is not flagged | `springValueSpelNullComparisonLeftSide` (`nullOnLeftEq`) |
+| `== null` on the right, listed in the Javadoc at `:29–30` | **none** |
+| Plain `#{null}` and placeholder defaults are still flagged | `springValueFieldTest` (existing) |
+
+- **finding-3, [label removed]. `FrameworkTests.java:3240–3300`.** Two forms have no test:
+  - Right-side `== null`. The mutant `!=\s*\bnull\b|\bnull\b\s*[!=]=` passes every test.
+  - The form with no whitespace (`someBean!=null`). Replacing `\s*` with a single space also passes every test.
+  - Request: add `#{someBean == null ? 'default' : someBean.value}` and `#{someBean!=null ? someBean.value : 'default'}` as unflagged fields.
+  - details, either regression ships unnoticed.
+- **finding-5, [label removed]. PR title and description.** The title says "SpEL expressions using null in comparisons". The description says `null` used "only as a comparison operand". This tree handles only `==` and `!=`, so `eq`, `ne`, `<`, and `>` are not covered.
+  - Request, title: "Fix false positive in SpringHandler for SpEL expressions comparing with null using == or !=".
+  - Request, description: "mentions `null` only as an operand of `==` or `!=`".
+- **Reading the claims the other way:** none. The test helper refactor in `springValueFieldTest` is test code for the claimed change.
+
+## Item 3: boundaries, partitions, and the negative control
+
+The rule the bug broke: *a `@Value` field is exempt from the initialization check unless its SpEL expression can evaluate to `null`, and a `null` that is only a comparison operand cannot be that value.*
+
+| Axis | Covered | Missing |
+| --- | --- | --- |
+| Operator | `==`, `!=` | `eq`, `ne` (filed under Item 7) |
+| Side of the operator | left for both operators; right for `!=` | right for `==` (finding-3) |
+| Whitespace around the operator | one space | none at all (finding-3) |
+| Where a real `null` value appears | then-branch, else-branch | — |
+
+I looked for inputs where stripping hides a real `null` value (a defect the change would cause): `null != x ? null : y`, `x == null ? null : y`, `x ?: null`, and `>=`/`<=` next to `null`. None of them are hidden. Controls that report exist for the silent cases.
+
+- **finding-11, [label removed].** The silent fields (`springValueSpelWithNullInConditional`, `springValueSpelNullComparisonLeftSide`) and their reporting controls (`springValueSpelNullAsReturnValue`) are in separate sources. NullAway checks each field on its own, so they could be one source (`test-authoring` §7, principle 3). That would let the control show the setup is right in the same act.
+
+## Item 3a: level, placement, and the environment
+
+Each test is an in-process `CompilationTestHelper` test, the smallest level that can observe the behavior. The fixture is shared through `addSpringValueAnnotationStub`, not copied.
+
+- **finding-12, [label removed].** The three new tests sit at `FrameworkTests.java:3240+`, about 1400 lines away from `springValueFieldTest` (`:1848`), the existing test of the same rule. Putting them next to it helps the next person who adds a case.
+
+## Item 4: names by content, not by position
+
+None. Field names (`nullInThenBranch`, `nullOnLeftEq`) and test names describe their content.
+
+## Item 5: the failure report
+
+None. The tests assert through `// BUG: Diagnostic contains:` markers that quote the field name. There are no boolean assertions and no parameterized ids.
+
+- **finding-13, [label removed]. `FrameworkTests.java:3251, 3268, 3272, 3290, 3293`.** Comments inside the test sources:
+  - They label inputs by role ("Boundary:", "symmetric case"), and these inputs are not boundary values.
+  - "The heuristic correctly strips comparison-only nulls" describes the implementation, which belongs to `SpringHandler`, not the test.
+  - Request: drop the labels and keep only what each input is (`test-authoring` §7).
+  - The comments also call the value a "return value", while the Javadoc at `:57` says "value of the expression". The second phrase is the more accurate one for a SpEL expression.
+
+## Item 6: what the writer says it verified
+
+The PR description says the first commit added the failing test before the fix, but the history has only the squashed commit f1ab72a. Neither a red-run output nor a mutation verdict is stated, so the evidence is claimed but cannot be checked here.
+
+## Item 7: siblings of the change
+
+`containsNullSpELExpression` has one caller (`SpringHandler.java:47`). `VALUE_NULL_SPEL_PATTERN` and `NULL_COMPARISON_PATTERN` are used only in this file. No docs or CHANGELOG text describes the SpEL heuristic.
+
+- **finding-4, [label removed]. `SpringHandler.java:33–34`.** SpEL's textual operators are another instance of the same bug: `#{someBean ne null ? someBean.value : 'default'}` and `#{null eq someBean ? 'd' : someBean.value}` are flagged before and after this change. The change neither fixes them nor names them as an open defect.
+  - Request: add case-insensitive `eq` and `ne` to `NULL_COMPARISON_PATTERN`, with a test, in this change.
+  - Otherwise: name them in the PR description as a known open false positive.
+
+## Item 8: cases added at one site
+
+None. `--history` lists no member, and the range has one commit, which is too few changes to show the pattern.
+
+## Index
+
+
+Findings to label in order:
+1. Javadocs say "equality comparisons", but the code excludes only `==` and `!=`, not `eq`/`ne`
+2. The deleted "heuristic … may have false positives" sentence is still true
+3. Right-side `== null` and the no-whitespace form are untested; their mutants pass every test
+4. PR title and description claim "comparisons"; the diff handles `==` and `!=` only
+5. The `eq`/`ne` false positive is neither fixed nor named as an open defect
+6. Silent cases are in separate sources from their reporting controls
+7. New tests sit far from `springValueFieldTest`
+8. Test-source comments use role labels ("Boundary") and describe the implementation
+
+Case calcite-5171
+# Final review: CALCITE-7702 (`ae7e2e0..HEAD`, commit `dd067b6`)
+
+The change adds a guard to `JoinAggregateTransposeRule.matches`. If the aggregate has an empty group set, the rule now fires only when `mq.isEmpty(input)` returns `FALSE`. The change also adds three plan tests in `JoinAggregateTransposeRuleTest` and one Quidem result check in `join-agg-transpose.iq`. I used `ae7e2e0` as the pull request's merge base because the caller gave that range as the change. No merge base was handed over separately. The drift script reported `matches(RelOptRuleCall)` as `code-changed, no-comment` and the three new tests as `comment-added`. `--history` listed no member.
+
+## Item 1: comments consistent with the code and with each other
+**None.**
+- **The new inline comment (`JoinAggregateTransposeRule.java:109-111`)** is true:
+  - `RelMdMinRowCount.getMinRowCount(Aggregate)` returns 1 for an empty group set.
+  - `onMatch` adds every right-side column to the new group set.
+  - `isEmpty` returns `FALSE` only when the minimum row count is greater than 0.
+- **Restated callee contract:** none. The comment gives a reason specific to this call site.
+- **Terms:** "pull-up" and "group keys" both come from the code. The class Javadoc says "group-by pull up" and the code uses `relBuilder.groupKey`. Nothing is coined.
+- **The other comment in `matches`** ("Only handle INNER equijoins…") is still true.
+- **The three new test Javadocs** each describe what their test does. "May be empty" fits the EMP scan: its min row count is 0 and its max is unknown, so `isEmpty` returns `null`.
+- **Wording:** no comment narrates the change, and no sentence has to be parsed twice.
+
+## Item 2: claimed cases covered
+| Claimed case | Test |
+| --- | --- |
+| Empty group set, empty input: the rule must not apply (a row would be lost) | `testNoPullAggregateWithEmptyGroupSetOnEmptyInput`; the result is checked end to end in `join-agg-transpose.iq` ("preserves a row…", expects 1 row `0 \| 10`) |
+| "Applies only when metadata proves… non-empty": the unknown case is rejected | `testNoPullAggregateWithEmptyGroupSetOnPotentiallyEmptyInput` |
+| The proven non-empty case still applies | `testPullAggregateWithEmptyGroupSetOnNonEmptyInput` |
+| "A regression test covers this case" | Holds |
+
+- **The pull request text** matches the diff. The title and every sentence of the description hold.
+- **Reading the claims the other way:** every hunk is either the fix, its tests, or the generated XML. Nothing is unclaimed.
+- **Commands:** none are added.
+
+## Item 3: boundaries, partitions, and the negative control
+**None.**
+- **The rule the bug broke:** pulling up the aggregate must keep the join's row count. An aggregate with an empty group set yields exactly one row, even on empty input.
+- **First axis, the group set.** The empty group set is covered by the new tests. The non-empty group set is covered by the existing tests, for example `testPullGroupByWithoutAggregateFunctions` on an EMP scan whose `isEmpty` is `null`. Those tests would fail if the `!getGroupSet().isEmpty()` part of the guard were dropped.
+- **Second axis, the three values of `isEmpty`:** `TRUE` (`where false`), `null` (EMP scan) and `FALSE` (`values (1)`) each have a test.
+  - The `null` test is the one that fails if the guard is written as `!TRUE.equals(...)`.
+  - The `FALSE` test stays green on the base commit, so it is the negative control.
+- **Grouping sets** are not an extra axis: `isAggregateSupported` requires `Group.SIMPLE`.
+- **Join keys** are not an extra axis either. With an empty group set the left key set must be empty, so only an `on true` join can reach the new guard.
+
+## Item 3a: level, placement, and the environment
+**None.** The plan tests are in-process and sit in the existing `JoinAggregateTransposeRuleTest` with its fixture. The result check sits in the existing `join-agg-transpose.iq`. No optional prerequisite is involved.
+
+## Item 4: names by content, not by position
+**None.** The test names describe their cases (empty, potentially empty, non-empty input), and no comment refers to a test by its position.
+
+## Item 5: the failure report
+**None.** The plan tests use `check` and `checkUnchanged`, which report a plan diff on failure, and the Quidem block compares full result sets. There are no boolean assertions and no indexed case ids.
+
+## Item 6: what the writer says it verified
+The commit message has no body, and the pull request text does not say that any test was seen failing on the base commit (`ae7e2e0`). This matters most for:
+- the two `checkUnchanged` tests;
+- the `.iq` block, which has no `!plan`. It shows only the result, so it proves the fix only if it was red on the base commit. That would show the Hep rules actually reached the aggregate before another step simplified `where false`.
+
+Neither evidence is stated.
+
+## Item 7: siblings of the change
+**None.**
+- **The rule's own path:** `CoreRules.JOIN_AGGREGATE_TRANSPOSE` is its only instance. Pulling from the right input goes through `JOIN_COMMUTE` and back into the same `matches`.
+- **The helper the change relies on:** `mq.isEmpty` is only read here, not changed.
+- **Text that states the old behavior:** I searched `site/` and the Markdown files for the rule's name and found none. The `CoreRules` Javadoc at `CoreRules.java:670` lists no preconditions, so it is not made false.
+- **[label removed]:** the test class Javadoc keeps a "Relevant tickets" list (`JoinAggregateTransposeRuleTest.java:35-40`). It names only CALCITE-7604, and none of the new tests links CALCITE-7702.
+  - *Request:* add CALCITE-7702 to that list, or put a "Test case for [CALCITE-7702]" link on the regression test, as Calcite's other regression tests do.
+  - *details:* someone reading a failure of these tests can find the issue they guard.
+
+## Item 8: cases added at one site
+**None.** `--history` listed no member, and `matches` was changed by one commit on the branch, so the branch is too short to show the pattern.
+
+
+Findings to label in order:
+1. "Relevant tickets" list and the new tests don't link CALCITE-7702
+
+Case pgjdbc-1557
+Reviewed `8495127fe0450f94923251f67ab8e2208319437f..0e1f482`. The patch adds a socket read timeout, but `isValid(1)` can still take longer than one second. It can also disable an existing network timeout or return `false` on a healthy connection when the seconds-to-milliseconds conversion overflows.
+
+## 1. Comments consistent with the code and with each other
+
+**none.** The drift script identified only `PgConnection.isValid(int)`, which has no local Javadoc. The existing inline comment about an aborted transaction still describes the branch that returns `true`. The diff adds no comments or terminology. [PgConnection.java](pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:1373)
+
+## 2. Claimed cases covered
+
+| Claimed behavior | Named coverage |
+| --- | --- |
+| Ordinary SQL validation finishes within a positive timeout, even when the socket stops responding | **None.** `IsValidTest.testIsValidRemoteClose()` terminates the backend and calls `isValid(0)`. `AutoRollbackTestSuite.run()`, with `continueMode=IS_VALID`, checks the result of `isValid(4)` without checking its duration. |
+| Replication validation finishes within a positive timeout | **None.** `ReplicationConnectionTest.testIsValid()` checks a healthy connection. `testConnectionNotValidWhenSessionTerminated()` checks backend termination. Both pass `3` and assert only the boolean result. |
+| Validation restores the configured network timeout when the connection remains open | **None.** `NetworkTimeoutTest.testSetNetworkTimeoutValid()` checks the public setter and getter without calling `isValid()`. |
+
+**Add regressions for the deadline and restoration.** Use a peer that leaves the socket open and withholds its response, with a responsive peer as the control. Exercise ordinary and replication validation. Check restoration after success and after a SQL error that leaves the connection usable. The current tests would miss both a late return and a timeout left installed on the connection. This follows `test-authoring` §§1 and 4.
+
+**Qualify the PR description’s deadline claim.** While the patch stands, replace “Ensure isValid() will not last more than timeout seconds” with “Apply a temporary socket read timeout during `isValid()`.” I treated both quoted lines as the description. The supplied base defines the review range. A separate PR title and target-branch merge base were unavailable.
+
+## 3. Boundaries, partitions, and the negative control
+
+The rule is that a positive validation timeout must bound the call, with `false` on expiry. JDBC uses zero for no validation-specific deadline and rejects negative values with `SQLException`. The relevant inputs are the timeout value, the existing network timeout, the validation mode, whether the peer makes progress, and whether the connection stays open. The existing healthy and explicitly closed cases provide controls for the boolean result. The findings below identify additional cases owed under `test-authoring` §4.
+
+- **Bound the entire validation.** `setSoTimeout` applies to each blocking read. `processResults()` keeps reading until the response completes. A peer can send part of a reply before one second elapses, then delay the rest, and `isValid(1)` can exceed one second even if every read finishes within its own timeout. The setting also leaves writes unbounded. Use one deadline for both validation modes and test a response delivered in pieces. [PgConnection.java:1384](pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:1384) · [QueryExecutorImpl.java:1999](pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java:1999)
+- **Include cancellation in the same deadline.** The ordinary SQL path starts cancellation at the requested query timeout. If cancellation has started when the validation read fails, `killTimerTask()` can wait for it. The separate cancel socket uses `cancelSignalTimeout` for connect and read operations, each defaulting to 10 seconds. A cancel peer that accepts the packet and withholds EOF can therefore keep `isValid(1)` waiting roughly another 10 seconds. With `cancelSignalTimeout=0`, that read can wait indefinitely. Bound cancellation and cleanup by the remaining validation budget. Test the default, a cancel timeout just above the validation timeout, and zero. [PgStatement.java:978](pgjdbc/src/main/java/org/postgresql/jdbc/PgStatement.java:978) · [QueryExecutorBase.java:172](pgjdbc/src/main/java/org/postgresql/core/QueryExecutorBase.java:172) · [PGProperty.java:276](pgjdbc/src/main/java/org/postgresql/PGProperty.java:276)
+- **Preserve a tighter configured network timeout.** With `socketTimeout=1`, the base still times out a silent read during `isValid(0)`. The patch sets the socket timeout to zero, which can leave the call waiting indefinitely. `isValid(2)` likewise extends the existing one-second read limit. Preserve the configured limit and apply a tighter validation limit when requested. Test an initial one-second limit with validation values `0` and `2`, alongside the default socket timeout of zero. The same interaction applies to a limit set through `setNetworkTimeout()`. [PgConnection.java:1384](pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:1384) · [ConnectionFactoryImpl.java:96](pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:96)
+- **Handle the full timeout range.** At `2_147_484` seconds, `timeout * 1000` overflows to a negative `int`. The setter rejects it and `isValid()` returns `false` before probing a healthy connection. Larger values can also wrap to small positive timeouts. Keep the deadline calculation in a wide type and bound the value passed to the socket. Test `-1`, `0`, `1`, `2_147_483`, `2_147_484`, and `Integer.MAX_VALUE` without waiting out the durations. [PgConnection.java:1384](pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:1384)
+- **Keep validation independent of the public setter’s permission check.** A security policy that denies `SQLPermission("setNetworkTimeout")` makes the new internal call throw `SecurityException`, including for `isValid(0)` on a healthy connection. The base validation path never checks that permission. Use an internal operation for the temporary timeout and test validation under a policy that still denies the public setter. [PgConnection.java:1570](pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:1570)
+- **Preserve the cause of validation failure.** On a peer disconnect, the executor aborts the connection and reports the I/O failure. The base returns `false` and logs that failure at `FINE`. At HEAD, the connection is already closed when `finally` calls the setter, so the log instead records “This connection has been closed.” Restore only on a usable connection, preserve the original failure if restoration also fails, and assert the logged cause in a disconnect case. [PgConnection.java:1398](pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:1398) · [QueryExecutorImpl.java:334](pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java:334)
+
+## 3a. Level, placement, and the environment
+
+**none.** The missing cases in items 2 and 3 belong beside `IsValidTest` and `ReplicationConnectionTest`. Conversion and timeout selection can be checked without waiting. The stalled-read and stalled-cancel cases need a controlled socket peer. Use the replication suite’s prerequisite checks when running the replication cases. [ReplicationTestSuite.java:34](pgjdbc/src/test/java/org/postgresql/replication/ReplicationTestSuite.java:34)
+
+## 4. Names by content, not by position
+
+**none.** The diff adds no test names, case IDs, comments, or assertion messages. The existing rollback case IDs identify their inputs.
+
+## 5. The failure report
+
+**none.** The diff adds no assertions. The missing deadline assertions are covered in item 2.
+
+## 6. What the writer says it verified
+
+**none.** The PR description says the proposal was never tested. The commit subject “Add a try/catch to succeed tests” provides neither a named regression that fails on the base nor a mutation verdict. This review was static and included both drift-script modes.
+
+## 7. Siblings of the change
+
+**none.** The ordinary and replication paths share the changed validation code, and pooled and XA connections delegate to it. The timeout getter and setter delegate through `QueryExecutorBase` to `PGStream`. The other direct `PGStream` use, `hasMessagePending()`, bounds a single peek and restores the setting. The published `socketTimeout` interaction is covered in item 3. [PGStream.java:117](pgjdbc/src/main/java/org/postgresql/core/PGStream.java:117)
+
+## 8. Cases added at one site
+
+**none.** History identified four commits touching `isValid(int)`. The hunks introduce temporary timeout handling, fix formatting, and revise exception handling. They do not repeatedly add input cases to one decision.
+
+## Findings index
+
+
+Findings to label in order:
+1. Deadline and restoration lack regression coverage
+2. PR description overstates the timeout guarantee
+3. Successive reads can exceed the validation deadline
+4. Cancellation can hold the call past the deadline
+5. Validation can disable or extend an existing network timeout
+6. Seconds-to-milliseconds conversion overflows
+7. Validation acquires a new permission requirement
+8. Timeout restoration masks the original I/O failure

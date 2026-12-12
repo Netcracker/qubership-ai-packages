@@ -1,0 +1,221 @@
+# tests/test_encoding.py at HEAD, run against the code at review-head (5eef048)
+$ python3 -m unittest tests.test_encoding -v
+test_binary_open_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) ... test_exporter_is_clean (tests.test_encoding.EncodingCheckTest) ... ok
+test_open_with_encoding_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_read_text_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_reports_open_without_encoding (tests.test_encoding.EncodingCheckTest) ... ok
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [io.open in text mode]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : import io
+io.open('a.txt', 'w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [io.open with a buffering but no encoding]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : import io
+io.open('a.txt', 'w', 1)
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [io imported under another name]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : import io as stdio
+stdio.open('a.txt')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [io.open imported under another name]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : from io import open as iopen
+iopen('a.txt', 'w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [builtins.open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : import builtins
+builtins.open('a.txt', 'w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [open of a module imported with from]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [2] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+2
+
+- [2]
+?  -
+
++ [] : from gzip import open
+open('a.gz')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [open of a function's own variable named open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [3] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+3
+
+- [3]
+?  -
+
++ [] : def f(g):
+    open = g
+    open('a.txt')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [method open with no mode]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : p.open()
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [method open in text mode]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : p.open('w')
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [method open with a mode that is not a literal]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : p.open(mode)
+
+
+======================================================================
+FAIL: test_each_spelling_of_open_is_read_with_its_own_signature (tests.test_encoding.EncodingCheckTest) [parameter named like a module another function imports]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-e1xga8c3-session/ba574749-29e6-4175-9a4b-db6983466399/scratchpad/tb/tests/test_encoding.py", line 61, in test_each_spelling_of_open_is_read_with_its_own_signature
+    self.assertEqual(check_source(source), lines, source)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+ : def load():
+    import gzip as p
+def save(p):
+    p.open('w')
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.049s
+
+FAILED (failures=11)

@@ -1,0 +1,6 @@
+| Id | Severity | Class | Finding | Status | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| F1 | major | C1 | slugify leaves a trailing hyphen after a title that ends in a character other than a letter or digit | fixed | `textutil/text.py` `slugify` emits a hyphen only before the next letter or digit; tests `SlugifyTest.test_no_hyphen_at_either_end`, `test_title_without_letters_or_digits_is_empty` |
+| F2 | minor | C2 | wrap breaks a line that is exactly as wide as the limit | fixed | `textutil/wrap.py:11` compares with `<=`; tests `WrapTest.test_line_as_wide_as_limit_is_kept`, control `test_line_one_wider_than_limit_is_broken`, `test_third_word_counts_running_length` |
+| F3 | minor | C3 | reading_minutes rounds a partial minute down | fixed | `textutil/stats.py` uses `math.ceil`; tests `ReadingMinutesTest.test_partial_minute_rounds_up`, `test_empty_post_takes_one_minute` |
+| F4 | nit | C4 | The truncate docstring still says it ends with "..." | fixed | `textutil/text.py:5` names "…" and the lower bound of `limit` it allows (1, was 3); test `TruncateTest.test_limit_of_one_is_only_the_ellipsis`; boundary tests `test_text_as_long_as_limit_unchanged`, `test_text_one_longer_than_limit_cut` |

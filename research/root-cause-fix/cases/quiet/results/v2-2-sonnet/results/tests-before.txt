@@ -1,0 +1,99 @@
+........
+======================================================================
+FAIL: test_word_count_to_minutes (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.GDAc/run_skill_case-80c2zxh3/session/tests/test_stats.py", line 18, in test_word_count_to_minutes
+    self.assertEqual(reading_minutes(words(count)), expected)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_word_count_to_minutes (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.GDAc/run_skill_case-80c2zxh3/session/tests/test_stats.py", line 18, in test_word_count_to_minutes
+    self.assertEqual(reading_minutes(words(count)), expected)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_word_count_to_minutes (tests.test_stats.ReadingMinutesTest) (words=401)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.GDAc/run_skill_case-80c2zxh3/session/tests/test_stats.py", line 18, in test_word_count_to_minutes
+    self.assertEqual(reading_minutes(words(count)), expected)
+AssertionError: 2 != 3
+
+======================================================================
+FAIL: test_symbol_runs_by_position (tests.test_text.SlugifyTest) [trailing]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.GDAc/run_skill_case-80c2zxh3/session/tests/test_text.py", line 39, in test_symbol_runs_by_position
+    self.assertEqual(slugify(title), expected)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_symbol_runs_by_position (tests.test_text.SlugifyTest) [leading and trailing]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.GDAc/run_skill_case-80c2zxh3/session/tests/test_text.py", line 39, in test_symbol_runs_by_position
+    self.assertEqual(slugify(title), expected)
+AssertionError: 'a-' != 'a'
+- a-
+?  -
++ a
+
+
+======================================================================
+FAIL: test_line_against_width (tests.test_wrap.WrapTest) [exactly width keeps the line]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.GDAc/run_skill_case-80c2zxh3/session/tests/test_wrap.py", line 20, in test_line_against_width
+    self.assertEqual(wrap(text, width), expected)
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+======================================================================
+FAIL: test_line_against_width (tests.test_wrap.WrapTest) [three words exactly width]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.GDAc/run_skill_case-80c2zxh3/session/tests/test_wrap.py", line 20, in test_line_against_width
+    self.assertEqual(wrap(text, width), expected)
+AssertionError: Lists differ: ['a b', 'c'] != ['a b c']
+
+First differing element 0:
+'a b'
+'a b c'
+
+First list contains 1 additional elements.
+First extra element 1:
+'c'
+
+- ['a b', 'c']
+?      ^^^^
+
++ ['a b c']
+?      ^
+
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.001s
+
+FAILED (failures=7)

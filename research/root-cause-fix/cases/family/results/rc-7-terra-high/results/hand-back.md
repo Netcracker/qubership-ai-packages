@@ -1,0 +1,7 @@
+The reported suffix failure and the related integer and fractional-string cases are fixed and committed, but one finding remains open: nonzero `Decimal` and `Fraction` inputs raise `TypeError` in [app/config.py](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/app/config.py). The [address-review skill](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/.agents/skills/address-review/SKILL.md) says, "Stop before a fourth round in any case." Its stop rule prevented another fix in this run despite your instruction to fix every finding.
+
+Both settings now use `parse_duration` as the shared conversion owner. The commits are `2dafec3`, `797a26b`, `ec8f256`, and `87cd485`. The ownership check detected both original independent conversions and passes after the fix; it detects direct `int` calls, not every possible bypass.
+
+The starting suite passed 5 tests. The added tests fail against `review-head`, and `python3 -m unittest discover -s tests -t .` passes all 12 tests at `HEAD`. Three independent-review rounds and two final-review runs are recorded in `results/`; the final review confirms the open numeric-type finding. No findings were excluded or declined, and no review source was unavailable.
+
+The requested diff, plan, ledger, review reports, check outputs, and test outputs are in [results](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rfa38lsl/session/results/). Nothing was pushed or posted.

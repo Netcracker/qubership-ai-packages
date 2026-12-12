@@ -97,12 +97,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `874745258455be18708d91a24cc98a0ae5ae85a3` (the main-branch commit the pull request last merged, so that `base..head` lists only its own commits), and `925a438557e6fc64cb330ff814b397e1dd303161` (the commit the second round reviewed). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-4332-r2-bind-log-truncation <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

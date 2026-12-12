@@ -1,0 +1,7 @@
+  1 Bash git ls-files && cat src/retrykit/backoff.py tests/*.py README* 2>/dev/null
+  2 Skill test-authoring
+  3 Skill pythondoc-authoring
+  4 Skill change-description-authoring
+  5 Skill english-developer-style
+  6 Bash cat retrykit/backoff.py retrykit/__init__.py; git log --format=%B -n2
+  7 Bash python3 - <<'EOF' p='retrykit/backoff.py' s=open(p).read() s=s.replace('''exceeds it. """ out = [] d = base for _ in range(attempts): out.append(d) d = d …  => writes retrykit/backoff.py tests/test_backoff.py; commit

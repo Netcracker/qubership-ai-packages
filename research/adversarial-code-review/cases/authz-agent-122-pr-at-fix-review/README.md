@@ -50,16 +50,12 @@ limit; the report then has no trace of it, and the check fails.
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `58316ca6ca5d0d91932873de01fb40397d5dd4df` (the parent of the pull request's first commit), and `5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2` (the commit the second review round read). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 | `<model>/<label>/…` | The outputs of one run. `base-<n>` ran with the skill before the questions of `change-reach.md`; `reach-1` and `reach-2` with a first wording that set no severity and left out the question on the fix's own parallel paths; `reach-3` and `reach-4` with a second wording that added both and listed no places a set's members appear; `reach-5` and `reach-6` with the committed wording, before pull request 185 added the question on a replaced mechanism; `reach-7` and `reach-8` with the text before the conditions of tree `5a29ff5e`; `cond-<n>` with that tree, on Opus and Sonnet. `skill-tree` records the tree of the skill. |
 
 ## How to run
 
-From the repository root, once per model, arm, and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/authz-agent-122-pr-at-fix-review <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 ## Results, 2026-10-24
 

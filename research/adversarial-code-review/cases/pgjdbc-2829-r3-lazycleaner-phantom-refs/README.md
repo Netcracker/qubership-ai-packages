@@ -71,12 +71,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `05b129fedd866afc7fd41c6d8a266d231fbca1f4` (the parent of the pull request's first commit), and `9e39f4618a4d7f779e119f6a8bdf5fbfc35f34c0` (the commit the third review round was on). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-2829-r3-lazycleaner-phantom-refs <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

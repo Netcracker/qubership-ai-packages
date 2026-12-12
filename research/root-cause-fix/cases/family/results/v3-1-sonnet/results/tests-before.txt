@@ -1,0 +1,165 @@
+...E..
+======================================================================
+ERROR: test_valid_values (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 17, in test_valid_values
+    self.assertEqual(parse(text), seconds, f"{name}={text!r}")
+  File "/private/tmp/_h/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_values (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 17, in test_valid_values
+    self.assertEqual(parse(text), seconds, f"{name}={text!r}")
+  File "/private/tmp/_h/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_valid_values (tests.test_duration_settings.DurationSettingsTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 17, in test_valid_values
+    self.assertEqual(parse(text), seconds, f"{name}={text!r}")
+  File "/private/tmp/_h/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_values (tests.test_duration_settings.DurationSettingsTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 17, in test_valid_values
+    self.assertEqual(parse(text), seconds, f"{name}={text!r}")
+  File "/private/tmp/_h/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_valid_values (tests.test_duration_settings.DurationSettingsTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 17, in test_valid_values
+    self.assertEqual(parse(text), seconds, f"{name}={text!r}")
+  File "/private/tmp/_h/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: tests.test_durations (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.test_durations
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 436, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 377, in _get_module_from_name
+    __import__(name)
+  File "/private/tmp/_h/tests/test_durations.py", line 3, in <module>
+    from app.durations import parse_duration
+ModuleNotFoundError: No module named 'app.durations'
+
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value='-5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : timeout='-5'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value='-5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : timeout='-5m'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value=' 5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : timeout=' 5'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value='5 m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : timeout='5 m'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value='1_0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : timeout='1_0'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : timeout='+5'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='timeout', value='٥')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : timeout='٥'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='retry_interval', value='-5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : retry_interval='-5'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='retry_interval', value=' 5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : retry_interval=' 5'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='retry_interval', value='1_0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : retry_interval='1_0'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='retry_interval', value='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : retry_interval='+5'
+
+======================================================================
+FAIL: test_invalid_values_are_rejected (tests.test_duration_settings.DurationSettingsTest) (setting='retry_interval', value='٥')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/_h/tests/test_duration_settings.py", line 24, in test_invalid_values_are_rejected
+    parse(text)
+AssertionError: ValueError not raised : retry_interval='٥'
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.002s
+
+FAILED (failures=12, errors=6)

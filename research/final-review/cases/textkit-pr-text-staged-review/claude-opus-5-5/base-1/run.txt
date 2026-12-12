@@ -1,0 +1,4 @@
+cost_usd: 0.81
+turns: 11
+duration_s: 76
+claude-opus-5-5: cost_usd 0.81, input 20, output 6537, cache_read 495373, cache_write 71965

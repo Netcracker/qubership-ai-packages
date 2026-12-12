@@ -9,3 +9,4 @@
 /agent-packages/** text=auto eol=lf
 /agent-packages/**/*.bat text eol=crlf
 /agent-packages/**/*.cmd text eol=crlf
+/research/**/*.fast-export -text

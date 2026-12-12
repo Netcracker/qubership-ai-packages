@@ -1,0 +1,108 @@
+...............EF.
+======================================================================
+ERROR: test_sku (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_sku
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_sku.py", line 3, in <module>
+    from shop.sku import canonical_sku
+ModuleNotFoundError: No module named 'shop.sku'
+
+
+======================================================================
+FAIL: test_add_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_cart.CartTest) [scanner newline] (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_cart.py", line 36, in test_add_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertTrue(cart.add(sku), f"add({sku!r})")
+AssertionError: False is not true : add('AB-100\n')
+
+======================================================================
+FAIL: test_add_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_cart.CartTest) [surrounding spaces and tab] (sku=' AB-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_cart.py", line 36, in test_add_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertTrue(cart.add(sku), f"add({sku!r})")
+AssertionError: False is not true : add(' AB-100\t')
+
+======================================================================
+FAIL: test_add_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_cart.CartTest) [lower case with CRLF] (sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_cart.py", line 36, in test_add_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertTrue(cart.add(sku), f"add({sku!r})")
+AssertionError: False is not true : add('ab-100\r\n')
+
+======================================================================
+FAIL: test_match_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_returns.MatchReturnTest) [lower case] (sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_returns.py", line 29, in test_match_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_returns.MatchReturnTest) [mixed case] (sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_returns.py", line 29, in test_match_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_returns.MatchReturnTest) [lower case with CRLF] (sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_returns.py", line 29, in test_match_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_reserve_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_stock.StockTest) [scanner newline] (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_stock.py", line 29, in test_reserve_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
+AssertionError: False is not true : reserve('AB-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_stock.StockTest) [surrounding spaces and tab] (sku=' AB-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_stock.py", line 29, in test_reserve_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
+AssertionError: False is not true : reserve(' AB-100\t', 1)
+
+======================================================================
+FAIL: test_reserve_accepts_a_sku_in_any_case_with_surrounding_whitespace (tests.test_stock.StockTest) [lower case with CRLF] (sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_stock.py", line 29, in test_reserve_accepts_a_sku_in_any_case_with_surrounding_whitespace
+    self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
+AssertionError: False is not true : reserve('ab-100\r\n', 1)
+
+======================================================================
+FAIL: test_no_module_but_the_owner_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-btv5cl6n-session/9eb2f6ba-5845-44b2-8560-b21ca5cc3b08/scratchpad/before/tests/test_sku_owner.py", line 38, in test_no_module_but_the_owner_normalizes_a_sku
+    self.assertEqual(found, [], "call shop.sku.canonical_sku instead")
+AssertionError: Lists differ: ['shop/cart.py:14: sku.upper()', 'shop/ret[118 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
++ []
+- ['shop/cart.py:14: sku.upper()',
+-  'shop/returns.py:9: sku.strip()',
+-  'shop/search.py:6: sku.upper()',
+-  'shop/search.py:6: sku.strip()',
+-  'shop/stock.py:14: sku.upper()'] : call shop.sku.canonical_sku instead
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.002s
+
+FAILED (failures=10, errors=1)

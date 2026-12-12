@@ -1,0 +1,11 @@
+task: cda-squash-title
+arm: trigger
+harness: codex
+model: gpt-6.1-terra
+effort: high
+exit: 0
+usage: {"input_tokens": 92784, "cached_input_tokens": 73344, "cache_write_input_tokens": 0, "output_tokens": 1139, "reasoning_output_tokens": 105}
+duration_s: 38
+tool_calls: 4
+loads: english-developer-style@1, change-description-authoring@2, change-description-authoring@3, change-description-authoring@4
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-cda-squash-title-exa79uuh

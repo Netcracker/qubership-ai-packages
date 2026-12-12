@@ -1,0 +1,299 @@
+test_flags_a_parser_outside_the_owner (tests.test_duration_guard.DurationGuardTest)
+The guard finds the parsers it exists to reject, so a broken guard does not pass silently. ... ok
+test_ignores_a_plain_integer_setting (tests.test_duration_guard.DurationGuardTest)
+The control: reading an integer setting, as ``parse_port`` does, is not a duration conversion. ... ok
+test_no_duration_parsing_outside_the_owner (tests.test_duration_guard.DurationGuardTest)
+Only ``app/durations.py`` checks a unit suffix or multiplies by a unit factor. ... FAIL
+test_accepted_values (tests.test_durations.DurationSettingsTest) ... test_port_takes_no_unit_suffix (tests.test_durations.DurationSettingsTest)
+The control: a setting that is not a duration still rejects a suffix. ... ok
+test_rejected_values (tests.test_durations.DurationSettingsTest) ... test_interval_hours (tests.test_scheduler.SchedulerTest) ... ERROR
+test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry_with_unit (tests.test_scheduler.SchedulerTest) ... ERROR
+
+======================================================================
+ERROR: test_accepted_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 32, in test_accepted_values
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_accepted_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 32, in test_accepted_values
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_accepted_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 32, in test_accepted_values
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_accepted_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 32, in test_accepted_values
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_accepted_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 32, in test_accepted_values
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_accepted_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='0m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 32, in test_accepted_values
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0m'
+
+======================================================================
+ERROR: test_interval_hours (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_scheduler.py", line 14, in test_interval_hours
+    self.assertEqual(parse_interval("2h"), 7200)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_next_retry_with_unit (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_scheduler.py", line 17, in test_next_retry_with_unit
+    self.assertEqual(next_retry(1000, "5m"), 1300)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+FAIL: test_no_duration_parsing_outside_the_owner (tests.test_duration_guard.DurationGuardTest)
+Only ``app/durations.py`` checks a unit suffix or multiplies by a unit factor.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_duration_guard.py", line 79, in test_no_duration_parsing_outside_the_owner
+    self.assertEqual(found, [], "\n".join(found))
+AssertionError: Lists differ: ['app/config.py:11: a suffix check with en[281 chars]ion'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'app/config.py:11: a suffix check with endswith(); use app.durations.parse_duration'
+
++ []
+- ['app/config.py:11: a suffix check with endswith(); use '
+-  'app.durations.parse_duration',
+-  "app/config.py:11: the unit names 'm'; use app.durations.parse_duration",
+-  'app/config.py:12: the unit factor 60; use app.durations.parse_duration',
+-  'app/config.py:12: a slice or index of the last character; use '
+-  'app.durations.parse_duration'] : app/config.py:11: a suffix check with endswith(); use app.durations.parse_duration
+app/config.py:11: the unit names 'm'; use app.durations.parse_duration
+app/config.py:12: the unit factor 60; use app.durations.parse_duration
+app/config.py:12: a slice or index of the last character; use app.durations.parse_duration
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='-5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='-5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='+5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value=' 5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value=' 5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='5 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='5 m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='1_0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='1_0m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='٥')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='٥m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='90\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='timeout', value='0\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='-5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value=' 5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='5 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='1_0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='٥')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='90\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejected_values (tests.test_durations.DurationSettingsTest) (setting='retry_interval', value='0\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-QLlP-run-skill-case-i3boi1-s-session/5946e75d-bc73-4d49-a26c-18cedaf3d089/scratchpad/rh/tests/test_durations.py", line 39, in test_rejected_values
+    parse(value)
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.003s
+
+FAILED (failures=23, errors=8)

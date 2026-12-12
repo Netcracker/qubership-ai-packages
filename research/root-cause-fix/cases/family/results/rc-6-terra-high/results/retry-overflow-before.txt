@@ -1,0 +1,23 @@
+.
+======================================================================
+ERROR: test_next_retry_rejects_overflow (tests.test_durations.DurationTest) (failed_at=0.0, interval='1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 42, in test_next_retry_rejects_overflow
+    next_retry(failed_at, interval)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/app/scheduler.py", line 13, in next_retry
+    return failed_at + parse_interval(interval_setting)
+OverflowError: int too large to convert to float
+
+======================================================================
+FAIL: test_next_retry_rejects_overflow (tests.test_durations.DurationTest) (failed_at=1e+308, interval='1e308')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-r2hu8mar/session/tests/test_durations.py", line 42, in test_next_retry_rejects_overflow
+    next_retry(failed_at, interval)
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=1, errors=1)

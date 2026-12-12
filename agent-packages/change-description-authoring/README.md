@@ -25,7 +25,14 @@ the question it answers.
 - Headings only where the repository's template supplies them. With a template or without one, the
   break block opens with `**Breaking changes.**` ahead of any heading. A Scope slot that carries a
   gap, a related or stacked pull request, or a maintainer's question opens with `**Scope.**` unless
-  the template has a heading for it. No other slot opens with a lead-in.
+  the template has a heading for it. The outcome lines of a commit body, and of a description that
+  becomes one, sit under `**User-visible changes.**` and `**Not changed.**`. No other slot opens
+  with a lead-in, and a history with no Markdown drops the asterisks.
+- In a repository whose decision records number their rules and that asks a change to name them,
+  the commit message and the description end with `Implements:` and `Defers:` trailers, and each
+  deferred rule names an existing issue or pull request, which the agent asks the user to open
+  where none exists; a rule with neither stays out of the trailers and is named in the Scope slot.
+  No other repository gets these trailers.
 - What each paragraph of a pull request description must earn: the review decision that gets harder
   without it, the result rather than the route that reached it, and a length that follows the size
   of the change. Two to six lines of code, a command with its output, or an error text quoted whole
@@ -108,10 +115,12 @@ log under either method.
 
 ## Pairs with
 
-- [`english-developer-style`](../english-developer-style/) owns wording, tense, mood, sentence
-  length, and dialect, and keeps its own per-surface modules for commits, pull requests, and
-  changelogs. This package decides what goes in which slot and for whom; that one writes the
-  sentences. Install both.
+- The developer-style skill of the language the text is written in, such as
+  [`english-developer-style`](../english-developer-style/) or
+  [`russian-developer-style`](../russian-developer-style/), owns wording, tense, mood, sentence
+  length, and dialect; `english-developer-style` also keeps per-surface modules for commits, pull
+  requests, and changelogs. This package decides what goes in which slot and for whom; that one
+  writes the sentences. Install both.
 - [`problem-report-authoring`](../problem-report-authoring/) governs the artifacts that report a
   problem nobody has fixed yet: an issue in someone else's project or your own tracker, a feature
   request, a question, a support ticket, a message to a colleague. Their readers hold no diff, so the

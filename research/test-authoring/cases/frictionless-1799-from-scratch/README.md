@@ -66,9 +66,15 @@ Measured with `TableResource(data=…, schema=…).validate()` and `report.flatt
 - `SKILL.md`: §0, §1, §3, §4, §5, §6, §7, §8, §9
 - `references/python/pytest.md`
 
-The results in `<model>/run-1` and `run-2` ran at skill tree `00b85c9`, test-authoring 1.2.0. They also stand for
-`b11951c`, which changed only when §0 proposes a stack line where the repository already has one, and this repository
-has none.
+The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-authoring 1.3.0.
+`claude-sonnet-5/run-2/result.diff` leaves out the hunk for `uv.lock`, 13080 lines, a lock file the session generated
+with `uv`. The results also stand for `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule
+on an open set, a line to `references/java/archunit.md`, one §11 question, and a clause to another, all on a test that
+checks every member of a set it selects by a pattern, or compares an open set with a count or a list written by hand;
+this case's change touches neither kind of test. The results also stand for `5b3ae86`, which moves the reasons and
+exceptions of those §4 sentences into a §9 rule on adding a test, or another member that ordinary changes add, without
+editing a shared count, list, or index, and adds a §10 entry and a §11 question for it; this case's change edits no such
+count, list, or index.
 
 ## Files
 
@@ -80,7 +86,7 @@ has none.
 | `production-paths` | The three files of `change.patch`. The tests live beside the code, under `frictionless/**/__spec__/`, so a directory would take them in too. |
 | `build.sh` | Makes a Python 3.11 environment with `uv` under `.python/case`, which the repository ignores, then runs the four spec modules whose expectations the change moves, and every spec module that differs from `base`, and prints how many tests ran and which failed. |
 | `prompt.md` | The task, with `<skill>` replaced by the path of the skill copy. It tells the session that `uv` is there, since the machine's default Python is older than the project needs. |
-| `<model>/run-<n>/` | The output of `run-case.sh`: `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, `skill-tree`. |
+| `<model>/run-<n>/` | Shared runner outputs: `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, `skill-tree`. |
 
 The infrastructure was checked without a model on 2026-10-01 with uv 0.12 and CPython 3.11: the pull request's own tests
 on the case commit give `174 tests ran, 0 failed` on the fix, and `174 tests ran, 13 failed` on the base: the six
@@ -89,12 +95,19 @@ environment in about 10 seconds with a warm uv cache; the tests take under 2 sec
 minutes, most of it the repository's recorded HTTP cassettes. Without the pull request's tests, the six existing tests
 fail on the fix.
 
+`build.sh` installs the `sql` extra only. An Excel test in a module the session edits fails on the fix and on the base
+with `ModuleNotFoundError: No module named 'openpyxl'`, which is the environment, not the session's tests:
+`test_general.test_resource_skip_rows_non_string_cell_issue_320` in `claude-sonnet-5/run-1`.
+
 ## How to run
 
 From the repository root:
 
 ```bash
-research/test-authoring/cases/run-case.sh research/test-authoring/cases/frictionless-1799-from-scratch <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/frictionless-1799-from-scratch <model> result
 ```
 
 ## Checks

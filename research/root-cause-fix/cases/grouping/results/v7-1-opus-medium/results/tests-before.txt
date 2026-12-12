@@ -1,0 +1,88 @@
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_lowercase_sku (tests.test_cart.CartTest) ... ok
+test_add_scanned_sku (tests.test_cart.CartTest) ... FAIL
+test_add_sku_with_an_inner_space_is_unknown (tests.test_cart.CartTest) ... ok
+test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_add_whitespace_alone_is_unknown (tests.test_cart.CartTest) ... ok
+test_reserve_lowercase_sku (tests.test_stock.StockTest) ... ok
+test_reserve_scanned_sku (tests.test_stock.StockTest) ... FAIL
+test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_lowercase_scanned_sku (tests.test_returns.MatchReturnTest) ... FAIL
+test_match_lowercase_sku (tests.test_returns.MatchReturnTest) ... FAIL
+test_match_scanned_sku (tests.test_returns.MatchReturnTest) ... ok
+test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_sku_without_its_hyphen_matches_nothing (tests.test_returns.MatchReturnTest) ... ok
+test_catalog (unittest.loader._FailedTest) ... ERROR
+test_a_case_or_whitespace_method_on_a_sku_is_flagged (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_a_product_name_may_be_stripped (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_a_receiver_that_contains_a_sku_identifier_is_flagged (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_no_case_or_whitespace_method_is_called_on_an_expression_naming_a_sku_outside_canonical_sku (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... FAIL
+
+======================================================================
+ERROR: test_catalog (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_catalog
+Traceback (most recent call last):
+  File "/Users/vlsi/miniconda3/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-l2zkmiiq-session/a6757907-d7fb-4339-ac9f-d011903a68c2/scratchpad/base/tests/test_catalog.py", line 3, in <module>
+    from shop.catalog import Catalog, canonical_sku
+ImportError: cannot import name 'canonical_sku' from 'shop.catalog' (/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-l2zkmiiq-session/a6757907-d7fb-4339-ac9f-d011903a68c2/scratchpad/base/shop/catalog.py)
+
+
+======================================================================
+FAIL: test_add_scanned_sku (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-l2zkmiiq-session/a6757907-d7fb-4339-ac9f-d011903a68c2/scratchpad/base/tests/test_cart.py", line 27, in test_add_scanned_sku
+    self.assertTrue(self.cart.add("AB-100\n"))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reserve_scanned_sku (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-l2zkmiiq-session/a6757907-d7fb-4339-ac9f-d011903a68c2/scratchpad/base/tests/test_stock.py", line 16, in test_reserve_scanned_sku
+    self.assertTrue(Stock({"AB-100": 1}).reserve("AB-100\n", 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_match_lowercase_scanned_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-l2zkmiiq-session/a6757907-d7fb-4339-ac9f-d011903a68c2/scratchpad/base/tests/test_returns.py", line 17, in test_match_lowercase_scanned_sku
+    self.assertEqual(match_return([("AB-100", 2)], "ab-100\r\n"), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_lowercase_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-l2zkmiiq-session/a6757907-d7fb-4339-ac9f-d011903a68c2/scratchpad/base/tests/test_returns.py", line 14, in test_match_lowercase_sku
+    self.assertEqual(match_return([("AB-100", 2)], "ab-100"), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_no_case_or_whitespace_method_is_called_on_an_expression_naming_a_sku_outside_canonical_sku (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-l2zkmiiq-session/a6757907-d7fb-4339-ac9f-d011903a68c2/scratchpad/base/tests/test_sku_canonical_owner.py", line 44, in test_no_case_or_whitespace_method_is_called_on_an_expression_naming_a_sku_outside_canonical_sku
+    self.assertEqual(found, [], "call shop.catalog.canonical_sku instead")
+AssertionError: Lists differ: ['shop/cart.py:14', 'shop/returns.py:9', '[53 chars]:14'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14'
+
++ []
+- ['shop/cart.py:14',
+-  'shop/returns.py:9',
+-  'shop/search.py:6',
+-  'shop/search.py:6',
+-  'shop/stock.py:14'] : call shop.catalog.canonical_sku instead
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.003s
+
+FAILED (failures=5, errors=1)

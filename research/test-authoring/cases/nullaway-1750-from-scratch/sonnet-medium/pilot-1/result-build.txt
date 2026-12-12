@@ -1,0 +1,58 @@
+on the fix: 71 tests ran, 0 failed
+on the base: 71 tests ran, 1 failed
+  Gradle exited with 1.
+  FrameworkTests.aSpelNullIsReportedOnlyWhenItCanBeTheValueOfTheExpression
+  
+  FrameworkTests > aSpelNullIsReportedOnlyWhenItCanBeTheValueOfTheExpression FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Cases.java:5: warning: [NullAway] @NonNull field 'notEqualToNullOnTheRight' not initialized
+        String notEqualToNullOnTheRight;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:7: warning: [NullAway] @NonNull field 'equalToNullOnTheRight' not initialized
+        String equalToNullOnTheRight;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:9: warning: [NullAway] @NonNull field 'notEqualToNullOnTheLeft' not initialized
+        String notEqualToNullOnTheLeft;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:11: warning: [NullAway] @NonNull field 'equalToNullOnTheLeft' not initialized
+        String equalToNullOnTheLeft;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:14: warning: [NullAway] @NonNull field 'nullInTheTrueBranch' not initialized
+        String nullInTheTrueBranch;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:17: warning: [NullAway] @NonNull field 'nullInTheFalseBranch' not initialized
+        String nullInTheFalseBranch;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Cases.java:20: warning: [NullAway] @NonNull field 'nullAsBothOperandAndValue' not initialized
+        String nullAsBothOperandAndValue;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.aSpelNullIsReportedOnlyWhenItCanBeTheValueOfTheExpression(FrameworkTests.java:1924)
+  
+  71 tests completed, 1 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-azmndz7q/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 4s

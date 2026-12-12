@@ -1,0 +1,96 @@
+...........F....
+======================================================================
+FAIL: test_cart_add (tests.test_sku_forms.SkuFormsTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 22, in test_cart_add
+    self.assertTrue(cart.add(form))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_cart_add (tests.test_sku_forms.SkuFormsTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 22, in test_cart_add
+    self.assertTrue(cart.add(form))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_cart_add (tests.test_sku_forms.SkuFormsTest) (sku='  Ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 22, in test_cart_add
+    self.assertTrue(cart.add(form))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_every_function_taking_a_sku_calls_canonical_sku (tests.test_sku_forms.SkuFormsTest)
+A public function with a ``sku`` parameter outside catalog.py calls canonical_sku.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 72, in test_every_function_taking_a_sku_calls_canonical_sku
+    self.assertEqual(missing, [])
+AssertionError: Lists differ: ['cart.py:9 add', 'returns.py:4 match_retu[43 chars]rve'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'cart.py:9 add'
+
++ []
+- ['cart.py:9 add',
+-  'returns.py:4 match_return',
+-  'search.py:4 lookup',
+-  'stock.py:9 reserve']
+
+======================================================================
+FAIL: test_match_return (tests.test_sku_forms.SkuFormsTest) (sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 28, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return (tests.test_sku_forms.SkuFormsTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 28, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_match_return (tests.test_sku_forms.SkuFormsTest) (sku='  Ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 28, in test_match_return
+    self.assertEqual(match_return([("AB-100", 2)], form), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_stock_reserve (tests.test_sku_forms.SkuFormsTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 34, in test_stock_reserve
+    self.assertTrue(stock.reserve(form, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_stock_reserve (tests.test_sku_forms.SkuFormsTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 34, in test_stock_reserve
+    self.assertTrue(stock.reserve(form, 1))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_stock_reserve (tests.test_sku_forms.SkuFormsTest) (sku='  Ab-100 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.aQmT/run_skill_case-mcjwjlli/session/tests/test_sku_forms.py", line 34, in test_stock_reserve
+    self.assertTrue(stock.reserve(form, 1))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.002s
+
+FAILED (failures=10)

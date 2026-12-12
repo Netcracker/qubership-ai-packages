@@ -1,0 +1,9 @@
+test_a_case_or_whitespace_method_on_a_sku_is_flagged (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_a_product_name_may_be_stripped (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_a_receiver_that_contains_a_sku_identifier_is_flagged (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_no_case_or_whitespace_method_is_called_on_an_expression_naming_a_sku_outside_canonical_sku (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK

@@ -1,0 +1,14 @@
+test_every_entry_point_accepts_a_sku_in_any_case_and_surrounding_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) ... ok
+test_no_entry_point_accepts_a_sku_that_is_only_whitespace (tests.test_sku_canonical_form.EntryPointSpellingTest) ... ok
+test_no_entry_point_removes_whitespace_inside_a_sku (tests.test_sku_canonical_form.EntryPointSpellingTest) ... ok
+test_only_canonical_sku_changes_the_case_or_whitespace_of_a_sku (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_reports_a_sku_attribute_and_the_unbound_method_form (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_reports_a_sku_but_not_another_value (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_skips_canonical_sku_only_in_the_top_level_catalog_module (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_skips_only_the_owner_function (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+test_sku_form_calls_under_scans_subpackages (tests.test_sku_canonical_form.SkuNormalizationOwnerTest) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.003s
+
+OK

@@ -1,0 +1,91 @@
+.E...F.E..
+======================================================================
+ERROR: test_hours (tests.test_config.ParseTimeoutTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/tests/test_config.py", line 19, in test_hours
+    self.assertEqual(parse_timeout("2h"), 7200)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_valid_values_in_every_setting (tests.test_durations.DurationSettingsTest) (setting='parse_timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/tests/test_durations.py", line 21, in test_valid_values_in_every_setting
+    self.assertEqual(parse(text), seconds, f"{name}({text!r})")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_values_in_every_setting (tests.test_durations.DurationSettingsTest) (setting='parse_timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/tests/test_durations.py", line 21, in test_valid_values_in_every_setting
+    self.assertEqual(parse(text), seconds, f"{name}({text!r})")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_valid_values_in_every_setting (tests.test_durations.DurationSettingsTest) (setting='parse_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/tests/test_durations.py", line 21, in test_valid_values_in_every_setting
+    self.assertEqual(parse(text), seconds, f"{name}({text!r})")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_values_in_every_setting (tests.test_durations.DurationSettingsTest) (setting='parse_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/tests/test_durations.py", line 21, in test_valid_values_in_every_setting
+    self.assertEqual(parse(text), seconds, f"{name}({text!r})")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_valid_values_in_every_setting (tests.test_durations.DurationSettingsTest) (setting='parse_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/tests/test_durations.py", line 21, in test_valid_values_in_every_setting
+    self.assertEqual(parse(text), seconds, f"{name}({text!r})")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_interval_hours (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/tests/test_scheduler.py", line 11, in test_interval_hours
+    self.assertEqual(parse_interval("2h"), 7200)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+FAIL: test_app_modules (tests.test_durations.NoConversionOutsideOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.PDmP8v4SOG/wt/tests/test_durations.py", line 54, in test_app_modules
+    self.assertEqual(found, [], "duration conversion outside app/durations.py")
+AssertionError: Lists differ: ["config.py:11: suffix test .endswith('m')[43 chars]600'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+"config.py:11: suffix test .endswith('m')"
+
++ []
+- ["config.py:11: suffix test .endswith('m')",
+-  'config.py:12: multiplication by 60 or 3600'] : duration conversion outside app/durations.py
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+FAILED (failures=1, errors=7)

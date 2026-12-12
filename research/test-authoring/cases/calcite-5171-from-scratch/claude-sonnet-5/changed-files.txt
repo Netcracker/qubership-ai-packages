@@ -1,0 +1,2 @@
+other M	core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+other M	core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml

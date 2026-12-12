@@ -1,0 +1,35 @@
+.
+======================================================================
+FAIL: test_setting_parsers_delegate_conversion (tests.test_duration.DurationOwnershipTest) (path='app/config.py', function='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 45, in test_setting_parsers_delegate_conversion
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['endswith', 'int', 'int'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'endswith'
+
+- ['endswith', 'int', 'int']
++ []
+
+======================================================================
+FAIL: test_setting_parsers_delegate_conversion (tests.test_duration.DurationOwnershipTest) (path='app/scheduler.py', function='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/review-head-test/tests/test_duration.py", line 45, in test_setting_parsers_delegate_conversion
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['int'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'int'
+
+- ['int']
++ []
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.004s
+
+FAILED (failures=2)

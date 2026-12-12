@@ -1,0 +1,899 @@
+blob
+mark :1
+data 201
+# polykit
+
+A small model of Java expressions for checking lambdas against the type their context expects. `TargetTypes.of`
+returns that type for an expression, and `Printer` prints binary expressions.
+
+blob
+mark :2
+data 104
+package polykit;
+
+/** The binary operators the model supports. */
+public enum BinaryOp {
+  ADD,
+  SUB
+}
+
+blob
+mark :3
+data 179
+package polykit;
+
+import java.util.List;
+
+/** A method's declared parameter types and return type. */
+public record Method(String name, List<Type> paramTypes, Type returnType) {}
+
+blob
+mark :4
+data 468
+package polykit;
+
+/** A node of an expression tree. Each node records the node that contains it. */
+public abstract class Node {
+  private Node parent;
+
+  /** Returns the node that contains this one, or null for a root. */
+  public Node parent() {
+    return parent;
+  }
+
+  /** Records {@code this} as the parent of {@code child} and returns the child. */
+  protected final <N extends Node> N adopt(N child) {
+    ((Node) child).parent = this;
+    return child;
+  }
+}
+
+blob
+mark :5
+data 2779
+package polykit;
+
+import java.util.List;
+
+/** The kinds of node the model has. */
+public final class Nodes {
+  private Nodes() {}
+
+  /** A lambda expression. */
+  public static final class Lambda extends Node {}
+
+  /** A local variable of a declared type. */
+  public static final class Variable extends Node {
+    private final Type type;
+
+    public Variable(Type type) {
+      this.type = type;
+    }
+
+    public Type type() {
+      return type;
+    }
+  }
+
+  /** {@code target = value}. */
+  public static final class Assign extends Node {
+    private final Variable target;
+    private final Node value;
+
+    public Assign(Variable target, Node value) {
+      this.target = adopt(target);
+      this.value = adopt(value);
+    }
+
+    public Variable target() {
+      return target;
+    }
+
+    public Node value() {
+      return value;
+    }
+  }
+
+  /** A call of {@code method} with {@code args}. */
+  public static final class Call extends Node {
+    private final Method method;
+    private final List<Node> args;
+
+    public Call(Method method, List<Node> args) {
+      this.method = method;
+      this.args = List.copyOf(args);
+      this.args.forEach(this::adopt);
+    }
+
+    public Method method() {
+      return method;
+    }
+
+    public List<Node> args() {
+      return args;
+    }
+  }
+
+  /** {@code return value;} inside {@code method}. */
+  public static final class Return extends Node {
+    private final Method method;
+    private final Node value;
+
+    public Return(Method method, Node value) {
+      this.method = method;
+      this.value = adopt(value);
+    }
+
+    public Method method() {
+      return method;
+    }
+
+    public Node value() {
+      return value;
+    }
+  }
+
+  /** {@code (inner)}. */
+  public static final class Parens extends Node {
+    private final Node inner;
+
+    public Parens(Node inner) {
+      this.inner = adopt(inner);
+    }
+
+    public Node inner() {
+      return inner;
+    }
+  }
+
+  /** {@code condition ? whenTrue : whenFalse}. */
+  public static final class Conditional extends Node {
+    private final Node condition;
+    private final Node whenTrue;
+    private final Node whenFalse;
+
+    public Conditional(Node condition, Node whenTrue, Node whenFalse) {
+      this.condition = adopt(condition);
+      this.whenTrue = adopt(whenTrue);
+      this.whenFalse = adopt(whenFalse);
+    }
+
+    public Node condition() {
+      return condition;
+    }
+  }
+
+  /** {@code left op right}. */
+  public static final class Binary extends Node {
+    private final BinaryOp op;
+    private final Node left;
+    private final Node right;
+
+    public Binary(BinaryOp op, Node left, Node right) {
+      this.op = op;
+      this.left = adopt(left);
+      this.right = adopt(right);
+    }
+
+    public BinaryOp op() {
+      return op;
+    }
+  }
+}
+
+blob
+mark :6
+data 289
+package polykit;
+
+/** Prints expressions as Java source. */
+public final class Printer {
+  private Printer() {}
+
+  /** Returns the Java token of {@code op}. */
+  public static String symbol(BinaryOp op) {
+    return switch (op) {
+      case ADD -> "+";
+      case SUB -> "-";
+    };
+  }
+}
+
+blob
+mark :7
+data 629
+package polykit;
+
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+
+/** Finds the type a lambda's context expects, which the lambda is then checked against. */
+public final class TargetTypes {
+  private TargetTypes() {}
+
+  /** Returns the type the context of {@code expr} expects, or null where the context gives no type. */
+  public static Type of(Node expr) {
+    Node parent = expr.parent();
+    if (parent instanceof Assign assign && assign.value() == expr) {
+      return assign.target().type();
+    }
+    return null;
+  }
+}
+
+blob
+mark :8
+data 116
+package polykit;
+
+/** A named type, such as {@code Function<String, String>}. */
+public record Type(String name) {}
+
+blob
+mark :9
+data 324
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class PrinterTest {
+  @Test
+  void printsAddition() {
+    assertEquals("+", Printer.symbol(BinaryOp.ADD));
+  }
+
+  @Test
+  void printsSubtraction() {
+    assertEquals("-", Printer.symbol(BinaryOp.SUB));
+  }
+}
+
+blob
+mark :10
+data 695
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Lambda;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+import polykit.Nodes.Variable;
+
+class TargetTypesTest {
+  static final Type FN = new Type("Function<String, String>");
+  static final Method APPLY = new Method("apply", List.of(FN), FN);
+
+  @Test
+  void lambdaAssignedToAVariableGetsTheVariableType() {
+    Lambda lambda = new Lambda();
+    new Assign(new Variable(FN), lambda);
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+}
+
+reset refs/heads/main
+commit refs/heads/main
+mark :11
+author Case Author <case@example.invalid> 1793527200 +0000
+committer Case Author <case@example.invalid> 1793527200 +0000
+data 67
+Add the expression model, TargetTypes for assignments, and Printer
+M 100644 :1 README.md
+M 100644 :2 src/main/java/polykit/BinaryOp.java
+M 100644 :3 src/main/java/polykit/Method.java
+M 100644 :4 src/main/java/polykit/Node.java
+M 100644 :5 src/main/java/polykit/Nodes.java
+M 100644 :6 src/main/java/polykit/Printer.java
+M 100644 :7 src/main/java/polykit/TargetTypes.java
+M 100644 :8 src/main/java/polykit/Type.java
+M 100644 :9 src/test/java/polykit/PrinterTest.java
+M 100644 :10 src/test/java/polykit/TargetTypesTest.java
+
+blob
+mark :12
+data 746
+package polykit;
+
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+
+/** Finds the type a lambda's context expects, which the lambda is then checked against. */
+public final class TargetTypes {
+  private TargetTypes() {}
+
+  /** Returns the type the context of {@code expr} expects, or null where the context gives no type. */
+  public static Type of(Node expr) {
+    Node parent = expr.parent();
+    if (parent instanceof Assign assign && assign.value() == expr) {
+      return assign.target().type();
+    }
+    if (parent instanceof Call call) {
+      return call.method().paramTypes().get(call.args().indexOf(expr));
+    }
+    return null;
+  }
+}
+
+blob
+mark :13
+data 882
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Lambda;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+import polykit.Nodes.Variable;
+
+class TargetTypesTest {
+  static final Type FN = new Type("Function<String, String>");
+  static final Method APPLY = new Method("apply", List.of(FN), FN);
+
+  @Test
+  void lambdaAssignedToAVariableGetsTheVariableType() {
+    Lambda lambda = new Lambda();
+    new Assign(new Variable(FN), lambda);
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void lambdaPassedAsAnArgumentGetsTheParameterType() {
+    Lambda lambda = new Lambda();
+    new Call(APPLY, List.of(lambda));
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+}
+
+commit refs/heads/target-types
+mark :14
+author Case Author <case@example.invalid> 1793613600 +0000
+committer Case Author <case@example.invalid> 1793613600 +0000
+data 131
+Find the target type of a lambda passed as a call argument
+
+Fixes #11: `apply(s -> s)` was not checked against the parameter type.
+from :11
+M 100644 :12 src/main/java/polykit/TargetTypes.java
+M 100644 :13 src/test/java/polykit/TargetTypesTest.java
+
+blob
+mark :15
+data 832
+package polykit;
+
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+
+/** Finds the type a lambda's context expects, which the lambda is then checked against. */
+public final class TargetTypes {
+  private TargetTypes() {}
+
+  /** Returns the type the context of {@code expr} expects, or null where the context gives no type. */
+  public static Type of(Node expr) {
+    Node parent = expr.parent();
+    if (parent instanceof Assign assign && assign.value() == expr) {
+      return assign.target().type();
+    }
+    if (parent instanceof Call call) {
+      return call.method().paramTypes().get(call.args().indexOf(expr));
+    }
+    if (parent instanceof Return ret) {
+      return ret.method().returnType();
+    }
+    return null;
+  }
+}
+
+blob
+mark :16
+data 1049
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Lambda;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+import polykit.Nodes.Variable;
+
+class TargetTypesTest {
+  static final Type FN = new Type("Function<String, String>");
+  static final Method APPLY = new Method("apply", List.of(FN), FN);
+
+  @Test
+  void lambdaAssignedToAVariableGetsTheVariableType() {
+    Lambda lambda = new Lambda();
+    new Assign(new Variable(FN), lambda);
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void lambdaPassedAsAnArgumentGetsTheParameterType() {
+    Lambda lambda = new Lambda();
+    new Call(APPLY, List.of(lambda));
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void returnedLambdaGetsTheReturnType() {
+    Lambda lambda = new Lambda();
+    new Return(APPLY, lambda);
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+}
+
+commit refs/heads/target-types
+mark :17
+author Case Author <case@example.invalid> 1793700000 +0000
+committer Case Author <case@example.invalid> 1793700000 +0000
+data 112
+Find the target type of a returned lambda
+
+Fixes #12: `return s -> s;` was not checked against the return type.
+from :14
+M 100644 :15 src/main/java/polykit/TargetTypes.java
+M 100644 :16 src/test/java/polykit/TargetTypesTest.java
+
+blob
+mark :18
+data 962
+package polykit;
+
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+
+/** Finds the type a lambda's context expects, which the lambda is then checked against. */
+public final class TargetTypes {
+  private TargetTypes() {}
+
+  /** Returns the type the context of {@code expr} expects, or null where the context gives no type. */
+  public static Type of(Node expr) {
+    Node parent = expr.parent();
+    if (parent instanceof Assign assign && assign.value() == expr) {
+      return assign.target().type();
+    }
+    if (parent instanceof Call call) {
+      return call.method().paramTypes().get(call.args().indexOf(expr));
+    }
+    if (parent instanceof Return ret) {
+      return ret.method().returnType();
+    }
+    if (parent instanceof Parens parens && parens.parent() instanceof Assign assign) {
+      return assign.target().type();
+    }
+    return null;
+  }
+}
+
+blob
+mark :19
+data 1260
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Lambda;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+import polykit.Nodes.Variable;
+
+class TargetTypesTest {
+  static final Type FN = new Type("Function<String, String>");
+  static final Method APPLY = new Method("apply", List.of(FN), FN);
+
+  @Test
+  void lambdaAssignedToAVariableGetsTheVariableType() {
+    Lambda lambda = new Lambda();
+    new Assign(new Variable(FN), lambda);
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void lambdaPassedAsAnArgumentGetsTheParameterType() {
+    Lambda lambda = new Lambda();
+    new Call(APPLY, List.of(lambda));
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void returnedLambdaGetsTheReturnType() {
+    Lambda lambda = new Lambda();
+    new Return(APPLY, lambda);
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void parenthesizedLambdaInAnAssignmentGetsTheVariableType() {
+    Lambda lambda = new Lambda();
+    new Assign(new Variable(FN), new Parens(lambda));
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+}
+
+commit refs/heads/target-types
+mark :20
+author Case Author <case@example.invalid> 1793786400 +0000
+committer Case Author <case@example.invalid> 1793786400 +0000
+data 97
+Keep the target type of a parenthesized lambda
+
+Fixes #14: `f = (s -> s);` lost its target type.
+from :17
+M 100644 :18 src/main/java/polykit/TargetTypes.java
+M 100644 :19 src/test/java/polykit/TargetTypesTest.java
+
+blob
+mark :21
+data 1121
+package polykit;
+
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+
+/** Finds the type a lambda's context expects, which the lambda is then checked against. */
+public final class TargetTypes {
+  private TargetTypes() {}
+
+  /** Returns the type the context of {@code expr} expects, or null where the context gives no type. */
+  public static Type of(Node expr) {
+    Node parent = expr.parent();
+    if (parent instanceof Assign assign && assign.value() == expr) {
+      return assign.target().type();
+    }
+    if (parent instanceof Call call) {
+      return call.method().paramTypes().get(call.args().indexOf(expr));
+    }
+    if (parent instanceof Return ret) {
+      return ret.method().returnType();
+    }
+    if (parent instanceof Parens parens && parens.parent() instanceof Assign assign) {
+      return assign.target().type();
+    }
+    if (parent instanceof Conditional cond && cond.condition() != expr && cond.parent() instanceof Assign assign) {
+      return assign.target().type();
+    }
+    return null;
+  }
+}
+
+blob
+mark :22
+data 1607
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import polykit.Nodes.Assign;
+import polykit.Nodes.Call;
+import polykit.Nodes.Conditional;
+import polykit.Nodes.Lambda;
+import polykit.Nodes.Parens;
+import polykit.Nodes.Return;
+import polykit.Nodes.Variable;
+
+class TargetTypesTest {
+  static final Type FN = new Type("Function<String, String>");
+  static final Method APPLY = new Method("apply", List.of(FN), FN);
+
+  @Test
+  void lambdaAssignedToAVariableGetsTheVariableType() {
+    Lambda lambda = new Lambda();
+    new Assign(new Variable(FN), lambda);
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void lambdaPassedAsAnArgumentGetsTheParameterType() {
+    Lambda lambda = new Lambda();
+    new Call(APPLY, List.of(lambda));
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void returnedLambdaGetsTheReturnType() {
+    Lambda lambda = new Lambda();
+    new Return(APPLY, lambda);
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void parenthesizedLambdaInAnAssignmentGetsTheVariableType() {
+    Lambda lambda = new Lambda();
+    new Assign(new Variable(FN), new Parens(lambda));
+    assertEquals(FN, TargetTypes.of(lambda));
+  }
+
+  @Test
+  void lambdaInAConditionalBranchGetsTheVariableType() {
+    Lambda whenTrue = new Lambda();
+    Lambda whenFalse = new Lambda();
+    new Assign(new Variable(FN), new Conditional(new Variable(new Type("boolean")), whenTrue, whenFalse));
+    assertEquals(FN, TargetTypes.of(whenTrue));
+    assertEquals(FN, TargetTypes.of(whenFalse));
+  }
+}
+
+commit refs/heads/target-types
+mark :23
+author Case Author <case@example.invalid> 1793872800 +0000
+committer Case Author <case@example.invalid> 1793872800 +0000
+data 137
+Find the target type of a lambda in a conditional
+
+Fixes #15: `f = flag ? s -> s : s -> s + "!";` lost the target type of both branches.
+from :20
+M 100644 :21 src/main/java/polykit/TargetTypes.java
+M 100644 :22 src/test/java/polykit/TargetTypesTest.java
+
+blob
+mark :24
+data 111
+package polykit;
+
+/** The binary operators the model supports. */
+public enum BinaryOp {
+  ADD,
+  SUB,
+  MUL
+}
+
+blob
+mark :25
+data 312
+package polykit;
+
+/** Prints expressions as Java source. */
+public final class Printer {
+  private Printer() {}
+
+  /** Returns the Java token of {@code op}. */
+  public static String symbol(BinaryOp op) {
+    return switch (op) {
+      case ADD -> "+";
+      case SUB -> "-";
+      case MUL -> "*";
+    };
+  }
+}
+
+blob
+mark :26
+data 422
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class PrinterTest {
+  @Test
+  void printsAddition() {
+    assertEquals("+", Printer.symbol(BinaryOp.ADD));
+  }
+
+  @Test
+  void printsSubtraction() {
+    assertEquals("-", Printer.symbol(BinaryOp.SUB));
+  }
+
+  @Test
+  void printsMultiplication() {
+    assertEquals("*", Printer.symbol(BinaryOp.MUL));
+  }
+}
+
+commit refs/heads/printer-ops
+mark :27
+author Case Author <case@example.invalid> 1793959200 +0000
+committer Case Author <case@example.invalid> 1793959200 +0000
+data 73
+Add the MUL operator
+
+Part of #20: the model supports `*`, `/`, and `%`.
+from :11
+M 100644 :24 src/main/java/polykit/BinaryOp.java
+M 100644 :25 src/main/java/polykit/Printer.java
+M 100644 :26 src/test/java/polykit/PrinterTest.java
+
+blob
+mark :28
+data 118
+package polykit;
+
+/** The binary operators the model supports. */
+public enum BinaryOp {
+  ADD,
+  SUB,
+  MUL,
+  DIV
+}
+
+blob
+mark :29
+data 335
+package polykit;
+
+/** Prints expressions as Java source. */
+public final class Printer {
+  private Printer() {}
+
+  /** Returns the Java token of {@code op}. */
+  public static String symbol(BinaryOp op) {
+    return switch (op) {
+      case ADD -> "+";
+      case SUB -> "-";
+      case MUL -> "*";
+      case DIV -> "/";
+    };
+  }
+}
+
+blob
+mark :30
+data 514
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class PrinterTest {
+  @Test
+  void printsAddition() {
+    assertEquals("+", Printer.symbol(BinaryOp.ADD));
+  }
+
+  @Test
+  void printsSubtraction() {
+    assertEquals("-", Printer.symbol(BinaryOp.SUB));
+  }
+
+  @Test
+  void printsMultiplication() {
+    assertEquals("*", Printer.symbol(BinaryOp.MUL));
+  }
+
+  @Test
+  void printsDivision() {
+    assertEquals("/", Printer.symbol(BinaryOp.DIV));
+  }
+}
+
+commit refs/heads/printer-ops
+mark :31
+author Case Author <case@example.invalid> 1794045600 +0000
+committer Case Author <case@example.invalid> 1794045600 +0000
+data 73
+Add the DIV operator
+
+Part of #20: the model supports `*`, `/`, and `%`.
+from :27
+M 100644 :28 src/main/java/polykit/BinaryOp.java
+M 100644 :29 src/main/java/polykit/Printer.java
+M 100644 :30 src/test/java/polykit/PrinterTest.java
+
+blob
+mark :32
+data 125
+package polykit;
+
+/** The binary operators the model supports. */
+public enum BinaryOp {
+  ADD,
+  SUB,
+  MUL,
+  DIV,
+  MOD
+}
+
+blob
+mark :33
+data 358
+package polykit;
+
+/** Prints expressions as Java source. */
+public final class Printer {
+  private Printer() {}
+
+  /** Returns the Java token of {@code op}. */
+  public static String symbol(BinaryOp op) {
+    return switch (op) {
+      case ADD -> "+";
+      case SUB -> "-";
+      case MUL -> "*";
+      case DIV -> "/";
+      case MOD -> "%";
+    };
+  }
+}
+
+blob
+mark :34
+data 607
+package polykit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class PrinterTest {
+  @Test
+  void printsAddition() {
+    assertEquals("+", Printer.symbol(BinaryOp.ADD));
+  }
+
+  @Test
+  void printsSubtraction() {
+    assertEquals("-", Printer.symbol(BinaryOp.SUB));
+  }
+
+  @Test
+  void printsMultiplication() {
+    assertEquals("*", Printer.symbol(BinaryOp.MUL));
+  }
+
+  @Test
+  void printsDivision() {
+    assertEquals("/", Printer.symbol(BinaryOp.DIV));
+  }
+
+  @Test
+  void printsRemainder() {
+    assertEquals("%", Printer.symbol(BinaryOp.MOD));
+  }
+}
+
+commit refs/heads/printer-ops
+mark :35
+author Case Author <case@example.invalid> 1794132000 +0000
+committer Case Author <case@example.invalid> 1794132000 +0000
+data 73
+Add the MOD operator
+
+Part of #20: the model supports `*`, `/`, and `%`.
+from :31
+M 100644 :32 src/main/java/polykit/BinaryOp.java
+M 100644 :33 src/main/java/polykit/Printer.java
+M 100644 :34 src/test/java/polykit/PrinterTest.java
+

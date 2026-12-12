@@ -1,0 +1,298 @@
+diff --git a/frictionless/analyzer/__spec__/test_resource.py b/frictionless/analyzer/__spec__/test_resource.py
+index fae992d..98149b3 100644
+--- a/frictionless/analyzer/__spec__/test_resource.py
++++ b/frictionless/analyzer/__spec__/test_resource.py
+@@ -2,6 +2,7 @@ import sys
+ 
+ import pytest
+ 
++from frictionless import Schema
+ from frictionless.resources import TableResource
+ 
+ pytestmark = pytest.mark.skipif(
+@@ -245,3 +246,21 @@ def test_analyze_resource_detailed_with_invalid_data():
+     assert analysis["rowsWithNullValues"] == 3
+     assert analysis["notNullRows"] == 1
+     assert analysis["variableTypes"] == {"integer": 3, "string": 1}
++
++
++def test_analyze_resource_detailed_ignores_schema_fields_missing_from_the_header():
++    schema = Schema.from_descriptor(
++        {
++            "fields": [
++                {"name": "id", "type": "integer"},
++                {"name": "age", "type": "integer"},
++                {"name": "missing", "type": "integer"},
++            ]
++        }
++    )
++    resource = TableResource(data=[["id", "age"], [1, 10], [2, 30]], schema=schema)
++    analysis = resource.analyze(detailed=True)
++    assert list(analysis["fieldStats"]) == ["id", "age"]
++    assert analysis["variableTypes"] == {"integer": 2}
++    assert analysis["rowsWithNullValues"] == 0, "a missing label is not a null cell"
++    assert analysis["notNullRows"] == 2
+diff --git a/frictionless/package/__spec__/test_validate.py b/frictionless/package/__spec__/test_validate.py
+index c96ce4c..9a28ebf 100644
+--- a/frictionless/package/__spec__/test_validate.py
++++ b/frictionless/package/__spec__/test_validate.py
+@@ -284,8 +284,6 @@ def test_package_validate_with_schema_issue_348():
+     report = package.validate()
+     assert report.flatten(["rowNumber", "fieldNumber", "type"]) == [
+         [None, 4, "missing-label"],
+-        [2, 4, "missing-cell"],
+-        [3, 4, "missing-cell"],
+     ]
+ 
+ 
+@@ -594,6 +592,54 @@ def test_package_validate_schema_multiple_foreign_key_resource_violation_non_exi
+     ]
+ 
+ 
++def _package_with_cities_and_people(people):
++    return Package.from_descriptor(
++        {
++            "resources": [
++                {
++                    "name": "cities",
++                    "type": "table",
++                    "data": [["id"], [1], [2]],
++                    "schema": {"fields": [{"name": "id", "type": "integer"}]},
++                },
++                {
++                    "name": "people",
++                    "type": "table",
++                    "data": people,
++                    "schema": {
++                        "fields": [
++                            {"name": "name", "type": "string"},
++                            {"name": "city", "type": "integer"},
++                        ],
++                        "foreignKeys": [
++                            {
++                                "fields": ["city"],
++                                "reference": {"resource": "cities", "fields": ["id"]},
++                            }
++                        ],
++                    },
++                },
++            ]
++        }
++    )
++
++
++def test_package_validate_schema_foreign_key_on_a_missing_label_is_not_checked():
++    package = _package_with_cities_and_people([["name"], ["ann"]])
++    report = package.validate()
++    assert report.flatten(["rowNumber", "fieldNumber", "fieldName", "type"]) == [
++        [None, 2, "city", "missing-label"],
++    ]
++
++
++def test_package_validate_schema_foreign_key_on_a_present_label_is_checked_beside_a_missing_one():
++    package = _package_with_cities_and_people([["name", "city"], ["ann", 3]])
++    report = package.validate()
++    assert report.flatten(["rowNumber", "fieldNumber", "type"]) == [
++        [2, None, "foreign-key"],
++    ]
++
++
+ def test_package_validate_schema_multiple_foreign_key_violations():
+     descriptor = deepcopy(DESCRIPTOR_FK)
+     # Add some wrong fks
+diff --git a/frictionless/resource/__spec__/test_validate_schema.py b/frictionless/resource/__spec__/test_validate_schema.py
+index d09527b..4eb5cb8 100644
+--- a/frictionless/resource/__spec__/test_validate_schema.py
++++ b/frictionless/resource/__spec__/test_validate_schema.py
+@@ -43,8 +43,6 @@ def test_resource_validate_schema_extra_headers_and_cells():
+     report = resource.validate()
+     assert report.flatten(["rowNumber", "fieldNumber", "type"]) == [
+         [None, 2, "extra-label"],
+-        [2, 2, "extra-cell"],
+-        [3, 2, "extra-cell"],
+     ]
+ 
+     extra_label_error = report.task.errors[0]
+@@ -365,13 +363,8 @@ def test_resource_validate_less_actual_fields_with_required_constraint_issue_950
+     schema = Schema.describe("data/table.csv")
+     schema.add_field(fields.AnyField(name="bad", constraints={"required": True}))
+     report = TableResource(path="data/table.csv", schema=schema).validate()
+-    print(report.flatten(["rowNumber", "fieldNumber", "type"]))
+     assert report.flatten(["rowNumber", "fieldNumber", "type"]) == [
+         [None, 3, "missing-label"],
+-        [2, 3, "constraint-error"],
+-        [2, 3, "missing-cell"],
+-        [3, 3, "constraint-error"],
+-        [3, 3, "missing-cell"],
+     ]
+ 
+ 
+@@ -543,7 +536,7 @@ def test_resource_validate_fields_match_reordered_labels(fields_match, expected)
+ @pytest.mark.parametrize(
+     "fields_match, expected",
+     [
+-        ("exact", [[None, 2, "", "extra-label"], [2, 2, "", "extra-cell"]]),
++        ("exact", [[None, 2, "", "extra-label"]]),
+         ("equal", [[None, 2, "", "extra-label"]]),
+         ("superset", [[None, 2, "", "extra-label"]]),
+         ("subset", []),
+@@ -558,13 +551,7 @@ def test_resource_validate_fields_match_extra_label(fields_match, expected):
+ @pytest.mark.parametrize(
+     "fields_match, expected",
+     [
+-        (
+-            "exact",
+-            [
+-                [None, 3, "extra", "missing-label"],
+-                [2, 3, "extra", "missing-cell"],
+-            ],
+-        ),
++        ("exact", [[None, 3, "extra", "missing-label"]]),
+         ("equal", [[None, 3, "extra", "missing-label"]]),
+         ("subset", [[None, 3, "extra", "missing-label"]]),
+         ("superset", []),
+@@ -576,6 +563,97 @@ def test_resource_validate_fields_match_missing_field(fields_match, expected):
+     assert report.flatten(["rowNumber", "fieldNumber", "fieldName", "type"]) == expected
+ 
+ 
++FLATTEN = ["rowNumber", "fieldNumber", "fieldName", "type"]
++
++
++def test_resource_validate_exact_short_row_under_an_extra_label_reports_a_missing_cell():
++    report = _validate_fields_match(["id"], "exact", [["id", "extra"], ["1", "a"], ["2"]])
++    assert report.flatten(FLATTEN) == [
++        [None, 2, "", "extra-label"],
++        [3, 2, "extra", "missing-cell"],
++    ]
++
++
++def test_resource_validate_exact_long_row_under_an_extra_label_reports_an_extra_cell():
++    report = _validate_fields_match(
++        ["id"], "exact", [["id", "extra"], ["1", "a"], ["2", "b", "c"]]
++    )
++    assert report.flatten(FLATTEN) == [
++        [None, 2, "", "extra-label"],
++        [3, 3, "", "extra-cell"],
++    ]
++
++
++def test_resource_validate_exact_long_row_under_a_missing_label_reports_an_extra_cell():
++    report = _validate_fields_match(["id", "name"], "exact", [["id"], ["1"], ["2", "b"]])
++    assert report.flatten(FLATTEN) == [
++        [None, 2, "name", "missing-label"],
++        [3, 2, "", "extra-cell"],
++    ]
++
++
++def test_resource_validate_exact_extra_labels_read_as_any_typed_cells():
++    schema = Schema.from_descriptor({"fields": [{"name": "id", "type": "integer"}]})
++    with TableResource([["id", "extra"], [1, "a"]], schema=schema) as resource:
++        assert resource.read_rows() == [{"id": 1, "extra": "a"}]
++
++
++@pytest.mark.parametrize(
++    "schema, expected",
++    [
++        pytest.param(
++            {"fields": [{"name": "id"}, {"name": "name"}], "primaryKey": ["name"]},
++            [[None, 2, "name", "missing-label"]],
++            id="a primary key on a missing label is not checked",
++        ),
++        pytest.param(
++            {
++                "fields": [{"name": "id"}, {"name": "name"}],
++                "primaryKey": ["id", "name"],
++            },
++            [[None, 2, "name", "missing-label"]],
++            id="a composite primary key with a missing label is not checked",
++        ),
++        pytest.param(
++            {"fields": [{"name": "id"}, {"name": "name"}], "primaryKey": ["id"]},
++            [[None, 2, "name", "missing-label"], [3, None, None, "primary-key"]],
++            id="a primary key on a present label is checked",
++        ),
++        pytest.param(
++            {
++                "fields": [
++                    {"name": "id"},
++                    {"name": "name", "constraints": {"unique": True}},
++                ]
++            },
++            [[None, 2, "name", "missing-label"]],
++            id="a unique constraint on a missing label is not checked",
++        ),
++        pytest.param(
++            {
++                "fields": [
++                    {"name": "id", "constraints": {"unique": True}},
++                    {"name": "name"},
++                ]
++            },
++            [[None, 2, "name", "missing-label"], [3, 1, "id", "unique-error"]],
++            id="a unique constraint on a present label is checked",
++        ),
++    ],
++)
++def test_resource_validate_exact_integrity_checks_cover_present_labels_only(
++    schema, expected
++):
++    descriptor = {
++        **schema,
++        "fields": [{"type": "integer", **field} for field in schema["fields"]],
++    }
++    report = TableResource(
++        [["id"], [1], [1]], schema=Schema.from_descriptor(descriptor)
++    ).validate()
++    assert report.flatten(FLATTEN) == expected
++
++
+ def test_resource_fields_match_reads_cells_by_name():
+     # The mapping drives the row stream too: the declared order is not the
+     # data's order, yet each cell is read with its own field's type.
+diff --git a/frictionless/table/__spec__/test_header.py b/frictionless/table/__spec__/test_header.py
+index 342e6a7..8236990 100644
+--- a/frictionless/table/__spec__/test_header.py
++++ b/frictionless/table/__spec__/test_header.py
+@@ -83,8 +83,32 @@ def _make_header(labels, field_names, *, fields_match="exact", ignore_case=False
+             ["a"],
+             "exact",
+             False,
++            ["a", "extra"],
++            id="exact: extra labels get a default any-typed field",
++        ),
++        pytest.param(
++            ["a"],
++            ["a", "b"],
++            "exact",
++            False,
+             ["a"],
+-            id="exact: extra labels get no field",
++            id="exact: fields beyond the labels are dropped",
++        ),
++        pytest.param(
++            ["a", "a"],
++            ["a"],
++            "exact",
++            False,
++            ["a", "a2"],
++            id="exact: an extra label repeating a field name gets a distinct name",
++        ),
++        pytest.param(
++            [],
++            ["a", "b"],
++            "exact",
++            False,
++            ["a", "b"],
++            id="exact: schema fields are kept when there are no labels",
+         ),
+         *[
+             pytest.param(
+@@ -139,7 +163,7 @@ def test_get_expected_fields(
+     assert actual == expected_names
+ 
+ 
+-@pytest.mark.parametrize("fields_match", NAME_MATCHED)
++@pytest.mark.parametrize("fields_match", ["exact", *NAME_MATCHED])
+ def test_get_expected_fields_default_field_is_any_typed(fields_match):
+     header = _make_header(["a", "extra"], ["a"], fields_match=fields_match)
+     expected = header.get_expected_fields()

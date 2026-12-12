@@ -1,0 +1,13 @@
+on the fix (build.sh exited with 0):
+  1 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  1 test files ran, 1 failed
+    test/k8s/run-suite.bats (exit 1)
+      # (from function `assert_output_has' in file test/k8s/run-suite.bats, line 42,
+      #  in test file test/k8s/run-suite.bats, line 116)
+      #   `assert_output_has "--set __STAND_MARK__=1"' failed
+      # output: want a line containing '--set __STAND_MARK__=1', found none
+      # output: rm -rf helm-templates/authz-test-stand/files
+      # docker build --target chart-files --output type=local,dest=helm-templates/authz-test-stand/files -f build/authz-agent-transfer/Dockerfile .
+      # helm --kube-context kind-authz-e2e -n authz-parity upgrade --install authz-test-stand helm-templates/authz-test-stand --create-namespace -f test/k8s/parity/test-stand-values.yaml --set suite.env.PARITY_AC_BASE_URL=http://authz-agent:8080 --wait --timeout 10m --set __E2E_MARK__=1
+      ok 6 e2e-install and parity-install still install with E2E_HELM_ARGS

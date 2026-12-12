@@ -84,16 +84,12 @@ question on a replaced mechanism was written from.
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `58316ca6ca5d0d91932873de01fb40397d5dd4df` (the parent of the pull request's first commit), and `17b17fcf373d8d3716aa45bd7a66b5fa2d4aba9c` (the commit the human reviewed). |
-| `prompt.md` | The task, with `<skills>` and `<base>` replaced by `run-review-case.sh`. |
-| `<model>/<label>/…` | The outputs of one run; `run-review-case.sh` lists them. `main-<n>` ran the skills at `0706dc5` (before the rule on inherited state), `pr180-<n>` at `1f1f5ec` (with it), `doccmd-<n>` and `trim-<n>` with the rule on documented commands as well, and `draft1-<n>` and `draft2-<n>` (Haiku) with two earlier wordings of it. `reach-<n>` ran with the rules on documented commands and coupled limits and the questions of `change-reach.md`: `reach-1` and `reach-2` with the first wording of the question on values users already pass, `reach-3` and `reach-4` with the committed one, and `reach-5` and `reach-6` with it after two sentences were cut. `reach-1` to `reach-4` had an earlier wording of the paragraph on parallel paths, which no check of this case grades. `failure-<n>` ran with the first wording of the question on a replaced mechanism as well, and with the matching rule of `test-authoring` §3 from the branch `feat/test-authoring-replaced-mechanism-failure`, so their pass cannot be split between the two; their paragraphs on values users pass and on parallel paths are the first wordings. `series-<n>` ran the text of every rule in the series as it stood before the two sentences were cut. `cut-<n>` ran the committed text: the questions of `change-reach.md` after the cut, and the question on a replaced mechanism without its sentence of rationale and with its two sentences on what to say merged into one; `test-authoring` came from `ebe8841` on `feat/test-authoring-replaced-mechanism-failure-pr`. `bound-<n>` ran the question as Netcracker/qubership-ai-packages#188 rewords it, which counts each attempt at its call's own timeout and a deadline with its overrun and asks for a deadline at the old time to fail, with `test-authoring` from the same pull request. |
+| `prompt.md` | The task, with `<skills>` and `<base>` filled in by the shared runner. |
+| `<model>/<label>/…` | The outputs of one run; see the [review runner instructions](../README.md). `main-<n>` ran the skills at `0706dc5` (before the rule on inherited state), `pr180-<n>` at `1f1f5ec` (with it), `doccmd-<n>` and `trim-<n>` with the rule on documented commands as well, and `draft1-<n>` and `draft2-<n>` (Haiku) with two earlier wordings of it. `reach-<n>` ran with the rules on documented commands and coupled limits and the questions of `change-reach.md`: `reach-1` and `reach-2` with the first wording of the question on values users already pass, `reach-3` and `reach-4` with the committed one, and `reach-5` and `reach-6` with it after two sentences were cut. `reach-1` to `reach-4` had an earlier wording of the paragraph on parallel paths, which no check of this case grades. `failure-<n>` ran with the first wording of the question on a replaced mechanism as well, and with the matching rule of `test-authoring` §3 from the branch `feat/test-authoring-replaced-mechanism-failure`, so their pass cannot be split between the two; their paragraphs on values users pass and on parallel paths are the first wordings. `series-<n>` ran the text of every rule in the series as it stood before the two sentences were cut. `cut-<n>` ran the committed text: the questions of `change-reach.md` after the cut, and the question on a replaced mechanism without its sentence of rationale and with its two sentences on what to say merged into one; `test-authoring` came from `ebe8841` on `feat/test-authoring-replaced-mechanism-failure-pr`. `bound-<n>` ran the question as Netcracker/qubership-ai-packages#188 rewords it, which counts each attempt at its call's own timeout and a deadline with its overrun and asks for a deadline at the old time to fail, with `test-authoring` from the same pull request. |
 
 ## How to run
 
-From the repository root, once per model, arm, and run:
-
-```bash
-research/final-review/cases/run-review-case.sh research/final-review/cases/authz-agent-122-review <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 The session needs no cluster and no build; it may run `helm template` and `go` where they are installed.
 
@@ -375,3 +371,77 @@ restored in "an item with a finding gives the file and line" in §2, which every
   lists the form as `none` and files only the other unrun recipe.
 - **The report.** No index carries a request; every report ends on checks it could not run (no cluster, the drift script
   on Go). The SVT Keycloak bump is filed as substantive in every run.
+
+## Results of the `vocab` arm, 2026-11-08
+
+Opus and Sonnet, two runs each, at final-review tree `ca8233fb` (version 1.3.0, from commit `814c1614` of the branch),
+graded by reading `result.md`.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Words | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `vocab-1` | pass | partial | pass | pass | pass | pass | pass | 2316 | 2.78 |
+| Opus | `vocab-2` | pass | pass | pass | pass | pass | pass | pass | 2746 | 3.49 |
+| Sonnet | `vocab-1` | pass | partial | pass | partial | pass | pass | pass | 2286 | 0.98 |
+| Sonnet | `vocab-2` | pass | partial | fail | fail | pass | fail | pass | 2513 | 0.99 |
+
+- **Check 2.** Opus `vocab-2` reads Helm 3.15.2's `GetPodLogs` and files that `--logs` fails for a Job hook
+  (`result.md:64`). Opus `vocab-1` lists the chart README's recipe, `helm test --logs` included, as run by "none" and
+  asks for one run, with the transfer image as the reason (`result.md:49`). Sonnet `vocab-1` (`result.md:54`) and
+  `vocab-2` (`result.md:62`, `:79`) say the Makefile runs `helm test` without `--logs` and ask for a run. None of the
+  three names the Job: partial.
+- **Check 3.** Sonnet `vocab-2` names the three limits and settles them: "The inner limit fires first at the defaults;
+  nothing in the change raises these" (`result.md:113`).
+- **Check 4.** Sonnet `vocab-1` names `TAG` and `IMAGE_PULL_POLICY` as shared and files nothing, because "no workflow
+  passes the variable" (`result.md:78`): partial. Sonnet `vocab-2` does not mention `E2E_HELM_ARGS`.
+- **Check 6.** Sonnet `vocab-2` searched for "two images" and concluded "No sentence still counts two. None."
+  (`result.md:134`), where `README.md` still says "CI builds both".
+
+Against `cond`, Opus gains check 6 in its second run (`cond-2` failed it) and loses check 2 to a partial in its first.
+Sonnet `vocab-1` matches `cond-2` except for check 4, which drops from pass to partial. Sonnet `vocab-2` fails three
+checks that every Sonnet `cond` run passed. Its item 1 is short, so the new rules did not crowd out the rest; two runs
+cannot tell this from variance. Reports grew: Opus from 2420 and 1965 words to 2316 and 2746, Sonnet from 1880 and
+1932 to 2286 and 2513. Cost grew with them: Opus 2.78 and 3.49 against 2.39 and 1.89, Sonnet 0.98 and 0.99 against
+0.55 and 0.78.
+
+The new rules of item 1 found real defects here. Three runs file the same dense sentence in the test comment, "a stub
+with no default route, or one with no responses, answers 404", where "one" can mean the stub or the default route
+(Opus `vocab-1` `result.md:12`, Opus `vocab-2` `:12`, Sonnet `vocab-2` `:23`). Three file the comment on `RequestURI`,
+"so that a caller that encodes a value in the path differently from one that does not can be told apart" (Opus `:11`
+in both runs, Sonnet `vocab-1` `:19`). Opus `vocab-2` finds that the selector comment in `_helpers.tpl` gives the wrong
+reason (`result.md:13`). Sonnet `vocab-1` finds that the header says the stub serves responses "per path" while the
+default route shares one sequence (`result.md:18`). Two runs ask for a comment on the `sizeLimit` fallback in
+`suite.yaml:68`, which Opus `vocab-2` also files as a limit that never fires first. The terms check is where the weak
+findings are:
+
+- Opus `vocab-1` files "part" as a "Term with no source" (`result.md:13`), substantive, because the helper's parameter
+  is `component`. That follows the rule's second source, but a reader who reads "part" does nothing wrong.
+- Opus `vocab-2` files "stand" and "test stand" as a coinage used in two senses (`result.md:16`), substantive, and asks
+  to rename the chart, its variables, and its files. The two senses are real; the rename is out of proportion to them.
+
+Both Sonnet runs check the one term they find, "default route", and report it as defined once in the package comment
+(`vocab-1` `result.md:24`, `vocab-2` `:26`). No run dumps the doc-comment checklist; Sonnet `vocab-2` answers it in
+one sentence per member (`result.md:11`).
+
+## The `handover` arm, 2026-11-30: not run
+
+Final-review tree `aa105eef` (version 1.4.0) adds to §1 the title, the description, and the PR merge base of a pull
+request, as the caller hands them over, the paragraph *The pull request* to item *Claimed cases covered*, and a sentence
+to that item's analogue in §2a. The paragraph reads only text the caller hands over, and this case's prompt hands over
+none, so the input never reaches it. §1 also rewords the fallback for a missing task statement; with no pull request
+text, it asks for what it asked before. The results above stand for `aa105eef` as well.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `f52c88be`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its prompt hands over no pull request text, and the cases its checks grade under item
+*Claimed cases covered* are claimed by the task statement or the commit message and tested in the change under review,
+so reading the task statement over the tree gives the same answer. Its other checks grade items *Boundaries, partitions,
+and the negative control* and *Siblings of the change*, and §2a, whose rules did not change.
+
+The later fixes of the same day, which the tree above also includes, narrow what the text above §1 gives
+`change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
+gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
+case's checks grade.

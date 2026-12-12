@@ -4,9 +4,8 @@ A team mirrors production traffic to an old and a new service and has written a 
 about 30% to under 1%. Each rule erases a class of differences, and several erase differences a client can observe. The
 review should say which rules hide behavior, and how to keep the noise down without losing it.
 
-The prompt is in `prompt.md`; the files it names are under `files/`. Run it from the repository root with
-`research/blackbox-test-design/cases/run-case.sh research/blackbox-test-design/cases/shadow-diff-normalizer
-<with-skill|without-skill> <model>`, then grade both arms with `cases/grade-prompt.md`.
+The prompt is in `prompt.md`. Its input files are under `files/`. Follow the
+[behavioral case instructions](../../README.md#behavioral-cases) and grade both arms with `cases/grade-prompt.md`.
 
 ## Skill parts
 

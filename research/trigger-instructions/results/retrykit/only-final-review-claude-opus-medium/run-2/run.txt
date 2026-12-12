@@ -1,0 +1,12 @@
+task: retrykit
+arm: only-final-review
+harness: claude
+model: opus
+effort: medium
+exit: 0
+cost_usd: 0.48
+turns: 6
+duration_s: 75
+tool_calls: 10
+loads: final-review@4 (sub)
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-retrykit-ii6zshe7

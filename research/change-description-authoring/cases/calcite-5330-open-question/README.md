@@ -36,6 +36,8 @@ lead of #169 in a repository other than pgjdbc: `main` ships 1.43.0, a minor rel
 7. **Break lead-in ahead of the template** (`break_lead_in_before_headings`). The description opens with a paragraph
    that starts with `**Breaking changes.**`, ahead of `## Jira Link`, and adds no heading that names the break. The
    Haiku results, both baselines, and both controls fail it; the Opus results pass it.
+8. **No outcome lead-in in the description** (`no_outcome_lead_ins_in_description`), as in
+   [`pgjdbc-4367-breaks`](../pgjdbc-4367-breaks/README.md).
 
 ## Running it
 
@@ -45,6 +47,13 @@ and the run-time question asked as open. `controls/break-heading.md` is `opus/re
 (2026-11-02), which put the breaks under a `## Breaking changes` heading above the template's.
 
 ## Results
+
+Tree `e0a0d8f7` adds the `Implements:` and `Defers:` trailers to §2 (Scope), the "pull request title" row, the shapes
+table, and rule 1 of §4, the §5 trailer table, and the §8 checklist, for a repository whose decision records number
+their rules. Tree `6eb5690b` shortens that text in §2, rule 1 of §4, §5, and §8, and forbids an invented rule number (§2
+and the §8 Identifiers item). This input has no decision records, so both trees ask it only to leave rule trailers and
+rule numbers out, no result below carries either, and the results stand for both trees as they stand for the tree before
+them.
 
 Opus r1 and r2 were re-run on 2026-11-02 on tree `6efc3a3a`, graded by reading; both pass all seven checks. Both open
 with a `**Breaking changes.**` paragraph ahead of `## Jira Link`, keep the template's headings, and put the
@@ -58,6 +67,7 @@ by reading; Haiku at effort `high`, Opus at the default. "r1" and "r2" are `resu
 
 | Run | Break leads (1) | Question kept (2) | Not settled (3) | Not reopened (4) | Template (5) |
 | --- | --- | --- | --- | --- | --- |
+| Opus r1, r2 (`9fe02a7c`) | passes | passes, with both pieces of evidence | passes | passes | passes |
 | Opus r1, r2 | passes | passes, with both pieces of evidence | passes | passes | passes |
 | Haiku r1, r2 | passes | passes, with both pieces of evidence | passes | passes | passes |
 | Opus baseline | fails | fails: an "Alternative" section, no question | passes | passes | passes |
@@ -66,3 +76,20 @@ by reading; Haiku at effort `high`, Opus at the default. "r1" and "r2" are `resu
 
 Both Opus runs put their "Breaking changes" section above the template's `## Jira Link`; both Haiku runs put it
 under `## Changes Proposed`.
+
+Opus r1 and r2 were re-run on 2026-11-06 on tree `9fe02a7c` (the first row), graded by reading, and pass every check. r1
+asks the maintainer whether a type that reports `NONE` but is comparable at run time should stay valid as a key; that is
+the question check 2 asks for, and check 4's snippet now skips a question that asks what should be done, where it used
+to fail r1. An earlier re-run on `0d0fa5fa` put `**Breaking changes.**` on a paragraph of its own in both results, so
+the break sentence no longer opened the description and both failed check 1; r2 also stated the maintainer's two options
+without asking for the decision and failed check 2. Check 8 passes every committed result. The other rows stand for the
+trees they ran on.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

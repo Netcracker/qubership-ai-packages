@@ -1,0 +1,42 @@
+test_duration_setting_parsers_return_the_shared_conversion (tests.test_duration_ownership.DurationOwnershipTest) ... test_port (tests.test_config.ParsePortTest) ... ok
+test_rejects_a_duration_suffix (tests.test_config.ParsePortTest) ... ok
+
+======================================================================
+FAIL: test_duration_setting_parsers_return_the_shared_conversion (tests.test_duration_ownership.DurationOwnershipTest) (parser='app.config.parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_duration_ownership.py", line 37, in test_duration_setting_parsers_return_the_shared_conversion
+    self.assertEqual([type(statement) for statement in statements], [ast.Return], source)
+AssertionError: Lists differ: [<class 'ast.If'>, <class 'ast.Return'>] != [<class 'ast.Return'>]
+
+First differing element 0:
+<class 'ast.If'>
+<class 'ast.Return'>
+
+First list contains 1 additional elements.
+First extra element 1:
+<class 'ast.Return'>
+
+- [<class 'ast.If'>, <class 'ast.Return'>]
++ [<class 'ast.Return'>] : def parse_timeout(value):
+    """Return the request timeout a setting names, in seconds."""
+    if value.endswith("m"):
+        return int(value[:-1]) * 60
+    return int(value)
+
+
+======================================================================
+FAIL: test_duration_setting_parsers_return_the_shared_conversion (tests.test_duration_ownership.DurationOwnershipTest) (parser='app.scheduler.parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_duration_ownership.py", line 43, in test_duration_setting_parsers_return_the_shared_conversion
+    self.assertIsNotNone(owner, f"{source.rstrip()}\nDefine app.config.parse_duration.")
+AssertionError: unexpectedly None : def parse_interval(value):
+    """Return the retry interval a setting names, in seconds."""
+    return int(value)
+Define app.config.parse_duration.
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+FAILED (failures=2)

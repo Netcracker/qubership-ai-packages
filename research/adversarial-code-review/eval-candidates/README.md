@@ -51,7 +51,7 @@ the mirror has no base commit.
 
 ## Keeping the gold away from the model under test
 
-The model has to see the snapshot and nothing written after it. `../cases/run-review-case.sh` provides only part of
+The model has to see the snapshot and nothing written after it. The [review runner](../cases/README.md) provides part of
 that. It fetches the head commit into an empty repository, only as deep as the base, so the later commits of the pull
 request and the default branch with the fix are not in the working copy. The ban on GitHub, though, is a sentence in the
 prompt: the session runs with `--permission-mode bypassPermissions`, so nothing stops a `git fetch`, `gh`, or a web

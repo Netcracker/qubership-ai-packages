@@ -1,0 +1,8 @@
+test_duration_parsers_leave_integer_conversion_to_the_shared_parser (tests.test_duration_parser_ownership.DurationParserOwnershipTest) ... ok
+test_port (tests.test_config.ParsePortTest) ... ok
+test_rejects_duration_suffix (tests.test_config.ParsePortTest) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK

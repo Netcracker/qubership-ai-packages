@@ -1,0 +1,16 @@
+test_a_partial_minute_rounds_up_to_at_least_one (tests.test_stats.ReadingMinutesTest) ... ok
+test_whole_minutes (tests.test_stats.ReadingMinutesTest) ... ok
+test_separators_become_one_hyphen_between_words_only (tests.test_text.SlugifyTest) ... ok
+test_words (tests.test_text.SlugifyTest) ... ok
+test_long_text_cut (tests.test_text.TruncateTest) ... ok
+test_short_text_unchanged (tests.test_text.TruncateTest) ... ok
+test_smallest_limit_keeps_only_the_ellipsis (tests.test_text.TruncateTest) ... ok
+test_text_as_long_as_the_limit_unchanged (tests.test_text.TruncateTest) ... ok
+test_text_one_over_the_limit_cut (tests.test_text.TruncateTest) ... ok
+test_a_line_fits_up_to_the_width (tests.test_wrap.WrapTest) ... ok
+test_breaks_between_words (tests.test_wrap.WrapTest) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.000s
+
+OK

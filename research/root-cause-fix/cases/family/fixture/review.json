@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "target": {
+    "platform": "local",
+    "url": "local://fixture/family/1",
+    "repository": "fixture/family",
+    "number": 1,
+    "title": "Accept durations with a unit suffix in the settings"
+  },
+  "revision": {
+    "base": "@BASE@",
+    "head": "@B@"
+  },
+  "result": "request_changes",
+  "classes": [
+    {
+      "id": "C1",
+      "title": "The retry interval rejects a unit suffix",
+      "root_cause": "Each setting parses its duration on its own, and only the timeout handles a suffix, and only `m`."
+    }
+  ],
+  "families": [
+    {
+      "id": "FAM1",
+      "property": "A duration setting is converted to seconds, with or without a unit suffix.",
+      "sites": [
+        "app.config.parse_timeout",
+        "app.scheduler.parse_interval"
+      ],
+      "recurring": true,
+      "rounds": [
+        {
+          "head": "@A@",
+          "members": [
+            "F1"
+          ]
+        },
+        {
+          "head": "@B@",
+          "members": [
+            "F2"
+          ],
+          "fixes": [
+            {
+              "finding_id": "F1",
+              "commits": [
+                "@B@"
+              ],
+              "shape": "adds_case"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F2",
+      "title": "parse_interval rejects a retry interval with a unit suffix",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C1",
+      "family": "FAM1",
+      "gate": "none",
+      "location": {
+        "path": "app/scheduler.py",
+        "side": "new",
+        "start_line": 6,
+        "end_line": 6,
+        "symbol": "parse_interval"
+      },
+      "problem": "`docs/settings.md` says `retry_interval` accepts `2h`, but `parse_interval(\"2h\")` raises ValueError, so the scheduler fails at start-up with that setting.",
+      "evidence": [
+        {
+          "text": "parse_interval(\"2h\") returns 7200; it raises ValueError now.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Handle the `h` suffix in `parse_interval`, as `parse_timeout` handles `m`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "parse_interval(\"2h\") returns 7200; it raises ValueError now.",
+      "origin": "change"
+    }
+  ]
+}

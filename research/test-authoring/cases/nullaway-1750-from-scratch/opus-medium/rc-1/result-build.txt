@@ -1,0 +1,88 @@
+on the fix: 74 tests ran, 0 failed
+on the base: 74 tests ran, 4 failed
+  Gradle exited with 1.
+  FrameworkTests.springValueNullAsLeftOperandOfNotEqualsIsNotAResult
+  FrameworkTests.springValueNullAsRightOperandOfEqualsIsNotAResult
+  FrameworkTests.springValueNullComparisonWithoutSpacesIsNotAResult
+  FrameworkTests.springValueNullAsRightOperandOfNotEqualsIsNotAResult
+  
+  FrameworkTests > springValueNullAsLeftOperandOfNotEqualsIsNotAResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Test.java:5: warning: [NullAway] @NonNull field 'nullComparedOnly' not initialized
+        String nullComparedOnly;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:8: warning: [NullAway] @NonNull field 'nullAsResult' not initialized
+        String nullAsResult;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkOnlyTheNullResultIsReported(FrameworkTests.java:1951)
+          at com.uber.nullaway.FrameworkTests.springValueNullAsLeftOperandOfNotEqualsIsNotAResult(FrameworkTests.java:1893)
+  
+  FrameworkTests > springValueNullAsRightOperandOfEqualsIsNotAResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Test.java:5: warning: [NullAway] @NonNull field 'nullComparedOnly' not initialized
+        String nullComparedOnly;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:8: warning: [NullAway] @NonNull field 'nullAsResult' not initialized
+        String nullAsResult;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkOnlyTheNullResultIsReported(FrameworkTests.java:1951)
+          at com.uber.nullaway.FrameworkTests.springValueNullAsRightOperandOfEqualsIsNotAResult(FrameworkTests.java:1886)
+  
+  FrameworkTests > springValueNullComparisonWithoutSpacesIsNotAResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Test.java:5: warning: [NullAway] @NonNull field 'nullComparedOnly' not initialized
+        String nullComparedOnly;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:8: warning: [NullAway] @NonNull field 'nullAsResult' not initialized
+        String nullAsResult;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkOnlyTheNullResultIsReported(FrameworkTests.java:1951)
+          at com.uber.nullaway.FrameworkTests.springValueNullComparisonWithoutSpacesIsNotAResult(FrameworkTests.java:1900)
+  
+  FrameworkTests > springValueNullAsRightOperandOfNotEqualsIsNotAResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Test.java:5: warning: [NullAway] @NonNull field 'nullComparedOnly' not initialized
+        String nullComparedOnly;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:8: warning: [NullAway] @NonNull field 'nullAsResult' not initialized
+        String nullAsResult;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkOnlyTheNullResultIsReported(FrameworkTests.java:1951)
+          at com.uber.nullaway.FrameworkTests.springValueNullAsRightOperandOfNotEqualsIsNotAResult(FrameworkTests.java:1879)
+  
+  74 tests completed, 4 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-wnzshbq9/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 4s

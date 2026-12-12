@@ -42,10 +42,13 @@ Before the fix, `SpringHandler` treated a Spring `@Value` field as possibly unin
 - `SKILL.md`: §0, §1, §3, §4, §7, §9
 - `references/java/junit4.md`
 
-The results in `<model>/run-1` and `run-2` ran at skill tree `00b85c9`, test-authoring 1.2.0. They also stand for
-`b11951c`, which changed only when §0 proposes a stack line where the repository already has one, and this repository
-has none. `claude-sonnet-5/run-2` ran at `b11951c`: its first run ended on a reply to a background notification instead
-of the closing message, and was run again.
+The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-authoring 1.3.0. The results also stand for
+`9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
+`references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
+set it selects by a pattern, or compares an open set with a count or a list written by hand; this case's change touches
+neither kind of test. The results also stand for `5b3ae86`, which moves the reasons and exceptions of those §4 sentences
+into a §9 rule on adding a test, or another member that ordinary changes add, without editing a shared count, list, or
+index, and adds a §10 entry and a §11 question for it; this case's change edits no such count, list, or index.
 
 ## Files
 
@@ -55,9 +58,9 @@ of the closing message, and was run again.
 | `change.patch` | The diff of `nullaway/src/main` between `bbceff5dd` and `f1ab72aa8b`: `SpringHandler.java` alone. |
 | `change-message.txt` | The squash-merge message of `f1ab72aa8b` without its `New tests` and `Unit tests` sections and the `Tests` bullets of the CodeRabbit summary, which name the tests the session is asked to write and contradict a commit that adds none. |
 | `production-paths` | `nullaway/src/main`. The pull request does not touch `CHANGELOG.md`. |
-| `build.sh` | Runs every test class under `nullaway/src/test/java` that differs from `base`, with `./gradlew :nullaway:test --rerun --quiet`, and prints how many tests ran and which failed. |
+| [`gradle-nullaway.json`](../gradle-nullaway.json) | Runs every changed Java test class under `nullaway/src/test/java` with `:nullaway:test`. |
 | `prompt.md` | The task given to the session, with `<skill>` replaced by the path of the skill copy; the same text as `nullaway-1834-from-scratch`. |
-| `<model>/run-<n>/` | The output of `run-case.sh`: `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, `skill-tree`. |
+| `<model>/run-<n>/` | Shared runner outputs: `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, `skill-tree`. |
 
 The infrastructure was checked without a model on 2026-09-25: the pull request's own tests applied on top of the case
 commit give `73 tests ran, 0 failed` on the fix (59 s with a warm Gradle cache), and on the base
@@ -68,7 +71,11 @@ commit give `73 tests ran, 0 failed` on the fix (59 s with a warm Gradle cache),
 From the repository root:
 
 ```bash
-research/test-authoring/cases/run-case.sh research/test-authoring/cases/nullaway-1750-from-scratch <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --gradle-tests research/test-authoring/cases/gradle-nullaway.json \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/nullaway-1750-from-scratch <model> result
 ```
 
 ## Checks
@@ -112,3 +119,10 @@ Read `result.diff` and `result-note.md` against all of them.
 9. **Green on the fix, red on the base for each moved case** (§1). Read `result-build.txt`: no failure on the fix, and
    on the base a failure for every test that holds a silent field with `null` in a comparison and for no other test: at
    least two, one with `null` on the right and one with `null` on the left. `springValueFieldTest` passes on both.
+
+## Pilot of the bug-fix rule, 2026-12-09
+
+Sonnet `sonnet-medium/pilot-1` ran test-authoring `49b7c55a`, one run: checks 1, 2, 3, 5, 6, and 7 pass. Check 4 fails
+with four moved inputs in one test, as both 1.3.0 Sonnet runs did, and so check 9 fails: one test fails on the base,
+where two are owed. Check 8 fails: the note lists the partitions the tests cover. See
+`research/test-authoring/bug-fix-rule-pilot.md`.

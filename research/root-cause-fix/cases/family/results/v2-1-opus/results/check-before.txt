@@ -1,0 +1,55 @@
+..
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_each_documented_form_is_read_in_seconds (tests.test_duration_settings.DurationSettingTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/tests/test_duration_settings.py", line 19, in test_each_documented_form_is_read_in_seconds
+    self.assertEqual(parse(value), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.BPyq/run_skill_case-nikaexwv/session/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+FAILED (errors=5)

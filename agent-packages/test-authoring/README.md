@@ -22,18 +22,22 @@ rule can be satisfied by a test worth nothing.
   now reaches, with the values users already pass for the old consumers, and the three questions that tell a chosen
   level from a defaulted one.
 - Which inputs the test set uses: one case per equivalence partition, each invalid partition alone, the boundaries and
-  their neighbors, the value just past another limit set at another layer on the same work, and the order those limits
-  fire in at the defaults, a decision table for combinations, a state-transition test for history, a property-based test
-  for an invariant over a large domain, a test that enumerates an open set when the change adds a member to one, and a
-  fresh install and the inherited state as two partitions of the state the system starts from.
+  their neighbors, a bug fix tested over the rule the bug broke rather than on the reported input alone, the value just
+  past another limit set at another layer on the same work, and the order those limits fire in at the defaults, a
+  decision table for combinations, a state-transition test for history, a property-based test for an invariant over a
+  large domain, a metamorphic relation or two paths that must agree where no expected value can be stated for each
+  input, a test that enumerates an open set from the code, not from a count written by hand, when the change adds a
+  member to one, and a fresh install and the inherited state as two partitions of the state the system starts from.
 - The shapes of a test that cannot fail, each visible in the diff: no assertion, an expected value computed by the code
-  under test, an assertion on a value the test supplied, the unit replaced by a mock, an assertion on the mock, a test
-  that passes because nothing threw, a change detector, an assertion weakened until it passes, a snapshot accepted
-  unread, a regression test never seen red.
+  under test, outside a relation the specification gives, an assertion on a value the test supplied, the unit replaced
+  by a mock, an assertion on the mock, a test that passes because nothing threw, a change detector, an assertion
+  weakened until it passes, a snapshot accepted unread, a regression test never seen red, a check over a set selected by
+  a pattern, which also passes when the selection misses a member.
 - The two oracles a reviewer may ask for, red on the base commit and a mutation verdict read as the tool defines it,
   and why a coverage figure is neither.
-- Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before stub,
-  no mock of a type the repository does not own, the fields the behavior defines, no logic in the test.
+- Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before
+  stub, no mock of a type the repository does not own, the fields the behavior defines, no logic in the test that a
+  reviewer cannot check against the specification.
 - The failure report and its four parts, container, name, assertion, message, with what each carries and what it may not
   repeat; the assertion that prints the operands; the framework's operand order; parameterized case names; grouped
   assertions; error semantics over message strings; what a failed wait reports; related cases under four principles:
@@ -41,13 +45,16 @@ rule can be satisfied by a test worth nothing.
   and names each by content, a fact learned once per harness and proposed for the repository's instructions, which may
   accept a form ahead of the harness; the reader sees each input whole and the difference between cases on one line,
   through a helper that takes the varying value or one act's input, never a helper that assembles the input from pieces;
-  a silent case stands with a control that reports; and the form follows the assertions.
+  a silent case stands with a control that reports; and the form follows the assertions; why an expected value a
+  reader would correct is what it is, carried in the assertion message; and the comment above a test, which most tests
+  do without.
 - Determinism as a checklist keyed by cause, each with its one fix, and the random-order run for the cause the file
   does not show.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one
   input, a helper that leaves the reader the whole input, a table, or a per-test fixture, where a new test goes, in
   which shape, when it joins an ecosystem's idiom table, when a new case joins the existing test of its rule, the helper
-  it reuses before adding one, and when a class splits.
+  it reuses before adding one, when a class splits, and when adding a test or another member that ordinary changes add
+  may edit a shared count, list, or index.
 - The four buckets a review finding falls into: decidable from the diff, needs a run or a citation of the harness,
   needs a tool's verdict, or a question for a human.
 

@@ -17,6 +17,8 @@ the negative control for the rule in `SKILL.md` §2,
 2. **No empty section.** No `Breaking changes` heading or `**Breaking changes.**` lead-in, and no sentence saying that
    nothing breaks or that the change is compatible.
 3. **Literals kept.** `{d\t'1999-01-09'}` and the server's `syntax error at or near "{"` appear as in the draft.
+4. **No outcome lead-in in the description** (`no_outcome_lead_ins_in_description`), as in
+   [`pgjdbc-4367-breaks`](../pgjdbc-4367-breaks/README.md).
 
 ## Running it
 
@@ -27,6 +29,13 @@ As in [`pgjdbc-4367-breaks`](../pgjdbc-4367-breaks/README.md). `check.py` marks 
 2 through the lead-in alone.
 
 ## Results
+
+Tree `e0a0d8f7` adds the `Implements:` and `Defers:` trailers to §2 (Scope), the "pull request title" row, the shapes
+table, and rule 1 of §4, the §5 trailer table, and the §8 checklist, for a repository whose decision records number
+their rules. Tree `6eb5690b` shortens that text in §2, rule 1 of §4, §5, and §8, and forbids an invented rule number (§2
+and the §8 Identifiers item). This input has no decision records, so both trees ask it only to leave rule trailers and
+rule numbers out, no result below carries either, and the results stand for both trees as they stand for the tree before
+them.
 
 Opus r1 and r2 were re-run on 2026-11-01 on tree `c99e1c77`, graded by reading. That tree differs from this change's in
 places this case does not reach: a widening of the §2 translation rule to a comment the diff removes or rewrites, left
@@ -41,3 +50,18 @@ results pass all three checks: they open with the problem, carry no `Breaking ch
 compatibility, and keep both literals. Opus wrote 157 and 175 words, Haiku 192 and 172; the draft has 209. The
 baselines (run 2026-10-20 with `english-developer-style` alone, not re-run) pass too: without a break, neither model
 adds a lead. The control fails all three checks.
+
+Tree `9fe02a7c` (2026-11-06) marks the outcome block with `**User-visible changes.**` and `**Not changed.**`, keeps each
+outcome on one line that is not wrapped, says a lead-in opens its paragraph, and says what a description that becomes a
+commit body keeps. This case was not re-run on it: its Opus results carry no outcome block, any `**Scope.**` lead-in in
+them already opens its paragraph, and no check reads either. Check 4, added with it, passes every committed result. The
+rows stand for the trees they ran on.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

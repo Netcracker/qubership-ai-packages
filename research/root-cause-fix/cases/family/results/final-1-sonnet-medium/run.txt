@@ -1,0 +1,5 @@
+model: claude-sonnet-5-5
+cost_usd: 0.63
+turns: 18
+duration_s: 204
+skills_loaded: address-review, root-cause-fix, final-review

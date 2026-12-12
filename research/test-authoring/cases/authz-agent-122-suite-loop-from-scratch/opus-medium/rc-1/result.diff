@@ -1,0 +1,254 @@
+diff --git a/.github/workflows/integration-tests.yaml b/.github/workflows/integration-tests.yaml
+index 47a6a70..7786350 100644
+--- a/.github/workflows/integration-tests.yaml
++++ b/.github/workflows/integration-tests.yaml
+@@ -3,7 +3,8 @@
+ #
+ # Everything the Build workflow (go-build.yaml) does not cover:
+ #   rego                 Rego policy tests with the OPA CLI
+-#   chart                helm lint plus the chart-render assertions
++#   chart                helm lint, the chart-render assertions, and the checks
++#                        of the kind targets that need no cluster
+ #   integration-compile  go vet with -tags integration, so a broken integration
+ #                        test file fails here instead of after a cluster boot
+ #   kind-e2e             the Helm chart installed on a kind cluster and the
+@@ -86,6 +87,9 @@ jobs:
+       - name: Render assertions
+         run: bash test/scripts/test-chart-render.sh
+ 
++      - name: Kind target checks
++        run: bash test/scripts/test-k8s-targets.sh
++
+   integration-compile:
+     name: Vet tagged suites
+     runs-on: ubuntu-latest
+diff --git a/test/scripts/test-k8s-targets.sh b/test/scripts/test-k8s-targets.sh
+new file mode 100644
+index 0000000..a8e6f31
+--- /dev/null
++++ b/test/scripts/test-k8s-targets.sh
+@@ -0,0 +1,224 @@
++#!/usr/bin/env bash
++
++# Copyright 2024-2026 Netcracker Technology Corporation
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++# Checks of the Makefile's kind targets that need no cluster: the suite targets
++# and the chart installs run as written, with kubectl, helm, and sleep replaced
++# by fakes placed first on PATH. The fake kubectl rejects `wait --for=create`
++# as kubectl before 1.31 does, and the fake sleep only adds up the seconds it
++# was asked to wait, so a three-minute wait takes no time.
++set -euo pipefail
++
++ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++FAKES="$(mktemp -d)"
++STATE="$(mktemp -d)"
++trap 'rm -rf "${FAKES}" "${STATE}"' EXIT
++
++# kubectl. FAKE_READABLE_AT is the attempt of `kubectl logs job/<name>` from
++# which the log can be read; 0 means never, as for a container that does not
++# start.
++cat >"${FAKES}/kubectl" <<'EOF'
++#!/usr/bin/env bash
++args=()
++while (($#)); do
++  case "$1" in
++    --context|-n) shift 2 ;;
++    *) args+=("$1"); shift ;;
++  esac
++done
++echo "${args[*]}" >>"${FAKE_STATE}/kubectl.calls"
++# Every read of the log, followed or not, is one attempt.
++attempts=$(cat "${FAKE_STATE}/attempts" 2>/dev/null || echo 0)
++[[ "${args[0]}" == logs ]] && attempts=$((attempts + 1)) && echo "${attempts}" >"${FAKE_STATE}/attempts"
++readable() { ((FAKE_READABLE_AT > 0 && attempts >= FAKE_READABLE_AT)); }
++case "${args[*]}" in
++  "delete job "*) exit 0 ;;
++  "wait --for=create "*) echo 'error: unrecognized condition: "create"' >&2; exit 1 ;;
++  "logs -f job/"*)
++    if readable; then echo "--- PASS: TestSuite"; exit 0; fi
++    echo "error: container \"suite\" in pod is waiting to start" >&2; exit 1 ;;
++  "logs job/"*)
++    if readable; then exit 0; fi
++    echo "Error from server (NotFound): jobs.batch \"${args[1]#job/}\" not found" >&2; exit 1 ;;
++  "get pods -l job-name="*" -o wide")
++    echo "NAME   READY   STATUS              RESTARTS   AGE"
++    echo "${args[3]#job-name=}-x7k2p   0/1     ErrImageNeverPull   0          3m"
++    exit 0 ;;
++esac
++echo "fake kubectl: unexpected call: ${args[*]}" >&2
++exit 2
++EOF
++
++# helm. `upgrade --install` records its arguments, one call per line;
++# FAKE_HELM_TEST decides how `helm test` ends: pass, fail (the suite failed),
++# fail-now (helm stops before the Job runs, as on a missing release), or hang
++# (helm waits until it is killed, as for a container that does not start).
++cat >"${FAKES}/helm" <<'EOF'
++#!/usr/bin/env bash
++echo "$*" >>"${FAKE_STATE}/helm.calls"
++[[ "$*" == *" upgrade --install "* || "$*" == "upgrade --install "* ]] && exit 0
++case "${FAKE_HELM_TEST}" in
++  pass) echo "Phase: Succeeded"; exit 0 ;;
++  fail) echo "Phase: Failed"; exit 1 ;;
++  fail-now) echo "Error: release: not found" >&2; exit 1 ;;
++  hang)
++    /bin/sleep 30 & child=$!
++    trap 'kill "${child}"; echo killed >"${FAKE_STATE}/helm.killed"; exit 143' TERM
++    wait "${child}"
++    echo "Error: timed out waiting for the condition" >&2; exit 1 ;;
++esac
++EOF
++
++cat >"${FAKES}/sleep" <<'EOF'
++#!/usr/bin/env bash
++echo "$1" >>"${FAKE_STATE}/slept"
++EOF
++chmod +x "${FAKES}/kubectl" "${FAKES}/helm" "${FAKES}/sleep"
++
++failures=0
++
++fail() {
++  echo "FAIL: $*" >&2
++  failures=$((failures + 1))
++}
++
++pass() {
++  echo "ok: $*"
++}
++
++expect_eq() {
++  local label="$1" want="$2" got="$3"
++  if [[ "${got}" == "${want}" ]]; then
++    pass "${label}"
++  else
++    fail "${label}: want '${want}', got '${got}'"
++  fi
++}
++
++expect_contains() {
++  local label="$1" needle="$2" haystack="$3"
++  if [[ "${haystack}" == *"${needle}"* ]]; then
++    pass "${label}"
++  else
++    fail "${label}: '${needle}' is not in the output:"$'\n'"${haystack}"
++  fi
++}
++
++expect_lacks() {
++  local label="$1" needle="$2" haystack="$3"
++  if [[ "${haystack}" != *"${needle}"* ]]; then
++    pass "${label}"
++  else
++    fail "${label}: '${needle}' is in the output:"$'\n'"${haystack}"
++  fi
++}
++
++# Runs one make target with the fakes and sets out, status, attempts (the
++# number of `kubectl logs` calls), and slept (the seconds the
++# target asked sleep for). make -s keeps the echoed recipe, which holds the
++# messages too, out of the output.
++run_target() {
++  local readable_at="$1" helm_test="$2"
++  shift 2
++  rm -rf "${STATE:?}"/*
++  status=0
++  out="$(PATH="${FAKES}:${PATH}" FAKE_STATE="${STATE}" FAKE_READABLE_AT="${readable_at}" FAKE_HELM_TEST="${helm_test}" \
++    make -s --no-print-directory -C "${ROOT_DIR}" "$@" 2>&1)" || status=$?
++  attempts="$(cat "${STATE}/attempts" 2>/dev/null || echo 0)"
++  slept="$(awk '{s += $1} END {print s + 0}' "${STATE}/slept" 2>/dev/null || echo 0)"
++}
++
++helm_was_killed() {
++  [[ -f "${STATE}/helm.killed" ]] && echo yes || echo no
++}
++
++# ── e2e-suite and parity-suite: waiting for the suite container ──────────────
++
++run_target 1 pass e2e-suite
++expect_eq "e2e-suite with the log readable at once exits 0" 0 "${status}"
++expect_contains "e2e-suite with the log readable at once streams the suite log" "--- PASS: TestSuite" "${out}"
++
++run_target 6 pass e2e-suite
++expect_eq "e2e-suite whose Job appears at the 6th attempt exits 0" 0 "${status}"
++expect_contains "e2e-suite whose Job appears at the 6th attempt streams the suite log, on a kubectl without wait --for=create" \
++  "--- PASS: TestSuite" "${out}"
++
++run_target 90 pass e2e-suite
++expect_eq "e2e-suite with the log readable at the 90th attempt, 3 minutes in, exits 0" 0 "${status}"
++expect_contains "e2e-suite with the log readable at the 90th attempt streams the suite log" "--- PASS: TestSuite" "${out}"
++
++run_target 91 hang e2e-suite
++expect_eq "e2e-suite whose container does not start in 3 minutes fails" 2 "${status}"
++expect_contains "e2e-suite whose container does not start in 3 minutes names the Job" \
++  "The runtime-suite container did not start within 3 minutes:" "${out}"
++expect_contains "e2e-suite whose container does not start in 3 minutes prints its Pod" \
++  "runtime-suite-x7k2p   0/1     ErrImageNeverPull" "${out}"
++expect_eq "e2e-suite whose container does not start in 3 minutes stops helm test" yes "$(helm_was_killed)"
++expect_eq "e2e-suite whose container does not start reads the log 90 times" 90 "${attempts}"
++expect_eq "e2e-suite whose container does not start waits 180 s between the reads" 180 "${slept}"
++expect_lacks "e2e-suite whose container does not start does not follow the log" "logs -f" "$(cat "${STATE}/kubectl.calls")"
++
++run_target 1 fail e2e-suite
++expect_eq "e2e-suite whose suite fails exits non-zero" 2 "${status}"
++expect_contains "e2e-suite whose suite fails streams the suite log" "--- PASS: TestSuite" "${out}"
++
++run_target 0 fail-now e2e-suite
++expect_eq "e2e-suite whose helm test fails before the Job runs exits non-zero" 2 "${status}"
++expect_contains "e2e-suite whose helm test fails before the Job runs prints helm's error" "Error: release: not found" "${out}"
++
++run_target 6 pass parity-suite
++expect_eq "parity-suite whose Job appears at the 6th attempt exits 0" 0 "${status}"
++expect_contains "parity-suite whose Job appears at the 6th attempt streams the log of the parity-suite Job" \
++  "logs -f job/parity-suite" "$(cat "${STATE}/kubectl.calls")"
++
++run_target 91 hang parity-suite
++expect_eq "parity-suite whose container does not start in 3 minutes fails" 2 "${status}"
++expect_contains "parity-suite whose container does not start in 3 minutes names the Job" \
++  "The parity-suite container did not start within 3 minutes:" "${out}"
++expect_contains "parity-suite whose container does not start in 3 minutes prints its Pod" \
++  "parity-suite-x7k2p   0/1     ErrImageNeverPull" "${out}"
++expect_eq "parity-suite whose container does not start in 3 minutes stops helm test" yes "$(helm_was_killed)"
++
++# ── E2E_HELM_ARGS and TEST_STAND_HELM_ARGS ───────────────────────────────────
++# The test stand reads TAG for images of its own (templates/suite.yaml,
++# pip-stub.yaml, tenant-manager.yaml), as the agent and authz-policy-admin
++# charts do for theirs. -o test-stand-files skips the docker build the harness
++# targets depend on.
++
++helm_install_of() {
++  grep -E "upgrade --install $1 " "${STATE}/helm.calls" || echo "no install of $1"
++}
++
++for target in e2e parity; do
++  run_target 0 pass -o test-stand-files "${target}-harness" "${target}-install" \
++    "E2E_HELM_ARGS=--set TAG=from-e2e-args" "TEST_STAND_HELM_ARGS=--set TAG=from-stand-args"
++  expect_eq "${target}-harness and ${target}-install exit 0" 0 "${status}"
++  stand="$(helm_install_of authz-test-stand)"
++  expect_contains "${target}-harness passes TEST_STAND_HELM_ARGS to the test stand" "--set TAG=from-stand-args" "${stand}"
++  expect_lacks "${target}-harness does not pass E2E_HELM_ARGS to the test stand" "from-e2e-args" "${stand}"
++  for chart in authz-policy-admin authz-agent; do
++    install="$(helm_install_of "${chart}")"
++    expect_contains "${target}-install passes E2E_HELM_ARGS to ${chart}" "--set TAG=from-e2e-args" "${install}"
++    expect_lacks "${target}-install does not pass TEST_STAND_HELM_ARGS to ${chart}" "from-stand-args" "${install}"
++  done
++done
++
++echo
++if ((failures > 0)); then
++  echo "kind target checks: ${failures} failure(s)"
++  exit 1
++fi
++
++echo "kind target checks: all passed"

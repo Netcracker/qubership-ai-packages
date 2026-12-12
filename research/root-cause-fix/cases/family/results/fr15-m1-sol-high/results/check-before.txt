@@ -1,0 +1,42 @@
+test_duration_settings_delegate_to_shared_parser (tests.test_duration_ownership.DurationOwnershipTest) ... test_port_rejects_duration_suffix (tests.test_duration_ownership.DurationOwnershipTest) ... ok
+
+======================================================================
+FAIL: test_duration_settings_delegate_to_shared_parser (tests.test_duration_ownership.DurationOwnershipTest) (parser='app.config.parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-wdgsav_9/session/tests/test_duration_ownership.py", line 16, in test_duration_settings_delegate_to_shared_parser
+    self.assertEqual([ast.dump(statement) for statement in statements], [ast.dump(delegation)])
+AssertionError: Lists differ: ["If(test=Call(func=Attribute(value=Name(id[461 chars]]))"] != ["Return(value=Call(func=Attribute(value=Na[115 chars]]))"]
+
+First differing element 0:
+"If(test=Call(func=Attribute(value=Name(id[355 chars]=[])"
+"Return(value=Call(func=Attribute(value=Na[114 chars][]))"
+
+First list contains 1 additional elements.
+First extra element 1:
+"Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', ctx=Load())], keywords=[]))"
+
+Diff is 852 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_duration_settings_delegate_to_shared_parser (tests.test_duration_ownership.DurationOwnershipTest) (parser='app.scheduler.parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-wdgsav_9/session/tests/test_duration_ownership.py", line 16, in test_duration_settings_delegate_to_shared_parser
+    self.assertEqual([ast.dump(statement) for statement in statements], [ast.dump(delegation)])
+AssertionError: Lists differ: ["Ret[15 chars]func=Name(id='int', ctx=Load()), args=[Name(id[34 chars]]))"] != ["Ret[15 chars]func=Attribute(value=Name(id='durations', ctx=[92 chars]]))"]
+
+First differing element 0:
+"Retu[14 chars]func=Name(id='int', ctx=Load()), args=[Name(id[33 chars][]))"
+"Retu[14 chars]func=Attribute(value=Name(id='durations', ctx=[91 chars][]))"
+
+- ["Return(value=Call(func=Name(id='int', ctx=Load()), args=[Name(id='value', "
+-  'ctx=Load())], keywords=[]))']
++ ["Return(value=Call(func=Attribute(value=Name(id='durations', ctx=Load()), "
++  "attr='parse_duration', ctx=Load()), args=[Name(id='value', ctx=Load())], "
++  'keywords=[]))']
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.008s
+
+FAILED (failures=2)

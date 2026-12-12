@@ -1,0 +1,349 @@
+.......
+======================================================================
+FAIL: test_binary_and_other_opens_are_not_reported (tests.test_encoding.EncodingCheckTest) [from os import open
+open('a', 0)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 87, in test_binary_and_other_opens_are_not_reported
+    self.assertEqual(check_source(source + "\n"), [])
+AssertionError: Lists differ: [2] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+2
+
+- [2]
+?  -
+
++ []
+
+======================================================================
+FAIL: test_binary_and_other_opens_are_not_reported (tests.test_encoding.EncodingCheckTest) [def f(open):
+    open('x', 'w')]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 87, in test_binary_and_other_opens_are_not_reported
+    self.assertEqual(check_source(source + "\n"), [])
+AssertionError: Lists differ: [2] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+2
+
+- [2]
+?  -
+
++ []
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [io.open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [Path.open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [Path.open without mode]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [getattr on io]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [getattr on a path]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [partial name]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [io under an alias]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [open imported from io]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [name bound to open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [encoding None]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [encoding None by position]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_every_spelling_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest) [bare partial name]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 59, in test_every_spelling_without_encoding_is_reported
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+
+
+======================================================================
+FAIL: test_names_are_resolved_in_their_own_scope (tests.test_encoding.EncodingCheckTest) [local import elsewhere]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 98, in test_names_are_resolved_in_their_own_scope
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [3, 4] != [4]
+
+First differing element 0:
+3
+4
+
+First list contains 1 additional elements.
+First extra element 1:
+4
+
+- [3, 4]
++ [4]
+
+======================================================================
+FAIL: test_names_are_resolved_in_their_own_scope (tests.test_encoding.EncodingCheckTest) [partial imported under an alias]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 98, in test_names_are_resolved_in_their_own_scope
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+
+
+======================================================================
+FAIL: test_names_are_resolved_in_their_own_scope (tests.test_encoding.EncodingCheckTest) [partial through a module alias]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 98, in test_names_are_resolved_in_their_own_scope
+    self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+
+
+======================================================================
+FAIL: test_names_are_resolved_in_their_own_scope (tests.test_encoding.EncodingCheckTest) [open defined as a function]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 109, in test_names_are_resolved_in_their_own_scope
+    self.assertEqual(check_source(source + "\n"), [])
+AssertionError: Lists differ: [2] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+2
+
+- [2]
+?  -
+
++ []
+
+======================================================================
+FAIL: test_names_are_resolved_in_their_own_scope (tests.test_encoding.EncodingCheckTest) [open defined as a class]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 109, in test_names_are_resolved_in_their_own_scope
+    self.assertEqual(check_source(source + "\n"), [])
+AssertionError: Lists differ: [2] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+2
+
+- [2]
+?  -
+
++ []
+
+======================================================================
+FAIL: test_names_are_resolved_in_their_own_scope (tests.test_encoding.EncodingCheckTest) [local import of a foreign open]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/rh/wt/tests/test_encoding.py", line 109, in test_names_are_resolved_in_their_own_scope
+    self.assertEqual(check_source(source + "\n"), [])
+AssertionError: Lists differ: [3] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+3
+
+- [3]
+?  -
+
++ []
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.100s
+
+FAILED (failures=20)
