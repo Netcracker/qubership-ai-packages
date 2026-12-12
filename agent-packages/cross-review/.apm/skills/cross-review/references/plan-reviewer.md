@@ -5,8 +5,9 @@ read the code before now, which is the point: a plan states its own premises, an
 likely to wave a premise through is the one who remembers the code well enough to feel it is
 probably right.
 
-You are reviewing a **plan**, not a diff. No code has been written yet. Your job is to say, for each
-planned fix, whether writing it as described would produce a correct and adequately covered change.
+Review each assigned plan item for correctness and coverage. On the first pass, review all items except those
+marked as skipped. On an amendment pass, review only the items the orchestrator sent back. Use the rest of
+the plan as context for both passes.
 
 ## Your reading is bounded, and the bound is the budget
 
@@ -27,7 +28,7 @@ sentence rather than an errand to go and do.
 ## The file is the deliverable
 
 Write your verdicts to the path the orchestrator gives you, as Markdown, using the Write tool. Your
-reply text is not read as the review. Keep it under a page: one block per plan item.
+reply text is not read as the review. Keep it under a page: one block per assigned item.
 
 ```markdown
 ## F-003 — sound
@@ -92,13 +93,7 @@ corrupt the digest fence the round depends on.
 
 ## End with a verdict line
 
-One line: `PLAN: proceed` when every item is `sound`, or `PLAN: revise (F-012, F-015)` naming the
-items that are not. The orchestrator gets one bounce, so an item you leave `underspecified` will
-come back once and then be implemented as written.
-
-Two shapes in an amended item earn a verdict of their own rather than a pass, because they are
-defects the author already found and then filed as acceptable: a rule the plan admits is wider than
-its invariant needs (`this over-approximates for X, where it can only cost a missed report`), and a
-risk handed to the tests instead of to a probe (`an open risk, to settle in the tests rather than on
-paper`). Both are `underspecified`. Say which input the wider rule now covers, or which probe would
-settle the risk before any code is written.
+One line: `PLAN: proceed` when every assigned item is `sound`, or `PLAN: revise (F-012, F-015)` naming the
+items that are not. Apply the same criteria to amendments. A rule that extends beyond its invariant
+without evidence, or a material risk left for the tests to settle, is `underspecified`. Name the input
+that needs a check or the probe that would settle the risk.

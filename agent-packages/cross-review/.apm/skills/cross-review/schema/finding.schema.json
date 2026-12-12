@@ -18,7 +18,7 @@
     "status": {
       "type": "string",
       "enum": ["ok", "failed", "no_input"],
-      "description": "Whether the review ran. An empty findings list means the diff is clean only under 'ok'; under 'failed' or 'no_input' it means the reviewer never looked."
+      "description": "Whether the review ran. A clean review requires status 'ok' and verdict 'approve'."
     },
     "reviewer": {
       "type": "string",
@@ -165,7 +165,7 @@
     "checked_without_findings": {
       "type": "string",
       "maxLength": 600,
-      "description": "What the reviewer examined and found sound. This is what distinguishes a thorough clean review from a shallow one."
+      "description": "Summarize the checks that produced no finding and reference any detailed coverage record. For an inconclusive verdict, explain what prevented a decision."
     }
   }
 }

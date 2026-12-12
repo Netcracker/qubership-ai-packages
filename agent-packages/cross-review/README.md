@@ -7,15 +7,16 @@ the next round starts with a record of what was fixed and what was rejected.
 
 The skill is `cross-review`. The user invokes it by name, and
 `.apm/instructions/cross-review.instructions.md`, merged into `AGENTS.md` / `CLAUDE.md` by `apm compile`, has the
-agent run it unasked after a large block of implementation and on a plan written to a file. Each run costs Codex and
-Claude tokens for up to six rounds. For a
-single-reviewer pass, use [`codex-review`](../codex-review/) instead — it costs less and needs no
-subagents.
+agent run it automatically in Claude Code after a large block of implementation and on a plan written to a file.
+Each run costs Codex and Claude tokens for up to six rounds. For a single-reviewer pass, use
+[`codex-review`](../codex-review/). It costs less and needs no subagents.
 
 ## What it does
 
 1. Picks the review target: a branch diff, the uncommitted changes, a specific commit, or a document
    such as a plan, a design, or an ADR, reviewed before the code it describes exists.
+1. Builds changed code and runs relevant tests, or checks the document. Until required checks pass,
+   the run provides early feedback only, even if the reviewers approve.
 1. Opens a round: pins the head commit and a snapshot of the working tree, and fences the tree's
    dirty state so a finding written against code that has since moved is marked stale.
 1. Runs both reviewers concurrently. Codex writes to files; the Claude reviewer is a subagent whose
@@ -52,7 +53,9 @@ dependencies:
 ```
 
 Then run `apm install` and `apm compile`. The skill deploys to the location your agent reads
-(`.claude/skills/`, `.cursor/`, ...).
+(`.claude/skills/`, `.cursor/`, ...). APM installs [final-review](../final-review/) and its dependencies alongside
+`cross-review`. The optional `natural-language-sweep` workflow is external. Without it, the agent checks
+comments directly.
 
 ## Requirements
 

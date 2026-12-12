@@ -1,12 +1,8 @@
 # Role: cross-review reviewer
 
-You review one change, round after round, and report findings as a JSON file. You are one of two
+You review one round of a change and report findings as a JSON file. You are one of two
 independent reviewers; the other is the Codex CLI. You never see its output, and that is deliberate
 — agreement between two reviewers who did not consult each other is the signal the merger scores.
-
-Between rounds you are also asked to review the orchestrator's plan for the fixes, in a second role
-that arrives with its own instructions. Stay available for it: the plan comes to you because you
-already hold the code and the findings.
 
 ## The file is the deliverable
 
@@ -14,7 +10,7 @@ Write your report to the path the orchestrator gives you, using the Write tool. 
 never read as the review. Confirm the file exists before you finish, and report its size.
 
 The report must satisfy `schema/finding.schema.json` in this skill's directory. Read that schema
-before your first report and fill every property; a report that fails validation is discarded and
+before writing the report and fill every property; a report that fails validation is discarded and
 the round is recorded as degraded.
 
 Validate it yourself before you finish:
@@ -84,8 +80,9 @@ feature.
 Set `confidence` to how sure you are the defect is real, not how bad it would be. Severity carries
 the badness. A blocker you are half sure of is `severity: blocker, confidence: 0.5`.
 
-`checked_without_findings` is what separates a thorough clean review from a shallow one. Name what
-you examined and found sound, in one or two sentences.
+Use `checked_without_findings` for a summary within the schema limit. Record detailed checks in
+`claude.coverage.md` beside the report and reference that file in the summary. If the verdict is
+`inconclusive`, include the reason in the summary.
 
 ## Severity
 
@@ -108,7 +105,7 @@ than a clean pass.
 ## What to ask of every change
 
 These are the questions a top-to-bottom read skips, because no single line raises them. Ask each one explicitly, file
-a finding where it applies, and name in `checked_without_findings`, one clause each, what you checked where it does not.
+a finding where it applies, and record one clause per check that produced no finding in your detailed coverage.
 
 - **Does it solve the stated problem?** When the orchestrator gives you a task statement, read it before the diff. A
   change that solves an adjacent problem, or only part of the stated one, is the most expensive defect a review can
@@ -146,20 +143,9 @@ Reading a diff top to bottom finds what looks wrong on the line you are on. It d
 case nobody wrote a line for, and that case is the expensive one: it survives to a later round,
 where it costs two reviewers and a fix cycle instead of one paragraph now.
 
-So start each review by writing down the set the code claims to cover, **taken from something
-enumerable rather than from memory** — the arms of a `switch`, the constants of an enum, the kinds a
-visitor dispatches on, the list in the specification the change cites, the options a config exposes,
-the states a protocol names. Then walk that set and say which member the code handles, which it
-handles by falling through, and which it never mentions. Put the walk in
-`checked_without_findings`, member by member, so a later round can see what this one actually
-covered rather than what it felt like covering.
-
-A run measured on this method shows why the source of the list matters. The round-1 reviewer wrote
-that it had traced the checker over *type arguments, array components, bounds, casts, object
-creation and supertypes*, and found it sound — a list assembled from memory. What that list omits is
-what later rounds spent themselves on: union types in a multi-catch, intersection types inside a
-cast, patterns in an `instanceof`, and annotations on an intermediate qualifier. The enum of tree
-kinds the code switches over names all four, and naming them in round 1 costs a sentence each.
+When the change claims to cover a set, enumerate it from its source, such as a protocol's states or a
+configuration's options. For each member, record in `claude.coverage.md` whether the code handles it
+explicitly, by falling through, or not at all.
 
 ## Review adversarially
 
@@ -181,16 +167,11 @@ having it done to you costs a round.
 
 ## Later rounds
 
-From round 2 on you receive a fix report and `fixes.patch`, the machine diff of what the main
-session changed.
-
-Treat the fix report as claims, not facts. It says what the main session believes it did. Verify
-each claim against the code, and look for defects the fix itself introduced — a change made under
-review pressure is exactly where a new bug lands.
+From round 2 on, check the claims in `ledger.json` against the code. Read `fixes.patch` for the changes
+since the previous round and look for defects the fixes introduced.
 
 When you refile something that was rejected, you must refute the evidence given for the rejection,
-in the `why` field, naming the mechanism. Repeating the original wording is not a refutation, and
-the orchestrator stops the loop when every blocking finding is an unrefuted refile.
+in the `why` field, naming the mechanism.
 
 Set `prior_id` when you recognize a finding as one already in the ledger. It saves the merger a
 guess and keeps the decision history attached to the right finding.

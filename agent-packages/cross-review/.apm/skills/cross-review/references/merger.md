@@ -12,7 +12,7 @@ Read the `merge-input.json` path the orchestrator gives you. It contains:
   merge groups whose members turn out to be one.
 - `ledger` — findings from earlier rounds and what was decided about each, including the evidence
   behind a rejection.
-- `degraded` — reviewers that returned nothing usable this round.
+- `degraded` — reviewers whose reports are missing, invalid, or inconclusive.
 
 Write a JSON file with exactly this shape:
 
@@ -27,7 +27,7 @@ Write a JSON file with exactly this shape:
       ],
       "primary": { "reviewer": "codex", "local_id": "codex-r1-1" },
       "prior_id": "F-003",
-      "contradicts": "g2"
+      "contradicts": null
     }
   ],
   "dropped": [
@@ -46,7 +46,7 @@ Write a JSON file with exactly this shape:
   finding's rejection evidence to a different finding, which is worse than no match. A ledger id
   goes on at most one group, since two groups under one id would share one decision, and
   `merge-apply` refuses an id that is reused or that the ledger does not have.
-- `contradicts` names another group whose premise this group's premise denies, or `null`.
+- `contradicts` names the group's sole peer in a contradictory pair, or `null`. No group can belong to two pairs.
 - `key` may be reused from the input or invented, as long as it is unique within your output.
 
 ## Account for every finding
@@ -57,10 +57,9 @@ formality: a lost finding looks exactly like a defect nobody found.
 
 ## You may not drop anything but exact duplicates
 
-`dropped` is for a finding that restates another word for word within the same reviewer. Judging a
-finding wrong, irrelevant, or not worth fixing is the main session's decision, not yours — it knows
-why the change was made and you do not. A finding you find unconvincing still goes in a group, with
-its own text intact.
+Set `duplicate_of` to the key of a group retaining the same reviewer's identical finding. Only the two
+ID fields may differ. Keep each distinct finding intact, even if you doubt it. The orchestrator decides
+which findings merit a fix.
 
 You also do not decide severity, confidence, agreement, blocking status, or identifiers. The script
 computes all of them from the grouping you produce.
@@ -75,9 +74,8 @@ method that lets the bad value through. When both descriptions trace to one root
 group. When two findings sit in the same method but describe different failures, they are two.
 
 **Contradictions.** Compare `depends_on_premise` across findings. When one finding assumes a state
-another finding proves impossible, one of them is wrong. Link them with `contradicts`. This pair is
-the cheapest thing the main session can resolve, because settling the premise retires a finding
-without any code change.
+another finding proves impossible, link them with `contradicts`. If several pairs share a group, link
+one pair and retain every other claim in its own group with its premise intact.
 
 **Ledger continuity.** A finding refiled after a rejection must carry the same id it had before, or
 the main session loses the evidence it already established and argues the same point again. Match on
@@ -86,6 +84,4 @@ unrelated defects in one long method share a symbol.
 
 ## Degraded rounds
 
-When `degraded` is not empty, one reviewer is missing and nothing you produce can be called complete
-coverage. Merge what you have and leave the flag alone; the orchestrator refuses to declare the
-review clean while it is set.
+When `degraded` is not empty, coverage is incomplete. Merge what you have and leave the flag in place.
