@@ -29,6 +29,7 @@ export function summarize(rows, rates, warnings, baseline = []) {
     const key = provider + ':' + model
     const total = totals.get(key) ?? { provider, model, tokens: 0, usd: 0 }
     if (row.attempts) total.attempts = (total.attempts ?? 0) + row.attempts
+    if (row.basis) total.basis = row.basis
     if (row.aggregate) total.basis = 'standard short-context estimate from aggregate tokens'
     const usd = parts ? price(rates, model, parts, row.aggregate) : row.usd
     const tokens = parts ? parts.reduce((a, b) => a + b) : row.tokens

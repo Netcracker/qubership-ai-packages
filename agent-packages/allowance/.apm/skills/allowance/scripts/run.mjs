@@ -15,7 +15,7 @@ export function receipt(data, model) {
   if (!data.turns?.length || !data.turns.some((u) => u.input_tokens || u.output_tokens)) {
     throw Error('No Codex usage')
   }
-  return data.turns.map((u) => usage(data.model || model, u))
+  return data.turns.map((u) => ({ ...usage(data.model || model, u), aggregate: true }))
 }
 
 export function execute(cmd, model) {

@@ -284,6 +284,34 @@ test('a dollar-only plan does not require calibration of unrelated models', (t) 
   assert.equal(r.limits.usd.after, 19)
 })
 
+for (const [input, usd] of [[300000, 0.6], [400000, 0.8]]) {
+  test(`Codex receipts and past runs use the same estimate for ${input} aggregate input tokens`, (t) => {
+    const { home, env, invoke } = fixture(t)
+    const model = 'gpt-6.2-sol'
+    const rates = JSON.parse(readFileSync(new URL('./prices.json', cli)))
+    assert.equal(price(rates, model, [input, 0, 0, 0, 0]), usd * 2)
+    writeFileSync(
+      join(home, 'run.txt'),
+      `harness: codex\nmodel: ${model}\ninput_tokens: ${input}\ncached_input_tokens: 0\noutput_tokens: 0\n`,
+    )
+    const past = invoke(0, 'status', '--runs', home)
+    assert.equal(past.known_usd, usd)
+    invoke(0, 'start', ...task, '--usd', '1')
+    const run = invoke(0, 'reserve', ...task, '--model', model, '--case-dir', home)
+    const turns = [{ input_tokens: input, cached_input_tokens: 0, output_tokens: 0 }]
+    const args = [cliPath, 'settle', ...task, '--attempt', run.attempt, '--receipt']
+    const result = spawnSync(process.execPath, args, {
+      env,
+      input: JSON.stringify({ provider: 'codex', model, turns }),
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const live = invoke(0, 'status', ...task)
+    assert.deepEqual(live.models, past.models)
+    assert.equal(live.models[0].basis, 'standard short-context estimate from aggregate tokens')
+  })
+}
+
 test('unpriced Codex receipts keep a reservation that can be settled manually', (t) => {
   const { home, invoke } = fixture(t)
   const script = join(home, 'run_skill_case.py')
