@@ -18,29 +18,31 @@ earlier fixes still have one. A revert whose `find` text no longer occurs report
 rewritten and its tooth needs re-cutting.
 
 **The baseline runs once per call and is never carried between calls.** Every verdict below is a
-subtraction from it, so it has to describe the suite as it behaves right now. What a cache key could
+comparison with it, so it has to describe the suite as it behaves right now. What a cache key could
 cover — the commit, the diff, the untracked files — is only the part of the input that lives in the
 repository. A suite that talks to a database, a container, a clock, or anything else outside the
 checkout can change its answer with the tree byte-identical, and no key computed from git can see
 that. So the cheap path is one call per round with every revert in it, which pays for one baseline
 and keeps it honest, rather than many calls sharing a stale one.
 
+A failure counts only if the same test passed in the baseline. Use classname.name in expect, or
+a short name unique across both runs. Omit expect to accept any new failure. Each report must
+identify each test by its class and name or, where no class is present, a unique name.
+
 The config names one command, one glob for the reports it writes, and the reverts to try:
 
     {
-      "command": ["./gradlew", ":nullaway:test",
-                  "--tests", "com.uber.nullaway.JSpecifyUnrecognizedAnnotationLocationTest",
-                  "-x", "installGitHooks"],
-      "results_glob": "nullaway/build/test-results/test/TEST-*.xml",
+      "command": ["./gradlew", "--quiet", ":codec:test"],
+      "results_glob": "codec/build/test-results/test/TEST-*.xml",
       "reverts": [
         {"id": "F-016",
-         "expect": ["recordComponentIsReportedOnce"],
-         "edits": [{"file": "nullaway/src/main/java/com/uber/nullaway/Check.java",
-                    "find": "COMPACT_RECORD_CONSTRUCTOR",
-                    "replace": "ANNOTATION"}]},
+         "expect": ["DecoderTest.acceptsUtf8"],
+         "edits": [{"file": "codec/src/main/java/Decoder.java",
+                    "find": "UTF_8",
+                    "replace": "US_ASCII"}]},
         {"id": "all fixes at once",
          "restore_from": "origin/master",
-         "paths": ["nullaway/src/main/java/com/uber/nullaway/Check.java"]}
+         "paths": ["codec/src/main/java/Decoder.java"]}
       ]
     }
 
@@ -78,45 +80,60 @@ import xml.etree.ElementTree as ET
 GRADLE_FRESHNESS_ARGS = ["--no-watch-fs", "--console=plain", "--rerun"]
 
 
+def qualified(test):
+    classname, name = test
+    return f"{classname}.{name}" if classname else name
+
+
 def read_reports(results_glob, newer_than):
-    """Returns the failed test names from report files written after `newer_than`, or None."""
-    fresh = [
-        pathlib.Path(f) for f in glob.glob(results_glob) if pathlib.Path(f).stat().st_mtime > newer_than
-    ]
-    if not fresh:
-        return None
-    failed = set()
-    for f in fresh:
+    """Keep skipped tests in the inventory so that shorthand names must still be unique."""
+    outcomes = {}
+    for path in glob.glob(results_glob):
         try:
-            root = ET.fromstring(f.read_text())
-        except ET.ParseError:
-            continue
+            if pathlib.Path(path).stat().st_mtime <= newer_than:
+                continue
+            root = ET.parse(path).getroot()
+        except (OSError, ET.ParseError, LookupError, ValueError) as exc:
+            return None, f"cannot read {path}: {exc}"
+        if root.tag not in ("testsuite", "testsuites"):
+            return None, f"invalid test report: {path}"
         for case in root.iter("testcase"):
-            if case.find("failure") is not None or case.find("error") is not None:
-                failed.add(case.get("name"))
-    return failed
+            test = case.get("classname", ""), case.get("name")
+            if not test[1] or test in outcomes:
+                return None, f"missing or duplicate test identity in {path}: {test}"
+            if case.find("skipped") is not None:
+                outcomes[test] = "skipped"
+            elif case.find("failure") is not None or case.find("error") is not None:
+                outcomes[test] = "failed"
+            else:
+                outcomes[test] = "passed"
+    if not outcomes:
+        return None, "no report written with test cases"
+    if all(result == "skipped" for result in outcomes.values()):
+        return None, "all tests skipped"
+    return outcomes, ""
 
 
 def run_once(config):
-    """Runs the configured command and returns (failed test names or None, note)."""
+    """Runs the configured command and returns (outcomes or None, note)."""
     command = list(config["command"])
     if any("gradlew" in part for part in command):
         command += [a for a in GRADLE_FRESHNESS_ARGS if a not in command]
     stamp = time.time()
     time.sleep(1.05)  # report mtimes have to land strictly after the stamp
     proc = subprocess.run(command, capture_output=True, text=True)
-    failed = read_reports(config["results_glob"], stamp)
+    outcomes, reason = read_reports(config["results_glob"], stamp)
     # A failing exit is explained only by a failed test; without one, the build or the runner broke
     # and the reports it left say nothing about the code.
-    if failed is None or (proc.returncode != 0 and not failed):
+    if outcomes is None or (proc.returncode != 0 and "failed" not in outcomes.values()):
         note = "\n".join(
             line
             for line in (proc.stdout + proc.stderr).splitlines()
             if re.search(r"error:|FAILURE:|Execution failed|Compilation failed", line)
         )
-        written = "no report written" if failed is None else "no failed test in the reports"
+        written = reason or "no failed test in the reports"
         return None, f"exit {proc.returncode}, {written}\n{note[:800]}"
-    return failed, ""
+    return outcomes, ""
 
 
 class Stale(Exception):
@@ -202,23 +219,33 @@ def restore(saved):
         pathlib.Path(path).write_bytes(data)
 
 
-def verdict_for(revert, failed, baseline):
-    """Names what the run established for one revert."""
-    new_failures = sorted(failed - baseline)
-    expected = revert.get("expect")
-    if not new_failures:
-        return "NO TEETH", "nothing failed that passes with the fix in place"
-    if not expected:
-        return "teeth", f"newly failing: {', '.join(new_failures)}"
-    # A test that already fails with the fix in place shows nothing by failing again.
-    missing = [t for t in expected if t not in new_failures]
-    if not missing:
-        return "teeth", f"newly failing: {', '.join(new_failures)}"
-    already = [t for t in missing if t in baseline]
-    detail = f"expected but not newly failing: {', '.join(missing)}"
+def verdict_for(revert, outcomes, baseline):
+    """Credit only failures of tests observed passing with the fix in place."""
+    regressions = {test for test, status in outcomes.items()
+                   if status == "failed" and baseline.get(test) == "passed"}
+    if not regressions:
+        return "NO TEETH", "nothing failed that passed with the fix in place"
+    names = {}
+    for test in baseline.keys() | outcomes.keys():
+        for name in (test[1], qualified(test)):
+            names.setdefault(name, set()).add(test)
+    missing, already, ambiguous = [], [], []
+    for name in revert.get("expect", []):
+        matches = names.get(name, set())
+        if len(matches) > 1:
+            ambiguous.append(name)
+        elif not matches.intersection(regressions):
+            missing.append(name)
+            if matches and baseline.get(next(iter(matches))) == "failed":
+                already.append(name)
+    detail = f"newly failing: {', '.join(sorted(map(qualified, regressions)))}"
+    if ambiguous:
+        detail += f"; ambiguous expectations: {', '.join(ambiguous)}"
+    if missing:
+        detail += f"; expected but not newly failing: {', '.join(missing)}"
     if already:
         detail += f" ({', '.join(already)} already fails with the fix in place)"
-    return "PARTIAL", f"{detail}; newly failing: {', '.join(new_failures)}"
+    return ("PARTIAL" if missing or ambiguous else "teeth"), detail
 
 
 def check_fields(item, required, optional=()):
@@ -315,8 +342,9 @@ def main():
     if baseline is None:
         print(f"baseline: NO RESULT — {note}")
         return 2
-    if baseline:
-        print(f"baseline: {len(baseline)} already failing, discounted from every verdict: {sorted(baseline)}")
+    failures = sorted(qualified(test) for test, status in baseline.items() if status == "failed")
+    if failures:
+        print(f"baseline: {len(failures)} already failing, discounted from every verdict: {failures}")
     else:
         print("baseline: green")
     if args.baseline_only:
@@ -331,13 +359,13 @@ def main():
             print(f"{results[-1][0]}: {results[-1][1]} — {results[-1][2]}", flush=True)
             continue
         try:
-            failed, note = run_once(config)
+            outcomes, note = run_once(config)
         finally:
             restore(saved)
-        if failed is None:
+        if outcomes is None:
             results.append((revert["id"], "NO RESULT", note))
         else:
-            results.append((revert["id"],) + verdict_for(revert, failed, baseline))
+            results.append((revert["id"],) + verdict_for(revert, outcomes, baseline))
         print(f"{results[-1][0]}: {results[-1][1]} — {results[-1][2]}", flush=True)
 
     print("\nrestored the tree; summary:")

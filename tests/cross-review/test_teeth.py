@@ -44,13 +44,13 @@ class TeethTest(unittest.TestCase):
         with open(os.path.join(self.dir, name), "rb") as f:
             return f.read()
 
-    def teeth(self, rules, expect=None, find="fixed", replace="broken", edits=None):
+    def teeth(self, rules, expect=None, find="fixed", replace="broken", edits=None, glob="reports/TEST-*.xml"):
         """Run teeth.py with one revert of app.txt, by default "fixed" to "broken"; return (exit code, stdout)."""
         self.write("rules.json", json.dumps(rules).encode())
         revert = {"id": "F-001", "edits": edits or [{"file": "app.txt", "find": find, "replace": replace}]}
         if expect:
             revert["expect"] = expect
-        config = {"command": [sys.executable, "suite.py"], "results_glob": "reports/TEST-*.xml", "reverts": [revert]}
+        config = {"command": [sys.executable, "suite.py"], "results_glob": glob, "reverts": [revert]}
         return self.invoke(config)
 
     def invoke(self, config, *args):
@@ -59,6 +59,61 @@ class TeethTest(unittest.TestCase):
         proc = subprocess.run([sys.executable, os.path.abspath(SCRIPT), *options], cwd=self.dir,
                               capture_output=True, encoding="utf-8")
         return proc.returncode, proc.stdout + proc.stderr
+
+    def reports(self, baseline, reverted, expect=None):
+        self.write("app.txt", b"fixed")
+        self.write("suite.py", b"""
+import json
+from pathlib import Path
+reports = json.loads(Path("rules.json").read_text())
+contents = reports["baseline" if Path("app.txt").read_bytes() == b"fixed" else "reverted"]
+for index, xml in enumerate(contents):
+    Path(f"TEST-{index}.xml").write_text(xml)
+""")
+        self.write("TEST-previous.xml", b'<testsuite><testcase name="old"/></testsuite>')
+        os.utime(os.path.join(self.dir, "TEST-previous.xml"), (1, 1))
+        return self.teeth({"baseline": baseline, "reverted": reverted}, expect, glob="TEST-*.xml")
+
+    def test_unusable_baseline_reports_cannot_establish_a_pass(self):
+        valid = '<testsuite><testcase name="test"/></testsuite>'
+        for files in [[], ["<truncated"], [valid, "<truncated"], ["<testsuite/>"],
+                      ['<testsuite><testcase name="test"><skipped/></testcase></testsuite>']]:
+            with self.subTest(files=files):
+                code, out = self.reports(files, [valid])
+                self.assertEqual(2, code, out)
+                self.assertIn("baseline: NO RESULT", out)
+
+    def test_only_a_test_that_passed_can_demonstrate_the_regression(self):
+        passed = '<testcase classname="A" name="check"/>'
+        failed = '<testcase classname="A" name="check"><failure/></testcase>'
+        skipped = '<testcase classname="A" name="check"><skipped/></testcase>'
+        other = '<testcase classname="B" name="check"/>'
+        other_error = '<testcase classname="B" name="check"><error/></testcase>'
+        for before, after, expect, result in [
+            (other, other + failed, None, "NO TEETH"),
+            (other + skipped, other + failed, ["A.check"], "NO TEETH"),
+            (passed, passed, None, "NO TEETH"),
+            (passed, failed, ["check"], "teeth"),
+            (passed + other_error, failed + other_error, ["A.check"], "teeth"),
+            (passed + other, failed + other, ["check"], "PARTIAL"),
+            (passed + other, failed, ["check"], "PARTIAL"),
+            (passed + other, failed + other, ["B.check"], "PARTIAL"),
+            (passed + other, failed + other_error, ["B.check"], "teeth"),
+        ]:
+            with self.subTest(before=before, after=after, expect=expect):
+                code, out = self.reports([f"<testsuite>{before}</testsuite>"],
+                                         [f"<testsuite>{after}</testsuite>"], expect)
+                self.assertEqual(0 if result == "teeth" else 1, code, out)
+                self.assertIn(f"F-001: {result} —", out)
+
+    def test_revert_must_write_a_fresh_readable_report(self):
+        valid = '<testsuite><testcase name="test"/></testsuite>'
+        for files, reason in [([], "no report written"), (["<truncated"], "TEST-0.xml")]:
+            with self.subTest(files=files):
+                code, out = self.reports([valid], files)
+                self.assertEqual(1, code, out)
+                self.assertIn("F-001: NO RESULT", out)
+                self.assertIn(reason, out)
 
     def test_invalid_requests_stop_before_running_the_suite(self):
         self.write("app.txt", b"fixed")
