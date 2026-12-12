@@ -1359,14 +1359,31 @@ class RunSkillCaseTest(unittest.TestCase):
     def test_four_parallel_cases_share_two_reservations_without_a_wrapper(self):
         self.allowance("start", "--claude", "1%", "--claude-weekly-usd", "200", "--default-estimate", "opus=1")
         cli = self.tmp / "bin/claude"
-        write(cli, shell_script("sleep 1", "cat <<'EOF'", SESSION.replace("0.123456", "1"), "EOF"))
+        release = self.tmp / "release"
+        write(cli, shell_script(f"touch {shlex.quote(str(self.tmp))}/started-$$",
+                                f"while [ ! -f {shlex.quote(str(release))} ]; do sleep 0.05; done",
+                                "cat <<'EOF'", SESSION.replace("0.123456", "1"), "EOF"))
         cli.chmod(0o755)
         env = dict(os.environ, PATH=stand_in_path(cli.parent), TMPDIR=str(self.tmp))
         with contextlib.ExitStack() as stack:
-            jobs = [stack.enter_context(subprocess.Popen(
-                [sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE, "--rev", "HEAD",
-                 str(self.case), "opus", f"result-{i}"], cwd=self.repo, env=env, text=True,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE)) for i in range(4)]
+            try:
+                jobs = [stack.enter_context(subprocess.Popen(
+                    [sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE, "--rev", "HEAD",
+                     str(self.case), "opus", f"result-{i}"], cwd=self.repo, env=env, text=True,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)) for i in range(4)]
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
+                    finished = [job for job in jobs if job.poll() is not None]
+                    launches = list(self.tmp.glob("started-*"))
+                    if len(finished) + len(launches) >= 4:
+                        break
+                    time.sleep(0.05)
+                self.assertEqual(2, len(launches), launches)
+                self.assertEqual(2, len(finished), [job.poll() for job in jobs])
+                self.assertEqual([1, 1], [job.returncode for job in finished])
+                self.assertEqual(2, len(self.allowance("status")["pending"]))
+            finally:
+                release.touch()
             errors = [job.communicate(timeout=30)[1] for job in jobs]
         self.assertEqual([0, 0, 1, 1], sorted(job.returncode for job in jobs), errors)
         self.assertEqual(2, sum("OVER BUDGET" in message for message in errors), errors)

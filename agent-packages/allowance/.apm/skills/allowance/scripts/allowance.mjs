@@ -303,11 +303,10 @@ async function main() {
   const plans = new Map()
   const labels = a.tree ? new Map() : undefined
   const legacyRoot = active && !active.bySource && scope.startsWith('codex:')
-  const rows = a.runs
-    ? runs(a.runs, warnings)
-    : !scope || scope.startsWith('task:')
-      ? []
-      : transcripts(scope, warnings, plans, labels, legacyRoot)
+  const admitting = command === 'reserve' || command === 'run'
+  const readTranscript = () =>
+    !scope || scope.startsWith('task:') ? [] : transcripts(scope, warnings, plans, labels, legacyRoot)
+  let rows = a.runs ? runs(a.runs, warnings) : admitting ? [] : readTranscript()
   if (!rows.length && (a.runs || (!active && command !== 'start' && !standalone)))
     throw Error('No usage recorded')
   const plan = estimates(a.estimate)
@@ -394,6 +393,8 @@ async function main() {
       task.receipts.push({ model, provider: providerOf(model), usd, tokens: null })
     }
     if (command === 'stop' && task.pending.length) throw Error('Settle pending runs before stopping')
+    // Read usage under the ledger lock so a settlement cannot release funds after the read.
+    if (admitting) rows = readTranscript()
     const reserved = task?.pending ?? []
     const spent = summarize(rows.concat(task?.receipts ?? [], reserved), rates, warnings, task?.baseline)
     const planned = summarize(plan, rates, warnings)
@@ -420,7 +421,7 @@ async function main() {
     result.priors = sources
     result.pending = [...reserved]
     if (task) result.started = task.started
-    if (['reserve', 'run'].includes(command) && result.fits) {
+    if (admitting && result.fits) {
       task.pending.push({ ...plan[0], id: pending })
       return task
     }
@@ -430,7 +431,7 @@ async function main() {
     display(result, a.json)
     if (warnings.size) process.exitCode = 1
     else if (result.fits === false) process.exitCode = 3
-    if (['reserve', 'run'].includes(command) || (warnings.size && ['start', 'extend'].includes(command)))
+    if (admitting || (warnings.size && ['start', 'extend'].includes(command)))
       return
     return task
   }
