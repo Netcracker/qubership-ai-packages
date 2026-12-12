@@ -144,6 +144,26 @@ class ReviewRunTest(ReviewRunCase):
             os.umask(old_mask)
         self.assertEqual(0o700, os.stat(self.run_dir).st_mode & 0o777)
 
+    def test_codex_anchors_follow_python_scope(self):
+        self.write("app.py", "class Binding:\n    def retry(self):\n        pass\n"
+                   "def retry():\n    pass\ndef load():\n    def helper():\n        pass\n    return 1\n"
+                   "value = 2\n")
+        self.start_run(1)
+        self.run_script("snapshot")
+        lines = [3, 5, 8, 9, 10]
+        self.codex_stream(1, [(os.path.realpath(os.path.join(self.repo, "app.py")), line, "Issue") for line in lines])
+        self.run_script("codex-extract")
+        self.assertEqual(["Binding#retry", "retry", "load#helper", "load", None],
+                         [a[2] for a in self.codex_anchors(1)])
+
+    def test_markdown_fence_closes_only_on_a_long_enough_bare_marker(self):
+        text = "# Real\n````txt\n```\n````suffix\n# Sample\n`````  \nProse\n## Next\n~~~\n~~~lang\n# Code\n~~~\nEnd\n"
+        self.start_document_run(self.plan_in_repo(text=text))
+        target = self.emitted("snapshot")["target"]
+        self.codex_stream(1, [(target["document"], line, "Issue") for line in [7, 13]])
+        self.run_script("codex-extract")
+        self.assertEqual(["Real", "Next"], [a[2] for a in self.codex_anchors(1)])
+
     # ------------------------------------------------------------------ digest
 
     def test_digest_is_stable_while_the_tree_is_unchanged(self):

@@ -11,6 +11,7 @@ Each subcommand does its step whole, so no step can be left half-applied.
 from __future__ import annotations
 
 import argparse
+import ast
 import copy
 import difflib
 import hashlib
@@ -268,40 +269,22 @@ def make_snapshot(repo: Path, run_id: str, n: int, review_dir: Path) -> Tuple[st
 
 # --------------------------------------------------------------------------- symbols
 
-DECL_PATTERNS = [
-    re.compile(r"^\s*(?:public|private|protected|internal|static|final|abstract|synchronized|native|default|open|suspend|override|fun|def|func|class|interface|enum|record|struct|impl|trait|type|const|var|let|async)\b.*?(\w+)\s*(?:\(|\{|=|:|$)"),
-    re.compile(r"^\s*(\w+)\s*[:=]\s*(?:async\s+)?(?:function|\()"),
-]
-TYPE_PATTERN = re.compile(r"^\s*(?:public|private|protected|internal|final|abstract|sealed|open|static)?\s*(?:class|interface|enum|record|struct|trait|impl|object)\s+(\w+)")
-
-
 def guess_symbol(repo: Path, rel_path: str, line: Optional[int]) -> Optional[str]:
-    """Name the declaration enclosing a line, so the ledger survives later line shifts."""
-    if not line or line < 1:
+    """Return the enclosing Python declarations, or no anchor without reliable scope information."""
+    path = repo / rel_path
+    if path.suffix not in (".py", ".pyi") or not line or line < 1:
         return None
-    f = repo / rel_path
     try:
-        lines = f.read_text("utf-8", "replace").splitlines()
-    except OSError:
+        tree = ast.parse(path.read_bytes())
+    except (OSError, SyntaxError, ValueError):
         return None
-    if line > len(lines):
-        return None
-
-    member = None
-    for i in range(min(line, len(lines)) - 1, -1, -1):
-        text = lines[i]
-        if not text.strip() or text.lstrip().startswith(("*", "//", "#")):
-            continue
-        if member is None:
-            for pat in DECL_PATTERNS:
-                m = pat.match(text)
-                if m and not TYPE_PATTERN.match(text):
-                    member = m.group(1)
-                    break
-        m = TYPE_PATTERN.match(text)
-        if m:
-            return "%s#%s" % (m.group(1), member) if member else m.group(1)
-    return member
+    enclosing = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            start = min((d.lineno for d in node.decorator_list), default=node.lineno)
+            if start <= line <= (node.end_lineno or node.lineno):
+                enclosing.append(node.name)
+    return "#".join(enclosing) or None
 
 
 # --------------------------------------------------------------------------- commands
@@ -490,9 +473,14 @@ def document_heading(doc: Path, line: Optional[int]) -> Optional[str]:
         m = block_re.match(text)
         if m:
             opener = m.group(1)
+            suffix_text = text[m.end():]
             if block is None:
-                block = opener
-            elif opener == block if asciidoc else opener[0] == block[0] and len(opener) >= len(block):
+                if not opener.startswith("`") or "`" not in suffix_text:
+                    block = opener
+            elif asciidoc:
+                if opener == block:
+                    block = None
+            elif opener[0] == block[0] and len(opener) >= len(block) and not suffix_text.strip(" \t"):
                 block = None
             continue
         if block is None:
@@ -500,6 +488,7 @@ def document_heading(doc: Path, line: Optional[int]) -> Optional[str]:
             if m:
                 heading = m.group(1)
     return heading
+
 
 def cmd_snapshot(args: argparse.Namespace) -> None:
     d = resolve_dir(args.dir, args.repo)
