@@ -1,6 +1,7 @@
 """code-map.py on a change committed to a scratch repository. Without an sb on PATH the map has no declarations, and its
 output depends only on git; a fake sb, a Python script, answers `map` and `callers` with fixed JSON."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -10,9 +11,13 @@ import unittest
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "..", "agent-packages", "adversarial-code-review", ".apm",
                       "skills", "adversarial-code-review", "scripts", "code-map.py")
 
+GIT_HAS_CHECK_ATTR_SOURCE = tuple(int(n) for n in re.findall(r"\d+", subprocess.run(
+    ["git", "--version"], capture_output=True, text=True, check=True).stdout)[:2]) >= (2, 40)
+
 HEADER = ("# Code map\n\nAdded lines per directory.\n\n"
-          "| Directory | Code | Tests | Docs | Data | Config | Generated or lock |\n"
-          "| --- | --- | --- | --- | --- | --- | --- |\n")
+          "| Directory | Code | Tests | Instructions | Decision records | Deployment | Docs | Data | Config |"
+          " Generated or lock |\n"
+          "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
 
 
 class CodeMapTest(unittest.TestCase):
@@ -45,13 +50,20 @@ class CodeMapTest(unittest.TestCase):
         self.commit(files)
         self.base = self.git("rev-parse", "HEAD").strip()
 
-    def run_script(self, *extra, sb=None, stderr=False):
+    def run_script(self, *extra, sb=None, stderr=False, git_refuses=None):
         """Run the script with only git on PATH, and an `sb` that runs the Python source sb where it is given.
 
-        Return its output, or its output and its error stream where stderr is true."""
+        Where git_refuses is given, git exits with an error when its arguments include that word, as a Git without the
+        option would. Return the output, or the output and the error stream where stderr is true."""
         bin_dir = self.sb_dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, bin_dir)
-        os.symlink(shutil.which("git"), os.path.join(bin_dir, "git"))
+        if git_refuses is None:
+            os.symlink(shutil.which("git"), os.path.join(bin_dir, "git"))
+        else:
+            with open(os.path.join(bin_dir, "git"), "w") as fh:
+                fh.write(f'#!/bin/sh\nfor a; do [ "$a" = "{git_refuses}" ] && exit 129; done\n'
+                         f'exec "{shutil.which("git")}" "$@"\n')
+            os.chmod(os.path.join(bin_dir, "git"), 0o755)
         if sb is not None:
             with open(os.path.join(bin_dir, "sb"), "w") as fh:
                 fh.write(f"#!{sys.executable}\n{sb}")
@@ -64,16 +76,161 @@ class CodeMapTest(unittest.TestCase):
     def test_a_file_counts_as_code_unless_its_extension_or_name_says_otherwise(self):
         self.commit({"src/a.mts": "x\n", "src/LICENSE": "x\n", "src/BUILD.md": "x\n", "src/go.mod": "x\n",
                      "src/testdata/golden.json": "x\n", "src/a_test.go": "x\n", "src/go.sum": "x\n"})
-        self.assertEqual(HEADER + "| `src` | 1 | 1 | 2 | 0 | 1 | 1 |\n| `src/testdata` | 0 | 0 | 0 | 1 | 0 | 0 |\n"
-                         "| total | 1 | 1 | 2 | 1 | 1 | 1 |\n\n"
+        self.assertEqual(HEADER + "| `src` | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 1 | 1 |\n"
+                         "| `src/testdata` | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |\n"
+                         "| total | 1 | 1 | 0 | 0 | 0 | 2 | 1 | 1 | 1 |\n\n"
                          "## src/a.mts (+1)\n\nAdded: 1\n\n\n"
                          "## Tests\n\n- src/a_test.go (+1), added 1\n\n",
                          self.run_script())
 
+    def test_a_file_an_agent_follows_counts_as_instructions(self):
+        self.commit({"skills/review/SKILL.md": "x\n", "skills/review/references/axes.md": "x\n",
+                     "skills/review/references/rules.markdown": "x\n", "skills/review/adr/0001-example.md": "x\n",
+                     "skills/review/scripts/run.py": "x\n", "AGENTS.md": "x\n", "pkg/CLAUDE.md": "x\n",
+                     ".apm/instructions/style.instructions.md": "x\n", ".claude/rules/adr-authoring.md": "x\n",
+                     ".claude/agents/reviewer.md": "x\n", "prompts/review.prompt.md": "x\n",
+                     "prompts/review.agent.md": "x\n", "docs/guide.md": "x\n"})
+        out = self.run_script()
+        self.assertIn("| total | 1 | 0 | 11 | 0 | 0 | 1 | 0 | 0 | 0 |\n", out)
+        self.assertIn("## Instructions\n\n- .apm/instructions/style.instructions.md (+1), added 1\n"
+                      "- .claude/agents/reviewer.md (+1), added 1\n"
+                      "- .claude/rules/adr-authoring.md (+1), added 1\n- AGENTS.md (+1), added 1\n"
+                      "- pkg/CLAUDE.md (+1), added 1\n- prompts/review.agent.md (+1), added 1\n"
+                      "- prompts/review.prompt.md (+1), added 1\n- skills/review/SKILL.md (+1), added 1\n"
+                      "- skills/review/adr/0001-example.md (+1), added 1\n"
+                      "- skills/review/references/axes.md (+1), added 1\n"
+                      "- skills/review/references/rules.markdown (+1), added 1\n\n", out)
+
+    def test_a_document_in_a_directory_of_records_or_named_adr_counts_as_a_decision_record(self):
+        self.commit({"docs/decisions/0001-use-postgres.md": "x\n", "architecture/adr/0002-queue.md": "x\n",
+                     "docs/ADR-0003-cache.md": "x\n", "docs/ADRCache.md": "x\n", "docs/Adr_4.md": "x\n",
+                     "docs/adrian.md": "x\n", "docs/AdrOps.md": "x\n",
+                     "adrs/0004-cache.md": "x\n"})
+        out = self.run_script()
+        self.assertIn("| total | 0 | 0 | 0 | 6 | 0 | 2 | 0 | 0 | 0 |\n", out)
+        self.assertIn("## Decision records\n\n- adrs/0004-cache.md (+1), added 1\n"
+                      "- architecture/adr/0002-queue.md (+1), added 1\n"
+                      "- docs/ADR-0003-cache.md (+1), added 1\n- docs/ADRCache.md (+1), added 1\n"
+                      "- docs/Adr_4.md (+1), added 1\n- docs/decisions/0001-use-postgres.md (+1), added 1\n\n", out)
+
+    def test_a_file_helm_reads_an_image_a_compose_file_and_a_kubernetes_object_count_as_deployment(self):
+        license_header = "".join(f"# license line {n}\n" for n in range(10))
+        self.commit({"chart/Chart.yaml": "x\n", "chart/values-prod.yaml": "x\n", "chart/templates/_helpers.tpl": "x\n",
+                     "chart/templates/NOTES.txt": "x\n", "chart/files/nginx.conf": "x\n", "chart/README.md": "x\n",
+                     "Dockerfile": "x\n", "compose.yaml": "x\n", "overlays/prod/Kustomization": "x\n",
+                     "k8s/service.yaml": license_header + "apiVersion: v1\nkind: Service\n",
+                     "k8s/ingress.json": '{"apiVersion": "networking.k8s.io/v1", "kind": "Ingress"}\n',
+                     "schema/service.json": '{"properties": {"apiVersion": {}, "kind": {}}}\n',
+                     "k8s/quoted.yaml": '"apiVersion": v1\n"kind": Service\n',
+                     "k8s/flow.yaml": '{"apiVersion": "v1", "kind": "Service"}\n',
+                     "ci/split.yaml": "apiVersion: v1\n---\nkind: Service\n",
+                     "testdata/deep.json": '{"a": ' * 100000 + "1" + "}" * 100000 + "\n",
+                     "k8s/flow-yaml.yaml": "{apiVersion: v1, kind: Service}\n",
+                     "chart/Chart.lock": "x\n", "ci/settings.yaml": "key: value\n",
+                     "chart/values.schema.json": "{}\n", "chart/.helmignore": "x\n", "chart/crds/crd.yaml": "x: 1\n",
+                     "chart/charts/sub/Chart.yaml": "x\n", "Containerfile": "x\n", "Dockerfile.dev": "x\n",
+                     "app.dockerfile": "x\n", "docker-compose.yml": "x\n", "base/kustomization.yaml": "x\n",
+                     "testdata/k8s/pod.yaml": "apiVersion: v1\nkind: Pod\n", "tests/Dockerfile": "x\n"})
+        out = self.run_script()
+        self.assertIn("| total | 0 | 1 | 0 | 0 | 34 | 1 | 2 | 6 | 1 |\n", out)
+        self.assertIn("## Deployment\n\n- Containerfile (+1), added 1\n- Dockerfile (+1), added 1\n"
+                      "- Dockerfile.dev (+1), added 1\n- app.dockerfile (+1), added 1\n"
+                      "- base/kustomization.yaml (+1), added 1\n- chart/.helmignore (+1), added 1\n"
+                      "- chart/Chart.yaml (+1), added 1\n- chart/charts/sub/Chart.yaml (+1), added 1\n"
+                      "- chart/crds/crd.yaml (+1), added 1\n"
+                      "- chart/files/nginx.conf (+1), added 1\n- chart/templates/NOTES.txt (+1), added 1\n"
+                      "- chart/templates/_helpers.tpl (+1), added 1\n- chart/values-prod.yaml (+1), added 1\n"
+                      "- chart/values.schema.json (+1), added 1\n"
+                      "- compose.yaml (+1), added 1\n- docker-compose.yml (+1), added 1\n"
+                      "- k8s/flow-yaml.yaml (+1), added 1\n"
+                      "- k8s/flow.yaml (+1), added 1\n"
+                      "- k8s/ingress.json (+1), added 1\n- k8s/quoted.yaml (+2), added 1-2\n"
+                      "- k8s/service.yaml (+12), added 1-12\n"
+                      "- overlays/prod/Kustomization (+1), added 1\n\n", out)
+
+    def test_a_chart_at_the_root_leaves_the_code_beside_it_as_code(self):
+        self.commit({"Chart.yaml": "x\n", "templates/deployment.yaml": "x\n", "src/main.go": "x\n",
+                     "src/main_test.go": "x\n"})
+        self.assertIn("| total | 1 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |\n", self.run_script())
+
+    def test_a_file_with_no_extension_and_no_shebang_counts_as_data_where_it_fits_in_ten_lines(self):
+        ten_lines = "".join(f"pkg{n}\n" for n in range(10))
+        self.commit({"bin/tool": "#!/bin/sh\necho\n", "Jenkinsfile": "pipeline {}\n", "Makefile": "all:\n",
+                     "justfile": "build:\n", "GNUmakefile": "all:\n", "tests/Makefile": "all:\n",
+                     "tests/head": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37\n",
+                     "tests/run": "#!/bin/sh\n", "cases/one/skills": ten_lines,
+                     "SConstruct": ten_lines + "Program('hello.c')\n"})
+        out = self.run_script()
+        self.assertIn("| total | 14 | 1 | 0 | 0 | 0 | 0 | 11 | 4 | 0 |\n", out)
+        self.assertEqual(["## Jenkinsfile (+1)", "## SConstruct (+11)", "## bin/tool (+2)", "## Tests"],
+                         [line for line in out.splitlines() if line.startswith("## ")])
+
+    def test_a_rename_into_or_out_of_instructions_is_listed_with_its_other_path(self):
+        self.rebase_on_head({"guide.md": "a guide\n", "AGENTS.md": "the rules\n",
+                             "notes.md": "one\ntwo\nthree\nfour\nfive\n"})
+        self.commit({"guide.md": None, "AGENTS.md": None, "notes.md": None, "pkg/AGENTS.md": "a guide\n",
+                     "docs/rules.md": "the rules\n", "lib/CLAUDE.md": "one\ntwo\nthree\nfour\nfive\nsix\n"})
+        out = self.run_script()
+        self.assertIn("## Instructions\n\n- lib/CLAUDE.md (+1), added 6, renamed from notes.md\n"
+                      "- pkg/AGENTS.md (+0), renamed from guide.md\n\n", out)
+        self.assertIn("## Deleted\n\n- AGENTS.md (instructions), renamed to docs/rules.md\n\n", out)
+
+    def test_a_path_takes_its_skill_and_chart_directories_from_its_own_revision(self):
+        self.rebase_on_head({"old/SKILL.md": "the old skill\n", "new/notes.md": "some notes\n",
+                             "deploy/templates/svc.yaml": "x: 1\n"})
+        self.commit({"old/SKILL.md": None, "old/guide.md": "a guide\n", "new/notes.md": None,
+                     "new/SKILL.md": "the new skill\n", "deploy/templates/svc.yaml": None,
+                     "deploy/Chart.yaml": "name: deploy\n"})
+        out = self.run_script()
+        self.assertIn("| total | 0 | 0 | 1 | 0 | 1 | 1 | 0 | 0 | 0 |\n", out)
+        self.assertIn("## Deleted\n\n- deploy/templates/svc.yaml (config)\n- new/notes.md (docs)\n"
+                      "- old/SKILL.md (instructions)\n\n", out)
+
+    @unittest.skipUnless(GIT_HAS_CHECK_ATTR_SOURCE, "git check-attr --source needs Git 2.40")
+    def test_a_deleted_file_takes_the_attributes_of_the_merge_base(self):
+        self.rebase_on_head({".gitattributes": "gen/** linguist-generated\n", "gen/model.py": "x = 1\n"})
+        self.commit({".gitattributes": None, "gen/model.py": None})
+        self.assertIn("## Deleted\n\n- .gitattributes (config)\n- gen/model.py (generated or lock)\n\n",
+                      self.run_script())
+
+    def test_a_deleted_file_is_classified_after_a_large_file_and_a_submodule_before_it(self):
+        self.rebase_on_head({"a-large.txt": "x" * (1 << 20) + "\nmore\n",
+                             "k8s/service.yaml": "apiVersion: v1\nkind: Service\n"})
+        self.git("update-index", "--add", "--cacheinfo", "160000," + "1" * 40 + ",b sub")
+        self.git("commit", "-q", "-m", "submodule")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.git("rm", "-q", "--cached", "b sub")
+        self.commit({"a-large.txt": None, "k8s/service.yaml": None})
+        self.assertIn("- k8s/service.yaml (deployment)\n", self.run_script())
+
+    def test_a_git_without_check_attr_source_takes_the_attributes_of_the_checkout(self):
+        self.rebase_on_head({".gitattributes": "gen/** linguist-generated\n", "gen/model.py": "x = 1\n"})
+        self.commit({"gen/model.py": None})
+        out, err = self.run_script(stderr=True, git_refuses="--source")
+        self.assertIn("## Deleted\n\n- gen/model.py (generated or lock)\n\n", out)
+        self.assertIn("git check-attr --source failed", err)
+
+    def test_a_deleted_file_takes_the_kind_it_had_where_the_change_starts(self):
+        self.rebase_on_head({"skills/old/SKILL.md": "x\n", "skills/old/references/rules.md": "x\n",
+                             "k8s/service.yaml": "apiVersion: v1\nkind: Service\n", "head": "7463fb4\n"})
+        fork = self.base
+        self.commit({"skills/old/SKILL.md": None, "skills/old/references/rules.md": None, "k8s/service.yaml": None,
+                     "head": None})
+        change = self.git("rev-parse", "HEAD").strip()
+        # The base branch drops the manifest after the fork, so only the merge base still holds its text.
+        self.git("checkout", "-q", "-b", "upstream", fork)
+        self.commit({"k8s/service.yaml": None})
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", change)
+        self.assertIn("## Deleted\n\n- head (data)\n- k8s/service.yaml (deployment)\n"
+                      "- skills/old/SKILL.md (instructions)\n- skills/old/references/rules.md (instructions)\n\n",
+                      self.run_script())
+
     def test_a_file_that_only_removes_lines_is_listed(self):
         self.rebase_on_head({"a.py": "a\nb\nc\n", "b_test.py": "a\nb\n"})
         self.commit({"a.py": "a\n", "b_test.py": "a\n"})
-        self.assertEqual(HEADER + "| `.` | 0 | 0 | 0 | 0 | 0 | 0 |\n| total | 0 | 0 | 0 | 0 | 0 | 0 |\n\n"
+        self.assertEqual(HEADER + "| `.` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n"
+                         "| total | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\n"
                          "## a.py (+0)\n\nAdded: none (removes 2 lines)\n\n\n"
                          "## Tests\n\n- b_test.py (+0), removes 1 line\n\n",
                          self.run_script())
@@ -90,7 +247,7 @@ class CodeMapTest(unittest.TestCase):
     def test_a_deleted_file_is_listed_with_its_kind_and_an_excluded_path_is_left_out(self):
         self.rebase_on_head({"bin/run": "#!/bin/sh\n", "docs/old.md": "x\n", "vendor/lib.py": "x\n"})
         self.commit({"bin/run": None, "docs/old.md": None, "vendor/lib.py": "x\ny\n"})
-        self.assertEqual(HEADER + "| total | 0 | 0 | 0 | 0 | 0 | 0 |\n\n"
+        self.assertEqual(HEADER + "| total | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\n"
                          "## Deleted\n\n- bin/run (code)\n- docs/old.md (docs)\n\n",
                          self.run_script("--exclude", "vendor"))
 

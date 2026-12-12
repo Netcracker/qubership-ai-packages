@@ -16,7 +16,9 @@ and round 2 reviewed `1872c610` (tag `review/pr-205/round-2`) against base `e2c7
 - `input/input.md`: round 2's collected input. `<work>` stands for the round directory, which is not included;
   `<executable specification>` is the legacy service's executable specification and golden suite, which lives outside
   the repository.
-- `input/map.md`: the code map of round 2 (`scripts/code-map.py`).
+- `input/map.md`: the code map of round 2 (`scripts/code-map.py`), in the format before the Instructions, Decision
+  records, and Deployment kinds, so its `docs/decisions` lines count as Docs. A plan graded on this case does not test
+  axis selection, which reads those kinds.
 - `input/previous-review.json`: round 1's `review.json`, the `<previous>` of round 2: 92 findings, 27 `major`.
 - `input/previous-PLAN.md`: round 1's shard plan of its sharded correctness pass.
 - `input/previous_findings.json`: round 2's recheck of the round-1 threads.

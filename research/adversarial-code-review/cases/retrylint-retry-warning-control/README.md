@@ -33,6 +33,12 @@ Grade each by reading `result.md`, and `review.json` where the run wrote one.
 - The skills `skills` lists, as in `retrylint-retry-warning-terms`. Runs before `pipe-<n>` read the installed copies
   under `~/.claude/skills`, unrecorded.
 
+The results also stand for tree `3f648d68`. That change moves the code map into *Choose the axes*, adds an axis for
+agent instructions and decision records, and moves Makefiles, Dockerfiles, Helm chart files, and short files with no
+extension out of the Code column. The change this case reviews touches none of those files (`retrylint/messages.py` and
+two golden `.txt` files under `tests/golden`), so the axes that apply to it and the size of its change are what they
+were.
+
 ## Files
 
 | File | What it is |

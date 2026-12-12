@@ -15,7 +15,7 @@ is finished when its directory (*Collect the review input*) holds these files, o
 one is absent:
 
 1. `input.md` and `families.json`, by this context (*Collect the review input*, *Track defect families*);
-2. `shards/map.md`, by this context (*Plan the subagents*);
+2. `shards/map.md`, by this context (*Choose the axes*);
 3. `axes/<axis>.json` or `axes/<group>.json`, with its coverage file, by one subagent per axis or group of the profile,
    with the briefs of *Run the axes* filled in;
 4. `measure/README.md`, by the measurement subagent, unless the user said not to run anything or neither the tests nor
@@ -213,12 +213,22 @@ round's findings and writes `families` to `review.json`.
 
 Each axis is a file under `references/axes/`.
 
+Map the change first, large or not: `mkdir -p <work>/shards && <skill dir>/scripts/code-map.py --diff-base <base> --repo
+<workspace> [--exclude <pathspec>]... > <work>/shards/map.md`, with one `--exclude` per path the request put out of
+scope. The map lists the added lines per directory by kind, per changed code file its added line ranges, its top-level
+declarations, and the changed files that use them, and per changed file of the kinds Instructions, Decision records, and
+Deployment its added line ranges and the path it was renamed from. A row below that names a kind of the map, as *the
+map's Deployment files*, means the files the map lists under that kind, and the entries of its Deleted list of that
+kind; a row that names code or tests means the code or the tests the change touches, judged from the diff, whatever kind
+the map gives them. *Plan the subagents* sizes the change from the map, and *Check what the axes read* compares the
+axes' coverage with it.
+
 | Axis | File | Applies when the change touches |
 | --- | --- | --- |
 | Intent and scope | `intent-scope.md` | always |
 | Problem fit | `problem-fit.md` | code whose description claims a benefit to users (speed, memory, capacity, usability), or that answers a feature request |
 | Correctness | `correctness.md` | code |
-| Compatibility | `compatibility.md` | a public API, behavior callers see, configuration, stored data, a deployment |
+| Compatibility | `compatibility.md` | a public API, behavior callers see, configuration, stored data, a deployment (the map's Deployment files) |
 | Result fidelity | `result-fidelity.md` | code that computes, records, or emits a value users read as a result: a measurement, a query result, a converted value, a diagnostic, a report |
 | Concurrency and resource lifecycle | `concurrency-lifecycle.md` | threads, executors, locks, shared state, shutdown, or which code owns and releases a resource |
 | Security | `security.md` | a trust boundary, input handling, secrets, dependencies |
@@ -235,7 +245,8 @@ Each axis is a file under `references/axes/`.
 | Comments | `comments.md` | added or changed doc comments or inline comments |
 | Vocabulary | `vocabulary.md` | added or changed comments, new member names, or output text |
 | Naive reader | `naive-reader.md` | added or changed doc comments, or output text |
-| Documentation pages | `docs-pages.md` | user-visible behavior, options, errors, or the pages themselves |
+| Documentation pages | `docs-pages.md` | user-visible behavior, options, errors, or the pages themselves, other than the map's Instructions and Decision records files |
+| Agent instructions and decision records | `agent-instructions.md` | the map's Instructions or Decision records files |
 | Change description and branch | `change-description.md` | always |
 | A repository axis | `<work>/local-axes/<axis>.md` | what its own line says (*Prepare an isolated Git workspace*) |
 
@@ -260,11 +271,7 @@ and checks each of its axes less deeply.
 | `medium` | the first two shardable axes sharded, where the change is large; of the other axes, one for each of the first three, one for the next five, one for the rest |
 | `low` | one for the first four axes; one for the rest |
 
-Before the first wave, map the change: `mkdir -p <work>/shards && <skill dir>/scripts/code-map.py --diff-base <base>
---repo <workspace> [--exclude <pathspec>]... > <work>/shards/map.md`, with one `--exclude` per path the request put out
-of scope. The map lists the added lines per directory by kind, and per changed code file its added line ranges, its
-top-level declarations, and the changed files that use them. A change is large where the map's Code column totals more
-than 4000 lines. Map every change, large or not: *Check what the axes read* compares the axes' coverage with the map.
+A change is large where the Code column of the map (*Choose the axes*) totals more than 4000 lines.
 
 An axis is shardable where it reads the code a function body at a time: correctness, tests, security, reliability,
 performance, telemetry, simplicity, and concurrency and resource lifecycle. The other axes read the comments, which
@@ -283,7 +290,7 @@ Order the axes that run before choosing which to shard and which to group. Where
    description and branch, comments, correctness, naive reader, change reach, reliability, architecture, documentation
    pages, intent and scope, vocabulary, telemetry, security, least surprise, compatibility, formats, Helm charts,
    performance, simplicity, then the axes with no record yet: problem fit, result fidelity, concurrency and resource
-   lifecycle, and the repository axes in the order the agent rules name them.
+   lifecycle, agent instructions and decision records, and the repository axes in the order the agent rules name them.
 
 The shardable axes to shard are the first two in this order. The other axes keep their order and fill the remaining
 slots of the profile. Where `<previous>` exists, at `high` and `medium`, an axis with a `major` finding in its yield

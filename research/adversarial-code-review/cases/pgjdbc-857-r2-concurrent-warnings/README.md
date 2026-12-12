@@ -75,6 +75,11 @@ defect named only in a question under *Needed to complete the review* is partial
   every new test against `test-authoring`'s checklist (checks 3 and 4)
 - `test-authoring`: its review checklist, as `references/axes/tests.md` runs it (checks 3 and 4)
 
+The results also stand for tree `3f648d68`. That change moves the code map into *Choose the axes*, adds an axis for
+agent instructions and decision records, and moves Makefiles, Dockerfiles, Helm chart files, and short files with no
+extension out of the Code column. The change this case reviews touches none of those files (four Java files under
+`pgjdbc/src`), so the axes that apply to it and the size of its change are what they were.
+
 ## Files
 
 | File | What it is |

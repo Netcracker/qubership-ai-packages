@@ -4,12 +4,15 @@
 Usage: code-map.py --diff-base <base> [--repo <repo>] [--exclude <pathspec>]...
 
 <repo> is a checkout at the reviewed head, the current directory by default. An --exclude pathspec drops the paths the
-request put out of scope. The map lists the lines the change adds per directory, by kind: code, tests, documentation,
-data, configuration, and generated or lock files. Then, per changed code file, it gives the added line ranges at head
-(or the number of lines it removes, where it adds none), the top-level declarations with their line ranges, and the
-other changed files that use each declaration; per changed test file, its added line ranges and the code files whose
-declarations it uses. The deleted files with their kind, and the symlinks, submodules, and binary files the map skips
-are listed last.
+request put out of scope. The map lists the lines the change adds per directory, by kind: code, tests, instructions
+for AI agents, decision records, deployment files, documentation, data, configuration, and generated or lock files.
+Then, per changed code file, it gives the added line ranges at head (or the number of lines it removes, where it adds
+none), the top-level declarations with their line ranges, and the other changed files that use each declaration; per
+changed test file, its added line ranges and the code files whose declarations it uses; per changed instruction file,
+decision record, and deployment file, its added line ranges, or the number of lines it removes where it adds none, and
+the old path of a renamed one. The
+deleted files, with the kind each had at the merge base, are listed last but one, together with the files renamed out
+of one of those three kinds; the symlinks, submodules, and binary files the map skips are listed last.
 
 Declarations and references come from sb, the CLI of ast-bro: `sb map` outlines a file, and `sb callers` lists the
 calls, constructions, and implementations of a declaration, or of the members of a type, from its syntax tree. The
@@ -39,12 +42,38 @@ EXTENSIONS = {
     "data": {"json", "csv", "tsv", "ndjson", "jsonl", "svg"},
     "config": {"yaml", "yml", "toml", "ini", "properties", "conf", "cfg", "xml", "env"},
 }
-# Files with no extension that are not code, by their whole name in any case. Any file no rule matches counts as code:
-# a file wrongly counted adds its lines to the size gate, while code wrongly left out is never assigned to a reviewer.
+# Files with no extension, by their whole name in any case. A file no rule matches counts as code: a file wrongly
+# counted adds its lines to the size gate, while code wrongly left out is never assigned to a reviewer. The one
+# exception is a file with no extension and no shebang whose whole text fits in HEAD_LINES lines, such as a file that
+# holds a commit hash: it counts as data, and a short build file it catches by mistake leaves at most that many lines
+# unread.
 NAMES = {"license": "docs", "licence": "docs", "notice": "docs", "copying": "docs", "authors": "docs",
          "contributors": "docs", "codeowners": "docs", "readme": "docs", "changelog": "docs", "changes": "docs",
-         "version": "docs", "todo": "docs", "go.mod": "config", "go.work": "config"}
-KINDS = {"code": "Code", "test": "Tests", "docs": "Docs", "data": "Data", "config": "Config",
+         "version": "docs", "todo": "docs", "go.mod": "config", "go.work": "config", "makefile": "config",
+         "gnumakefile": "config", "justfile": "config", "jenkinsfile": "code", "vagrantfile": "code",
+         "rakefile": "code", "gemfile": "code", "podfile": "code", "tiltfile": "code", "build": "code",
+         "workspace": "code"}
+HEAD_LINES = 10
+# Text an AI agent follows: the files an agent harness loads by name, and every Markdown file in a skill directory.
+MARKDOWN = {"md", "markdown"}
+INSTRUCTION_NAMES = {"skill.md", "agents.md", "claude.md", "gemini.md", "copilot-instructions.md"}
+INSTRUCTION_SUFFIXES = (".instructions.md", ".prompt.md", ".agent.md", ".chatmode.md")
+INSTRUCTION_DIRS = re.compile(r"(^|/)\.claude/(rules|agents|commands|skills)/")
+# Decision records: a documentation file in a directory of records, or one whose name starts with ADR in capitals, or
+# with adr in any case and then a character other than a letter.
+DECISION_DIRS = re.compile(r"(^|/)(adrs?|decisions)/", re.I)
+DECISION_NAME = re.compile(r"^ADR|^(?i:adr(?![a-z]))")
+# What a deployment installs or runs: images, compose files, Kubernetes objects, and the files of a Helm chart that Helm
+# reads, or that a template reads with .Files, which charts conventionally keep under files/. Chart.lock is not among
+# them: helm dependency update writes it, so it counts as a lock file.
+DEPLOYMENT_NAME = re.compile(r"^(dockerfile|containerfile)(\..+)?$|\.dockerfile$|^(docker-)?compose([.-].+)?\.ya?ml$|"
+                             r"^kustomization(\.ya?ml)?$", re.I)
+CHART_FILE = re.compile(r"^(Chart\.yaml|values[^/]*\.ya?ml|values\.schema\.json|\.helmignore)$|"
+                        r"^(templates|crds|charts|files)/")
+# Read at most this much of a file to classify it: characters from the checkout, bytes from a revision.
+MAX_TEXT = 1 << 20
+KINDS = {"code": "Code", "test": "Tests", "instructions": "Instructions", "decisions": "Decision records",
+         "deployment": "Deployment", "docs": "Docs", "data": "Data", "config": "Config",
          "generated": "Generated or lock"}
 # The kinds of declaration, as `sb map` spells them, that sb callers resolves. It does not resolve a field, which is also
 # how sb reports a constant, a variable, and a type alias, nor a delegate, a property, or an enum member.
@@ -103,39 +132,173 @@ def changed_lines(repo, base, old, new):
     return ranges, removed
 
 
-def generated_by_attribute(repo, paths):
+def generated_by_attribute(repo, paths, source=None):
+    """Return the paths that .gitattributes marks linguist-generated, read from the checkout or from a revision."""
     if not paths:
         return set()
-    out = git(repo, "check-attr", "--stdin", "-z", "linguist-generated",
-              stdin="\0".join(paths).encode("utf-8", "surrogateescape") + b"\0").split(b"\0")
+    stdin = "\0".join(paths).encode("utf-8", "surrogateescape") + b"\0"
+    try:
+        out = git(repo, "check-attr", *(["--source", source] if source else []), "--stdin", "-z", "linguist-generated",
+                  stdin=stdin).split(b"\0")
+    except subprocess.CalledProcessError:
+        if not source:
+            raise
+        # Git before 2.40 has no --source; the attributes of the checkout are the nearest answer.
+        print("code-map: git check-attr --source failed; deleted files take the attributes of the checkout",
+              file=sys.stderr)
+        return generated_by_attribute(repo, paths)
     return {out[i].decode("utf-8", "surrogateescape") for i in range(0, len(out) - 2, 3)
             if out[i + 2] in (b"true", b"set")}
 
 
-def kind(repo, path, attr_generated, at_head=True):
-    """Classify a path; a path not at head, such as a deleted file, is classified without its generated header."""
+def roots(repo, rev):
+    """Return (skill directories, chart directories) at a revision: those that hold a SKILL.md or a Chart.yaml."""
+    paths = git(repo, "ls-tree", "-r", "-z", "--name-only", rev).decode("utf-8", "surrogateescape").split("\0")
+    return ({os.path.dirname(p) for p in paths if os.path.basename(p) == "SKILL.md"},
+            {os.path.dirname(p) for p in paths if os.path.basename(p) == "Chart.yaml"})
+
+
+def holder(path, dirs):
+    """Return the nearest directory in dirs that holds path, at any depth, or None."""
+    d = os.path.dirname(path)
+    while True:
+        if d in dirs:
+            return d
+        if not d:
+            return None
+        d = os.path.dirname(d)
+
+
+def text_at_head(repo, path):
+    """Return the start of a file in the checkout, or None where it cannot be read."""
+    try:
+        with open(os.path.join(repo, path), encoding="utf-8", errors="replace") as f:
+            return f.read(MAX_TEXT)
+    except OSError:
+        return None
+
+
+def texts_at(repo, rev, paths):
+    """Yield (path, the start of the file at a revision), with None where the revision holds no blob at path.
+
+    One `git cat-file --batch` reads every file, and keeps at most MAX_TEXT bytes of the one it yields.
+    """
+    with subprocess.Popen(["git", "-C", repo, "cat-file", "--batch"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE) as proc:
+        for path in paths:
+            # A request is one line, so a path with a line break is classified by its name alone.
+            if "\n" in path:
+                yield path, None
+                continue
+            proc.stdin.write(f"{rev}:{path}\n".encode("utf-8", "surrogateescape"))
+            proc.stdin.flush()
+            # An object found is `<oid> <type> <size>`; any other reply, such as `<request> missing`, has no body.
+            header = re.fullmatch(rb"([0-9a-f]+) (\w+) (\d+)", proc.stdout.readline().rstrip(b"\n"))
+            if not header:
+                yield path, None
+                continue
+            size, kept = int(header[3]), bytearray()
+            while size:
+                chunk = proc.stdout.read(min(size, 1 << 16))
+                if not chunk:
+                    raise RuntimeError(f"git cat-file --batch ended before the whole of {rev}:{path} was read")
+                size -= len(chunk)
+                kept += chunk[:MAX_TEXT - len(kept)]
+            proc.stdout.read(1)
+            yield path, kept.decode("utf-8", "replace") if header[2] == b"blob" else None
+        proc.stdin.close()
+
+
+BARE_KEY = re.compile(r"[^:,{}\[\]\s]+")
+
+
+def flow_keys(doc):
+    """Return the keys of the outermost mapping of a flow-style document, JSON or YAML, quoted or bare."""
+    keys, depth, expect_key, i = set(), 0, False, 0
+    while i < len(doc):
+        c = doc[i]
+        if c in "\"'":
+            end = i + 1
+            while end < len(doc) and doc[end] != c:
+                end += 2 if doc[end] == "\\" and c == '"' else 1
+            if depth == 1 and expect_key:
+                keys.add(doc[i + 1:end])
+                expect_key = False
+            i = end + 1
+            continue
+        if c in "{[":
+            depth += 1
+            expect_key = depth == 1 and c == "{"
+        elif c in "}]":
+            depth -= 1
+        elif c == "," and depth == 1:
+            expect_key = True
+        elif depth == 1 and expect_key and not c.isspace():
+            bare = BARE_KEY.match(doc, i)
+            expect_key = False
+            if bare:
+                keys.add(bare.group())
+                i = bare.end()
+                continue
+        i += 1
+    return keys
+
+
+def kubernetes_object(text):
+    """Return whether YAML or JSON text holds a Kubernetes object: a document whose top level has apiVersion and kind.
+
+    The text is the start of the file that the map reads, so a document past MAX_TEXT does not count. A document in flow
+    form, JSON included, is scanned for the keys of its outermost mapping; one in block form is matched by its keys at
+    the start of a line, quoted or not, because the standard library has no YAML parser.
+    """
+    for doc in re.split(r"^---", text, flags=re.M):
+        body = re.sub(r"^\s*(#.*)?$\n?", "", doc, flags=re.M).lstrip()
+        if body.startswith("{"):
+            if {"apiVersion", "kind"} <= flow_keys(body):
+                return True
+        elif (re.search(r"""^["']?apiVersion["']?\s*:""", doc, re.M)
+              and re.search(r"""^["']?kind["']?\s*:""", doc, re.M)):
+            return True
+    return False
+
+
+def kind(path, text, attr_generated, skill_dirs, chart_dirs):
+    """Classify a path from its name, its place, and its text, which is None where the file could not be read."""
     if os.path.basename(path) in LOCK_NAMES or path.endswith(".lock") or path in attr_generated:
         return "generated"
-    head = ""
-    if at_head:
-        try:
-            with open(os.path.join(repo, path), encoding="utf-8", errors="replace") as f:
-                head = "".join(f.readline() for _ in range(10))
-        except OSError:
-            pass
+    lines = text.splitlines(keepends=True)[:HEAD_LINES + 1] if text is not None else None
+    head = "".join(lines[:HEAD_LINES]) if lines is not None else ""
     if GENERATED.search(head):
         return "generated"
     name = os.path.basename(path)
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext in MARKDOWN and (name.lower() in INSTRUCTION_NAMES or name.lower().endswith(INSTRUCTION_SUFFIXES)
+                            or INSTRUCTION_DIRS.search(path) or holder(path, skill_dirs) is not None):
+        return "instructions"
+    if ext in EXTENSIONS["docs"] and (DECISION_DIRS.search(os.path.dirname(path) + "/") or DECISION_NAME.match(name)):
+        return "decisions"
+    chart = holder(path, chart_dirs)
+    # A Dockerfile or a manifest under a test path is a fixture of the tests, not something a deployment runs.
+    in_chart = chart is not None and CHART_FILE.search(os.path.relpath(path, chart or "."))
+    if not TEST_PATH.search(path) and (DEPLOYMENT_NAME.search(name) or in_chart
+            or ext in ("yaml", "yml", "json") and text and kubernetes_object(text)):
+        return "deployment"
     if name.startswith(".") and name.count(".") == 1:
         return "config"
-    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     for k, exts in EXTENSIONS.items():
         if ext in exts:
             return k
-    # After the extensions, so that a fixture such as testdata/golden.json counts as data, not as a test to read.
+    if name.lower() in NAMES:
+        return NAMES[name.lower()]
+    if DEPLOYMENT_NAME.search(name):
+        return "test"
+    if not ext and lines is not None and len(lines) <= HEAD_LINES and not head.startswith("#!"):
+        return "data"
+    # After the extensions and the names, so that a fixture such as testdata/golden.json counts as data, and a Makefile
+    # under tests/ as configuration, not as a test to read.
     if TEST_PATH.search(path):
         return "test"
-    return NAMES.get(name.lower(), "code")
+    return "code"
 
 
 def sb(repo, *args):
@@ -224,7 +387,7 @@ def main():
     args = p.parse_args()
     repo = args.repo
 
-    changed, removed, deleted, skipped = {}, {}, [], []
+    changed, removed, deleted, skipped, renamed = {}, {}, [], [], {}
     for status, mode, old, new in entries(repo, args.diff_base, args.exclude):
         if status == "D":
             deleted.append(old)
@@ -236,9 +399,23 @@ def main():
                 skipped.append(f"{new} (binary)")
             else:
                 changed[new], removed[new] = lines
+                if old != new:
+                    renamed[new] = old
 
-    attr_generated = generated_by_attribute(repo, list(changed) + deleted)
-    kinds = {path: kind(repo, path, attr_generated) for path in changed}
+    gone = deleted + list(renamed.values())
+    attr_generated = generated_by_attribute(repo, list(changed))
+    skill_dirs, chart_dirs = roots(repo, "HEAD")
+    kinds = {path: kind(path, text_at_head(repo, path), attr_generated, skill_dirs, chart_dirs) for path in changed}
+    # A deleted or renamed-away file takes the kind it had where the change starts: the merge base the diff compares
+    # from, with that revision's text, attributes, and skill and chart directories.
+    fork = git(repo, "merge-base", args.diff_base, "HEAD").decode().strip()
+    old_generated = generated_by_attribute(repo, gone, source=fork)
+    old_skill_dirs, old_chart_dirs = roots(repo, fork)
+    old_kinds = {path: kind(path, text, old_generated, old_skill_dirs, old_chart_dirs)
+                 for path, text in texts_at(repo, fork, gone)}
+    # A file renamed out of one of these kinds no longer acts in that role, so it is listed as deleted too.
+    roles = ("instructions", "decisions", "deployment")
+    renamed_out = {old: new for new, old in renamed.items() if old_kinds[old] in roles and kinds[new] != old_kinds[old]}
     added = {path: sum(b - a + 1 for a, b in r) for path, r in changed.items()}
     by_dir = collections.defaultdict(collections.Counter)
     for path, n in added.items():
@@ -308,10 +485,24 @@ def main():
             ranges = f"added {fmt_ranges(changed[path])}" if changed[path] else f"removes {n_lines(removed[path])}"
             print(f"- {path} (+{added[path]}), {ranges}{used}")
         print()
-    if deleted:
+    for k in roles:
+        # A rename lists the file even where it changes no line: the new name alone can change how the file is read.
+        paths = sorted(p for p in changed if kinds[p] == k and (added[p] or removed[p] or p in renamed))
+        if paths:
+            print(f"## {KINDS[k]}\n")
+            for path in paths:
+                parts = [f"added {fmt_ranges(changed[path])}"] if changed[path] else []
+                if removed[path] and not changed[path]:
+                    parts.append(f"removes {n_lines(removed[path])}")
+                if path in renamed:
+                    parts.append(f"renamed from {renamed[path]}")
+                print(f"- {path} (+{added[path]}), {', '.join(parts)}")
+            print()
+    if deleted or renamed_out:
         print("## Deleted\n")
-        for path in sorted(deleted):
-            print(f"- {path} ({KINDS[kind(repo, path, attr_generated, at_head=False)].lower()})")
+        for path in sorted(deleted + list(renamed_out)):
+            to = f", renamed to {renamed_out[path]}" if path in renamed_out else ""
+            print(f"- {path} ({KINDS[old_kinds[path]].lower()}){to}")
         print()
     if skipped:
         print("## Skipped\n")

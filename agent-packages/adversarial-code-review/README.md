@@ -3,9 +3,10 @@
 A user-invoked skill for reviewing GitHub pull requests and GitLab merge requests from an isolated Git workspace. It
 finds and verifies; it does not publish. Rendering and publishing the findings is
 [`review-delivery`](../review-delivery/README.md)'s, which this package depends on. It also installs the authoring
-skills its axes load: the doc-comment skills, `test-authoring`, `telemetry-authoring`, `docs-page-authoring`, and
-`change-description-authoring`. A developer-style skill is not among them; install the one for the language the
-repository writes in. Nor is `helmchart-authoring`; the Helm charts axis is skipped without it.
+skills its axes load: the doc-comment skills, `test-authoring`, `telemetry-authoring`, `docs-page-authoring`,
+`change-description-authoring`, `agent-instruction-authoring`, and `adr-authoring`. A developer-style skill is not
+among them; install the one for the language the repository writes in. Nor is `helmchart-authoring`; the Helm charts
+axis is skipped without it.
 
 How a review runs:
 
@@ -16,14 +17,16 @@ How a review runs:
    share a root cause, one cause at a time.
 3. Run the review axes that apply to the change in subagents, as the profile below decides. The axes are files under
    [`references/axes/`](.apm/skills/adversarial-code-review/references/axes/): intent and scope, correctness,
-   compatibility, security, reliability, telemetry, performance, architecture, simplicity, least surprise, formats,
-   Helm charts, change reach, tests, comments, vocabulary, naive reader, documentation pages, change description and
-   branch, problem fit, result fidelity, and concurrency and resource lifecycle. A repository adds axes of its own by
-   naming axis files in its agent rules (`AGENTS.md`, `CLAUDE.md`); the review reads them, and the rules that name
-   them, at the base revision, so a change cannot rewrite the checks it is reviewed by. The request can add axes,
-   narrow to some, and put surfaces out of scope. Where the build reports diff coverage and mutation testing (cribro,
-   for example), one more subagent runs the changed modules' tests and the mutation tool alongside the first axes, and
-   the tests and correctness axes start once it reports. This runs the request's code.
+   compatibility, security, reliability, telemetry, performance, architecture, simplicity, least surprise, formats, Helm
+   charts, change reach, tests, comments, vocabulary, naive reader, documentation pages, change description and branch,
+   problem fit, result fidelity, concurrency and resource lifecycle, and agent instructions and decision records.
+   Instructions for AI agents (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, the Markdown files of a skill) and decision records
+   (ADRs) go to the agent instructions axis, not to the documentation pages axis. A repository adds axes of its own by
+   naming axis files in its agent rules (`AGENTS.md`, `CLAUDE.md`); the review reads them, and the rules that name them,
+   at the base revision, so a change cannot rewrite the checks it is reviewed by. The request can add axes, narrow to
+   some, and put surfaces out of scope. Where the build reports diff coverage and mutation testing (cribro, for
+   example), one more subagent runs the changed modules' tests and the mutation tool alongside the first axes, and the
+   tests and correctness axes start once it reports. This runs the request's code.
 
    Every profile orders the axes first: the two the reviewer judges most likely to find a `major` finding in this
    change, then a fixed order ranked by the findings of earlier reviews. The default profile, `medium`, runs the first
@@ -35,7 +38,8 @@ How a review runs:
    more than 1000 lines, not counting generated and lock files, runs `medium` where the request asked for `low`.
 
    One subagent reads only so much code line by line. Where a change adds more than 4000 lines of code, not counting
-   tests, documentation, data, configuration, and generated or lock files, `medium` and `high` shard the first two axes
+   tests, agent instructions, decision records, deployment files, documentation, data, configuration, and generated or
+   lock files, `medium` and `high` shard the first two axes
    that read code a function at a time, such as correctness and tests: a script maps the changed files and the
    declarations they share, two planners on the cheapest model split the code into parts of 1500–3500 lines, one
    subagent per part holds the axis, and a seam reviewer checks the contracts between the parts, with differential tests
