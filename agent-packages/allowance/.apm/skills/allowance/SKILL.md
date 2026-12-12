@@ -1,11 +1,13 @@
 ---
 name: allowance
-description: Report current Claude Code or Codex session usage, track a task budget, or check whether planned work fits.
+description: >-
+  Report Claude Code or Codex session costs, track task budgets, and check whether planned work fits.
+  Estimate Gemini 4 Neon usage in Antigravity for a given Google AI plan.
 ---
 
-Run `node <skill-dir>/scripts/allowance.mjs` with Node.js 24+. Use `--offline` to skip network requests.
+Run `node <skill-dir>/scripts/allowance.mjs` with Node.js 24+.
 
-For a quick spending check, run `status` without starting a budget. With an active budget it covers work
+For a quick Claude Code or Codex spending check, run `status` without starting a budget. With a budget it covers work
 since `start`, including separate receipts and reservations. Identify any pending amounts or gaps.
 
 For a session recap or a question about where the money went, use `status --tree`. Add `--total` for the
@@ -13,7 +15,11 @@ full transcript, excluding separate receipts. Report the API-equivalent total, e
 per provider when available, and the largest named tasks with their own cost and share of total USD.
 For a whole branch, use its subtotal and branch share together. Both already include the children.
 
-For budgeted work:
+For Antigravity, only planned usage can be estimated. Use the user's Google AI plan
+(`google-ai-pro`, `google-ai-ultra-5x` or `google-ai-ultra-20x`), e.g.
+`budget --gemini 1% --gemini-plan google-ai-pro --estimate gemini-4-neon=1` for $1 of Gemini 4 Neon work.
+
+For budgeted work in Claude Code or Codex:
 
 1. For a percentage without a provider, use `start P%` (e.g. `start 1%`) and report which providers it covers.
    For provider or dollar caps, use the requested limits, e.g. `start --claude 1% --codex 2%` or `start --usd 30`.
