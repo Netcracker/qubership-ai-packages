@@ -50,6 +50,9 @@ function display(result, json) {
     money(result.known_usd),
   )
   for (const r of [...result.models, ...result.plan.models]) if (r.basis) console.log(r.model, r.basis)
+  let planCost = money(result.plan.known_usd)
+  if (result.plan.models.some((m) => m.usd == null))
+    planCost = result.plan.known_usd ? 'incomplete, known cost ' + planCost : 'unknown'
   for (const [key, l] of Object.entries(result.limits)) {
     const fmt = key === 'usd' ? money : percentage
     console.log(
@@ -59,7 +62,7 @@ function display(result, json) {
       ...(l.cap == null ? [] : ['of', fmt(l.cap), 'remaining', fmt(l.remaining)]),
     )
     if (l.planned != null && result.plan.models.length && l.cap != null)
-      console.log('  planned', fmt(l.planned), 'after plan', fmt(l.after))
+      console.log('  planned', key === 'usd' ? planCost : fmt(l.planned), 'after plan', fmt(l.after))
   }
   if (Object.keys(result.priors ?? {}).length) {
     console.log(
@@ -80,7 +83,7 @@ function display(result, json) {
     )
   }
   for (const a of result.pending ?? []) console.log('Reserved', a.id, a.model, money(a.usd))
-  if (result.plan.models.length) console.log('Plan', money(result.plan.known_usd))
+  if (result.plan.models.length) console.log('Plan', planCost)
   if (result.full_repeats != null) console.log('Complete batches affordable:', result.full_repeats)
   if (result.fits != null) console.log(result.fits ? 'Within budget' : 'OVER BUDGET')
   for (const w of result.warnings) console.error('Warning:', w)

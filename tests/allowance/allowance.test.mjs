@@ -277,6 +277,27 @@ test('refreshes stale prices, suppresses fresh lookups and preserves the last go
   assert.deepEqual(JSON.parse(readFileSync(path)), expired)
 })
 
+test('plan totals distinguish unknown costs from a known subtotal and a free run', (t) => {
+  const { home, env } = fixture(t)
+  const report = (exit) => {
+    const args = [cliPath, 'budget', '--usd', '10', '--plan', home]
+    const result = spawnSync(process.execPath, args, { env, encoding: 'utf8' })
+    assert.equal(result.status, exit, result.stderr)
+    return result.stdout
+  }
+  const file = join(home, 'run.txt')
+  writeFileSync(file, 'model: opus\ncost_usd: 0\n')
+  assert.match(report(0), /^Plan \$0\.0000$/m)
+  writeFileSync(file, 'model: opus\ncost_usd: n/a\n')
+  const unknown = report(1)
+  assert.match(unknown, /planned unknown after plan unknown/)
+  assert.match(unknown, /^Plan unknown$/m)
+  writeFileSync(join(home, 'other.run.txt'), 'model: sonnet\ncost_usd: 3\n')
+  const mixed = report(1)
+  assert.match(mixed, /planned incomplete, known cost \$3\.0000 after plan unknown/)
+  assert.match(mixed, /^Plan incomplete, known cost \$3\.0000$/m)
+})
+
 test('a dollar-only plan does not require calibration of unrelated models', (t) => {
   const { invoke } = fixture(t)
   const r = invoke(0, 'budget', '--usd', '20', '--weekly', 'opus=2000', '--estimate', 'sonnet=1')
