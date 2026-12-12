@@ -505,6 +505,12 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
     if n > state["max_rounds"]:
         die("round %d exceeds max_rounds %d; stop or raise the limit" % (n, state["max_rounds"]))
 
+    if state["rounds"]:
+        previous = state["rounds"][-1]
+        phase = merge_phase(round_dir(d, n - 1), previous, state["legs"])
+        if phase != "done":
+            die("round %d still needs %s. Run status before opening another round." % (n - 1, phase))
+
     rd = round_dir(d, n)
     rd.mkdir(parents=True, exist_ok=True)
     requested = state["scope"]["commit"] if n == 1 else None
@@ -1078,14 +1084,16 @@ def cmd_merge_prep(args: argparse.Namespace) -> None:
             sys.stderr.write("review_run: %s report gives more than one finding the local_id %s; every finding "
                              "needs its own. Fix %s and rerun merge-prep.\n" % (leg, ", ".join(repeated), f))
             continue
-        if report["status"] != "ok" or report["round"] != n:
+        if report["status"] != "ok" or report["round"] != n or report["reviewer"] != leg:
             degraded.append(leg)
             continue
+        if report["verdict"] == "inconclusive":
+            degraded.append(leg)
         t = report["target"]
         # A start that differs from the snapshot means the tree moved before the reviewer began.
         if t["dirty_digest_start"] != t["dirty_digest_end"] or t["dirty_digest_start"] != target["dirty_digest"]:
             stale = True
-        if t["snapshot_oid"] != target["snapshot_oid"]:
+        if t["snapshot_oid"] != target["snapshot_oid"] or t["head_oid"] != target["head_oid"]:
             stale = True
         legs[leg] = report
 
@@ -1102,6 +1110,8 @@ def cmd_merge_prep(args: argparse.Namespace) -> None:
         "target": {"head_oid": target["head_oid"], "snapshot_oid": target["snapshot_oid"], "stale": stale},
         "legs": {leg: legs[leg]["status"] if leg in legs else "missing" for leg in declared},
         "degraded": degraded,
+        "reviewer_notes": [{k: report[k] for k in ("reviewer", "verdict", "checked_without_findings", "preexisting")}
+                           for report in legs.values()],
         "candidate_groups": [
             {"key": g["key"], "reason": g["reason"],
              "ledger_match": ledger_hits[g["key"]],
@@ -1117,15 +1127,17 @@ def cmd_merge_prep(args: argparse.Namespace) -> None:
 
     entry = next(r for r in state["rounds"] if r["n"] == n)
     entry["degraded"] = degraded
+    entry["reviewer_notes"] = payload["reviewer_notes"]
+    entry["merge_input"] = file_digest(out)
     # Everything a later step derived from the previous merge-input.json describes other findings.
     entry.update({"reports": {leg: file_digest(rd / ("%s.findings.json" % leg)) for leg in declared},
-                  "blocking_in": None, "blocking_out": None, "merge_input": None, "merged": None})
+                  "blocking_in": None, "blocking_out": None, "merged": None})
     if n == state["round"]:
         state["status"], state["stop_reason"] = "reviewing", None
     write_state(d, state)
     emit({"file": str(out), "raw": len(raw), "candidate_groups": len(groups),
           "dropped": len(dropped), "degraded": degraded, "stale": stale,
-          "next": "spawn the merger with %s" % out})
+          "next": merge_command(rd, n, declared)})
 
 
 def pair_findings(raw: List[Dict[str, Any]],
@@ -1305,6 +1317,9 @@ def merge_with(d: Path, state: Dict[str, Any], n: int, prep: Dict[str, Any],
     rd = round_dir(d, n)
     rewind_round(state, n)
 
+    entry = next(r for r in state["rounds"] if r["n"] == n)
+    if merge_phase(rd, entry, state["legs"]) in ("review", "merge-prep"):
+        die("The inputs for round %d changed. Rerun merge-prep %d." % (n, n))
     by_key = {}
     for g in prep["candidate_groups"]:
         for m in g["members"]:
@@ -1312,10 +1327,17 @@ def merge_with(d: Path, state: Dict[str, Any], n: int, prep: Dict[str, Any],
                 die("%s lists %s/%s more than once, so a decision on it cannot say which finding it means. "
                     "Rerun merge-prep %d." % (rd / "merge-input.json", m["reviewer"], m["local_id"], n))
             by_key[(m["reviewer"], m["local_id"])] = m
-    check_decisions(decisions, set(by_key), {e["id"] for e in state["ledger"]}, source)
+    check_decisions(decisions, by_key, {e["id"] for e in state["ledger"]}, source)
 
     items: List[Dict[str, Any]] = []
-    dropped = list(prep["dropped"])
+    # A merger may split or rename a candidate group. Follow its retained member into the final group.
+    retained = {(g["key"], m["reviewer"]): m["local_id"] for g in prep["candidate_groups"] for m in g["members"]}
+    final = {(m["reviewer"], m["local_id"]): g["key"] for g in decisions["groups"] for m in g["members"]}
+    dropped = []
+    for drop in prep["dropped"]:
+        leg = drop["reviewer"]
+        original = retained[drop["duplicate_of"], leg]
+        dropped.append(dict(drop, duplicate_of=final[leg, original]))
     group_ids: Dict[str, str] = {}
     contradicts: Dict[str, Optional[str]] = {}
     next_id = max([int(e["id"].split("-")[1]) for e in state["ledger"]] or [0])
@@ -1341,6 +1363,7 @@ def merge_with(d: Path, state: Dict[str, Any], n: int, prep: Dict[str, Any],
     merged = {
         "round": n,
         "target": prep["target"],
+        "reviewer_notes": prep.get("reviewer_notes", []),
         "items": items,
         "dropped": dropped,
         "stats": {
@@ -1356,11 +1379,10 @@ def merge_with(d: Path, state: Dict[str, Any], n: int, prep: Dict[str, Any],
     out = rd / "merged.json"
     out.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", "utf-8")
 
-    entry = next(r for r in state["rounds"] if r["n"] == n)
     entry["blocking_in"] = merged["stats"]["blocking"]
     entry["stale"] = prep["target"]["stale"]
     # Decisions applied to an earlier merged.json do not cover this one.
-    entry.update({"merge_input": file_digest(rd / "merge-input.json"), "merged": None, "blocking_out": None})
+    entry.update({"merged": file_digest(out), "blocking_out": None})
     if n == state["round"]:
         state["stop_reason"] = None
     state["status"] = "awaiting_fixes"
@@ -1372,7 +1394,8 @@ def merge_with(d: Path, state: Dict[str, Any], n: int, prep: Dict[str, Any],
           "next": "read %s, decide each item, then run ledger-apply" % out})
 
 
-def check_decisions(decisions: Any, findings: set, ledger_ids: set, source: Optional[str]) -> None:
+def check_decisions(decisions: Any, findings: Dict[Tuple[str, str], Dict[str, Any]],
+                    ledger_ids: set, source: Optional[str]) -> None:
     """Refuse a grouping that merged.json cannot represent faithfully, listing every violation.
 
     The merger is a model, and the orchestrator reads only merged.json, so a grouping that hides or
@@ -1406,6 +1429,8 @@ def check_decisions(decisions: Any, findings: set, ledger_ids: set, source: Opti
         groups, dropped = [], []
     keys = [g.get("key") for g in groups]
     claimed: Dict[str, str] = {}
+    peers: Dict[str, str] = {}
+    retained = {}
     for i, g in enumerate(groups):
         key = g.get("key")
         members = g.get("members") or []
@@ -1417,6 +1442,8 @@ def check_decisions(decisions: Any, findings: set, ledger_ids: set, source: Opti
             where = "groups[%d]" % i
             errors.append("%s has no key; every group needs a unique one" % where)
         own = [place(m, where) for m in members]
+        if isinstance(key, str):
+            retained[key] = [findings[ref] for ref in own if ref in findings]
         primary = g.get("primary")
         primary_key = (primary.get("reviewer"), primary.get("local_id")) if isinstance(primary, dict) else None
         if not own:
@@ -1439,12 +1466,18 @@ def check_decisions(decisions: Any, findings: set, ledger_ids: set, source: Opti
         other = g.get("contradicts")
         if other is not None and (other == key or other not in keys):
             errors.append("%s contradicts %r, which is not another group's key" % (where, other))
+        elif isinstance(other, str) and isinstance(key, str):
+            for a, b in ((key, other), (other, key)):
+                if peers.setdefault(a, b) != b:
+                    errors.append("group %r has more than one contradiction peer: %r and %r" % (a, peers[a], b))
     for i, m in enumerate(dropped):
-        place(m, "dropped[%d]" % i)
+        ref = place(m, "dropped[%d]" % i)
         dup = m.get("duplicate_of")
-        if dup and dup not in keys:
+        if not isinstance(dup, str) or not dup or dup not in retained:
             errors.append("dropped[%d] is a duplicate_of %r, which is not a group's key" % (i, dup))
-    missing = sorted(findings - set(placed))
+        elif ref in findings and not any(same_claim(findings[ref], member) for member in retained[dup]):
+            errors.append("dropped[%d] is not an exact duplicate of a finding by the same reviewer in %r" % (i, dup))
+    missing = sorted(set(findings) - set(placed))
     if missing:
         errors.append("%d finding(s) are in no group and not dropped: %s"
                       % (len(missing), ", ".join("%s/%s" % k for k in missing)))
@@ -1621,7 +1654,20 @@ def cmd_ledger_apply(args: argparse.Namespace) -> None:
             "Rebuild it: run merge-apply %d --decisions %s, or merge-auto %d for a single-reviewer "
             "run, and give each prior_id to one group only."
             % (rd / "merged.json", ", ".join(dupes), n, rd / "merger-output.json", n))
-    decisions = {dec["id"]: dec for dec in report.get("decisions", [])}
+    entry = next(r for r in state["rounds"] if r["n"] == n)
+    if merge_phase(rd, entry, state["legs"]) not in ("ledger-apply", "done"):
+        die("Round %d has no current merge. Check status and redo the merge before applying decisions." % n)
+    if not isinstance(report, dict) or type(report.get("round")) is not int or report["round"] != n:
+        die("The fix report must name round %d." % n)
+    if not isinstance(report.get("decisions"), list):
+        die("The fix report needs a decisions list.")
+    decisions = {}
+    for dec in report["decisions"]:
+        if not isinstance(dec, dict) or not isinstance(dec.get("id"), str):
+            die("Every decision needs a finding id.")
+        if dec["id"] in decisions:
+            die("More than one decision for %s in round %d." % (dec["id"], n))
+        decisions[dec["id"]] = dec
     rewind_round(state, n)
 
     undecided = [i["id"] for i in merged["items"] if i["blocking"] and i["id"] not in decisions]
@@ -1650,18 +1696,16 @@ def cmd_ledger_apply(args: argparse.Namespace) -> None:
         if item["id"] not in decisions:
             upsert_ledger(state["ledger"], item, None, n)
 
-    entry = next(r for r in state["rounds"] if r["n"] == n)
     entry["blocking_out"] = sum(
         1 for i in merged["items"]
         if i["blocking"] and decisions.get(i["id"], {}).get("kind") not in ("fixed", "rejected", "deferred")
     )
     entry["fix_report"] = str(Path(args.fix_report).resolve())
-    entry["merged"] = file_digest(rd / "merged.json")
-    state["status"] = "reviewed"
+    state["status"], state["stop_reason"] = "reviewed", None
 
     # should_stop records this round's blocking ids, which the next round compares against, so it
     # has to run before the state is written rather than after.
-    stop, reason = should_stop(state, merged, n)
+    stop, reason = should_stop(state, merged, n, decisions)
     if stop:
         state["status"] = "converged" if reason == "no blocking findings" else "stopped"
         state["stop_reason"] = reason
@@ -1814,6 +1858,8 @@ def upsert_ledger(ledger: List[Dict[str, Any]], item: Dict[str, Any],
         existing["reraised_rounds"].append(n)
     if item["state"] == "regression":
         existing["status"] = "regressed"
+    elif not dec and item["blocking"]:
+        existing["status"] = "open"
     if dec:
         existing["status"] = dec["kind"]
         existing["decision"] = {"round": n, "kind": dec["kind"],
@@ -1825,19 +1871,21 @@ def upsert_ledger(ledger: List[Dict[str, Any]], item: Dict[str, Any],
             existing["decision"]["same_property"] = dec["same_property"]
 
 
-def should_stop(state: Dict[str, Any], merged: Dict[str, Any], n: int) -> Tuple[bool, Optional[str]]:
-    if merged["stats"]["degraded"]:
-        return False, None  # a degraded round can never be the one that declares the review clean
-    if merged["stats"]["blocking"] == 0 and not merged["target"]["stale"]:
+def should_stop(state: Dict[str, Any], merged: Dict[str, Any], n: int,
+                decisions: Dict[str, Dict[str, Any]]) -> Tuple[bool, Optional[str]]:
+    if not merged["stats"]["degraded"] and not merged["stats"]["blocking"] and not merged["target"]["stale"]:
         return True, "no blocking findings"
     if n >= state["max_rounds"]:
         return True, "reached max_rounds (%d)" % state["max_rounds"]
     open_ids = {i["id"] for i in merged["items"] if i["blocking"]}
     prev = state.get("_last_blocking_ids")
     state["_last_blocking_ids"] = sorted(open_ids)
+    if merged["stats"]["degraded"] or any(decisions.get(fid, {}).get("kind") == "fixed" for fid in open_ids):
+        return False, None
     if prev is not None and set(prev) == open_ids and open_ids:
         return True, "two consecutive rounds raised the same blocking findings"
-    if all(i["state"] == "reraised_after_rejection" for i in merged["items"] if i["blocking"]) and open_ids:
+    if open_ids and all(i["state"] == "reraised_after_rejection" and decisions.get(i["id"], {}).get("kind") == "rejected"
+                        for i in merged["items"] if i["blocking"]):
         return True, "every blocking finding is a refile of one already rejected with evidence"
     return False, None
 
@@ -1845,28 +1893,42 @@ def should_stop(state: Dict[str, Any], merged: Dict[str, Any], n: int) -> Tuple[
 # --------------------------------------------------------------------------- status, report
 
 
+def merge_phase(rd: Path, entry: Dict[str, Any], declared: List[str]) -> str:
+    """Return the first unfinished step whose inputs still match this round."""
+    reports = {leg: file_digest(rd / ("%s.findings.json" % leg)) for leg in declared}
+    if "reports" not in entry:
+        return "review" if None in reports.values() else "merge-prep"
+    if (reports != entry["reports"] or not entry.get("merge_input")
+            or file_digest(rd / "merge-input.json") != entry["merge_input"]):
+        return "merge-prep"
+    if (entry.get("blocking_in") is None or not entry.get("merged")
+            or file_digest(rd / "merged.json") != entry["merged"]):
+        return "merge"
+    return "ledger-apply" if entry.get("blocking_out") is None else "done"
+
+
 def cmd_status(args: argparse.Namespace) -> None:
     d = resolve_dir(args.dir, args.repo)
     state = read_state(d)
     n = state["round"]
-    rd = round_dir(d, n) if n else None
-
-    def has(name: str) -> bool:
-        return bool(rd and (rd / name).exists())
-
-    if state["status"] in ("stopped", "converged"):
+    rd = round_dir(d, n)
+    declared = state.get("legs") or ["codex", "claude"]
+    phase = merge_phase(rd, state["rounds"][-1], declared) if n else "done"
+    if state["status"] == "stopped" and (not n or state["rounds"][-1].get("blocking_out") is None):
         nxt = "review_run.py report"
-    elif n == 0:
-        nxt = "review_run.py snapshot"
-    elif not has("codex.findings.json") or not has("claude.findings.json"):
-        missing = [f for f in ("codex.findings.json", "claude.findings.json") if not has(f)]
-        nxt = "waiting on %s; run codex-extract once codex exits" % ", ".join(missing)
-    elif not has("merge-input.json"):
+    elif phase == "review":
+        missing = [leg for leg in declared if not (rd / ("%s.findings.json" % leg)).is_file()]
+        nxt = "waiting on " + ", ".join(missing)
+        if "codex" in missing:
+            nxt += "; run codex-extract once codex exits"
+    elif phase == "merge-prep":
         nxt = "review_run.py merge-prep %d" % n
-    elif not has("merged.json"):
-        nxt = "spawn the merger on %s, then review_run.py merge-apply %d --decisions <file>" % (rd / "merge-input.json", n)
-    elif state["status"] == "awaiting_fixes":
+    elif phase == "merge":
+        nxt = merge_command(rd, n, declared)
+    elif phase == "ledger-apply":
         nxt = "fix what you accept, then review_run.py ledger-apply %d --fix-report <file>" % n
+    elif state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
+        nxt = "review_run.py report"
     else:
         nxt = "review_run.py snapshot"
 
@@ -1913,8 +1975,18 @@ def cmd_report(args: argparse.Namespace) -> None:
 
     degraded = sorted({leg for r in state["rounds"] for leg in r["degraded"]})
     if degraded:
-        lines += ["> A reviewer failed to report in at least one round (%s). "
-                  "Coverage is incomplete, so this run cannot be called clean." % ", ".join(degraded), ""]
+        lines += ["> Review coverage was incomplete in at least one round (%s). "
+                  "This run cannot be called clean." % ", ".join(degraded), ""]
+
+    preexisting = []
+    for entry in state["rounds"]:
+        for note in entry.get("reviewer_notes", []):
+            if note["verdict"] == "inconclusive":
+                lines += ["> %s was inconclusive in round %d: %s"
+                          % (note["reviewer"], entry["n"], note["checked_without_findings"]), ""]
+            preexisting.extend(note["preexisting"])
+    if preexisting:
+        lines += ["## Preexisting (non-blocking)", ""] + ["- " + issue for issue in dict.fromkeys(preexisting)] + [""]
 
     for status, heading in (("fixed", "Fixed"), ("rejected", "Rejected"),
                             ("deferred", "Deferred"), ("regressed", "Regressed"), ("open", "Open")):
@@ -1926,10 +1998,12 @@ def cmd_report(args: argparse.Namespace) -> None:
             anchor = e["anchor"]["path"]
             if e["anchor"]["symbol"]:
                 anchor += " (`%s`)" % e["anchor"]["symbol"]
+            prior = status in ("open", "regressed") and e["decision"]["round"] < e["last_seen_round"]
+            resolution = "Earlier decision" if prior else "Resolution"
             lines += ["### %s - %s [%s]" % (e["id"], e["title"], e["severity"]),
                       "- Location: %s" % anchor,
                       "- Reported by: %s" % ", ".join(e["sources"] or ["-"]),
-                      "- Resolution: %s" % (e["decision"]["rationale"] or "not decided"),
+                      "- %s: %s" % (resolution, e["decision"]["rationale"] or "not decided"),
                       "- Evidence: %s" % (e["decision"]["evidence"] or "-")]
             if e["reraised_rounds"]:
                 lines.append("- Refiled after rejection in round(s): %s"
@@ -1956,7 +2030,8 @@ def cmd_report(args: argparse.Namespace) -> None:
     # With no open item, the run is clean only if its last round reviewed the code it ends on: that
     # round finished, its reviewers read a still tree, and the tree has not changed since.
     unconfirmed = last_round_gap(d, state)
-    if open_blocking or degraded:
+    undecided = state["rounds"] and state["rounds"][-1].get("blocking_out")
+    if open_blocking or undecided or degraded:
         verdict = "items remaining"
     elif unconfirmed:
         verdict = "incomplete"

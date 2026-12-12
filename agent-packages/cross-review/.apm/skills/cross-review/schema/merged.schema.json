@@ -7,6 +7,20 @@
   "required": ["round", "target", "items", "dropped", "stats"],
   "properties": {
     "round": { "type": "integer", "minimum": 1 },
+    "reviewer_notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reviewer", "verdict", "checked_without_findings", "preexisting"],
+        "properties": {
+          "reviewer": { "type": "string" },
+          "verdict": { "type": "string", "enum": ["approve", "revise", "inconclusive"] },
+          "checked_without_findings": { "type": "string" },
+          "preexisting": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
     "target": {
       "type": "object",
       "additionalProperties": false,
