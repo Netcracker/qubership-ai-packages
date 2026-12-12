@@ -257,10 +257,16 @@ def worktree_tree(repo: Path, index: Path) -> str:
     return run(["git", "write-tree"], cwd=repo, env=env).strip()
 
 
-def make_snapshot(repo: Path, run_id: str, n: int, review_dir: Path) -> Tuple[str, str]:
+def make_snapshot(repo: Path, run_id: str, n: int, review_dir: Path,
+                  requested: Optional[str] = None) -> Tuple[str, str]:
     """Commit the current tree without touching the real index or working tree."""
     head = run(["git", "rev-parse", "HEAD"], cwd=repo).strip()
     tree = worktree_tree(repo, review_dir / "snap.index")
+    if requested:
+        if head != requested:
+            die("commit scope needs HEAD at %s for the first snapshot" % requested)
+        if tree != run(["git", "rev-parse", requested + "^{tree}"], cwd=repo).strip():
+            die("the working tree differs from the requested commit. Use a clean checkout or change scope.")
     snap = run(
         ["git", "commit-tree", tree, "-p", head, "-m", "cross-review snapshot r%d" % n],
         cwd=repo,
@@ -302,6 +308,8 @@ def cmd_init(args: argparse.Namespace) -> None:
             % active)
     kind, base, commit, doc = parse_scope(args.scope)
     # Before the run directory exists: a scope git cannot resolve should leave nothing behind.
+    if kind == "commit":
+        commit = run(["git", "rev-parse", "--verify", "%s^{commit}" % commit], cwd=repo).strip()
     base_oid = scope_base_oid(repo, kind, base, commit)
     doc_path, doc_label = (None, None) if doc is None else document_scope(repo, doc)
     task_text = None
@@ -373,11 +381,7 @@ def scope_base_oid(repo: Path, kind: str, base: Optional[str], commit: Optional[
     the moment the fixes are committed.
     """
     if kind == "commit":
-        sha = run(["git", "rev-parse", "--verify", "--quiet", "%s^{commit}" % commit],
-                  cwd=repo, check=False).strip()
-        if not sha:
-            die("no such commit: %s" % commit)
-        parent = run(["git", "rev-parse", "--verify", "--quiet", "%s^" % sha],
+        parent = run(["git", "rev-parse", "--verify", "--quiet", "%s^" % commit],
                      cwd=repo, check=False).strip()
         return parent or EMPTY_TREE
     if kind == "base":
@@ -503,8 +507,10 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
 
     rd = round_dir(d, n)
     rd.mkdir(parents=True, exist_ok=True)
-    head, snap = make_snapshot(repo, state["run_id"], n, d)
-    target = {"head_oid": head, "snapshot_oid": snap, "snapshot_ref": snapshot_ref(state["run_id"], n),
+    requested = state["scope"]["commit"] if n == 1 else None
+    head, snap = make_snapshot(repo, state["run_id"], n, d, requested)
+    target = {"base_oid": state["scope"]["base_oid"], "head_oid": head,
+              "snapshot_oid": snap, "snapshot_ref": snapshot_ref(state["run_id"], n),
               "snapshot_tree": run(["git", "rev-parse", "%s^{tree}" % snap], cwd=repo).strip(),
               "dirty_digest": dirty_digest(repo),
               "captured_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
@@ -513,7 +519,7 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
         target["document"] = str(doc)
         target["document_label"] = state["scope"]["label"]
     (rd / "target.json").write_text(json.dumps(target, indent=2) + "\n", "utf-8")
-    (rd / "scope.txt").write_text(scope_flags(state) + "\n", "utf-8")
+    (rd / "ledger.json").write_text(json.dumps(state["ledger"], indent=2) + "\n", "utf-8")
 
     prev_snap = None
     if n > 1:
@@ -566,7 +572,7 @@ def scope_flags(state: Dict[str, Any]) -> str:
     return "--commit %s" % s["commit"]
 
 
-def scope_sentence(state: Dict[str, Any], n: int, snap: Optional[str] = None,
+def scope_sentence(state: Dict[str, Any], n: int, snap: str,
                    prev_snap: Optional[str] = None) -> List[str]:
     """Describe the scope in prose, for the rounds that cannot pass a scope flag.
 
@@ -576,17 +582,7 @@ def scope_sentence(state: Dict[str, Any], n: int, snap: Optional[str] = None,
     the same commit every round and never look at a single fix.
     """
     s = state["scope"]
-    base_oid = s.get("base_oid")
-    if not base_oid or not snap:
-        # A run started before the range was pinned. Say what the argument said.
-        if s["kind"] == "uncommitted":
-            return ["Review the staged, unstaged, and untracked changes in the working tree."]
-        if s["kind"] == "base":
-            return ["Review the changes this branch introduces relative to `%s` (`git diff %s...HEAD`), "
-                    "together with any uncommitted changes in the working tree." % (s["base"], s["base"])]
-        return ["Review the changes introduced by commit `%s` (`git show %s`)."
-                % (s["commit"], s["commit"])]
-
+    base_oid = s["base_oid"]
     origin = {
         "uncommitted": "the working-tree changes this run started from",
         "base": "the changes this branch introduces relative to `%s`" % s["base"],
@@ -629,7 +625,7 @@ def task_statement(state: Dict[str, Any]) -> Optional[str]:
     return text
 
 
-def codex_prompt(state: Dict[str, Any], n: int, snap: Optional[str] = None,
+def codex_prompt(state: Dict[str, Any], n: int, snap: str,
                  prev_snap: Optional[str] = None) -> str:
     """Rebuild the reviewer's memory from the ledger.
 
@@ -643,12 +639,8 @@ def codex_prompt(state: Dict[str, Any], n: int, snap: Optional[str] = None,
     """
     if n == 1:
         out = ["Review this change. Report prioritized, actionable findings.", ""]
-        base_oid = state["scope"].get("base_oid")
-        if base_oid and snap:
-            out.append("The change is `git diff %s %s`. The right-hand side is a commit holding the "
-                       "current working tree, uncommitted and untracked files included." % (base_oid, snap))
-        else:
-            out += scope_sentence(state, n, snap, prev_snap)
+        out.append("The change is `git diff %s %s`. The right-hand side is a commit holding the "
+                   "current working tree, uncommitted and untracked files included." % (state["scope"]["base_oid"], snap))
     else:
         out = ["Re-review round %d of this change. Report prioritized, actionable findings." % n, ""]
         out += scope_sentence(state, n, snap, prev_snap)
@@ -809,7 +801,6 @@ def cmd_codex_cmd(args: argparse.Namespace) -> None:
     n = args.round or state["round"]
     rd = round_dir(d, n)
     prompt = rd / "codex-prompt.txt"
-    with_prompt = prompt.exists() and prompt.stat().st_size > 0
 
     if args.resume:
         # Adjudication only. A resumed session tries to start the review tool and the default
@@ -828,16 +819,12 @@ def cmd_codex_cmd(args: argparse.Namespace) -> None:
         sys.stdout.write(cmd + "\n")
         return
 
-    # A scope flag and a custom prompt are mutually exclusive in `codex exec review`, so a round
-    # that carries the ledger states its scope in the prompt instead. See codex_prompt().
-    selector = "-" if with_prompt else scope_flags(state)
-    cmd = (CODEX_DEADLINE + "codex exec -C %s --json review %s --title %s -o %s"
-           % (sh(state["repo_root"]), selector,
-              sh("cross-review r%d (%s)" % (n, state["run_id"])),
+    if not prompt.is_file() or not prompt.stat().st_size:
+        die("missing round prompt: %s" % prompt)
+    cmd = (CODEX_DEADLINE + "codex exec -C %s --json review - --title %s -o %s"
+           % (sh(state["repo_root"]), sh("cross-review r%d (%s)" % (n, state["run_id"])),
               sh(str(rd / "codex.last.md"))))
-    if with_prompt:
-        cmd += " < %s" % sh(str(prompt))
-    cmd += " > %s 2> %s" % (sh(str(rd / "codex.jsonl")), sh(str(rd / "codex.stderr")))
+    cmd += " < %s > %s 2> %s" % (sh(str(prompt)), sh(str(rd / "codex.jsonl")), sh(str(rd / "codex.stderr")))
     sys.stdout.write(cmd + "\n")
 
 
@@ -1046,6 +1033,12 @@ def cmd_validate(args: argparse.Namespace) -> None:
 
 
 # --------------------------------------------------------------------------- merging
+
+
+def merge_command(rd: Path, n: int, declared: List[str]) -> str:
+    if len(declared) == 1:
+        return "review_run.py merge-auto %d" % n
+    return "spawn the merger on %s, then review_run.py merge-apply %d --decisions <file>" % (rd / "merge-input.json", n)
 
 
 def cmd_merge_prep(args: argparse.Namespace) -> None:
@@ -2120,7 +2113,7 @@ def main() -> None:
                    help="accept a round where some blocking items have no decision")
     s.set_defaults(func=cmd_ledger_apply)
 
-    s = sub.add_parser("register-agent", help="record a subagent so a later round can reach it")
+    s = sub.add_parser("register-agent", help="record a reviewer for recovery in this round")
     s.add_argument("--role", required=True)
     s.add_argument("--name", required=True)
     s.add_argument("--agent-id", required=True)

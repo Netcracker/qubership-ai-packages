@@ -144,53 +144,6 @@ class ReviewRunTest(ReviewRunCase):
             os.umask(old_mask)
         self.assertEqual(0o700, os.stat(self.run_dir).st_mode & 0o777)
 
-    def test_codex_anchors_follow_python_scope(self):
-        self.write("app.py", "class Binding:\n    def retry(self):\n        pass\n"
-                   "def retry():\n    pass\ndef load():\n    def helper():\n        pass\n    return 1\n"
-                   "value = 2\n")
-        self.start_run(1)
-        self.run_script("snapshot")
-        lines = [3, 5, 8, 9, 10]
-        self.codex_stream(1, [(os.path.realpath(os.path.join(self.repo, "app.py")), line, "Issue") for line in lines])
-        self.run_script("codex-extract")
-        self.assertEqual(["Binding#retry", "retry", "load#helper", "load", None],
-                         [a[2] for a in self.codex_anchors(1)])
-
-    def test_markdown_fence_closes_only_on_a_long_enough_bare_marker(self):
-        text = "# Real\n````txt\n```\n````suffix\n# Sample\n`````  \nProse\n## Next\n~~~\n~~~lang\n# Code\n~~~\nEnd\n"
-        self.start_document_run(self.plan_in_repo(text=text))
-        target = self.emitted("snapshot")["target"]
-        self.codex_stream(1, [(target["document"], line, "Issue") for line in [7, 13]])
-        self.run_script("codex-extract")
-        self.assertEqual(["Real", "Next"], [a[2] for a in self.codex_anchors(1)])
-
-    def test_resume_uses_only_the_selected_rounds_session(self):
-        self.start_run(2)
-        n = self.review([])
-        self.codex_stream(n, [])
-        self.run_script("codex-extract")
-        self.run_script("merge-auto")
-        self.decide(n, [])
-        self.run_script("snapshot")
-        self.assertNotEqual(0, self.run_script("codex-cmd", "2", "--resume", check=False).returncode)
-        self.codex_stream(2, [], session="s-2")
-        self.run_script("codex-extract")
-        for n in [1, 2]:
-            with self.subTest(round=n):
-                cmd = shlex.split(self.run_script("codex-cmd", str(n), "--resume").stdout)
-                self.assertEqual("s-%d" % n, cmd[cmd.index("resume") + 1])
-
-    def test_codex_extraction_requires_a_conclusive_verdict_for_approval(self):
-        self.start_run(1)
-        self.run_script("snapshot")
-        for verdict, expected in [("patch is correct", "approve"), ("unknown", "inconclusive"),
-                                  ("patch is incorrect", "revise")]:
-            with self.subTest(verdict=verdict):
-                self.codex_stream(1, [], verdict=verdict)
-                self.run_script("codex-extract")
-                with open(self.round_file(1, "codex.findings.json"), encoding="utf-8") as f:
-                    self.assertEqual(expected, json.load(f)["verdict"])
-
     def git_output(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.repo, env=self.env, text=True).strip()
 
@@ -228,6 +181,94 @@ class ReviewRunTest(ReviewRunCase):
         self.run_script("snapshot")
         with open(self.round_file(2, "fixes.patch"), encoding="utf-8") as f:
             self.assertEqual(patch, f.read())
+
+    def test_commit_scope_refuses_another_checkout_at_snapshot(self):
+        self.start_commit_run()
+        self.git("commit", "-q", "--allow-empty", "-m", "later")
+        self.assertIn("HEAD", self.run_script("snapshot", check=False).stderr)
+        self.assertEqual([], self.snapshot_refs())
+
+    def test_commit_scope_refuses_a_dirty_first_snapshot(self):
+        self.start_commit_run()
+        self.write("new.py", "print(1)")
+        self.assertIn("working tree", self.run_script("snapshot", check=False).stderr)
+        self.assertEqual([], self.snapshot_refs())
+
+    def start_commit_run(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "requested")
+        self.run_dir = self.emitted("init", "--scope", "commit:HEAD", "--legs", "claude")["review_dir"]
+
+    def test_both_reviewers_get_the_pinned_parent_and_each_rounds_fixes(self):
+        self.start_commit_run()
+        parent = self.git_output("rev-parse", "HEAD^")
+        n = self.review([finding("c1", 10, "Null input")])
+        self.run_script("merge-auto")
+        self.decide(n, [{"id": "F-001", "kind": "rejected", "rationale": "already handled",
+                         "evidence": "parse rejects null"}])
+        self.write("new.py", "print(1)")
+        self.run_script("snapshot")
+        for n in [1, 2]:
+            with self.subTest(round=n):
+                target = self.target(n)
+                self.assertEqual(parent, target["base_oid"])
+                with open(self.round_file(n, "codex-prompt.txt"), encoding="utf-8") as f:
+                    self.assertIn("git diff %s %s" % (parent, target["snapshot_oid"]), f.read())
+                with open(self.round_file(n, "ledger.json"), encoding="utf-8") as f:
+                    self.assertEqual([] if n == 1 else ["parse rejects null"],
+                                     [e["decision"]["evidence"] for e in json.load(f)])
+
+    def test_missing_prompt_does_not_revert_to_live_scope(self):
+        self.start_run(1)
+        self.run_script("snapshot")
+        os.remove(self.round_file(1, "codex-prompt.txt"))
+        self.assertIn("codex-prompt.txt", self.run_script("codex-cmd", check=False).stderr)
+
+    def test_resume_uses_only_the_selected_rounds_session(self):
+        self.start_run(2)
+        n = self.review([])
+        self.codex_stream(n, [])
+        self.run_script("codex-extract")
+        self.run_script("merge-auto")
+        self.decide(n, [])
+        self.run_script("snapshot")
+        self.assertNotEqual(0, self.run_script("codex-cmd", "2", "--resume", check=False).returncode)
+        self.codex_stream(2, [], session="s-2")
+        self.run_script("codex-extract")
+        for n in [1, 2]:
+            with self.subTest(round=n):
+                cmd = shlex.split(self.run_script("codex-cmd", str(n), "--resume").stdout)
+                self.assertEqual("s-%d" % n, cmd[cmd.index("resume") + 1])
+
+    def test_codex_extraction_requires_a_conclusive_verdict_for_approval(self):
+        self.start_run(1)
+        self.run_script("snapshot")
+        for verdict, expected in [("patch is correct", "approve"), ("unknown", "inconclusive"),
+                                  ("patch is incorrect", "revise")]:
+            with self.subTest(verdict=verdict):
+                self.codex_stream(1, [], verdict=verdict)
+                self.run_script("codex-extract")
+                with open(self.round_file(1, "codex.findings.json"), encoding="utf-8") as f:
+                    self.assertEqual(expected, json.load(f)["verdict"])
+
+    def test_codex_anchors_follow_python_scope(self):
+        self.write("app.py", "class Binding:\n    def retry(self):\n        pass\n"
+                   "def retry():\n    pass\ndef load():\n    def helper():\n        pass\n    return 1\n"
+                   "value = 2\n")
+        self.start_run(1)
+        self.run_script("snapshot")
+        lines = [3, 5, 8, 9, 10]
+        self.codex_stream(1, [(os.path.realpath(os.path.join(self.repo, "app.py")), line, "Issue") for line in lines])
+        self.run_script("codex-extract")
+        self.assertEqual(["Binding#retry", "retry", "load#helper", "load", None],
+                         [a[2] for a in self.codex_anchors(1)])
+
+    def test_markdown_fence_closes_only_on_a_long_enough_bare_marker(self):
+        text = "# Real\n````txt\n```\n````suffix\n# Sample\n`````  \nProse\n## Next\n~~~\n~~~lang\n# Code\n~~~\nEnd\n"
+        self.start_document_run(self.plan_in_repo(text=text))
+        target = self.emitted("snapshot")["target"]
+        self.codex_stream(1, [(target["document"], line, "Issue") for line in [7, 13]])
+        self.run_script("codex-extract")
+        self.assertEqual(["Real", "Next"], [a[2] for a in self.codex_anchors(1)])
 
     # ------------------------------------------------------------------ digest
 
