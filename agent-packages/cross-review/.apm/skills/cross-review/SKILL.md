@@ -430,10 +430,11 @@ Answer all four per fixed item, one clause each. Use `n/a` where a question does
 4. **What did the plan say, and does the code say it?** The §5c verdicts: `as planned`, or the
    deviation and why it stands.
 
-Write the fix report for the current `round`, with one decision per finding ID:
+Write the fix report for the current `round`, with one decision per finding ID. Copy `merged_digest` from
+the merge command or `status`. If it changes, reassess the findings before applying decisions.
 
 ```json
-{ "round": 2,
+{ "round": 2, "merged_digest": "sha256:...",
   "decisions": [
     { "id": "F-001", "kind": "fixed", "fix_shape": "removes_cause",
       "rationale": "The exporter quotes every field containing a delimiter.",
@@ -551,6 +552,8 @@ When both passes are available, tell the user what the deferred list holds and h
 (`git diff --stat <base_oid>`), and let them pick. Skip both when there are no deferred prose items and the
 fixes touched no commented declarations.
 
+After either pass edits files, repeat the §6 handoff check on the updated tree.
+
 ## Reviewing a document
 
 `--scope file:<path>` reviews a plan, a design, or an ADR before the code it describes exists. A defect found here
@@ -592,7 +595,7 @@ What changes against the steps above:
   `rounds/<N>/fix-report.json` with the decisions `ledger-apply` reads:
 
   ```json
-  { "round": 1,
+  { "round": 1, "merged_digest": "sha256:...",
     "decisions": [
       { "id": "F-001", "kind": "fixed", "fix_shape": "removes_cause",
         "rationale": "...", "evidence": "section and lines edited" } ] }

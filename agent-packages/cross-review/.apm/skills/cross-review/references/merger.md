@@ -30,9 +30,7 @@ Write a JSON file with exactly this shape:
       "contradicts": null
     }
   ],
-  "dropped": [
-    { "reviewer": "claude", "local_id": "claude-r1-5", "duplicate_of": "g1", "reason": "…" }
-  ]
+  "dropped": []
 }
 ```
 
@@ -49,17 +47,11 @@ Write a JSON file with exactly this shape:
 - `contradicts` names the group's sole peer in a contradictory pair, or `null`. No group can belong to two pairs.
 - `key` may be reused from the input or invented, as long as it is unique within your output.
 
-## Account for every finding
+## Account for every candidate
 
-Every finding in the input must appear exactly once, in one group's `members` or in `dropped`. The
-script checks this and fails the round if anything is missing or listed twice. It is not a
-formality: a lost finding looks exactly like a defect nobody found.
-
-## You may not drop anything but exact duplicates
-
-Set `duplicate_of` to the key of a group retaining the same reviewer's identical finding. Only the two
-ID fields may differ. Keep each distinct finding intact, even if you doubt it. The orchestrator decides
-which findings merit a fix.
+Place every member of `candidate_groups` in exactly one output group. The script already removed exact
+duplicates from each reviewer and carries them through the merge. Leave the output `dropped` list empty.
+Keep each distinct claim intact, even if you doubt it. The orchestrator decides which findings merit a fix.
 
 You also do not decide severity, confidence, agreement, blocking status, or identifiers. The script
 computes all of them from the grouping you produce.

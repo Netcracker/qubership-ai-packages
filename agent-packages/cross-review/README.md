@@ -30,8 +30,9 @@ Each run costs Codex and Claude tokens for up to six rounds. For a single-review
    test fails with its fix reverted (`scripts/teeth.py`).
 1. Records every decision in a ledger — fixed, rejected, or deferred, each with the evidence that
    settles it. A later round shows a refiled finding next to the evidence that retired it.
-1. Loops until nothing blocks, the round limit is reached, or two rounds raise the same findings,
-   then writes a report of what was fixed, what was rejected, and on what grounds.
+1. Reviews every fix again while rounds remain, including fixes to repeated or minor findings.
+   [Step 6](.apm/skills/cross-review/SKILL.md#6-loop-or-stop) sets the stop conditions. The report lists
+   what was fixed, what was rejected, and on what grounds.
 
 `scripts/review_run.py` performs every step that needs no judgment: run directories, snapshots,
 schema validation, merging, and the ledger. Run state lives outside the repository, so the review

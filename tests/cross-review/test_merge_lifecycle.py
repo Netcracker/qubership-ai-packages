@@ -125,7 +125,7 @@ class MergeLifecycleTest(ReviewRunCase):
 
     def assert_open_refile(self):
         path = self.artifact("fix-report", 2)
-        path.write_text(json.dumps({"round": 2, "decisions": []}), "utf-8")
+        path.write_text(json.dumps({"round": 2, "merged_digest": self.merged_digest(2), "decisions": []}), "utf-8")
         applied = self.emitted("ledger-apply", "--fix-report", str(path), "--allow-partial")
         self.assertEqual(1, applied["open_blocking"])
         out = self.emitted("report")
@@ -241,3 +241,28 @@ class MergeLifecycleTest(ReviewRunCase):
         self.run_script("merge-auto")
         self.assertEqual(True, self.decide(2, [])["stop"])
         self.assertEqual("clean", self.report()[0])
+
+    def test_a_revision_request_without_a_finding_cannot_be_settled(self):
+        self.start_run(1)
+        self.review([])
+        self.set_report(verdict="revise", checked_without_findings="Build fails")
+        self.run_script("merge-prep")
+        self.run_script("merge-auto")
+        self.decide(1, [])
+        out = self.emitted("report")
+        self.assertEqual(("items remaining", ["claude"]), (out["verdict"], out["degraded"]))
+        self.assertIn("Build fails", Path(out["file"]).read_text("utf-8"))
+
+    def test_decision_cannot_transfer_to_a_replacement_finding_in_the_same_round(self):
+        self.start_run(2)
+        self.review([finding("c", 1, "Missing guard")])
+        self.run_script("merge-auto")
+        self.decide(1, [FIXED])
+        self.file_report(1, [finding("c", 30, "Stale count")])
+        self.run_script("merge-prep")
+        merged = self.emitted("merge-auto")
+        proc = self.run_script("ledger-apply", "--fix-report", str(self.artifact("fix-report")), check=False)
+        self.assertNotEqual(0, proc.returncode)
+        self.assertIn("merged_digest", proc.stderr)
+        self.assertEqual(merged["merged_digest"], self.emitted("status")["merged_digest"])
+        self.decide(1, [dict(FIXED, rationale="Recompute count")])

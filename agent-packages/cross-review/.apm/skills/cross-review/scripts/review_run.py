@@ -614,6 +614,11 @@ def scope_sentence(state: Dict[str, Any], n: int, snap: str,
     return out
 
 
+PREEXISTING_MARKER = "[preexisting]"
+PREEXISTING_PROMPT = ("For problems outside the change, put %s after the priority in each title. "
+                      "Exclude these problems from your correctness verdict." % PREEXISTING_MARKER)
+
+
 TASK_PROMPT_LIMIT = 6000
 
 
@@ -662,8 +667,7 @@ def codex_prompt(state: Dict[str, Any], n: int, snap: str,
         out.append(task)
         out.append("--- end task statement ---")
         out.append("")
-    out.append("Focus on defects this diff introduces. Report pre-existing problems separately and "
-               "mark them as such.")
+    out.append(PREEXISTING_PROMPT)
     out.append("")
     out.append("Review adversarially. For each behavior the diff changes, try to build the input, "
                "the state, or the sequence that breaks it rather than reading for plausibility. "
@@ -788,7 +792,7 @@ def document_prompt(state: Dict[str, Any], n: int, doc: Path, fixes_patch: Optio
                "specification or decision record, does it amend that rule, in the same change where the file can "
                "change? A follow-up settles it only where the file cannot change in this change.")
     out.append("")
-    out.append("Mark problems in existing code that the plan neither causes nor has to change as pre-existing.")
+    out.append(PREEXISTING_PROMPT)
     out.append("")
     text = doc.read_text("utf-8")
     if len(text) > DOCUMENT_PROMPT_LIMIT:
@@ -956,6 +960,7 @@ def build_codex_report(review_output: Optional[Dict[str, Any]], repo: Path, n: i
     For a `file:` run, ``document`` holds the document's label, the round's copy, and the original.
     """
     findings = []
+    preexisting = []
     verdict = "inconclusive"
     explanation = ""
     if review_output:
@@ -973,6 +978,11 @@ def build_codex_report(review_output: Optional[Dict[str, Any]], repo: Path, n: i
                 rel == document[0] or Path(abs_path).resolve() in (document[1].resolve(), document[2].resolve()))
             if on_document:
                 rel = document[0]
+            title = re.sub(r"^\[P\d\]\s*", "", f.get("title") or "").strip()
+            if title.startswith(PREEXISTING_MARKER):
+                preexisting.append("%s:%s %s — %s" % (rel, start, title[len(PREEXISTING_MARKER):].strip(),
+                                                      f.get("body") or ""))
+                continue
             symbol = (document_heading(document[1], start) if on_document
                       else guess_symbol(repo, rel, start) if rel else None)
             findings.append({
@@ -981,7 +991,7 @@ def build_codex_report(review_output: Optional[Dict[str, Any]], repo: Path, n: i
                 "severity": CODEX_PRIORITY_TO_SEVERITY.get(f.get("priority"), "major"),
                 "confidence": float(f.get("confidence_score") or 0.5),
                 "category": "correctness",
-                "title": re.sub(r"^\[P\d\]\s*", "", f.get("title") or "").strip(),
+                "title": title,
                 "why": f.get("body") or "",
                 "evidence": "%s:%s-%s" % (rel, start, rng.get("end")) if rel else "",
                 "depends_on_premise": None,
@@ -1006,7 +1016,7 @@ def build_codex_report(review_output: Optional[Dict[str, Any]], repo: Path, n: i
         },
         "verdict": verdict,
         "findings": findings,
-        "preexisting": [],
+        "preexisting": preexisting,
         "checked_without_findings": explanation[:600],
     }
 
@@ -1087,6 +1097,9 @@ def cmd_merge_prep(args: argparse.Namespace) -> None:
         if report["status"] != "ok" or report["round"] != n or report["reviewer"] != leg:
             degraded.append(leg)
             continue
+        if report["verdict"] == "revise" and not report["findings"]:
+            report["verdict"] = "inconclusive"
+            report["checked_without_findings"] = "Revision requested without findings. " + report["checked_without_findings"]
         if report["verdict"] == "inconclusive":
             degraded.append(leg)
         t = report["target"]
@@ -1388,7 +1401,7 @@ def merge_with(d: Path, state: Dict[str, Any], n: int, prep: Dict[str, Any],
     state["status"] = "awaiting_fixes"
     write_state(d, state)
     same_site = {i["id"]: ids for i in items if (ids := same_site_fixes(state, i, n))}
-    emit({"file": str(out), "items": len(items), "blocking": merged["stats"]["blocking"],
+    emit({"file": str(out), "merged_digest": entry["merged"], "items": len(items), "blocking": merged["stats"]["blocking"],
           "degraded": prep["degraded"], "stale": prep["target"]["stale"],
           "same_site": same_site, "families": family_summary(state),
           "next": "read %s, decide each item, then run ledger-apply" % out})
@@ -1668,6 +1681,8 @@ def cmd_ledger_apply(args: argparse.Namespace) -> None:
         if dec["id"] in decisions:
             die("More than one decision for %s in round %d." % (dec["id"], n))
         decisions[dec["id"]] = dec
+    if report.get("merged_digest") != entry["merged"]:
+        die("The fix report needs the current merged_digest. Read status and reassess the current merged.json.")
     rewind_round(state, n)
 
     undecided = [i["id"] for i in merged["items"] if i["blocking"] and i["id"] not in decisions]
@@ -1939,6 +1954,7 @@ def cmd_status(args: argparse.Namespace) -> None:
         "scope": scope_flags(state), "round": n, "max_rounds": state["max_rounds"],
         "status": state["status"], "reviewer_name": "rvw-%s-claude" % state["run_id"],
         "agents": state["agents"],
+        "merged_digest": state["rounds"][-1]["merged"] if n and phase in ("ledger-apply", "done") else None,
         "ledger_open": [e["id"] for e in state["ledger"] if e["status"] in ("open", "regressed")],
         "stop_reason": state["stop_reason"], "next": nxt,
     }

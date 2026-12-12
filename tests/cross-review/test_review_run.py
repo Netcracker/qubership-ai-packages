@@ -1,5 +1,6 @@
 """review_run.py against a throwaway git repository, driven through its command line: the digest that fences a
 reviewer's reading, the ledger ids a round may reuse, how findings are paired, and the verdict a run ends on."""
+import hashlib
 import json
 import os
 import shlex
@@ -98,10 +99,14 @@ class ReviewRunCase(unittest.TestCase):
         with open(self.round_file(n, "claude.findings.json"), "w", encoding="utf-8") as f:
             json.dump(report, f)
 
+    def merged_digest(self, n):
+        with open(self.round_file(n, "merged.json"), "rb") as f:
+            return "sha256:" + hashlib.sha256(f.read()).hexdigest()
+
     def decide(self, n, decisions):
         path = self.round_file(n, "fix-report.json")
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"round": n, "decisions": decisions}, f)
+            json.dump({"round": n, "merged_digest": self.merged_digest(n), "decisions": decisions}, f)
         return self.emitted("ledger-apply", "--fix-report", path)
 
     def merge_apply(self, n, groups):
@@ -249,6 +254,20 @@ class ReviewRunTest(ReviewRunCase):
                 self.run_script("codex-extract")
                 with open(self.round_file(1, "codex.findings.json"), encoding="utf-8") as f:
                     self.assertEqual(expected, json.load(f)["verdict"])
+
+    def test_codex_separates_marked_context_from_ordinary_findings(self):
+        self.start_run(1, legs="codex")
+        self.run_script("snapshot")
+        path = os.path.realpath(os.path.join(self.repo, "app.py"))
+        self.codex_stream(1, [(path, 4, "[preexisting] Broken fixture"),
+                              (path, 5, "New code drops pre-existing settings")])
+        self.run_script("codex-extract")
+        self.run_script("merge-prep")
+        self.run_script("merge-auto")
+        with open(self.round_file(1, "merged.json"), encoding="utf-8") as f:
+            merged = json.load(f)
+        self.assertEqual(["New code drops pre-existing settings"], [i["title"] for i in merged["items"]])
+        self.assertEqual(["app.py:4 Broken fixture — body"], merged["reviewer_notes"][0]["preexisting"])
 
     def test_codex_anchors_follow_python_scope(self):
         self.write("app.py", "class Binding:\n    def retry(self):\n        pass\n"
@@ -416,7 +435,7 @@ class ReviewRunTest(ReviewRunCase):
             json.dump(merged, f)
         fix_report = self.round_file(n, "fix-report.json")
         with open(fix_report, "w", encoding="utf-8") as f:
-            json.dump({"round": n, "decisions": [self.fixed("F-001", "removes_cause")]}, f)
+            json.dump({"round": n, "merged_digest": self.merged_digest(n), "decisions": [self.fixed("F-001", "removes_cause")]}, f)
         proc = self.run_script("ledger-apply", "--fix-report", fix_report, check=False)
         self.assertNotEqual(0, proc.returncode, "ledger-apply exit code")
         self.assertIn("more than one item the id F-001", proc.stderr)
@@ -570,7 +589,7 @@ class ReviewRunTest(ReviewRunCase):
     def ledger_apply_fails(self, n, decisions):
         path = self.round_file(n, "fix-report.json")
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"round": n, "decisions": decisions}, f)
+            json.dump({"round": n, "merged_digest": self.merged_digest(n), "decisions": decisions}, f)
         proc = self.run_script("ledger-apply", "--fix-report", path, check=False)
         self.assertNotEqual(0, proc.returncode, "ledger-apply exit code")
         return proc.stderr
