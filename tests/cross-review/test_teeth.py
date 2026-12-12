@@ -35,6 +35,7 @@ raise SystemExit(rules.get("exit", 1 if any("failure" in c for c in cases) else 
 
 class TeethTest(unittest.TestCase):
     def setUp(self):
+        self.env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
         self.scratch = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.scratch)
         self.dir = os.path.join(self.scratch, "candidate")
@@ -64,7 +65,7 @@ class TeethTest(unittest.TestCase):
         self.write("teeth.json", json.dumps(config).encode())
         options = list(args) if "--dir" in args else ["--config", "teeth.json", *args]
         proc = subprocess.run([sys.executable, os.path.abspath(SCRIPT), *options], cwd=self.dir,
-                              env=dict(os.environ, TMPDIR=self.scratch), capture_output=True, encoding="utf-8")
+                              env=dict(self.env, TMPDIR=self.scratch), capture_output=True, encoding="utf-8")
         return proc.returncode, proc.stdout + proc.stderr
 
     def reports(self, baseline, reverted, expect=None):
@@ -157,7 +158,7 @@ if Path("app.txt").read_bytes() == b"broken":
         os.mkdir(selected)
 
         def git(*args):
-            subprocess.run(["git", "-C", selected, *args], capture_output=True, check=True)
+            subprocess.run(["git", "-C", selected, *args], env=self.env, capture_output=True, check=True)
 
         git("init")
         old, new = Path(selected, "old.txt"), Path(selected, "new.txt")
@@ -200,10 +201,11 @@ Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcas
         self.assertEqual(0, code, out)
         for name in ("first", "second"):
             self.assertIn(f"{name}: teeth", out)
-        self.assertFalse(old.exists())
+        self.assertFalse(old.exists(), old)
         self.assertEqual("new", new.read_text())
         self.assertEqual("candidate", tracked.read_text())
-        self.assertFalse(Path(selected, "marker").exists())
+        marker = Path(selected, "marker")
+        self.assertFalse(marker.exists(), marker)
         invalid = dict(revert, id="bad", restore_from="no-such-ref", paths=["new.txt"])
         code, out = self.invoke(dict(shared, reverts=[invalid]), "--repo", selected)
         self.assertNotEqual(0, code, out)
