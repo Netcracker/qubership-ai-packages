@@ -51,10 +51,54 @@ class TeethTest(unittest.TestCase):
         if expect:
             revert["expect"] = expect
         config = {"command": [sys.executable, "suite.py"], "results_glob": "reports/TEST-*.xml", "reverts": [revert]}
+        return self.invoke(config)
+
+    def invoke(self, config, *args):
         self.write("teeth.json", json.dumps(config).encode())
-        proc = subprocess.run([sys.executable, os.path.abspath(SCRIPT), "--config", "teeth.json"], cwd=self.dir,
+        options = list(args) if "--dir" in args else ["--config", "teeth.json", *args]
+        proc = subprocess.run([sys.executable, os.path.abspath(SCRIPT), *options], cwd=self.dir,
                               capture_output=True, encoding="utf-8")
-        return proc.returncode, proc.stdout
+        return proc.returncode, proc.stdout + proc.stderr
+
+    def test_invalid_requests_stop_before_running_the_suite(self):
+        self.write("app.txt", b"fixed")
+        self.write("rules.json", b'{"tests": {"regression":"when-broken"}}')
+        edit = {"file": "app.txt", "find": "fixed", "replace": "broken"}
+        revert = {"id": "one", "edits": [edit]}
+        for reason, reverts, args in [
+            ("absent", [revert], ["--only", "absent"]),
+            ("absent", [revert], ["--only", "one", "--only", "absent"]),
+            ("no revert", [], []),
+            ("duplicate", [revert, revert], []),
+            ("expects", [dict(revert, expects=["unrelated"])], []),
+            ("expect", [dict(revert, expect=[])], []),
+            ("match", [dict(revert, edits=[dict(edit, match="fixed")])], []),
+        ]:
+            with self.subTest(reason=reason, args=args):
+                code, out = self.invoke({"command": [sys.executable, "suite.py"],
+                                         "results_glob": "reports/*.xml", "reverts": reverts}, *args)
+                self.assertNotEqual(0, code, out)
+                self.assertIn(reason, out)
+                self.assertNotIn("baseline: running", out)
+
+    def test_directory_baseline_needs_no_reverts_but_all_does(self):
+        self.write("app.txt", b"fixed")
+        self.write("rules.json", b'{"tests": {"regression":"when-broken"}}')
+        os.mkdir(os.path.join(self.dir, "checks"))
+        shared = {"command": [sys.executable, "suite.py"], "results_glob": "reports/*.xml"}
+        self.write("checks/_config.json", json.dumps(shared).encode())
+        code, out = self.invoke({}, "--dir", "checks", "--baseline-only")
+        self.assertEqual(0, code, out)
+        code, out = self.invoke({}, "--dir", "checks", "--all")
+        self.assertNotEqual(0, code, out)
+        self.write("checks/fix.json", b'{"edits":[{"file":"app.txt","find":"fixed","replace":"broken"}]}')
+        code, out = self.invoke({}, "--dir", "checks", "--only", "fix")
+        self.assertEqual(0, code, out)
+        self.assertIn("fix: teeth", out)
+        self.write("checks/_config.json", json.dumps(dict(shared, expects=[])).encode())
+        code, out = self.invoke({}, "--dir", "checks", "--all")
+        self.assertNotEqual(0, code, out)
+        self.assertIn("expects", out)
 
     def test_a_revert_puts_back_the_original_bytes_of_a_crlf_file(self):
         self.write("app.txt", b"fixed\r\nsecond\r\n")

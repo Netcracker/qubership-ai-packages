@@ -5,7 +5,7 @@ fix is undone and the test is watched failing. This runs that check from a JSON 
 throwaway script, and it refuses to turn a build that never ran into a verdict.
 
 Usage:
-    python3 teeth.py --config teeth.json [--only F-016] [--baseline-only]
+    python3 teeth.py --config teeth.json [--only F-016 | --baseline-only]
     python3 teeth.py --dir <review_dir>/teeth --only F-013 --only F-017
     python3 teeth.py --dir <review_dir>/teeth --all
 
@@ -221,6 +221,58 @@ def verdict_for(revert, failed, baseline):
     return "PARTIAL", f"{detail}; newly failing: {', '.join(new_failures)}"
 
 
+def check_fields(item, required, optional=()):
+    if not isinstance(item, dict):
+        raise SystemExit("expected a JSON object")
+    missing = set(required).difference(item)
+    unknown = set(item).difference(required, optional)
+    if missing:
+        raise SystemExit(f"missing fields: {sorted(missing)}")
+    if unknown:
+        raise SystemExit(f"unknown fields: {sorted(unknown)}")
+
+
+def strings(values):
+    return isinstance(values, list) and values and all(isinstance(v, str) and v for v in values)
+
+
+def selected_reverts(config, only, baseline_only):
+    check_fields(config, ["command", "results_glob"], ["reverts"])
+    if not strings(config["command"]) or not strings([config["results_glob"]]):
+        raise SystemExit("expected a command array and a results_glob string")
+    items = config.get("reverts", [])
+    if not isinstance(items, list):
+        raise SystemExit("reverts must be an array")
+    ids = set()
+    for item in items:
+        check_fields(item, ["id"], ["edits", "expect", "restore_from", "paths"])
+        if not strings([item["id"]]):
+            raise SystemExit("expected a nonempty revert id")
+        rid = item["id"]
+        if rid in ids:
+            raise SystemExit(f"duplicate revert id: {rid}")
+        ids.add(rid)
+        if "expect" in item and not strings(item["expect"]):
+            raise SystemExit(f"{rid}: expect must list one or more test names")
+        if "paths" in item or "restore_from" in item:
+            if not strings(item.get("paths")) or not strings([item.get("restore_from")]):
+                raise SystemExit(f"{rid}: restore_from requires a ref and a list of paths")
+        edits = item.get("edits", [])
+        if not isinstance(edits, list) or not (edits or "restore_from" in item):
+            raise SystemExit(f"{rid}: provide edits or restore_from with paths")
+        for edit in edits:
+            check_fields(edit, ["file", "find", "replace"])
+            if not strings([edit["file"], edit["find"]]) or not isinstance(edit["replace"], str):
+                raise SystemExit(f"{rid}: expected a file, nonempty find text and a replacement string")
+
+    unknown = set(only).difference(ids)
+    if unknown:
+        raise SystemExit(f"unknown revert ids: {sorted(unknown)}")
+    if not items and not baseline_only:
+        raise SystemExit("no reverts selected")
+    return [item for item in items if not only or item["id"] in only]
+
+
 def load_directory(dirpath):
     """Reads one revert per file, with the shared test command from _config.json beside them."""
     d = pathlib.Path(dirpath)
@@ -228,32 +280,36 @@ def load_directory(dirpath):
     if not shared_file.exists():
         raise SystemExit(f"{dirpath}: no _config.json naming the command and results_glob")
     shared = json.loads(shared_file.read_text())
+    check_fields(shared, ["command", "results_glob"])
     reverts = []
     for f in sorted(d.glob("*.json")):
         if f.name.startswith("_") or f.name.startswith("."):
             continue
         item = json.loads(f.read_text())
+        if not isinstance(item, dict):
+            raise SystemExit(f"{f}: expected a revert object")
         item.setdefault("id", f.stem)
         reverts.append(item)
-    return {"command": shared["command"], "results_glob": shared["results_glob"], "reverts": reverts}
+    return dict(shared, reverts=reverts)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", help="one JSON file with command, results_glob and reverts")
-    parser.add_argument("--dir", help="directory holding one revert per file, plus _config.json")
-    parser.add_argument("--only", action="append", default=[], help="run only these revert ids")
-    parser.add_argument("--all", action="store_true", help="run every revert in the directory")
-    parser.add_argument("--baseline-only", action="store_true")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", help="one JSON file with command, results_glob and reverts")
+    source.add_argument("--dir", help="directory holding one revert per file, plus _config.json")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--only", action="append", default=[], help="run only these revert ids")
+    mode.add_argument("--all", action="store_true", help="run every revert in the directory")
+    mode.add_argument("--baseline-only", action="store_true")
     parser.add_argument("--repo", default=".")
     args = parser.parse_args()
 
-    if not args.config and not args.dir:
-        raise SystemExit("pass --config <file> or --dir <directory>")
     if args.dir and not (args.only or args.all or args.baseline_only):
         raise SystemExit("--dir needs --only <id>, repeatable, or --all")
     config = load_directory(args.dir) if args.dir else json.loads(pathlib.Path(args.config).read_text())
 
+    reverts = selected_reverts(config, args.only, args.baseline_only)
     print("baseline: running the suite with every fix in place", flush=True)
     baseline, note = run_once(config)
     if baseline is None:
@@ -267,9 +323,7 @@ def main():
         return 0
 
     results = []
-    for revert in config["reverts"]:
-        if args.only and not args.all and revert["id"] not in args.only:
-            continue
+    for revert in reverts:
         try:
             saved = apply_revert(revert, args.repo)
         except Stale as exc:
