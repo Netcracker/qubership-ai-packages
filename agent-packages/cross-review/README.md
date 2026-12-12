@@ -31,7 +31,8 @@ Each run costs Codex and Claude tokens for up to six rounds. For a single-review
 1. Records every decision in a ledger — fixed, rejected, or deferred, each with the evidence that
    settles it. A later round shows a refiled finding next to the evidence that retired it.
 1. Reviews every fix again while rounds remain, including fixes to repeated or minor findings.
-   [Step 6](.apm/skills/cross-review/SKILL.md#6-loop-or-stop) sets the stop conditions. The report lists
+   `ledger-apply` decides when the loop stops; [step 6](.apm/skills/cross-review/SKILL.md#6-loop-or-stop) says what
+   follows. The report lists
    what was fixed, what was rejected, and on what grounds.
 
 `scripts/review_run.py` performs every step that needs no judgment: run directories, snapshots,

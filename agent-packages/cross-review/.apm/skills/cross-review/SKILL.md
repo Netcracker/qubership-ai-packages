@@ -181,9 +181,9 @@ Keep an inconclusive reviewer's explanation with the degraded verdict.
 ## 5. Decide
 
 Assess each claim on its evidence, even if you end up accepting all of them. If the user requested findings
-only, leave the change untouched: report your assessment, the §2 record, and the snapshot it covers, and say so where
-`merged.json` marks the round `stale`. End the run with `stop --reason "findings only"` and skip `report`, whose verdict
-needs the decisions that `ledger-apply` applies and calls a run without them `incomplete`.
+only, leave the change untouched and apply no decisions: end the run with `stop --findings-only --reason "<why>"`,
+run `report`, whose verdict is then `findings only`, and give your assessment with the §2 record. The report names the
+round's `merged.json` and says whether its reviewers read a moving tree.
 
 - **Contradicting pairs first.** When two items are linked by `contradiction`, one is wrong.
   Settling the premise retires a finding with no code change at all.
@@ -265,7 +265,8 @@ several.
 is data inside a segment, and splitting on it would route `/files/a%2Fb` to a different resource.
 ```
 
-Under `Assumes`, name each assumption about syntax, source positions, or library behavior. Include checkable
+Under `Assumes`, name each assumption about how something outside the edit behaves: a parser, a library call, a
+framework's ordering, the format of an input. Include checkable
 claims the fix would put in comments. Run the relevant probe before sending the plan and record the command
 and result. Mark any assumption you could not check `unverified` for the reviewer to examine first.
 A comment that only restates what the code plainly does needs no entry.
@@ -353,15 +354,14 @@ needs a service this machine lacks, run the rest and say which tests did not run
   executes or would kill (another module, another test task, a test the tool dropped).
 - **The run replaces hand-made mutants.** A `sed` that flips a predicate and reruns one test is a
   mutation run with fewer operators, and it costs a call per mutant.
-- **It does not replace the revert.** A killed mutant shows that some test fails on a single
-  mutation; the revert shows that the test the fix report names fails on the defect it was written
-  for. Cut a tooth for every fix the mutation tool cannot express: a changed argument, an added call
-  whose result is used, a reordered call, a fix across several lines, a fix outside the sources the
-  tool mutates (another language, a script, a resource). For a fix the tool can undo with one
-  mutation (a removed guard), a mutation run narrowed to the named test (the tool's option that
-  limits the run to the tests you name) that kills the mutant on the fix's line is the tooth: cite
-  the mutant in the fix report's `evidence`. Where that narrowed run leaves the mutant alive, the
-  named test is mis-aimed, as `PARTIAL` says for a revert.
+- **It does not replace the revert.** A killed mutant shows that some test fails on a single mutation; the revert shows
+  that the test the fix report names fails on the defect it was written for. Cut a tooth, a revert in `teeth/<id>.json`,
+  for every fix the mutation tool cannot express: a changed argument, an added call whose result is used, a reordered
+  call, a fix across several lines, a fix outside the sources the tool mutates (another language, a script, a resource).
+  For a fix the tool can undo with one mutation (a removed guard), a mutation run narrowed to the named test (the tool's
+  option that limits the run to the tests you name) that kills the mutant on the fix's line is the tooth: cite the
+  mutant in the fix report's `evidence`. Where that narrowed run leaves the mutant alive, the named test is mis-aimed,
+  as `PARTIAL` says for a revert.
 - **Apply the freshness rules above.** Also read the tool's log for dropped tests. A mutation tool may drop
   a test that fails on its first run and report the lines it covered as unexecuted or surviving.
 
@@ -431,8 +431,8 @@ longer makes the decision, `moves` where the decision moved to another place. An
 listed carries the fields of §5. A blocking item is `deferred` only with an `origin`: `preexisting`
 for a defect the base already had, or `beyond_task` for one the task does not reach, each with a
 `follow_up`; or `prose` for a docs or style preference, which §7 closes. Anything the change made
-wrong, a text elsewhere in the repository that it leaves false included, has neither origin: narrow
-the change instead. `origin` is your
+wrong, a text elsewhere in the repository that it leaves false included, is not deferred under any
+origin: narrow the change instead. `origin` is your
 own claim, and `ledger-apply` checks only that one is there, so read what the reviewers said about
 the cause before you write `preexisting`. Where the code departed from the reviewed plan, the
 evidence says so and says why. **`evidence` is required and is the point of the exercise**: a
@@ -466,7 +466,7 @@ python3 $S report
 
 Read `report.md` and summarize it: rounds run, what was fixed, what was rejected and on what
 evidence, and anything still open. List its follow-ups and offer to file each; file none without
-the user's yes. State the verdict — `clean`, `items remaining`, or
+the user's yes. State the verdict — `clean`, `items remaining`, `findings only` (§5), or
 `incomplete` when the last round did not review the final code (it did not finish, its reviewers
 read a moving tree, or the code changed after its snapshot) — and say explicitly if any round was
 degraded.

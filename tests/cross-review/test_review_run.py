@@ -559,6 +559,44 @@ class ReviewRunTest(ReviewRunCase):
         self.assertNotEqual(first, self.run_dir, "run directory of the replacing run")
         self.assertEqual(self.run_dir, self.emitted("status")["review_dir"])
 
+    def stopped_after_one_merged_round(self, *stop_args, digest_end=None):
+        """Run round 1 to merge-auto with one finding and no decisions, stop the run, and return its status line."""
+        self.start_run(2)
+        self.write("app.py", SOURCE.replace("line 10", "changed 10"))
+        self.review([finding("c1", 10, "Null input")], digest_end=digest_end)
+        self.run_script("merge-auto")
+        self.run_script("stop", "--reason", "assessment only", *stop_args)
+        return self.emitted("status")["next"]
+
+    def test_a_findings_only_stop_reports_findings_and_no_verdict_on_fixes(self):
+        nxt = self.stopped_after_one_merged_round("--findings-only")
+        self.assertEqual(("review_run.py report", ("findings only", [])), (nxt, self.report()),
+                         "(next step status prints, report verdict and gap note)")
+
+    def report_notes(self):
+        out = self.emitted("report")
+        with open(out["file"], encoding="utf-8") as f:
+            return out["verdict"], [line for line in f.read().splitlines() if line.startswith("> ")]
+
+    def test_a_findings_only_report_names_the_findings_and_a_moving_tree(self):
+        self.stopped_after_one_merged_round("--findings-only", digest_end="sha256:" + "0" * 32)
+        verdict, notes = self.report_notes()
+        self.assertEqual(("findings only", True, True),
+                         (verdict, any("merged.json" in n for n in notes), any("tree that changed" in n for n in notes)),
+                         "(report verdict, a note names merged.json, a note says the tree moved)")
+
+    def test_a_round_decided_after_a_findings_only_stop_gets_an_ordinary_verdict(self):
+        self.stopped_after_one_merged_round("--findings-only")
+        self.decide(1, [{"id": "F-001", "kind": "rejected", "rationale": "already handled",
+                         "evidence": "parse rejects null"}])
+        self.assertEqual("clean", self.report_notes()[0], "report verdict")
+
+    def test_an_early_stop_without_decisions_still_reports_incomplete(self):
+        self.stopped_after_one_merged_round()
+        verdict, notes = self.report()
+        self.assertEqual(("incomplete", True), (verdict, any("decisions were not applied" in n for n in notes)),
+                         "(report verdict, note names the missing decisions)")
+
     def test_init_starts_a_new_run_once_the_previous_one_stopped(self):
         self.start_run(max_rounds=1)
         self.run_script("stop", "--reason", "done")

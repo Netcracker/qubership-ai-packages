@@ -16,7 +16,7 @@ review that produced the plan. Read, in this order:
 
 1. `fix-plan.md` — the whole file, amendments included.
 2. `merged.json` — the findings the plan answers, for context on what each item is for.
-3. `state.json`: its `fix_log` and `families`, for the items attack 2 reads them for.
+3. `state.json`: its `fix_log` and `families`, for the `Change` against `Invariant` attack below.
 4. The declarations the plan names, and only those: the method it edits, the predicate it calls, the
    test it says it will strengthen. Open a file to check a claim the plan makes about it.
 

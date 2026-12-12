@@ -709,7 +709,7 @@ def ledger_lines(state: Dict[str, Any], subject: str) -> List[str]:
     if case_families:
         out.append("Properties an earlier fix handled by adding a case, with the findings that reported "
                    "them. The next failure is usually an input next to the ones those fixes handled: "
-                   "one level deeper, through a wrapper or a generic call, through a subtype, or two "
+                   "one level deeper, through another caller or a wrapper, or two "
                    "handled shapes combined. Try those, not the handled inputs.")
         for name, fam in case_families.items():
             out.append("- %s (%s)" % (name, ", ".join(sorted({m["id"] for m in fam["members"]}))))
@@ -2018,7 +2018,19 @@ def cmd_report(args: argparse.Namespace) -> None:
     # round finished, its reviewers read a still tree, and the tree has not changed since.
     unconfirmed = last_round_gap(d, state)
     undecided = state["rounds"] and state["rounds"][-1].get("blocking_out")
-    if open_blocking or undecided or degraded:
+    last = state["rounds"][-1] if state["rounds"] else {}
+    if state.get("findings_only") and last.get("blocking_in") is not None and last.get("blocking_out") is None:
+        # The decisions were never meant to be applied, so the gap last_round_gap reports for them is not one. A
+        # round decided after the stop is an ordinary round, and the verdicts below cover it.
+        verdict = "findings only"
+        merged = round_dir(d, last["n"]) / "merged.json"
+        lines += ["> No decisions were applied: the findings of round %d are in %s." % (last["n"], merged), ""]
+        stale = last.get("stale")
+        if stale is None:
+            stale = json.loads(merged.read_text("utf-8"))["target"]["stale"]
+        if stale:
+            lines += ["> The reviewers of round %d read a tree that changed while they read it." % last["n"], ""]
+    elif open_blocking or undecided or degraded:
         verdict = "items remaining"
     elif unconfirmed:
         verdict = "incomplete"
@@ -2107,8 +2119,9 @@ def cmd_stop(args: argparse.Namespace) -> None:
     state = read_state(d)
     state["status"] = "stopped"
     state["stop_reason"] = args.reason
+    state["findings_only"] = args.findings_only
     write_state(d, state)
-    emit({"status": "stopped", "stop_reason": args.reason})
+    emit({"status": "stopped", "stop_reason": args.reason, "findings_only": args.findings_only})
 
 
 def emit(obj: Dict[str, Any]) -> None:
@@ -2195,6 +2208,8 @@ def main() -> None:
 
     s = sub.add_parser("stop", help="end the run and record why")
     s.add_argument("--reason", required=True)
+    s.add_argument("--findings-only", action="store_true",
+                   help="the run reports findings and applies no decisions, so report gives no verdict on fixes")
     s.set_defaults(func=cmd_stop)
 
     s = sub.add_parser("report", help="write the final report and delete the snapshot refs no later round needs")
