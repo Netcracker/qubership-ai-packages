@@ -136,6 +136,14 @@ class ReviewRunCase(unittest.TestCase):
 
 
 class ReviewRunTest(ReviewRunCase):
+    def test_run_directory_is_private_even_under_a_shared_temp_root(self):
+        old_mask = os.umask(0o022)
+        try:
+            self.start_run(1)
+        finally:
+            os.umask(old_mask)
+        self.assertEqual(0o700, os.stat(self.run_dir).st_mode & 0o777)
+
     # ------------------------------------------------------------------ digest
 
     def test_digest_is_stable_while_the_tree_is_unchanged(self):

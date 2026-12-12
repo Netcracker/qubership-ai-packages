@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Dict, List, NoReturn, Optional, Tuple
@@ -325,10 +326,11 @@ def cmd_init(args: argparse.Namespace) -> None:
             die("cannot read the task statement %s: %s" % (args.task, exc))
         if not task_text.strip():
             die("the task statement %s is empty" % args.task)
-    run_id = hashlib.sha1(("%s|%f" % (repo, time.time())).encode()).hexdigest()[:6]
-    tmp = Path(os.environ.get("TMPDIR", "/tmp"))
-    d = (tmp / "claude-review" / ("%s-%s" % (repo.name, run_id))).resolve()
-    (d / "rounds").mkdir(parents=True, exist_ok=True)
+    tmp = Path(os.environ.get("TMPDIR") or tempfile.gettempdir())
+    tmp.mkdir(parents=True, exist_ok=True)
+    d = Path(tempfile.mkdtemp(prefix="claude-review-", dir=str(tmp))).resolve()
+    run_id = d.name[len("claude-review-"):]
+    (d / "rounds").mkdir()
     # A copy, so an edit to the original mid-run cannot change what later rounds are told the change is for.
     task_path = None
     if task_text is not None:
