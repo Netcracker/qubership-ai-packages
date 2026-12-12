@@ -332,7 +332,7 @@ def cmd_init(args: argparse.Namespace) -> None:
         "round": 0,
         "max_rounds": args.max_rounds,
         "status": "initialized",
-        "codex": {"parent_session_id": None, "rollout_path": None, "rounds": {}},
+        "codex": {"rollout_path": None, "rounds": {}},
         "agents": [],
         "rounds": [],
         "ledger": [],
@@ -797,9 +797,9 @@ def cmd_codex_cmd(args: argparse.Namespace) -> None:
         # Adjudication only. A resumed session tries to start the review tool and the default
         # sandbox refuses it the in-process app-server it needs, so the agent falls back to a
         # hand-written review: this form yields prose, not findings.
-        sid = state["codex"].get("parent_session_id")
+        sid = state["codex"]["rounds"].get(str(n), {}).get("session_id")
         if not sid:
-            die("no codex session recorded yet; run a review round before resuming")
+            die("no Codex session recorded for round %d. Run codex-extract for that round first." % n)
         cmd = (CODEX_DEADLINE + "codex exec -C %s resume %s --json --output-schema %s -o %s -"
                % (sh(state["repo_root"]), sh(sid),
                   sh(str(SCHEMA_DIR / "adjudication.schema.json")),
@@ -880,8 +880,6 @@ def cmd_codex_extract(args: argparse.Namespace) -> None:
     out = rd / "codex.findings.json"
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", "utf-8")
 
-    if session_id:
-        state["codex"]["parent_session_id"] = session_id
     state["codex"]["rounds"][str(n)] = {
         "session_id": session_id, "status": status,
         "findings": len(report["findings"]), "source": source,
@@ -951,7 +949,8 @@ def build_codex_report(review_output: Optional[Dict[str, Any]], repo: Path, n: i
     explanation = ""
     if review_output:
         explanation = review_output.get("overall_explanation", "") or ""
-        verdict = "revise" if "incorrect" in (review_output.get("overall_correctness") or "") else "approve"
+        verdict = {"patch is correct": "approve", "patch is incorrect": "revise"}.get(
+            review_output.get("overall_correctness"), "inconclusive")
         for i, f in enumerate(review_output.get("findings") or [], start=1):
             loc = f.get("code_location") or {}
             rng = loc.get("line_range") or {}
@@ -984,8 +983,6 @@ def build_codex_report(review_output: Optional[Dict[str, Any]], repo: Path, n: i
                 },
                 "introduced_by_diff": True,
             })
-    if not findings and status == "ok":
-        verdict = "approve"
     return {
         "status": status,
         "reviewer": "codex",

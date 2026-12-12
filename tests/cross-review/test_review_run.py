@@ -164,6 +164,33 @@ class ReviewRunTest(ReviewRunCase):
         self.run_script("codex-extract")
         self.assertEqual(["Real", "Next"], [a[2] for a in self.codex_anchors(1)])
 
+    def test_resume_uses_only_the_selected_rounds_session(self):
+        self.start_run(2)
+        n = self.review([])
+        self.codex_stream(n, [])
+        self.run_script("codex-extract")
+        self.run_script("merge-auto")
+        self.decide(n, [])
+        self.run_script("snapshot")
+        self.assertNotEqual(0, self.run_script("codex-cmd", "2", "--resume", check=False).returncode)
+        self.codex_stream(2, [], session="s-2")
+        self.run_script("codex-extract")
+        for n in [1, 2]:
+            with self.subTest(round=n):
+                cmd = shlex.split(self.run_script("codex-cmd", str(n), "--resume").stdout)
+                self.assertEqual("s-%d" % n, cmd[cmd.index("resume") + 1])
+
+    def test_codex_extraction_requires_a_conclusive_verdict_for_approval(self):
+        self.start_run(1)
+        self.run_script("snapshot")
+        for verdict, expected in [("patch is correct", "approve"), ("unknown", "inconclusive"),
+                                  ("patch is incorrect", "revise")]:
+            with self.subTest(verdict=verdict):
+                self.codex_stream(1, [], verdict=verdict)
+                self.run_script("codex-extract")
+                with open(self.round_file(1, "codex.findings.json"), encoding="utf-8") as f:
+                    self.assertEqual(expected, json.load(f)["verdict"])
+
     # ------------------------------------------------------------------ digest
 
     def test_digest_is_stable_while_the_tree_is_unchanged(self):
@@ -812,15 +839,15 @@ class ReviewRunTest(ReviewRunCase):
         with open(self.round_file(n, "target.json"), encoding="utf-8") as f:
             return json.load(f)
 
-    def codex_stream(self, n, locations):
+    def codex_stream(self, n, locations, session="s-1", verdict="patch is incorrect"):
         """Write round n's codex stream with one finding per (absolute path, line, title) in locations."""
         findings = [{"title": "[P1] " + title, "body": "body", "confidence_score": 0.9, "priority": 1,
                      "code_location": {"absolute_file_path": path, "line_range": {"start": line, "end": line}}}
                     for path, line, title in locations]
-        records = [{"type": "session_meta", "payload": {"session_id": "s-1"}},
+        records = [{"type": "session_meta", "payload": {"session_id": session}},
                    {"type": "event_msg", "payload": {"type": "item_completed", "item": {
                        "type": "ExitedReviewMode", "review_output": {
-                           "findings": findings, "overall_correctness": "patch is incorrect",
+                           "findings": findings, "overall_correctness": verdict,
                            "overall_explanation": "e"}}}}]
         with open(self.round_file(n, "codex.jsonl"), "w", encoding="utf-8") as f:
             f.write("".join(json.dumps(r) + "\n" for r in records))
