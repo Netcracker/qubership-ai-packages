@@ -11,8 +11,8 @@ API contract is large whatever its size, because it can contradict rules in file
 version bump, any other change to comments or docs only, or a one-file fix under that size gets `final-review` alone.
 
 Use `--scope uncommitted` for work you have not committed or `--scope base:<branch>` for a branch.
-Pass the task statement in `--task`. Follow `cross-review` §§1–2 for prerequisites and verification and §6
-for the handoff to `final-review` or implementation.
+Pass the task statement in `--task`. Follow `cross-review` §§1–2 for prerequisites and verification, §6 for the
+handoff check, §6b for the final review, and its section on reviewing a document for when a plan may be implemented.
 
 A plan for such a block gets its own run before the code is written: `--scope file:<path>`, run from the repository the
 plan is about, with the task statement in `--task`. The file may be a plan-mode plan outside the repository, a design

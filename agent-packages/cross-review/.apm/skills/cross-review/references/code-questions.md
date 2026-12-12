@@ -34,8 +34,17 @@ finding where it applies.
   contract in a doc comment), read that statement on its own. Where it still states the old behavior, file the finding
   against this change. A follow-up settles it only where that file cannot change in this change, such as an accepted
   decision record or a file in another repository.
-- **Is every claim it carries true?** Text the change moves or copies from another file is read as if written now, and
-  a claim about what another open pull request or branch does is checked at its current head.
+- **Is every claim it carries true?** A comment or a doc comment the change adds or leaves above changed code is a claim
+  the compiler does not check: one that states something the code does not do is a defect, because the next reader
+  believes it. Text the change moves or copies from another file is read as if written now, and a claim about what
+  another open pull request or branch does is checked at its current head.
+- **Which members of a set does it leave out?** Where the change claims to cover a set, such as the states of a
+  protocol, the constants of an enum, or the options of a configuration, take the members from that source rather than
+  from the diff, and name each one the code does not handle. A top-to-bottom read misses the case nobody wrote a line
+  for.
+- **Does each behavior it introduces, changes, or newly relies on have a test?** One of this repository's code with no
+  test that would fail without it is a finding. Behavior the change only carries over, as a rename does, owes none, and
+  neither does the documented contract of a library it calls.
 - **Is it wrong under restart, a race, or partial failure?** A restart between two writes, a second instance racing
   the first, a truncated file, a cancellation halfway through. Ask each one only where the code can meet it: a restart
   where state outlives a call, a race where two callers can run at once, a partial failure where an operation reads or

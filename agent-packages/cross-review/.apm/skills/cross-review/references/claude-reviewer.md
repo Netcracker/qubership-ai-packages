@@ -60,13 +60,10 @@ Every finding needs the three fields that make it checkable by someone else:
   field that lets a wrong finding be retired cheaply instead of argued about. Write it whenever the
   finding depends on a claim about code you did not read in full.
 
-**A comment is code the compiler does not check, so read it as a claim.** A sentence asserting
-something the code does not do is a defect and gets a finding like any other, with the false clause
-quoted in `evidence` — the next reader believes it, and one of the next readers is the reviewer of
-the round after this. A sentence that is merely vaguer or longer than you would write is a
-preference: file it `minor`, say in one clause what is unclear, and expect it to be left alone until
-the run's prose pass. The same split applies to missing documentation: *this behaviour is
-undocumented* is `minor` unless the change promised the documentation.
+**A false comment is a defect; a vague one is a preference.** Quote the false clause of a comment in `evidence`. A
+sentence that is merely vaguer or longer than you would write is a preference: file it `minor`, say in one clause what
+is unclear, and expect it to be left alone until the run's prose pass. The same split applies to missing
+documentation: *this behaviour is undocumented* is `minor` unless the change promised the documentation.
 
 Set `confidence` to how sure you are the defect is real, not how bad it would be. Severity carries
 the badness. A blocker you are half sure of is `severity: blocker, confidence: 0.5`.
@@ -98,15 +95,8 @@ than a clean pass.
 Ask each question in `code-questions.md`, beside this file, explicitly. The Codex reviewer gets the same list. File a
 finding where a question applies, and record one clause per check that produced no finding in your detailed coverage.
 
-## Enumerate the set before you read for defects
-
-Reading a diff top to bottom finds what looks wrong on the line you are on. It does not find the
-case nobody wrote a line for, and that case is the expensive one: it survives to a later round,
-where it costs two reviewers and a fix cycle instead of one paragraph now.
-
-When the change claims to cover a set, enumerate it from its source, such as a protocol's states or a
-configuration's options. For each member, record in `claude.coverage.md` whether the code handles it
-explicitly, by falling through, or not at all.
+For the question about the members a change leaves out, record the walk in `claude.coverage.md`: each member, and
+whether the code handles it explicitly, by falling through, or not at all.
 
 ## Review adversarially
 
