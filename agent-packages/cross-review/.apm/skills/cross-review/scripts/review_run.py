@@ -733,8 +733,7 @@ DOCUMENT_PROMPT_LIMIT = 60000
 def document_prompt(state: Dict[str, Any], n: int, doc: Path, fixes_patch: Optional[Path]) -> str:
     """Build the Codex prompt for a `file:` run, which reviews a document rather than a diff.
 
-    The prompt carries the document with line numbers, so that Codex anchors its findings on the
-    same lines the Claude reviewer reads in the round's copy.
+    Include the round's copy with line numbers or point Codex to that copy if the text is too long.
     """
     label = state["scope"]["label"]
     if n == 1:
@@ -742,7 +741,7 @@ def document_prompt(state: Dict[str, Any], n: int, doc: Path, fixes_patch: Optio
     else:
         out = ["Re-review round %d of this document. Report prioritized, actionable findings." % n, ""]
     out.append("The document is `%s`, a plan or a design written before the code it describes. Anchor every "
-               "finding at the file `%s` and at the line numbers below, and quote the lines it is about."
+               "finding at `%s` using the document's line numbers and quote the affected lines."
                % (label, label))
     out.append("")
     out.append("The working directory is the repository the document is about. Read the code there to check "

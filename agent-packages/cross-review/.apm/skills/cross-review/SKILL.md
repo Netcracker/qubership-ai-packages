@@ -572,8 +572,8 @@ What changes against the steps above:
 
 - **Step 2.** `snapshot` copies the document into `rounds/<N>/document/` and records the copy as `document` in
   `target.json`. Both reviewers read that copy, so their line numbers agree. Do not edit the document until step 5.
-- **Step 3.** The Codex prompt carries the document itself, with line numbers, and from round 2 the diff of your edits.
-  The Claude reviewer takes a different role file:
+- **Step 3.** Codex receives the numbered document or a path to the round's copy if the text is too long.
+  From round 2, the prompt also includes the diff of your edits. The Claude reviewer takes a different role file:
 
   > Read `$CR/references/document-reviewer.md` first (`cat $CR/references/document-reviewer.md`). That file is your
   > role definition: follow it as your operating instructions, including its response contract.
