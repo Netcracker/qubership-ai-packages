@@ -9,6 +9,12 @@ Usage:
     python3 teeth.py --dir <review_dir>/teeth --only F-013 --only F-017
     python3 teeth.py --dir <review_dir>/teeth --all
 
+Use --repo to select the candidate directory (default: current directory). The baseline and each
+revert run in separate temporary copies of its working files. A Git checkout contributes tracked
+and nonignored untracked files, without Git metadata. Use relative paths for edits, restored files,
+reports and project scripts. The suite must work in a copy and keep project writes there. The
+optional timeout sets a deadline in seconds per command (default 1800).
+
 In directory mode each revert is its own file, `<id>.json`, holding the same object the `reverts`
 list holds, with the run's `command` and `results_glob` in a `_config.json` beside them. One file per
 revert is what makes a revert outlive the round that wrote it: a later round rewrites the code an
@@ -51,7 +57,7 @@ in `find` matches either ending, and a bare one in `replace` takes the ending it
 compose: each one matches the file as the edits before it left it, so a revert may take several
 edits to one file, and an edit may follow a `restore_from` on the same path. A `restore_from`
 revert takes each path back to the state it has in that git ref, which is the whole fix undone and
-needs no patch text.
+needs no patch text. A file added by the fix disappears, and a deleted one comes back.
 
 These rules keep a stale answer from reading as a real one, and they are the reason to run this
 rather than a hand-written loop:
@@ -68,12 +74,15 @@ rather than a hand-written loop:
 """
 
 import argparse
-import glob
 import json
+import math
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -85,12 +94,12 @@ def qualified(test):
     return f"{classname}.{name}" if classname else name
 
 
-def read_reports(results_glob, newer_than):
+def read_reports(work, results_glob, newer_than):
     """Keep skipped tests in the inventory so that shorthand names must still be unique."""
     outcomes = {}
-    for path in glob.glob(results_glob):
+    for path in work.glob(results_glob):
         try:
-            if pathlib.Path(path).stat().st_mtime <= newer_than:
+            if path.stat().st_mtime <= newer_than:
                 continue
             root = ET.parse(path).getroot()
         except (OSError, ET.ParseError, LookupError, ValueError) as exc:
@@ -114,15 +123,21 @@ def read_reports(results_glob, newer_than):
     return outcomes, ""
 
 
-def run_once(config):
-    """Runs the configured command and returns (outcomes or None, note)."""
+def run_once(config, work):
+    """Run the suite in its own copy and read only that attempt's reports."""
     command = list(config["command"])
     if any("gradlew" in part for part in command):
         command += [a for a in GRADLE_FRESHNESS_ARGS if a not in command]
+    timeout = config.get("timeout", 1800)
     stamp = time.time()
     time.sleep(1.05)  # report mtimes have to land strictly after the stamp
-    proc = subprocess.run(command, capture_output=True, text=True)
-    outcomes, reason = read_reports(config["results_glob"], stamp)
+    try:
+        proc = subprocess.run(command, cwd=work, capture_output=True, text=True, errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None, f"command timed out after {timeout} seconds"
+    except OSError as exc:
+        return None, str(exc)
+    outcomes, reason = read_reports(work, config["results_glob"], stamp)
     # A failing exit is explained only by a failed test; without one, the build or the runner broke
     # and the reports it left say nothing about the code.
     if outcomes is None or (proc.returncode != 0 and "failed" not in outcomes.values()):
@@ -140,46 +155,69 @@ class Stale(Exception):
     """A revert whose text no longer matches the code, usually because a later fix rewrote it."""
 
 
-def apply_revert(revert, repo):
-    """Applies one revert and returns the original bytes keyed by path."""
-    saved = {}
-    for path in revert.get("paths", []) + [e["file"] for e in revert.get("edits", [])]:
-        p = pathlib.Path(path)
-        saved.setdefault(path, p.read_bytes())
-    try:
-        if "restore_from" in revert:
-            for path in revert["paths"]:
-                old = subprocess.run(
-                    ["git", "-C", repo, "show", f"{revert['restore_from']}:{path}"],
-                    capture_output=True,
-                )
-                if old.returncode != 0:
-                    raise SystemExit(
-                        f"{revert['id']}: git show failed for {path}: {old.stderr.decode(errors='replace').strip()}"
-                    )
-                pathlib.Path(path).write_bytes(old.stdout)
-        for edit in revert.get("edits", []):
-            # Read what is on disk rather than the saved copy, so that a second edit to one file
-            # sees the first one, and so that an edit after a restore_from applies to the restored
-            # text.
-            # surrogateescape round-trips every byte, so the lines the edit does not touch keep their
-            # endings.
-            target = pathlib.Path(edit["file"])
-            text = target.read_bytes().decode("utf-8", "surrogateescape")
-            matches = list(newline_pattern(edit["find"]).finditer(text))
-            if len(matches) != 1:
-                raise Stale(
-                    f"{revert['id']}: 'find' matches {len(matches)} times in {edit['file']}, want 1"
-                )
-            m = matches[0]
-            new = with_endings(edit["replace"], m.groups() or (line_ending(text, m.end()),))
-            target.write_bytes((text[: m.start()] + new + text[m.end():]).encode("utf-8", "surrogateescape"))
-    except BaseException:
-        # A half-applied revert leaves the tree modified, and every later verdict would describe
-        # code nobody wrote. SystemExit is not an Exception, so catch wider.
-        restore(saved)
-        raise
-    return saved
+def git(repo, *args):
+    proc = subprocess.run(["git", "-C", repo, *args], capture_output=True)
+    if proc.returncode:
+        raise SystemExit(proc.stderr.decode(errors="replace").strip())
+    return proc.stdout
+
+
+def copy_candidate(repo, candidate):
+    """Freeze the working files once so that builds cannot change later attempts' inputs."""
+    if not repo.is_dir() or repo in candidate.parents:
+        raise SystemExit("choose an existing --repo and a temporary directory outside it")
+    if not (repo / ".git").exists():
+        shutil.copytree(repo, candidate, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+    else:
+        candidate.mkdir()
+        paths = git(repo, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+        for name in set(paths.split(b"\0")) - {b""}:
+            path = os.fsdecode(name)
+            source = repo / path
+            target = candidate / path
+            if source.parent.resolve() != source.parent:
+                continue
+            if source.is_symlink() or source.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target, follow_symlinks=False)
+    for directory, folders, files in os.walk(candidate):
+        for name in folders + files:
+            link = pathlib.Path(directory, name)
+            if link.is_symlink() and (os.path.isabs(os.readlink(link)) or candidate not in link.resolve().parents):
+                raise SystemExit(f"cannot isolate link outside the candidate: {link.relative_to(candidate)}")
+
+
+def restore_file(repo, work, ref, path):
+    entry = git(repo, "--literal-pathspecs", "ls-tree", "-z", ref, "--", path)
+    target = work / path
+    if target.is_symlink() or target.is_file():
+        target.unlink()
+    elif not entry:
+        raise Stale(f"{path} is absent from both the candidate and {ref}")
+    if not entry:
+        return
+    mode, kind, oid = entry.partition(b"\t")[0].split()
+    if kind != b"blob" or mode not in (b"100644", b"100755"):
+        raise Stale(f"{path} is not a regular file at {ref}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(git(repo, "cat-file", "blob", oid))
+    target.chmod(0o755 if mode == b"100755" else 0o644)
+
+
+def apply_revert(revert, repo, work):
+    for path in revert.get("paths", []):
+        restore_file(repo, work, revert["restore_from"], path)
+    for edit in revert.get("edits", []):
+        target = work / edit["file"]
+        if not target.is_file():
+            raise Stale(f"missing file: {edit['file']}")
+        text = target.read_bytes().decode("utf-8", "surrogateescape")
+        matches = list(newline_pattern(edit["find"]).finditer(text))
+        if len(matches) != 1:
+            raise Stale(f"'find' matches {len(matches)} times in {edit['file']}, want 1")
+        m = matches[0]
+        new = with_endings(edit["replace"], m.groups() or (line_ending(text, m.end()),))
+        target.write_bytes((text[: m.start()] + new + text[m.end():]).encode("utf-8", "surrogateescape"))
 
 
 def newline_pattern(find):
@@ -211,12 +249,6 @@ def line_ending(text, pos):
         return after.group()
     before = re.findall(r"\r?\n", text[:pos])
     return before[-1] if before else "\n"
-
-
-def restore(saved):
-    """Writes back the bytes apply_revert saved."""
-    for path, data in saved.items():
-        pathlib.Path(path).write_bytes(data)
 
 
 def verdict_for(revert, outcomes, baseline):
@@ -260,13 +292,22 @@ def check_fields(item, required, optional=()):
 
 
 def strings(values):
-    return isinstance(values, list) and values and all(isinstance(v, str) and v for v in values)
+    return isinstance(values, list) and bool(values) and all(isinstance(v, str) and v for v in values)
+
+
+def check_path(path):
+    if not strings([path]) or pathlib.Path(path).is_absolute() or ".." in pathlib.Path(path).parts:
+        raise SystemExit(f"expected a repository-relative path: {path}")
 
 
 def selected_reverts(config, only, baseline_only):
-    check_fields(config, ["command", "results_glob"], ["reverts"])
-    if not strings(config["command"]) or not strings([config["results_glob"]]):
-        raise SystemExit("expected a command array and a results_glob string")
+    check_fields(config, ["command", "results_glob"], ["reverts", "timeout"])
+    timeout = config.get("timeout", 1800)
+    if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
+        raise SystemExit("expected a positive timeout in seconds")
+    check_path(config["results_glob"])
+    if not strings(config["command"]):
+        raise SystemExit("expected a command array")
     items = config.get("reverts", [])
     if not isinstance(items, list):
         raise SystemExit("reverts must be an array")
@@ -284,12 +325,15 @@ def selected_reverts(config, only, baseline_only):
         if "paths" in item or "restore_from" in item:
             if not strings(item.get("paths")) or not strings([item.get("restore_from")]):
                 raise SystemExit(f"{rid}: restore_from requires a ref and a list of paths")
+            for path in item["paths"]:
+                check_path(path)
         edits = item.get("edits", [])
         if not isinstance(edits, list) or not (edits or "restore_from" in item):
             raise SystemExit(f"{rid}: provide edits or restore_from with paths")
         for edit in edits:
             check_fields(edit, ["file", "find", "replace"])
-            if not strings([edit["file"], edit["find"]]) or not isinstance(edit["replace"], str):
+            check_path(edit["file"])
+            if not strings([edit["find"]]) or not isinstance(edit["replace"], str):
                 raise SystemExit(f"{rid}: expected a file, nonempty find text and a replacement string")
 
     unknown = set(only).difference(ids)
@@ -307,7 +351,7 @@ def load_directory(dirpath):
     if not shared_file.exists():
         raise SystemExit(f"{dirpath}: no _config.json naming the command and results_glob")
     shared = json.loads(shared_file.read_text())
-    check_fields(shared, ["command", "results_glob"])
+    check_fields(shared, ["command", "results_glob"], ["timeout"])
     reverts = []
     for f in sorted(d.glob("*.json")):
         if f.name.startswith("_") or f.name.startswith("."):
@@ -337,8 +381,24 @@ def main():
     config = load_directory(args.dir) if args.dir else json.loads(pathlib.Path(args.config).read_text())
 
     reverts = selected_reverts(config, args.only, args.baseline_only)
+    repo = pathlib.Path(args.repo).resolve()
+    with tempfile.TemporaryDirectory(prefix="teeth-") as tmp:
+        candidate = pathlib.Path(tmp).resolve() / "candidate"
+        copy_candidate(repo, candidate)
+        return verify(config, repo, candidate, reverts, args.baseline_only)
+
+
+def attempt(config, repo, candidate, revert=None):
+    with tempfile.TemporaryDirectory(dir=candidate.parent) as tmp:
+        work = shutil.copytree(candidate, pathlib.Path(tmp, "work"), symlinks=True)
+        if revert is not None:
+            apply_revert(revert, repo, work)
+        return run_once(config, work)
+
+
+def verify(config, repo, candidate, reverts, baseline_only):
     print("baseline: running the suite with every fix in place", flush=True)
-    baseline, note = run_once(config)
+    baseline, note = attempt(config, repo, candidate)
     if baseline is None:
         print(f"baseline: NO RESULT — {note}")
         return 2
@@ -347,31 +407,24 @@ def main():
         print(f"baseline: {len(failures)} already failing, discounted from every verdict: {failures}")
     else:
         print("baseline: green")
-    if args.baseline_only:
+    if baseline_only:
         return 0
 
     results = []
     for revert in reverts:
         try:
-            saved = apply_revert(revert, args.repo)
+            outcomes, note = attempt(config, repo, candidate, revert)
         except Stale as exc:
-            results.append((revert["id"], "PATCH DID NOT APPLY", str(exc)))
-            print(f"{results[-1][0]}: {results[-1][1]} — {results[-1][2]}", flush=True)
-            continue
-        try:
-            outcomes, note = run_once(config)
-        finally:
-            restore(saved)
-        if outcomes is None:
-            results.append((revert["id"], "NO RESULT", note))
+            verdict, detail = "PATCH DID NOT APPLY", str(exc)
         else:
-            results.append((revert["id"],) + verdict_for(revert, outcomes, baseline))
-        print(f"{results[-1][0]}: {results[-1][1]} — {results[-1][2]}", flush=True)
+            verdict, detail = ("NO RESULT", note) if outcomes is None else verdict_for(revert, outcomes, baseline)
+        results.append((revert["id"], verdict))
+        print(f"{revert['id']}: {verdict} — {detail}", flush=True)
 
-    print("\nrestored the tree; summary:")
-    for rid, verdict, detail in results:
+    print("\nsummary:")
+    for rid, verdict in results:
         print(f"  {verdict:<9} {rid}")
-    return 0 if all(v == "teeth" for _, v, _ in results) else 1
+    return 0 if all(v == "teeth" for _, v in results) else 1
 
 
 if __name__ == "__main__":

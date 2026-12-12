@@ -1,12 +1,14 @@
 """teeth.py against a throwaway suite, driven through its command line: the verdict it gives a revert, the runs it
-refuses to read, and the bytes it puts back."""
+refuses to read, and the bytes the suite sees."""
 import json
 import os
+import signal
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "..", "agent-packages", "cross-review", ".apm", "skills",
                       "cross-review", "scripts", "teeth.py")
@@ -15,10 +17,11 @@ SCRIPT = os.path.join(os.path.dirname(__file__), "..", "..", "agent-packages", "
 # copies the app.txt it read to seen.bin, writes a JUnit report, and exits 1 when a test failed, or with the exit code
 # rules.json forces.
 SUITE = """
-import json, os
+import json, os, sys
 rules = json.load(open("rules.json"))
 app = open("app.txt", "rb").read()
-open("seen.bin", "wb").write(app)
+if len(sys.argv) > 1:
+    open(sys.argv[1], "wb").write(app)
 broken = b"broken" in app
 cases = []
 for name, when in rules["tests"].items():
@@ -32,8 +35,11 @@ raise SystemExit(rules.get("exit", 1 if any("failure" in c for c in cases) else 
 
 class TeethTest(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.dir)
+        self.scratch = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.scratch)
+        self.dir = os.path.join(self.scratch, "candidate")
+        os.mkdir(self.dir)
+        self.seen = Path(self.scratch, "seen.bin")
         self.write("suite.py", SUITE.encode())
 
     def write(self, name, data):
@@ -45,19 +51,20 @@ class TeethTest(unittest.TestCase):
             return f.read()
 
     def teeth(self, rules, expect=None, find="fixed", replace="broken", edits=None, glob="reports/TEST-*.xml"):
-        """Run teeth.py with one revert of app.txt, by default "fixed" to "broken"; return (exit code, stdout)."""
+        """Run one revert of app.txt and return the exit code and combined output."""
         self.write("rules.json", json.dumps(rules).encode())
         revert = {"id": "F-001", "edits": edits or [{"file": "app.txt", "find": find, "replace": replace}]}
         if expect:
             revert["expect"] = expect
-        config = {"command": [sys.executable, "suite.py"], "results_glob": glob, "reverts": [revert]}
+        config = {"command": [sys.executable, "suite.py", str(self.seen)], "results_glob": glob,
+                  "reverts": [revert]}
         return self.invoke(config)
 
     def invoke(self, config, *args):
         self.write("teeth.json", json.dumps(config).encode())
         options = list(args) if "--dir" in args else ["--config", "teeth.json", *args]
         proc = subprocess.run([sys.executable, os.path.abspath(SCRIPT), *options], cwd=self.dir,
-                              capture_output=True, encoding="utf-8")
+                              env=dict(os.environ, TMPDIR=self.scratch), capture_output=True, encoding="utf-8")
         return proc.returncode, proc.stdout + proc.stderr
 
     def reports(self, baseline, reverted, expect=None):
@@ -115,6 +122,93 @@ for index, xml in enumerate(contents):
                 self.assertIn("F-001: NO RESULT", out)
                 self.assertIn(reason, out)
 
+    def test_canceling_a_revert_never_changes_the_live_file(self):
+        self.write("app.txt", b"fixed")
+        self.write("suite.py", b"""
+import os, pathlib, signal
+if pathlib.Path("app.txt").read_bytes() == b"broken":
+    os.kill(os.getppid(), signal.SIGTERM)
+else:
+    pathlib.Path("TEST.xml").write_text('<testsuite><testcase name="test"/></testsuite>')
+""")
+        code, out = self.teeth({}, glob="TEST.xml")
+        self.assertEqual(-signal.SIGTERM, code, out)
+        self.assertEqual(b"fixed", self.read("app.txt"))
+
+    def test_timed_out_suite_cannot_supply_a_verdict(self):
+        self.write("app.txt", b"fixed")
+        self.write("suite.py", b"""
+from pathlib import Path
+import time
+Path("TEST.xml").write_text('<testsuite><testcase name="test"/></testsuite>')
+if Path("app.txt").read_bytes() == b"broken":
+    time.sleep(2)
+""")
+        code, out = self.invoke({"command": [sys.executable, "suite.py"], "results_glob": "TEST.xml",
+                                 "timeout": 1, "reverts": [{"id": "slow", "edits": [
+                                     {"file": "app.txt", "find": "fixed", "replace": "broken"}]}]})
+        self.assertEqual(1, code, out)
+        self.assertIn("slow: NO RESULT", out)
+        self.assertIn("timed out", out)
+        self.assertEqual(b"fixed", self.read("app.txt"))
+
+    def test_restoring_from_git_includes_added_and_deleted_files_in_the_selected_repo(self):
+        selected = os.path.join(self.scratch, "selected")
+        os.mkdir(selected)
+
+        def git(*args):
+            subprocess.run(["git", "-C", selected, *args], capture_output=True, check=True)
+
+        git("init")
+        old, new = Path(selected, "old.txt"), Path(selected, "new.txt")
+        old.write_text("old")
+        tracked = Path(selected, "tracked.txt")
+        tracked.write_text("previous")
+        git("add", "old.txt", "tracked.txt")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "initial")
+        old.unlink()
+        new.write_text("new")
+        tracked.write_text("candidate")
+        Path(selected, ".gitignore").write_text("*.tmp\n")
+        Path(selected, "staged.tmp").write_text("staged")
+        git("add", "-f", "staged.tmp")
+        Path(selected, "ignored.tmp").touch()
+        Path(selected, "suite.py").write_text("""
+from pathlib import Path
+assert Path("staged.tmp").read_text() == "staged"
+assert not Path("ignored.tmp").exists()
+assert not Path("marker").exists()
+Path("marker").touch()
+old, new = Path("old.txt"), Path("new.txt")
+if old.exists():
+    assert old.read_text() == "old" and not new.exists()
+    assert Path("tracked.txt").read_text() == "previous"
+    result = "<failure/>"
+else:
+    assert new.read_text() == "new"
+    assert Path("tracked.txt").read_text() == "candidate"
+    result = ""
+Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcase></testsuite>')
+""")
+        shared = {"command": [sys.executable, "suite.py"], "results_glob": "TEST.xml"}
+        revert = {"restore_from": "HEAD", "paths": ["old.txt", "new.txt", "tracked.txt"]}
+        os.mkdir(os.path.join(self.dir, "checks"))
+        self.write("checks/_config.json", json.dumps(shared).encode())
+        for name in ("first", "second"):
+            self.write(f"checks/{name}.json", json.dumps(revert).encode())
+        code, out = self.invoke({}, "--dir", "checks", "--repo", selected, "--all")
+        self.assertEqual(0, code, out)
+        for name in ("first", "second"):
+            self.assertIn(f"{name}: teeth", out)
+        self.assertFalse(old.exists())
+        self.assertEqual("new", new.read_text())
+        self.assertEqual("candidate", tracked.read_text())
+        self.assertFalse(Path(selected, "marker").exists())
+        invalid = dict(revert, id="bad", restore_from="no-such-ref", paths=["new.txt"])
+        code, out = self.invoke(dict(shared, reverts=[invalid]), "--repo", selected)
+        self.assertNotEqual(0, code, out)
+        self.assertIn("no-such-ref", out)
+
     def test_invalid_requests_stop_before_running_the_suite(self):
         self.write("app.txt", b"fixed")
         self.write("rules.json", b'{"tests": {"regression":"when-broken"}}')
@@ -128,6 +222,8 @@ for index, xml in enumerate(contents):
             ("expects", [dict(revert, expects=["unrelated"])], []),
             ("expect", [dict(revert, expect=[])], []),
             ("match", [dict(revert, edits=[dict(edit, match="fixed")])], []),
+            ("repository-relative", [dict(revert, edits=[dict(edit, file="../app.txt")])], []),
+            ("repository-relative", [dict(revert, paths=[self.dir], restore_from="HEAD")], []),
         ]:
             with self.subTest(reason=reason, args=args):
                 code, out = self.invoke({"command": [sys.executable, "suite.py"],
@@ -191,7 +287,7 @@ for index, xml in enumerate(contents):
                 code, out = self.teeth({"tests": {"regression": "when-broken"}}, expect=["regression"],
                                        find=find, replace=replace)
                 self.assertEqual((0, "teeth"), (code, out.splitlines()[-1].split()[0]), out)
-                self.assertEqual(reverted, self.read("seen.bin"), "app.txt during the revert")
+                self.assertEqual(reverted, self.seen.read_bytes(), "app.txt during the revert")
                 self.assertEqual(original, self.read("app.txt"), "app.txt after the restore")
 
     def test_an_expected_test_that_already_fails_with_the_fix_in_place_is_partial(self):
