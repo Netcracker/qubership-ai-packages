@@ -246,10 +246,13 @@ def snapshot_ref(run_id: str, n: int) -> str:
 
 def worktree_tree(repo: Path, index: Path) -> str:
     """Write the working tree, untracked files included, as a tree object, through a scratch index."""
-    if index.exists():
-        index.unlink()
+    real_index = Path(run(["git", "rev-parse", "--git-path", "index"], cwd=repo).strip())
     env = {"GIT_INDEX_FILE": str(index)}
-    run(["git", "read-tree", "HEAD"], cwd=repo, env=env)
+    # git add skips ignored paths unless the index already tracks them, including forced additions.
+    if (repo / real_index).exists():
+        shutil.copyfile(repo / real_index, index)
+    elif index.exists():
+        index.unlink()
     run(["git", "add", "-A"], cwd=repo, env=env)
     return run(["git", "write-tree"], cwd=repo, env=env).strip()
 
@@ -519,7 +522,7 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
         if doc:
             patch = document_diff(state["scope"]["label"], Path(prev["document"]), doc)
         else:
-            patch = run(["git", "diff", "%s..%s" % (prev_snap, snap)], cwd=repo)
+            patch = candidate_patch(repo, prev_snap, snap)
         (rd / "fixes.patch").write_text(patch, "utf-8")
 
     prompt = (document_prompt(state, n, doc, rd / "fixes.patch" if n > 1 else None) if doc
@@ -535,6 +538,21 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
     emit({"round": n, "review_dir": str(d), "target": target,
           "reviewer_name": "rvw-%s-claude" % state["run_id"],
           "next": "review_run.py codex-cmd %d" % n})
+
+
+def candidate_patch(repo: Path, before: str, after: str) -> str:
+    return run(["git", "diff", "--binary", before, after, "--"], cwd=repo)
+
+
+def cmd_candidate_diff(args: argparse.Namespace) -> None:
+    d = resolve_dir(args.dir, args.repo)
+    state = read_state(d)
+    n = args.round if args.round is not None else state["round"]
+    if is_document(state) or not 1 <= n <= state["round"]:
+        die("candidate-diff needs an existing code review round")
+    repo = Path(state["repo_root"])
+    snap = state["rounds"][n - 1]["target"]["snapshot_oid"]
+    sys.stdout.write(candidate_patch(repo, snap, worktree_tree(repo, d / "candidate.index")))
 
 
 def scope_flags(state: Dict[str, Any]) -> str:
@@ -2025,7 +2043,7 @@ def last_round_gap(d: Path, state: Dict[str, Any]) -> Optional[str]:
         ["git", "rev-parse", "%s^{tree}" % snap], cwd=Path(state["repo_root"])).strip()
     if worktree_tree(Path(state["repo_root"]), d / "report.index") != reviewed:
         return ("the code changed after round %d took its snapshot, and no round reviewed the change; "
-                "`git diff %s` shows the tracked part of it. %s" % (n, snap, another))
+                "`review_run.py candidate-diff %d` shows it. %s" % (n, n, another))
     return None
 
 
@@ -2064,6 +2082,10 @@ def main() -> None:
 
     s = sub.add_parser("snapshot", help="open the next round: pin the tree and write its prompt")
     s.set_defaults(func=cmd_snapshot)
+
+    s = sub.add_parser("candidate-diff", help="diff a round snapshot against the whole current candidate")
+    s.add_argument("round", nargs="?", type=int)
+    s.set_defaults(func=cmd_candidate_diff)
 
     s = sub.add_parser("codex-cmd", help="print the codex command for a round")
     s.add_argument("round", nargs="?", type=int)

@@ -191,6 +191,44 @@ class ReviewRunTest(ReviewRunCase):
                 with open(self.round_file(1, "codex.findings.json"), encoding="utf-8") as f:
                     self.assertEqual(expected, json.load(f)["verdict"])
 
+    def git_output(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.repo, env=self.env, text=True).strip()
+
+    def add_candidates(self):
+        self.write(".gitignore", "*.log\n")
+        self.write("generated.log", "staged\n")
+        self.git("add", "-f", "generated.log")
+        self.write("generated.log", "working bytes\n")
+        self.write("ignored.log", "skip\n")
+        self.write("new test.py", "test\n")
+        os.remove(os.path.join(self.repo, "app.py"))
+
+    def test_snapshot_uses_working_bytes_of_force_added_files(self):
+        self.start_run(1)
+        self.add_candidates()
+        snap = self.emitted("snapshot")["target"]["snapshot_oid"]
+        self.assertEqual([".gitignore", "generated.log", "new test.py"],
+                         self.git_output("ls-tree", "--name-only", snap).splitlines())
+        self.assertEqual("working bytes", self.git_output("show", snap + ":generated.log"))
+        self.assertEqual("staged", self.git_output("show", ":generated.log"))
+
+    def test_candidate_diff_matches_next_snapshot_without_staging(self):
+        self.start_run(2)
+        n = self.review([])
+        self.run_script("merge-auto")
+        self.decide(n, [])
+        self.add_candidates()
+        index = self.git_output("write-tree")
+        patch = self.run_script("candidate-diff", str(n)).stdout
+        self.assertEqual(index, self.git_output("write-tree"))
+        self.assertIn("+test\n", patch)
+        self.assertIn("+working bytes\n", patch)
+        self.assertIn("-line 1\n", patch)
+        self.assertNotIn("ignored.log", patch)
+        self.run_script("snapshot")
+        with open(self.round_file(2, "fixes.patch"), encoding="utf-8") as f:
+            self.assertEqual(patch, f.read())
+
     # ------------------------------------------------------------------ digest
 
     def test_digest_is_stable_while_the_tree_is_unchanged(self):
