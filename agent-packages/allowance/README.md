@@ -13,7 +13,24 @@ Use `status` at any point in a long session. Without a budget it reports the ful
 With a budget it counts changes since `start`, including runner receipts and outstanding reservations.
 `status --total` always reads the current transcript tree from the beginning. It excludes separate runner receipts.
 
-Reports group costs by provider and model. They combine the sessions in the selected tree.
+## Find the most expensive tasks
+
+```sh
+allowance status --tree
+allowance status --total --tree --json
+```
+
+The summary estimates the share of each provider's weekly quota using detected plans or manual calibration.
+Unknown plans or rates leave the percentage unknown. The tree shows each session's own API-equivalent cost
+and share of known USD. Sibling branches appear in descending cost order. A branch subtotal includes
+all descendants. In JSON, each node in `tree` pairs `known_usd` with `share_percent` for its own work and
+`subtree_usd` with `subtree_share_percent` for the whole branch.
+An active budget groups isolated runs and pending reservations separately. For a budget started before this
+version, per-session baselines may be missing. Older native Codex budgets still track the root only. Use `--total --tree` for a transcript breakdown instead.
+
+Names come from local T3 titles, Claude custom titles and subagent metadata, or Codex thread names
+and agent paths. The CLI uses identifiers when labels are missing. Native Codex child discovery depends
+on the local `state_5.sqlite` spawn index. T3 uses its own delegation records.
 For a separate transcript total, use `allowance status --total --session t3:ID` for a T3 subtree or
 `--session claude:ID` or `--session codex:ID` for a native session. A parent already includes its tracked
 descendants, so adding a child's total to its parent's would count that work twice.

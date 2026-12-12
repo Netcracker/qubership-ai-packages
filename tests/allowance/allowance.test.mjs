@@ -714,3 +714,191 @@ test('a partial Codex receipt cannot supply the automatic estimate for a whole c
   invoke(3, 'reserve', ...task, '--case-dir', home, '--model', 'gpt-6.2-sol')
   assert.deepEqual(invoke(0, 'status', ...task).pending, [])
 })
+
+test('the cost tree separates a T3 delegation from a named Claude agent and totals each model once', (t) => {
+  const { home, env, invoke } = fixture(t)
+  env.T3CODE_THREAD_ID = 'main'
+  const base = join(home, '.t3/userdata')
+  mkdirSync(base, { recursive: true })
+  const key = '12121212-1111-1111-1111-111111111111'
+  const db = new DatabaseSync(join(base, 'statev2.sqlite'))
+  db.exec(`CREATE TABLE orchestration_v2_projection_threads(thread_id,title);
+ INSERT INTO orchestration_v2_projection_threads VALUES ('main','Release'),('docs','Docs'),('review','Review examples');
+ CREATE TABLE orchestration_v2_projection_subagents(thread_id,child_thread_id,payload_json);
+ INSERT INTO orchestration_v2_projection_subagents VALUES ('main','docs','{}'),('docs','review','{"nativeTaskRef":{"nativeId":"abc"}}');
+ CREATE TABLE orchestration_v2_projection_provider_threads(thread_id,driver,payload_json);
+ INSERT INTO orchestration_v2_projection_provider_threads VALUES ('main','codex','{"nativeThreadRef":{"nativeId":"${key}"}}'),('docs','claudeAgent','{"nativeThreadRef":{"nativeId":"local"}}');`)
+  db.close()
+  const project = join(home, '.claude/projects/test')
+  mkdirSync(join(project, 'local/subagents'), { recursive: true })
+  const message = (id, n) =>
+    JSON.stringify({
+      type: 'assistant',
+      message: { id, model: 'claude-opus-5-5', usage: { input_tokens: n, output_tokens: 0 } },
+    })
+  writeFileSync(join(home, '.claude.json'), JSON.stringify({ oauthAccount: { planDisplayName: 'Ultra' } }))
+  writeFileSync(join(project, 'local.jsonl'), message('a', 50000))
+  writeFileSync(
+    join(project, 'local/subagents/agent-abc.jsonl'),
+    [message('a', 50000), message('b', 100000)].join('\n'),
+  )
+  rollout(home, key, 'prolite')
+  const file = join(home, '.codex/sessions', 'rollout-test-' + key + '.jsonl')
+  const record = {
+    type: 'token_usage_record',
+    payload: { model: 'gpt-6.3-astra', response_id: 'r', usage: { input_tokens: 50000, output_tokens: 0 } },
+  }
+  writeFileSync(file, readFileSync(file, 'utf8') + '\n' + JSON.stringify(record))
+  const r = invoke(0, 'status', '--total', '--tree')
+  assert.equal(r.known_usd, 1)
+  assert.equal(r.tree.title, 'Release')
+  assert.equal(r.tree.known_usd, 0.4)
+  assert.equal(r.tree.subtree_usd, 1)
+  const [docs] = r.tree.children
+  assert.equal(docs.title, 'Docs')
+  assert.equal(docs.share_percent, 20)
+  assert.equal(docs.subtree_share_percent.toFixed(1), '60.0')
+  const text = spawnSync(process.execPath, [cli.pathname, 'status', '--tree'], { env, encoding: 'utf8' })
+  assert.equal(text.status, 0, text.stderr)
+  assert.match(text.stdout, /Estimated weekly usage: .*codex .*%/)
+  assert.match(text.stdout, /Docs  [$]0[.]2000  20[.]0% [(]branch [$]0[.]6000, 60[.]0%[)]/)
+  assert.equal(docs.children[0].title, 'Review examples')
+  assert.equal(docs.children[0].known_usd, 0.4)
+  assert.deepEqual(r.detected_plans, { claude: 'claude-ultra', codex: 'chatgpt-pro-10x' })
+  assert.equal(r.weekly_percent.claude.toFixed(6), (60 / 3049.48).toFixed(6))
+  assert.equal(r.weekly_percent.codex.toFixed(6), (40 / 1148.4).toFixed(6))
+  const plain = invoke(0, 'status')
+  assert.equal(plain.known_usd, r.known_usd)
+  assert.equal(plain.tree, undefined)
+})
+
+test('a budget tree subtracts the baseline per agent and preserves the full transcript view', (t) => {
+  const { home, env, invoke } = fixture(t)
+  env.CLAUDE_CODE_SESSION_ID = 'main'
+  const dir = join(home, '.claude/projects/demo')
+  mkdirSync(join(dir, 'main/subagents'), { recursive: true })
+  const msg = (id) =>
+    JSON.stringify({
+      type: 'assistant',
+      message: { id, model: 'claude-sonnet-5-5', usage: { input_tokens: 50000, output_tokens: 0 } },
+    })
+  writeFileSync(join(dir, 'main.jsonl'), msg('old'))
+  writeFileSync(join(dir, 'main/subagents/agent-abc.jsonl'), msg('child'))
+  writeFileSync(
+    join(dir, 'main/subagents/agent-abc.meta.json'),
+    JSON.stringify({ description: 'Review\nAPI', prompt: 'private' }),
+  )
+  invoke(0, 'start', '--usd', '5')
+  writeFileSync(join(dir, 'main/subagents/agent-abc.jsonl'), [msg('child'), msg('more')].join('\n'))
+  const r = invoke(0, 'status', '--tree')
+  assert.equal(r.tree.known_usd, 0)
+  assert.equal(r.tree.children[0].title, 'Review API')
+  assert.equal(r.tree.children[0].known_usd, 0.1)
+  assert.equal(r.tree.children[0].share_percent.toFixed(4), '100.0000')
+  assert.equal(JSON.stringify(r).includes('private'), false)
+  const all = invoke(0, 'status', '--tree', '--total')
+  assert.equal(all.tree.children[0].known_usd, 0.2)
+  assert.equal(all.tree.known_usd, 0.1)
+})
+
+test('native Codex child costs follow spawn edges and exclude inherited turns and unrelated sessions', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const ids = ['1', '2', '3'].map((n) => n.repeat(8) + '-1234-1234-1234-123456789012')
+  env.CODEX_THREAD_ID = ids[0]
+  for (const [index, key] of ids.entries()) {
+    rollout(home, key, 'plus')
+    const record = {
+      type: 'token_usage_record',
+      payload: { model: 'gpt-6.2-sol', usage: { input_tokens: 100000, output_tokens: 0 } },
+    }
+    const meta = { type: 'session_meta', payload: { subagent_history_start_ordinal: index === 1 ? 2 : 0 } }
+    writeFileSync(
+      join(home, '.codex/sessions', 'rollout-test-' + key + '.jsonl'),
+      [meta, record, record].map((r) => JSON.stringify(r)).join('\n'),
+    )
+  }
+  const db = new DatabaseSync(join(home, '.codex/state_5.sqlite'))
+  db.exec(`CREATE TABLE threads(id,agent_path,name,agent_nickname);
+ CREATE TABLE thread_spawn_edges(parent_thread_id,child_thread_id);
+ INSERT INTO threads VALUES ('${ids[0]}',NULL,'Migration',NULL),('${ids[1]}','/root/tests',NULL,NULL);
+ INSERT INTO thread_spawn_edges VALUES ('${ids[0]}','${ids[1]}');`)
+  db.close()
+  const r = invoke(0, 'status', '--tree')
+  assert.equal(r.tree.title, 'Migration')
+  assert.equal(r.tree.known_usd, 0.4)
+  assert.equal(r.tree.children.length, 1)
+  assert.equal(r.tree.children[0].title, '/root/tests')
+  assert.equal(r.tree.children[0].known_usd, 0.2)
+  assert.equal(r.weekly_percent.codex, undefined)
+})
+
+test('a named task separates recorded costs from pending estimates and sorts by branch cost', (t) => {
+  const { home, invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10', '--default-estimate', 'opus=2')
+  const reserve = ['reserve', ...task, '--case-dir', home, '--model', 'opus']
+  writeFileSync(join(home, '.claude.json'), JSON.stringify({ oauthAccount: { planDisplayName: 'Ultra' } }))
+  const first = invoke(0, ...reserve)
+  assert.equal(invoke(0, 'status', ...task, '--tree').detected_plans.claude, 'claude-ultra')
+  invoke(0, 'settle', ...task, '--attempt', first.attempt, '--actual', 'opus=1')
+  invoke(0, ...reserve)
+  const r = invoke(0, 'status', ...task, '--tree')
+  assert.equal(r.known_usd, 3)
+  assert.deepEqual(
+    r.tree.children.map((c) => [c.title, c.known_usd]),
+    [
+      ['Pending reservations', 2],
+      ['Isolated runs', 1],
+    ],
+  )
+})
+
+test('missing model pricing leaves the known branches visible with an incomplete total', (t) => {
+  const { home, env, invoke } = fixture(t)
+  env.CLAUDE_CODE_SESSION_ID = 'test'
+  const project = join(home, '.claude/projects/data')
+  mkdirSync(join(project, 'test/subagents'), { recursive: true })
+  const message = (id, model) =>
+    JSON.stringify({
+      type: 'assistant',
+      message: { id, model, usage: { input_tokens: 100000, output_tokens: 0 } },
+    })
+  writeFileSync(join(project, 'test.jsonl'), message('a', 'claude-opus-5-5'))
+  writeFileSync(join(project, 'test/subagents/agent-y.jsonl'), message('b', 'claude-missing'))
+  const r = invoke(1, 'status', '--tree')
+  assert.equal(r.tree.known_usd, 0.4)
+  assert.equal(r.tree.children[0].models[0].usd, null)
+  const text = spawnSync(process.execPath, [cli.pathname, 'status', '--tree'], { env, encoding: 'utf8' })
+  assert.equal(text.status, 1, text.stderr)
+  assert.match(text.stderr, /Unknown cost for claude-missing/)
+  assert.match(text.stdout, /[+] unknown/)
+  assert.match(r.warnings[0], /Unknown cost/)
+})
+
+test('an existing root-only Codex budget never charges previous child usage on upgrade', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const parent = '11111111-1111-1111-1111-111111111111'
+  const child = '22222222-2222-2222-2222-222222222222'
+  env.CODEX_THREAD_ID = parent
+  for (const key of [parent, child]) {
+    rollout(home, key, 'prolite')
+    writeFileSync(
+      join(home, '.codex/sessions', 'rollout-test-' + key + '.jsonl'),
+      JSON.stringify({
+        type: 'token_usage_record',
+        payload: { model: 'gpt-6.2-sol', usage: { input_tokens: 100000, output_tokens: 0 } },
+      }),
+    )
+  }
+  invoke(0, 'start', '--usd', '0.1')
+  const ledger = new DatabaseSync(join(home, 'tasks.sqlite'))
+  ledger.exec("UPDATE tasks SET data=json_remove(data,'$.bySource')")
+  ledger.close()
+  const db = new DatabaseSync(join(home, '.codex/state_5.sqlite'))
+  db.exec(`CREATE TABLE threads(id,agent_path,name,agent_nickname);
+ CREATE TABLE thread_spawn_edges(parent_thread_id,child_thread_id);
+ INSERT INTO thread_spawn_edges VALUES ('${parent}','${child}');`)
+  db.close()
+  assert.equal(invoke(0, 'status').known_usd, 0)
+  assert.equal(invoke(0, 'status', '--tree').tree, null)
+  assert.equal(invoke(0, 'status', '--total', '--tree').known_usd, 0.4)
+})

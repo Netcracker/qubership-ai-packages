@@ -49,6 +49,14 @@ export function budgetOwner(scope, active, starting = false) {
 function tree(id) {
   const db = new DatabaseSync(join(homedir(), '.t3/userdata/statev2.sqlite'), { readOnly: true })
   try {
+    const titles = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE name='orchestration_v2_projection_threads'")
+      .get()
+    const refs = db
+      .prepare(
+        "SELECT 1 FROM pragma_table_info('orchestration_v2_projection_subagents') WHERE name='payload_json'",
+      )
+      .get()
     return db
       .prepare(
         `
@@ -58,13 +66,58 @@ function tree(id) {
         SELECT s.child_thread_id FROM orchestration_v2_projection_subagents s
           JOIN tree ON tree.id = s.thread_id WHERE s.child_thread_id IS NOT NULL
       )
-      SELECT DISTINCT p.driver, json_extract(p.payload_json,'$.nativeThreadRef.nativeId') AS key
-        FROM tree LEFT JOIN orchestration_v2_projection_provider_threads p ON p.thread_id = tree.id
+      SELECT DISTINCT p.driver, json_extract(p.payload_json,'$.nativeThreadRef.nativeId') AS key,
+        't3:' || tree.id AS id, 't3:' || s.thread_id AS parent,
+        ${titles ? 't.title' : 'NULL'} AS title,
+        ${refs ? "json_extract(s.payload_json,'$.nativeTaskRef.nativeId')" : 'NULL'} AS agent
+      FROM tree LEFT JOIN orchestration_v2_projection_provider_threads p ON p.thread_id = tree.id
+      LEFT JOIN orchestration_v2_projection_subagents s ON s.child_thread_id = tree.id
+      ${titles ? 'LEFT JOIN orchestration_v2_projection_threads t ON t.thread_id = tree.id' : ''}
+      ORDER BY tree.id = ? DESC
     `,
       )
-      .all(id)
+      .all(id, id)
   } finally {
     db.close()
+  }
+}
+
+function codexSessions(key, warnings) {
+  const root = { driver: 'codex', key, id: 'codex:' + key }
+  const path = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'state_5.sqlite')
+  if (!existsSync(path)) return [root]
+  let db
+  try {
+    db = new DatabaseSync(path, { readOnly: true })
+    const entries = db
+      .prepare(
+        `
+      WITH RECURSIVE family(id) AS (
+        SELECT ? UNION SELECT child_thread_id FROM thread_spawn_edges JOIN family ON parent_thread_id = family.id
+      )
+      SELECT f.id AS key, 'codex' AS driver, 'codex:' || f.id AS id,
+        'codex:' || e.parent_thread_id AS parent, coalesce(t.agent_path, t.name, t.agent_nickname) AS title
+      FROM family f LEFT JOIN threads t ON t.id=f.id
+      LEFT JOIN thread_spawn_edges e ON e.child_thread_id=f.id
+      ORDER BY f.id = ? DESC
+    `,
+      )
+      .all(key, key)
+    return entries
+  } catch {
+    warnings.add('Codex subagent index unavailable')
+    return [root]
+  } finally {
+    db?.close()
+  }
+}
+
+function agentLabel(file) {
+  try {
+    const meta = JSON.parse(readFileSync(file.slice(0, -6) + '.meta.json', 'utf8'))
+    return meta.description || meta.agentType
+  } catch {
+    return undefined
   }
 }
 
@@ -199,11 +252,19 @@ export function detectPlan(provider, scope, plans) {
   }
 }
 
-export function transcripts(scope, warnings, plans = new Map()) {
+export function transcripts(scope, warnings, plans = new Map(), labels, legacyRoot = false) {
   const match = /^(t3|codex|claude):(.+)$/.exec(scope)
   if (!match) throw Error('Expected t3:ID, codex:ID or claude:ID')
   const [, driver, key] = match
-  const sessions = driver === 't3' ? tree(key) : [{ driver, key }]
+  const sessions =
+    driver === 't3'
+      ? tree(key)
+      : driver === 'codex' && !legacyRoot
+        ? codexSessions(key, warnings)
+        : [{ driver, key, id: scope }]
+  const visited = new Set()
+  const agents = new Map(sessions.filter((s) => !s.key && s.agent).map((s) => [s.agent, s]))
+  for (const s of sessions) labels?.set(s.id, { title: s.title, parent: s.id === scope ? null : s.parent })
   const projects = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects')
   const paths = new Map(),
     seen = new Set(),
@@ -213,12 +274,16 @@ export function transcripts(scope, warnings, plans = new Map()) {
     for (const [id, path] of rollouts()) paths.set(id, path)
   }
   for (const s of sessions) {
+    if (!s.key && s.agent) continue
     if (!s.key || !/^[\w-]+$/.test(s.key)) {
       warnings.add('Unresolved native session')
       continue
     }
+    const native = (s.driver === 'codex' ? 'codex:' : 'claude:') + s.key
+    if (visited.has(native)) continue
+    visited.add(native)
     if (s.driver === 'codex' && paths.has(s.key)) {
-      for (const row of codex(paths.get(s.key), seen, plans, s.key)) rows.push(row)
+      for (const row of codex(paths.get(s.key), seen, plans, s.key)) rows.push({ ...row, source: s.id })
       continue
     }
     if (['claude', 'claudeAgent'].includes(s.driver) && existsSync(projects)) {
@@ -230,10 +295,27 @@ export function transcripts(scope, warnings, plans = new Map()) {
           /^agent-.*\.jsonl$/.test(basename(p)),
         )
         for (const file of [path, ...children]) {
-          for (const { type, message: m } of records(file)) {
+          let source = s.id
+          if (file !== path) {
+            const agent = basename(file, '.jsonl').slice(6)
+            const mapped = agents.get(agent)
+            agents.delete(agent)
+            source = mapped?.id ?? s.id + '/agent:' + agent
+            labels?.set(source, {
+              parent: mapped?.parent ?? s.id,
+              title: mapped?.title || (labels && agentLabel(file)),
+            })
+          }
+          for (const event of records(file)) {
+            const { type, message: m } = event
+            if (labels && type === 'custom-title' && !labels.get(source).title)
+              labels.get(source).title = event.customTitle
             if (type === 'assistant' && m.usage && m.model !== '<synthetic>') {
               if (!m.id) throw Error('Missing Claude message ID')
-              messages.set(m.id, usage(m.model, m.usage, 'claude'))
+              messages.set(m.id, {
+                ...usage(m.model, m.usage, 'claude'),
+                source: messages.get(m.id)?.source ?? source,
+              })
             }
           }
         }
@@ -242,6 +324,7 @@ export function transcripts(scope, warnings, plans = new Map()) {
     }
     warnings.add('Missing transcript for ' + s.driver + ':' + s.key)
   }
+  for (const s of agents.values()) warnings.add('Missing transcript for ' + s.id)
   return rows.concat([...messages.values()])
 }
 

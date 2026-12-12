@@ -5,9 +5,13 @@ description: Report current Claude Code or Codex session usage, track a task bud
 
 Run `node <skill-dir>/scripts/allowance.mjs` with Node.js 24+. Use `--offline` to skip network requests.
 
-For a usage question, run `status` without starting a budget. Report API-equivalent cost by model,
-pending reservations and any gaps. With an active budget, `status` covers work since `start`.
-Use `status --total` for the full transcript, excluding separate receipts. Add `--session t3:ID` for a T3 subtree.
+For a quick spending check, run `status` without starting a budget. With an active budget it covers work
+since `start`, including separate receipts and reservations. Identify any pending amounts or gaps.
+
+For a session recap or a question about where the money went, use `status --tree`. Add `--total` for the
+full transcript, excluding separate receipts. Report the API-equivalent total, estimated weekly percentage
+per provider when available, and the largest named tasks with their own cost and share of total USD.
+For a whole branch, use its subtotal and branch share together. Both already include the children.
 
 For budgeted work:
 

@@ -8,10 +8,11 @@ import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs
 import { planRates } from './plans.mjs'
 import { catalog } from './prices.mjs'
 import { amount, estimates, evaluate, providerOf, summarize } from './budget.mjs'
+import { breakdown, displayTree, sourceBaseline } from './breakdown.mjs'
 import { ledger } from './ledger.mjs'
 import { execute, receipt } from './run.mjs'
 
-const help = `allowance status [--total] [--session provider:id | --runs DIR] [--usd N]
+const help = `allowance status [--tree] [--total] [--session provider:id | --runs DIR] [--usd N]
 allowance budget [P% | --claude P% --codex P%] [--usd N] [--plan DIR] [--estimate MODEL=USD ...]
 allowance budget --gemini P% --gemini-plan NAME --estimate gemini-4-neon=USD
 allowance start P% (each detected or calibrated provider)
@@ -29,6 +30,7 @@ const percentage = (n) => (n == null ? 'unknown' : n.toFixed(4) + '%')
 
 function display(result, json) {
   if (json) return console.log(JSON.stringify(result))
+  if (Object.hasOwn(result, 'tree')) return displayTree(result, money, percentage)
   if (result.scope) console.log(result.scope, result.started ? 'since ' + result.started : 'full session')
   for (const provider of result.skipped_providers ?? [])
     console.log(provider, 'excluded: no plan or calibration')
@@ -191,6 +193,7 @@ async function main() {
       'codex-weekly-usd': string,
       json: flag,
       total: flag,
+      tree: flag,
       offline: flag,
       attempt: string,
       receipt: flag,
@@ -257,6 +260,8 @@ async function main() {
     throw Error('Expected --model and --case-dir')
   if ((a.plan || a.estimate) && !['budget', 'run', 'reserve'].includes(command))
     throw Error('Use budget for estimates')
+  if (a.tree && (command !== 'status' || a.runs || hasCaps))
+    throw Error('Use status --tree for session costs')
   if (a.total && (command !== 'status' || a.runs || hasCaps || a.session?.startsWith('task:')))
     throw Error('Use status --total with a transcript session')
   const standalone = a.runs || (command === 'budget' && hasCaps)
@@ -296,11 +301,13 @@ async function main() {
   }
   const warnings = new Set()
   const plans = new Map()
+  const labels = a.tree ? new Map() : undefined
+  const legacyRoot = active && !active.bySource && scope.startsWith('codex:')
   const rows = a.runs
     ? runs(a.runs, warnings)
     : !scope || scope.startsWith('task:')
       ? []
-      : transcripts(scope, warnings, plans)
+      : transcripts(scope, warnings, plans, labels, legacyRoot)
   if (!rows.length && (a.runs || (!active && command !== 'start' && !standalone)))
     throw Error('No usage recorded')
   const plan = estimates(a.estimate)
@@ -319,12 +326,16 @@ async function main() {
     if (!past.length) throw Error('No run metrics in ' + a.plan)
     plan.push(...past)
   }
-  const manual = active ? {} : calibration(a)
-  const detected = active?.detected ?? {}
+  const manual = active?.weekly ?? calibration(a)
+  const detected = { ...active?.detected }
   const skipped = active?.skipped ?? []
-  if (!active) {
+  if (!active || a.tree) {
     for (const provider of ['claude', 'codex']) {
-      if (!caps[provider] || selected[provider] != null || manual[provider]) continue
+      if (active?.caps[provider] || detected[provider]) continue
+      const reportUsage =
+        a.tree &&
+        rows.concat(active?.receipts ?? [], active?.pending ?? []).some((r) => r.provider === provider)
+      if ((!caps[provider] && !reportUsage) || selected[provider] != null || manual[provider]) continue
       const id = detectPlan(provider, scope, plans)
       if (id) detected[provider] = selected[provider] = id
       else if (shared && !Object.keys(manual).some((model) => providerOf(model) === provider)) {
@@ -344,11 +355,10 @@ async function main() {
           rows.concat(plan).map((r) => r.model),
         )
       : {})
-  const { weekly, sources } =
-    active ??
-    (Object.keys(selected).length
-      ? await planRates(folder, a.offline || process.env.ALLOWANCE_OFFLINE === '1', selected, manual)
-      : { weekly: manual, sources: {} })
+  const { weekly, sources: extraSources } = Object.keys(selected).length
+    ? await planRates(folder, a.offline || process.env.ALLOWANCE_OFFLINE === '1', selected, manual)
+    : { weekly: manual, sources: {} }
+  const sources = { ...active?.sources, ...extraSources }
   const pending = randomUUID()
   const processTask = (task) => {
     if (active?.id !== task?.id) throw Error('Budget changed. Retry.')
@@ -364,6 +374,7 @@ async function main() {
         skipped,
         rates,
         baseline,
+        bySource: sourceBaseline(rows, rates, warnings),
         defaults,
         receipts: [],
         pending: [],
@@ -390,6 +401,22 @@ async function main() {
     if (scope) result.scope = scope
     result.detected_plans = detected
     result.skipped_providers = skipped
+    if (a.tree) {
+      result.tree =
+        legacyRoot || (task?.baseline.length && !task.bySource)
+          ? null
+          : breakdown(
+              scope,
+              rows.concat(
+                task?.receipts ?? [],
+                reserved.map((r) => ({ ...r, source: 'pending' })),
+              ),
+              labels,
+              rates,
+              task?.bySource,
+              spent.known_usd,
+            )
+    }
     result.priors = sources
     result.pending = [...reserved]
     if (task) result.started = task.started
