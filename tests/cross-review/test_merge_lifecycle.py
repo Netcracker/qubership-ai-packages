@@ -226,3 +226,18 @@ class MergeLifecycleTest(ReviewRunCase):
             with self.subTest(artifact=artifact):
                 self.artifact(artifact).write_text("{}", "utf-8")
                 self.assertIn(step, self.emitted("status")["next"])
+
+    def test_a_nonblocking_plan_edit_needs_review_before_implementation(self):
+        plan = Path(self.repo, "plan.md")
+        plan.write_text("# Plan\nUse the old default.", "utf-8")
+        self.run_dir = self.emitted("init", "--scope", "file:" + str(plan), "--legs", "claude")["review_dir"]
+        item = dict(finding("c", 2, "Outdated default", path="plan.md"), severity="minor")
+        self.review([item])
+        self.run_script("merge-auto")
+        plan.write_text("# Plan\nUse the new default.", "utf-8")
+        self.assertEqual(False, self.decide(1, [FIXED])["stop"])
+        self.assertEqual("incomplete", self.report()[0])
+        self.review([])
+        self.run_script("merge-auto")
+        self.assertEqual(True, self.decide(2, [])["stop"])
+        self.assertEqual("clean", self.report()[0])

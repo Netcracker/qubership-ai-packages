@@ -1873,14 +1873,16 @@ def upsert_ledger(ledger: List[Dict[str, Any]], item: Dict[str, Any],
 
 def should_stop(state: Dict[str, Any], merged: Dict[str, Any], n: int,
                 decisions: Dict[str, Dict[str, Any]]) -> Tuple[bool, Optional[str]]:
-    if not merged["stats"]["degraded"] and not merged["stats"]["blocking"] and not merged["target"]["stale"]:
+    needs_review = merged["stats"]["degraded"] or merged["target"]["stale"] or any(
+        dec["kind"] == "fixed" for dec in decisions.values())
+    if not needs_review and not merged["stats"]["blocking"]:
         return True, "no blocking findings"
     if n >= state["max_rounds"]:
         return True, "reached max_rounds (%d)" % state["max_rounds"]
     open_ids = {i["id"] for i in merged["items"] if i["blocking"]}
     prev = state.get("_last_blocking_ids")
     state["_last_blocking_ids"] = sorted(open_ids)
-    if merged["stats"]["degraded"] or any(decisions.get(fid, {}).get("kind") == "fixed" for fid in open_ids):
+    if needs_review:
         return False, None
     if prev is not None and set(prev) == open_ids and open_ids:
         return True, "two consecutive rounds raised the same blocking findings"
