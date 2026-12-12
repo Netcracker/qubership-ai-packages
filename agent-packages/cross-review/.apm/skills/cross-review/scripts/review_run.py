@@ -32,7 +32,6 @@ SEVERITY_ORDER = {"minor": 0, "major": 1, "blocker": 2}
 LINE_SLACK = 5
 FIX_SHAPES = ("removes_cause", "adds_case", "narrows", "moves")
 DEFER_ORIGINS = ("preexisting", "beyond_task", "prose")
-PROSE_CATEGORIES = ("docs", "style")
 
 # Codex reports P0-P3; the ledger and the blocking rule work in three levels.
 CODEX_PRIORITY_TO_SEVERITY = {0: "blocker", 1: "blocker", 2: "major", 3: "minor"}
@@ -617,6 +616,9 @@ def scope_sentence(state: Dict[str, Any], n: int, snap: str,
 PREEXISTING_MARKER = "[preexisting]"
 PREEXISTING_PROMPT = ("For problems outside the change, put %s after the priority in each title. "
                       "Exclude these problems from your correctness verdict." % PREEXISTING_MARKER)
+DOCUMENT_PREEXISTING_PROMPT = ("For a problem in existing code that the plan neither causes nor has to change, put %s "
+                               "after the priority in the title, and exclude it from your correctness verdict."
+                               % PREEXISTING_MARKER)
 
 
 TASK_PROMPT_LIMIT = 6000
@@ -689,7 +691,7 @@ def ledger_lines(state: Dict[str, Any], subject: str) -> List[str]:
     deferred = [e for e in state["ledger"] if e["status"] == "deferred"]
     out: List[str] = []
     if fixed:
-        out.append("Addressed since your last pass. These are claims, not verified facts: check each "
+        out.append("Fixed in earlier rounds. These are claims, not verified facts: check each "
                    "against the %s, and watch for defects the fix itself introduced." % subject)
         for e in fixed:
             out.append("- [%s] %s - %s" % (e["id"], e["title"], e["decision"]["rationale"]))
@@ -701,8 +703,9 @@ def ledger_lines(state: Dict[str, Any], subject: str) -> List[str]:
                        % (e["id"], e["title"], e["decision"]["rationale"], e["decision"]["evidence"]))
         out.append("")
     if deferred:
-        out.append("Deferred as out of scope for this change: "
-                   + ", ".join("[%s] %s" % (e["id"], e["title"]) for e in deferred))
+        out.append("Deferred. Do not refile these unless you have evidence the reason given no longer holds.")
+        for e in deferred:
+            out.append("- [%s] %s - deferred because %s" % (e["id"], e["title"], e["decision"]["rationale"]))
         out.append("")
     case_families = {k: v for k, v in state.get("families", {}).items()
                      if any(f["shape"] == "adds_case" for f in v["fixes"])}
@@ -761,7 +764,7 @@ def document_prompt(state: Dict[str, Any], n: int, doc: Path, fixes_patch: Optio
     out.append("")
     out.append(review_questions("document-questions.md"))
     out.append("")
-    out.append(PREEXISTING_PROMPT)
+    out.append(DOCUMENT_PREEXISTING_PROMPT)
     out.append("")
     text = doc.read_text("utf-8")
     if len(text) > DOCUMENT_PROMPT_LIMIT:
@@ -1745,8 +1748,9 @@ def check_family(state: Dict[str, Any], item: Dict[str, Any], dec: Dict[str, Any
     fix. A family whose earlier fix added a case takes no further case: the decision computes the
     property, or takes the decisions that depend on it out of the change and names the follow-up that
     will compute it. A blocking item is deferred only where the
-    change did not introduce it, and then with a follow-up, except a docs or style item deferred as
-    prose, which §7 closes.
+    change did not introduce it, and then with a follow-up, except one the orchestrator defers as a
+    docs or style preference (origin prose), which §6a closes. The finding's category does not decide
+    that: every Codex finding is filed as correctness.
     """
     fid = item["id"]
     shape = dec.get("fix_shape")
@@ -1775,9 +1779,6 @@ def check_family(state: Dict[str, Any], item: Dict[str, Any], dec: Dict[str, Any
         die("%s lists %s in same_property without a family: name the property they share."
             % (fid, ", ".join(shared)))
     if dec["kind"] == "deferred" and item["blocking"]:
-        if dec.get("origin") == "prose" and item["category"] not in PROSE_CATEGORIES:
-            die("%s is a %s finding; origin prose is for a docs or style preference."
-                % (fid, item["category"]))
         if dec.get("origin") not in DEFER_ORIGINS:
             die("%s is blocking and deferred with origin %r. Defer only a defect the change did not "
                 "introduce (origin: preexisting or beyond_task) or a docs or style preference "

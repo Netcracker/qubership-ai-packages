@@ -719,6 +719,23 @@ class ReviewRunTest(ReviewRunCase):
         self.assertIn("- which requests act for a user (F-001)", prompt)
         self.assertNotIn("which files are closed", prompt)
 
+    def test_the_next_prompt_gives_each_deferral_its_reason(self):
+        self.start_run(max_rounds=3)
+        n = self.review([finding("c1", 10, "Query user ignored", symbol="parse"),
+                         finding("c2", 30, "The comment could name the limit", symbol="load")])
+        self.run_script("merge-auto")
+        self.decide(n, [self.fixed("F-001", "removes_cause"),
+                        {"id": "F-002", "kind": "deferred", "rationale": "wording, closed after the loop",
+                         "evidence": "e", "origin": "prose"}])
+        n = self.emitted("snapshot")["round"]
+        with open(self.round_file(n, "codex-prompt.txt"), encoding="utf-8") as f:
+            prompt = f.read()
+        self.assertEqual((True, True, False),
+                         ("Fixed in earlier rounds." in prompt,
+                          "- [F-002] The comment could name the limit - deferred because wording, closed after the loop"
+                          in prompt, "since your last pass" in prompt),
+                         "(fixed heading, deferral with its reason, a last pass named to a fresh reviewer)")
+
     def test_a_rejected_refile_keeps_the_earlier_case_fix_in_force(self):
         self.start_run(max_rounds=4)
         n = self.review([finding("c1", 10, "Query user ignored", symbol="parse")])
@@ -765,13 +782,18 @@ class ReviewRunTest(ReviewRunCase):
                                               "follow_up": "issue"}])
         self.assertIn("F-001 is blocking and deferred with origin None", stderr)
 
-    def test_a_correctness_finding_is_not_deferred_as_prose(self):
+    def test_a_preference_filed_as_correctness_is_deferred_as_prose(self):
+        # Codex files every finding as correctness, so a wording preference it raised carries that category.
         self.start_run(max_rounds=3)
-        n = self.review([finding("c1", 10, "Missing null check")])
+        n = self.review([finding("c1", 10, "The comment could name the limit")])
         self.run_script("merge-auto")
-        stderr = self.ledger_apply_fails(n, [{"id": "F-001", "kind": "deferred", "rationale": "r", "evidence": "e",
-                                              "origin": "prose"}])
-        self.assertIn("F-001 is a correctness finding; origin prose is for a docs or style preference", stderr)
+        item = self.items(n)[0]
+        self.assertEqual(("correctness", True), (item["category"], item["blocking"]),
+                         "(category, blocking) of the merged item")
+        self.decide(n, [{"id": "F-001", "kind": "deferred", "rationale": "wording", "evidence": "e",
+                         "origin": "prose"}])
+        with open(os.path.join(self.run_dir, "state.json"), encoding="utf-8") as f:
+            self.assertEqual(["deferred"], [e["status"] for e in json.load(f)["ledger"]], "ledger statuses")
 
     def test_narrowing_the_change_for_a_family_needs_a_follow_up(self):
         self.start_run(max_rounds=3)
@@ -1128,6 +1150,8 @@ class ReviewRunTest(ReviewRunCase):
         self.start_document_run(self.plan_in_repo())
         n = self.emitted("snapshot")["round"]
         self.assert_prompt_asks_the_questions(n, "document-questions.md", "code-questions.md")
+        with open(self.round_file(n, "codex-prompt.txt"), encoding="utf-8") as f:
+            self.assertIn("a problem in existing code that the plan neither causes nor has to change", f.read().lower())
 
     def test_snapshot_refuses_an_empty_document(self):
         self.start_document_run(self.plan_in_repo(text="\n"))
