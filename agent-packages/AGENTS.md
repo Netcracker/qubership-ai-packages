@@ -71,6 +71,9 @@ consumer's `apm_modules/`.
   Run `scripts/run_skill_case.py` directly. It reserves each case automatically, including parallel launches.
   For a named task, pass `--session task:NAME` to the CLI and set `ALLOWANCE_SESSION=task:NAME` on the runner.
   If asked for an estimate, pass `--allowance-usd N` when you can justify the amount. Keep budgets out of eval prompts.
+  Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. Even after success,
+  check for child usage and settle each pending attempt with `settle --attempt ID --actual MODEL=USD` before `stop`.
+  Include any child costs in the total. Leave the reservation pending if you cannot verify the total.
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`; a change to the package's trigger under `.apm/instructions/` re-runs
   the cases whose `## Skill parts` name the trigger. The frontmatter and the text above the first numbered section count

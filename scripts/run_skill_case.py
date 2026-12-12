@@ -10,8 +10,10 @@ from the runner's checkout.
 An active allowance budget reserves an estimate just before model launch.
 When invoked by allowance run, the runner checks ALLOWANCE_MODEL before
 launch and writes usage to ALLOWANCE_RECEIPT outside the published results.
-The evaluated session receives neither variable. A missing receipt leaves
-the reservation open for manual reconciliation.
+The evaluated session receives neither variable. Missing or incomplete
+receipts leave the reservation open. Codex review and fixtures runs record
+only the main session, so verify child usage and settle each attempt
+manually before stopping the budget, even after a successful run.
 
 A case directory may hold two files that change the run:
 

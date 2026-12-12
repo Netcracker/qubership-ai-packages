@@ -124,9 +124,14 @@ for the requested model in this case, then other cases under the same `cases/` d
 it uses the model's `--default-estimate MODEL=USD` from `start` or refuses the launch. Repeat the option per model.
 Only matching model IDs count. An estimate can be lower than the final cost.
 
-A failure before launch releases the reservation. Even when the process exits with an error, a usable receipt
-replaces the estimate with the actual cost. If usage is unknown or settlement fails, the reservation stays
-pending for manual reconciliation. A failed settlement does not discard the case output.
+A failure before launch releases the reservation. A complete receipt replaces the reservation even on a nonzero
+exit. Codex turns can combine several requests, so the CLI estimates their cost at standard short-context rates.
+If usage is incomplete or settlement fails, the reservation stays pending. The runner keeps the case output.
+
+Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. Each attempt needs
+manual settlement even if it succeeded and started no children. Use `allowance status` to find the attempt ID.
+Verify the main session and any child costs, then run `allowance settle --attempt ID --actual MODEL=USD` with
+their combined cost before `allowance stop`. Leave the reservation pending if you cannot verify the total.
 
 ## Track work
 
