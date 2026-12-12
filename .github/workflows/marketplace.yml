@@ -16,6 +16,11 @@ on:
       - tests/**
       - requirements.txt
       - renovate.json
+      - apm.lock.yaml
+      - .gitattributes
+      - .agents/**
+      - .claude/**
+      - .cursor/**
       - .github/workflows/marketplace.yml
 
 permissions:
@@ -46,7 +51,7 @@ jobs:
           # core.quotePath=false keeps a non-ASCII path unquoted, so the anchored patterns below still
           # match it. A path holding a quote, a backslash, or a control byte is quoted regardless.
           git -c core.quotePath=false diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
-          if grep -Eq '^(apm\.yml|\.claude-plugin/marketplace\.json|agent-packages/.*|docs/.*|Makefile|scripts/.*|tests/.*|requirements\.txt|renovate\.json|\.github/workflows/marketplace\.yml)$' changed-files.txt; then
+          if grep -Eq '^(apm\.yml|apm\.lock\.yaml|\.gitattributes|\.claude-plugin/marketplace\.json|\.agents/.*|\.claude/.*|\.cursor/.*|agent-packages/.*|docs/.*|Makefile|scripts/.*|tests/.*|requirements\.txt|renovate\.json|\.github/workflows/marketplace\.yml)$' changed-files.txt; then
             echo "marketplace=true" >> "$GITHUB_OUTPUT"
           else
             echo "marketplace=false" >> "$GITHUB_OUTPUT"
@@ -67,6 +72,15 @@ jobs:
       # the trigger phrases at the end. Fail fast when one would ship over-long.
       - name: Check skill description lengths
         run: make check-descriptions
+      # Since APM 0.38.1, pack renders the apm.yml dependencies from their installed
+      # copies under apm_modules/, and fails when one is missing.
+      # --frozen: fail when apm.lock.yaml is out of sync with apm.yml, or when a committed
+      # deployed file does not match the hash the lockfile records for it.
+      - name: Install the locked APM dependencies
+        env:
+          # Authenticate apm's GitHub API calls; the unauthenticated limit is shared per runner IP.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uvx --python 3.15 --from apm-cli --with-requirements requirements.txt apm install --frozen --only apm
       # --check-versions: every package declares a version consistent with the strategy.
       # --check-clean: the committed marketplace.json matches what apm.yml would produce.
       # --dry-run is required: without it, pack rewrites the file first and the drift check always passes.

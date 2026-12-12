@@ -23,9 +23,10 @@ DOC_REF  ?= $(shell git rev-parse HEAD)
 MODE     ?= all
 TARGETS  ?= claude,codex,cursor
 
-.PHONY: help pack check check-descriptions verify-docs test install-smoke
+.PHONY: help install pack check check-descriptions verify-docs test install-smoke
 
 help:
+	@echo "install             Install the locked apm.yml dependencies into apm_modules/ (pack needs them)"
 	@echo "pack                Regenerate .claude-plugin/marketplace.json"
 	@echo "check               Validate the index: versions aligned + in sync (no writes)"
 	@echo "check-descriptions  Verify all skill descriptions are <= 1020 chars"
@@ -33,10 +34,13 @@ help:
 	@echo "test                Network-free producer/consumer round-trip (tests/marketplace_roundtrip.sh)"
 	@echo "install-smoke       Install each package into a fresh project (MODE=all|diff, needs network)"
 
-pack:
+install:
+	$(APM) install --frozen --only apm
+
+pack: install
 	$(APM) pack
 
-check:
+check: install
 	$(APM) pack --check-versions --check-clean --dry-run
 
 check-descriptions:
