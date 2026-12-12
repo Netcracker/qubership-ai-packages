@@ -54,6 +54,7 @@ the generated index is committed.
 1. Regenerate the marketplace index:
 
    ```bash
+   apm install --frozen --only apm
    apm pack
    ```
 
