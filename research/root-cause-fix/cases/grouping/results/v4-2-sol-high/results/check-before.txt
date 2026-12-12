@@ -1,0 +1,25 @@
+test_direct_normalization_of_sku_named_variables_is_centralized (tests.test_sku_ownership.SkuOwnershipTest) ... FAIL
+test_ownership_check_allows_label_normalization (tests.test_sku_ownership.SkuOwnershipTest) ... ok
+
+======================================================================
+FAIL: test_direct_normalization_of_sku_named_variables_is_centralized (tests.test_sku_ownership.SkuOwnershipTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-zgstjm72/tmp/sku-review-head-hg9t1oyy/tests/test_sku_ownership.py", line 44, in test_direct_normalization_of_sku_named_variables_is_centralized
+    self.assertEqual(diagnostics, [], "Use canonicalize_sku for SKU input.")
+AssertionError: Lists differ: ['shop/cart.py:14: sku.upper()', 'shop/ret[85 chars]r()'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
++ []
+- ['shop/cart.py:14: sku.upper()',
+-  'shop/returns.py:9: sku.strip()',
+-  'shop/search.py:6: sku.strip()',
+-  'shop/stock.py:14: sku.upper()'] : Use canonicalize_sku for SKU input.
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=1)

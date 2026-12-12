@@ -1,0 +1,12 @@
+harness: codex
+cost_usd: n/a
+tokens: 1107064
+cached_input_tokens: 1057024
+reasoning_output_tokens: 1468
+turns: n/a
+tool_items: 28
+duration_s: 300
+effort: high
+model: gpt-6.1-terra
+skills_loaded: address-review, english-developer-style, test-authoring, root-cause-fix, pythondoc-authoring
+usage_scope: main session

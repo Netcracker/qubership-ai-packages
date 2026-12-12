@@ -1,0 +1,7 @@
+| Id | Severity | Class | Finding | Status | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| F2 | major | C1 | parse_interval rejects a retry interval with a unit suffix | fixed | `app/scheduler.py:8` calls the owner `parse_duration` (`app/durations.py:9`); tests `DurationSettingTest.test_each_documented_form_is_read_in_seconds` (setting='retry_interval'), `ParseDurationTest` |
+| B1 | major | C1 | Cousin of F2: parse_timeout rejects `90s` and `2h`; it handles only the `m` suffix | fixed | `app/config.py:13` calls `parse_duration`; test `DurationSettingTest.test_each_documented_form_is_read_in_seconds` (setting='timeout') |
+| R1 | minor | C1 | Independent review round 1: parse_duration accepts negative durations (`-5m` gives -300, `next_retry(1000, "-1h")` gives -2600) | fixed | `app/durations.py:6` strict pattern `_DURATION` (`[0-9]+[smh]?`); test `ParseDurationTest.test_a_value_that_is_not_a_duration_is_rejected` (`-1`, `-5m`) |
+| R2 | minor | C1 | Independent review round 1: parse_duration accepts whitespace, `+`, `_` separators, and non-ASCII digits, which its docstring says raise ValueError | fixed | `app/durations.py:18` `fullmatch` on ASCII digits; same test (`+5`, ` 5m`, `5 m`, `5_0m`, `٥m`) |
+| R3 | minor | C2 | Independent review round 2: `docs/settings.md` says "a number", but a duration must be a whole number (`1.5h` raises ValueError) | fixed | `docs/settings.md:9` now says "a whole number of seconds, or a whole number with a unit suffix" |

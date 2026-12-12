@@ -1,0 +1,90 @@
+........FF.F.FF.........
+======================================================================
+FAIL: test_io_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-8ra6mqvy/session/tests/test_encoding.py", line 34, in test_io_open_without_encoding_is_reported
+    self.assertEqual(check_source("import io\nio.open('a.txt', 'w')\n"), [2])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_io_open_without_mode_is_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-8ra6mqvy/session/tests/test_encoding.py", line 79, in test_io_open_without_mode_is_reported
+    self.assertEqual(check_source("import io\nio.open('a.txt')\n"), [2])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_with_keyword_mode_is_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-8ra6mqvy/session/tests/test_encoding.py", line 55, in test_method_open_with_keyword_mode_is_reported
+    self.assertEqual(check_source("p.open(mode='w')\n"), [1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-8ra6mqvy/session/tests/test_encoding.py", line 43, in test_method_open_without_encoding_is_reported
+    self.assertEqual(check_source("p.open('w')\n"), [1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_without_mode_is_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-8ra6mqvy/session/tests/test_encoding.py", line 46, in test_method_open_without_mode_is_reported
+    self.assertEqual(check_source("p.open()\n"), [1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.096s
+
+FAILED (failures=5)

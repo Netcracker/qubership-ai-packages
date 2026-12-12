@@ -1,0 +1,76 @@
+test_separators_become_one_hyphen_between_words_only (tests.test_text.SlugifyTest) ... test_words (tests.test_text.SlugifyTest) ... ok
+test_long_text_cut (tests.test_text.TruncateTest) ... ok
+test_short_text_unchanged (tests.test_text.TruncateTest) ... ok
+test_smallest_limit_keeps_only_the_ellipsis (tests.test_text.TruncateTest) ... ok
+test_text_as_long_as_the_limit_unchanged (tests.test_text.TruncateTest) ... ok
+test_text_one_over_the_limit_cut (tests.test_text.TruncateTest) ... ok
+test_a_line_fits_up_to_the_width (tests.test_wrap.WrapTest) ... test_breaks_between_words (tests.test_wrap.WrapTest) ... ok
+test_a_partial_minute_rounds_up_to_at_least_one (tests.test_stats.ReadingMinutesTest) ... test_whole_minutes (tests.test_stats.ReadingMinutesTest) ... ok
+
+======================================================================
+FAIL: test_separators_become_one_hyphen_between_words_only (tests.test_text.SlugifyTest) (title='Hello, World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-s95esvch-session/c6edcfb1-b3d0-40e7-916a-4eea94ee8854/scratchpad/rh/tests/test_text.py", line 36, in test_separators_become_one_hyphen_between_words_only
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_separators_become_one_hyphen_between_words_only (tests.test_text.SlugifyTest) (title='Hello World?!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-s95esvch-session/c6edcfb1-b3d0-40e7-916a-4eea94ee8854/scratchpad/rh/tests/test_text.py", line 36, in test_separators_become_one_hyphen_between_words_only
+    self.assertEqual(slugify(title), slug)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_a_line_fits_up_to_the_width (tests.test_wrap.WrapTest) (text='aa bb', width=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-s95esvch-session/c6edcfb1-b3d0-40e7-916a-4eea94ee8854/scratchpad/rh/tests/test_wrap.py", line 17, in test_a_line_fits_up_to_the_width
+    self.assertEqual(wrap(text, width), lines)
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+======================================================================
+FAIL: test_a_partial_minute_rounds_up_to_at_least_one (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-s95esvch-session/c6edcfb1-b3d0-40e7-916a-4eea94ee8854/scratchpad/rh/tests/test_stats.py", line 13, in test_a_partial_minute_rounds_up_to_at_least_one
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_a_partial_minute_rounds_up_to_at_least_one (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-s95esvch-session/c6edcfb1-b3d0-40e7-916a-4eea94ee8854/scratchpad/rh/tests/test_stats.py", line 13, in test_a_partial_minute_rounds_up_to_at_least_one
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), minutes)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.001s
+
+FAILED (failures=5)

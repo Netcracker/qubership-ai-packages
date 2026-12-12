@@ -1,0 +1,118 @@
+test_distinct_skus_do_not_match_on_any_path (tests.test_sku_inputs.SkuInputTest) ... ok
+test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) ... test_sku_normalization_is_owned_by_sku_module (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) ... 
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='returns', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 18, in test_sku_variants_match_on_every_path
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='returns', sku='aB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 18, in test_sku_variants_match_on_every_path
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='cart', sku=' AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 15, in test_sku_variants_match_on_every_path
+    self.assertEqual(True, cart.add(sku))
+AssertionError: True != False
+
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='stock', sku=' AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 21, in test_sku_variants_match_on_every_path
+    self.assertEqual(True, stock.reserve(sku, 1))
+AssertionError: True != False
+
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='cart', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 15, in test_sku_variants_match_on_every_path
+    self.assertEqual(True, cart.add(sku))
+AssertionError: True != False
+
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='stock', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 21, in test_sku_variants_match_on_every_path
+    self.assertEqual(True, stock.reserve(sku, 1))
+AssertionError: True != False
+
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='cart', sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 15, in test_sku_variants_match_on_every_path
+    self.assertEqual(True, cart.add(sku))
+AssertionError: True != False
+
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='returns', sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 18, in test_sku_variants_match_on_every_path
+    self.assertEqual(("AB-100", 2), match_return([("AB-100", 2)], sku))
+AssertionError: ('AB-100', 2) != None
+
+======================================================================
+FAIL: test_sku_variants_match_on_every_path (tests.test_sku_inputs.SkuInputTest) (path='stock', sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_inputs.py", line 21, in test_sku_variants_match_on_every_path
+    self.assertEqual(True, stock.reserve(sku, 1))
+AssertionError: True != False
+
+======================================================================
+FAIL: test_sku_normalization_is_owned_by_sku_module (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='shop/cart.py', line=14)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_normalization_owner.py", line 20, in test_sku_normalization_is_owned_by_sku_module
+    self.fail(f"SKU normalization outside shop/sku.py: {path}:{node.lineno}")
+AssertionError: SKU normalization outside shop/sku.py: shop/cart.py:14
+
+======================================================================
+FAIL: test_sku_normalization_is_owned_by_sku_module (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='shop/returns.py', line=9)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_normalization_owner.py", line 20, in test_sku_normalization_is_owned_by_sku_module
+    self.fail(f"SKU normalization outside shop/sku.py: {path}:{node.lineno}")
+AssertionError: SKU normalization outside shop/sku.py: shop/returns.py:9
+
+======================================================================
+FAIL: test_sku_normalization_is_owned_by_sku_module (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='shop/search.py', line=6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_normalization_owner.py", line 20, in test_sku_normalization_is_owned_by_sku_module
+    self.fail(f"SKU normalization outside shop/sku.py: {path}:{node.lineno}")
+AssertionError: SKU normalization outside shop/sku.py: shop/search.py:6
+
+======================================================================
+FAIL: test_sku_normalization_is_owned_by_sku_module (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='shop/search.py', line=6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_normalization_owner.py", line 20, in test_sku_normalization_is_owned_by_sku_module
+    self.fail(f"SKU normalization outside shop/sku.py: {path}:{node.lineno}")
+AssertionError: SKU normalization outside shop/sku.py: shop/search.py:6
+
+======================================================================
+FAIL: test_sku_normalization_is_owned_by_sku_module (tests.test_sku_normalization_owner.SkuNormalizationOwnerTest) (path='shop/stock.py', line=14)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-396ju4ps/tmp/sku-review-base/tests/test_sku_normalization_owner.py", line 20, in test_sku_normalization_is_owned_by_sku_module
+    self.fail(f"SKU normalization outside shop/sku.py: {path}:{node.lineno}")
+AssertionError: SKU normalization outside shop/sku.py: shop/stock.py:14
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+FAILED (failures=14)

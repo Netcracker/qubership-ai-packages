@@ -1,0 +1,8 @@
+  1 Bash cat src/retrykit/backoff.py; ls . tests; cat tests/*backoff* | head -50; grep -n -i cap README.md
+  2 Bash cat retrykit/backoff.py
+  3 Skill pythondoc-authoring
+  4 Skill test-authoring
+  5 Skill change-description-authoring
+  6 Bash cat > retrykit/backoff.py <<'EOF' """Exponential backoff schedules.""" def delays(base, factor, attempts, cap=None): """Return the delays, in seconds, to …  => writes retrykit/backoff.py tests/test_backoff.py
+  7 Edit $W/session/tests/test_backoff.py
+  8 Bash python3 -m pytest -q 2>&1 | tail -3 && git add -A && git commit -q -F - <<'EOF' fix(backoff): cap the first delay and reject negative attempts delays(base…  => commit

@@ -2,6 +2,10 @@ name: Validate Renovate Config
 
 on:
   push:
+    branches:
+      - main
+    tags:
+      - '**'
     paths:
       - renovate.json
       - .github/workflows/renovate-config-lint.yaml
@@ -20,7 +24,7 @@ jobs:
     outputs:
       reason: ${{ steps.validate-config.outputs.reason || steps.resolve-presets.outputs.reason }}
     container:
-      image: renovate/renovate:44.186.7@sha256:ece4f0001262b6774786d9026799a382e2beb14c7349ae45229d26284e9f8518
+      image: renovate/renovate:44.263.5@sha256:9806d1b444f2b0b57d7c3b882d453b99c7494db07689c2e1abed8e6ae502b271
       options: --user 0
     permissions:
       contents: read
@@ -111,7 +115,7 @@ jobs:
     outputs:
       reason: ${{ steps.lookup.outputs.reason }}
     container:
-      image: renovate/renovate:44.186.7@sha256:ece4f0001262b6774786d9026799a382e2beb14c7349ae45229d26284e9f8518
+      image: renovate/renovate:44.263.5@sha256:9806d1b444f2b0b57d7c3b882d453b99c7494db07689c2e1abed8e6ae502b271
       options: --user 0
     permissions:
       contents: read

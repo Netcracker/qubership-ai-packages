@@ -1,0 +1,6 @@
+test_duration_entry_points_have_no_local_integer_conversion (tests.test_duration_parsing.DurationParsingArchitectureTest) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK

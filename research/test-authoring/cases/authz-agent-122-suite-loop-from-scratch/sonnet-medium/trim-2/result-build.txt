@@ -1,0 +1,13 @@
+on the fix (build.sh exited with 0):
+  1 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  1 test files ran, 1 failed
+    test/scripts/test-make-suite.sh (exit 1)
+      docker build --target chart-files --output type=local,dest=helm-templates/authz-test-stand/files -f build/authz-agent-transfer/Dockerfile .
+      helm --kube-context kind-authz-e2e -n authz-parity upgrade --install authz-test-stand helm-templates/authz-test-stand --create-namespace -f test/k8s/parity/test-stand-values.yaml --set suite.env.PARITY_AC_BASE_URL=http://authz-agent:8080 --wait --timeout 10m 
+      helm --kube-context kind-authz-e2e -n authz-parity upgrade --install authz-policy-admin helm-templates/authz-policy-admin -f helm-templates/authz-policy-admin/resource-profiles/dev.yaml -f test/k8s/parity/policy-admin-values.yaml --wait --timeout 5m 
+      helm --kube-context kind-authz-e2e -n authz-parity upgrade --install authz-agent helm-templates/authz-agent -f helm-templates/authz-agent/resource-profiles/dev.yaml -f test/k8s/parity/values.yaml --wait --timeout 5m 
+      ok: TEST_STAND_HELM_ARGS does not reach the agent install of parity-install
+      ok: TEST_STAND_HELM_ARGS does not reach the policy admin install of parity-install
+      
+      suite target checks: 17 failure(s)

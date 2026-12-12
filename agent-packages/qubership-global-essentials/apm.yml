@@ -1,6 +1,6 @@
 name: qubership-global-essentials
-version: 1.1.0
-description: "Deprecated global baseline retained for existing consumers. New user workspaces should use qubership-user-essentials. The dependency set is unchanged."
+version: 1.1.1
+description: "Deprecated global baseline retained for existing consumers. New user workspaces should use qubership-user-essentials. Its own dependencies are unchanged; apm-authoring now brings in agent-instruction-authoring."
 dependencies:
   apm:
     # Sibling packages in this repository, resolved from the same commit as this one.

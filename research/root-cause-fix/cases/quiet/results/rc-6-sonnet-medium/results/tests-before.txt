@@ -1,0 +1,60 @@
+..F...F.F....F..
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_stats.py", line 11, in test_partial_minute_rounds_up
+    self.assertEqual(reading_minutes(" ".join(["word"] * 300)), 2)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_leading_and_repeated_separators (tests.test_text.SlugifyTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_text.py", line 22, in test_leading_and_repeated_separators
+    self.assertEqual(slugify("  Hello  World  "), "hello-world")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_trailing_punctuation_gives_no_trailing_hyphen (tests.test_text.SlugifyTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_text.py", line 19, in test_trailing_punctuation_gives_no_trailing_hyphen
+    self.assertEqual(slugify("Hello, World!"), "hello-world")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_line_exactly_width_is_kept (tests.test_wrap.WrapTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/rh/tests/test_wrap.py", line 11, in test_line_exactly_width_is_kept
+    self.assertEqual(wrap("aa bb", 5), ["aa bb"])
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.001s
+
+FAILED (failures=4)

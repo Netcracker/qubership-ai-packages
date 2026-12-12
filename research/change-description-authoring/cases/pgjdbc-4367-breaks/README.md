@@ -43,17 +43,23 @@ above the lead-in, and fails check 7 on that alone. The two Opus results pass it
 
 ## Running it
 
-As in [the cases README](../README.md): `run-case.sh` copies the skill at `<rev>` and `english-developer-style` from
-`agent-packages/english-us-developer-style` out of the checkout. The drafting agent reads them as files; it does not
-invoke the Skill tool, which would load an installed copy. `<model>/result*.md` is a run on the skill whose tree id
-is in `<model>/skill-tree`; `<model>/baseline/` is the same on `origin/main` before the rule, run through subagents
-when #169 added the case. Unlike the other cases' baselines, these ran with the skill as it was before the rule, not
-without it. Haiku ran at effort `high`; Opus at the session's default. `controls/retyped-and-repeated.md` is
+Follow [the cases README](../README.md). With `--rev`, the shared runner copies both skills from the specified
+revision. The drafting agent reads those files with the Read tool. `<model>/result*.md` is a run on the skill whose
+tree id is in `<model>/skill-tree`; `<model>/baseline/` is the same on `origin/main` before the rule, run through
+subagents when #169 added the case. These baselines used the version of the skill from before the rule was added.
+Haiku ran at effort `high`; Opus at the session's default. `controls/retyped-and-repeated.md` is
 `opus/result.md` as committed before 2026-10-28 (see the git history) with `0100E` and the final period of its
 message retyped, and the `getMoreResults()` break line repeated under "User-visible changes"; it fails checks 5 and
 6, which no result fails.
 
 ## Results
+
+Tree `e0a0d8f7` adds the `Implements:` and `Defers:` trailers to §2 (Scope), the "pull request title" row, the shapes
+table, and rule 1 of §4, the §5 trailer table, and the §8 checklist, for a repository whose decision records number
+their rules. Tree `6eb5690b` shortens that text in §2, rule 1 of §4, §5, and §8, and forbids an invented rule number (§2
+and the §8 Identifiers item). This input has no decision records, so both trees ask it only to leave rule trailers and
+rule numbers out, no result below carries either, and the results stand for both trees as they stand for the tree before
+them.
 
 Opus r1 and r2 were re-run on 2026-11-02 on tree `044c6057`, graded by reading. Both open the description with
 `**Breaking changes.**`, which starts a short paragraph on which code breaks, and both pass check 7; both keep `grant
@@ -92,3 +98,12 @@ line. r1 fails check 8: it puts two non-changes under `**Not changed.**`, a lead
 becomes a commit body, which this squash with the default message never copies. r2 states them in prose and passes it.
 Of the other committed results, only the Haiku baseline fails check 8, with `**Not changed:**`. They wrote 729 and 770
 words of prose. The other rows stand for the trees they ran on.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

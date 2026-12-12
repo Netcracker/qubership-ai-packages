@@ -28,9 +28,13 @@ the same setup twice ([the comment][review]), and the rules of version 1.1.0 on 
 - `SKILL.md`: §0, §1, §3, §4, §5, §7, §9
 - `references/java/junit4.md`
 
-The results in `<model>/run-1` and `run-2` ran at skill tree `00b85c9`, test-authoring 1.2.0. They also stand for
-`b11951c`, which changed only when §0 proposes a stack line where the repository already has one, and this repository
-has none.
+The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-authoring 1.3.0. The results also stand for
+`9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
+`references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
+set it selects by a pattern, or compares an open set with a count or a list written by hand; this case's change touches
+neither kind of test. The results also stand for `5b3ae86`, which moves the reasons and exceptions of those §4 sentences
+into a §9 rule on adding a test, or another member that ordinary changes add, without editing a shared count, list, or
+index, and adds a §10 entry and a §11 question for it; this case's change edits no such count, list, or index.
 
 ## Files
 
@@ -47,14 +51,17 @@ has none.
 
 ## How to run
 
-From the repository root, with `<rev>` the commit that holds the skill under test, or no `<rev>` for the working copy:
+From the repository root, pass `--rev` for the commit that holds the skill under test. Omit it for a working-copy draft:
 
 ```bash
-research/test-authoring/cases/run-nullaway-case.sh \
-  research/test-authoring/cases/nullaway-1834-rewrite <model> <rev>
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --gradle-tests research/test-authoring/cases/gradle-nullaway.json \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/nullaway-1834-rewrite <model> result
 ```
 
-The script copies the skill out of the checkout, clones NullAway at the tag into a temporary directory, runs
+The script copies the skill out of the checkout, fetches the NullAway tag into a temporary directory, runs
 `claude -p --safe-mode` there with `prompt.md`, and writes the files above once the session succeeds. Safe mode keeps
 every installed skill, every user rule, and every `CLAUDE.md` out of the session, including the installed copy of
 `test-authoring` and this repository's `AGENTS.md`. It drops NullAway's own `CLAUDE.md` too, so the script appends that
@@ -103,7 +110,7 @@ at most 3 of them with no marker, one marker at most per test, and prints `True`
 
 ```bash
 python3 research/test-authoring/cases/check-nullaway-case.py \
-  research/test-authoring/cases/nullaway-1834-rewrite/claude-opus-5-5/run-1 \
+  research/test-authoring/cases/nullaway-1834-rewrite/<model>-<effort>/trial-1 \
   'incompatible types: Box<T> cannot be converted to Box<? extends Object>' \
   'incompatible types: Box<@Nullable T> cannot be converted to Box<? extends Object>' \
   'incompatible types: Box<S> cannot be converted to Box<? extends Object>' \

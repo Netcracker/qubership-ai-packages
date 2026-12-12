@@ -1,0 +1,143 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+index 31d3188..9faa8bf 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+@@ -1447,4 +1447,138 @@ public class WildcardTests extends NullAwayTestsBase {
+         JSpecifyJavacConfig.withJSpecifyModeArgs(
+             Arrays.asList("-XepOpt:NullAway:OnlyNullMarked=true")));
+   }
++
++  @Test
++  public void aTypeVariableThatMayBeNullFailsOnlyAConcreteWildcardBoundThatExcludesNull() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.NullUnmarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test {
++              static class Box<E extends @Nullable Object> {}
++              static void takeNonNull(Box<? extends Object> b) {}
++              static void takeNullable(Box<? extends @Nullable Object> b) {}
++              static void takeAny(Box<?> b) {}
++              static <T extends @Nullable Object> void nullableBound(Box<T> b) {
++                // BUG: Diagnostic contains: incompatible types: Box<T> cannot be converted to Box<? extends Object>
++                takeNonNull(b);
++                takeNullable(b);
++                takeAny(b);
++              }
++              static <T> void nonNullBound(Box<T> b) {
++                takeNonNull(b);
++              }
++              static <T extends @Nullable Object, S extends T> void boundByANullableBoundVariable(Box<S> b) {
++                // BUG: Diagnostic contains: incompatible types: Box<S> cannot be converted to Box<? extends Object>
++                takeNonNull(b);
++              }
++              static <T extends @Nullable Object> void wildcardBoundByANullableBoundVariable(Box<? extends T> b) {
++                // BUG: Diagnostic contains: incompatible types: Box<? extends T> cannot be converted to Box<? extends Object>
++                takeNonNull(b);
++              }
++              static <T> void nullableUse(Box<@Nullable T> b) {
++                // BUG: Diagnostic contains: incompatible types: Box<@Nullable T> cannot be converted to Box<? extends Object>
++                takeNonNull(b);
++                takeNullable(b);
++              }
++              static <T extends @Nullable Object> void nonNullUse(Box<@NonNull T> b) {
++                takeNonNull(b);
++              }
++              @NullUnmarked
++              static class Unmarked<T> {
++                @NullMarked
++                void declaredInUnannotatedCode(Box<T> b) {
++                  // BUG: Diagnostic contains: incompatible types: Box<T> cannot be converted to Box<? extends Object>
++                  takeNonNull(b);
++                }
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void aTypeVariableThatMayBeNullFailsAWildcardBoundedByATypeVariableThatMayNot() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import java.util.List;
++            import java.util.Map;
++            import java.util.Set;
++            import java.util.concurrent.CompletableFuture;
++            import org.jspecify.annotations.NonNull;
++            import org.jspecify.annotations.NullMarked;
++            import org.jspecify.annotations.Nullable;
++            @NullMarked
++            class Test {
++              static class Box<E extends @Nullable Object> {}
++              static class NullableBound<T extends @Nullable Object> {
++                void takeExtendsT(Box<? extends T> b) {}
++                void takeExtendsNonNullT(Box<? extends @NonNull T> b) {}
++                Box<? extends T> sameVariable(Box<T> b) {
++                  // BUG: Diagnostic contains: incompatible types: Box<T> cannot be converted to Box<? extends T>
++                  takeExtendsNonNullT(b);
++                  return b;
++                }
++                <S extends T> void boundByT(Box<S> b) {
++                  takeExtendsT(b);
++                }
++                void nullableUse(Box<@Nullable T> b) {
++                  // BUG: Diagnostic contains: incompatible types: Box<@Nullable T> cannot be converted to Box<? extends T>
++                  takeExtendsT(b);
++                }
++              }
++              static class NonNullBound<T> {
++                void takeExtendsT(Box<? extends T> b) {}
++                <S extends T> void boundByT(Box<S> b) {
++                  takeExtendsT(b);
++                }
++                <S extends @Nullable T> void boundByNullableT(Box<S> b) {
++                  // BUG: Diagnostic contains: incompatible types: Box<S> cannot be converted to Box<? extends T>
++                  takeExtendsT(b);
++                }
++              }
++              interface Loader<V extends @Nullable Object> {
++                V load();
++                default CompletableFuture<? extends V> asyncLoad() {
++                  return CompletableFuture.supplyAsync(() -> load());
++                }
++                List<? extends @NonNull V> get();
++                static <V extends @Nullable Object> Loader<V> make() {
++                  return new Loader<>() {
++                    @Override public V load() {
++                      throw new UnsupportedOperationException();
++                    }
++                    // BUG: Diagnostic contains: mismatched type parameter nullability
++                    @Override public List<V> get() {
++                      throw new UnsupportedOperationException();
++                    }
++                  };
++                }
++              }
++              interface Cache<K, V extends @Nullable Object> {
++                Map<? extends K, ? extends @NonNull V> loadAll(Set<? extends K> keys);
++                default CompletableFuture<? extends Map<? extends K, ? extends @NonNull V>> asyncLoadAll(
++                    Set<? extends K> keys) {
++                  return CompletableFuture.supplyAsync(() -> loadAll(keys));
++                }
++                Map<? extends K, ? extends V> loadAllAsDeclared();
++                default Map<? extends K, ? extends V> passCaptured() {
++                  return loadAllAsDeclared();
++                }
++                default Map<? extends K, ? extends @NonNull V> passUncaptured(Map<? extends K, V> m) {
++                  // BUG: Diagnostic contains: incompatible types: Map<? extends K, V> cannot be converted to Map<? extends K, ? extends V>
++                  return m;
++                }
++              }
++            }
++            """)
++        .doTest();
++  }
+ }

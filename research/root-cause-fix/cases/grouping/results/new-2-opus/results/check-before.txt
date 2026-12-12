@@ -1,0 +1,29 @@
+test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest) ... FAIL
+test_package_normalizations_scans_subpackages (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_sku_normalizations_accepts_canonical_sku_in_shop_catalog (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_sku_normalizations_reports_a_sku_but_not_another_value (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_source_name_of_a_windows_path_has_forward_slashes (tests.test_sku_owner.SkuOwnerTest) ... ok
+
+======================================================================
+FAIL: test_only_canonical_sku_normalizes_a_sku (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.AEsj/wt.wYAh/tests/test_sku_owner.py", line 73, in test_only_canonical_sku_normalizes_a_sku
+    self.assertEqual([], package_normalizations(SHOP), "SKU normalized outside shop.catalog.canonical_sku")
+AssertionError: Lists differ: [] != ['shop/cart.py:14: sku.upper()', 'shop/ret[126 chars]r()']
+
+Second list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
+- []
++ ['shop/cart.py:14: sku.upper()',
++  'shop/returns.py:9: sku.strip()',
++  'shop/search.py:6: sku.strip().upper()',
++  'shop/search.py:6: sku.strip()',
++  'shop/stock.py:14: sku.upper()'] : SKU normalized outside shop.catalog.canonical_sku
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+FAILED (failures=1)

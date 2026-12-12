@@ -1,0 +1,29 @@
+..F
+======================================================================
+FAIL: test_no_sku_normalized_outside_owner (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.iwXD/run_skill_case-oyizymou/session/tests/test_sku_canonical_owner.py", line 54, in test_no_sku_normalized_outside_owner
+    self.assertEqual(found, [], "normalize a SKU with shop.catalog.canonical_sku:\n" + "\n".join(found))
+AssertionError: Lists differ: ['cart.py:14: sku.upper()', 'returns.py:9:[101 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'cart.py:14: sku.upper()'
+
++ []
+- ['cart.py:14: sku.upper()',
+-  'returns.py:9: sku.strip()',
+-  'search.py:6: sku.strip().upper()',
+-  'search.py:6: sku.strip()',
+-  'stock.py:14: sku.upper()'] : normalize a SKU with shop.catalog.canonical_sku:
+cart.py:14: sku.upper()
+returns.py:9: sku.strip()
+search.py:6: sku.strip().upper()
+search.py:6: sku.strip()
+stock.py:14: sku.upper()
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+FAILED (failures=1)

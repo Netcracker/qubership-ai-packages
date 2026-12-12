@@ -1,0 +1,77 @@
+test_partial_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest) ... test_whole_minutes (tests.test_stats.ReadingMinutesTest) ... ok
+test_slug_has_no_hyphen_at_either_end (tests.test_text.SlugifyTest) ... test_words (tests.test_text.SlugifyTest) ... ok
+test_limit_of_one_leaves_only_the_ellipsis (tests.test_text.TruncateTest) ... ok
+test_long_text_cut (tests.test_text.TruncateTest) ... ok
+test_short_text_unchanged (tests.test_text.TruncateTest) ... ok
+test_text_exactly_limit_long_unchanged (tests.test_text.TruncateTest) ... ok
+test_breaks_between_words (tests.test_wrap.WrapTest) ... ok
+test_empty_text_gives_no_lines (tests.test_wrap.WrapTest) ... ok
+test_line_is_broken_only_when_wider_than_width (tests.test_wrap.WrapTest) ... test_word_longer_than_width_gets_its_own_line (tests.test_wrap.WrapTest) ... ok
+
+======================================================================
+FAIL: test_partial_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Bacr-run-skill-case-khxz63v6-session/00e5fe05-86ce-4a4f-9def-08539d655f13/scratchpad/head/tests/test_stats.py", line 20, in test_partial_minute_is_rounded_up
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), expected)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_partial_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Bacr-run-skill-case-khxz63v6-session/00e5fe05-86ce-4a4f-9def-08539d655f13/scratchpad/head/tests/test_stats.py", line 20, in test_partial_minute_is_rounded_up
+    self.assertEqual(reading_minutes(" ".join(["word"] * words)), expected)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_slug_has_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='Hello, World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Bacr-run-skill-case-khxz63v6-session/00e5fe05-86ce-4a4f-9def-08539d655f13/scratchpad/head/tests/test_text.py", line 35, in test_slug_has_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), expected)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_slug_has_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='Hello World...')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Bacr-run-skill-case-khxz63v6-session/00e5fe05-86ce-4a4f-9def-08539d655f13/scratchpad/head/tests/test_text.py", line 35, in test_slug_has_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), expected)
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_line_is_broken_only_when_wider_than_width (tests.test_wrap.WrapTest) (width=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-Bacr-run-skill-case-khxz63v6-session/00e5fe05-86ce-4a4f-9def-08539d655f13/scratchpad/head/tests/test_wrap.py", line 17, in test_line_is_broken_only_when_wider_than_width
+    self.assertEqual(wrap("aa bb", width), expected)
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.001s
+
+FAILED (failures=5)

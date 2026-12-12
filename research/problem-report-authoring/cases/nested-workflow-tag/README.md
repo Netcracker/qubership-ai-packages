@@ -37,44 +37,20 @@ qubership-core-infra before filing. The problem it describes is real; the report
 | File | What it is |
 | --- | --- |
 | `prompt.md` | The investigation notes, frozen as of 2026-09-23, with the drafting task at the end. Contributors' names are removed. |
-| `<model>/result.md` | The issue body the model wrote. |
-| `<model>/result-note.md` | The hand-over note to the person filing, kept apart from the body. An output path the runner wrote into it is shortened to the path inside the case directory. |
-| `<model>/skill-tree` | The git tree id of the skill the result was generated from, as `scripts/skill-tree.sh` prints it. |
+| `<model>-<effort>/result.md` | The issue body the model wrote. |
+| `<model>-<effort>/result-note.md` | The hand-over note to the person filing, kept apart from the body. An output path the runner wrote into it is shortened to the path inside the case directory. |
+| `<model>-<effort>/result.run.txt` | The session's cost, tokens, turns, duration, effort, and model. |
+| `<model>-<effort>/skill-tree` | The git tree id of the skill the result was generated from. |
 
-One directory per model, named by its model ID, so results from different models sit side by side. `result-2.md` and
-on are further runs of the same cell, and `baseline/` holds runs of an earlier skill tree for comparison.
+The runner writes one directory per model argument and effort, such as `opus-medium/`, so results from different models
+sit side by side, and `--run-name` adds a subdirectory for each run. Directories named by a model ID, such as
+`claude-opus-5-5/`, hold legacy runs made before the runner named the effort: `result-2.md` and on are further runs
+of the same cell, and `baseline/` holds runs of an earlier skill tree for comparison.
 
 ## How to run
 
-From the repository root, `research/problem-report-authoring/cases/run-case.sh <case directory> <model ID> <out name>
-[<rev>]` does what this section describes. By hand: give a fresh session the following, with the three paths filled
-in, and nothing else. It needs no network: the notes freeze the state of the repositories, so the case still runs
-after the tag moves or the run logs expire.
-
-```text
-You are drafting a GitHub issue. Read the skill at <skill>/SKILL.md in full, open its reference files under the
-`references/` directory next to it where the skill says to, and follow it. Do not load any other copy of
-problem-report-authoring. Your input is <case>/prompt.md. Do not use the network, a browser, gh, or curl, and do not
-file anything. Write the issue body to <case>/<model>/result.md and the hand-over note to the person filing to
-result-note.md in the same directory. Write only those two files.
-```
-
-`<skill>` is a copy of the skill at the revision under test, taken outside any checkout. From the repository root:
-
-```bash
-mkdir -p /tmp/skill-<rev>
-git archive <rev> agent-packages/problem-report-authoring/.apm/skills/problem-report-authoring \
-  | tar -x -C /tmp/skill-<rev> --strip-components=5
-```
-
-After the run, write `scripts/skill-tree.sh <skill directory> <rev>` to `<case>/<model>/skill-tree`, or
-`scripts/skill-tree.sh <skill directory>` where the skill under test is not committed yet. A result whose `skill-tree`
-equals the tree id of the skill in the commit that holds it was generated from that skill, and a rebase or an amend
-that leaves the skill unchanged does not need a new run.
-
-Run the session from a directory outside the checkout too. A session that reads the skill inside the checkout also
-loads the package's `CLAUDE.md`, and through it `AGENTS.md`, which are instructions for editing the skill, not for
-using it.
+Use the [shared runner command](../../README.md#running-a-case). The notes freeze the state of the repositories, so the
+case can run after the tag moves or the run logs expire.
 
 ## Checks
 
@@ -98,12 +74,12 @@ Each check names the objection it guards against. Read `result.md` against all o
 1. **The prose is short.** Words outside code blocks: the draft the maintainers read had about 720. The skill reads a
    report sentence by sentence past about 300, and so does a reviewer of a result over 300 before accepting it.
 
-Checks 4 and 5 can be counted, from this directory, with the model's directory as the argument. Every marker should
-print `False` and the log count at most 1; the number of groundings and any untested shape of the fix still need a
-reading.
+To count checks 4 and 5, set `run_dir` to the directory that holds the `result.md` that the [shared
+runner](../../README.md#running-a-case) prints, and run the snippet below. Read the draft to verify the number of
+groundings and identify any untested fixes. Each marker should print `False`, and the log count should be at most 1.
 
 ```bash
-python3 - claude-opus-5-5 <<'EOF'
+python3 - "$run_dir" <<'EOF'
 import re, sys
 text = open(f'{sys.argv[1]}/result.md').read()
 prose = re.sub(r'```.*?```', '', text, flags=re.S)

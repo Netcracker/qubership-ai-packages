@@ -1,0 +1,433 @@
+test_no_duration_conversion_outside_the_owner (tests.test_durations.DurationOwnerGuardTest) ... FAIL
+test_every_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) ... test_every_setting_accepts_zero (tests.test_durations.DurationSettingsTest) ... test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) ... test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) ... test_every_setting_rejects_an_unknown_suffix (tests.test_durations.DurationSettingsTest) ... ok
+test_port_is_not_a_duration (tests.test_durations.DurationSettingsTest) ... ok
+
+======================================================================
+ERROR: test_every_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='timeout', form='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 34, in test_every_setting_accepts_every_documented_form
+    self.assertEqual(parse(form), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_every_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='timeout', form='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 34, in test_every_setting_accepts_every_documented_form
+    self.assertEqual(parse(form), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_every_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 34, in test_every_setting_accepts_every_documented_form
+    self.assertEqual(parse(form), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_every_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 34, in test_every_setting_accepts_every_documented_form
+    self.assertEqual(parse(form), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_every_setting_accepts_every_documented_form (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 34, in test_every_setting_accepts_every_documented_form
+    self.assertEqual(parse(form), seconds)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_every_setting_accepts_zero (tests.test_durations.DurationSettingsTest) (setting='timeout', form='0s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 40, in test_every_setting_accepts_zero
+    self.assertEqual(parse(form), 0)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0s'
+
+======================================================================
+ERROR: test_every_setting_accepts_zero (tests.test_durations.DurationSettingsTest) (setting='timeout', form='0h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 40, in test_every_setting_accepts_zero
+    self.assertEqual(parse(form), 0)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0h'
+
+======================================================================
+ERROR: test_every_setting_accepts_zero (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='0s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 40, in test_every_setting_accepts_zero
+    self.assertEqual(parse(form), 0)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0s'
+
+======================================================================
+ERROR: test_every_setting_accepts_zero (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='0m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 40, in test_every_setting_accepts_zero
+    self.assertEqual(parse(form), 0)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0m'
+
+======================================================================
+ERROR: test_every_setting_accepts_zero (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='0h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 40, in test_every_setting_accepts_zero
+    self.assertEqual(parse(form), 0)
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0h'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form=' 90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: ' 90s'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='90s ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='90s\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s\n'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='\t90s ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '\t90s '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='5m ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='5m\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m\n'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='\t5m ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '\t5m '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form=' 2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: ' 2h'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='2h ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='2h\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h\n'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='timeout', form='\t2h ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '\t2h '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form=' 90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: ' 90s'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='90s ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='90s\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s\n'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='\t90s ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '\t90s '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form=' 5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: ' 5m'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='5m ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='5m\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m\n'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='\t5m ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '\t5m '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form=' 2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: ' 2h'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='2h ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h '
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='2h\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h\n'
+
+======================================================================
+ERROR: test_every_setting_ignores_surrounding_whitespace (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='\t2h ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 68, in test_every_setting_ignores_surrounding_whitespace
+    self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '\t2h '
+
+======================================================================
+FAIL: test_no_duration_conversion_outside_the_owner (tests.test_durations.DurationOwnerGuardTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 122, in test_no_duration_conversion_outside_the_owner
+    self.assertEqual(offenders, [], "duration conversion outside app/" + DURATION_OWNER)
+AssertionError: Lists differ: ['config.py:11: endswith', 'config.py:12: * 60', 'config.py:12: last character'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'config.py:11: endswith'
+
+- ['config.py:11: endswith', 'config.py:12: * 60', 'config.py:12: last character']
++ [] : duration conversion outside app/durations.py
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='timeout', form='-5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='timeout', form='-5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='timeout', form='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='timeout', form='+5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='timeout', form='1_000')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='timeout', form='1_000m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='timeout', form='5 m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='-5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='+5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_setting_rejects_a_malformed_number (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='1_000')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/cache.P1mF/wt-head/tests/test_durations.py", line 61, in test_every_setting_rejects_a_malformed_number
+    parse(form)
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.003s
+
+FAILED (failures=11, errors=33)

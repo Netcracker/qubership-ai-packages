@@ -42,6 +42,13 @@ property taken out, and the answer to the review question replaced by the questi
 
 ## Results
 
+Tree `e0a0d8f7` adds the `Implements:` and `Defers:` trailers to §2 (Scope), the "pull request title" row, the shapes
+table, and rule 1 of §4, the §5 trailer table, and the §8 checklist, for a repository whose decision records number
+their rules. Tree `6eb5690b` shortens that text in §2, rule 1 of §4, §5, and §8, and forbids an invented rule number (§2
+and the §8 Identifiers item). This input has no decision records, so both trees ask it only to leave rule trailers and
+rule numbers out, no result below carries either, and the results stand for both trees as they stand for the tree before
+them.
+
 Opus r1 and r2 were re-run on 2026-11-01 on tree `c99e1c77`, graded by reading. That tree differs from this change's in
 places this case does not reach: a widening of the §2 translation rule to a comment the diff removes or rewrites, left
 out because it changed no output on a description of pgjdbc/pgjdbc#4412; two example template headings since dropped
@@ -72,3 +79,12 @@ Tree `9fe02a7c` (2026-11-06) marks the outcome block with `**User-visible change
 outcome on one line that is not wrapped, says a lead-in opens its paragraph, and says what a description that becomes a
 commit body keeps. This case was not re-run on it: its Opus results carry no outcome block, any `**Scope.**` lead-in in
 them already opens its paragraph, and no check reads either. The rows stand for the trees they ran on.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for change-description-authoring tree `1a75cb6a`. That change names the developer-style
+skill by the language of the text, with `english-developer-style` for English, in the frontmatter and the opening
+paragraph; gives the rule on identifiers that do not exist yet a bullet of its own in §5 *Identifiers*, with the content
+of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
+that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
+loads the same skills and reads the same rules, so none of this reaches the checks of this case.

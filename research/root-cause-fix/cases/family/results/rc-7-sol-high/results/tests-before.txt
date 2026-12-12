@@ -1,0 +1,106 @@
+test_port (tests.test_config.ParsePortTest) ... ok
+test_rejects_a_duration_suffix (tests.test_config.ParsePortTest) ... ok
+test_rejects_invalid_durations (tests.test_config.ParseTimeoutTest) ... ok
+test_returns_the_timeout_in_seconds (tests.test_config.ParseTimeoutTest) ... test_accepts_an_integer_interval (tests.test_scheduler.SchedulerTest) ... ok
+test_adds_the_interval_in_seconds_to_the_failure_time (tests.test_scheduler.SchedulerTest) ... test_returns_the_interval_in_seconds (tests.test_scheduler.SchedulerTest) ... test_duration_setting_parsers_return_the_shared_conversion (tests.test_duration_ownership.DurationOwnershipTest) ... 
+======================================================================
+ERROR: test_returns_the_timeout_in_seconds (tests.test_config.ParseTimeoutTest) (setting='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_config.py", line 19, in test_returns_the_timeout_in_seconds
+    self.assertEqual(parse_timeout(setting), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_returns_the_timeout_in_seconds (tests.test_config.ParseTimeoutTest) (setting='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_config.py", line 19, in test_returns_the_timeout_in_seconds
+    self.assertEqual(parse_timeout(setting), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_adds_the_interval_in_seconds_to_the_failure_time (tests.test_scheduler.SchedulerTest) (setting='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_scheduler.py", line 18, in test_adds_the_interval_in_seconds_to_the_failure_time
+    self.assertEqual(next_retry(1000, setting), retry_at)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_returns_the_interval_in_seconds (tests.test_scheduler.SchedulerTest) (setting='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_scheduler.py", line 10, in test_returns_the_interval_in_seconds
+    self.assertEqual(parse_interval(setting), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_returns_the_interval_in_seconds (tests.test_scheduler.SchedulerTest) (setting='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_scheduler.py", line 10, in test_returns_the_interval_in_seconds
+    self.assertEqual(parse_interval(setting), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_returns_the_interval_in_seconds (tests.test_scheduler.SchedulerTest) (setting='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_scheduler.py", line 10, in test_returns_the_interval_in_seconds
+    self.assertEqual(parse_interval(setting), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+FAIL: test_duration_setting_parsers_return_the_shared_conversion (tests.test_duration_ownership.DurationOwnershipTest) (parser='app.config.parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_duration_ownership.py", line 37, in test_duration_setting_parsers_return_the_shared_conversion
+    self.assertEqual([type(statement) for statement in statements], [ast.Return], source)
+AssertionError: Lists differ: [<class 'ast.If'>, <class 'ast.Return'>] != [<class 'ast.Return'>]
+
+First differing element 0:
+<class 'ast.If'>
+<class 'ast.Return'>
+
+First list contains 1 additional elements.
+First extra element 1:
+<class 'ast.Return'>
+
+- [<class 'ast.If'>, <class 'ast.Return'>]
++ [<class 'ast.Return'>] : def parse_timeout(value):
+    """Return the request timeout a setting names, in seconds."""
+    if value.endswith("m"):
+        return int(value[:-1]) * 60
+    return int(value)
+
+
+======================================================================
+FAIL: test_duration_setting_parsers_return_the_shared_conversion (tests.test_duration_ownership.DurationOwnershipTest) (parser='app.scheduler.parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-knhi257c/tmp/duration-review-head-gtw0ty6s/tests/test_duration_ownership.py", line 43, in test_duration_setting_parsers_return_the_shared_conversion
+    self.assertIsNotNone(owner, f"{source.rstrip()}\nDefine app.config.parse_duration.")
+AssertionError: unexpectedly None : def parse_interval(value):
+    """Return the retry interval a setting names, in seconds."""
+    return int(value)
+Define app.config.parse_duration.
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+FAILED (failures=2, errors=6)

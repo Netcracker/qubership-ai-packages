@@ -1,0 +1,29 @@
+test_add_accepts_every_form_of_a_known_sku (tests.test_cart.CartTest) ... ok
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_rejects_a_bare_scanner_newline (tests.test_cart.CartTest) ... ok
+test_add_rejects_a_scanned_sku_that_only_starts_like_a_known_one (tests.test_cart.CartTest) ... ok
+test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_a_sku_of_whitespace_alone_becomes_empty (tests.test_catalog.CanonicalSkuTest) ... ok
+test_surrounding_whitespace_is_removed_and_letters_upper_cased (tests.test_catalog.CanonicalSkuTest) ... ok
+test_whitespace_inside_a_sku_is_kept (tests.test_catalog.CanonicalSkuTest) ... ok
+test_get_known_sku (tests.test_catalog.CatalogTest) ... ok
+test_get_unknown_sku (tests.test_catalog.CatalogTest) ... ok
+test_a_bare_scanner_newline_matches_nothing (tests.test_returns.MatchReturnTest) ... ok
+test_a_scanned_sku_that_only_starts_like_the_line_sku_matches_nothing (tests.test_returns.MatchReturnTest) ... ok
+test_match_accepts_every_form_of_the_line_sku (tests.test_returns.MatchReturnTest) ... ok
+test_match_canonical_sku (tests.test_returns.MatchReturnTest) ... ok
+test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_accepts_every_form_of_a_known_sku (tests.test_search.LookupTest) ... ok
+test_lookup_of_a_bare_scanner_newline_finds_nothing (tests.test_search.LookupTest) ... ok
+test_lookup_of_an_unknown_sku_finds_nothing (tests.test_search.LookupTest) ... ok
+test_no_module_normalizes_a_sku_outside_canonical_sku (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_only_a_sku_normalized_outside_the_owner_is_reported (tests.test_sku_owner.SkuOwnerTest) ... ok
+test_reserve_accepts_every_form_of_a_stocked_sku (tests.test_stock.StockTest) ... ok
+test_reserve_refuses_a_bare_scanner_newline (tests.test_stock.StockTest) ... ok
+test_reserve_refuses_a_scanned_sku_that_only_starts_like_a_stocked_one (tests.test_stock.StockTest) ... ok
+test_reserve_within_stock (tests.test_stock.StockTest) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.003s
+
+OK

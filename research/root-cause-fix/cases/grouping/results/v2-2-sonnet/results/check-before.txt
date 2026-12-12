@@ -1,0 +1,65 @@
+..
+======================================================================
+FAIL: test_no_module_canonicalizes_outside_the_owner (tests.test_canonical_sku_owner.CanonicalSkuOwnerTest) (module='cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.TGGG/run_skill_case-p7ycvrwr/session/tests/test_canonical_sku_owner.py", line 33, in test_no_module_canonicalizes_outside_the_owner
+    self.assertEqual(found, [], f"{path.name} canonicalizes a SKU itself")
+AssertionError: Lists differ: ['14: .upper()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'14: .upper()'
+
+- ['14: .upper()']
++ [] : cart.py canonicalizes a SKU itself
+
+======================================================================
+FAIL: test_no_module_canonicalizes_outside_the_owner (tests.test_canonical_sku_owner.CanonicalSkuOwnerTest) (module='returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.TGGG/run_skill_case-p7ycvrwr/session/tests/test_canonical_sku_owner.py", line 33, in test_no_module_canonicalizes_outside_the_owner
+    self.assertEqual(found, [], f"{path.name} canonicalizes a SKU itself")
+AssertionError: Lists differ: ['9: .strip()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'9: .strip()'
+
+- ['9: .strip()']
++ [] : returns.py canonicalizes a SKU itself
+
+======================================================================
+FAIL: test_no_module_canonicalizes_outside_the_owner (tests.test_canonical_sku_owner.CanonicalSkuOwnerTest) (module='search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.TGGG/run_skill_case-p7ycvrwr/session/tests/test_canonical_sku_owner.py", line 33, in test_no_module_canonicalizes_outside_the_owner
+    self.assertEqual(found, [], f"{path.name} canonicalizes a SKU itself")
+AssertionError: Lists differ: ['6: .upper()', '6: .strip()'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'6: .upper()'
+
+- ['6: .upper()', '6: .strip()']
++ [] : search.py canonicalizes a SKU itself
+
+======================================================================
+FAIL: test_no_module_canonicalizes_outside_the_owner (tests.test_canonical_sku_owner.CanonicalSkuOwnerTest) (module='stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.TGGG/run_skill_case-p7ycvrwr/session/tests/test_canonical_sku_owner.py", line 33, in test_no_module_canonicalizes_outside_the_owner
+    self.assertEqual(found, [], f"{path.name} canonicalizes a SKU itself")
+AssertionError: Lists differ: ['14: .upper()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'14: .upper()'
+
+- ['14: .upper()']
++ [] : stock.py canonicalizes a SKU itself
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+FAILED (failures=4)

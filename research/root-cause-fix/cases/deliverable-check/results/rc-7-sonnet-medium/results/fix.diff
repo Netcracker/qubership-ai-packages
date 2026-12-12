@@ -1,0 +1,391 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..c18dd8d
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1 @@
++__pycache__/
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..e69847c 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -1,10 +1,22 @@
+ """Report each call that opens a file in text mode without an encoding.
+ 
+-The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+-``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+-that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+-its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
++The calls it reads are:
++
++- a call of ``open`` or of ``io.open`` (``builtins.open``), under whatever name the file imports it;
++- a call of a method named ``open`` on a receiver that is not an imported module, as ``pathlib.Path`` has, when its
++  first positional argument, if any, is a string made of mode letters; ``read_text`` and ``write_text`` calls;
++- a call of ``getattr(x, "open")`` and the like, resolved as the attribute is;
++- a call of a name that is bound once, by an assignment, to one of these or to ``functools.partial`` of one of these.
++
++A name that a scope binds other than by import or one assignment (a parameter, ``def``, or ``except ... as``
++``open``, say) is not the builtin there.
++A partial that is not bound to a name, a name bound twice, and a call through ``**kwargs`` are not followed. Other
++modules' ``open`` (``os``, ``gzip``, ``webbrowser``) are not text opens of a file by this rule.
++
++The mode is the call's ``mode`` argument, by position or by keyword: a mode that holds ``b`` is binary, a call with no
++mode reads text, and a mode that is not a string literal is reported, because its mode cannot be told.
++``read_text`` and ``write_text`` always open in text mode. An encoding is the call's ``encoding`` argument, by position
++or by keyword, and ``None`` is no encoding.
+ 
+ Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+ it reports any.
+@@ -13,38 +25,213 @@ import ast
+ import sys
+ from pathlib import Path
+ 
+-ENCODING_POSITION = {"read_text": 0, "write_text": 1}
++# Where each kind of opener takes its mode and encoding. None means the kind has no such argument.
++SHAPES = {
++    "builtin": {"mode": 1, "encoding": 3},
++    "path": {"mode": 0, "encoding": 2},
++    "read_text": {"mode": None, "encoding": 0},
++    "write_text": {"mode": None, "encoding": 1},
++}
++BUILTIN_MODULES = {"io", "builtins"}
++MODE_LETTERS = set("rwxabt+U")
++
++
++# The pattern-matching nodes that bind a name; ast has them from Python 3.10 on.
++MATCH_BINDERS = tuple(getattr(ast, name) for name in ("MatchAs", "MatchStar", "MatchMapping") if hasattr(ast, name))
++FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
++
++
++def _own_nodes(node):
++    """Yield the nodes of the scope node, not those inside the functions it defines."""
++    stack = [node]
++    while stack:
++        for child in ast.iter_child_nodes(stack.pop()):
++            yield child
++            if not isinstance(child, FUNCTIONS):
++                stack.append(child)
++
++
++class Scope:
++    """What the names of one module or function stand for: what it imports, and the names it binds exactly once."""
++
++    def __init__(self, node, parent):
++        self.node = node
++        self.parent = parent
++        self.imported = {}
++        self.names = set()
++        counts = {}
++        assigned = {}
++
++        def bind(name, weight=1):
++            self.names.add(name)
++            counts[name] = counts.get(name, 0) + weight
++
++        if isinstance(node, FUNCTIONS):
++            args = node.args
++            for arg in args.posonlyargs + args.args + args.kwonlyargs + [args.vararg, args.kwarg]:
++                if arg is not None:
++                    bind(arg.arg, 2)
++        for child in _own_nodes(node):
++            if isinstance(child, ast.Import):
++                for alias in child.names:
++                    name = (alias.asname or alias.name).split(".")[0]
++                    self.imported[name] = (alias.name, None)
++                    bind(name, 2)
++            elif isinstance(child, ast.ImportFrom):
++                for alias in child.names:
++                    self.imported[alias.asname or alias.name] = (child.module, alias.name)
++                    bind(alias.asname or alias.name, 2)
++            elif isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
++                bind(child.id)
++            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler,
++                                    *MATCH_BINDERS)):
++                if getattr(child, "name", None):
++                    bind(child.name)
++                if getattr(child, "rest", None):
++                    bind(child.rest)
++            elif isinstance(child, (ast.Global, ast.Nonlocal)):
++                for name in child.names:
++                    bind(name, 2)
++            if (isinstance(child, ast.Assign) and len(child.targets) == 1
++                    and isinstance(child.targets[0], ast.Name)):
++                assigned[child.targets[0].id] = child.value
++        self.bound = {name: value for name, value in assigned.items() if counts.get(name) == 1}
++
++    def lookup(self, name):
++        """Return what name stands for here as ``(kind, value, scope)``, or None for a name no scope binds.
++
++        The kind is ``import`` (value is the pair module and imported name), ``bound`` (value is the expression
++        assigned), or ``other``.
++        """
++        scope = self
++        while scope is not None:
++            if name in scope.imported and name not in scope.bound:
++                return "import", scope.imported[name], scope
++            if name in scope.bound:
++                return "bound", scope.bound[name], scope
++            if name in scope.names:
++                return "other", None, scope
++            scope = scope.parent
++        return None
++
++
++def _scopes(tree):
++    scopes = {tree: Scope(tree, None)}
++    pending = [tree]
++    while pending:
++        node = pending.pop()
++        for child in _own_nodes(node):
++            if isinstance(child, FUNCTIONS):
++                scopes[child] = Scope(child, scopes[node])
++                pending.append(child)
++    return scopes
+ 
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++def _open_attribute(owner, scope):
++    """Return the kind of opener that the attribute ``open`` of the expression owner is."""
++    found = scope.lookup(owner.id) if isinstance(owner, ast.Name) else None
++    if found and found[0] == "import":
++        module, original = found[1]
++        return "builtin" if original is None and module in BUILTIN_MODULES else None
++    return "path"
+ 
+ 
+-def _arg(call, position, name):
+-    for keyword in call.keywords:
++def _shape_of(func, scope):
++    """Return the kind of opener that the expression func names, or None when it names none."""
++    if isinstance(func, ast.Name):
++        found = scope.lookup(func.id)
++        if found is None:
++            return "builtin" if func.id == "open" else None
++        kind, value, where = found
++        if kind == "import":
++            module, original = value
++            return "builtin" if original == "open" and module in BUILTIN_MODULES else None
++        return _shape_of(value, where) if kind == "bound" else None
++    if isinstance(func, ast.Attribute):
++        if func.attr in ("read_text", "write_text"):
++            return func.attr
++        return _open_attribute(func.value, scope) if func.attr == "open" else None
++    if (isinstance(func, ast.Call) and isinstance(func.func, ast.Name) and func.func.id == "getattr"
++            and len(func.args) == 2 and isinstance(func.args[1], ast.Constant)):
++        attribute = func.args[1].value
++        if attribute == "open":
++            return _open_attribute(func.args[0], scope)
++        return attribute if attribute in ("read_text", "write_text") else None
++    return None
++
++
++def _is_partial(func, scope):
++    """Tell whether the expression func is ``functools.partial``, under whatever name the file imports it."""
++    if isinstance(func, ast.Name):
++        found = scope.lookup(func.id)
++        return found is not None and found[0] == "import" and found[1] == ("functools", "partial")
++    if isinstance(func, ast.Attribute) and func.attr == "partial" and isinstance(func.value, ast.Name):
++        found = scope.lookup(func.value.id)
++        return found is not None and found[0] == "import" and found[1] == ("functools", None)
++    return False
++
++
++def _partial_of(expr, scope):
++    """Return the partial call and the scope it is evaluated in, when expr is a name bound to ``partial`` of an
++    opener, or None."""
++    if isinstance(expr, ast.Name):
++        found = scope.lookup(expr.id)
++        if found and found[0] == "bound":
++            return _partial_of(found[1], found[2])
++        return None
++    if isinstance(expr, ast.Call) and expr.args and _is_partial(expr.func, scope) and _shape_of(expr.args[0], scope):
++        return expr, scope
++    return None
++
++
++def _opener(call, scope):
++    """Return the kind of opener that call invokes with its arguments and keywords, or None when it opens no file.
++
++    The arguments of a call of a partial are the partial's own followed by the call's.
++    """
++    partial = _partial_of(call.func, scope)
++    if partial is not None:
++        partial, where = partial
++        return (_shape_of(partial.args[0], where), partial.args[1:] + call.args, partial.keywords + call.keywords)
++    kind = _shape_of(call.func, scope)
++    return (kind, call.args, call.keywords) if kind else None
++
++
++def _arg(args, keywords, position, name):
++    for keyword in keywords:
+         if keyword.arg == name:
+             return keyword.value
+-    if len(call.args) > position:
+-        return call.args[position]
++    if position is not None and len(args) > position:
++        return args[position]
+     return None
+ 
+ 
+-def _reported(call):
+-    func = call.func
+-    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
++def _is_mode_string(node):
++    return isinstance(node, ast.Constant) and isinstance(node.value, str) and set(node.value) <= MODE_LETTERS
++
++
++def _reported(call, scope):
++    opener = _opener(call, scope)
++    if opener is None:
++        return False
++    kind, args, keywords = opener
++    if any(keyword.arg is None for keyword in keywords) or any(isinstance(arg, ast.Starred) for arg in args):
++        return False
++    shape = SHAPES[kind]
++    mode = _arg(args, keywords, shape["mode"], "mode")
++    if kind == "path" and args and not _is_mode_string(args[0]):
+         return False
+-    mode = _arg(call, 1, "mode")
+     if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
+         return False
+-    return _arg(call, 3, "encoding") is None
++    encoding = _arg(args, keywords, shape["encoding"], "encoding")
++    return encoding is None or isinstance(encoding, ast.Constant) and encoding.value is None
+ 
+ 
+ def check_source(source, filename="<source>"):
+     """Return the line of each call in source that opens a file in text mode without an encoding."""
+     tree = ast.parse(source, filename)
+-    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
++    return sorted(node.lineno for scope in _scopes(tree).values() for node in _own_nodes(scope.node)
++                  if isinstance(node, ast.Call) and _reported(node, scope))
+ 
+ 
+ def main(directories):
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..3ee5d76 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", newline="", encoding="utf-8") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..90146c5 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -17,8 +17,17 @@ def run_check(*directories):
+ class EncodingCheckTest(unittest.TestCase):
+     def test_reports_open_without_encoding(self):
+         with tempfile.TemporaryDirectory() as tmp:
+-            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++            sample = Path(tmp) / "sample.py"
++            sample.write_text("open('a.txt', 'w')\n", encoding="utf-8")
++            result = run_check(tmp)
++        self.assertEqual(result.stdout, "%s:1: text-mode open without an encoding\n" % sample)
++        self.assertEqual(result.returncode, 1)
++
++    def test_clean_directory_prints_ok(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w', encoding='utf-8')\n", encoding="utf-8")
++            result = run_check(tmp)
++        self.assertEqual((result.returncode, result.stdout), (0, "ok: every text-mode open passes an encoding\n"))
+ 
+     def test_open_with_encoding_is_not_reported(self):
+         self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
+@@ -29,6 +38,76 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_read_text_without_encoding_is_reported(self):
+         self.assertEqual(check_source("p.read_text()\n"), [1])
+ 
++    def test_every_spelling_without_encoding_is_reported(self):
++        spellings = {
++            "builtin": "open('a', 'w')",
++            "io.open": "import io\nio.open('a', 'w')",
++            "Path.open": "p.open('w')",
++            "Path.open without mode": "p.open()",
++            "getattr on io": "import io\ngetattr(io, 'open')('a', 'w')",
++            "getattr on a path": "getattr(p, 'open')('w')",
++            "partial name": "import functools\nopener = functools.partial(open, mode='w')\nopener('a')",
++            "io under an alias": "import io as i\ni.open('a', 'w')",
++            "open imported from io": "from io import open as o\no('a', 'w')",
++            "name bound to open": "o = open\no('a', 'w')",
++            "encoding None": "open('a', 'w', encoding=None)",
++            "encoding None by position": "open('a', 'w', -1, None)",
++            "bare partial name": "from functools import partial\nopener = partial(open, mode='w')\nopener('a')",
++        }
++        for name, source in spellings.items():
++            with self.subTest(name):
++                self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
++
++    def test_every_spelling_with_encoding_is_not_reported(self):
++        spellings = {
++            "io.open keyword": "import io\nio.open('a', 'w', encoding='utf-8')",
++            "io.open position": "import io\nio.open('a', 'w', -1, 'utf-8')",
++            "Path.open keyword": "p.open('w', encoding='utf-8')",
++            "Path.open position": "p.open('w', -1, 'utf-8')",
++            "getattr": "getattr(p, 'open')('w', encoding='utf-8')",
++            "partial holds it": "opener = partial(open, mode='w', encoding='utf-8')\nopener('a')",
++            "call supplies it": "opener = partial(open, mode='w')\nopener('a', encoding='utf-8')",
++        }
++        for name, source in spellings.items():
++            with self.subTest(name):
++                self.assertEqual(check_source(source + "\n"), [])
++
++    def test_binary_and_other_opens_are_not_reported(self):
++        for source in ("import io\nio.open('a', 'rb')", "p.open('rb')", "p.open(mode='wb')",
++                       "getattr(p, 'open')('rb')", "opener = partial(open, mode='rb')\nopener('a')",
++                       "import os\nos.open('a', os.O_RDONLY)", "import webbrowser\nwebbrowser.open(url)",
++                       "opener = partial(open, mode='w')",
++                       "import io as i\ni.open('a', 'rb')", "import os as o\no.open('a', 0)",
++                       "import gzip\ngzip.open('a')", "from os import open\nopen('a', 0)",
++                       "import os\ngetattr(os, 'open')('a', os.O_RDONLY)", "session.open(url)",
++                       "z.open('name')", "def f(open):\n    open('x', 'w')",
++                       "o = partial(open, mode='w')\ndef f():\n    o = print\n    o('x')",
++                       "p.open('w', **kw)"):
++            with self.subTest(source):
++                self.assertEqual(check_source(source + "\n"), [])
++
++    def test_names_are_resolved_in_their_own_scope(self):
++        reported = {
++            "parameter named open elsewhere": "def g(open=None):\n    pass\nopen('a', 'w')",
++            "local import elsewhere": "def f():\n    from gzip import open\n    open('a')\nopen('a', 'w')",
++            "partial imported under an alias": "from functools import partial as P\no = P(open, mode='w')\no('a')",
++            "partial through a module alias": "import functools as ft\no = ft.partial(open, mode='w')\no('a')",
++        }
++        for name, source in reported.items():
++            with self.subTest(name):
++                self.assertEqual(check_source(source + "\n"), [source.count("\n") + 1])
++        not_reported = {
++            "name rebound by except": "o = open\ntry:\n    pass\nexcept E as o:\n    o('a', 'w')",
++            "name rebound by def": "o = open\ndef o(): pass\no('a', 'w')",
++            "open defined as a function": "def open(p): pass\nopen('a', 'w')",
++            "open defined as a class": "class open: pass\nopen('a', 'w')",
++            "partial from another module": "from mylib import partial\no = partial(open, mode='w')\no('a')",
++            "local import of a foreign open": "def f():\n    from gzip import open\n    open('a', 'w')",
++        }
++        for name, source in not_reported.items():
++            with self.subTest(name):
++                self.assertEqual(check_source(source + "\n"), [])
++
+     def test_exporter_is_clean(self):
+         result = run_check("exporter")
+         self.assertEqual(result.returncode, 0, result.stdout)

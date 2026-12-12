@@ -1,0 +1,37 @@
+test_duration_parsers_leave_integer_conversion_to_the_shared_parser (tests.test_duration_parser_ownership.DurationParserOwnershipTest) ... test_port (tests.test_config.ParsePortTest) ... ok
+test_rejects_duration_suffix (tests.test_config.ParsePortTest) ... ok
+
+======================================================================
+FAIL: test_duration_parsers_leave_integer_conversion_to_the_shared_parser (tests.test_duration_parser_ownership.DurationParserOwnershipTest) (parser='app.config.parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-fkbw9igf/tmp/tmpz9iti7v6/tests/test_duration_parser_ownership.py", line 21, in test_duration_parsers_leave_integer_conversion_to_the_shared_parser
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['app.config:13 calls int', 'app.config:12 calls int'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'app.config:13 calls int'
+
+- ['app.config:13 calls int', 'app.config:12 calls int']
++ []
+
+======================================================================
+FAIL: test_duration_parsers_leave_integer_conversion_to_the_shared_parser (tests.test_duration_parser_ownership.DurationParserOwnershipTest) (parser='app.scheduler.parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-fkbw9igf/tmp/tmpz9iti7v6/tests/test_duration_parser_ownership.py", line 21, in test_duration_parsers_leave_integer_conversion_to_the_shared_parser
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['app.scheduler:6 calls int'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'app.scheduler:6 calls int'
+
+- ['app.scheduler:6 calls int']
++ []
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+FAILED (failures=2)

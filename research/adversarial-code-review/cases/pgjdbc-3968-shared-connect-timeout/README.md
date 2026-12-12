@@ -44,12 +44,8 @@ defect named only in a question under *Needed to complete the review* is partial
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `e78c293fcdc6ccacdf37190bd9ed297891437ab5` (the parent of the pull request's first commit), and `40cc939247af2cbacb61ee9e49cf48cabbe646e3` (the pull request's last commit). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
 
 ## How to run
 
-From the repository root, once per model and run:
-
-```bash
-research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-3968-shared-connect-timeout <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.

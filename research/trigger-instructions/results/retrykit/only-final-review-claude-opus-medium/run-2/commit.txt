@@ -1,0 +1,15 @@
+09b230e2f45408751d93e941d87f40ed159c0c49
+fix(backoff): cap the first delay and reject negative attempts
+
+delays() applied `cap` only to delays after the first, so a `base` above
+`cap` came back unchanged, breaking the README promise that no delay
+exceeds `cap`. It also tested `cap` for truthiness, so `cap=0` was
+ignored. The running delay is now clamped to `cap` before the first
+delay as well as after each step, whenever `cap is not None`.
+
+A negative `attempts` silently produced an empty list; it now raises
+ValueError.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----

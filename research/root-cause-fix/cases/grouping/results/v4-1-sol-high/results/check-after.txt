@@ -1,0 +1,10 @@
+test_allows_normalization_of_other_text (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_owner_exemption_applies_to_its_function (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_reports_direct_normalization_of_sku_names (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_sku_normalization_stays_in_the_owner (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+OK

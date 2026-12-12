@@ -1,0 +1,23 @@
+on the fix (build.sh exited with 0):
+  182 tests ran, 0 failed
+on the base (build.sh exited with 1):
+  182 tests ran, 19 failed
+    test_resource.test_analyze_resource_detailed_covers_only_fields_present_in_the_header[a field missing from the header is not analyzed]
+    test_validate.test_package_validate_with_schema_issue_348
+    test_validate.test_package_validate_exact_checks_foreign_keys_only_over_labels_present[a foreign key over a missing label is not checked]
+    test_validate_schema.test_resource_validate_schema_extra_headers
+    test_validate_schema.test_resource_validate_less_actual_fields_with_required_constraint_issue_950
+    test_validate_schema.test_resource_validate_fields_match_extra_label[exact-expected0]
+    test_validate_schema.test_resource_validate_fields_match_missing_field[exact-expected0]
+    test_validate_schema.test_resource_validate_exact_reports_cells_against_the_header_length[a row longer than a header with an extra label]
+    test_validate_schema.test_resource_validate_exact_reports_cells_against_the_header_length[a row shorter than a header with an extra label]
+    test_validate_schema.test_resource_validate_exact_reports_cells_against_the_header_length[a row with a cell under a missing label]
+    test_validate_schema.test_resource_validate_exact_checks_integrity_only_over_labels_present[a primary key over a missing label is not checked]
+    test_validate_schema.test_resource_validate_exact_checks_integrity_only_over_labels_present[a primary key over a present label is checked beside an extra label]
+    test_validate_schema.test_resource_validate_exact_checks_integrity_only_over_labels_present[a unique constraint over a missing label is not checked]
+    test_validate_schema.test_resource_validate_exact_checks_integrity_only_over_labels_present[a unique constraint over a present label is checked beside a missing label]
+    test_header.test_get_expected_fields[exact: extra labels get a default any-typed field]
+    test_header.test_get_expected_fields[exact: fields absent from labels are dropped]
+    test_header.test_get_expected_fields[exact: every extra label gets a field, in label order]
+    test_header.test_get_expected_fields[exact: an extra label named like a schema field gets a numbered name]
+    test_header.test_get_expected_fields[exact: repeated extra labels get distinct names]

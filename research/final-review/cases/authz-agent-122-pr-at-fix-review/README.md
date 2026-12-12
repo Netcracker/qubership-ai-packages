@@ -42,16 +42,12 @@ Grade each by reading `result.md`; the grep only finds the candidates.
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `58316ca6ca5d0d91932873de01fb40397d5dd4df` (the parent of the pull request's first commit), and `5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2` (the commit the second review round read). |
-| `prompt.md` | The task, with `<skills>` and `<base>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<skills>` and `<base>` filled in by the shared runner. |
 | `<model>/<label>/…` | The outputs of one run. `base-<n>` ran with the rules on documented commands and coupled limits (pull requests 182 and 183) and without the questions of `change-reach.md`; `reach-1` and `reach-2` with an earlier wording of the question on parallel paths; `reach-3` and `reach-4` with the committed text before two sentences were cut from it; `reach-5` and `reach-6` with the committed text. `skill-tree` records the tree of each skill. |
 
 ## How to run
 
-From the repository root, once per model, arm, and run:
-
-```bash
-research/final-review/cases/run-review-case.sh research/final-review/cases/authz-agent-122-pr-at-fix-review <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 ## Results, 2026-10-23
 
@@ -153,3 +149,37 @@ without "finding".
   and `cond-1` says it did not read that hunk, so two runs cannot tell whether the old wording, "every hunk of the diff
   belongs to a sentence", made Sonnet read every hunk. The base runs wrote 3537 and 2479 words and cost 0.64 and 0.54
   USD.
+
+## The `vocab` arm, 2026-11-08: not run
+
+Final-review tree `ca8233fb` (branch commit `814c1614`) changes item *Comments consistent with the code and with each
+other*, the text above §1, and the list of substantive labels in §3; it leaves every item and analogue this case checks
+unchanged. The text above §1 now names the doc-comment and developer-style skills by rule, and says that wording enters
+the form only under the comments item, as a sentence a reader has to parse twice or a coined term. The results above
+therefore stand for the tree they name, not for `ca8233fb`. The new rules could reach this input only by adding comment
+findings to the report. `authz-agent-122-review`, run on the same pull request with the new tree, shows what they add to
+the comments of this repository, and `textkit-page-count-review` is the case where they would be noise.
+
+## The `handover` arm, 2026-11-30: not run
+
+Final-review tree `aa105eef` (version 1.4.0) adds to §1 the title, the description, and the PR merge base of a pull
+request, as the caller hands them over, the paragraph *The pull request* to item *Claimed cases covered*, and a sentence
+to that item's analogue in §2a. The paragraph reads only text the caller hands over, and this case's prompt hands over
+none, so the input never reaches it. §1 also rewords the fallback for a missing task statement; with no pull request
+text, it asks for what it asked before. The change leaves the results above standing for the tree they name.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `f52c88be`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its prompt hands over no pull request text, and the cases its checks grade under item
+*Claimed cases covered* are claimed by the task statement or the commit message and tested in the change under review,
+so reading the task statement over the tree gives the same answer. Its other checks grade items *Boundaries, partitions,
+and the negative control* and *Siblings of the change*, whose rules did not change.
+
+The later fixes of the same day, which the tree above also includes, narrow what the text above §1 gives
+`change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
+gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
+case's checks grade.

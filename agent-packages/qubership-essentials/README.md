@@ -1,7 +1,8 @@
 # qubership-essentials
 
 > **Deprecated:** Use [`qubership-repo-essentials`](../qubership-repo-essentials/) for new repository installations.
-> This package remains available for existing consumers and keeps its original dependency set.
+> This package remains available for existing consumers and keeps its own dependency list. Since `apm-authoring`
+> 1.3.0 that list also brings in `agent-instruction-authoring`, which `apm-authoring` depends on.
 
 Umbrella APM package with the baseline agent setup every Netcracker/Qubership
 repository gets by default. Depend on this one package and the agent picks up

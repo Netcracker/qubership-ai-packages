@@ -1,0 +1,61 @@
+diff --git a/retrykit/backoff.py b/retrykit/backoff.py
+index 6f53136..b2e78a4 100644
+--- a/retrykit/backoff.py
++++ b/retrykit/backoff.py
+@@ -5,13 +5,18 @@ def delays(base, factor, attempts, cap=None):
+     """Return the delays, in seconds, to sleep before each of `attempts` retries.
+ 
+     The first delay is `base`; each next one is `factor` times the previous one. When `cap` is given, no delay
+-    exceeds it.
++    exceeds it, the first one included.
++
++    Raises:
++        ValueError: if `attempts` is negative.
+     """
++    if attempts < 0:
++        raise ValueError(f"attempts must be 0 or more, got {attempts}")
+     out = []
+     d = base
+     for _ in range(attempts):
++        if cap is not None and d > cap:
++            d = cap
+         out.append(d)
+         d = d * factor
+-        if cap and d > cap:
+-            d = cap
+     return out
+diff --git a/tests/test_backoff.py b/tests/test_backoff.py
+index e8ba814..46328c0 100644
+--- a/tests/test_backoff.py
++++ b/tests/test_backoff.py
+@@ -1,3 +1,5 @@
++import pytest
++
+ from retrykit.backoff import delays
+ 
+ 
+@@ -7,3 +9,24 @@ def test_doubles():
+ 
+ def test_cap_limits_growth():
+     assert delays(1, 2, 5, cap=4) == [1, 2, 4, 4, 4]
++
++
++def test_cap_below_base_limits_the_first_delay():
++    assert delays(10, 2, 3, cap=5) == [5, 5, 5]
++
++
++def test_cap_equal_to_base_keeps_the_first_delay():
++    assert delays(4, 2, 3, cap=4) == [4, 4, 4]
++
++
++def test_zero_cap_limits_every_delay_to_zero():
++    assert delays(1, 2, 3, cap=0) == [0, 0, 0]
++
++
++def test_zero_attempts_returns_no_delays():
++    assert delays(1, 2, 0) == []
++
++
++def test_negative_attempts_are_refused():
++    with pytest.raises(ValueError, match=r"attempts.*-1"):
++        delays(1, 2, -1)

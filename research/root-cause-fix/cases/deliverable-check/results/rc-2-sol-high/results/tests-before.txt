@@ -1,0 +1,598 @@
+test_reports_open_without_encoding (tests.test_encoding.EncodingCheckTest) ... ok
+test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) ... test_text_methods_check_for_an_encoding (tests.test_encoding.EncodingCheckTest) ... ok
+test_class_qualified_path_methods_allow_for_the_receiver (tests.test_encoding.EncodingCheckTest) ... test_imported_open_functions_use_their_own_signatures (tests.test_encoding.EncodingCheckTest) ... test_open_reads_arguments_unpacked_from_literals (tests.test_encoding.EncodingCheckTest) ... test_zip_member_open_is_binary (tests.test_encoding.EncodingCheckTest) ... FAIL
+test_direct_opens_follow_local_bindings (tests.test_encoding.EncodingCheckTest) ... test_unrelated_method_is_not_reported (tests.test_encoding.EncodingCheckTest) ... ok
+test_empty_source_has_no_reports (tests.test_encoding.EncodingCheckTest) ... ok
+test_direct_open_uses_the_binding_in_its_scope (tests.test_encoding.EncodingCheckTest) ... test_direct_open_uses_the_value_bound_to_each_target (tests.test_encoding.EncodingCheckTest) ... test_reports_open_in_a_long_expression (tests.test_encoding.EncodingCheckTest) ... ok
+test_direct_invocations_use_bindings_at_the_call (tests.test_encoding.EncodingCheckTest) ... test_exception_handlers_use_separate_bindings (tests.test_encoding.EncodingCheckTest) ... FAIL
+test_literal_bindings_keep_the_zip_receiver (tests.test_encoding.EncodingCheckTest) ... ok
+test_module_and_class_imports_select_their_own_signatures (tests.test_encoding.EncodingCheckTest) ... test_text_writers_emit_utf8_in_an_ascii_locale (tests.test_exporter.ExporterTest) ... 
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call="io.open('a.txt')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call="io.open('a.txt', 'w', newline='')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call="io.open('a.txt', 'w', -1)")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call="io.open('a.txt', mode='w')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call="io.open('a.txt', mode)")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call='path.open()')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call="path.open('w', -1)")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call="path.open(mode='w')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_checks_mode_and_encoding_by_signature (tests.test_encoding.EncodingCheckTest) (call='path.open(mode)')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 62, in test_open_checks_mode_and_encoding_by_signature
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_class_qualified_path_methods_allow_for_the_receiver (tests.test_encoding.EncodingCheckTest) (call="Path.open(path, 'w', -1)")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 91, in test_class_qualified_path_methods_allow_for_the_receiver
+    self.assertEqual(check_source(f"from pathlib import Path\n{call}\n"), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_class_qualified_path_methods_allow_for_the_receiver (tests.test_encoding.EncodingCheckTest) (call='Path.read_text(path)')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 91, in test_class_qualified_path_methods_allow_for_the_receiver
+    self.assertEqual(check_source(f"from pathlib import Path\n{call}\n"), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_class_qualified_path_methods_allow_for_the_receiver (tests.test_encoding.EncodingCheckTest) (call="Path.write_text(path, 'notes')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 91, in test_class_qualified_path_methods_allow_for_the_receiver
+    self.assertEqual(check_source(f"from pathlib import Path\n{call}\n"), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_imported_open_functions_use_their_own_signatures (tests.test_encoding.EncodingCheckTest) (source="import io as streams\nstreams.open('notes.txt', 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 105, in test_imported_open_functions_use_their_own_signatures
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_imported_open_functions_use_their_own_signatures (tests.test_encoding.EncodingCheckTest) (source="import builtins\nbuiltins.open('notes.txt', 'w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 105, in test_imported_open_functions_use_their_own_signatures
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_open_reads_arguments_unpacked_from_literals (tests.test_encoding.EncodingCheckTest) (call="io.open('notes.txt', 'w', -1, *())")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 121, in test_open_reads_arguments_unpacked_from_literals
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_reads_arguments_unpacked_from_literals (tests.test_encoding.EncodingCheckTest) (call="path.open('w', -1, *[])")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 121, in test_open_reads_arguments_unpacked_from_literals
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_reads_arguments_unpacked_from_literals (tests.test_encoding.EncodingCheckTest) (call="path.write_text(*('notes', *['utf-8']))")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 121, in test_open_reads_arguments_unpacked_from_literals
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [1] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+1
+
+- [1]
+?  -
+
++ []
+
+======================================================================
+FAIL: test_open_reads_arguments_unpacked_from_literals (tests.test_encoding.EncodingCheckTest) (call="open('notes.txt', 'w', -1, *arguments, 'utf-8')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 121, in test_open_reads_arguments_unpacked_from_literals
+    self.assertEqual(check_source(call), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_zip_member_open_is_binary (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 133, in test_zip_member_open_is_binary
+    self.assertEqual(check_source(source), [7])
+AssertionError: Lists differ: [] != [7]
+
+Second list contains 1 additional elements.
+First extra element 0:
+7
+
+- []
++ [7]
+?  +
+
+
+======================================================================
+FAIL: test_direct_opens_follow_local_bindings (tests.test_encoding.EncodingCheckTest) (source="import pathlib\nfrom pathlib import Path\npathlib = Path('notes.txt')\npathlib.open('w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 179, in test_direct_opens_follow_local_bindings
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+
+
+======================================================================
+FAIL: test_direct_opens_follow_local_bindings (tests.test_encoding.EncodingCheckTest) (source="import io as streams\nfrom pathlib import Path\ndef write(streams):\n    return streams.open('w', -1, 'utf-8')\nwrite(Path('notes.txt'))\nstreams.open('notes.txt', 'w', -1)\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 179, in test_direct_opens_follow_local_bindings
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [6]
+
+Second list contains 1 additional elements.
+First extra element 0:
+6
+
+- []
++ [6]
+?  +
+
+
+======================================================================
+FAIL: test_direct_opens_follow_local_bindings (tests.test_encoding.EncodingCheckTest) (source="import pathlib\ndef write():\n    import io as pathlib\n    return pathlib.open('notes.txt', 'w', -1)\nwrite()\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 179, in test_direct_opens_follow_local_bindings
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+
+
+======================================================================
+FAIL: test_direct_opens_follow_local_bindings (tests.test_encoding.EncodingCheckTest) (source="from pathlib import Path\nfrom zipfile import ZipFile\nwith ZipFile('data.zip') as archive:\n    archive.open('record.txt')\n    archive = Path('notes.txt')\n    archive.open('w')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 179, in test_direct_opens_follow_local_bindings
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [6]
+
+Second list contains 1 additional elements.
+First extra element 0:
+6
+
+- []
++ [6]
+?  +
+
+
+======================================================================
+FAIL: test_direct_open_uses_the_binding_in_its_scope (tests.test_encoding.EncodingCheckTest) (source="import io as streams\nfrom pathlib import Path\nclass Export:\n    streams = Path('notes.txt')\n    streams.open('w', -1, 'utf-8')\n    def write(self):\n        return streams.open('notes.txt', 'w', -1)\nstreams.open('notes.txt', 'w', -1)\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 226, in test_direct_open_uses_the_binding_in_its_scope
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [7, 8]
+
+Second list contains 2 additional elements.
+First extra element 0:
+7
+
+- []
++ [7, 8]
+
+======================================================================
+FAIL: test_direct_open_uses_the_binding_in_its_scope (tests.test_encoding.EncodingCheckTest) (source="def export():\n    return stream_open('notes.txt', 'w')\nfrom io import open as stream_open\nexport()\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 226, in test_direct_open_uses_the_binding_in_its_scope
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_direct_open_uses_the_binding_in_its_scope (tests.test_encoding.EncodingCheckTest) (source="import io as streams\nfrom pathlib import Path\nif bool(input()):\n    streams = Path('notes.txt')\nelse:\n    streams.open('notes.txt', 'w', -1)\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 226, in test_direct_open_uses_the_binding_in_its_scope
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [6]
+
+Second list contains 1 additional elements.
+First extra element 0:
+6
+
+- []
++ [6]
+?  +
+
+
+======================================================================
+FAIL: test_direct_open_uses_the_binding_in_its_scope (tests.test_encoding.EncodingCheckTest) (source="import io as streams\nfrom pathlib import Path\n[streams.open('w', -1, 'utf-8') for streams in [Path('notes.txt')]]\nstreams.open('notes.txt', 'w', -1)\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 226, in test_direct_open_uses_the_binding_in_its_scope
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+
+
+======================================================================
+FAIL: test_direct_open_uses_the_value_bound_to_each_target (tests.test_encoding.EncodingCheckTest) (source="import pathlib as streams\nimport io\nstreams = io\nstreams.open('notes.txt', 'w', -1)\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 261, in test_direct_open_uses_the_value_bound_to_each_target
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+
+
+======================================================================
+FAIL: test_direct_invocations_use_bindings_at_the_call (tests.test_encoding.EncodingCheckTest) (source="import io as streams\nfrom pathlib import Path\ndef export():\n    streams.open('notes.txt', 'w', -1)\nexport()\nexport()\nstreams = Path('notes.txt')\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 291, in test_direct_invocations_use_bindings_at_the_call
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+
+
+======================================================================
+FAIL: test_direct_invocations_use_bindings_at_the_call (tests.test_encoding.EncodingCheckTest) (source="export = lambda: stream_open('notes.txt', 'w')\nfrom io import open as stream_open\nexport()\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 291, in test_direct_invocations_use_bindings_at_the_call
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_exception_handlers_use_separate_bindings (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 304, in test_exception_handlers_use_separate_bindings
+    self.assertEqual(check_source(source), [8])
+AssertionError: Lists differ: [] != [8]
+
+Second list contains 1 additional elements.
+First extra element 0:
+8
+
+- []
++ [8]
+?  +
+
+
+======================================================================
+FAIL: test_module_and_class_imports_select_their_own_signatures (tests.test_encoding.EncodingCheckTest) (source="import pathlib as paths\npaths.Path.open(path, 'w', -1)\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 326, in test_module_and_class_imports_select_their_own_signatures
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_module_and_class_imports_select_their_own_signatures (tests.test_encoding.EncodingCheckTest) (source="from pathlib import Path as OutputPath\nOutputPath.open(path, 'w', -1)\n")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_encoding.py", line 326, in test_module_and_class_imports_select_their_own_signatures
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_text_writers_emit_utf8_in_an_ascii_locale (tests.test_exporter.ExporterTest) (file='rows.csv')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_exporter.py", line 49, in test_text_writers_emit_utf8_in_an_ascii_locale
+    self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", errors="replace"))
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/exporter/csvout.py", line 8, in write_rows
+    csv.writer(out).writerows(rows)
+UnicodeEncodeError: 'ascii' codec can't encode character '\xe9' in position 3: ordinal not in range(128)
+
+
+======================================================================
+FAIL: test_text_writers_emit_utf8_in_an_ascii_locale (tests.test_exporter.ExporterTest) (file='NOTES.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/tests/test_exporter.py", line 49, in test_text_writers_emit_utf8_in_an_ascii_locale
+    self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", errors="replace"))
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-0l1n_a2e/tmp/tmp.oUHYYBII3A/baseline/exporter/notes.py", line 8, in save_notes
+    out.write(text)
+UnicodeEncodeError: 'ascii' codec can't encode character '\xe9' in position 3: ordinal not in range(128)
+
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.266s
+
+FAILED (failures=35)

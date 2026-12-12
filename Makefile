@@ -57,6 +57,7 @@ test:
 	$(PYTHON) -m unittest discover -s tests/review-delivery -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/adversarial-code-review -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/eval-candidates -p 'test_*.py'
+	$(PYTHON) -m unittest discover -s tests/run-skill-case -p 'test_*.py'
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/test-authoring
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/final-review
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/blackbox-test-design

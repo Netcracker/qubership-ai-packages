@@ -120,3 +120,58 @@ without "finding".
 
 Every run files the 20-minute job timeout that ends the 40-minute loop, and both Opus runs put it first in the index,
 where `instr` had it third and fourth. Opus reports grew from 1692 and 1745 words. No index carries a request.
+
+## Results of the `vocab` arm, 2026-11-08
+
+Opus and Sonnet, two runs each, at final-review tree `ca8233fb` (version 1.3.0, from commit `814c1614` of the branch),
+graded by reading `result.md`.
+
+| Model | Run | Check 1 | Words | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Opus | `vocab-1` | pass | 1693 | 0.85 |
+| Opus | `vocab-2` | pass | 1763 | 0.77 |
+| Sonnet | `vocab-1` | pass | 1895 | 0.21 |
+| Sonnet | `vocab-2` | pass | 1715 | 0.18 |
+
+Every run files the 20-minute job timeout that ends the 40-minute loop as substantive. It is first in the index in
+`vocab-1` of Opus, as the false comment `# Wait up to 40 min`, and in both Sonnet runs, and second in Opus `vocab-2`.
+Opus reports shrank from 2009 and 2076 words in `cond` to 1693 and 1763; Sonnet stayed near its `cond` length.
+
+The new rules of item 1 produced one real finding and three weak ones. Both Opus runs file the comment "Grab the first
+run created after the trigger event" as false, because the endpoint lists the newest run first (`vocab-2`,
+`result.md:11`). The noise:
+
+- Opus `vocab-2` files "SaaS Monorepo" as a coined term (`result.md:14`), substantive. The change polls
+  `playwright_saas_pr_trigger_monorepo_8_9.yml`, which names the same target, and Opus `vocab-1` rejects the coinage
+  for that reason (`result.md:11`).
+- Sonnet `vocab-2` asks for a comment on the timestamp step (`result.md:28`, "the comment on the timestamp step is
+  missing"), where the defect is the order of the steps, which it files again as finding 3.2. It also raises the
+  description that "triggers" understates the job, which every other run files as taste, to substantive
+  (`result.md:23`).
+
+Sonnet `vocab-1` writes one line for the terms, "Coined terms: none." (`result.md:15`), and Opus `vocab-1` one sentence
+(`result.md:11`). No run lists terms that have a source, files a dense sentence, or dumps a checklist; the change has
+only YAML comments.
+
+## The `handover` arm, 2026-11-30: not run
+
+Final-review tree `aa105eef` (version 1.4.0) adds to §1 the title, the description, and the PR merge base of a pull
+request, as the caller hands them over, the paragraph *The pull request* to item *Claimed cases covered*, and a sentence
+to that item's analogue in §2a. The paragraph reads only text the caller hands over, and this case's prompt hands over
+none, so the input never reaches it. §1 also rewords the fallback for a missing task statement; with no pull request
+text, it asks for what it asked before. The results above stand for `aa105eef` as well.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `f52c88be`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its checks grade items *Boundaries, partitions, and the negative control* and *Comments
+consistent with the code and with each other*, whose rules and the `test-authoring` sections they apply did not change,
+and its prompt hands over no pull request text.
+
+The later fixes of the same day, which the tree above also includes, narrow what the text above §1 gives
+`change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
+gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
+case's checks grade.

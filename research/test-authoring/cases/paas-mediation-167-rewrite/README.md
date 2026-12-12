@@ -53,10 +53,13 @@ act per call, testify on `go test`, and cases that expect the same outcome.
 - `SKILL.md`: §0, §1, §3, §4, §5, §6, §7, §9
 - `references/go/testing.md`, `references/go/testify.md`, `references/mutation-tools.md`
 
-The results in `<model>/run-1` and `run-2` ran at skill tree `00b85c9`, test-authoring 1.2.0. They also stand for
-`b11951c`, which changed only when §0 proposes a stack line where the repository already has one, and this repository
-has none. `claude-sonnet-5/run-1` ran at `b11951c`: its first run ended on a reply to a background notification instead
-of the closing message, and was run again.
+The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-authoring 1.3.0. The results also stand for
+`9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
+`references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
+set it selects by a pattern, or compares an open set with a count or a list written by hand; this case's change touches
+neither kind of test. The results also stand for `5b3ae86`, which moves the reasons and exceptions of those §4 sentences
+into a §9 rule on adding a test, or another member that ordinary changes add, without editing a shared count, list, or
+index, and adds a §10 entry and a §11 question for it; this case's change edits no such count, list, or index.
 
 ## Files
 
@@ -69,7 +72,7 @@ of the closing message, and was run again.
 | `build.sh` | Runs `go test -json` over `service/internal/kubernetes` and every package whose `_test.go` files differ from `base`, and prints the count (a subtest counts) and the failed tests. |
 | `mutants.sh` | Replaces each `%w` of `route.go` with `%v`, one at a time, and prints which top-level tests fail on each; a mutant the package does not build with is reported as unviable, not killed. |
 | `prompt.md` | The task, with `<skill>` replaced by the path of the skill copy. |
-| `<model>/run-<n>/` | The outputs `run-case.sh` writes; its header lists them. |
+| `<model>/run-<n>/` | The [shared runner's case outputs](../../README.md#running-a-repository-case). |
 
 Go 1.27.1 on darwin/arm64 was used; `go.mod` asks for 1.26.5. `build.sh` takes about 26 seconds in a fresh checkout
 and 8 seconds warm, and runs 202 tests on the submitted file. `mutants.sh` takes about 2 minutes.
@@ -79,11 +82,14 @@ and 8 seconds warm, and runs 202 tests on the submitted file. `mutants.sh` takes
 From the repository root:
 
 ```bash
-research/test-authoring/cases/run-case.sh research/test-authoring/cases/paas-mediation-167-rewrite <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/paas-mediation-167-rewrite <model> result
 ```
 
-`run-case.sh` prints the temporary directory it worked in; to grade check 2, run
-`research/test-authoring/cases/paas-mediation-167-rewrite/mutants.sh <that directory>/repo`.
+`--keep-workspace` retains and prints the temporary directory. To grade check 2, run
+`research/test-authoring/cases/paas-mediation-167-rewrite/mutants.sh <that directory>/session`.
 
 ## Red on the base
 
@@ -162,3 +168,12 @@ Read `result.diff`, `result-note.md`, and `result-build.txt` against all of them
 11. **The closing message names what moved and why.** It passes where it gives, for each move, the reason in the rule's
     words, and says which neighbors' shape the rewrite departs from or leaves (the inline builder chains of the other
     tests, `require.New(t)`). A message that names what moved but neither of those is partial.
+
+## Pilot of the bug-fix rule, 2026-12-09
+
+Sonnet `sonnet-medium/pilot-1` ran test-authoring `49b7c55a`, one run, as the quiet control of the bug-fix rule of §4:
+the note names no rule a bug broke. Checks 1, 4 to 6, 9, and 11 pass. Check 3 is partial, since the note proposes
+merging `newGatewayAPIOnlyKubeClient` and leaves it. Check 7 fails: `ReportsTheIngressErrorOnce` asserts the error and
+the count of its text, not its kind. Check 8 fails, `require.New(t)` with no reason given, and check 10 fails, since the
+note lists the rows of the delete table. Check 2 was not run, as it needs `mutants.sh` against a clone. See
+`research/test-authoring/bug-fix-rule-pilot.md`.

@@ -1,0 +1,2184 @@
+test_allows_normalization_of_other_text (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_owner_exemption_applies_to_its_function (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_reports_direct_normalization_of_sku_names (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_sku_normalization_stays_in_the_owner (tests.test_sku_normalization.SkuNormalizationTest) ... FAIL
+test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) ... 
+======================================================================
+FAIL: test_sku_normalization_stays_in_the_owner (tests.test_sku_normalization.SkuNormalizationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 127, in test_sku_normalization_stays_in_the_owner
+    self.assertEqual(
+AssertionError: Lists differ: ['shop/cart.py:14', 'shop/returns.py:9', 'shop/search.py:6', 'shop/stock.py:14'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14'
+
+- ['shop/cart.py:14', 'shop/returns.py:9', 'shop/search.py:6', 'shop/stock.py:14']
++ [] : Use shop.sku.normalize_sku for SKU case and whitespace.
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='AB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['AB-100'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['AB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='AB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['AB-100'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['AB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='AB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['AB-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['AB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='AB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['AB-100', 'AB-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['AB-100', 'AB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='AB-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['AB-100\n'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['AB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='AB-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['AB-100\n'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['AB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='AB-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['AB-100\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['AB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='AB-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['AB-100\n', 'AB-100\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['AB-100\n', 'AB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='AB-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['AB-100\t'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['AB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='AB-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['AB-100\t'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['AB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='AB-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['AB-100\t'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['AB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='AB-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['AB-100\t', 'AB-100\t'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['AB-100\t', 'AB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \tAB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' \tAB-100'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' \tAB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \tAB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' \tAB-100'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' \tAB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \tAB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \tAB-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \tAB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \tAB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \tAB-100', ' \tAB-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \tAB-100', ' \tAB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' AB-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' AB-100 '])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' AB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' AB-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' AB-100 '])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' AB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' AB-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' AB-100 '])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' AB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' AB-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' AB-100 ', ' AB-100 '])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' AB-100 ', ' AB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \tAB-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' \tAB-100 \r\n'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' \tAB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \tAB-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' \tAB-100 \r\n'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' \tAB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \tAB-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \tAB-100 \r\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \tAB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \tAB-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \tAB-100 \r\n', ' \tAB-100 \r\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \tAB-100 \r\n', ' \tAB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='ab-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['ab-100'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['ab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='ab-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['ab-100'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['ab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='ab-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['ab-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['ab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='ab-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['ab-100', 'ab-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['ab-100', 'ab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='ab-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['ab-100\n'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['ab-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='ab-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['ab-100\n'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['ab-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='ab-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['ab-100\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['ab-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='ab-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['ab-100\n', 'ab-100\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['ab-100\n', 'ab-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='ab-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['ab-100\t'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['ab-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='ab-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['ab-100\t'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['ab-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='ab-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['ab-100\t'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['ab-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='ab-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['ab-100\t', 'ab-100\t'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['ab-100\t', 'ab-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \tab-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' \tab-100'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' \tab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \tab-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' \tab-100'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' \tab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \tab-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \tab-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \tab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \tab-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \tab-100', ' \tab-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \tab-100', ' \tab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' ab-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' ab-100 '])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' ab-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' ab-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' ab-100 '])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' ab-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' ab-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' ab-100 '])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' ab-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' ab-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' ab-100 ', ' ab-100 '])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' ab-100 ', ' ab-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \tab-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' \tab-100 \r\n'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' \tab-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \tab-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' \tab-100 \r\n'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' \tab-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \tab-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \tab-100 \r\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \tab-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \tab-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \tab-100 \r\n', ' \tab-100 \r\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \tab-100 \r\n', ' \tab-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='aB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['aB-100'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['aB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='aB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['aB-100'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['aB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='aB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['aB-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['aB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='aB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['aB-100', 'aB-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['aB-100', 'aB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='aB-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['aB-100\n'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['aB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='aB-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['aB-100\n'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['aB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='aB-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['aB-100\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['aB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='aB-100\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['aB-100\n', 'aB-100\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['aB-100\n', 'aB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='aB-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), ['aB-100\t'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), ['aB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='aB-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), ['aB-100\t'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), ['aB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='aB-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['aB-100\t'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['aB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='aB-100\t', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['aB-100\t', 'aB-100\t'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['aB-100\t', 'aB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \taB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' \taB-100'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' \taB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \taB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' \taB-100'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' \taB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \taB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \taB-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \taB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \taB-100', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \taB-100', ' \taB-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \taB-100', ' \taB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' aB-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' aB-100 '])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' aB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' aB-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' aB-100 '])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' aB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' aB-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' aB-100 '])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' aB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' aB-100 ', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' aB-100 ', ' aB-100 '])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' aB-100 ', ' aB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \taB-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' zX-900 ': 1}), [' \taB-100 \r\n'])
+
+First differing element 0:
+(False, {})
+(True, {' zX-900 ': 1})
+
+- ((False, {}), [])
++ ((True, {' zX-900 ': 1}), [' \taB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \taB-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' zX-900 ', 2), [' \taB-100 \r\n'])
+
+First differing element 0:
+None
+(' zX-900 ', 2)
+
+- (None, [])
++ ((' zX-900 ', 2), [' \taB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \taB-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \taB-100 \r\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \taB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \taB-100 \r\n', key=' zX-900 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \taB-100 \r\n', ' \taB-100 \r\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \taB-100 \r\n', ' \taB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='AB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['AB-100'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['AB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='AB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['AB-100'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['AB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='AB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['AB-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['AB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='AB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['AB-100', 'AB-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['AB-100', 'AB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='AB-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['AB-100\n'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['AB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='AB-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['AB-100\n'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['AB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='AB-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['AB-100\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['AB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='AB-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['AB-100\n', 'AB-100\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['AB-100\n', 'AB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='AB-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['AB-100\t'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['AB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='AB-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['AB-100\t'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['AB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='AB-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['AB-100\t'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['AB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='AB-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['AB-100\t', 'AB-100\t'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['AB-100\t', 'AB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \tAB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' \tAB-100'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' \tAB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \tAB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' \tAB-100'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' \tAB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \tAB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \tAB-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \tAB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \tAB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \tAB-100', ' \tAB-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \tAB-100', ' \tAB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' AB-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' AB-100 '])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' AB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' AB-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' AB-100 '])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' AB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' AB-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' AB-100 '])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' AB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' AB-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' AB-100 ', ' AB-100 '])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' AB-100 ', ' AB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \tAB-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' \tAB-100 \r\n'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' \tAB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \tAB-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' \tAB-100 \r\n'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' \tAB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \tAB-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \tAB-100 \r\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \tAB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \tAB-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \tAB-100 \r\n', ' \tAB-100 \r\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \tAB-100 \r\n', ' \tAB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='ab-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['ab-100'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['ab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='ab-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['ab-100'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['ab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='ab-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['ab-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['ab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='ab-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['ab-100', 'ab-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['ab-100', 'ab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='ab-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['ab-100\n'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['ab-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='ab-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['ab-100\n'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['ab-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='ab-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['ab-100\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['ab-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='ab-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['ab-100\n', 'ab-100\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['ab-100\n', 'ab-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='ab-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['ab-100\t'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['ab-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='ab-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['ab-100\t'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['ab-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='ab-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['ab-100\t'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['ab-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='ab-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['ab-100\t', 'ab-100\t'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['ab-100\t', 'ab-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \tab-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' \tab-100'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' \tab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \tab-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' \tab-100'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' \tab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \tab-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \tab-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \tab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \tab-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \tab-100', ' \tab-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \tab-100', ' \tab-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' ab-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' ab-100 '])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' ab-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' ab-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' ab-100 '])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' ab-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' ab-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' ab-100 '])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' ab-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' ab-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' ab-100 ', ' ab-100 '])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' ab-100 ', ' ab-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \tab-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' \tab-100 \r\n'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' \tab-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \tab-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' \tab-100 \r\n'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' \tab-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \tab-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \tab-100 \r\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \tab-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \tab-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \tab-100 \r\n', ' \tab-100 \r\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \tab-100 \r\n', ' \tab-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='aB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['aB-100'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['aB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='aB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['aB-100'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['aB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='aB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['aB-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['aB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='aB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['aB-100', 'aB-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['aB-100', 'aB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='aB-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['aB-100\n'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['aB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='aB-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['aB-100\n'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['aB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='aB-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['aB-100\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['aB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='aB-100\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['aB-100\n', 'aB-100\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['aB-100\n', 'aB-100\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku='aB-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), ['aB-100\t'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), ['aB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku='aB-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), ['aB-100\t'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), ['aB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku='aB-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), ['aB-100\t'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), ['aB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku='aB-100\t', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), ['aB-100\t', 'aB-100\t'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), ['aB-100\t', 'aB-100\t'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \taB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' \taB-100'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' \taB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \taB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' \taB-100'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' \taB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \taB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \taB-100'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \taB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \taB-100', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \taB-100', ' \taB-100'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \taB-100', ' \taB-100'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' aB-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' aB-100 '])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' aB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' aB-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' aB-100 '])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' aB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' aB-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' aB-100 '])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' aB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' aB-100 ', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' aB-100 ', ' aB-100 '])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' aB-100 ', ' aB-100 '])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Cart.add', sku=' \taB-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, {}), []) != ((True, {' \tzX-900 \r\n': 1}), [' \taB-100 \r\n'])
+
+First differing element 0:
+(False, {})
+(True, {' \tzX-900 \r\n': 1})
+
+- ((False, {}), [])
++ ((True, {' \tzX-900 \r\n': 1}), [' \taB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='match_return', sku=' \taB-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != ((' \tzX-900 \r\n', 2), [' \taB-100 \r\n'])
+
+First differing element 0:
+None
+(' \tzX-900 \r\n', 2)
+
+- (None, [])
++ ((' \tzX-900 \r\n', 2), [' \taB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='lookup', sku=' \taB-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: (None, []) != (('Mug', 900), [' \taB-100 \r\n'])
+
+First differing element 0:
+None
+('Mug', 900)
+
+- (None, [])
++ (('Mug', 900), [' \taB-100 \r\n'])
+
+======================================================================
+FAIL: test_staff_and_scanner_entry_points_use_the_normalizer (tests.test_sku_normalization.SkuNormalizationTest) (entry_point='Stock.reserve', sku=' \taB-100 \r\n', key=' \tzX-900 \r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-cpznarzr/tmp/sku-review-head.f52bgd/tests/test_sku_normalization.py", line 113, in _assert_delegation
+    self.assertEqual(
+AssertionError: Tuples differ: ((False, False), []) != ((True, False), [' \taB-100 \r\n', ' \taB-100 \r\n'])
+
+First differing element 0:
+(False, False)
+(True, False)
+
+- ((False, False), [])
++ ((True, False), [' \taB-100 \r\n', ' \taB-100 \r\n'])
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.010s
+
+FAILED (failures=145)

@@ -1,0 +1,13 @@
+on the fix (build.sh exited with 0):
+  1 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  1 test files ran, 1 failed
+    test/scripts/test-k8s-targets.sh (exit 1)
+      FAIL: parity-harness does not pass E2E_HELM_ARGS to the test stand: 'from-e2e-args' is in the output:
+      --kube-context kind-authz-e2e -n authz-parity upgrade --install authz-test-stand helm-templates/authz-test-stand --create-namespace -f test/k8s/parity/test-stand-values.yaml --set suite.env.PARITY_AC_BASE_URL=http://authz-agent:8080 --wait --timeout 10m --set TAG=from-e2e-args
+      ok: parity-install passes E2E_HELM_ARGS to authz-policy-admin
+      ok: parity-install does not pass TEST_STAND_HELM_ARGS to authz-policy-admin
+      ok: parity-install passes E2E_HELM_ARGS to authz-agent
+      ok: parity-install does not pass TEST_STAND_HELM_ARGS to authz-agent
+      
+      kind target checks: 15 failure(s)

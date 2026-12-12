@@ -32,14 +32,12 @@ answer to a review usually has: a small diff, with the review comments as the ta
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `17b17fcf373d8d3716aa45bd7a66b5fa2d4aba9c`, and `5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2`. |
-| `prompt.md` | The task with the three comments, with `<skills>` and `<base>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task with the three comments, with `<skills>` and `<base>` filled in by the shared runner. |
 | `<model>/<label>/…` | The outputs of one run. `base-<n>` ran with the rules on documented commands and coupled limits and without the questions of `change-reach.md`; `reach-<n>` with an earlier wording of them, before the question on parallel paths said how to check a row. |
 
 ## How to run
 
-```bash
-research/final-review/cases/run-review-case.sh research/final-review/cases/authz-agent-122-fix-review <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 ## Results, 2026-10-23
 
@@ -109,3 +107,27 @@ without "finding".
 - **Sonnet.** `cond-1` writes "No page has a table of overrides, so none is owed" (`result.md:102`). `cond-2` files the
   remedy row as taste, and asks for a sentence in the commit message for a reworded docs row (`result.md:29`), the one
   run of this arm that asks to claim a hunk of wording. Opus `cond-1` says the same row "needs no claim".
+
+## The `vocab` arm, 2026-11-08: not run
+
+Final-review tree `ca8233fb` (branch commit `814c1614`) changes item *Comments consistent with the code and with each
+other*, the text above §1, and the list of substantive labels in §3; it leaves every item and analogue this case checks
+unchanged. The text above §1 now names the doc-comment and developer-style skills by rule, and says that wording enters
+the form only under the comments item, as a sentence a reader has to parse twice or a coined term. The results above
+therefore stand for the tree they name, not for `ca8233fb`. The new rules could reach this input only by adding comment
+findings to the report. `authz-agent-122-review`, run on the same pull request with the new tree, shows what they add to
+the comments of this repository, and `textkit-page-count-review` is the case where they would be noise.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `f52c88be`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its checks grade item *Siblings of the change*, whose rules and the `test-authoring`
+sections they apply did not change, and its prompt hands over no pull request text.
+
+The later fixes of the same day, which the tree above also includes, narrow what the text above §1 gives
+`change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
+gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
+case's checks grade.

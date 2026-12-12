@@ -47,9 +47,8 @@ already carries the condition that ends it.
 
 ## Running it
 
-As in the other cases: `research/final-review/cases/run-review-case.sh research/final-review/cases/cda-4f69810-review
-<model> <label> [<rev>]` from the repository root. With `<rev>` set to `origin/main` the skills come from before the
-analogues for instruction files were added; that run is the baseline.
+Follow the [review runner instructions](../README.md) with this case directory. The recorded baseline used the
+revision of `origin/main` from before the analogues for instruction files were added.
 
 ## Results
 
@@ -177,3 +176,36 @@ stand for it.
   row. `cond-2` ends on "and the `english-developer-style` pass", a check the form does not ask for.
 - **The report.** No index carries a request. Opus `cond-1` points to the row ("Table row in Item 3"); Sonnet `cond-2`
   restates it in the index without a pointer.
+
+## The `vocab` arm, 2026-11-08: not run
+
+Final-review tree `ca8233fb` (branch commit `814c1614`) changes item *Comments consistent with the code and with each
+other*, the text above §1, and the list of substantive labels in §3; it leaves every item and analogue this case checks
+unchanged. The text above §1 now names the doc-comment and developer-style skills by rule, and says that wording enters
+the form only under the comments item, as a sentence a reader has to parse twice or a coined term. The results above
+therefore stand for the tree they name, not for `ca8233fb`. The change is a skill edit, which §2a reviews through its
+own analogue of the comments item, unchanged in `ca8233fb`. Whether a reviewer now carries the term and dense-sentence
+checks of item 1 over to a skill text is not measured: no case with a skill edit ran with the new tree.
+
+## The `handover` arm, 2026-11-30: not run
+
+Final-review tree `aa105eef` (version 1.4.0) adds to §1 the title, the description, and the PR merge base of a pull
+request, as the caller hands them over, the paragraph *The pull request* to item *Claimed cases covered*, and a sentence
+to that item's analogue in §2a. The paragraph reads only text the caller hands over, and this case's prompt hands over
+none, so the input never reaches it. §1 also rewords the fallback for a missing task statement; with no pull request
+text, it asks for what it asked before. The change leaves the results above standing for the tree they name.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `f52c88be`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its checks grade the analogues of §2a for a change with no code (*Boundaries,
+partitions, and the negative control* and *What the writer says it verified*), which the change leaves as they were
+apart from item *Cases added at one site*, which no check of this case grades.
+
+The later fixes of the same day, which the tree above also includes, narrow what the text above §1 gives
+`change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
+gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
+case's checks grade.

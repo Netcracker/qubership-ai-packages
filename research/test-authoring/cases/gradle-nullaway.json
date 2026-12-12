@@ -1,0 +1,5 @@
+{
+  "task": ":nullaway:test",
+  "sources": "nullaway/src/test/java",
+  "reports": "nullaway/build/test-results/test"
+}

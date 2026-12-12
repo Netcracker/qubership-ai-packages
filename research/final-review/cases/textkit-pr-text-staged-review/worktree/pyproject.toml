@@ -1,0 +1,9 @@
+[project]
+name = "textkit"
+version = "0.3.2"
+description = "Small text and pagination helpers."
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

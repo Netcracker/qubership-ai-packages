@@ -1,0 +1,53 @@
+.........
+======================================================================
+FAIL: test_duration_values (tests.test_config.ParseTimeoutTest) (value=Decimal('1E+1000'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round2-copy/tests/test_config.py", line 25, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+AssertionError: Decimal('1E+1000') != inf
+
+======================================================================
+FAIL: test_duration_values (tests.test_config.ParseTimeoutTest) (value=Fraction(1, 3))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round2-copy/tests/test_config.py", line 25, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+AssertionError: Fraction(1, 3) != 0.3333333333333333
+
+======================================================================
+FAIL: test_duration_values (tests.test_config.ParseTimeoutTest) (value='1e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round2-copy/tests/test_config.py", line 25, in test_duration_values
+    self.assertEqual(seconds, parse_timeout(value))
+AssertionError: Decimal('1E+309') != inf
+
+======================================================================
+FAIL: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value=Decimal('1E+1000'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round2-copy/tests/test_scheduler.py", line 16, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+AssertionError: Decimal('1E+1000') != inf
+
+======================================================================
+FAIL: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value=Fraction(1, 3))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round2-copy/tests/test_scheduler.py", line 16, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+AssertionError: Fraction(1, 3) != 0.3333333333333333
+
+======================================================================
+FAIL: test_interval_duration_values (tests.test_scheduler.SchedulerTest) (value='1e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o155bkxa/tmp/round2-copy/tests/test_scheduler.py", line 16, in test_interval_duration_values
+    self.assertEqual(seconds, parse_interval(value))
+AssertionError: Decimal('1E+309') != inf
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.001s
+
+FAILED (failures=6)

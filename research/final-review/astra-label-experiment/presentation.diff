@@ -1,0 +1,13 @@
+--- /private/tmp/claude-501/s/680680811278/scratchpad/astra-exp/variants/base-d0f838f8/SKILL.md	2026-12-11 12:25:39.223935532 +0500
++++ /private/tmp/claude-501/s/680680811278/scratchpad/astra-exp/variants/presentation/SKILL.md	2026-12-11 12:32:46.552589376 +0500
+@@ -451,7 +451,9 @@
+ - **Churn**: the suggested version has the property it objects to, or changes wording with no fact behind it. Do not
+   report it; if it slipped in, delete it before the report goes out.
+ 
+-A finding whose label you cannot decide is taste.
++Moving or removing repeated, accurate information is taste unless the current wording fails another check.
++For test reports, consider each fault on its own. If each fault alone fails the test and the assertion meets item 5,
++showing the failures together is taste even when the first failure stops the test. A finding whose label you cannot decide is taste.
+ 
+ ## 4. The report
+ 

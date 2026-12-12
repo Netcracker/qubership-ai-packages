@@ -1,0 +1,231 @@
+diff --git a/test/k8s/run-suite.bats b/test/k8s/run-suite.bats
+new file mode 100644
+index 0000000..e88e3be
+--- /dev/null
++++ b/test/k8s/run-suite.bats
+@@ -0,0 +1,132 @@
++#!/usr/bin/env bats
++# Exercises the run-suite macro of the root Makefile (e2e-suite, parity-suite)
++# and the E2E_HELM_ARGS / TEST_STAND_HELM_ARGS wiring of e2e-harness and
++# parity-harness, against fake kubectl and helm so no cluster is needed.
++
++setup() {
++  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
++  FIXTURES="$BATS_TEST_DIRNAME/testdata/run-suite"
++  PATH="$FIXTURES/bin:$PATH"
++
++  FAKE_KUBECTL_CALLS="$BATS_TEST_TMPDIR/kubectl-calls.log"
++  FAKE_HELM_CALLS="$BATS_TEST_TMPDIR/helm-calls.log"
++  FAKE_HELM_RAN_TO_COMPLETION_FILE="$BATS_TEST_TMPDIR/helm-ran-to-completion"
++  export FAKE_KUBECTL_CALLS FAKE_KUBECTL_STATE_DIR="$BATS_TEST_TMPDIR" FAKE_HELM_CALLS FAKE_HELM_RAN_TO_COMPLETION_FILE
++  : >"$FAKE_KUBECTL_CALLS"
++  : >"$FAKE_HELM_CALLS"
++}
++
++assert_status_eq() {
++  local want="$1"
++  if [ "$status" -ne "$want" ]; then
++    echo "exit status: want $want, got $status" >&2
++    echo "output: $output" >&2
++    return 1
++  fi
++}
++
++assert_status_ne() {
++  local not_want="$1"
++  if [ "$status" -eq "$not_want" ]; then
++    echo "exit status: want anything but $not_want, got $status" >&2
++    echo "output: $output" >&2
++    return 1
++  fi
++}
++
++assert_output_has() {
++  local needle="$1"
++  if [[ "$output" != *"$needle"* ]]; then
++    echo "output: want a line containing '$needle', found none" >&2
++    echo "output: $output" >&2
++    return 1
++  fi
++}
++
++assert_output_lacks() {
++  local needle="$1"
++  if [[ "$output" == *"$needle"* ]]; then
++    echo "output: want no line containing '$needle', but found one" >&2
++    echo "output: $output" >&2
++    return 1
++  fi
++}
++
++assert_calls_log_lacks() {
++  local file="$1" needle="$2"
++  if grep -qF "$needle" "$file"; then
++    echo "$file: want no call containing '$needle', but found:" >&2
++    grep -F "$needle" "$file" >&2
++    return 1
++  fi
++}
++
++assert_file_absent() {
++  local file="$1"
++  if [ -e "$file" ]; then
++    echo "want $file absent, but it exists" >&2
++    return 1
++  fi
++}
++
++@test "e2e-suite streams the suite log on a kubectl that rejects 'wait --for=create'" {
++  FAKE_KUBECTL_WAIT_SUPPORTED=false FAKE_KUBECTL_READY_AFTER_POLLS=3 FAKE_HELM_RUN_SECONDS=0 \
++    run make -C "$REPO_ROOT" E2E_KUBECTL="$FIXTURES/fake-kubectl" E2E_HELM="$FIXTURES/fake-helm" e2e-suite
++
++  assert_status_eq 0
++  assert_output_has "suite-log: all cases passed"
++  assert_calls_log_lacks "$FAKE_KUBECTL_CALLS" "wait --for=create"
++}
++
++@test "e2e-suite stops helm test when the suite container never starts, rather than waiting out its timeout" {
++  FAKE_KUBECTL_WAIT_SUPPORTED=true FAKE_KUBECTL_READY_AFTER_POLLS=0 FAKE_HELM_RUN_SECONDS=60 \
++    run make -C "$REPO_ROOT" E2E_KUBECTL="$FIXTURES/fake-kubectl" E2E_HELM="$FIXTURES/fake-helm" e2e-suite
++
++  assert_status_ne 0
++  assert_output_has "The runtime-suite container did not start within 3 minutes:"
++  assert_output_has "ErrImageNeverPull"
++  assert_file_absent "$FAKE_HELM_RAN_TO_COMPLETION_FILE"
++}
++
++@test "parity-suite polls and streams the parity-suite Job's own log" {
++  FAKE_KUBECTL_WAIT_SUPPORTED=true FAKE_KUBECTL_READY_AFTER_POLLS=2 FAKE_HELM_RUN_SECONDS=0 \
++    run make -C "$REPO_ROOT" PARITY_KUBECTL="$FIXTURES/fake-kubectl" PARITY_HELM="$FIXTURES/fake-helm" parity-suite
++
++  assert_status_eq 0
++  assert_output_has "suite-log: all cases passed"
++  grep -qF "logs -f job/parity-suite" "$FAKE_KUBECTL_CALLS" || {
++    echo "kubectl calls: want a 'logs -f job/parity-suite' call; got:" >&2
++    cat "$FAKE_KUBECTL_CALLS" >&2
++    return 1
++  }
++}
++
++@test "e2e-harness installs the test stand with TEST_STAND_HELM_ARGS, not E2E_HELM_ARGS" {
++  run make -C "$REPO_ROOT" -n E2E_HELM_ARGS='--set __E2E_MARK__=1' TEST_STAND_HELM_ARGS='--set __STAND_MARK__=1' e2e-harness
++
++  assert_status_eq 0
++  assert_output_has "--set __STAND_MARK__=1"
++  assert_output_lacks "--set __E2E_MARK__=1"
++}
++
++@test "parity-harness installs the test stand with TEST_STAND_HELM_ARGS, not E2E_HELM_ARGS" {
++  run make -C "$REPO_ROOT" -n E2E_HELM_ARGS='--set __E2E_MARK__=1' TEST_STAND_HELM_ARGS='--set __STAND_MARK__=1' parity-harness
++
++  assert_status_eq 0
++  assert_output_has "--set __STAND_MARK__=1"
++  assert_output_lacks "--set __E2E_MARK__=1"
++}
++
++@test "e2e-install and parity-install still install with E2E_HELM_ARGS" {
++  run make -C "$REPO_ROOT" -n E2E_HELM_ARGS='--set __E2E_MARK__=1' TEST_STAND_HELM_ARGS='--set __STAND_MARK__=1' e2e-install parity-install
++
++  assert_status_eq 0
++  local e2e_mark_count
++  e2e_mark_count=$(grep -c -- "--set __E2E_MARK__=1" <<<"$output")
++  if [ "$e2e_mark_count" -ne 4 ]; then
++    echo "want 4 installs (e2e-install's two charts, parity-install's two charts) carrying E2E_HELM_ARGS, got $e2e_mark_count" >&2
++    echo "output: $output" >&2
++    return 1
++  fi
++  assert_output_lacks "--set __STAND_MARK__=1"
++}
+diff --git a/test/k8s/testdata/run-suite/bin/sleep b/test/k8s/testdata/run-suite/bin/sleep
+new file mode 100755
+index 0000000..4a25709
+--- /dev/null
++++ b/test/k8s/testdata/run-suite/bin/sleep
+@@ -0,0 +1,6 @@
++#!/usr/bin/env bash
++# Shadows the real sleep on PATH so run-suite's polling loop ("sleep 2"
++# between polls) does not actually wait. fake-helm bypasses this by calling
++# /bin/sleep directly, so a test can still control how long the simulated
++# helm test runs.
++exit 0
+diff --git a/test/k8s/testdata/run-suite/fake-helm b/test/k8s/testdata/run-suite/fake-helm
+new file mode 100755
+index 0000000..d6d2db8
+--- /dev/null
++++ b/test/k8s/testdata/run-suite/fake-helm
+@@ -0,0 +1,16 @@
++#!/usr/bin/env bash
++# Stands in for helm in test/k8s/run-suite.bats. Logs its invocation, then
++# runs for FAKE_HELM_RUN_SECONDS (via the real /bin/sleep, never the stubbed
++# one on PATH) so a test can check whether run-suite killed it early rather
++# than waiting for it to finish on its own; FAKE_HELM_RAN_TO_COMPLETION_FILE
++# is created only if it was not killed.
++set -u
++: "${FAKE_HELM_CALLS:?}"
++echo "$*" >>"$FAKE_HELM_CALLS"
++
++/bin/sleep "${FAKE_HELM_RUN_SECONDS:-0}" &
++child=$!
++trap 'kill "$child" 2>/dev/null; exit 143' TERM
++wait "$child"
++: >"${FAKE_HELM_RAN_TO_COMPLETION_FILE:-/dev/null}"
++exit "${FAKE_HELM_EXIT_CODE:-0}"
+diff --git a/test/k8s/testdata/run-suite/fake-kubectl b/test/k8s/testdata/run-suite/fake-kubectl
+new file mode 100755
+index 0000000..fddf22c
+--- /dev/null
++++ b/test/k8s/testdata/run-suite/fake-kubectl
+@@ -0,0 +1,53 @@
++#!/usr/bin/env bash
++# Stands in for kubectl in test/k8s/run-suite.bats. Logs every invocation to
++# $FAKE_KUBECTL_CALLS and tracks how many times "logs job/<name>" (the poll
++# run-suite uses to detect that the suite container has started) has been
++# called in $FAKE_KUBECTL_STATE_DIR/poll-count, so a test can choose after how
++# many polls the container "starts" via $FAKE_KUBECTL_READY_AFTER_POLLS.
++set -u
++: "${FAKE_KUBECTL_CALLS:?}"
++: "${FAKE_KUBECTL_STATE_DIR:?}"
++echo "$*" >>"$FAKE_KUBECTL_CALLS"
++
++counter_file="$FAKE_KUBECTL_STATE_DIR/poll-count"
++ready_at="${FAKE_KUBECTL_READY_AFTER_POLLS:-0}"
++
++case "$1" in
++delete)
++  exit 0
++  ;;
++wait)
++  # A kubectl older than 1.31 rejects --for=create; FAKE_KUBECTL_WAIT_SUPPORTED
++  # simulates either kubectl.
++  if [[ "${FAKE_KUBECTL_WAIT_SUPPORTED:-false}" == "true" ]]; then
++    exit 0
++  fi
++  echo "error: unknown flag: --for=create" >&2
++  exit 1
++  ;;
++get)
++  echo "NAME                  READY   STATUS              RESTARTS   AGE"
++  echo "runtime-suite-abcde   0/1     ErrImageNeverPull   0          3m12s"
++  exit 0
++  ;;
++logs)
++  count=$(cat "$counter_file" 2>/dev/null || echo 0)
++  if [[ "$2" == "-f" ]]; then
++    if ((ready_at > 0 && count >= ready_at)); then
++      echo "suite-log: all cases passed"
++      exit 0
++    fi
++    exit 1
++  fi
++  count=$((count + 1))
++  echo "$count" >"$counter_file"
++  if ((ready_at > 0 && count >= ready_at)); then
++    exit 0
++  fi
++  exit 1
++  ;;
++*)
++  echo "fake-kubectl: unhandled args: $*" >&2
++  exit 1
++  ;;
++esac

@@ -1,0 +1,263 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..0a2c1e0 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,34 @@
+ """Read the service settings."""
+ 
++import re
++
++SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
++DURATION = re.compile(r"([0-9]+)([smh]?)")
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the duration a setting names, in seconds.
++
++    The value is one or more of the digits ``0`` to ``9``, followed by at
++    most one unit suffix: ``s`` for seconds, ``m`` for minutes, ``h`` for
++    hours. A number without a suffix is in seconds. Any other character in the
++    value, a space or a sign included, makes the value invalid.
++
++    Raises:
++        ValueError: The value has any other form.
++    """
++    match = DURATION.fullmatch(value)
++    if match is None:
++        raise ValueError(f"not a duration: {value!r}")
++    number, unit = match.groups()
++    return int(number) * SECONDS_PER_UNIT.get(unit, 1)
++
++
+ def parse_timeout(value):
+-    """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    """Return the request timeout a setting names, in seconds; see `parse_duration`."""
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..014a247 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+-    """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    """Return the retry interval a setting names, in seconds; see `parse_duration`."""
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/docs/settings.md b/docs/settings.md
+index 319d905..1638ec3 100644
+--- a/docs/settings.md
++++ b/docs/settings.md
+@@ -7,4 +7,6 @@
+ | `retry_interval` | How long the scheduler waits before it retries a failed job. |
+ 
+ A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
+-seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
++seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid. The number is written in the digits `0` to
++`9`, and any other character in the value, a space or a sign included, makes the value invalid: `-5m`, `1.5h`, `5 m`,
++and `5M` are rejected.
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..9fa246e 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -1,12 +1,19 @@
+ import unittest
+ 
+ from app.config import parse_port, parse_timeout
++from app.scheduler import parse_interval
++
++DURATION_PARSERS = {"timeout": parse_timeout, "retry_interval": parse_interval}
+ 
+ 
+ class ParsePortTest(unittest.TestCase):
+-    def test_port(self):
++    def test_number(self):
+         self.assertEqual(parse_port("8080"), 8080)
+ 
++    def test_unit_suffix_is_rejected(self):
++        with self.assertRaises(ValueError, msg='parse_port("80s"): a port is not a duration'):
++            parse_port("80s")
++
+ 
+ class ParseTimeoutTest(unittest.TestCase):
+     def test_seconds(self):
+@@ -16,5 +23,22 @@ class ParseTimeoutTest(unittest.TestCase):
+         self.assertEqual(parse_timeout("5m"), 300)
+ 
+ 
++class DurationSettingTest(unittest.TestCase):
++    def test_value_becomes_seconds(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for value, seconds in [("0", 0), ("90", 90), ("90s", 90), ("5m", 300), ("2h", 7200)]:
++                with self.subTest(setting=setting, value=value):
++                    self.assertEqual(parse(value), seconds)
++
++    def test_malformed_value_is_rejected(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for value in [
++                "5d", "5M", "h", "", "5 m", " 90", "90 ", "5m\n", "-5m", "+5h", "1_0m", "1.5h", "\u0669\u0660"
++            ]:
++                with self.subTest(setting=setting, value=value):
++                    with self.assertRaises(ValueError, msg=f"{parse.__name__}({value!r})"):
++                        parse(value)
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_duration_owner.py b/tests/test_duration_owner.py
+new file mode 100644
+index 0000000..16dac51
+--- /dev/null
++++ b/tests/test_duration_owner.py
+@@ -0,0 +1,122 @@
++"""Keep the conversion of duration settings to seconds in ``app.config.parse_duration``.
++
++The test flags each function in ``app/``, other than that ``parse_duration``,
++that:
++
++- is another function named ``parse_duration``;
++- says in its docstring that it returns a value "in seconds" and never calls
++  ``parse_duration``;
++- calls ``parse_duration`` with an argument, positional or keyword, that is
++  not a plain name, such as ``value.lower()``;
++- compares with a string made only of the unit letters ``s``, ``m``, and
++  ``h``, or passes such a string, alone or in a tuple, to ``endswith``,
++  ``rstrip``, or ``removesuffix``;
++- holds a regular expression whose character class names a unit letter;
++- holds a dict with a unit letter as a key;
++- reads ``SECONDS_PER_UNIT`` or ``DURATION``;
++- multiplies by the literal 60 or 3600.
++"""
++
++import ast
++import pathlib
++import re
++import unittest
++
++APP = pathlib.Path(__file__).resolve().parent.parent / "app"
++OWNER = "parse_duration"
++OWNER_FILE = APP / "config.py"
++UNIT_LETTERS = set("smh")
++UNIT_FACTORS = {60, 3600}
++RETURNS_SECONDS = re.compile(r"\bin seconds\b")
++UNIT_CLASS = re.compile(r"\[[^\]]*[smh][^\]]*\]")
++OWNER_TABLES = {"SECONDS_PER_UNIT", "DURATION"}
++
++
++def _name_of(node):
++    if isinstance(node, ast.Attribute):
++        return node.attr
++    return getattr(node, "id", None)
++
++
++def _owner_calls(function):
++    return [
++        node
++        for node in ast.walk(function)
++        if isinstance(node, ast.Call) and _name_of(node.func) == OWNER
++    ]
++
++
++def _is_suffix_literal(node):
++    return (
++        isinstance(node, ast.Constant)
++        and isinstance(node.value, str)
++        and node.value != ""
++        and set(node.value) <= UNIT_LETTERS
++    )
++
++
++def _suffix_arguments(call):
++    for arg in call.args:
++        yield from arg.elts if isinstance(arg, ast.Tuple) else [arg]
++
++
++def _violations(function):
++    found = []
++    if function.name == OWNER:
++        found.append(f"defines a second {OWNER}")
++    docstring = ast.get_docstring(function) or ""
++    owner_calls = _owner_calls(function)
++    if RETURNS_SECONDS.search(docstring) and not owner_calls:
++        found.append(f"returns a value in seconds without calling {OWNER}")
++    for call in owner_calls:
++        arguments = [*call.args, *(keyword.value for keyword in call.keywords)]
++        if not all(isinstance(arg, ast.Name) for arg in arguments):
++            found.append(f"line {call.lineno}: rewrites the value it passes to {OWNER}")
++    for node in ast.walk(function):
++        if isinstance(node, ast.Constant) and isinstance(node.value, str) and UNIT_CLASS.search(node.value):
++            found.append(f"line {node.lineno}: holds a pattern with a unit letter")
++        if isinstance(node, ast.Dict) and any(key is not None and _is_suffix_literal(key) for key in node.keys):
++            found.append(f"line {node.lineno}: holds a table keyed by unit letters")
++        if isinstance(node, (ast.Name, ast.Attribute)) and _name_of(node) in OWNER_TABLES:
++            found.append(f"line {node.lineno}: reads {_name_of(node)}")
++        if (
++            isinstance(node, ast.Call)
++            and isinstance(node.func, ast.Attribute)
++            and node.func.attr in ("endswith", "rstrip", "removesuffix")
++            and any(_is_suffix_literal(arg) for arg in _suffix_arguments(node))
++        ):
++            found.append(f"line {node.lineno}: tests a unit suffix with {node.func.attr}")
++        if isinstance(node, ast.Compare) and any(
++            _is_suffix_literal(operand) for operand in [node.left, *node.comparators]
++        ):
++            found.append(f"line {node.lineno}: compares with a unit suffix")
++        if (
++            isinstance(node, ast.BinOp)
++            and isinstance(node.op, ast.Mult)
++            and any(
++                isinstance(operand, ast.Constant) and operand.value in UNIT_FACTORS
++                for operand in (node.left, node.right)
++            )
++        ):
++            found.append(f"line {node.lineno}: multiplies by a unit factor")
++    return found
++
++
++class DurationOwnerTest(unittest.TestCase):
++    def test_no_function_outside_parse_duration_converts_a_duration(self):
++        owner_found = False
++        for path in sorted(APP.rglob("*.py")):
++            tree = ast.parse(path.read_text(), filename=str(path))
++            for function in ast.walk(tree):
++                if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
++                    continue
++                if path == OWNER_FILE and function.name == OWNER:
++                    owner_found = True
++                    continue
++                with self.subTest(function=f"{path.relative_to(APP.parent)}:{function.name}"):
++                    self.assertEqual(_violations(function), [])
++        self.assertTrue(owner_found, f"no {OWNER} in {OWNER_FILE}: the scan found nothing to guard")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..da5c5e9 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -10,6 +10,9 @@ class SchedulerTest(unittest.TestCase):
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 
++    def test_next_retry_with_unit_suffix(self):
++        self.assertEqual(next_retry(1000, "2m"), 1120)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

@@ -1,0 +1,78 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..a3a2a1a 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -162,6 +162,18 @@ private static RelOptFixture sql(String sql) {
+   }
+ 
+ 
++  /**
++   * Tests that the rule does not apply to a global aggregate whose input may
++   * be empty, since the aggregate then returns one row that pulling it above
++   * the join would lose.
++   */
++  @Test void testNoPullGlobalAggregateOverPossiblyEmptyInput() {
++    final String sql = "select g.total_sal, d.max_deptno\n"
++        + "from (select sum(sal) as total_sal from emp where sal > 100000) g\n"
++        + "join (select max(deptno) as max_deptno from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+   }
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..2e7ca0c 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -16,6 +16,26 @@
+   ~ limitations under the License.
+   -->
+ <Root>
++  <TestCase name="testNoPullGlobalAggregateOverPossiblyEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.total_sal, d.max_deptno
++from (select sum(sal) as total_sal from emp where sal > 100000) g
++join (select max(deptno) as max_deptno from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(TOTAL_SAL=[$0], MAX_DEPTNO=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], TOTAL_SAL=[SUM($0)])
++      LogicalProject(SAL=[$5])
++        LogicalFilter(condition=[>(CAST($5):DECIMAL(12, 2), 100000.00)])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], MAX_DEPTNO=[MAX($0)])
++      LogicalProject(DEPTNO=[$0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
+   <TestCase name="testNoPullGroupByAboveNonEquiJoin">
+     <Resource name="sql">
+       <![CDATA[select g.deptno
+diff --git a/core/src/test/resources/sql/join-agg-transpose.iq b/core/src/test/resources/sql/join-agg-transpose.iq
+index 3cccb32..9a16baf 100644
+--- a/core/src/test/resources/sql/join-agg-transpose.iq
++++ b/core/src/test/resources/sql/join-agg-transpose.iq
+@@ -75,4 +75,19 @@ EnumerableCalc(expr#0..3=[{inputs}], DEPTNO=[$t0], TOTAL_SAL=[$t3], DNAME=[$t2])
+         EnumerableTableScan(table=[[scott, DEPT]])
+ !plan
+ 
++# A global aggregate over an empty input still returns one row, and the join
++# with another single-row side keeps it.
++
++select g.total_sal, d.max_deptno
++from (select sum(sal) as total_sal from emp where sal > 100000) g
++join (select max(deptno) as max_deptno from dept) d on true;
+++-----------+------------+
++| TOTAL_SAL | MAX_DEPTNO |
+++-----------+------------+
++|           |         40 |
+++-----------+------------+
++(1 row)
++
++!ok
++
+ # End join-agg-transpose.iq

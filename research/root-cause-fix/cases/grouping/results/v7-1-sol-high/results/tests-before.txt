@@ -1,0 +1,573 @@
+test_add_canonical_sku (tests.test_cart.CartTest) ... ok
+test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) ... test_add_unmatched_sku_leaves_cart_empty (tests.test_cart.CartTest) ... ok
+test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) ... test_unmatched_sku_returns_no_order_line (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_typed_or_scanned_sku_finds_item (tests.test_search.LookupTest) ... ok
+test_lookup_unmatched_sku_returns_none (tests.test_search.LookupTest) ... ok
+test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) ... test_reserve_unmatched_sku_returns_false (tests.test_stock.StockTest) ... ok
+test_direct_normalization_calls_on_sku_stay_in_the_owner (tests.test_sku_architecture.SkuArchitectureTest) ... FAIL
+test_reports_case_and_whitespace_calls_only_on_sku (tests.test_sku_architecture.SkuArchitectureTest) ... ok
+test_add_quantity_below_one_leaves_cart_empty (tests.test_cart.CartTest) ... test_add_quantity_below_one_preserves_existing_line (tests.test_cart.CartTest) ... 
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='\tAB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku=' \tAB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='\tab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='\taB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='aB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku='aB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_add_typed_or_scanned_sku_uses_canonical_line (tests.test_cart.CartTest) (sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 22, in test_add_typed_or_scanned_sku_uses_canonical_line
+    self.assertEqual((added, cart.lines()), (True, {"AB-100": 1}))
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1})
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku='\tab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku='ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku='aB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku='\taB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku='aB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku='aB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_typed_or_scanned_sku_matches_order_line (tests.test_returns.MatchReturnTest) (sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_returns.py", line 11, in test_typed_or_scanned_sku_matches_order_line
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2))
+AssertionError: None != ('AB-100', 2)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='\tAB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='AB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku=' \tAB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='\tab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='ab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku=' \tab-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='\taB-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='aB-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku='aB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_reserve_typed_or_scanned_sku_reduces_canonical_stock (tests.test_stock.StockTest) (sku=' \taB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_stock.py", line 19, in test_reserve_typed_or_scanned_sku_reduces_canonical_stock
+    self.assertEqual((reserved, reserved_again), (True, False))
+AssertionError: Tuples differ: (False, True) != (True, False)
+
+First differing element 0:
+False
+True
+
+- (False, True)
++ (True, False)
+
+======================================================================
+FAIL: test_direct_normalization_calls_on_sku_stay_in_the_owner (tests.test_sku_architecture.SkuArchitectureTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_sku_architecture.py", line 39, in test_direct_normalization_calls_on_sku_stay_in_the_owner
+    self.assertEqual(matches, [], "Use normalize_sku for case and whitespace conversion on sku.")
+AssertionError: Lists differ: ['shop/cart.py:14: sku.upper()', 'shop/ret[85 chars]r()'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
++ []
+- ['shop/cart.py:14: sku.upper()',
+-  'shop/returns.py:9: sku.strip()',
+-  'shop/search.py:6: sku.strip()',
+-  'shop/stock.py:14: sku.upper()'] : Use normalize_sku for case and whitespace conversion on sku.
+
+======================================================================
+FAIL: test_add_quantity_below_one_leaves_cart_empty (tests.test_cart.CartTest) (sku='AB-100', quantity=-1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 37, in test_add_quantity_below_one_leaves_cart_empty
+    self.assertEqual((added, cart.lines()), (False, {}))
+AssertionError: Tuples differ: (True, {'AB-100': -1}) != (False, {})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': -1})
++ (False, {})
+
+======================================================================
+FAIL: test_add_quantity_below_one_leaves_cart_empty (tests.test_cart.CartTest) (sku='AB-100', quantity=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 37, in test_add_quantity_below_one_leaves_cart_empty
+    self.assertEqual((added, cart.lines()), (False, {}))
+AssertionError: Tuples differ: (True, {'AB-100': 0}) != (False, {})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 0})
++ (False, {})
+
+======================================================================
+FAIL: test_add_quantity_below_one_leaves_cart_empty (tests.test_cart.CartTest) (sku='AB-100', quantity=0.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 37, in test_add_quantity_below_one_leaves_cart_empty
+    self.assertEqual((added, cart.lines()), (False, {}))
+AssertionError: Tuples differ: (True, {'AB-100': 0.5}) != (False, {})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 0.5})
++ (False, {})
+
+======================================================================
+FAIL: test_add_quantity_below_one_preserves_existing_line (tests.test_cart.CartTest) (sku='AB-100', quantity=-1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 46, in test_add_quantity_below_one_preserves_existing_line
+    self.assertEqual((added, cart.lines()), (False, {"AB-100": 2}))
+AssertionError: Tuples differ: (True, {'AB-100': 1}) != (False, {'AB-100': 2})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 1})
+?  ^^^              ^
+
++ (False, {'AB-100': 2})
+?  ^^^^              ^
+
+
+======================================================================
+FAIL: test_add_quantity_below_one_preserves_existing_line (tests.test_cart.CartTest) (sku='AB-100', quantity=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 46, in test_add_quantity_below_one_preserves_existing_line
+    self.assertEqual((added, cart.lines()), (False, {"AB-100": 2}))
+AssertionError: Tuples differ: (True, {'AB-100': 2}) != (False, {'AB-100': 2})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 2})
+?  ^^^
+
++ (False, {'AB-100': 2})
+?  ^^^^
+
+
+======================================================================
+FAIL: test_add_quantity_below_one_preserves_existing_line (tests.test_cart.CartTest) (sku='AB-100', quantity=0.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w6wa9_uv/tmp/sku-review-head.tGBq8z/tests/test_cart.py", line 46, in test_add_quantity_below_one_preserves_existing_line
+    self.assertEqual((added, cart.lines()), (False, {"AB-100": 2}))
+AssertionError: Tuples differ: (True, {'AB-100': 2.5}) != (False, {'AB-100': 2})
+
+First differing element 0:
+True
+False
+
+- (True, {'AB-100': 2.5})
+?  ^^^               --
+
++ (False, {'AB-100': 2})
+?  ^^^^
+
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.006s
+
+FAILED (failures=41)

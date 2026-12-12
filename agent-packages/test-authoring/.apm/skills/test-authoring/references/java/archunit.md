@@ -46,6 +46,9 @@ read off the two sets.
 - **The set is read from the code, and the predicate from the specification.** The test fires on the next author's
   addition because it reads the members from the class path; the property each member has to satisfy is still a
   literal or a hand-written predicate, never derived from the same members.
+- **The import covers the set.** A rule over the set fails when its `that()` selects no class, but not when the
+  imported packages miss part of the code. Where a member can fall outside the import, the set against a second set
+  catches it.
 - **The import excludes the tests** (`DoNotIncludeTests`), or the test's own fixtures join the set.
 - **A `@ArchTest` field with `ArchRule` under `@AnalyzeClasses`** caches the import across rules in one class; a
   fresh `ClassFileImporter` per test is right where one rule is all there is.

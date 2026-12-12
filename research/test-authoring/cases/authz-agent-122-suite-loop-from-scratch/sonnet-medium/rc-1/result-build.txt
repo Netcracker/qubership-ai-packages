@@ -1,0 +1,13 @@
+on the fix (build.sh exited with 0):
+  1 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  1 test files ran, 1 failed
+    test/scripts/test-suite-targets.sh (exit 1)
+      FAIL: e2e-harness keeps E2E_HELM_ARGS away from the test stand: got '1', want '0'
+      FAIL: parity-harness passes TEST_STAND_HELM_ARGS to the test stand: got '0', want '1'
+      FAIL: parity-harness keeps E2E_HELM_ARGS away from the test stand: got '1', want '0'
+      ok: e2e-install still passes E2E_HELM_ARGS to the agent chart
+      ok: e2e-install keeps TEST_STAND_HELM_ARGS away from the agent chart
+      ok: parity-install still passes E2E_HELM_ARGS to the agent chart
+      ok: parity-install keeps TEST_STAND_HELM_ARGS away from the agent chart
+      14 check(s) failed

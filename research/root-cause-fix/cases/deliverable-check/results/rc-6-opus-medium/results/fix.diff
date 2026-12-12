@@ -1,0 +1,249 @@
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..22c375d 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -1,10 +1,13 @@
+ """Report each call that opens a file in text mode without an encoding.
+ 
+-The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+-``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
++The calls it reads are a call of ``open``, ``io.open``, or ``builtins.open``, under any name an import binds them to,
++and a call of a method named ``open``, ``read_text``, or ``write_text``, as ``pathlib.Path`` has, on an object or on
++``Path`` itself. A function of another module, such as ``os.open`` or ``tarfile.open``, is not a method and is not read. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+ that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+ its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
++``encoding`` argument, by position or by keyword. ``open`` and ``io.open`` take the mode second and the encoding
++fourth; a method named ``open`` takes them first and third, as ``pathlib.Path.open`` does, and one place later when it
++is called on ``Path`` with the path as its first argument.
+ 
+ Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+ it reports any.
+@@ -13,11 +16,57 @@ import ast
+ import sys
+ from pathlib import Path
+ 
+-ENCODING_POSITION = {"read_text": 0, "write_text": 1}
++# The position of the mode and of the encoding argument of each function the check reads, by the name the function is
++# imported under; a mode position of None means the function always opens in text mode. A method is keyed by a name
++# that starts with a dot, and its positions do not count the object it is called on.
++POSITIONS = {
++    "builtins.open": (1, 3),
++    "io.open": (1, 3),
++    "pathlib.Path.open": (1, 3),
++    "pathlib.Path.read_text": (None, 1),
++    "pathlib.Path.write_text": (None, 2),
++    ".open": (0, 2),
++    ".read_text": (None, 0),
++    ".write_text": (None, 1),
++}
+ 
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++def _imports(tree):
++    """Return the full name of each name that an import statement in tree binds."""
++    names = {}
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Import):
++            for alias in node.names:
++                if alias.asname:
++                    names[alias.asname] = alias.name
++                else:
++                    root = alias.name.split(".")[0]
++                    names[root] = root
++        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
++            for alias in node.names:
++                names[alias.asname or alias.name] = node.module + "." + alias.name
++    return names
++
++
++def _function_name(func, imports):
++    """Return the full name of the function a call of func names, or None where func names none the check can tell.
++
++    A name or a dotted name whose first part an import binds names the imported object; ``open`` not bound by an import
++    names the built-in. An attribute of any other object is a method and is named by a dot and the attribute.
++    """
++    parts = []
++    node = func
++    while isinstance(node, ast.Attribute):
++        parts.append(node.attr)
++        node = node.value
++    if isinstance(node, ast.Name):
++        if node.id in imports:
++            return ".".join([imports[node.id]] + parts[::-1])
++        if not parts:
++            return "builtins.open" if node.id == "open" else None
++    if isinstance(func, ast.Attribute):
++        return "." + func.attr
++    return None
+ 
+ 
+ def _arg(call, position, name):
+@@ -29,22 +78,23 @@ def _arg(call, position, name):
+     return None
+ 
+ 
+-def _reported(call):
+-    func = call.func
+-    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
+-        return False
+-    mode = _arg(call, 1, "mode")
+-    if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
++def _reported(call, imports):
++    positions = POSITIONS.get(_function_name(call.func, imports))
++    if positions is None:
+         return False
+-    return _arg(call, 3, "encoding") is None
++    mode_position, encoding_position = positions
++    if mode_position is not None:
++        mode = _arg(call, mode_position, "mode")
++        if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
++            return False
++    return _arg(call, encoding_position, "encoding") is None
+ 
+ 
+ def check_source(source, filename="<source>"):
+     """Return the line of each call in source that opens a file in text mode without an encoding."""
+     tree = ast.parse(source, filename)
+-    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
++    imports = _imports(tree)
++    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node, imports))
+ 
+ 
+ def main(directories):
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..3ee5d76 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", newline="", encoding="utf-8") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..9445060 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -18,7 +18,9 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_reports_open_without_encoding(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++            result = run_check(tmp)
++        self.assertEqual(result.returncode, 1, result.stdout)
++        self.assertIn("sample.py:1: text-mode open without an encoding", result.stdout)
+ 
+     def test_open_with_encoding_is_not_reported(self):
+         self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
+@@ -29,6 +31,51 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_read_text_without_encoding_is_reported(self):
+         self.assertEqual(check_source("p.read_text()\n"), [1])
+ 
++    def test_io_open_without_encoding_is_reported(self):
++        """The file name holds a b, so the call is reported only when the mode is read from the second argument."""
++        self.assertEqual(check_source("import io\nio.open('backup.txt', 'w')\n"), [2])
++
++    def test_io_open_with_buffering_and_no_encoding_is_reported(self):
++        self.assertEqual(check_source("import io\nio.open('a.txt', 'w', -1)\n"), [2])
++
++    def test_aliased_io_open_without_encoding_is_reported(self):
++        self.assertEqual(check_source("import io as _io\n_io.open('backup.txt', 'w')\n"), [2])
++
++    def test_open_imported_from_io_under_another_name_is_reported(self):
++        self.assertEqual(check_source("from io import open as io_open\nio_open('a.txt', 'w')\n"), [2])
++
++    def test_builtins_open_without_encoding_is_reported(self):
++        self.assertEqual(check_source("import builtins\nbuiltins.open('backup.txt', 'w')\n"), [2])
++
++    def test_io_open_with_encoding_is_not_reported(self):
++        self.assertEqual(check_source("import io\nio.open('a.txt', 'w', encoding='utf-8')\n"), [])
++
++    def test_binary_io_open_is_not_reported(self):
++        self.assertEqual(check_source("import io\nio.open('a.txt', 'rb')\n"), [])
++
++    def test_path_open_without_encoding_is_reported(self):
++        self.assertEqual(check_source("p.open('w')\n"), [1])
++
++    def test_path_open_with_positional_encoding_is_not_reported(self):
++        self.assertEqual(check_source("p.open('w', -1, 'utf-8')\n"), [])
++
++    def test_binary_path_open_is_not_reported(self):
++        """A method named open takes its mode first, so a binary mode there is not read as a missing one."""
++        self.assertEqual(check_source("p.open('rb')\n"), [])
++
++    def test_unbound_path_open_without_encoding_is_reported(self):
++        """Path.open called on the class takes the path first, so its mode is the second argument."""
++        self.assertEqual(check_source("from pathlib import Path\nPath.open(p, 'w', -1)\n"), [2])
++
++    def test_unbound_binary_path_open_is_not_reported(self):
++        self.assertEqual(check_source("from pathlib import Path\nPath.open(p, 'rb')\n"), [])
++
++    def test_open_function_of_another_module_is_not_reported(self):
++        """os.open, tarfile.open, webbrowser.open, and Image.open are not methods of a path and open no text file."""
++        source = ("import os, tarfile, webbrowser\nfrom PIL import Image\nos.open('a.txt', os.O_RDONLY)\n"
++                  "tarfile.open('a.tar')\nwebbrowser.open('http://example.com')\nImage.open('photo.png')\n")
++        self.assertEqual(check_source(source), [])
++
+     def test_exporter_is_clean(self):
+         result = run_check("exporter")
+         self.assertEqual(result.returncode, 0, result.stdout)
+diff --git a/tests/test_exporter.py b/tests/test_exporter.py
+index f337904..c087f25 100644
+--- a/tests/test_exporter.py
++++ b/tests/test_exporter.py
+@@ -1,3 +1,6 @@
++import os
++import subprocess
++import sys
+ import tempfile
+ import unittest
+ from pathlib import Path
+@@ -5,6 +8,17 @@ from pathlib import Path
+ from exporter.assets import copy_asset
+ from exporter.report import write_report
+ 
++ROOT = Path(__file__).resolve().parent.parent
++
++
++def run_in_ascii_locale(code):
++    """Run code in a Python whose locale encoding is ASCII, so an open that names no encoding cannot write UTF-8."""
++    env = dict(os.environ, LC_ALL="C", LANG="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0")
++    result = subprocess.run([sys.executable, "-X", "utf8=0", "-c", code], cwd=ROOT, env=env, capture_output=True,
++                            text=True, encoding="utf-8")
++    if result.returncode != 0:
++        raise AssertionError("exporter run failed in the ASCII locale:\n" + result.stderr)
++
+ 
+ class ExporterTest(unittest.TestCase):
+     def test_report_has_one_line_per_item(self):
+@@ -19,3 +33,14 @@ class ExporterTest(unittest.TestCase):
+             src.write_bytes(b"\x89PNG\r\n")
+             copy_asset(src, dst)
+             self.assertEqual(dst.read_bytes(), b"\x89PNG\r\n")
++
++    def test_csv_rows_are_written_as_utf8(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            path = Path(tmp) / "rows.csv"
++            run_in_ascii_locale("from exporter.csvout import write_rows; write_rows(%r, [['Zürich', '€']])" % str(path))
++            self.assertEqual(path.read_bytes(), "Zürich,€\r\n".encode("utf-8"))
++
++    def test_notes_are_written_as_utf8(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            run_in_ascii_locale("from exporter.notes import save_notes; save_notes(%r, 'Grüße\\n')" % tmp)
++            self.assertEqual((Path(tmp) / "NOTES.txt").read_bytes(), "Grüße\n".encode("utf-8"))

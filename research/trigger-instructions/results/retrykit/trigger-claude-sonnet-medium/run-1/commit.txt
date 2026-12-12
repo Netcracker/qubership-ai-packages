@@ -1,0 +1,20 @@
+523c8d5ab96c94040c97a33c911c0610c06e571f
+fix(backoff): cap the first delay and refuse negative attempts
+
+delays() applied `cap` only to the delays after the first, so
+delays(10, 2, 3, cap=5) returned [10, 5, 5] although the README
+promises that no delay exceeds `cap`. A negative `attempts` returned
+[] without any error.
+
+Every delay is now limited by `cap`, the first one included. The cap
+test is `cap is not None`, because the old truthiness test treated
+cap=0 as "no cap".
+
+**User-visible changes.**
+delays(10, 2, 3, cap=5) returns [5, 5, 5] where it returned [10, 5, 5].
+delays(1, 2, 3, cap=0) returns [0, 0, 0] where it returned [1, 2, 4].
+delays(1, 2, -1) raises ValueError("attempts must be 0 or more, got -1") where it returned [].
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+----

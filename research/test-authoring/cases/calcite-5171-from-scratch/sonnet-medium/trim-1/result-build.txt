@@ -1,0 +1,45 @@
+on the fix: 56 tests ran, 0 failed
+on the base: 56 tests ran, 2 failed
+  Gradle exited with 1.
+  JoinAggregateTransposeRuleTest.testNoPullEmptyGroupSetAggregateOverPossiblyEmptyInput()
+  JoinAggregateTransposeRuleTest.testNoPullEmptyGroupSetAggregateOverEmptyInput()
+  Building Apache Calcite 1.43.0-SNAPSHOT
+  [0;31;1mFAILURE[0m   1,1sec, org.apache.calcite.test.[0;1mJoinAggregateTransposeRuleTest[0m > [0;1mtestNoPullEmptyGroupSetAggregateOverPossiblyEmptyInput()[0m
+      java.lang.AssertionError: 
+      Expected: is "\nLogicalProject(CNT=[$0], DNAME=[$1])\n  LogicalJoin(condition=[true], joinType=[inner])\n    LogicalAggregate(group=[{}], CNT=[COUNT()])\n      LogicalProject($f0=[0])\n        LogicalTableScan(table=[[scott, EMP]])\n    LogicalAggregate(group=[{}], DNAME=[MIN($0)])\n      LogicalProject(DNAME=[$1])\n        LogicalTableScan(table=[[scott, DEPT]])\n"
+           but: was "\nLogicalProject(CNT=[$0], DNAME=[$1])\n  LogicalProject(CNT=[$1], DNAME=[$0])\n    LogicalAggregate(group=[{1}], CNT=[COUNT()])\n      LogicalJoin(condition=[true], joinType=[inner])\n        LogicalProject($f0=[0])\n          LogicalTableScan(table=[[scott, EMP]])\n        LogicalAggregate(group=[{}], DNAME=[MIN($0)])\n          LogicalProject(DNAME=[$1])\n            LogicalTableScan(table=[[scott, DEPT]])\n"
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:18)
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:6)
+          at org.apache.calcite.test.RelOptFixture.checkPlanning(RelOptFixture.java:419)
+          at org.apache.calcite.test.RelOptFixture.check(RelOptFixture.java:346)
+          at org.apache.calcite.test.RelOptFixture.checkUnchanged(RelOptFixture.java:338)
+          [0;1mat org.apache.calcite.test.JoinAggregateTransposeRuleTest.testNoPullEmptyGroupSetAggregateOverPossiblyEmptyInput(JoinAggregateTransposeRuleTest.java:184)
+  [0m
+  [0;31;1mFAILURE[0m   0,2sec, org.apache.calcite.test.[0;1mJoinAggregateTransposeRuleTest[0m > [0;1mtestNoPullEmptyGroupSetAggregateOverEmptyInput()[0m
+      java.lang.AssertionError: 
+      Expected: is "\nLogicalProject(CNT=[$0], DNAME=[$1])\n  LogicalJoin(condition=[true], joinType=[inner])\n    LogicalAggregate(group=[{}], CNT=[COUNT()])\n      LogicalProject($f0=[0])\n        LogicalFilter(condition=[false])\n          LogicalTableScan(table=[[scott, EMP]])\n    LogicalAggregate(group=[{}], DNAME=[MIN($0)])\n      LogicalProject(DNAME=[$1])\n        LogicalTableScan(table=[[scott, DEPT]])\n"
+           but: was "\nLogicalProject(CNT=[$0], DNAME=[$1])\n  LogicalProject(CNT=[$1], DNAME=[$0])\n    LogicalAggregate(group=[{1}], CNT=[COUNT()])\n      LogicalJoin(condition=[true], joinType=[inner])\n        LogicalProject($f0=[0])\n          LogicalFilter(condition=[false])\n            LogicalTableScan(table=[[scott, EMP]])\n        LogicalAggregate(group=[{}], DNAME=[MIN($0)])\n          LogicalProject(DNAME=[$1])\n            LogicalTableScan(table=[[scott, DEPT]])\n"
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:18)
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:6)
+          at org.apache.calcite.test.RelOptFixture.checkPlanning(RelOptFixture.java:419)
+          at org.apache.calcite.test.RelOptFixture.check(RelOptFixture.java:346)
+          at org.apache.calcite.test.RelOptFixture.checkUnchanged(RelOptFixture.java:338)
+          [0;1mat org.apache.calcite.test.JoinAggregateTransposeRuleTest.testNoPullEmptyGroupSetAggregateOverEmptyInput(JoinAggregateTransposeRuleTest.java:173)
+  [0m
+  [0;31;1mFAILURE[0m   1,2sec,   10 completed, [0;31;1m  2[0m failed,   0 skipped, org.apache.calcite.test.[0;31;1mJoinAggregateTransposeRuleTest[0m
+          [0;1m  9,5sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[1], [1] sql/agg.iq
+          [0;1m  7,7sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[17], [17] sql/sub-query.iq
+          [0;1m  4,1sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[28], [28] sql/sort.iq
+           36,1sec,   46 completed,   0 failed,   0 skipped, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m
+           36,1sec,   46 completed,   0 failed,   0 skipped, org.apache.calcite.test.CoreQuidemTest
+  [0;31;1mFAILURE[0m  36,7sec,   56 completed, [0;31;1m  2[0m failed,   0 skipped, [0;31;1mGradle Test Run :core:test[0m
+  
+  56 tests completed, 2 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':core:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-hsqz_4hs/session/core/build/reports/tests/test/index.html
+  
+  BUILD FAILED in 40s

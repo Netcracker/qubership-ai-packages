@@ -1,0 +1,12 @@
+task: telemetry-negative-timeout
+arm: description
+harness: claude
+model: opus
+effort: medium
+exit: 0
+cost_usd: 0.18
+turns: 3
+duration_s: 9
+tool_calls: 1
+loads: telemetry-authoring@1
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-telemetry-negative-timeout-krzn4dbq

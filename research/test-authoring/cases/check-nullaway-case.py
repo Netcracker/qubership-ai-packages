@@ -1,9 +1,9 @@
 """Counts the markers of a NullAway case result that a script can count.
 
 Usage, from the repository root:
-    python3 research/test-authoring/cases/check-nullaway-case.py <case>/<model> [<diagnostic> ...]
+    python3 research/test-authoring/cases/check-nullaway-case.py <result directory> [<diagnostic> ...]
 
-Reads <case>/<model>/result.diff, as run-nullaway-case.sh writes it, and
+Reads result.diff from that directory, as the shared runner writes it, and
 prints one line per count. Each <diagnostic> is the text after
 "BUG: Diagnostic contains: " that the tests have to expect somewhere. The
 checks a count cannot settle are graded by reading; see the case README.
@@ -12,9 +12,9 @@ checks a count cannot settle are graded by reading; see the case README.
 import re
 import sys
 
-model_dir = sys.argv[1]
+result_dir = sys.argv[1]
 required = sys.argv[2:]
-diff = open(f'{model_dir}/result.diff').read()
+diff = open(f'{result_dir}/result.diff').read()
 
 # One section per file; the path is taken from the "+++ b/" line.
 sections = {}

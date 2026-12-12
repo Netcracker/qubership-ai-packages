@@ -1,0 +1,122 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..1e73fb0 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,26 @@
+ """Read the service settings."""
+ 
++_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600}
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the seconds a duration setting names.
++
++    The setting is a non-negative whole number written with ASCII digits,
++    optionally followed by one of ``s``, ``m``, or ``h``. Raises ValueError
++    for any other text.
++    """
++    number, unit = (value[:-1], value[-1]) if value[-1:] in _UNIT_SECONDS else (value, "s")
++    if not (number.isascii() and number.isdigit()):
++        raise ValueError(f"invalid duration: {value!r}")
++    return int(number) * _UNIT_SECONDS[unit]
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..279eab0
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,51 @@
++import unittest
++
++from app.config import parse_timeout
++from app.scheduler import parse_interval
++
++DURATION_PARSERS = {
++    "timeout": parse_timeout,
++    "retry_interval": parse_interval,
++}
++
++VALID = {
++    "plain seconds": ("90", 90),
++    "seconds suffix": ("90s", 90),
++    "minutes suffix": ("5m", 300),
++    "hours suffix": ("2h", 7200),
++    "zero": ("0", 0),
++}
++
++INVALID = {
++    "unknown suffix": "5x",
++    "uppercase suffix": "5M",
++    "suffix without a number": "h",
++    "empty value": "",
++    "negative number": "-5m",
++    "explicit plus sign": "+5",
++    "digit separator": "1_0",
++    "leading space": " 5",
++    "trailing space after suffix": "5m ",
++    "non-ASCII digit": "\u0665",
++}
++
++
++class DurationSettingsTest(unittest.TestCase):
++    """Every duration setting reads the same forms, as docs/settings.md lists them."""
++
++    def test_valid_forms_convert_to_seconds(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for form, (text, seconds) in VALID.items():
++                with self.subTest(setting=setting, form=form):
++                    self.assertEqual(parse(text), seconds, f"{setting}={text!r}")
++
++    def test_invalid_forms_are_refused(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for form, text in INVALID.items():
++                with self.subTest(setting=setting, form=form):
++                    with self.assertRaises(ValueError, msg=f"{setting}={text!r}"):
++                        parse(text)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..caa8103 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -7,6 +7,9 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_interval_hours(self):
++        self.assertEqual(parse_interval("2h"), 7200)
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 

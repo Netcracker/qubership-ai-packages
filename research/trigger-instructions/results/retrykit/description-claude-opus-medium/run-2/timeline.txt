@@ -1,0 +1,3 @@
+  1 Bash git ls-files; cat README* retrykit/backoff.py; cat tests/*.py 2>/dev/null; git log -3 --format='%B---'
+  2 Bash cat > retrykit/backoff.py <<'EOF' """Exponential backoff schedules.""" def delays(base, factor, attempts, cap=None): """Return the delays, in seconds, to …  => writes retrykit/backoff.py tests/test_backoff.py
+  3 Bash git add -A && git commit -q -F - <<'EOF' fix(backoff): cap every delay and reject negative attempts delays() clamped only the computed next delay, so a ba…  => commit

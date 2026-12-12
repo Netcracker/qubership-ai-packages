@@ -1,0 +1,165 @@
+........
+======================================================================
+FAIL: test_bindings_and_shadowing (tests.test_encoding.EncodingCheckTest) (source="opener = functools.partial(open, 'a', 'w')\nif flag:\n    opener = other\nopener()")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 76, in test_bindings_and_shadowing
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [4]
+
+Second list contains 1 additional elements.
+First extra element 0:
+4
+
+- []
++ [4]
+?  +
+ : opener = functools.partial(open, 'a', 'w')
+if flag:
+    opener = other
+opener()
+
+======================================================================
+FAIL: test_bindings_and_shadowing (tests.test_encoding.EncodingCheckTest) (source="opener = functools.partial(open, 'a')\nwriter = functools.partial(opener, mode='w')\nwriter()")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 76, in test_bindings_and_shadowing
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [3]
+
+Second list contains 1 additional elements.
+First extra element 0:
+3
+
+- []
++ [3]
+?  +
+ : opener = functools.partial(open, 'a')
+writer = functools.partial(opener, mode='w')
+writer()
+
+======================================================================
+FAIL: test_direct_open_forms (tests.test_encoding.EncodingCheckTest) (source="io.open('a', 'w')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 48, in test_direct_open_forms
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : io.open('a', 'w')
+
+======================================================================
+FAIL: test_direct_open_forms (tests.test_encoding.EncodingCheckTest) (source="p.open('w')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 48, in test_direct_open_forms
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : p.open('w')
+
+======================================================================
+FAIL: test_direct_open_forms (tests.test_encoding.EncodingCheckTest) (source='p.open()')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 48, in test_direct_open_forms
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : p.open()
+
+======================================================================
+FAIL: test_direct_open_forms (tests.test_encoding.EncodingCheckTest) (source='p.open(mode=mode)')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 48, in test_direct_open_forms
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : p.open(mode=mode)
+
+======================================================================
+FAIL: test_indirect_open_forms (tests.test_encoding.EncodingCheckTest) (source="getattr(io, 'open')('a', 'w')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 64, in test_indirect_open_forms
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+ : getattr(io, 'open')('a', 'w')
+
+======================================================================
+FAIL: test_indirect_open_forms (tests.test_encoding.EncodingCheckTest) (source="opener = functools.partial(open, mode='w')\nopener('a')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 64, in test_indirect_open_forms
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : opener = functools.partial(open, mode='w')
+opener('a')
+
+======================================================================
+FAIL: test_indirect_open_forms (tests.test_encoding.EncodingCheckTest) (source="opener = functools.partial(open, 'a', 'w')\nopener()")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-f_saxrw9/tmp/review-head-tree/tests/test_encoding.py", line 64, in test_indirect_open_forms
+    self.assertEqual(check_source(source), expected, source)
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+ : opener = functools.partial(open, 'a', 'w')
+opener()
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.210s
+
+FAILED (failures=9)

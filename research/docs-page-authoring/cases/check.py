@@ -76,7 +76,9 @@ CASES = {
 def main():
     case_dir = sys.argv[1].rstrip('/')
     checks = CASES[os.path.basename(case_dir)]
-    for path in sorted(glob.glob(f'{case_dir}/*/result*.md') + glob.glob(f'{case_dir}/*/baseline/result*.md')):
+    paths = sys.argv[2:] or sorted(glob.glob(f'{case_dir}/*/result*.md') +
+                                   glob.glob(f'{case_dir}/*/baseline/result*.md'))
+    for path in paths:
         text = open(path).read()
         for name, check in checks:
             ok, evidence = check(text)

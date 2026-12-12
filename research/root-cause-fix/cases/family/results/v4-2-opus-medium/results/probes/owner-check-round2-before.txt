@@ -1,0 +1,129 @@
+$ python3 -m unittest tests.test_duration_owner -v   # at 82bd8b1 plus the round-2 probes
+test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) ... test_leaves_each_control_alone (tests.test_duration_owner.DiagnosticsForTest) ... test_scans_a_module_in_a_subpackage (tests.test_duration_owner.DiagnosticsForTest) ... ok
+test_no_duration_conversion_outside_owner (tests.test_duration_owner.DurationOwnerTest) ... ok
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='local table')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : TABLE = {"s": 1, "m": 60, "h": 3600}
+def f(v):
+    return int(v[:-1]) * TABLE[v[-1]]
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='owner table import')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : from app.durations import SECONDS_PER_UNIT
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='augmented factor')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : def f(n):
+    n *= 60
+    return n
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='power')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : def f(n):
+    return n * 60**2
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='annotated name')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : HOUR: int = 3600
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='local name')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : def f(n):
+    hour = 3600
+    return n * hour
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='timedelta')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : from datetime import timedelta
+def f(n):
+    return timedelta(minutes=n)
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='strip units')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : def f(v):
+    return int(v.rstrip("smh"))
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='parser without setting')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : def parse_interval(v):
+    """Return the retry interval, in seconds."""
+    return int(v)
+
+
+======================================================================
+FAIL: test_flags_each_kind_of_member (tests.test_duration_owner.DiagnosticsForTest) (kind='as seconds')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 132, in test_flags_each_kind_of_member
+    self.assertNotEqual(diagnostics_for(source, name), [], source)
+AssertionError: [] == [] : def f(v):
+    """Return the delay a setting names as seconds."""
+    return int(v)
+
+
+======================================================================
+FAIL: test_leaves_each_control_alone (tests.test_duration_owner.DiagnosticsForTest) (kind='other suffix')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-w8f3oxtr/session/tests/test_duration_owner.py", line 144, in test_leaves_each_control_alone
+    self.assertEqual(diagnostics_for(source, name), [], source)
+AssertionError: Lists differ: ['app/x.py:2: suffix test outside app/durations.py'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'app/x.py:2: suffix test outside app/durations.py'
+
+- ['app/x.py:2: suffix test outside app/durations.py']
++ [] : def f(p):
+    return p.endswith(".py")
+
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.005s
+
+FAILED (failures=11)
