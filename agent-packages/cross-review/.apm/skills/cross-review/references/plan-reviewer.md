@@ -16,7 +16,8 @@ review that produced the plan. Read, in this order:
 
 1. `fix-plan.md` — the whole file, amendments included.
 2. `merged.json` — the findings the plan answers, for context on what each item is for.
-3. The declarations the plan names, and only those: the method it edits, the predicate it calls, the
+3. `state.json`: its `fix_log` and `families`, for the items attack 2 reads them for.
+4. The declarations the plan names, and only those: the method it edits, the predicate it calls, the
    test it says it will strengthen. Open a file to check a claim the plan makes about it.
 
 Do not survey the change for defects, do not read the tests the plan does not mention, and do not
@@ -35,13 +36,13 @@ reply text is not read as the review. Keep it under a page: one block per assign
 Nothing to add.
 
 ## F-012 — wrong
-The plan decodes the whole path before splitting it. An encoded slash then becomes a separator:
-`/files/a%2Fb` reaches the handler as two segments, `a` and `b`. The plan's own Axes list has no
-encoded-slash case, which is why this did not surface.
+The plan truncates the timestamp to a day before it converts it to the user's time zone. An event at 23:30 UTC is
+then filed under the UTC day for a user in UTC+3, one day early. The plan's own Axes list has no zone east of UTC,
+which is why this did not surface.
 
 ## F-015 — underspecified
-"Decode after splitting" does not say which value the split starts from. Name the field that holds
-the path, and check that nothing before the router has decoded it already.
+"Convert before truncating" does not say which zone a report with no user takes. Name it, and check that nothing
+before the report has truncated the value already.
 ```
 
 Use exactly one verdict word per item, from: `sound`, `underspecified`, `wrong`, `incomplete-coverage`.
@@ -53,23 +54,25 @@ corrupt the digest fence the round depends on.
 
 ## What to attack, in order
 
-1. **The `Assumes` list, hardest of all.** This is why the step exists. An assumption about the
-   syntax tree, about source positions, or about a library's behaviour is where a plan turns into a
-   fix that does not compile, and it is the one thing the plan's author can check but a later
-   reviewer can only discover a round too late. For every line marked `unverified`, say what would
-   settle it and how cheaply. For every line marked verified, ask whether what was run actually
-   covers the case the fix will hit — a value printed for one level of nesting says nothing about
-   two, and a parse dumped for one context says nothing about the same syntax in another.
-2. **The `Change` against the `Invariant`.** Does the described edit establish the invariant, or
-   only the one input the finding reported? An edit that special-cases the reported shape is
-   `underspecified`, however correct it is for that shape. Where an item's `Family` line names a
-   family, read the earlier fixes it lists in `state.json` (`families`, and their `fix_log` entries,
-   which keep every round's decision; the ledger keeps only the latest). An item that adds a case to
-   a family whose earlier fix added one is `wrong`: name one input beside the listed ones that it
-   misses (one level deeper, through a wrapper or a generic call, through a subtype), and say
-   whether the item should compute the property or take it out of the change. An item with no
-   `Family` line is `underspecified` where a `fix_log` entry of an earlier round has `kind: fixed`
-   and the item's own id, or its path and symbol.
+1. **The `Assumes` list, hardest of all.** This is why the step exists. An assumption about how something outside
+   the edit behaves (a parser, a library call, a framework's ordering, the format of an input) is where a plan turns
+   into a fix that does not work, and it is the one thing the plan's author can check but a later reviewer can only
+   discover a round too late. For every line marked `unverified`, say what would settle it and how cheaply. For every
+   line marked verified, ask whether what was run actually covers the case the fix will hit: a value printed for one
+   input says nothing about the next kind of input, such as a second level of nesting, another locale, or the same
+   call from another context.
+2. **The `Change` against the `Invariant`.** Does the described edit establish the invariant, or only the one input the
+   finding reported? An edit that special-cases the reported shape is `underspecified`, however correct it is for that
+   shape, and so is a rule that reaches beyond its invariant without evidence, or a material risk the plan leaves for
+   the tests to settle: name the input that needs a check or the probe that would settle it. Where an item's `Family`
+   line names a family, read the earlier fixes it lists in `state.json` (`families`, and their `fix_log` entries, which
+   keep every round's decision; the ledger keeps only the latest). An item that adds a case to a family whose earlier
+   fix added one is `wrong`: name one input beside the listed ones that it misses, such as one more level of nesting or
+   another kind of caller, and say whether the item should compute the property or take it out of the change. An item
+   that completes a case analysis over a closed set, such as an enum, a sealed hierarchy, or the productions of a
+   grammar, has no input beside it: its shape is `removes_cause`, and it is not `wrong` on this ground. An item with no
+   `Family` line is `underspecified` where a `fix_log` entry of an earlier round has `kind: fixed` and the item's own
+   id, or its path and symbol.
 3. **Interference with a fix already made.** A plan item that widens a predicate the previous round
    narrowed, or narrows one it widened, is where a loop oscillates. Name the earlier item.
 4. **The `Axes` and `Teeth`.** An axis the invariant ranges over that the plan does not sample is
@@ -94,6 +97,4 @@ corrupt the digest fence the round depends on.
 ## End with a verdict line
 
 One line: `PLAN: proceed` when every assigned item is `sound`, or `PLAN: revise (F-012, F-015)` naming the
-items that are not. Apply the same criteria to amendments. A rule that extends beyond its invariant
-without evidence, or a material risk left for the tests to settle, is `underspecified`. Name the input
-that needs a check or the probe that would settle the risk.
+items that are not.

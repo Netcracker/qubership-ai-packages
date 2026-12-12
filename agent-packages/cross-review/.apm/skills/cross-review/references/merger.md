@@ -65,9 +65,10 @@ with different wording and often a different anchor — one names the method tha
 method that lets the bad value through. When both descriptions trace to one root cause, they are one
 group. When two findings sit in the same method but describe different failures, they are two.
 
-**Contradictions.** Compare `depends_on_premise` across findings. When one finding assumes a state
-another finding proves impossible, link them with `contradicts`. If several pairs share a group, link
-one pair and retain every other claim in its own group with its premise intact.
+**Contradictions.** Compare the premises of the findings: `depends_on_premise` where the reviewer filled it, and
+otherwise the assumption its `why` rests on. Codex findings extracted from its structured output leave that field empty, so read theirs from `why`. When one
+finding assumes a state another finding proves impossible, link them with `contradicts`. If several pairs share a
+group, link one pair and retain every other claim in its own group with its premise intact.
 
 **Ledger continuity.** A finding refiled after a rejection must carry the same id it had before, or
 the main session loses the evidence it already established and argues the same point again. Match on

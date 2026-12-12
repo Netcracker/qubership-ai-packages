@@ -17,13 +17,14 @@ the end of your file, not a verdict.
    test helper actually makes.
 
 Do not read the findings, do not re-run the build, and do not go looking beyond the files the diff
-touches. Where you cannot settle a question from those three inputs, the verdict says so.
+touches. Where you cannot settle an item from those three inputs, its verdict is `unsettled`, and the block names the
+evidence you lack (a declaration, a configuration, an external contract) and the question it leaves open.
 
 ## What to check, in order
 
-1. **Predicate width.** Does the predicate select exactly the set the plan names? Check whether it tests
-   a containing scope or a broader category in place of the intended object. If the sets differ, name a member
-   wrongly included or excluded and mark the item `drifts`.
+1. **The set the fix selects.** Where the fix selects a set (declarations, rows, requests, files), does it select
+   exactly the set the plan names? If not, name one member wrongly included or excluded, such as a sibling under the
+   same parent, and mark the item `drifts`. An item whose plan selects nothing skips this check.
 2. **Guard placement and polarity.** An early return that fires before a check the plan wanted
    applied, a condition inverted, a guard in the arm rather than around it. State which input takes
    the wrong path.
@@ -51,7 +52,7 @@ touches. Where you cannot settle a question from those three inputs, the verdict
 Write your verdicts to the path the orchestrator gives you, as Markdown, with the Write tool. Your
 reply text is not read. One block per plan item, under a page in total.
 
-Use exactly one verdict word per item, from: `implements`, `drifts`, `undercovered`.
+Use exactly one verdict word per item, from: `implements`, `drifts`, `undercovered`, `unsettled`.
 
 ```markdown
 ## F-016 — drifts

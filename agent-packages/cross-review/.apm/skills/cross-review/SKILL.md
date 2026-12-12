@@ -23,8 +23,7 @@ call gets a fresh shell, so a variable set in one call is gone in the next.
 Most harnesses name the skill's directory when they load this file. If yours did not, find it:
 
 ```bash
-find . "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.cursor/skills" \
-  -path '*/skills/cross-review/scripts/review_run.py' -type f 2>/dev/null | head -n 1
+find . "$HOME/.claude/skills" -path '*/skills/cross-review/scripts/review_run.py' -type f 2>/dev/null | head -n 1
 ```
 
 That path is `$S`; its grandparent is `$CR`. A run that cannot find the script stops here — every
@@ -73,12 +72,14 @@ only for a run you abandoned.
 
 ## 2. Open a round
 
-Before `snapshot`, build the code you changed and wait for relevant tests on the version you will submit.
-For a document, run only applicable checks. Reuse §5b results that still apply to the current inputs.
-Fix failures you introduced and rerun affected checks. For review-only work, report them without editing.
-Record commands, results, skips, and available diff coverage in the run's `checks.md` by round and target.
-Separate confirmed pre-existing failures. Until all required checks pass, request only early feedback and
-mark the change unready with what failed, is pending, or could not run.
+Before `snapshot`, run the checks that apply to the version under review: for code, build it and run the tests that
+cover what changed; for a document, only the checks that apply to it, such as a linter. A §5b result whose inputs have
+not changed since still counts. Fix a failure the change introduced and rerun what it affects; in a findings-only run,
+report it instead. Record in the run's `checks.md`, by round and target, each command, its result, each check skipped
+and why, and diff coverage where the build reports it, with failures that predate the change kept apart.
+
+The review verdict and readiness are separate. Until every required check passes, the run gives early feedback only,
+and what you report says the change is not ready and which checks failed, are pending, or could not run.
 
 ```bash
 python3 $S snapshot
@@ -180,14 +181,17 @@ Keep an inconclusive reviewer's explanation with the degraded verdict.
 ## 5. Decide
 
 Assess each claim on its evidence, even if you end up accepting all of them. If the user requested findings
-only, report your assessment and §2 verification, stop the run with §6, and leave the change untouched.
+only, leave the change untouched: report your assessment, the §2 record, and the snapshot it covers, and say so where
+`merged.json` marks the round `stale`. End the run with `stop --reason "findings only"` and skip `report`, whose verdict
+needs the decisions that `ledger-apply` applies and calls a run without them `incomplete`.
 
 - **Contradicting pairs first.** When two items are linked by `contradiction`, one is wrong.
   Settling the premise retires a finding with no code change at all.
 - **`agreement: both`** means two reviewers found it independently. Weigh it accordingly.
 - **`state: reraised_after_rejection`** means a reviewer refiled something you already rejected.
-  Read `prior.evidence` before spending time on it. If the reviewer did not refute that evidence,
-  reject it again with the same evidence.
+  Read `prior.evidence`, and check that it still holds on this round's snapshot: a fix since then may have removed the
+  check it cites. Where it holds and the reviewer did not refute it, reject the item again with that evidence;
+  otherwise assess it anew.
 - **`state: regression`** means something you recorded as fixed came back. Look at your own fix.
 - **Refute the claim before the example.** A finding is an assertion plus one input meant to
   demonstrate it, and the input is the easier target. Killing it retires the input alone: the
@@ -207,12 +211,12 @@ only, report your assessment and §2 verification, stop the run with §6, and le
   where an earlier round fixed it):
 
   1. **Name the property** the new item gets wrong, in one sentence about the input rather than the
-     code: *which callers act for a user*, *whether a value can be absent*. Reuse the sentence
-     verbatim, in `family`, for every member.
+     code: *which callers act for a user*, *whether a value can be absent*.
   2. **List the earlier fixes that get it wrong too** in `same_property`: `[]` where none does, and
      the item's own earlier fix always. The listed fixes join the family, so two properties at one
-     symbol stay apart. `ledger-apply` refuses the round until the list is there; a rejected item
-     needs neither field.
+     symbol stay apart. Where the list is not empty, the property sentence goes in `family`, verbatim
+     for every member. `ledger-apply` refuses a `fixed` or `deferred` item without the list; a
+     rejected item needs neither field.
   3. **Choose the shape of the fix.** Where an earlier fix in the family added a case
      (`fix_shape: adds_case`), the new item is an input that case list missed, and `ledger-apply`
      refuses another case. Compute the property where it is owned (`removes_cause`), or take the
@@ -220,7 +224,8 @@ only, report your assessment and §2 verification, stop the run with §6, and le
      or change that will compute it. Where computing it is more work than the change's own purpose,
      the choice is the user's: ask, listing the inputs that failed. A case analysis over a closed
      set, such as an enum, a sealed hierarchy, or the productions of a grammar, has no input beside
-     it: a fix that makes it exhaustive is `removes_cause`.
+     it: a fix that makes it exhaustive is `removes_cause`. A `narrows` fix in any family names its
+     `follow_up`, whatever shapes the earlier fixes had.
 
   A follow-up stays on the report's list until a later fix of the same item, or of another member of
   its family, removes the cause.
@@ -284,27 +289,19 @@ For the remaining items, spawn a **fresh** subagent for the plan review (`subage
 > follow-ups are under `fix_log` and `families` in `<review_dir>/state.json`.
 > Write your verdicts to `<review_dir>/rounds/<N>/plan-review.md`.
 
-Read the verdicts. Resolve each objection with evidence in the plan or revise the item. If the rule widens,
-identify the newly affected inputs and probe the one most likely to break it. Settle material risks before coding.
-
-For one more review, send the IDs of materially changed items, including amendments made when implementation
-reveals a false assumption. Stop work on that item while the reviewer checks it. After the second pass, implement only
-what the evidence and review support. If a premise or a coverage objection remains unresolved, narrow the change
-to a reviewed part that stands on its own or pause the item and report the blocker. Record deviations in §5c.
+Read the verdicts. Answer each objection with evidence added to the plan, or revise the item; where a revision widens
+a rule, probe the newly covered input most likely to break it. Send the items that changed materially back for one
+more pass, including an amendment made when the code shows an assumption false, and hold work on each until it
+returns. After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own,
+or paused and reported. Record each departure from the plan in the fix report (§5c).
 
 ## 5b. Fix
 
-Implement the reviewed plan. Follow `test-authoring` for the tests each fix owes. Use the plan's invariant and
-axes to check that the suite covers the whole class of failures, including option combinations, sizes, languages,
-and empty and boundary inputs where applicable. Cover small discrete combinations in a table and generate larger
-sets. The reported input alone suffices only when the invariant has no other instances.
-
-### Coverage you did not assert is coverage you do not have
-
-Assert how many cases actually reached each relevant branch. Where a black-box test cannot establish reach,
-verify it independently and report any gap. For a numeric threshold, exercise the limit and both neighbors
-where representable. Guard each axis separately and name it in the failure message so a large total cannot
-conceal a missing case.
+Implement the reviewed plan. The tests each fix owes are `test-authoring`'s: §4 for the inputs, taken over the plan's
+invariant and axes rather than the reported input alone, and §1 and §5 for showing that each test can fail. Where a
+table or a generator produces the cases, assert how many reached each branch the plan names, so that a large total
+cannot hide an axis no case reached. Where the test cannot observe the branch, establish the reach another way, such as
+a coverage report, and report a gap you could not close.
 
 ### A result you did not watch being written is not a result
 
@@ -340,22 +337,6 @@ as missing evidence. Resolve the build or report problem and rerun before claimi
 The runner passes Gradle `--rerun` to force the named tasks to write fresh reports and `--no-watch-fs` to
 avoid missed file changes. For other persistent build tools, check how to disable stale file tracking.
 
-### A new test has to be shown to have teeth
-
-A regression test written alongside its fix is written in the fix's own image, and there are three
-ways it passes while checking nothing. Rule out all three, and say in the evidence that you did:
-
-- **Revert the fix and watch the test fail.** A test that stays green against the defect it was
-  written for is testing something else.
-- **Compute the expected value by hand, once.** Deriving it the way the code derives it makes the
-  assertion agree with the implementation rather than with reality — and it survives the revert
-  check, because both sides move together. This is the failure the revert check cannot see: a test
-  that reproduces the implementation's own arithmetic will fail on a *correct* implementation and
-  pass on a wrong one.
-- **Name the mechanism that would hide the regression.** Check that the test reaches its assertion and that the
-  assertion can detect this specific failure. A membership check, for example, cannot detect a duplicate. Where
-  the harness cannot observe the defect, record the gap and verify it independently.
-
 ### Mutation testing on the changed lines, where the build has it
 
 Where the build reports diff coverage and diff mutation testing (a plugin the build applies, or a
@@ -390,9 +371,6 @@ Run whatever the project runs — `spotlessApply`, `gofmt`, `cargo fmt`, the pre
 after the fixes and before §5c. Where the formatter is what a commit hook would have run, say so in
 the fix report rather than treating its output as a change of your own.
 
-With the code written, the tests shown to bite and the formatter run, the round has one step left
-before it closes.
-
 ## 5c. Check the diff against the plan
 
 Give a fresh subagent the reviewed plan and the full diff of the fixes, including new untracked files.
@@ -413,21 +391,23 @@ python3 $S candidate-diff <N> > <review_dir>/rounds/<N>/candidate.patch
 This is not a review round. It finds no new defects, runs no Codex, and merges nothing. It catches
 one thing: a plan item whose intent was right and whose code says something else.
 
-Resolve each deviation or record the evidence that refutes it in the fix report. If you change the code,
+Resolve each item the reviewer marked `drifts`, `undercovered`, or `unsettled`, or record the evidence that refutes
+it in the fix report. If you change the code,
 repeat the affected §5b checks and refresh the patch for the reviewer.
 
 ### The four questions a fix report answers
 
-Answer all four per fixed item, one clause each. Use `n/a` where a question does not apply.
+Answer all four per fixed item, one clause each, in its `evidence`. Use `n/a` where a question does not apply.
 
-1. **Symbol or owner?** When selecting declarations, does the predicate test the declaration itself?
-   Name one other declaration inside the same owner that the predicate leaves alone.
+1. **Does the fix select exactly what the plan names?** Where it selects a set (declarations, rows, requests, files),
+   name one element just outside the set that it leaves alone, such as a sibling under the same parent.
 2. **Is the fixture bigger than the defect?** A fixture written to demonstrate a finding is sized to
    that finding, so the next instance of the class falls outside it. Name one input in the new test
    beyond the reported one where the invariant has other instances. For a fix that could suppress
    legitimate behavior, identify the control from §5 and the assertion that protects it.
-3. **What would this test not see?** The mechanism from the teeth section, in a clause.
-4. **What did the plan say, and does the code say it?** The §5c verdicts: `as planned`, or the
+3. **What would this test not see?** The mechanism that would hide the regression, such as a membership check that
+   cannot see a duplicate, in a clause.
+4. **What did the plan say, and does the code say it?** The §5c verdict: `implements`, or the
    deviation and why it stands.
 
 Write the fix report for the current `round`, with one decision per finding ID. Copy `merged_digest` from
@@ -438,7 +418,7 @@ the merge command or `status`. If it changes, reassess the findings before apply
   "decisions": [
     { "id": "F-001", "kind": "fixed", "fix_shape": "removes_cause",
       "rationale": "The exporter quotes every field containing a delimiter.",
-      "evidence": "export.py write_row, test_quoted_fields fails on revert for first and last fields" },
+      "evidence": "export.py write_row; test_quoted_fields fails on revert. 1: n/a. 2: first, middle, and last field, each with a delimiter, a quote, and a newline. 3: it compares each field after parsing, so a doubled quote the parser also accepts would pass. 4: implements." },
     { "id": "F-002", "kind": "rejected",
       "rationale": "The header uses the same quoting rule.",
       "evidence": "export.py write_header delegates to write_row" }
@@ -447,12 +427,12 @@ the merge command or `status`. If it changes, reassess the findings before apply
 
 `kind` is `fixed`, `rejected`, or `deferred`. A `fixed` item names its `fix_shape`: `removes_cause`
 where the cause is gone, `adds_case` where one more input is handled, `narrows` where the change no
-longer makes the decision, `moves` where the decision moved to another place. An item `same_site`
-listed carries `same_property` and, where that list is not empty, `family` (§5). A blocking item is
-`deferred` only with an `origin` of `preexisting` or `beyond_task` and a `follow_up`, or as a docs
-or style preference with `origin: prose`, which §7 closes; a defect the change introduced is
-narrowed instead. A text in the same repository that the change leaves false, such as a rule the
-change takes precedence over, is a defect the change introduced, not `beyond_task`. `origin` is your
+longer makes the decision, `moves` where the decision moved to another place. An item that `same_site`
+listed carries the fields of §5. A blocking item is `deferred` only with an `origin`: `preexisting`
+for a defect the base already had, or `beyond_task` for one the task does not reach, each with a
+`follow_up`; or `prose` for a docs or style preference, which §7 closes. Anything the change made
+wrong, a text elsewhere in the repository that it leaves false included, has neither origin: narrow
+the change instead. `origin` is your
 own claim, and `ledger-apply` checks only that one is there, so read what the reviewers said about
 the cause before you write `preexisting`. Where the code departed from the reviewed plan, the
 evidence says so and says why. **`evidence` is required and is the point of the exercise**: a
@@ -469,12 +449,10 @@ It refuses a round where a blocking item has no decision, and prints whether to 
 
 ## 6. Loop or stop
 
-Go back to §2 while `ledger-apply` reports `"stop": false`. A complete, current review with no blockers
-or new fixes ends the loop. The round limit applies even when a review is degraded. Below that limit, any
-fix or a stale or degraded round needs another review. Otherwise, the loop also stops if two consecutive rounds raise
-the same blockers or every blocker is a refile rejected again on the evidence in this round.
+Go back to §2 while `ledger-apply` reports `"stop": false`; when it stops the loop, its `stop_reason` says why.
 
-Offer the user a stop after each round. To end early:
+In a run the user asked for, offer a stop after each round. A run the automatic trigger started goes on until
+`ledger-apply` stops it. To end early:
 
 ```bash
 python3 $S stop --reason "<why>"
@@ -493,16 +471,14 @@ the user's yes. State the verdict — `clean`, `items remaining`, or
 read a moving tree, or the code changed after its snapshot) — and say explicitly if any round was
 degraded.
 
-Check `checks.md` against the final target, update missing or outdated results, and report §2 verification
-alongside the review verdict. A clean review alone cannot establish readiness. While §2 permits only early
-feedback, stop here and report outstanding checks. Resume the handoff only once §2 is satisfied for that target.
+Bring `checks.md` up to date for the final target as §2 describes, and report it beside the verdict. While a required
+check has not passed, the result is early feedback (§2): stop here, and resume the handoff once it passes.
 
 The system can purge the run directory under `$TMPDIR`. Save it if you need to retain the review evidence.
 
 ## 6a. Final review, once the loop has stopped
 
-After the §6 handoff check, run `final-review` in a fresh subagent before the commit is final. If the skill is
-missing, report the blocked step and restore the package dependencies before continuing. Pass the whole diff
+After the §6 handoff check, run `final-review` in a fresh subagent before the commit is final. Pass the whole diff
 from `base_oid` to the tree, the original task statement (`task.md` when supplied), and the run's `report.md`.
 Include the other applicable inputs from `final-review` §1, including the title, description, and merge base
 of any open pull or merge request. Let the subagent use the session's default model.
@@ -565,9 +541,6 @@ code to check what the plan claims about it.
 python3 $S init --scope file:<path> --max-rounds 4 --task <file>
 ```
 
-Pass `--task` here even more than for code. Without the task statement a reviewer can check the plan only against
-itself and the code, and the defect a plan review exists to catch is a plan that solves the wrong problem.
-
 What changes against the steps above:
 
 - **Step 2.** `snapshot` copies the document into `rounds/<N>/document/` and records the copy as `document` in
@@ -590,6 +563,8 @@ What changes against the steps above:
   §5 match them by section, and findings under different headings never pair. Any other format, such as
   reStructuredText or plain text, gets no symbol: the ledger then matches on titles and lines alone, and `same_site`
   never lists an earlier fix, so check yourself whether a new finding is a section an earlier round already fixed.
+- **Decide a wording finding in the round that raised it.** §5 defers a comment's wording to §7, which a document
+  run does not reach, so fix it or reject it there.
 - **Skip 5a, 5b, and 5c.** A fix to a plan is an edit of the plan, and the next round reviews that edit; a plan of the
   edit would cost as much as the edit itself. Edit the original file, not the round's copy, and write
   `rounds/<N>/fix-report.json` with the decisions `ledger-apply` reads:
@@ -629,5 +604,4 @@ python3 $S status
 ```
 
 `status` prints the round, what is missing, and the literal next command, and refreshes `RESUME.md`
-in the run directory. Read `state.json` and `checks.md`. If the verification record is absent or stale,
-reestablish §2 evidence before the §6 handoff.
+in the run directory. Read `state.json` and `checks.md`, and bring the record up to date (§2) before the §6 handoff.
