@@ -9,6 +9,10 @@ allowance status
 allowance status --runs path/to/round --json
 ```
 
+Use `status` at any point in a long session. Without a budget it reports the full transcript.
+With a budget it counts changes since `start`, including runner receipts and outstanding reservations.
+`status --total` always reads the current transcript tree from the beginning. It excludes separate runner receipts.
+
 ## Plan a batch
 
 Suppose a full Claude week buys $4,000 of Sonnet work, $2,000 of Opus, or $1,000 of Fable at API prices.
@@ -79,6 +83,29 @@ It extrapolates Ultra 5x from Ultra 20x. Each estimate covers the Gemini pool in
 Counting Antigravity separately would double the budget. The CLI does not detect Google accounts,
 read Antigravity sessions or include Google in `start 1%`.
 
+## Run skill cases under a session budget
+
+```sh
+allowance start 1% --default-estimate opus=2
+python3 scripts/run_skill_case.py --skill SKILL_DIR CASE opus result
+allowance status
+allowance stop
+```
+
+The runner checks the local ledger before launching a model. It uses the CLI beside the runner in this checkout.
+Without a matching budget, ordinary runs need no wrapper. Dry runs skip reservation entirely.
+For a named task, set `ALLOWANCE_SESSION=task:pilot` on the runner or use the explicit wrapper below.
+
+Each parallel case reserves independently. Check each process's exit status. The runner uses
+`--allowance-usd N` if supplied, otherwise the nearest-rank 75th percentile of positive recorded or priced costs
+for the requested model in this case, then other cases under the same `cases/` directory. If neither has data,
+it uses the model's `--default-estimate MODEL=USD` from `start` or refuses the launch. Repeat the option per model.
+Only matching model IDs count. An estimate can be lower than the final cost.
+
+A failure before launch releases the reservation. Even when the process exits with an error, a usable receipt
+replaces the estimate with the actual cost. If usage is unknown or settlement fails, the reservation stays
+pending for manual reconciliation. A failed settlement does not discard the case output.
+
 ## Track work
 
 ```sh
@@ -92,13 +119,15 @@ allowance history --session task:pilot
 ```
 
 Replace SKILL_DIR and CASE with the skill and case directories. A named task counts
-only wrapped launches. Omit `--session` to include changes to the current session since start. Scope discovery
+wrapped launches and cases explicitly bound to the task. Omit `--session` to include changes to the current session since start. Scope discovery
 prefers the local T3 subtree, then Claude with local subagents, then the current Codex thread. Use
 `--session t3:ID`, `claude:ID`, or `codex:ID` to override it. The T3 adapter reads the private projection
 schema in ~/.t3/userdata/statev2.sqlite. Remote, migrated, deleted, and unrelated sessions may be absent.
+A T3 child inherits its ancestor's budget for status, estimates and reservations. Start, extend and stop budgets
+in the owning thread. Overlapping budgets on one ancestry chain are refused. Siblings can have separate budgets.
 
 Use `budget` without caps to check an active task. Explicit caps create a hypothetical plan. A budget compares
-each provider separately and applies any global dollar cap across both. Limits are advisory outside `run`.
+each provider separately and applies any global dollar cap across both. Limits are advisory outside the integrated runner and `run`.
 Reservations count against available funds as soon as the SQLite transaction commits. An attempt can cost more
 than its reservation. The wrapper refuses an over-budget estimate, but never kills paid work mid-run.
 

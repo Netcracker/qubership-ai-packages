@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { usage } from './usage.mjs'
 
 export function receipt(data, model) {
+  if (data.unknown) throw Error('Usage unknown. Check status and settle manually.')
+  if (data.not_started === true) return []
   if (data.provider === 'claude') {
     if (!Number.isFinite(data.usd) || data.usd < 0) throw Error('Invalid Claude receipt')
     return [{ provider: 'claude', model: data.model || model, usd: data.usd, tokens: data.tokens ?? null }]

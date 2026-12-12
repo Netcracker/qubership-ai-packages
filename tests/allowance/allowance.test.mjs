@@ -146,6 +146,7 @@ test('charges only new messages after start in the current session', (t) => {
   invoke(0, 'start', '--usd', '1')
   writeFileSync(join(base, 'abc.jsonl'), [message('before'), message('after'), message('after')].join('\n'))
   assert.equal(invoke(0, 'status').remaining_usd, 0.9)
+  assert.equal(invoke(0, 'status', '--total').known_usd, 0.2)
 })
 
 test('T3 counts each native thread once, including grandchildren and excluding inherited usage', (t) => {
@@ -646,4 +647,70 @@ test('a pre-Gemini cache retains newer rates and labels the bundled Google fallb
   )
   assert.equal(r.priors['claude-sonnet-5-5'].usd, 789)
   assert.equal(r.priors['gemini-4-neon'].snapshot, original)
+})
+
+test('a T3 grandchild shares the parent reservation while siblings outside that tree stay independent', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const base = join(home, '.t3/userdata')
+  mkdirSync(base, { recursive: true })
+  const db = new DatabaseSync(join(base, 'statev2.sqlite'))
+  db.exec(`CREATE TABLE orchestration_v2_projection_subagents(thread_id,child_thread_id);
+ INSERT INTO orchestration_v2_projection_subagents VALUES ('root','child'),('child','leaf'),('root','other');
+ CREATE TABLE orchestration_v2_projection_provider_threads(thread_id,driver,payload_json);`)
+  const project = join(home, '.claude/projects/sample')
+  mkdirSync(project, { recursive: true })
+  for (const id of ['root', 'child', 'leaf', 'other']) {
+    db.prepare('INSERT INTO orchestration_v2_projection_provider_threads VALUES(?,?,?)').run(
+      id,
+      'claude',
+      JSON.stringify({ nativeThreadRef: { nativeId: id } }),
+    )
+    writeFileSync(join(project, id + '.jsonl'), '')
+  }
+  db.close()
+  env.T3CODE_THREAD_ID = 'child'
+  invoke(0, 'start', '--usd', '2', '--default-estimate', 'opus=1.5')
+  const reserve = ['reserve', '--case-dir', home, '--model', 'opus']
+  env.T3CODE_THREAD_ID = 'leaf'
+  invoke(2, 'start', '--usd', '3')
+  const r = invoke(0, ...reserve)
+  assert.equal(r.scope, 't3:child')
+  assert.equal(invoke(0, 'status').remaining_usd, 0.5)
+  invoke(3, ...reserve)
+  env.T3CODE_THREAD_ID = 'other'
+  assert.equal(invoke(0, ...reserve), null)
+  env.T3CODE_THREAD_ID = 'root'
+  invoke(2, 'start', '--usd', '3')
+  env.T3CODE_THREAD_ID = 'child'
+  assert.equal(invoke(0, 'settle', '--attempt', r.attempt, '--actual', 'opus=0.6').remaining_usd, 1.4)
+})
+
+test('runner estimates prefer case P75, then other cases of that skill, then model defaults', (t) => {
+  const { home, invoke } = fixture(t)
+  const cases = join(home, 'cases')
+  const dir = join(cases, 'one')
+  const other = join(cases, 'two')
+  mkdirSync(dir, { recursive: true })
+  mkdirSync(other)
+  for (const value of [1, 2, 3, 9])
+    writeFileSync(join(dir, value + '.run.txt'), 'model: opus\ncost_usd: ' + value + '\n')
+  writeFileSync(join(other, 'run.txt'), 'model: opus\ncost_usd: 12\n')
+  invoke(0, 'start', ...task, '--usd', '100', '--default-estimate', 'sonnet=0.5')
+  const reserve = (where, model, ...args) =>
+    invoke(0, 'reserve', ...task, '--case-dir', where, '--model', model, ...args).usd
+  assert.equal(reserve(dir, 'opus'), 3)
+  assert.equal(reserve(join(cases, 'new'), 'opus'), 9)
+  assert.equal(reserve(dir, 'sonnet'), 0.5)
+  assert.equal(reserve(dir, 'opus', '--estimate', 'opus=4'), 4)
+})
+
+test('a partial Codex receipt cannot supply the automatic estimate for a whole case', (t) => {
+  const { home, invoke } = fixture(t)
+  writeFileSync(
+    join(home, 'run.txt'),
+    'harness: codex\nmodel: gpt-6.2-sol\nusage_scope: main session\ncost_usd: 1\n',
+  )
+  invoke(0, 'start', ...task, '--usd', '2', '--default-estimate', 'gpt-6.2-sol=3')
+  invoke(3, 'reserve', ...task, '--case-dir', home, '--model', 'gpt-6.2-sol')
+  assert.deepEqual(invoke(0, 'status', ...task).pending, [])
 })

@@ -12,6 +12,12 @@ export function ledger(folder, create) {
     CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, scope TEXT, data TEXT, closed INTEGER);
     CREATE UNIQUE INDEX IF NOT EXISTS active ON tasks(scope) WHERE closed IS NULL;`)
   return {
+    activeScopes() {
+      return db
+        .prepare('SELECT scope FROM tasks WHERE closed IS NULL')
+        .all()
+        .map((row) => row.scope)
+    },
     get(scope) {
       const row = db.prepare('SELECT data FROM tasks WHERE scope=? AND closed IS NULL').get(scope)
       return row && JSON.parse(row.data)

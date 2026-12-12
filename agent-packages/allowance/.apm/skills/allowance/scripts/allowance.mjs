@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 import { homedir } from 'node:os'
-import { join, basename } from 'node:path'
+import { join, basename, dirname } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { current, detectPlan, runs, transcripts } from './usage.mjs'
+import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs'
 import { planRates } from './plans.mjs'
 import { catalog } from './prices.mjs'
 import { amount, estimates, evaluate, providerOf, summarize } from './budget.mjs'
 import { ledger } from './ledger.mjs'
-import { execute } from './run.mjs'
+import { execute, receipt } from './run.mjs'
 
-const help = `allowance status [--session provider:id | --runs DIR] [--usd N]
+const help = `allowance status [--total] [--session provider:id | --runs DIR] [--usd N]
 allowance budget [P% | --claude P% --codex P%] [--usd N] [--plan DIR] [--estimate MODEL=USD ...]
 allowance budget --gemini P% --gemini-plan NAME --estimate gemini-4-neon=USD
 allowance start P% (each detected or calibrated provider)
-allowance start --claude P% | --codex P% | --usd N (combine limits as needed)
+allowance start [--default-estimate MODEL=USD ...] --claude P% | --codex P% | --usd N (combine limits as needed)
 allowance extend --claude P% | --codex P% | --usd N
 allowance run --estimate MODEL=USD -- python3 scripts/run_skill_case.py ...
 allowance settle --attempt ID --actual MODEL=USD
@@ -29,6 +29,7 @@ const percentage = (n) => (n == null ? 'unknown' : n.toFixed(4) + '%')
 
 function display(result, json) {
   if (json) return console.log(JSON.stringify(result))
+  if (result.scope) console.log(result.scope, result.started ? 'since ' + result.started : 'full session')
   for (const provider of result.skipped_providers ?? [])
     console.log(provider, 'excluded: no plan or calibration')
   for (const [provider, id] of Object.entries(result.detected_plans ?? {}))
@@ -112,11 +113,56 @@ function calibration(args) {
   return weekly
 }
 
+function caseEstimate(dir, model, task) {
+  const provider = providerOf(model)
+  const cases = dirname(dir)
+  const roots = basename(cases) === 'cases' ? [dir, cases] : [dir]
+  for (const root of roots) {
+    const costs = []
+    for (const row of runs(root, new Set(), { completeOnly: true })) {
+      if (row.provider !== provider || row.model !== model) continue
+      const cost = summarize([row], task.rates, new Set()).known_usd
+      if (cost > 0) costs.push(cost)
+    }
+    if (costs.length) return costs.sort((a, b) => a - b)[Math.ceil(costs.length * 0.75) - 1]
+  }
+  const fallback = task.defaults?.[model]
+  if (!fallback)
+    throw Error('No cost history for ' + model + '. Supply --allowance-usd to run_skill_case.py.')
+  return fallback
+}
+
+function reconcile(store, scope, id, read) {
+  store.edit(scope, (task) => {
+    const reservation = task?.pending.find((r) => r.id === id)
+    if (!reservation) throw Error('Reservation changed')
+    const rows = read(reservation.model)
+    const gaps = new Set()
+    const actual = summarize(rows, task.rates, gaps)
+    if (gaps.size || rows.some((r) => r.provider !== reservation.provider || r.model !== reservation.model))
+      throw Error([...gaps].join(', ') || 'Receipt does not match reservation')
+    task.pending = task.pending.filter((r) => r.id !== id)
+    if (rows.length) task.receipts.push({ ...actual.models[0], attempts: 1 })
+    return task
+  })
+}
+
 async function main() {
   const [command, ...rest] = process.argv.slice(2)
   if (!command || ['--help', 'help', '-h'].includes(command)) return console.log(help)
   if (
-    !['status', 'report', 'budget', 'start', 'extend', 'stop', 'history', 'run', 'settle'].includes(command)
+    ![
+      'status',
+      'report',
+      'budget',
+      'start',
+      'extend',
+      'stop',
+      'history',
+      'run',
+      'reserve',
+      'settle',
+    ].includes(command)
   )
     throw Error(help)
   const split = rest.indexOf('--')
@@ -144,8 +190,13 @@ async function main() {
       'claude-weekly-usd': string,
       'codex-weekly-usd': string,
       json: flag,
+      total: flag,
       offline: flag,
       attempt: string,
+      receipt: flag,
+      model: string,
+      'case-dir': string,
+      'default-estimate': list,
       actual: string,
     },
   })
@@ -198,14 +249,32 @@ async function main() {
       throw Error('Use codex exec --json, claude -p --output-format json or run_skill_case.py')
     }
   }
+  if (a.receipt && command !== 'settle') throw Error('Use --receipt with settle')
   if (a.session && command === 'budget' && hasCaps)
     throw Error('Use an active session or standalone limits, not both')
-  if ((a.plan || a.estimate) && !['budget', 'run'].includes(command)) throw Error('Use budget for estimates')
+  if (a['default-estimate'] && command !== 'start') throw Error('Use --default-estimate with start')
+  if (command === 'reserve' && (!a.model || !a['case-dir'] || hasCaps || a.plan))
+    throw Error('Expected --model and --case-dir')
+  if ((a.plan || a.estimate) && !['budget', 'run', 'reserve'].includes(command))
+    throw Error('Use budget for estimates')
+  if (a.total && (command !== 'status' || a.runs || hasCaps || a.session?.startsWith('task:')))
+    throw Error('Use status --total with a transcript session')
   const standalone = a.runs || (command === 'budget' && hasCaps)
-  const scope = standalone ? null : (a.session ?? current())
+  let scope = standalone ? null : (a.session ?? current())
   if (scope?.startsWith('task:') && !scope.slice(5)) throw Error('Name the task')
-  const store = scope && ledger(folder, command === 'start')
+  const store = a.total || !scope ? null : ledger(folder, command === 'start')
+  if (store && !a.receipt && ['status', 'report', 'budget', 'run', 'reserve', 'settle'].includes(command)) {
+    scope = budgetOwner(scope, store.activeScopes())
+  }
   const active = store?.get(scope)
+  if (command === 'reserve' && !active) {
+    if (scope.startsWith('t3:')) return console.log('null')
+    throw Error('No active budget')
+  }
+  if (command === 'settle' && a.receipt) {
+    const data = JSON.parse(readFileSync(0, 'utf8'))
+    return reconcile(store, scope, a.attempt, (model) => receipt(data, model))
+  }
   if (command === 'history') {
     const history = store?.history(scope) ?? []
     if (a.json) console.log(JSON.stringify(history))
@@ -235,6 +304,16 @@ async function main() {
   if (!rows.length && (a.runs || (!active && command !== 'start' && !standalone)))
     throw Error('No usage recorded')
   const plan = estimates(a.estimate)
+  if (command === 'reserve') {
+    if (!plan.length)
+      plan.push({
+        model: a.model,
+        provider: providerOf(a.model),
+        usd: caseEstimate(a['case-dir'], a.model, active),
+        tokens: null,
+      })
+    if (plan.length !== 1 || plan[0].model !== a.model) throw Error('Estimate must match the requested model')
+  }
   if (a.plan) {
     const past = runs(a.plan, warnings)
     if (!past.length) throw Error('No run metrics in ' + a.plan)
@@ -274,6 +353,8 @@ async function main() {
   const processTask = (task) => {
     if (active?.id !== task?.id) throw Error('Budget changed. Retry.')
     if (command === 'start') {
+      budgetOwner(scope, store.activeScopes(), true)
+      const defaults = Object.fromEntries(estimates(a['default-estimate']).map((r) => [r.model, r.usd]))
       const baseline = summarize(rows, rates, warnings).models
       task = {
         caps,
@@ -283,6 +364,7 @@ async function main() {
         skipped,
         rates,
         baseline,
+        defaults,
         receipts: [],
         pending: [],
         started: new Date().toISOString(),
@@ -305,12 +387,13 @@ async function main() {
     const spent = summarize(rows.concat(task?.receipts ?? [], reserved), rates, warnings, task?.baseline)
     const planned = summarize(plan, rates, warnings)
     const result = evaluate(spent, planned, task?.caps ?? caps, weekly, warnings, sources)
+    if (scope) result.scope = scope
     result.detected_plans = detected
     result.skipped_providers = skipped
     result.priors = sources
     result.pending = [...reserved]
     if (task) result.started = task.started
-    if (command === 'run' && result.fits) {
+    if (['reserve', 'run'].includes(command) && result.fits) {
       task.pending.push({ ...plan[0], id: pending })
       return task
     }
@@ -320,25 +403,19 @@ async function main() {
     display(result, a.json)
     if (warnings.size) process.exitCode = 1
     else if (result.fits === false) process.exitCode = 3
-    if (command === 'run' || (warnings.size && ['start', 'extend'].includes(command))) return
+    if (['reserve', 'run'].includes(command) || (warnings.size && ['start', 'extend'].includes(command)))
+      return
     return task
   }
-  if (['start', 'extend', 'stop', 'run', 'settle'].includes(command)) store.edit(scope, processTask)
+  if (['start', 'extend', 'stop', 'run', 'reserve', 'settle'].includes(command))
+    store.edit(scope, processTask)
   else processTask(active)
+  if (command === 'reserve' && !process.exitCode)
+    console.log(JSON.stringify({ scope, attempt: pending, usd: plan[0].usd }))
   if (command === 'run' && !process.exitCode) {
     try {
       const receipts = execute(cmd, plan[0].model)
-      const gaps = new Set()
-      const actual = summarize(receipts, rates, gaps)
-      if (gaps.size || receipts.some((r) => r.provider !== plan[0].provider || r.model !== plan[0].model)) {
-        throw Error([...gaps].join(', ') || 'Receipt does not match reservation')
-      }
-      store.edit(scope, (task) => {
-        if (!task?.pending.some((r) => r.id === pending)) throw Error('Reservation changed')
-        task.pending = task.pending.filter((r) => r.id !== pending)
-        task.receipts.push({ ...actual.models[0], attempts: 1 })
-        return task
-      })
+      reconcile(store, scope, pending, () => receipts)
     } catch (e) {
       throw Error('Check reservation ' + pending + ': ' + e.message)
     }

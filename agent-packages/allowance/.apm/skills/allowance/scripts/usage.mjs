@@ -15,6 +15,37 @@ export function current(env = process.env) {
   throw Error('No session. Supply --session provider:id or --runs DIR')
 }
 
+export function budgetOwner(scope, active, starting = false) {
+  if (!scope.startsWith('t3:') || !active.some((s) => s.startsWith('t3:'))) return scope
+  const db = new DatabaseSync(join(homedir(), '.t3/userdata/statev2.sqlite'), { readOnly: true })
+  try {
+    const relatives = db
+      .prepare(
+        `
+      WITH RECURSIVE ancestors(id) AS (
+        SELECT ?
+        UNION
+        SELECT s.thread_id FROM orchestration_v2_projection_subagents s
+          JOIN ancestors a ON a.id = s.child_thread_id
+      ), descendants(id) AS (
+        SELECT ?
+        UNION
+        SELECT s.child_thread_id FROM orchestration_v2_projection_subagents s
+          JOIN descendants d ON d.id = s.thread_id
+      )
+      SELECT id FROM ancestors UNION SELECT id FROM descendants WHERE ?
+    `,
+      )
+      .all(scope.slice(3), scope.slice(3), Number(starting))
+    const owners = relatives.map((row) => 't3:' + row.id).filter((s) => active.includes(s))
+    if (owners.length > 1 || (starting && owners.length))
+      throw Error('Overlapping T3 budgets: ' + owners.join(', '))
+    return owners[0] ?? scope
+  } finally {
+    db.close()
+  }
+}
+
 function tree(id) {
   const db = new DatabaseSync(join(homedir(), '.t3/userdata/statev2.sqlite'), { readOnly: true })
   try {
@@ -214,7 +245,7 @@ export function transcripts(scope, warnings, plans = new Map()) {
   return rows.concat([...messages.values()])
 }
 
-export function runs(dir, warnings) {
+export function runs(dir, warnings, { completeOnly = false } = {}) {
   const rows = []
   for (const file of files(dir)) {
     if (!/(^|\.)run\.txt$/.test(basename(file))) continue
@@ -230,6 +261,7 @@ export function runs(dir, warnings) {
         /^(claude-[\w.-]+): cost_usd ([\d.]+), input (\d+), output (\d+), cache_read (\d+), cache_write (\d+)/gm,
       ),
     ]
+    if (completeOnly && (details.length > 1 || fields.usage_scope === 'main session')) continue
     if (details.length > 1) warnings.add('Multiple model breakdowns in ' + file)
     if (details.length === 1) {
       const [, name, cost, ...counts] = details[0]
