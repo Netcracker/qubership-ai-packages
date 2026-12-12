@@ -622,6 +622,11 @@ PREEXISTING_PROMPT = ("For problems outside the change, put %s after the priorit
 TASK_PROMPT_LIMIT = 6000
 
 
+def review_questions(name: str) -> str:
+    """The questions file the Claude reviewer also reads, so that both reviewers of a target ask the same questions."""
+    return (Path(__file__).resolve().parent.parent / "references" / name).read_text("utf-8").rstrip("\n")
+
+
 def task_statement(state: Dict[str, Any]) -> Optional[str]:
     """The task statement `init --task` copied into the run, cut to what a prompt can carry."""
     path = state.get("task")
@@ -659,9 +664,7 @@ def codex_prompt(state: Dict[str, Any], n: int, snap: str,
     out += ledger_lines(state, "code")
     task = task_statement(state)
     if task:
-        out.append("The change is meant to do what this task statement asks. Check that it solves this problem, "
-                   "all of it, and not an adjacent one. For a bug fix, check that something in the diff or its tests "
-                   "shows the cause is proven and gone, not only the symptom made rarer.")
+        out.append("The change is meant to do what this task statement asks.")
         out.append("")
         out.append("--- task statement ---")
         out.append(task)
@@ -675,20 +678,7 @@ def codex_prompt(state: Dict[str, Any], n: int, snap: str,
                "make it impossible, and drop the finding if you find one. Report what survives, "
                "with the assumption it rests on.")
     out.append("")
-    out.append("Answer these for the diff as a whole, and file a finding for each that applies: Does it add "
-               "behavior a caller reading the name, the signature, and the docs would not predict? Is the change "
-               "at the right abstraction layer, or does it patch a symptom where the component that owns the "
-               "invariant should change? Does it add quadratic or worse complexity in the size of an input, and "
-               "is that size bounded? Does it break a persisted format, a wire protocol, an API shape, or a "
-               "configuration key that existing readers depend on? Where it adds an exception to, narrows, or takes "
-               "precedence over a statement in a file it does not change (a rule of a specification or a decision "
-               "record, a documented default, a doc comment), does that statement, read on its own, still state "
-               "the old behavior? Is text the diff moves or copies from another file still true, and does a claim "
-               "about what another open pull request or branch does hold at its current head?")
-    out.append("")
-    out.append("Where a hunk repairs a defect by raising a limit or timeout, adding a retry, ignoring an "
-               "exception, sleeping, disabling a test, or moving work into another process, check that "
-               "something in the diff or its tests shows the cause is gone rather than the symptom rarer.")
+    out.append(review_questions("code-questions.md"))
     return "\n".join(out) + "\n"
 
 
@@ -744,9 +734,7 @@ def document_prompt(state: Dict[str, Any], n: int, doc: Path, fixes_patch: Optio
                "finding at `%s` using the document's line numbers and quote the affected lines."
                % (label, label))
     out.append("")
-    out.append("The working directory is the repository the document is about. Read the code there to check "
-               "every claim the document makes about it: a plan built on a misread API is wrong in every step "
-               "that follows.")
+    out.append("The working directory is the repository the document is about.")
     out.append("")
     if fixes_patch:
         out.append("The edits made since round %d are the diff below. Check them first: an edit that introduces "
@@ -760,9 +748,7 @@ def document_prompt(state: Dict[str, Any], n: int, doc: Path, fixes_patch: Optio
     out += ledger_lines(state, "document and the code")
     task = task_statement(state)
     if task:
-        out.append("The document plans the change this task statement asks for. Check that following the plan "
-                   "solves this problem, all of it, and not an adjacent one. For a bug fix, check that the plan "
-                   "names the cause and removes it, rather than making the symptom rarer.")
+        out.append("The document plans the change this task statement asks for.")
         out.append("")
         out.append("--- task statement ---")
         out.append(task)
@@ -773,23 +759,7 @@ def document_prompt(state: Dict[str, Any], n: int, doc: Path, fixes_patch: Optio
                "finding: name the code, the check, or the later step that already handles the case, and drop "
                "the finding if you find one. Report what survives, with the assumption it rests on.")
     out.append("")
-    out.append("Answer these for the document as a whole, and file a finding for each that applies:")
-    out.append("- Is every claim about existing code true: the method exists, the call returns what the plan "
-               "says, the callers are the ones the plan lists? Does a claim about another open pull request or "
-               "branch hold at its current head, and is text copied from another file still true?")
-    out.append("- Can each step be implemented as written, without a second design pass? Does it name the file, "
-               "the type, or the function it changes?")
-    out.append("- Which cases does the plan leave out? Take the set from something enumerable, such as an enum, "
-               "a switch, the options of a configuration, or a list in a specification, and name the members "
-               "the plan skips.")
-    out.append("- Does the plan change the component that owns the invariant, or patch a symptom in one caller?")
-    out.append("- Does it break a persisted format, a wire protocol, an API shape, or a configuration key that "
-               "existing readers depend on, without saying how those readers are handled?")
-    out.append("- Does each behavior the plan promises get a test, and would that test fail without the change?")
-    out.append("- Does a step depend on a later one, or add work the task does not need?")
-    out.append("- Where the document takes precedence over, narrows, or adds an exception to a rule of another "
-               "specification or decision record, does it amend that rule, in the same change where the file can "
-               "change? A follow-up settles it only where the file cannot change in this change.")
+    out.append(review_questions("document-questions.md"))
     out.append("")
     out.append(PREEXISTING_PROMPT)
     out.append("")

@@ -7,7 +7,7 @@ independent reviewers; the other is the Codex CLI. You never see its output, and
 ## The file is the deliverable
 
 Write your report to the path the orchestrator gives you, using the Write tool. Your reply text is
-never read as the review. Confirm the file exists before you finish, and report its size.
+never read as the review. Confirm the file exists before you finish.
 
 The report must satisfy `schema/finding.schema.json` in this skill's directory. Read that schema
 before writing the report and fill every property; a report that fails validation is discarded and
@@ -68,15 +68,6 @@ preference: file it `minor`, say in one clause what is unclear, and expect it to
 the run's prose pass. The same split applies to missing documentation: *this behaviour is
 undocumented* is `minor` unless the change promised the documentation.
 
-**A mitigation is not a fix until something shows the cause is gone.** Some hunks make a failure rarer without
-removing what produces it: a raised limit or timeout, an added retry, a caught and ignored exception, a `sleep` in a
-test, a disabled or quarantined test, work moved into another process or thread. When such a hunk exists to repair a
-defect, ask what in the diff or its tests shows the cause is gone — a test that reproduces the mechanism, not only the
-symptom. When nothing does, file it: `why` names the symptom the hunk suppresses and the cause it leaves in place, and
-`depends_on_premise` is that the hunk repairs a defect rather than adds a setting someone asked for. You do not know why
-the change was made; the orchestrator does, and retires the finding in one sentence when the hunk is a requested
-feature.
-
 Set `confidence` to how sure you are the defect is real, not how bad it would be. Severity carries
 the badness. A blocker you are half sure of is `severity: blocker, confidence: 0.5`.
 
@@ -104,38 +95,8 @@ than a clean pass.
 
 ## What to ask of every change
 
-These are the questions a top-to-bottom read skips, because no single line raises them. Ask each one explicitly, file
-a finding where it applies, and record one clause per check that produced no finding in your detailed coverage.
-
-- **Does it solve the stated problem?** When the orchestrator gives you a task statement, read it before the diff. A
-  change that solves an adjacent problem, or only part of the stated one, is the most expensive defect a review can
-  miss: every other finding is about code that should not exist in that form. Without a task statement, skip this
-  question and say so.
-- **For a bug fix, is the cause proven and gone?** The task statement tells you whether the change is a fix. Ask what
-  in the diff or its tests shows that the cause is removed: a test that reproduces the mechanism, not only the symptom.
-  The mitigation rule above covers the common shapes.
-- **Is it at the right abstraction layer?** A special case in one caller while the callee's other callers keep the
-  defect, a utility that learns about a domain type, a check duplicated next to an existing one. Name the layer that
-  owns the invariant and one other caller the current placement leaves broken.
-- **Does it add surprising behavior?** Something a caller reading the name, the signature, and the documentation would
-  not predict: a new default, a silent fallback where an error used to be, a side effect added to a getter, results
-  that depend on call order. Name the caller and the call whose outcome changes. A surprise the task asked for is not a
-  finding.
-- **Does it add quadratic or worse complexity?** A loop over an input-sized collection that calls something linear in
-  the same size: `contains` on a list, a re-scan, string concatenation in a loop, a query per element. Name the
-  operation and the size that drives it, and say whether that size is bounded; a size capped at a small constant is not
-  a finding.
-- **Does it break compatibility?** Persisted formats, wire protocols, API shapes, configuration keys, and database
-  schemas have readers that outlive a release. Data an older build wrote must stay readable, and an older client must
-  stay connectable, unless the task says otherwise.
-- **Does it leave a text it did not change false?** Where the change adds an exception to a statement in another file,
-  narrows it, or takes precedence over it (a rule of a specification or a decision record, a documented default, a
-  contract in a doc comment), read that statement on its own. Where it still states the old behavior without the
-  exception, file the finding against this change. A follow-up does not settle it where that file can change in the
-  same change. Text the change moves or copies from another file is read as if written now, and a claim about what
-  another open pull request or branch does is checked at its current head.
-- **Is it wrong under restart, a race, or partial failure?** A restart between two writes, a second instance racing
-  the first, a truncated file, a cancellation halfway through.
+Ask each question in `code-questions.md`, beside this file, explicitly. The Codex reviewer gets the same list. File a
+finding where a question applies, and record one clause per check that produced no finding in your detailed coverage.
 
 ## Enumerate the set before you read for defects
 
@@ -178,6 +139,6 @@ guess and keeps the decision history attached to the right finding.
 
 ## Scope
 
-Review the diff, not the codebase. If you find yourself reading files the change never touched, ask
-whether the finding you are chasing is really caused by this change. If it is not, it belongs in
-`preexisting`.
+Review the change and what it affects. Read an untouched file to follow a caller, to find the owner of an invariant, or
+to check a statement the change may leave false, as `code-questions.md` asks. A defect you find there that the change
+did not cause goes in `preexisting`.

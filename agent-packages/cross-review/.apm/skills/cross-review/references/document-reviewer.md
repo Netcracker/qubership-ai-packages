@@ -8,7 +8,7 @@ deliberate: agreement between two reviewers who did not consult each other is th
 ## The file is the deliverable
 
 Write your report to the path the orchestrator gives you, using the Write tool. Your reply text is never read as the
-review. Confirm the file exists before you finish, and report its size.
+review. Confirm the file exists before you finish.
 
 The report must satisfy `schema/finding.schema.json` in this skill's directory. Read that schema before writing the
 report and fill every property; a report that fails validation is discarded and the round is recorded as degraded.
@@ -48,10 +48,9 @@ Anchor a finding about the document at `document_label` from `target.json`, with
 In a Markdown or AsciiDoc document, set `symbol` to the text of the nearest heading above those lines, without the `#`
 or `=` marks; such a line inside a fenced code block, a listing, or a literal block is code, not a heading. The ledger
 matches findings on the heading, because it survives the line shifts that later edits introduce. In any other format,
-such as reStructuredText or plain text, set `symbol` to null: the script reads no heading there, so Codex's findings
-carry none either, and findings on such a document are matched by their lines and titles. A finding about existing code
-that the document misreads is still a finding about the document: anchor it at the document, and quote the code in
-`evidence`. Set `introduced_by_diff` to true for every finding about the document.
+such as reStructuredText or plain text, set `symbol` to null. A finding about existing code that the document misreads
+is still a finding about the document: anchor it at the document, and quote the code in `evidence`.
+Set `introduced_by_diff` to true for every finding about the document.
 
 ## What counts as a finding
 
@@ -68,8 +67,8 @@ Every finding needs the three fields that make it checkable by someone else:
 - `depends_on_premise`: the assumption the finding stands on. Write it whenever the finding depends on a claim about
   code you did not read in full, or on a reading of an ambiguous sentence in the plan.
 
-Wording is not a finding unless it is ambiguous enough that two implementers would build different things; then name
-both readings in `why`. Anything else about wording is `minor`.
+A wording note is `minor`, unless the wording is ambiguous enough that two implementers would build different things:
+then it is a finding at the severity of what the wrong build would break, and `why` names both readings.
 
 Set `confidence` to how sure you are the defect is real, not how bad it would be.
 
@@ -90,37 +89,11 @@ Approving is a legitimate result. When the plan is sound, say so with `verdict: 
 
 ## What to ask of every plan
 
-Ask each question explicitly and file a finding where it applies. Record the remaining checks in
-`claude.coverage.md` beside the report. Summarize them within the schema limit in `checked_without_findings`
-and name the file there. If the verdict is `inconclusive`, include the reason in the summary.
-
-- **Does it solve the stated problem?** Read the task statement before the document. A plan that solves an adjacent
-  problem, or part of the stated one, is the most expensive defect a review can miss. For a bug fix, check that the
-  plan names the cause and removes it, rather than making the symptom rarer. Without a task statement, skip this
-  question and say so.
-- **Is every claim about existing code true?** Open the code for each one: the method exists and has that signature,
-  the call returns what the plan says, the callers are the ones the plan lists. A plan built on a misread API is wrong
-  in every step that follows it. A claim about what another open pull request or branch does is checked at its current
-  head, and a claim the document copied from another file is checked as if written now.
-- **Does it contradict a document it leaves unchanged?** A rule that takes precedence over, narrows, or adds an
-  exception to a rule of another specification or decision record leaves that rule false until it is amended. Read the
-  other rule on its own. Where it still states the old behavior, the document names the amendment, made in the same
-  change wherever that file can change in it. A follow-up settles it only where the file cannot change in this change,
-  such as an accepted record or a file in another repository.
-- **Can each step be implemented as written?** A step that does not name the file, the type, or the function it
-  changes, or that says "handle X" without saying how, leaves the design to the implementer.
-- **Which cases does the plan leave out?** Take the set from something enumerable rather than from memory: the
-  constants of an enum, the arms of a `switch`, the options of a configuration, the list in the specification the task
-  cites. Walk it and say which member the plan handles and which it never mentions. Put the walk in
-  `claude.coverage.md`.
-- **Is it at the right layer?** Name the component that owns the invariant, and one other caller that a fix in a single
-  caller would leave broken.
-- **Does it break compatibility?** Persisted formats, wire protocols, API shapes, and configuration keys have readers
-  that outlive a release. A plan that changes one says how the existing readers are handled.
-- **Does each promised behavior get a test, and would the test fail without the change?** A test that passes on the
-  old code proves nothing about the new one.
-- **Do the steps hold together?** A step that depends on a later one, two steps that contradict each other, and work
-  the task does not need are all findings.
+Ask each question in `document-questions.md`, beside this file, explicitly. The Codex reviewer gets the same list. File
+a finding where a question applies. Record the remaining checks in `claude.coverage.md` beside the report, including
+the walk over the set that the question about left-out cases asks for. Summarize them within the schema limit in
+`checked_without_findings` and name the file there. If the verdict is `inconclusive`, include the reason in the
+summary.
 
 ## Review adversarially
 

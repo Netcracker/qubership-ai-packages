@@ -15,6 +15,8 @@ import unittest
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "..", "agent-packages", "cross-review", ".apm", "skills",
                       "cross-review", "scripts", "review_run.py")
 
+REFERENCES = os.path.join(os.path.dirname(SCRIPT), "..", "references")
+
 FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
 
 SOURCE = "".join("line %d\n" % i for i in range(1, 41))
@@ -221,6 +223,25 @@ class ReviewRunTest(ReviewRunCase):
                 with open(self.round_file(n, "ledger.json"), encoding="utf-8") as f:
                     self.assertEqual([] if n == 1 else ["parse rejects null"],
                                      [e["decision"]["evidence"] for e in json.load(f)])
+
+    def assert_prompt_asks_the_questions(self, n, questions_file, other_file):
+        """The Codex prompt of round n holds the questions file the Claude reviewer reads, whole and once, and not
+        the questions of the other kind of target."""
+        def text(name):
+            with open(os.path.join(REFERENCES, name), encoding="utf-8") as f:
+                return f.read().strip()
+        questions, other = text(questions_file), text(other_file)
+        with open(self.round_file(n, "codex-prompt.txt"), encoding="utf-8") as f:
+            prompt = f.read()
+        self.assertEqual((True, 1, False),
+                         (questions.count("\n- **") > 3, prompt.count(questions), other.splitlines()[0] in prompt),
+                         "(%s lists questions, times the prompt holds it whole, prompt holds %s)"
+                         % (questions_file, other_file))
+
+    def test_codex_gets_the_code_questions_the_claude_reviewer_reads(self):
+        self.start_commit_run()
+        n = self.emitted("snapshot")["round"]
+        self.assert_prompt_asks_the_questions(n, "code-questions.md", "document-questions.md")
 
     def test_missing_prompt_does_not_revert_to_live_scope(self):
         self.start_run(1)
@@ -1064,6 +1085,11 @@ class ReviewRunTest(ReviewRunCase):
             prompt = f.read()
         self.assertEqual((True, False), ("Read it at `%s`" % self.target(n)["document"] in prompt, "x" * 100 in prompt),
                          "(prompt names the round's copy, prompt holds the text)")
+
+    def test_codex_gets_the_document_questions_the_claude_reviewer_reads(self):
+        self.start_document_run(self.plan_in_repo())
+        n = self.emitted("snapshot")["round"]
+        self.assert_prompt_asks_the_questions(n, "document-questions.md", "code-questions.md")
 
     def test_snapshot_refuses_an_empty_document(self):
         self.start_document_run(self.plan_in_repo(text="\n"))
