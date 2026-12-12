@@ -2,6 +2,7 @@
 reviewer's reading, the ledger ids a round may reuse, how findings are paired, and the verdict a run ends on."""
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -33,7 +34,7 @@ Store it per connection.
 """
 
 
-class ReviewRunTest(unittest.TestCase):
+class ReviewRunCase(unittest.TestCase):
     def setUp(self):
         self.repo = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.repo)
@@ -100,7 +101,7 @@ class ReviewRunTest(unittest.TestCase):
     def decide(self, n, decisions):
         path = self.round_file(n, "fix-report.json")
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"decisions": decisions}, f)
+            json.dump({"round": n, "decisions": decisions}, f)
         return self.emitted("ledger-apply", "--fix-report", path)
 
     def merge_apply(self, n, groups):
@@ -133,6 +134,8 @@ class ReviewRunTest(unittest.TestCase):
         self.decide(n, [{"id": "F-001", "kind": "deferred", "rationale": "later", "evidence": "app.py:10",
                             "origin": "preexisting", "follow_up": "issue to fix parse"}])
 
+
+class ReviewRunTest(ReviewRunCase):
     # ------------------------------------------------------------------ digest
 
     def test_digest_is_stable_while_the_tree_is_unchanged(self):
@@ -279,7 +282,7 @@ class ReviewRunTest(unittest.TestCase):
             json.dump(merged, f)
         fix_report = self.round_file(n, "fix-report.json")
         with open(fix_report, "w", encoding="utf-8") as f:
-            json.dump({"decisions": [self.fixed("F-001", "removes_cause")]}, f)
+            json.dump({"round": n, "decisions": [self.fixed("F-001", "removes_cause")]}, f)
         proc = self.run_script("ledger-apply", "--fix-report", fix_report, check=False)
         self.assertNotEqual(0, proc.returncode, "ledger-apply exit code")
         self.assertIn("more than one item the id F-001", proc.stderr)
@@ -351,7 +354,7 @@ class ReviewRunTest(unittest.TestCase):
         wrapper, rest = command.split(" 1800 ", 1)
         self.assertEqual(("python3 -c", "codex exec "), (wrapper[:len("python3 -c")], rest[:len("codex exec ")]))
         started = time.monotonic()
-        proc = subprocess.run(wrapper + " 1 sleep 30", shell=True, capture_output=True)
+        proc = subprocess.run([*shlex.split(wrapper), "1", "sleep", "30"], capture_output=True)
         self.assertEqual(-signal.SIGALRM, proc.returncode, "exit of the wrapper around sleep 30 with a 1 s deadline")
         self.assertLess(time.monotonic() - started, 10, "seconds until the wrapper ended sleep 30")
 
@@ -433,7 +436,7 @@ class ReviewRunTest(unittest.TestCase):
     def ledger_apply_fails(self, n, decisions):
         path = self.round_file(n, "fix-report.json")
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"decisions": decisions}, f)
+            json.dump({"round": n, "decisions": decisions}, f)
         proc = self.run_script("ledger-apply", "--fix-report", path, check=False)
         self.assertNotEqual(0, proc.returncode, "ledger-apply exit code")
         return proc.stderr
