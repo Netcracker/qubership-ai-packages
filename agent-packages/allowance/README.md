@@ -13,6 +13,11 @@ Use `status` at any point in a long session. Without a budget it reports the ful
 With a budget it counts changes since `start`, including runner receipts and outstanding reservations.
 `status --total` always reads the current transcript tree from the beginning. It excludes separate runner receipts.
 
+Reports group costs by provider and model. They combine the sessions in the selected tree.
+For a separate transcript total, use `allowance status --total --session t3:ID` for a T3 subtree or
+`--session claude:ID` or `--session codex:ID` for a native session. A parent already includes its tracked
+descendants, so adding a child's total to its parent's would count that work twice.
+
 ## Plan a batch
 
 Suppose a full Claude week buys $4,000 of Sonnet work, $2,000 of Opus, or $1,000 of Fable at API prices.
@@ -133,6 +138,10 @@ than its reservation. The wrapper refuses an over-budget estimate, but never kil
 
 Wrap only isolated commands outside the tracked transcript tree. In addition to the receipt-aware runner,
 `run` accepts `claude -p --model MODEL --output-format json` and `codex exec --model MODEL --json`.
+When wrapping the runner, `run` sets `ALLOWANCE_RECEIPT` to a temporary output path and `ALLOWANCE_MODEL`
+to the model in the estimate. The runner removes both before starting the model. Direct Claude and Codex
+commands under `run` report usage through stdout. There is no universal environment flag for an active budget.
+
 Direct CLI output goes to a temporary file and is replayed after the command exits. Codex events cover the main thread. If a receipt is
 missing or incomplete, check actual usage before releasing the reservation with
 `allowance settle --session task:pilot --attempt ID --actual opus=9`. Use zero only for verified unspent attempts.
