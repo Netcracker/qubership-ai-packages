@@ -1,0 +1,221 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local:repo@038a3d58",
+  "repository": "repo",
+  "title": "fix off-by-one in page_count()"
+ },
+ "revision": {
+  "base": "669de41a8a448f4c8ad18155519c5c1782c3d9b5",
+  "start": null,
+  "head": "038a3d58e17a22a78d682b96627ba9f592f84eb4"
+ },
+ "result": "approve",
+ "coverage_gap": null,
+ "scope_exclusions": [],
+ "open_questions": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-5"
+ },
+ "previous_findings": [],
+ "families": [],
+ "classes": [],
+ "findings": [
+  {
+   "title": "page_count tests use per_page=5 only, so a rounding that hard-codes the page size passes",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "tests",
+   "location": {
+    "path": "tests/test_paginate.py",
+    "side": "new",
+    "start_line": 10,
+    "end_line": 11,
+    "symbol": "test_page_count_counts_partial_last_page",
+    "in_diff": true
+   },
+   "problem": "An implementation such as (total + 4) // per_page passes the whole file. A single item, and a remainder of one at another page size, are also untested.",
+   "evidence": [
+    {
+     "text": "tests/test_paginate.py:7-20: page_count(10, 5), page_count(11, 5), page_count(0, 5) all use per_page=5.",
+     "basis": "fact"
+    },
+    {
+     "text": "src/textkit/paginate.py:13: return (total + per_page - 1) // per_page; the `per_page - 1` term is never exercised with a value other than 4.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a case with a page size other than 5 and a short last page.",
+   "reproducer": {
+    "language": "python",
+    "code": "def test_page_count_single_item_fills_one_page():\n    assert page_count(1, 5) == 1\n\n\ndef test_page_count_one_item_per_page():\n    assert page_count(3, 1) == 3"
+   },
+   "suggestion": null,
+   "retest": "A test calling page_count with per_page other than 5 and a nonzero remainder exists and passes.",
+   "origin": "change",
+   "id": "F1",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "introduced_by": {
+    "commit": "038a3d58e17a22a78d682b96627ba9f592f84eb4",
+    "request": null
+   }
+  },
+  {
+   "title": "The commit subject \"fix off-by-one in page_count()\" names the mechanism, not the result a caller saw.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "medium",
+   "axis": "change-description",
+   "gate": "code_settled",
+   "location": null,
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Commit subject: \"fix off-by-one in page_count()\"; the body says the observed effect: 11 items at 5 per page gave 2 pages.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Name the effect, for example: \"fix page_count() dropping the partial last page\".",
+   "retest": "The subject says what page_count() returned wrongly (a partial last page was not counted) without the word \"off-by-one\" carrying the meaning.",
+   "id": "F2",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "038a3d58e17a22a78d682b96627ba9f592f84eb4",
+    "request": null
+   }
+  }
+ ],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 1 lines"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 5 lines"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "no user-benefit claim"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads or resources"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeouts, retries or limits"
+  },
+  {
+   "axis": "telemetry",
+   "status": "skipped",
+   "reason": "no logs, metrics or failure branches added"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "no hot-path change"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "no coverage or mutation tool named by the repository; the 7 existing tests pass at head"
+  },
+  {
+   "axis": "read-gap",
+   "status": "skipped",
+   "reason": "every added line was read by correctness and tests; under the 200-line minimum of profile medium"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no families"
+  }
+ ]
+}

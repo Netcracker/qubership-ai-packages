@@ -1,0 +1,4 @@
+Skill: {"skill": "adversarial-code-review"}
+Bash: git log --stat 669de41..HEAD && git diff 669de41..HEAD && ls -R . | grep -v .git | head -30; ls ~/.claude/skills/ 2>/dev/null; ls ../cfg/.claude/skills/adversarial-code-review ../cfg/.claude/skills
+Bash: cat src/textkit/paginate.py tests/test_paginate.py README.md src/textkit/__init__.py; grep -rn "page_count\|page(" --include=* . | grep -v "^./.git"; ls ../cfg/.claude/skills/adversarial-code-review/references ../cfg/.claude/skills/adversarial-code-review/scripts
+Bash: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -B -m pytest -q -p no:cacheprovider 2>&1 | tail -5; PYTHONPATH=src python3 -B -c " from textkit.paginate import page_count as p import math assert all(p(t,n)==math.ceil(t/n) for t in range(200) for n in range(1,30)); print('ok')"; git status --short

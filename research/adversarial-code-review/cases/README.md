@@ -61,8 +61,8 @@ commit them as the runner wrote them, and edit no `README.md`.
 
 1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
    agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
-   `daa7b935264b22fd82f1ca35446a28667680b2ce`, and the same for
-   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `f8f6573eec60e9dbbd91262362e5e09881e618f3`. If
+   `6adaf2b955c5eb76a1cbfa971c6d2c31a16780ae`, and the same for
+   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `473671cf5374aa78fb6f500f9f662b9e17154568`. If
    either differs, the branch moved: ask on #247 before running.
 2. Run each review case twice on each model, one run at a time, with `HEAD` as `<rev>` and the full model id as
    `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-5` and `claude-sonnet-5-5`, at the default effort, so the
@@ -86,7 +86,10 @@ commit them as the runner wrote them, and edit no `README.md`.
 3. After each run, check that it ran the pipeline: its `tools.txt` has `Agent` lines for the axes and one for the
    verifier, and its directory holds `review.json` and `ledger.md`. Where an Opus run has neither, stop and post its
    `result.md` on #247: the rest of the matrix would measure nothing. A Sonnet run that reviewed the diff itself is a
-   result; keep it and go on.
+   result; keep it and go on. A run whose `result.md` names a `review.json` that its directory lacks wrote its review
+   under `~/.cache/adversarial-code-review/` instead of the run's cache: move that review directory out of
+   `~/.cache` before the next run, so that the next run does not take it for an earlier round, and copy its
+   `review.json`, ledger, and the file list of its `axes/` into the run's directory.
 4. Run the two `review-delivery` render cases twice on each of Opus, Sonnet, `gpt-6.2-sol`, and `gpt-6.1-terra`, as
    `research/review-delivery/README.md` says, with run names `g8-1` and `g8-2`.
 5. Commit the results of each model as one commit,

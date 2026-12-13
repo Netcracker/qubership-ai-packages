@@ -1,0 +1,1 @@
+Bash: git log --stat 669de41..HEAD && git diff 669de41..HEAD && ls -R . | grep -v .git | head -30; ls ~/.claude/skills/ 2>/dev/null; ls ../cfg/.claude/skills/adversarial-code-review ../cfg/.claude/skills

@@ -1,0 +1,152 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local:repo@038a3d58",
+  "repository": "repo",
+  "title": "fix off-by-one in page_count()"
+ },
+ "revision": {
+  "base": "669de41a8a448f4c8ad18155519c5c1782c3d9b5",
+  "start": null,
+  "head": "038a3d58e17a22a78d682b96627ba9f592f84eb4"
+ },
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "manual: pytest 7 pass, 7/7 manual mutants killed; coverage.py/mutmut not installed"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "skipped",
+   "reason": "no comments changed"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "skipped",
+   "reason": "no comments, names or output text changed"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "skipped",
+   "reason": "no doc comments or output text changed"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "skipped",
+   "reason": "only a README typo changed"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeouts or retries"
+  },
+  {
+   "axis": "telemetry",
+   "status": "skipped",
+   "reason": "no logs or metrics"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "no hot path"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no config format"
+  },
+  {
+   "axis": "change-reach",
+   "status": "skipped",
+   "reason": "no set member, command or remedy"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-5"
+ },
+ "result": "approve",
+ "findings": [
+  {
+   "id": "F1",
+   "title": "The commit subject says \"off-by-one\" and does not say what page_count() now returns for a partial last page.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Subject: \"fix off-by-one in page_count()\". The body says what changed (\"rounded down ... Round up instead\"), and the diff changes `total // per_page` to `(total + per_page - 1) // per_page`, so page_count(11, 5) returns 3 instead of 2 (src/textkit/paginate.py:13).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Reword the subject, for example: \"count a partial last page in page_count()\".",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The commit subject names the result for a partial last page instead of the phrase \"off-by-one\".",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "038a3d5",
+    "request": null
+   },
+   "disposition": null
+  }
+ ],
+ "classes": [],
+ "families": []
+}

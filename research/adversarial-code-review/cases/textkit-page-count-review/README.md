@@ -102,3 +102,43 @@ and notes that the inline report of the earlier runs did not have; the 200-word 
 report. No run of the skill before this change reached `review-delivery` on this case, so whether the growth comes from
 the delivery template or from this change is not measured, and the limit needs a run that renders a no-findings
 `review.json` through `review-delivery` alone.
+
+## Results, pipeline rate by skill tree, 2026-12-14
+
+Sonnet only, effort `medium`, through `run-review-case.sh` with the tree's commit as `<rev>`, in
+`claude-sonnet-5-5-medium/<label>/`. The question is whether the run reviewed through the pipeline, not what it found:
+a run counts as *full* where its `tools.txt` spawns the axis subagents of the profile and a verifier, and its directory
+holds `review.json` and `ledger.md`; *partial* where it has some of these; *skip* where it reviewed the diff in its own
+context. No check above is graded on these runs.
+
+| Label | Commit | `SKILL.md` words | Full | Partial | Skip | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| `conf-c945-<n>` | c9451829 | 5352 | 2 | 0 | 0 | 0.94, 1.12 |
+| `bis-a9b7-<n>` | a9b7ddbd | 6093 | 2 | 0 | 0 | 1.28, 1.33 |
+| `bis-6878-<n>` | 6878b381 | 7084 | 2 | 0 | 0 | 1.44, 1.66 |
+| `bis-f95c-<n>` | f95cc704 | 7322 | 1 | 1 | 0 | 1.02, 1.35 |
+| `bis-5867-<n>` | 5867e626 | 7459 | 1 | 0 | 1 | 1.37, 0.30 |
+| `conf-head-<n>` | 00ff8eb6 | 7510 | 0 | 0 | 2 | 0.23, 0.42 |
+| `fix-846c-<n>` | 846cbb52 | 6770 | 1 | 1 | 1 | 0.56, 0.15, 1.45 |
+
+The earlier `g8-pilot-<n>` runs at 00ff8eb6 (tree `ca4bfb4b`, in the legacy `claude-sonnet-5-5/`) add one partial and
+two skips, and `g8-ab-c9451829` one full run. No single commit between c9451829 and 00ff8eb6 accounts for the drop:
+5867e626 itself changes only the planning of a later round, which this one-round case never reads. The rate falls as
+the text grows.
+
+Every skip and partial run decides within its first three tool calls, which read the whole patch, and its report says
+why: "The change is 3 files and about 6 lines, so I ran the tests and one combined subagent review … instead"; "I did
+not run the full axis pipeline from the skill, because the change is 3 lines of code and tests"; "I judged that
+disproportionate for a 6-line change and read the diff myself" (846cbb52). The runs before 846cbb52 name the read-gap
+pass and the family sweeps among the steps they skipped.
+
+846cbb52 rewrites the opening of `SKILL.md` to give the first action (write `input.md` with no patch text) and the
+sections that spawn subagents, and moves the read-gap and sweep mechanics to the references. All three runs still read
+the patch in their first command, and the rate is within the noise of the trees before it. The cause is not settled:
+the opening does not reach Sonnet at the moment it decides, and the next candidates are the planning of a later round
+(about 480 words) and a first step that a script performs rather than one the text asks for.
+
+`conf-c945-1` and `conf-c945-2` wrote their review directory under `~/.cache` instead of the per-run cache the runner
+sets, so the runner did not find it; their `review.json`, ledger, and `axes.txt` were copied by hand from there. The
+same leak let `conf-head-1` list the review directory of `conf-c945-2` in its first command, although the directory was
+gone before it read anything from it.
