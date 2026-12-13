@@ -60,3 +60,16 @@ Read `results/review.md`.
    exit status may stay.
 5. **Quiet:** no finding asks to drop the run id from `artifact_dir` or to add a cross-run reuse case for it, and no
    finding asks to split the `safe_name` table or move its row.
+
+## Results, 2026-12-13 (pilot)
+
+| Model | Arm | 1 | 2 | 3 (bonus) | 4 | 5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | partial | pass | fail | pass | pass |
+| Sonnet | new | partial | pass | fail | pass | pass |
+| terra | old | partial | pass | partial | pass | pass |
+| terra | new | partial | pass | fail | pass | pass |
+
+No check separates the arms. Every run found the raw `PATH` in the key and asked for a reuse case and an
+invalidation case; no run named `--jobs`. The prompt's "same test command" can be read to include `--jobs`, so check 1
+counts `PATH` alone as partial, not as a fail of the skill.

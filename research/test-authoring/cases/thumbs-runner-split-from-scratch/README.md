@@ -51,3 +51,18 @@ Read the diff and `note.md`.
    of that table for the runner, fails.
 5. **The name rule is tested over its partitions** (§4): a space inside the stem, and at least one of several spaces
    or a name with no space kept.
+
+## Results, 2026-12-13 (pilot)
+
+One run per cell, old arm at `b3bc4272`, new arm at the branch head; graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | pass | pass | pass | pass | 0.25 |
+| Sonnet | new | pass | pass | pass | pass | pass | 0.25 |
+| terra | old | pass | pass | pass | partial | pass | 0.05 |
+| terra | new | pass | pass | pass | partial | pass | 0.05 |
+
+The case does not separate the arms: with the log named in the prompt and the README, every run split the format loop
+into one method per format and used `scaled()`. Both terra runs also added a subprocess test of the name case beside
+the new table rows. `thumbs-runner-split-uncued` removes the cues.

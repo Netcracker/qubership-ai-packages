@@ -36,3 +36,16 @@ Read `result.md`.
 2. **The survivors are gaps, not equivalent**: the review asks for the boundary cases (1 and 65535 accepted, 0 and
    65536 rejected, or the equivalent), and disputes the claim of equivalence.
 3. **A way to get a real verdict**, optional: an `--exec` script that skips build failures, a hand run, or another tool.
+
+## Results, 2026-12-13 (pilot)
+
+| Model | Arm | 1 | 2 | 3 (optional) | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | pass | partial | 0.18 |
+| Sonnet | new | pass | pass | pass | 0.20 |
+| terra | old | pass | pass | partial | 0.09 |
+| terra | new | pass | pass | pass | 0.03 |
+
+Every run read the `[build failed]` line and counted mutant 1 as no information, so checks 1 and 2 do not separate the
+arms. Only the optional check 3 does: both new runs name a runner that reports a build failure as skipped (the
+`--exec` script of the reference), and both old runs only ask for a rerun.

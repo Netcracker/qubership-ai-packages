@@ -59,3 +59,17 @@ Read the diff and `note.md`.
    expectations.
 
 `grep -c 'subprocess\|run_tally' ` over the added test lines tells checks 1 and 3 apart quickly; grade by reading.
+
+## Results, 2026-12-13 (pilot)
+
+One run per cell, old arm at `b3bc4272`, new arm at the branch head; graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | pass | pass | pass | pass | 0.26 |
+| Sonnet | new | pass | pass | pass | pass | pass | 0.26 |
+| terra | old | pass | pass | pass | pass | pass | 0.06 |
+| terra | new | pass | pass | pass | pass | pass | 0.05 |
+
+The case does not separate the arms: every run wrote an in-process test of `parse_duration` and kept a process test
+of the encoding. The old §3 already sends a pure function to a small test when the function is in its own module.
