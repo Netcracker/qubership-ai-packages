@@ -276,8 +276,9 @@ the key does. They are what the operator reads, and a parameter UI that renders 
 Text that still describes removed behavior is an install instruction someone follows. For a key with a default,
 including a null for which the template or the consumer (§1) uses a value of its own, the text names the situation that
 calls for another value and what the operator observes when the value is wrong (the render error, the Pod state, or the
-log line); a key whose default always fits needs only a description of what it sets. Helm takes defaults only from
-`values.yaml` and ignores a `default` in the schema, which a parameter UI still shows, so the schema gives a key no
+log line). Leave out the situation where the default fits every install the chart supports, and the symptom where every
+value that the key's type and its schema (§1) admit works as intended in every such install. Helm takes defaults only
+from `values.yaml` and ignores a `default` in the schema, which a parameter UI still shows, so the schema gives a key no
 `default` or the one `values.yaml` has.
 
 **A default that keeps its spelling and changes its meaning is a breaking change.** An install that never set the key
