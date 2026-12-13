@@ -56,8 +56,9 @@ settles for this system. Sort each requirement before you write it as a rule:
   log message that no alert or log query matches. It gets no rule. The rule behind it states the decision at the level
   it was made, such as "a number that the type of its setting cannot hold stops the start". A requirement that someone
   chose, such as a timeout of 5 seconds, or that **Contract, not mechanism** makes part of the contract, is a
-  **Decision**, also where the code already behaves that way. Where you cannot tell whether the requirement is a
-  **Decision**, ask the user; without an answer, write the rule and an open point that asks.
+  **Decision**, also where the code already behaves that way, except the wording of a diagnostic, which **Contract, not
+  mechanism** leaves in the code. Where you cannot tell whether the requirement is a **Decision**, ask the user; without
+  an answer, write the rule and an open point that asks.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -521,10 +522,9 @@ settled against the source of the decision, not against the code that happens to
 ## Drafting from the user's input
 
 Turn the user's notes, meeting summary, or free-text description into the template above. Write plain, simple technical
-prose in the language of the repository's records, or in English where there are none. Preserve each link the user
-supplied that the record still needs (**Cite only what the reader needs**). Default the status to `Proposed`. Where the
-user states that the decision is accepted and the record has no open point, set `Accepted`; where it has one, keep
-`Proposed` and tell the user which open points block acceptance.
+prose in the language of the repository's records, or in English where there are none. Preserve every link the user
+supplied. Default the status to `Proposed`. Where the user states that the decision is accepted and the record has no
+open point, set `Accepted`; where it has one, keep `Proposed` and tell the user which open points block acceptance.
 
 Where the input asks a question about a defect, or you would ask one, answer it as **What belongs in an ADR** says:
 name the contract the code departs from, and propose the issue. Do not ask the user to choose between the contract and
