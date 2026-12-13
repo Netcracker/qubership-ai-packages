@@ -1415,6 +1415,23 @@ class ReviewRunTest(ReviewRunCase):
                  ("merge-auto", self.emitted("merge-auto")["next"], self.emitted("status")["next"])]
         self.assertEqual([], [s for s in steps if s[1] != s[2]], "(command, its next, status next after it)")
 
+    def next_after_one_decided_round(self, *init_args):
+        """Fix the one finding of round 1 of a two-round run and return the next step status prints."""
+        self.run_dir = self.emitted("init", "--scope", "uncommitted", "--legs", "claude", "--max-rounds", "2",
+                                    *init_args)["review_dir"]
+        self.write("app.py", SOURCE.replace("line 10", "changed 10"))
+        n = self.review([finding("c1", 10, "Null input")])
+        self.run_script("merge-auto")
+        self.decide(n, [{"id": "F-001", "kind": "fixed", "fix_shape": "removes_cause", "rationale": "r",
+                         "evidence": "app.py:10"}])
+        return self.emitted("status")["next"]
+
+    def test_a_run_the_user_asked_for_offers_a_stop_before_the_next_round(self):
+        self.assertIn("offer the user a stop", self.next_after_one_decided_round())
+
+    def test_a_run_the_trigger_started_goes_on_without_offering_a_stop(self):
+        self.assertNotIn("offer the user a stop", self.next_after_one_decided_round("--automatic"))
+
     def test_status_after_the_report_of_a_finished_run_leads_past_it(self):
         self.start_run(max_rounds=1)
         n = self.review([])

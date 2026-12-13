@@ -60,9 +60,10 @@ findings (§§2–5); the route decides what follows:
 
 On the findings-only route, edit nothing and apply no decision: run `stop --findings-only --reason "<why>"` and
 `report`, and give your assessment with the §2 record. `--findings-only` is recorded, so a session resumed after a
-compaction is led to the stop, not to the fixes. A document run also changes steps 2 to 5: read [Reviewing a
-document](#reviewing-a-document) before you start one. In a run the user asked for, in a session with `AskUserQuestion`,
-offer a stop between rounds; any other run on a route that fixes goes on until `ledger-apply` stops it.
+compaction is led to the stop, not to the fixes; so is `--automatic`, which a run the automatic trigger starts passes. A
+document run also changes steps 2 to 6: read [Reviewing a document](#reviewing-a-document) before you start one. In a
+run the user asked for, in a session with `AskUserQuestion`, offer a stop between rounds; any other run on a route that
+fixes goes on until `ledger-apply` stops it.
 
 ```bash
 python3 $S init --scope base:main --max-rounds 6 --task <file>
@@ -198,9 +199,9 @@ Keep an inconclusive reviewer's explanation with the degraded verdict.
 
 ## 5. Decide
 
-Assess each claim on its evidence, even if you end up accepting all of them. On the findings-only route this
-assessment is the last step (§1). Read `$CR/references/decisions.md` before you decide: it holds the fix shapes, the
-family rule, and the deferral origins that `ledger-apply` checks.
+Assess each claim on its evidence, even if you end up accepting all of them. On the findings-only route only the stop
+and report of §1 follow this assessment. Read `$CR/references/decisions.md` before you decide: it holds the fix shapes,
+the family rule, and the deferral origins that `ledger-apply` checks.
 
 - **Contradicting pairs first.** When two items are linked by `contradiction`, one is wrong.
   Settling the premise retires a finding with no code change at all.
@@ -287,9 +288,10 @@ Assign the remaining items to a **fresh** subagent for the plan review (`subagen
 >
 > Round `<N>` plan review in `<repo>`. Review the items `<ids>`; the rest of the plan is context. The plan is
 > `<review_dir>/rounds/<N>/fix-plan.md`, and the findings it answers are `<review_dir>/rounds/<N>/merged.json`. The
-> decision rules are `$CR/references/decisions.md`, the earlier fixes at each item's site are in
-> `<review_dir>/rounds/<N>/same_site.json`, and every earlier round's fixes and follow-ups are under `fix_log` and
-> `families` in `<review_dir>/state.json`. Write your verdicts to `<review_dir>/rounds/<N>/plan-review.md`.
+> decision rules are `$CR/references/decisions.md`, the task statement is `<review_dir>/task.md` (leave this out where
+> no task was supplied), the earlier fixes at each item's site are in `<review_dir>/rounds/<N>/same_site.json`, and
+> every earlier round's fixes and follow-ups are under `fix_log` and `families` in `<review_dir>/state.json`. Write
+> your verdicts to `<review_dir>/rounds/<N>/plan-review.md`.
 
 Read the verdicts. Answer each objection with evidence added to the plan, or revise the item; a revision that widens a
 rule takes the check of §5, *Check what a wider fix could silence*. Send the items that changed materially back for one
@@ -316,10 +318,10 @@ a suite requires Git metadata or produces no JUnit XML, run the same baseline an
 the suite's own reports. Apply the same freshness and pass-to-failure checks. For the script, put `command`,
 `results_glob`, and optionally `timeout` (seconds per invocation, default 1800) in `<review_dir>/teeth/_config.json`.
 Store each revert in `<review_dir>/teeth/<id>.json`; a second test command gets `<review_dir>/teeth-<name>/` alike. A
-revert undoes exactly the fix whose test it verifies. Use `edits`, or `restore_from: <git ref>` with `paths` while the
-paths differ between the ref and the tree by that fix alone: name a round's snapshot by the `snapshot_oid` of its
-`target.json`, since `report` deletes the snapshot refs, and turn the revert into `edits` once a later fix touches those
-paths.
+revert undoes exactly the fix whose test it verifies; where the fix only adds a test, the revert breaks the behavior
+that test checks and keeps the test. Use `edits`, or `restore_from: <git ref>` with `paths` while the paths differ
+between the ref and the tree by that fix alone: name a round's snapshot by the `snapshot_oid` of its `target.json`,
+since `report` deletes the snapshot refs, and turn the revert into `edits` once a later fix touches those paths.
 
 Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
 Set `expect` when verifying specific tests. Omitting it allows any regression to count.

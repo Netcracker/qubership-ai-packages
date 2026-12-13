@@ -9,12 +9,12 @@ its own fixes and fix plans. For your own work, run `cross-review` automatically
 block of implementation. A block is large when it changes behavior and either spans more than one file or adds or
 changes more than about 50 lines of code and tests, or when it adds or changes a rule in a decision record, a
 specification, or an API contract, whatever its size, because such a rule can contradict rules in files the change does
-not touch. Any other change gets no cross-review.
+not touch. Any other change gets no automatic cross-review.
 
-Use `--scope uncommitted` for work you have not committed or `--scope base:<branch>` for a branch.
-Pass the task statement in `--task`. Follow `cross-review` §§1–2 for prerequisites and verification, §6 for the
+Use `--scope uncommitted` for work you have not committed or `--scope base:<branch>` for a branch. Pass the task
+statement in `--task`, and `--automatic`. Follow `cross-review` §§1–2 for prerequisites and verification, §6 for the
 handoff check, §6b for the final review, and its section on reviewing a document for when a plan may be implemented.
 
 A plan for such a block gets its own run before the code is written: `--scope file:<path>`, run from the repository the
-plan is about, with the task statement in `--task`. The file may be a plan-mode plan outside the repository, a design
-doc, or an ADR. Write a conversational plan to a file first.
+plan is about, with the task statement in `--task` and with `--automatic`. The file may be a plan-mode plan outside the
+repository, a design doc, or an ADR. Write a conversational plan to a file first.

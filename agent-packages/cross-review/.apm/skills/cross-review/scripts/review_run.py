@@ -350,6 +350,7 @@ def cmd_init(args: argparse.Namespace) -> None:
         "families": {},
         "stop_reason": None,
         "findings_only": args.findings_only,
+        "automatic": args.automatic,
     }
     write_state(d, state)
     ptr = pointer_path(repo)
@@ -1941,8 +1942,8 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
         return {"do": None if state.get("findings_only") else rerun_teeth, "run": ["report"]}
     if not n:
         return {"do": verify, "run": ["snapshot"]}
-    # Whether the user asked for the run is not recorded, so the offer of §1 is named for the session to judge.
-    verify = "where §1 has you offer the user a stop between rounds, offer it first; then " + verify
+    if not state.get("automatic"):
+        verify = "in a session with AskUserQuestion, offer the user a stop first (§1); then " + verify
     rd = round_dir(d, n)
     declared = state.get("legs") or ["codex", "claude"]
     phase = merge_phase(rd, state["rounds"][-1], declared)
@@ -2017,6 +2018,7 @@ def cmd_status(args: argparse.Namespace) -> None:
         "review_dir": str(d), "run_id": state["run_id"], "repo_root": state["repo_root"],
         "scope": scope_flags(state), "round": n, "max_rounds": state["max_rounds"],
         "status": state["status"], "findings_only": bool(state.get("findings_only")),
+        "automatic": bool(state.get("automatic")),
         "reviewer_name": "rvw-%s-claude" % state["run_id"],
         "agents": state["agents"],
         "merged_digest": state["rounds"][-1]["merged"] if n and phase in ("ledger-apply", "done") else None,
@@ -2253,6 +2255,8 @@ def main() -> None:
     s.add_argument("--legs", default="codex,claude",
                    help="reviewers this run expects; a missing declared leg degrades the round")
     s.add_argument("--force", action="store_true", help="replace a run the pointer names that has not ended")
+    s.add_argument("--automatic", action="store_true",
+                   help="the automatic trigger started the run, not the user: status offers no stop between rounds")
     s.add_argument("--findings-only", action="store_true",
                    help="the user asked for findings only: status then leads to stop --findings-only, not to fixes")
     s.set_defaults(func=cmd_init)

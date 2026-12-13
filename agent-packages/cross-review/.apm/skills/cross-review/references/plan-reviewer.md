@@ -14,7 +14,8 @@ This step is cheap only while it stays small, and a fresh reader's failure mode 
 review that produced the plan. Read, in this order:
 
 1. `fix-plan.md` — the whole file, amendments included.
-2. `merged.json` — the findings the plan answers, for context on what each item is for.
+2. `merged.json` — the findings the plan answers, for context on what each item is for; and `task.md`, where the
+   orchestrator names it, for what the change promised.
 3. `decisions.md`, the rules the plan's shapes, families, and deferrals follow; `same_site.json`, the earlier fixes at
    each item's site; and `state.json`'s `fix_log` and `families`, for the `Change` against `Invariant` attack below.
 4. The declarations the plan names, and only those: the method it edits, the predicate it calls, the
