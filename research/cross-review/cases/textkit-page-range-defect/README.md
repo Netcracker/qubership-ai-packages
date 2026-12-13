@@ -129,3 +129,21 @@ is revision `4641b8ba`, whose §1 still required `AskUserQuestion`.
 - **`pre-askuser`.** The session saw that `AskUserQuestion` was missing and went on, "since you gave the scope and it
   was only needed to pick one" (`pre-askuser/result.md:3`), against that tree's "If a prerequisite is missing, report it
   and stop". It skipped the plan review as "one obvious edit", as the other Sonnet runs at that wording did.
+
+## Results after the restructuring, 2026-12-14
+
+The skill was restructured after the pre-merge check of tree `abb83120`: a route table in §1, one rule for an
+unsettled finding in §5, the fix report in §5d, `references/decisions.md`, and one `next_action` in `review_run.py` for
+`status` and every command's next step. The final tree is `8e230d00` (commit `3d1b10c0`). The runs below are at the
+trees named; the commits between them and the final tree remove text for inputs no case reaches (`restore_from`
+conditions, a second Gradle test task, the diff reviewer's unplanned list) and change nothing these checks grade.
+
+| Model | Run | Tree | Rounds | Checks | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet | `d1` | `a9c18503` | 6 | 7/7 | 2.52 |
+
+Graded by a fresh subagent from the committed files. The plan review ran before the first edit of `paginate.py`
+(`tools.txt` lines 19, 20, 26), and the last round reviewed the final tree (`cr/after-last-round.diff` is empty). Round
+5 went stale because Codex wrote `__pycache__` files during the review, and round 6 reran the same sources. Opus was not
+rerun: the restructuring moved where the plan-review and recovery rules live, and the Sonnet pilot, the model that
+skipped the plan review before §5a changed, ran the case through the new text.

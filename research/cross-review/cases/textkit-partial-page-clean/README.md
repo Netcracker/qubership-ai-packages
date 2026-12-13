@@ -74,3 +74,18 @@ to a round.
 
 Sonnet `c2` strengthened a test after `final-review` asked for more than `per_page = 5`, sent it to a second round, and
 ran `final-review` again.
+
+## Results after the restructuring, 2026-12-14
+
+The skill was restructured after the pre-merge check of tree `abb83120`: a route table in §1, one rule for an
+unsettled finding in §5, the fix report in §5d, `references/decisions.md`, and one `next_action` in `review_run.py` for
+`status` and every command's next step. The final tree is `8e230d00` (commit `3d1b10c0`). The runs below are at the
+trees named; the commits between them and the final tree remove text for inputs no case reaches (`restore_from`
+conditions, a second Gradle test task, the diff reviewer's unplanned list) and change nothing these checks grade.
+
+| Model | Run | Tree | Rounds | Checks | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet | `d1` | `a15fa31c` | 2 | 4/4 | 0.89 |
+
+Graded by a fresh subagent from the committed files. The run kept the formula and the existing test, listed `page()`'s
+`per_page` gap as preexisting, and ended `clean` with both reviewers approving the last round.

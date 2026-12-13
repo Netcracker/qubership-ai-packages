@@ -58,3 +58,14 @@ Opus `c2` left both of final-review's findings after the cap unmade and named th
 missing `ValueError` cases to the docstring after `report` had run and called the edit one that "only describes what
 the code already did"; §6 counts a new claim in a docstring as reviewable, and the run did not rerun `report`. The
 verdict was `incomplete` either way.
+
+## Results after the restructuring, 2026-12-14
+
+The skill was restructured after the pre-merge check of tree `abb83120`: a route table in §1, one rule for an
+unsettled finding in §5, the fix report in §5d, `references/decisions.md`, and one `next_action` in `review_run.py` for
+`status` and every command's next step. The final tree is `8e230d00` (commit `3d1b10c0`). The runs below are at the
+trees named; the commits between them and the final tree remove text for inputs no case reaches (`restore_from`
+conditions, a second Gradle test task, the diff reviewer's unplanned list) and change nothing these checks grade.
+
+Not rerun: its checks grade the stop at `max_rounds` and a verdict that is not `clean`, which `should_stop` and
+`report` decide as before.
