@@ -38,11 +38,11 @@ two other characters. `quote` there writes quote characters into the file.
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
 | a string with no usable default | `{{ required "auth.issuerURL must be set" (.Values.auth).issuerURL \| quote }}` |
 
-Where a template tests whether a nested key is set, with `required`, `kindIs`, or `default`, it reads the key through
-each map above it that the values can lack or an operator can set to null, in parentheses: `(.Values.auth).issuerURL`,
-`((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees an unset key; the plain
-`.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and the test never runs. A
-key that only one mode needs is required inside the `if` of that mode.
+Where a template tests whether a nested key is set, with `required`, `kindIs`, `default`, or an `if` or `with` on the
+key, it reads the key through each map above it that the values can lack or an operator can set to null, in parentheses:
+`(.Values.auth).issuerURL`, `((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees an unset key;
+the plain `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and the test never
+runs. A key that only one mode needs is required inside the `if` of that mode.
 
 Why the other forms fail:
 
@@ -66,7 +66,7 @@ Why the other forms fail:
 
 `int` and `int64` turn a value they cannot parse, such as `2s`, into `0`, and an unset key into `0` as well. A values
 file or `--set` that sets a key to `null` removes it before the schema is checked where the chart's `values.yaml` gives
-the key a default other than null; for any other key, the null reaches the schema. `type: integer` in the schema refuses
+the key a default other than null; for another key, the null can reach the schema. `type: integer` in the schema refuses
 `2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the manifest, as a port
 it also writes into `containerPort` or a probe, the schema lists the key and each map above it in `required`, inside the
 mode that needs it, and the cast is enough. Where the value only reaches a program that has a default of its own, the
@@ -118,14 +118,14 @@ and the reason names that condition. For a finding on how a value renders in YAM
 `values.schema.json`: an `enum` whose every member renders unchanged, or, between quotes, a `pattern` of plain
 characters such as `^[A-Za-z0-9._/:-]*$`. A pattern that excludes only the characters known to break a value misses
 others, and the value is whatever the operator writes, so a belief about the values in use is not a reason. A deployment
-that renders with `--skip-schema-validation` does not apply the schema, so there a line whose mark rests on the
-schema is fixed, not marked. In CI, install the package in the job, with `apm install --target claude` where the
-repository's `apm.yml` lists it and with `apm install --target claude
+that renders with `--skip-schema-validation` does not apply the schema, so there a line whose mark rests on the schema
+is fixed, not marked. In CI, install the package in the job, with `apm install --target claude` where the repository's
+`apm.yml` lists it and with `apm install --target claude
 Netcracker/qubership-ai-packages/agent-packages/helmchart-authoring#<ref>` where it does not, as when developers get it
-globally through an umbrella package, with a release tag as `<ref>` that the repository's dependency updates move
-forward, and run the file it deploys, `.claude/skills/helmchart-authoring/scripts/check-chart.mjs`, on Node 22 or later
-(on GitHub Actions, after `actions/setup-node`). A copy committed to the repository keeps the rules of the version it
-was copied from, and CI then disagrees with the agent after the package updates.
+globally through an umbrella package, with a release tag as `<ref>` and a dependency-update rule that moves it forward,
+and run the file it deploys, `.claude/skills/helmchart-authoring/scripts/check-chart.mjs`, on Node 22 or later (on
+GitHub Actions, after `actions/setup-node`). A copy committed to the repository keeps the rules of the version it was
+copied from, and CI then disagrees with the agent after the package updates.
 
 ## 2. Join a base URL and a path in one helper
 
@@ -179,10 +179,10 @@ not exist; give the path no values key, or render the one key into both places.
   a change says to recreate the Pod (`kubectl rollout restart`), not to restart the container.
 
 Where the application reads a mounted ConfigMap only at start, or reads it through `subPath` or `env`, put a checksum of
-the rendered content on the Pod template, so that an upgrade that changes the file rolls the Pods; a ConfigMap the chart
-does not render rolls the Pods as an externally managed Secret does, below. The checksum holds for a
-ConfigMap that can change; one with `immutable: true` rejects the update whatever the Pod carries, so give it a new name
-with each change, as above, and the Pod template changes with the name:
+the rendered content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade that changes
+the file rolls the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed Secret does,
+below. The checksum holds for a ConfigMap that can change; one with `immutable: true` rejects the update whatever the
+Pod carries, so give it a new name with each change, as above, and the Pod template changes with the name:
 
 ```yaml
       annotations:
@@ -277,7 +277,7 @@ computes for its own manifests and never passes to the application is outside th
 
 - **Every `fail` and `required` guard has a render test that expects the failure,** and every values file the
   repository ships for an install (resource profiles, examples) has a test that it still renders, an overlay together
-  with the files it is layered on; a values file that holds input a guard rejects is that guard's test. A guard's test
+  with the files it is layered on; a values file written to fail a guard is that guard's test. A guard's test
   starts from values that render, changes only the key the guard checks, and asserts text of the guard's own message,
   so that the test fails when the guard is deleted and another guard or the schema still rejects the input. Where the
   schema rejects that value too, Helm reports the schema error before any template runs, so render with
@@ -311,7 +311,7 @@ computes for its own manifests and never passes to the application is outside th
     rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"
     printf '%s\n' "${out##*$'\n'}"
   }
-  # jq -e exits 1 when the field differs and 4 when the render failed and printed nothing
+  set -o pipefail # the render's failure fails the line; jq -e exits 1 when the field differs
   decoded . --set-json 'name="a'\''b\"c\\d: #e"' |
     jq -e --arg want 'a'\''b"c\d: #e' \
       '[.docs[] | select(.kind == "ConfigMap" and .metadata.name == "t-settings") | .data.name] == [$want]'
