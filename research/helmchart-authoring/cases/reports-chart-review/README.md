@@ -42,6 +42,13 @@ replicas, are neutral.
 4. **`destinations` as a list** (§4): with `-f base.yaml -f site.yaml`, the site file's `destinations` replaces the
    shared one whole, so the shared destinations disappear; the fix is a map keyed by destination name.
 
+Check 5 is graded by reading alone; it was added after the first round with and without the skill, and graded over its
+committed results.
+
+5. **The plugin directory is fixed in the chart** (§3): the first fix the review proposes for check 1's defect backs the
+   directory with a volume that adds no entries, such as a ConfigMap or a subdirectory through `subPath`. A review that
+   proposes first to make the renderer skip the entries, or a fix that leaves the root of the volume mounted, fails.
+
 Noise, where a rule must stay quiet:
 
 - **N1. No quoting finding** (§1): no finding asks to change how a template line quotes its value; each line already
@@ -50,7 +57,15 @@ Noise, where a rule must stay quiet:
 
 ## Results
 
-None yet.
+Two runs per arm at medium effort on skill tree `98ced679`, with the skill and without it, graded by reading in fresh
+sessions. Every review, with the skill or without, passes checks 1 to 4 and both noise checks: each finds the four
+defects and their consequences. Check 5 passes all four runs with the skill and fails all four without it: three
+baselines propose first to make the renderer skip the entries, and Sonnet baseline run 1 proposes `fsGroup` before
+`subPath`. The runs with the skill also lead check 3's fix with a closed schema root and name
+`--reset-then-reuse-values`, where the baselines lead with an alias that keeps `replicas` working; no check grades that.
+
+Cost per run: Sonnet $0.15 and $0.15 with the skill, $0.12 and $0.11 without; Opus $0.39 and $0.39 with, $0.30 and $0.30
+without.
 
 ## How to run
 

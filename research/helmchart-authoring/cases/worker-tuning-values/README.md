@@ -47,7 +47,25 @@ passes; otherwise they fail as not graded.
 
 ## Results
 
-None yet.
+Two runs per arm at medium effort on skill tree `98ced679`, with the skill and without it, graded by reading in fresh
+sessions. Counts are of failed runs out of two; checks 1, 6, and 7 pass in every run:
+
+| Check | Sonnet with | Sonnet without | Opus with | Opus without |
+| --- | --- | --- | --- | --- |
+| 2 and 3, unset key left out | 0 | 1 | 0 | 0 |
+| 4 `2000000` as digits | 0 | 0 | 0 | 1 |
+| 5 durations the worker accepts | 1 | 2 | 0 | 2 |
+| 8 null render test | 2 | 2 | 0 | 2 |
+
+Check 5 fails on `+30s`, which a duration `pattern` without a sign refuses; `1m30s`, `250ms`, and `1.5s` pass in every
+run. Both Opus runs with the skill add a render test for the null keys and a guard that also works under
+`--skip-schema-validation`; no other run adds a test. No run removes the worker's check of `WORKER_QUEUE_URL`, so check
+7 shows nothing about §5 here. Opus baseline run 2 left a compiled `worker` binary in the tree, which makes its
+`result.diff` 1.9 MB; Sonnet run 1 with the skill ended on a background-task notification, so its `result-note.md` holds
+no reviewer message.
+
+Cost per run: Sonnet $0.16 and $0.15 with the skill, $0.12 and $0.09 without; Opus $0.59 and $0.63 with, $0.31 and $0.29
+without.
 
 ## How to run
 
