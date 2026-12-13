@@ -234,12 +234,13 @@ A rule is one requirement that a checker can turn into a test with a definite re
   the one that chose the engine. An internal field layout or function name belongs in the code; a field of a published
   interface or of a persisted format that the record decides is part of the contract, and a rule states it. For a
   diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the setting, or
-  the member at fault, and, where the accepted values form a set, those values. How the text is worded or formatted
-  belongs in the code, also where someone chose it: "a circular-reference error names the spreadsheet cells in the
-  cycle" is a rule, and "the message puts each cell address in parentheses" is not. Where a program matches the text,
-  such as a print queue that pauses when a printer message starts with `Out of paper`, the text is a published
-  interface. Where you cannot tell whether a program matches the text, and no one can answer now, keep the text in a
-  rule with an open point that asks, as **Retelling of the code** does.
+  the member at fault, and, where the accepted values form a set, those values. How the text is worded, formatted,
+  escaped, or truncated, including any advice it gives, belongs in the code, also where someone chose it: "a
+  circular-reference error names the spreadsheet cells in the cycle" is a rule, and "the message puts each cell address
+  in parentheses" is not. Where a program matches the text, such as a print queue that pauses when a printer message
+  starts with `Out of paper`, the text is a published interface. Where you cannot tell whether a program matches the
+  text, and no one can answer now, keep the text in a rule with an open point that asks, as **Retelling of the code**
+  does.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -335,7 +336,7 @@ takes those additions (**Immutability**). A rule with no check yet has no entry.
 record governs, such as a JSON Schema, need not encode every rule: its validation confirms the rules it encodes, and for
 a rule it leaves out, name the separate check where one exists. A requirement that only asks for a test of another rule
 of the record is not a rule of its own: that rule is the requirement, and its check joins **Confirmation** when it
-lands. How the system is tested, such as in every browser the product supports, or which kind of test every endpoint
+lands. How the system is tested, such as with no network access from any test, or which kind of test every endpoint
 has, is a decision.
 
 **Implementation notes** gives the agent that writes the code the recommended way to meet the rules, an example, and
