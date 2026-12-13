@@ -8,7 +8,7 @@ status, ISO 8601 dates, and accepted records that a new record supersedes rather
 edit, apart from their confirming checks and implementation notes. Only a
 decision becomes a rule: a defect in the code goes to the user as a proposed
 issue, a dependency's own guarantee is at most a fact in **Context**, and a
-requirement that only retells the code, such as the largest value a type holds,
+requirement that only retells the code, such as the buffer size a file copy uses,
 gets no rule. A record
 stays in the repository's existing directory, or in `docs/adr/` with a
 `NNNN-kebab-slug.md` filename where there is none.
