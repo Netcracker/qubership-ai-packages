@@ -109,7 +109,7 @@ def prepare_repository(case: Path, work: Path, *, review: bool = False, trigger:
     workspace_git(session, "checkout", "-q", "--detach", "FETCH_HEAD")
     if imported.exists():
         shutil.rmtree(imported)
-    if not review and not (case / "tag").is_file():
+    if not review and not (case / "tag").is_file() and (case / "change.patch").is_file():
         workspace_git(session, "apply", "--index", "--", str(case / "change.patch"))
         workspace_git(session, "-c", "user.name=Case Author", "-c", "user.email=case@example.invalid",
                       "-c", "commit.gpgSign=false", "commit", "-q", "-F", str(case / "change-message.txt"))
@@ -269,12 +269,19 @@ def collect_fixture_files(case: Path, work: Path, skills_root: str = ".claude") 
 
 
 def collect_repository(case: Path, work: Path, result: dict, name: str,
-                       gradle: GradleConfig | None = None) -> None:
+                       gradle: GradleConfig | None = None, root: Path | None = None) -> None:
+    """Write the session's diff, run.txt, and the output of build.sh or the Gradle tests to work/out/.
+
+    build.sh gets the checkout as its argument and, where root is given, the runner's repository root as
+    SKILL_CASE_REPO, which the session's environment does not hold.
+    """
     session = work / "session"
     out = work / "out"
     base = (case / "base").read_text().strip()
     head = (work / "case-head").read_text().strip()
-    production = [line.strip() for line in (case / "production-paths").read_text().splitlines() if line.strip()]
+    task = not (case / "tag").is_file() and not (case / "change.patch").is_file()
+    production = [] if task else [
+        line.strip() for line in (case / "production-paths").read_text().splitlines() if line.strip()]
     excluded = [f":(exclude){path}" for path in production]
     workspace_git(session, "add", "-A", "-N")
     changes = workspace_git(session, "diff", "--binary", base, "--", ".", *excluded)
@@ -294,24 +301,32 @@ def collect_repository(case: Path, work: Path, result: dict, name: str,
     (out / "run.txt").write_text(metrics, encoding="utf-8")
     build = case / "build.sh"
     with (out / f"{name}-build.txt").open("wb") as report:
+        if task:
+            if gradle:
+                report.write(gradle_tests.run("result").encode())
+            else:
+                run_build(build, session, report, "result", root)
+            return
         if gradle:
             report.write(gradle_tests.run("fix").encode())
         else:
-            run_build(build, session, report, "fix")
+            run_build(build, session, report, "fix", root)
         if production:
             workspace_git(session, "restore", "--source", base, "--staged", "--worktree", "--", *production)
         try:
             if gradle:
                 report.write(gradle_tests.run("base").encode())
             else:
-                run_build(build, session, report, "base")
+                run_build(build, session, report, "base", root)
         finally:
             if production:
                 workspace_git(session, "restore", "--source", head, "--staged", "--worktree", "--", *production)
 
 
-def run_build(build: Path, session: Path, report, label: str) -> None:
-    result = subprocess.run(["sh", build, session], cwd=session, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+def run_build(build: Path, session: Path, report, label: str, root: Path | None = None) -> None:
+    env = None if root is None else {**os.environ, "SKILL_CASE_REPO": str(root)}
+    result = subprocess.run(["sh", build, session], cwd=session, env=env, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
     report.write(f"on the {label} (build.sh exited with {result.returncode}):\n".encode())
     for line in result.stdout.splitlines():
         report.write(b"  " + line + b"\n")

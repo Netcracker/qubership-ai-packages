@@ -57,11 +57,11 @@ The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs 
 ## Testing a skill against its cases
 
 A skill can have regression cases under `research/<package>/cases/<case>/`: the input in `prompt.md` (frozen notes, or
-the task for a repository pinned at a tag), the output of each model and effort under `<model>-<effort>/` (`result.md`,
-or `result.diff` for a change to a repository: the change is the skill's output, and the files it touches belong to the
-repository, not to the case), and a `README.md` with the checks the output has to pass and the way to run the case. The
-cases stay out of `agent-packages/<package>/`, because `apm install` copies the whole package directory into every
-consumer's `apm_modules/`.
+the task for a repository pinned at a tag or a commit), the output of each model and effort under `<model>-<effort>/`
+(`result.md`, or `result.diff` for a change to a repository: the change is the skill's output, and the files it touches
+belong to the repository, not to the case), and a `README.md` with the checks the output has to pass and the way to run
+the case. The cases stay out of `agent-packages/<package>/`, because `apm install` copies the whole package directory
+into every consumer's `apm_modules/`.
 
 - **Run the skill as a consumer gets it.** Copy the skill at the revision under test to a directory outside the
   checkout, and start the session outside the checkout too. A session that reads the skill inside the checkout also
