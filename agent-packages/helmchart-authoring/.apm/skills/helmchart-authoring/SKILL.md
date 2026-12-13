@@ -72,19 +72,20 @@ Why the other forms fail:
 file or `--set` that sets a key to `null` removes it before the schema is checked where the `values.yaml` of the chart
 that owns the key gives it a default other than null; for another key, the null can reach the schema. `type: integer` in
 the schema refuses `2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the
-manifest, as a port it also writes into `containerPort` or a probe, the schema lists the key and each map above it in
-`required`, inside the mode that needs it, and types each such map as `object` alone, and the cast is enough. Where the
-value only reaches a consumer that has a default of its own, a program or Kubernetes for an optional field such as a
-Deployment's `replicas`, the key is not `required` and its schema admits null in its `type`, as `["integer", "null"]`
-does, and in its `enum` where it has one, so an operator's null passes whether or not `values.yaml` lists the key, and
-the template leaves the entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if`
-also drops `0` and `false`, and `hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that
-prints nothing for a null value, so the consumer falls back to its default (§5). A value the schema cannot type, such as
-a duration that has to parse, is checked in a helper that `fail`s with the key's name. Where the schema does not check
-the values a template reads, as where the chart's own deployments render with `--skip-schema-validation`, or in a
-library chart's helper, which reads the values of the chart that includes it while the library's schema checks only its
-own, what the chart needs from the schema, such as a `required` key, a closed object, or a type a cast relies on, also
-has a template guard.
+manifest and has no fallback of its own, as a port it also writes into `containerPort` or a probe, the schema lists the
+key and each map above it in `required`, inside the mode that needs it, and types each such map as `object` alone, and
+the cast is enough. Where the value only reaches a consumer that has a default of its own, a program or Kubernetes for
+an optional field such as a Deployment's `replicas`, the key is not `required` and its schema admits null in its `type`,
+as `["integer", "null"]` does, and in its `enum` where it has one, so an operator's null passes whether or not
+`values.yaml` lists the key, and the template leaves the entry out for an unset key, with an `if` around it that tests
+`kindIs "invalid"` (a plain `if` also drops `0` and `false`, and `hasKey` passes a key set to null, which the cast then
+renders as `0`) or a helper that prints nothing for a null value, so the consumer falls back to its default (§5). A key
+for which the template computes a fallback, such as a Service port that defaults to the container port, admits null the
+same way and renders the fallback. A value the schema cannot type, such as a duration that has to parse, is checked in a
+helper that `fail`s with the key's name. Where the schema does not check the values a template reads, as where the
+chart's own deployments render with `--skip-schema-validation`, or in a library chart's helper, which reads the values
+of the chart that includes it while the library's schema checks only its own, what the chart needs from the schema, such
+as a `required` key, a closed object, or a type a cast relies on, also has a template guard.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version, or
 a numeric ID, has `"type": "string"` in `values.schema.json`, or `["string", "null"]` where its consumer has a default
@@ -185,16 +186,17 @@ not exist; give the path no values key, or render the one key into both places.
   how to apply a change says to recreate the Pod (`kubectl rollout restart`, or deleting the Pods under `OnDelete`,
   below), not to restart the container.
 
-So in the first two cases the old Pods of a rollout can read the new configuration. Where the old revision cannot read
-it, give the ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it
-readable by both revisions. Helm deletes the old name at upgrade, so with a new name an old replica whose `env` or
-`envFrom` names it without `optional: true` fails to start when it restarts before the rollout ends; such a ConfigMap
-keeps its name, stays mutable, and stays readable by both revisions instead.
+So in the first two cases, and where an entrypoint copies the files at every container start, the old Pods of a rollout
+can read the new configuration. Where the old revision cannot read it, give the ConfigMap a new name with each change,
+such as one suffixed with a checksum of its content, or keep it readable by both revisions. Helm deletes the old name at
+upgrade, so with a new name an old replica whose `env` or `envFrom` names it without `optional: true` fails to start
+when it restarts before the rollout ends; such a ConfigMap keeps its name, stays mutable, and stays readable by both
+revisions instead.
 
-Where a consumer of a ConfigMap picks up a change only when its Pod starts, as one that reads the file only at start,
-through `subPath`, `env`, or `envFrom`, or from a copy an init container makes, put a checksum of the rendered content
-on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade that changes the file rolls the
-Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed Secret does, below. The checksum
+Where a consumer of a ConfigMap picks up a change only when its container starts, as one that reads the file only at
+start, through `subPath`, `env`, or `envFrom`, or from a copy an init container makes, put a checksum of the rendered
+content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade that changes the file rolls
+the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed Secret does, below. The checksum
 holds for a ConfigMap that can change; one with `immutable: true` rejects the update whatever the Pod carries, so give
 it a new name with each change where the paragraph above allows one, and the Pod template changes with the name:
 
@@ -304,7 +306,7 @@ passes to the application is outside this rule.
   one that omits it. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer
   with its own default, the render has no entry for it; where the template computes a fallback, such as
   `.Chart.AppVersion` for an image tag, the render holds the fallback. A second test sets the key to a value of another
-  type, such as `2s` for an integer or, through `--set-json`, since `--set` keeps `1.10` a string, a number for a
+  type, such as `2s` for an integer, or a number for a string, set through `--set-json` since `--set` keeps `1.10` a
   string, and expects the render to fail naming the key. A cast such as `int` renders the removed key as `0`, so a
   schema edit that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
 - **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the field with
