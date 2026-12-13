@@ -4,7 +4,6 @@ The rule this case was written for, `test-authoring` §4 *The inputs of a decisi
 the group 4 change after its pilot: no check separated the old skill from the new one. The case stays as the record of
 that pilot and as the input a later version of the rule has to separate.
 
-
 A regression case for `final-review`, written for #341 (a cache key took the raw `PATH` and `--jobs`, and review passed
 it). The fixture is `runcache`, a store of test results that CI hosts share. The change under review makes
 `cache_key` take the argument vector and the environment, and hashes `" ".join(argv)` and `env["PATH"]` with the tool
