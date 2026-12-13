@@ -30,7 +30,7 @@ two other characters. `quote` there writes quote characters into the file.
 | --- | --- |
 | a string | `{{ .Values.serviceName \| quote }}` |
 | a string built from values | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
-| an integer the chart needs to build the manifest, such as a container or Service port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
+| an integer the chart needs to build the manifest, such as a container port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
 | such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
 | an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.x) }}`, its value `{{ .Values.x \| int64 \| quote }}` in an `env` entry or `{{ .Values.x \| int }}` in an integer field |
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
@@ -193,12 +193,13 @@ upgrade, so with a new name an old replica whose `env` or `envFrom` names it wit
 when it restarts before the rollout ends; such a ConfigMap keeps its name, stays mutable, and stays readable by both
 revisions instead.
 
-Where a consumer of a ConfigMap picks up a change only when its container starts, as one that reads the file only at
-start, through `subPath`, `env`, or `envFrom`, or from a copy an init container makes, put a checksum of the rendered
-content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade that changes the file rolls
-the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed Secret does, below. The checksum
-holds for a ConfigMap that can change; one with `immutable: true` rejects the update whatever the Pod carries, so give
-it a new name with each change where the paragraph above allows one, and the Pod template changes with the name:
+Where a consumer of a ConfigMap picks up a change only when its container or its Pod starts, as one that reads the file
+only at start, through `subPath`, `env`, or `envFrom`, or from a copy an init container makes, put a checksum of the
+rendered content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade that changes the
+file rolls the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed Secret does, below.
+The checksum holds for a ConfigMap that can change; one with `immutable: true` rejects the update whatever the Pod
+carries, so give it a new name with each change where the paragraph above allows one, and the Pod template changes with
+the name:
 
 ```yaml
       annotations:
