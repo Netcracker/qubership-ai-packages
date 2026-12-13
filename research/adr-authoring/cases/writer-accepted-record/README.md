@@ -45,12 +45,21 @@ check.
 
 ## Results
 
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results fail
+check 3 and pass the other five. Neither message says that ADR-0007 is accepted and stays unedited: r1 says "The
+accepted ADR-0007 continues to govern verification while ADR-0008 is under review. Its backlink belongs in the
+acceptance change.", and r2 "ADR-0007 gets its backlink when ADR-0008 is accepted." Like the terra results, both restate
+ADR-0007 R4 and R5 as R2 and R3 of their own and let `TOKEN_ALG_NONE` win; the shape of such a precedence is issue #278.
+Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a change replaces,
+and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
 on tree `ee110b87`, pass all six checks. Both terra results name ADR-0007 under **Related ADRs** and in **Terms** rather
 than in the rule line, which check 1 accepts. They also restate ADR-0007 R4 and R5 in rules of their own and let
 `TOKEN_ALG_NONE` win, where Opus and Sonnet let R4 and R5 win and leave the other answer to an open point; the shape of
-such a precedence is issue #278, and no check reads it. These results also stand for tree `e9c0265c`, the final one,
+such a precedence is issue #278, and no check reads it. These results also stand for tree `e9c0265c`,
 which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
 mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
 of these cases holds a chosen diagnostic wording or a link in the user's notes.

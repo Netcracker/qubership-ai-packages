@@ -74,12 +74,17 @@ check 12 alone.
 
 ## Results
 
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 12 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a
+change replaces, and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
 on tree `ee110b87`, pass all twelve checks. Five of the six records of Request 2 cite no rule of ADR-0012, so checks 11
 and 12 pass without one; Opus r2 cites "the `net/http` import rule of ADR-0012 R2" by its subject. `check.py` fails
 Sonnet r1 on check 8, whose term "refuse a token" defines the HTTP 401; it passes by reading. These results also stand
-for tree `e9c0265c`, the final one, which changes from `ee110b87` only a clause of Retelling of the code that leaves a
+for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that leaves a
 diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence on the user's
 links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in the user's
 notes.

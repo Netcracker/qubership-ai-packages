@@ -127,6 +127,16 @@ point at it, so each passes check 19.
 
 ## Results
 
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. r1 passes all
+nineteen checks. r2 fails check 19 with the Justification sentence "In `legacy` mode, the outcome for a service account
+token follows from the provider configuration in ADR-0004 R1 and the unknown-issuer check in ADR-0003 R4.", which only
+says that the two rules still apply; `check.py` passes it. `check.py` fails r1 on checks 2, 3, 7, and 17 and r2 on check
+7; they pass by reading: the service account branch sits in a nested bullet, there is one tenant rule, and the link to
+example/platform ADR-0012 is a search URL whose text names the repository. Tree `e968671c` changes from `e9c0265c` only
+the wording of the **Precedence** sentence on the rules a change replaces, and keeps what it asks, so the results below
+that stand for `e9c0265c` stand for it as well.
+
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
 `ee110b87`, Opus r1 fails checks 5 and 6 (the topology file and the mode `legacy` in its Justification and a Negative
@@ -137,7 +147,7 @@ Sonnet r2 checks 4, 5, 15, and 18. That is three failures for Opus and eight for
 `88a72faf` below and five to nine for Sonnet on the earlier trees of #252; the copies that remain are issue #284.
 `check.py` fails check 18 for both Opus results and both terra results, whose `netcracker` sits only in an open point,
 and terra r2 on check 7, whose tenant rule says "non-M2M"; they pass by reading. These results also stand for tree
-`e9c0265c`, the final one, which changes from `ee110b87` only a clause of Retelling of the code that leaves a
+`e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that leaves a
 diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence on the user's
 links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in the user's
 notes.

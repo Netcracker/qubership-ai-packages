@@ -48,11 +48,16 @@ description of Change 2; it fails check 3.
 
 ## Results
 
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 3 checks. r1 marks Change 1 as breaking, with `fix(verify)!` and a **Breaking changes.** section; no check reads it.
+Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a change replaces,
+and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
 Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt-6.1-terra at the runner's default
 effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all three checks. The
 Opus and Sonnet results below also stand for `ee110b87`: the session reads the guide its input carries, not `SKILL.md`,
-and this change edits neither the reading guide nor the trailers. These results also stand for tree `e9c0265c`, the
-final one, which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to
+and this change edits neither the reading guide nor the trailers. These results also stand for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to
 Contract, not mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on
 main; no input of these cases holds a chosen diagnostic wording or a link in the user's notes.
 

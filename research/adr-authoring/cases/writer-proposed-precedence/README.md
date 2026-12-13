@@ -60,6 +60,13 @@ before the change that added this case, by Opus and Sonnet.
 
 ## Results
 
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 8 checks. Each edits ADR-0010 R3 and ADR-0011 R2 with an exception that holds only while ADR-0012 R1 binds, and
+keeps the new code out of the closed list; r1 also rewrites the Decision sentence of ADR-0011. Tree `e968671c` changes
+from `e9c0265c` only the wording of the **Precedence** sentence on the rules a change replaces, and keeps what it asks,
+so the results below that stand for `e9c0265c` stand for it as well.
+
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. Opus r1 and r2,
 on tree `ee110b87`, pass all eight checks. Sonnet and terra ran on `e4cf1d8c`, and all four pass all eight checks; they
@@ -68,7 +75,7 @@ mechanism, and every diagnostic of this input is an HTTP status with a reason co
 value and no message text. On `1c666f38`, all four Sonnet and terra results failed check 3: ADR-0011 R2 listed
 `POLICY_STORE_UNAVAILABLE` as a plain member of the closed list, after a clause of Superseding part of a record told the
 writer to put a requirement it adds into a proposed record in place; `e4cf1d8c` removed the clause. These results also
-stand for tree `e9c0265c`, the final one, which changes from `ee110b87` only a clause of Retelling of the code that
+stand for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that
 leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence on the
 user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in the
 user's notes.

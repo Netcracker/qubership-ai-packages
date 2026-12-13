@@ -47,6 +47,14 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results fail
+check 4 and pass the other seven: their implementation notes name `strconv.ParseInt(value, 10, 32)`, and r1 also
+`loadSettings`, the failure of Opus r2 and terra r2 below. `check.py` fails both on check 3, whose log-text rule has an
+open point that asks whether a consumer matches the text, and r1 on check 5, whose boundary rule asks for no test; they
+pass by reading. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a
+change replaces, and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
 `ee110b87`, four results pass all eight checks. Opus r2 and terra r2 fail check 4: their implementation notes name
@@ -54,7 +62,7 @@ Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default
 **Terms** entry for "stops the start", which check 4 does not read. `check.py` fails check 3 for Opus r1, Sonnet r2, and
 both terra results, whose open point asks about "the text that R2 sets" without quoting it; they pass by reading.
 Earlier trees of the same day, `1c666f38` and `dcaf2c3a`, passed all eight checks in all four Sonnet and terra results.
-These results also stand for tree `e9c0265c`, the final one, which changes from `ee110b87` only a clause of Retelling of
+These results also stand for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of
 the code that leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting
 sentence on the user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a
 link in the user's notes.
