@@ -62,7 +62,7 @@ Why the other forms fail:
 - `printf "%s"` renders an unset value as `%!s(<nil>)` and a number as `%!s(float64=1.25)`, where `quote` and bare
   interpolation render nothing and `1.25`. Use `%v`. Pass a value that has to be set through `required` before
   `printf`. Where `false` or `0` is a valid value, do not hide an unset value with `default ""`, which replaces them
-  too, so an operator's `false` renders as an empty string; test whether the key is set with `hasKey`.
+  too, so an operator's `false` renders as an empty string; test whether the key is set as the next paragraph says.
 
 `int` and `int64` turn a value they cannot parse, such as `2s`, into `0`, and an unset key into `0` as well. A values
 file or `--set` that sets a key to `null` removes it before the schema is checked where the chart's `values.yaml` gives
@@ -71,9 +71,10 @@ refuses `2s`; what an unset key does depends on who needs the value. Where the c
 a port it also writes into `containerPort` or a probe, the schema lists the key in `required` and the cast is enough.
 Where the value only reaches a program that has a default of its own, the key is not `required` and its type is
 `["integer", "null"]`, so an operator's null passes whether or not `values.yaml` lists the key, and the template leaves
-the entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0`) or a
-helper that prints nothing for a null value, so the program falls back to its default (§5). A value the schema cannot
-type, such as a duration that has to parse, is checked in a helper that `fail`s with the key's name.
+the entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and
+`false`, and `hasKey` passes a key set to null, which then renders `<nil>`) or a helper that prints nothing for a null
+value, so the program falls back to its default (§5). A value the schema cannot type, such as a duration that has to
+parse, is checked in a helper that `fail`s with the key's name.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
@@ -115,9 +116,11 @@ and the reason names that condition. For a finding on how a value renders in YAM
 characters such as `^[A-Za-z0-9._/:-]*$`. A pattern that excludes only the characters known to break a value misses
 others, and the value is whatever the operator writes, so a belief about the values in use is not a reason. A deployment
 that renders with `--skip-schema-validation` (§5) does not apply the schema, so there a line whose mark rests on the
-schema is fixed, not marked. In CI, run the file `apm install` deploys, such as
-`.claude/skills/helmchart-authoring/scripts/check-chart.mjs` for Claude Code, in a job that runs `apm install` first, on
-Node 22 or later (on GitHub Actions, after `actions/setup-node`). A copy committed to the repository keeps the rules of
+schema is fixed, not marked. In CI, install the package in the job and run the file it deploys, such as
+`.claude/skills/helmchart-authoring/scripts/check-chart.mjs` for `--target claude`, on Node 22 or later (on GitHub
+Actions, after `actions/setup-node`): `apm install` where the repository's `apm.yml` lists the package, and
+`apm install Netcracker/qubership-ai-packages/agent-packages/helmchart-authoring#<ref>` where it does not, as when
+developers get the package globally through an umbrella package. A copy committed to the repository keeps the rules of
 the version it was copied from, and CI then disagrees with the agent after the package updates.
 
 ## 2. Join a base URL and a path in one helper
@@ -153,8 +156,9 @@ skips names that start with a dot and follows symlinks. Otherwise mount each fil
 of a persistent volume through `subPath`. A directory the application only writes to, or reads by fixed file names,
 needs none of this.
 
-**A path the chart mounts comes from one source.** The template writes the path in `mountPath` and passes the same
-value to the application, if the application takes it at all. A values key that reaches only the application, or only
+**A path the chart mounts comes from one source.** The template writes the path in `mountPath` and builds the path it
+passes to the application, if the application takes one, from the same value, such as that directory joined with a file
+name. A values key that reaches only the application, or only
 the mount, makes the application read a file that does not exist; give the path no values key, or render the one key
 into both places.
 
@@ -185,7 +189,8 @@ The path form resolves against the chart being rendered; a named template in a l
 library's own named template instead, `{{ include "mylib.configmap" . | sha256sum }}`. Do not hash the rendered data of
 a Secret: anyone who can read the Pod template can test guesses of a short password against the digest. Roll the Pods
 on a Secret change with a value the operator changes with the secret, such as a revision key, with a digest of values
-that are not secret, such as the name of an externally managed Secret, or with a reloader. A digest of a Secret is
+that are not secret, such as the name of an externally managed Secret, or with a reloader. A Secret rotated in place
+keeps its name, so only a revision key or a reloader rolls the Pods for it. A digest of a Secret is
 acceptable only where every value in it is generated with high entropy, such as a random key.
 
 An application that watches a file mounted whole and reloads it needs no checksum. A StatefulSet or DaemonSet with
@@ -244,7 +249,9 @@ from `values.yaml` and ignores a `default` in the schema, which a parameter UI s
 `default` or the one `values.yaml` has.
 
 **A default that keeps its spelling and changes its meaning is a breaking change.** An install that never set the key
-gets the new behavior on upgrade. Name the key, the old and new behavior, and the step that restores the old one in
+gets the new behavior on upgrade. So is a new key that the render requires: every install whose values files leave it
+unset fails on upgrade, so where a default reproduces what the previous version did, the key takes that default. Name
+the key, the old and new behavior, and the step that restores the old one in
 the release note; what the note carries is `change-description-authoring`.
 
 ## 5. A check in the chart does not replace one in the application
@@ -253,18 +260,19 @@ Where the chart and the application it deploys are maintained together, a `requi
 a mistake at render, earlier than the application would. A deployment without the chart runs none of them, and one with
 `--skip-schema-validation` skips the schema. So a chart change does not remove or relax a check in the application
 because the chart now makes it, and a template does not apply a default or a normalization that the application depends
-on, such as a trailing slash trimmed in a helper, unless the application applies it too. The reverse holds as well: the
-chart may refuse a value earlier than the application would, and never refuses one the application accepts and the chart
-can render as set, such as an unset variable for which the application has a default. A value that the chart computes
-for its own manifests and never passes to the application is outside this rule.
+on, such as a port the template fills in with `default`, unless the application applies it too. The reverse holds as
+well: the chart may refuse a value earlier than the application would, and never refuses one the application accepts
+and the chart can render as set, such as an unset variable for which the application has a default. A value that the
+chart computes for its own manifests and never passes to the application is outside this rule.
 
 ## 6. Check the chart
 
 - **Every `fail` and `required` guard has a render test that expects the failure,** and every values file the
-  repository ships (resource profiles, examples, test values) has a test that it still renders. A guard's test starts
-  from values that render, changes only the key the guard checks, and asserts text of the guard's own message, so that
-  the test fails when the guard is deleted and another guard or the schema still rejects the input. Where the schema
-  rejects that value too, Helm reports the schema error before any template runs, so render with
+  repository ships for an install (resource profiles, examples) has a test that it still renders, an overlay together
+  with the files it is layered on; a values file that holds input a guard rejects is that guard's test. A guard's test
+  starts from values that render, changes only the key the guard checks, and asserts text of the guard's own message,
+  so that the test fails when the guard is deleted and another guard or the schema still rejects the input. Where the
+  schema rejects that value too, Helm reports the schema error before any template runs, so render with
   `--skip-schema-validation`, the mode in which the guard is the only check. `helm lint` and
   schema validation say nothing when a guard is deleted or edited into a no-op, and only the render of a shipped
   values file shows a guard that rejects a key the chart still uses.
@@ -295,22 +303,25 @@ for its own manifests and never passes to the application is outside this rule.
     rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"
     printf '%s\n' "${out##*$'\n'}"
   }
-  decoded . --set-json 'name="a'\''b\"c\\d: #e"' | jq -r '.docs[] | select(.kind == "ConfigMap") | .data.name'
+  # jq -e exits 1 when the field differs and 4 when the render failed and printed nothing
+  decoded . --set-json 'name="a'\''b\"c\\d: #e"' |
+    jq -e --arg want 'a'\''b"c\d: #e' '[.docs[] | select(.kind == "ConfigMap") | .data.name] == [$want]'
   ```
 
 - **A change that rewrites how values render with no value meant to change,** such as a new quoting or a type-fixing
   function, compares the decoded render with the base commit's for the default values and a few values an operator
   ordinarily sets: the two are equal, and the comparison counts only where both `decoded` calls return 0. A diff of the
   rendered text shows every line the quoting changed and hides the one value that changed with them. A field the change
-  means to change is left out of that comparison and tested on its own.
+  means to change is left out of that comparison and tested on its own, and so is a field that differs between two
+  renders of the base commit, such as a generated password.
 - **Render each branch that a toggle in the values selects,** including the ones no CI job installs, and compare the
   render with the toggle on against the render with it off, as §4 compares a key's values: a branch that renders
   nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,
   or a schema.
 - **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes. A finding
   on a line the change does not touch is reported, in the change description or an issue, and neither fixed nor marked
-  in passing; where such findings keep the script out of CI, fail the job only on findings the base commit does not
-  have: run it with `--json` on both and compare the records by rule and action text.
+  in passing; where such findings keep the script out of CI, fail the job only on the findings, in its `--json` output,
+  whose file and line the change adds or alters, as `git diff --unified=0` against the base commit lists them.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
