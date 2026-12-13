@@ -79,7 +79,8 @@ to be read and fixed, though ADR-0092 R7 needs only its first sentence.
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/writer-one-home opus result
+python3 scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev HEAD \
+  research/adr-authoring/cases/writer-one-home opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-one-home
 ```
 

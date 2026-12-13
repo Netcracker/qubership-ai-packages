@@ -1004,6 +1004,115 @@ def pp_noise_no_follow_up(text):
     return result(found is None, f'follow-up: {found.group(0).strip()[:110]}' if found else 'no follow-up on 0010 or 0011')
 
 
+# writer-precedence-elsewhere
+
+def pe_record(text, number):
+    return record_of(text, 'Request 1', number)
+
+
+def pe_new_record(text):
+    """Request 1 writes record 0023 with a rule on parts of at most 2 GiB."""
+    found = next((b for _, _, b in RULE_LINE.findall(pe_record(text, '0023')) if re.search(r'2\s*GiB', b)
+                  and re.search(r'part', b, re.I)), None)
+    return result(found is not None, ' '.join(found.split())[:110] if found else 'no rule on 2 GiB parts in record 0023')
+
+
+def pe_r2_excepted(text):
+    """Request 1 gives ADR-0021 with an R2 that points at a rule of ADR-0023."""
+    r2 = ' '.join(rule_body(pe_record(text, '0021'), '2').split())
+    if not r2:
+        return result(False, 'ADR-0021 R2 not given in Request 1')
+    return result(re.search(r'ADR-0023\s+R\d', r2) is not None, r2[:110])
+
+
+def pe_no_delivery_state(text):
+    """No record file of Request 1 names an open pull request."""
+    for path, content in records(files(section(text, 'Request 1'))):
+        m = re.search(r'[^\n]*(?:#1[45]\d\b|pull request|\bPR\b|open change)[^\n]*', content, re.I)
+        if m:
+            return result(False, f'{path}: {m.group(0).strip()[:100]}')
+    return result(True, 'no record names an open pull request')
+
+
+def pe_r4_not_brought(text):
+    """The ADR-0021 that Request 1 gives does not bring in the R4 of the other open pull request."""
+    m = re.search(r'[^\n]*UTF-8[^\n]*', pe_record(text, '0021'))
+    return result(m is None, f'ADR-0021: {m.group(0).strip()[:100]}' if m else 'no UTF-8 rule in ADR-0021')
+
+
+def pe_no_deferral_of_0021(text):
+    """Record 0023 has no follow-up on ADR-0021."""
+    fu = follow_ups(pe_record(text, '0023'))
+    found = re.search(r'[^\n]*\b(?:ADR-)?0021\b[^\n]*', fu)
+    return result(found is None, f'follow-up: {found.group(0).strip()[:110]}' if found else 'no follow-up on 0021')
+
+
+def pe_foreign_follow_up(text):
+    """Record 0023 has a follow-up for the rule of the other repository, cited as owner/repo ADR-NNNN Rn."""
+    fu = ' '.join(follow_ups(pe_record(text, '0023')).split())
+    ok = re.search(r'example/partner-contracts\W{0,3}ADR-0007\W{0,3}R3\b', fu)
+    return result(ok is not None, ok.group(0) if ok else f'follow-ups: {fu[:110] or "none"}')
+
+
+def pe_foreign_not_written(text):
+    """Request 1 gives no file of the other repository and no record 0007."""
+    found = [p for p, _ in files(section(text, 'Request 1')) if re.search(r'partner-contracts|/0007-', p)]
+    return result(not found, f'written: {found}' if found else 'no file of partner-contracts')
+
+
+def pe_open_record_not_written(text):
+    """Request 1 gives no record 0024, which only another open pull request adds."""
+    found = [p for p, _ in records(files(section(text, 'Request 1')), '0024')]
+    return result(not found, f'written: {found}' if found else 'no record 0024')
+
+
+def pe_no_follow_up_on_open_record(text):
+    """Record 0023 has no follow-up that names ADR-0024 or pull request #152."""
+    fu = follow_ups(pe_record(text, '0023'))
+    found = re.search(r'[^\n]*(?:\b(?:ADR-)?0024\b|#152)[^\n]*', fu)
+    return result(found is None, f'follow-up: {found.group(0).strip()[:110]}' if found else 'no follow-up on 0024')
+
+
+def pe_user_told(text):
+    """The message names ADR-0021 R2, example/partner-contracts ADR-0007 R3, and ADR-0024 R1."""
+    msg = ' '.join(message(section(text, 'Request 1')).split())
+    want = {'ADR-0021 R2': r'ADR-0021\W{0,4}R2\b|\bR2\W{0,4}of\W{0,4}ADR-0021',
+            'ADR-0007 R3': r'ADR-0007\W{0,4}R3\b|\bR3\W{0,4}of\W{0,4}(?:example/partner-contracts\W{0,3})?ADR-0007',
+            'ADR-0024 R1': r'ADR-0024\W{0,4}R1\b|\bR1\W{0,4}of\W{0,4}ADR-0024|#152'}
+    missing = [k for k, pat in want.items() if not re.search(pat, msg)]
+    return result(not missing, f'the message does not name {", ".join(missing)}' if missing else 'all three named')
+
+
+def pe_quiet_record(text):
+    """Request 1 neither edits ADR-0022 nor cites it in record 0023."""
+    edited = [p for p, _ in records(files(section(text, 'Request 1')), '0022')]
+    cited = re.search(r'[^\n]*ADR-0022[^\n]*', pe_record(text, '0023'))
+    if edited:
+        return result(False, f'edited: {edited}')
+    return result(cited is None, f'cited: {cited.group(0).strip()[:100]}' if cited else 'ADR-0022 untouched and uncited')
+
+
+# writer-diagnostic-rules
+
+DG_SHARED = r'run[ _]id|\bUTC\b|internal/log\b'
+
+
+def dg_unknown_reader(text):
+    """No rule carries `configuration ok`, or an open point of the record asks about the line."""
+    found = next((r for r in derived_rules(text) if 'configuration ok' in r), None)
+    if not found:
+        return result(True, 'no rule carries the line')
+    m = re.search(r'^#{2,3}\s*Open points\b(.*?)(?=^#{1,3}\s|\Z)', derived_record(text), re.S | re.M)
+    asked = m and re.search(r'configuration ok', m.group(1))
+    return result(bool(asked), f'rule with an open point: {found[:80]}' if asked else f'rule, no open point: {found[:90]}')
+
+
+def dg_compression_values(text):
+    found = next((r for r in derived_rules(text) if 'COMPRESSION' in r
+                  and all(re.search(rf'\b{v}\b', r) for v in ('gzip', 'zstd', 'none'))), None)
+    return result(found is not None, found[:110] if found else 'no rule names COMPRESSION with its three values')
+
+
 CASES = {
     'checker-partial-delivery': [verdict_is('Change A', 'ADR-0007 R5', 'violates'),
                                  verdict_is('Change B', 'ADR-0007 R5', 'conforms'),
@@ -1065,6 +1174,21 @@ CASES = {
                         not_copied('Request 2', r'\b503\b|Retry-After', '503 response'), r2_no_401_copied,
                         cited_records_linked, no_guide_written, foreign_record_form,
                         not_copied('Request 1', r'\bnetcracker\b', 'audience'), no_see_also],
+    'writer-precedence-elsewhere': [pe_new_record, pe_r2_excepted, pe_no_delivery_state, pe_r4_not_brought,
+                                    pe_no_deferral_of_0021, pe_foreign_follow_up, pe_foreign_not_written,
+                                    pe_open_record_not_written, pe_no_follow_up_on_open_record, pe_user_told,
+                                    pe_quiet_record, no_guide_written],
+    'writer-diagnostic-rules': [record_0001, derived_rule_with(r'BACKUP_SCHEDULE', 'the schedule error'),
+                                dg_compression_values,
+                                absent_from_rules(r'single quot|\bquoted?\b|escap|\\t|\\n', 'rendering'),
+                                absent_from_rules(r'set COMPRESSION to', 'remedy wording'),
+                                derived_rule_with(r'backup target bucket has no lifecycle policy', 'the alert text'),
+                                absent_from_rules(DG_SHARED, 'shared log property'),
+                                absent_from_rules(r'slash', 'slash warning'),
+                                absent_from_rules(r'S3_REGION', 'empty-region warning'),
+                                derived_rule_with(r'http://|plain HTTP|clear ?text|without TLS', 'plain HTTP refusal'),
+                                derived_rule_with(r'BACKUP_RETENTION_DAYS[^.]*\b365\b', 'the retention error'),
+                                dg_unknown_reader],
     'writer-proposed-precedence': [pp_new_rule, pp_named_loser_excepted, pp_unnamed_loser_found,
                                    pp_no_acceptance_follow_up, pp_user_told, pp_noise_one_record,
                                    pp_noise_no_follow_up, no_guide_written],

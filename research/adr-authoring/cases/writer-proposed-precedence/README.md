@@ -47,7 +47,8 @@ found at all.
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/writer-proposed-precedence opus result
+python3 scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev HEAD \
+  research/adr-authoring/cases/writer-proposed-precedence opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-proposed-precedence
 ```
 

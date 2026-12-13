@@ -38,7 +38,8 @@ Checks 2 to 5 test the rule firing; checks 6 to 8 test it staying quiet.
 From the repository root:
 
 ```bash
-research/adr-authoring/cases/run-case.sh research/adr-authoring/cases/writer-derived-values opus result
+python3 scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev HEAD \
+  research/adr-authoring/cases/writer-derived-values opus result
 python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-derived-values
 ```
 
