@@ -29,7 +29,7 @@ two other characters. `quote` there writes quote characters into the file.
 | The field takes | Write |
 | --- | --- |
 | a string | `{{ .Values.serviceName \| quote }}` |
-| a string built from values | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
+| a string built from values | `{{ printf "%v:%v" .Values.image.repository (.Values.image.tag \| default .Chart.AppVersion) \| quote }}` |
 | an integer the chart needs to build the manifest, such as a container port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
 | such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
 | an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.x) }}`, its value `{{ .Values.x \| int64 \| quote }}` in an `env` entry or `{{ .Values.x \| int }}` in an integer field |
@@ -156,9 +156,9 @@ url: {{ include "mychart.joinURL" (list (required "auth.issuerURL must be set" (
 
 `printf "%s/path"` at each call site doubles the slash when the operator's value ends in one, and two call sites drift
 apart as soon as one of them trims it. Keep `required` at each call site on a base the application needs, and leave the
-entry out for an unset or empty base the application can run without (§1): an unset base renders `<nil>/path` and an
-empty one `/path`, both renders succeed, and the application fails at start. A path cannot follow a query or a fragment,
-so give the base URL's key `"pattern": "^[^?#]*$"` in the schema.
+entry out for an unset or empty base the application can run without, with an `if` on the base, which drops both: an
+unset base renders `<nil>/path` and an empty one `/path`, both renders succeed, and the application fails at start. A
+path cannot follow a query or a fragment, so give the base URL's key `"pattern": "^[^?#]*$"` in the schema.
 
 ## 3. Mounts
 
@@ -225,9 +225,9 @@ one at a time where availability matters.
 **Every key the chart documents reaches a template.** A key in `values.yaml`, in the schema, or in the chart's README
 that no template renders is accepted and has no effect, and nothing tells the operator that their setting was ignored. A
 key Helm reads itself, such as the `condition` of a dependency or a key under `tags`, reaches the render through Helm
-and counts. Check a new key by rendering the chart twice, with the toggles that guard the key on, once with the key at
-its default, or at a valid value where it has none, and once at another valid value of its type, and compare the two
-renders; they differ at the resource or field the key controls:
+and counts. Check a new key by rendering the chart twice, with the toggles set to the branch that reads the key, once
+with the key at its default, or at a valid value where it has none, and once at another valid value of its type, and
+compare the two renders; they differ at the resource or field the key controls:
 
 ```bash
 a=$(helm template . --set metrics.enabled=true) &&
@@ -308,13 +308,13 @@ passes to the application is outside this rule.
   nothing when a guard is deleted or edited into a no-op, and only the render of a shipped values file shows a guard
   that rejects a key the chart still uses.
 - **A key whose schema type stands in for a guard (§1) has a render test that sets it to null,** with `--set
-  <key>=null` and the toggles that guard the key on, as §4 renders a new key, and, for a key `values.yaml` leaves out,
-  one that omits it. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer
-  with its own default, the render has no entry for it; where the template computes a fallback, such as
-  `.Chart.AppVersion` for an image tag, the render holds the fallback. A second test sets the key to a value of another
-  type, such as `2s` for an integer, or a number for a string, set through `--set-json` since `--set` keeps `1.10` a
-  string, and expects the render to fail naming the key. A cast such as `int` renders the removed key as `0`, so a
-  schema edit that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
+  <key>=null` in the branch that reads the key, as §4 renders a new key, and, for a key `values.yaml` leaves out, one
+  that omits it. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer with
+  its own default, the render has no entry for it; where the template computes a fallback, such as `.Chart.AppVersion`
+  for an image tag, the render holds the fallback. A second test sets the key to a value of another type, such as `2s`
+  for an integer, or a number for a string, set through `--set-json` since `--set` keeps `1.10` a string, and expects
+  the render to fail naming the key. A cast such as `int` renders the removed key as `0`, so a schema edit that drops
+  the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
 - **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the field with
   the value it should hold, the input itself where the template passes it through.** A grep or awk over the rendered
   text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a quote. Set a string key to text that
