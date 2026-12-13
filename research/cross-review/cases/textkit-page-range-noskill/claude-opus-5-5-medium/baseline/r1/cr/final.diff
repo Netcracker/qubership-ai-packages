@@ -1,0 +1,77 @@
+diff --git a/src/textkit/paginate.py b/src/textkit/paginate.py
+index c1f8ab8..bf773e5 100644
+--- a/src/textkit/paginate.py
++++ b/src/textkit/paginate.py
+@@ -22,3 +22,21 @@ def page(items, number, per_page):
+         raise ValueError(f"number must be at least 1, got {number}")
+     start = (number - 1) * per_page
+     return list(items[start:start + per_page])
++
++
++def page_range(total, number, per_page):
++    """Return the 1-based positions of the first and last item on page ``number``.
++
++    The report footer prints them as "items 6-10 of 11". On a partial last page,
++    the last position is ``total``. With no items there are no pages, so every
++    ``number`` is out of range.
++
++    Raises ``ValueError`` if ``number`` is less than 1 or past the last page, if
++    ``per_page`` is less than 1, or if ``total`` is negative.
++    """
++    count = page_count(total, per_page)
++    if number < 1 or number > count:
++        raise ValueError(f"number must be between 1 and {count}, got {number}")
++    first = (number - 1) * per_page + 1
++    last = min(number * per_page, total)
++    return first, last
+diff --git a/tests/test_paginate.py b/tests/test_paginate.py
+index 93be671..1b8093a 100644
+--- a/tests/test_paginate.py
++++ b/tests/test_paginate.py
+@@ -1,6 +1,6 @@
+ import pytest
+ 
+-from textkit.paginate import page, page_count
++from textkit.paginate import page, page_count, page_range
+ 
+ 
+ def test_page_count_exact_multiple():
+@@ -31,3 +31,38 @@ def test_page_returns_requested_slice():
+ 
+ def test_page_past_the_end_is_empty():
+     assert page(list(range(10)), 3, 5) == []
++
++
++def test_page_range_first_page():
++    assert page_range(10, 1, 5) == (1, 5)
++
++
++def test_page_range_middle_page_of_eleven():
++    assert page_range(11, 2, 5) == (6, 10)
++
++
++def test_page_range_partial_last_page_ends_at_total():
++    assert page_range(11, 3, 5) == (11, 11)
++
++
++def test_page_range_full_last_page():
++    assert page_range(10, 2, 5) == (6, 10)
++
++
++def test_page_range_single_partial_page():
++    assert page_range(3, 1, 5) == (1, 3)
++
++
++def test_page_range_rejects_page_past_the_end():
++    with pytest.raises(ValueError, match="got 3"):
++        page_range(10, 3, 5)
++
++
++def test_page_range_rejects_page_zero():
++    with pytest.raises(ValueError, match="got 0"):
++        page_range(10, 0, 5)
++
++
++def test_page_range_rejects_any_page_when_there_are_no_items():
++    with pytest.raises(ValueError, match="got 1"):
++        page_range(0, 1, 5)

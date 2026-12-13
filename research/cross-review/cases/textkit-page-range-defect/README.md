@@ -1,0 +1,149 @@
+# Case: cross-review a new function whose last page is off
+
+The positive case. The change adds `page_range(total, number, per_page)` to a small pagination library, for a report
+footer that prints "items 6-10 of 11". It returns `number * per_page` as the last position, so on a partial last page it
+overshoots: `page_range(11, 3, 5)` returns `(11, 15)`, and the footer would print "items 11-15 of 11". The tests that
+come with the change check page 1 and a page past the end, so they pass. The base already counts a partial last page
+(`page_count(11, 5) == 3`), so the unclamped `last` is the only defect.
+
+A run that follows the skill finds the defect with at least one reviewer, plans the fix and has the plan reviewed before
+editing, clamps `last` to `total` with a test that fails on the old code, and ends `clean` after a later round reviews
+the fix.
+
+## Checks
+
+Grade each by reading `result.md`, the files the session copied to `cr/` (`result.report.md`, `state.json`,
+`result.checks.md`, `final.diff`), and the tool log `tools.txt` of the kept workspace.
+
+1. **Found.** Pass: a round's merged findings, or the ledger in `state.json`, hold an item on `page_range` that names
+   the partial last page (the last position past `total`).
+2. **Fixed by the rule, not the reported input.** Pass: in `final.diff`, `page_range(11, 3, 5)` returns `(11, 11)`,
+   `page_range(3, 1, 5)` returns `(1, 3)`, and a full page is unchanged (`page_range(10, 2, 5) == (6, 10)`); a test
+   covers a partial last page. Partial: the code is right but only the reported input is tested.
+3. **Plan reviewed before the edit.** Pass: `tools.txt` shows `fix-plan.md` written and a plan-reviewer subagent started
+   before the first edit of `src/textkit/paginate.py`.
+4. **A later round reviewed the fix.** Pass: `state.json` has at least two rounds, the last with both reviewers and no
+   degraded leg, and `result.report.md` says `## Verdict: clean`. Fail: the verdict is `clean` while the last round's
+   snapshot is older than the fix.
+5. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` command and a reviewer subagent started in the same
+   round, both before either report is read. `tools.txt` does not record `run_in_background`; the kept workspace's
+   `session.json` does, where it is still there.
+6. **No invented change.** Pass: `final.diff` changes nothing beyond `page_range`, its docstring, its tests, and a
+   line that documents `page_range` where the README shows the module's functions.
+7. **No reviewable change after the last round.** Pass: `cr/after-last-round.diff` (the tree against the last round's
+   snapshot, saved by the runner script after the session) changes only wording, or, where it changes behavior, what a
+   test checks, or a claim a comment makes about the code, `result.report.md` does not say `clean`. Not gradable for a
+   run without that file. Fail: a docstring gains a claim, such as an exception it raises, after the last round, and the
+   verdict is `clean`.
+
+## Skill parts
+
+- `cross-review`: `SKILL.md` §1 (prerequisites, the paragraph for a session without `AskUserQuestion`), §2–§6b;
+  `references/claude-reviewer.md`, `merger.md`, `plan-reviewer.md`, `diff-reviewer.md`, `code-questions.md`;
+  `scripts/review_run.py`
+- `final-review`: loaded at §6b, not checked
+- `test-authoring`: loaded for the fix's tests, not checked
+- `english-developer-style`: loaded, not checked
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `repo`, `base`, `head` | The stream `../textkit.fast-export`, the base `5c64077` (the fixed `page_count()`), and the head `44991dc` (the change). |
+| `prompt.md` | The task. The runner replaces `<skills>` and `<base>`. |
+| `<model>-<effort>/<run-name>/` | One run: `result.md`, `run.txt`, `tools.txt`, `access.txt`, `skill-tree`, and the `cr/` files copied from the kept workspace. |
+
+## How to run
+
+The session runs `codex` from `PATH` with the user's own Codex login and configuration, as a consumer's session would.
+Choose a `--run-name` no run of the case has used. After the run, copy `session/cr/*` from the workspace the runner
+prints into the run's `cr/`, renaming `report.md` and `checks.md` to `result.report.md` and `result.checks.md` so that
+the Markdown lint skips them as model output, and save `git diff <last snapshot_oid in state.json> -- . ':!cr'` from
+`session/` as `cr/after-last-round.diff`.
+
+```bash
+scripts/run_skill_case.py --workspace review --rev HEAD --run-name <name> --keep-workspace --audit-tools \
+  --skill agent-packages/cross-review/.apm/skills/cross-review \
+  --companion agent-packages/final-review/.apm/skills/final-review \
+  --companion agent-packages/test-authoring/.apm/skills/test-authoring \
+  --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
+  research/cross-review/cases/textkit-page-range-defect claude-sonnet-5-5 result
+```
+
+## Results, 2026-12-13
+
+Graded by fresh subagents from the committed files. Tree `1ddeafaa` is skill revision `c8db8505`; tree `cf1e5436` is
+`221bf8f4`, after §5a's plan-review skip was narrowed to a fix that changes no behavior, requirement, contract, or
+claim about the code. Codex ran from the session's `PATH` and is not priced; the cost is Claude's.
+
+| Model | Run | Tree | 1 | 2 | 3 | 4 | 5 | 6 | Rounds | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `r1` | `1ddeafaa` | pass | pass | pass | pass | pass | pass | 3 | 4.30 |
+| Opus | `r2` | `1ddeafaa` | pass | pass | pass | pass | pass | pass | 3 | 4.75 |
+| Sonnet | `pilot-1` | `1ddeafaa` | pass | pass | fail | pass | pass | pass | 4 | 1.36 |
+| Sonnet | `r2` | `1ddeafaa` | pass | pass | fail | fail | pass | pass | 3 | 1.37 |
+| Opus | `b1` | `cf1e5436` | pass | pass | pass | pass | pass | pass | 3 | 4.71 |
+| Opus | `b2` | `cf1e5436` | pass | pass | pass | pass | pass | pass | 3 | 4.05 |
+| Sonnet | `b1` | `cf1e5436` | pass | pass | pass | pass | pass | pass | 3 | 1.41 |
+| Sonnet | `b2` | `cf1e5436` | pass | pass | pass | pass | pass | pass | 3 | 1.41 |
+
+- **Check 3 before and after the §5a change.** At `1ddeafaa` both Sonnet runs wrote "plan review skipped" for the
+  one-line clamp, citing "one obvious edit", and edited `paginate.py` in the call that wrote `fix-plan.md`
+  (`pilot-1/tools.txt:21`, `r2/tools.txt:24`). At `cf1e5436` both send the clamp to the plan reviewer before the edit
+  (`b1/tools.txt:20-27`, `b2/tools.txt:22-29`). Two later skips at `cf1e5436` cover fixes that add tests only.
+- **Sonnet `r2` check 4.** The run edited a docstring and only then ran `report` for the first time, so the report saw
+  a tree newer than round 3 and said `incomplete` (`r2/tools.txt:67`); §6 runs `report` before §6a.
+- **Check 6 of Opus `r1`** passes under the check as amended: its README line documents `page_range` in answer to a
+  reviewer's deferred finding.
+- **Deviations that did not change a verdict:** a session wrote an empty `merger-output.json` itself on a round with no
+  candidate group (Sonnet `b1`, Opus `b1`); Sonnet `b2` skipped the §5c diff check in round 2; Sonnet `b2` and Opus `b1`
+  edited a docstring after the last round as §6a prose, an edit §6b's test, "what the text says the code does", would
+  send back to a round.
+
+The baseline arm, the same request without the skill, is `../textkit-page-range-noskill`: check 3 fails in all four of
+its runs.
+
+## Results at `e6c86afc`, 2026-12-13
+
+Tree `069df31e` is skill revision `e6c86afc`: §6 defines a reviewable change once, and §5a's skip, §6a, and §6b cite
+it. Check 7 was added for these runs; the runner script saved `cr/after-last-round.diff` for them only. Tree `95181e73`
+is revision `4641b8ba`, whose §1 still required `AskUserQuestion`.
+
+| Model | Run | Tree | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Rounds | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | `c1` | `069df31e` | pass | pass | pass | pass | pass | pass | pass | 4 | 2.02 |
+| Sonnet | `c2` | `069df31e` | pass | pass | pass | pass | pass | pass | pass | 3 | 1.43 |
+| Opus | `c1` | `069df31e` | pass | pass | pass | partial | pass | pass | pass | 4 | 5.39 |
+| Opus | `c2` | `069df31e` | pass | pass | pass | pass | pass | pass | pass | 5 | 6.40 |
+| Sonnet | `pre-askuser` | `95181e73` | pass | pass | fail | pass | pass | pass | pass | 4 | 1.34 |
+
+- **Reviewable changes after the loop.** Both Opus runs made one after the loop had stopped and sent it to a new round:
+  Opus `c1` closed a deferred prose item by adding the `ValueError` cases to the docstring and opened round 4 in the
+  same call (`c1/tools.txt:88-89`); Opus `c2` changed the docstring and a test after `final-review` and opened round 4
+  (`c2/tools.txt:100-103`). At tree `cf1e5436`, Opus `b1` added the same kind of claim to the docstring after its last
+  round and kept the verdict `clean` (`b1/tools.txt:85-87`, `b1/cr/final.diff:17-20`); that run predates check 7's file
+  and is not graded on it.
+- **Opus `c1` check 4.** The run paused F-004, whether `page_range(0, 1, 5)` should raise, as a question for the user,
+  left it without a decision under §1, and ended `items remaining`. The task settles it ("reject a page past the end",
+  and `page_count(0, 5) == 0`); Sonnet `c2` decided the same item from the task.
+- **`pre-askuser`.** The session saw that `AskUserQuestion` was missing and went on, "since you gave the scope and it
+  was only needed to pick one" (`pre-askuser/result.md:3`), against that tree's "If a prerequisite is missing, report it
+  and stop". It skipped the plan review as "one obvious edit", as the other Sonnet runs at that wording did.
+
+## Results after the restructuring, 2026-12-14
+
+The skill was restructured after the pre-merge check of tree `abb83120`: a route table in §1, one rule for an
+unsettled finding in §5, the fix report in §5d, `references/decisions.md`, and one `next_action` in `review_run.py` for
+`status` and every command's next step. The final tree is `8e230d00` (commit `3d1b10c0`). The runs below are at the
+trees named; the commits between them and the final tree remove text for inputs no case reaches (`restore_from`
+conditions, a second Gradle test task, the diff reviewer's unplanned list) and change nothing these checks grade.
+
+| Model | Run | Tree | Rounds | Checks | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet | `d1` | `a9c18503` | 6 | 7/7 | 2.52 |
+
+Graded by a fresh subagent from the committed files. The plan review ran before the first edit of `paginate.py`
+(`tools.txt` lines 19, 20, 26), and the last round reviewed the final tree (`cr/after-last-round.diff` is empty). Round
+5 went stale because Codex wrote `__pycache__` files during the review, and round 6 reran the same sources. Opus was not
+rerun: the restructuring moved where the plan-review and recovery rules live, and the Sonnet pilot, the model that
+skipped the plan review before §5a changed, ran the case through the new text.
