@@ -115,18 +115,18 @@ legacy_global="$repo_root/agent-packages/qubership-global-essentials/apm.yml"
 new_user="$repo_root/agent-packages/qubership-user-essentials/apm.yml"
 
 grep -qE '^description: .*Deprecated' "$legacy_repo" || fail "qubership-essentials must be marked deprecated"
-for dep in apm-authoring codex-review english-us-developer-style markdown-line-length-120 \
+for dep in apm-authoring english-us-developer-style markdown-line-length-120 \
   qubership-workflow-hub-usage; do
   require_dep "$legacy_repo" "$dep"
 done
-require_dep_count "$legacy_repo" 5
+require_dep_count "$legacy_repo" 4
 
 grep -qE '^description: .*Deprecated' "$legacy_global" || fail "qubership-global-essentials must be marked deprecated"
-for dep in apm-authoring codex-review english-us-developer-style markdown-line-length-120 \
+for dep in apm-authoring english-us-developer-style markdown-line-length-120 \
   qubership-agent-support-pr triage-dependency-prs enable-renovate-automerge adr-authoring; do
   require_dep "$legacy_global" "$dep"
 done
-require_dep_count "$legacy_global" 8
+require_dep_count "$legacy_global" 7
 
 for manifest in "$legacy_repo" "$legacy_global"; do
   reject_dep "$manifest" qubership-repo-essentials

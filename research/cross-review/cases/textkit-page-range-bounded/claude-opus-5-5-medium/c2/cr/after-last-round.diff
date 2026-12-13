@@ -1,0 +1,61 @@
+diff --git a/src/textkit/__pycache__/__init__.cpython-39.pyc b/src/textkit/__pycache__/__init__.cpython-39.pyc
+deleted file mode 100644
+index 205b3c4..0000000
+Binary files a/src/textkit/__pycache__/__init__.cpython-39.pyc and /dev/null differ
+diff --git a/src/textkit/__pycache__/paginate.cpython-39.pyc b/src/textkit/__pycache__/paginate.cpython-39.pyc
+deleted file mode 100644
+index 3d7a02d..0000000
+Binary files a/src/textkit/__pycache__/paginate.cpython-39.pyc and /dev/null differ
+diff --git a/src/textkit/paginate.py b/src/textkit/paginate.py
+index b0e872c..83f185e 100644
+--- a/src/textkit/paginate.py
++++ b/src/textkit/paginate.py
+@@ -33,5 +33,5 @@ def page_range(total, number, per_page):
+     if number < 1 or number > page_count(total, per_page):
+         raise ValueError(f"page {number} is out of range")
+     first = (number - 1) * per_page + 1
+-    last = number * per_page
++    last = min(number * per_page, total)
+     return first, last
+diff --git a/tests/__pycache__/test_paginate.cpython-39-pytest-8.4.2.pyc b/tests/__pycache__/test_paginate.cpython-39-pytest-8.4.2.pyc
+deleted file mode 100644
+index 211e65b..0000000
+Binary files a/tests/__pycache__/test_paginate.cpython-39-pytest-8.4.2.pyc and /dev/null differ
+diff --git a/tests/test_paginate.py b/tests/test_paginate.py
+index 53ebae0..0f5c533 100644
+--- a/tests/test_paginate.py
++++ b/tests/test_paginate.py
+@@ -37,6 +37,33 @@ def test_page_range_first_page():
+     assert page_range(10, 1, 5) == (1, 5)
+ 
+ 
++def test_page_range_middle_page():
++    assert page_range(11, 2, 5) == (6, 10)
++
++
++def test_page_range_last_full_page_is_not_clamped():
++    assert page_range(10, 2, 5) == (6, 10)
++
++
++def test_page_range_partial_last_page_ends_at_total():
++    assert page_range(11, 3, 5) == (11, 11)
++
++
+ def test_page_range_rejects_page_past_the_end():
+     with pytest.raises(ValueError, match="page 3 is out of range"):
+         page_range(10, 3, 5)
++
++
++def test_page_range_rejects_page_past_a_partial_last_page():
++    with pytest.raises(ValueError, match="page 4 is out of range"):
++        page_range(11, 4, 5)
++
++
++def test_page_range_rejects_page_zero():
++    with pytest.raises(ValueError, match="page 0 is out of range"):
++        page_range(11, 0, 5)
++
++
++def test_page_range_rejects_any_page_of_empty_input():
++    with pytest.raises(ValueError, match="page 1 is out of range"):
++        page_range(0, 1, 5)

@@ -5,10 +5,10 @@ package and the agent picks up the shared conventions through the package's comm
 APM dependencies.
 
 The deprecated [`qubership-essentials`](../qubership-essentials/) package
-remains available with its original dependency set for existing consumers.
-This package states the repository installation scope explicitly and excludes
-`codex-review`; depend on [`codex-review`](../codex-review/) directly if your
-repository wants agent-run Codex reviews.
+remains available for existing consumers. This package states the repository
+installation scope explicitly. It leaves out [`cross-review`](../cross-review/),
+which needs a Codex account; depend on it directly if your repository wants
+agent-run Codex reviews.
 
 ## What it includes
 
