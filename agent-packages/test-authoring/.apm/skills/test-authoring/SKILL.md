@@ -9,9 +9,9 @@ description: >-
   reuses its helpers, which assertion to use and what it prints, how to fake a dependency, when a
   property-based or exhaustiveness test is owed, or how to read a mutation or coverage report. Its
   references cover JUnit 4, JUnit 5 and 6, AssertJ, Truth, Hamcrest, Mockito, jetCheck, ArchUnit,
-  pytest, Go testing and testify, cargo test, Jest, Vitest, and node:test. Wording belongs to the
-  developer-style skill of the repository's language, and the comment above a test to the
-  doc-comment skill of its programming language; load those too.
+  pytest, unittest, Go testing and testify, cargo test, Jest, Vitest, and node:test. Wording
+  belongs to the developer-style skill of the repository's language, and the comment above a test
+  to the doc-comment skill of its programming language; load those too.
 ---
 
 # Authoring a test
@@ -38,8 +38,8 @@ below says). Open the other roles' files where the change calls for them, and no
 
 | Role | Decides | Files |
 | --- | --- | --- |
-| Test engine | The container and the name in the report (§7), parameterized case names, random order (§8) | `java/junit5.md` (JUnit 5 and 6), `java/junit4.md`, `python/pytest.md`, `go/testing.md`, `rust/libtest.md`, `javascript/jest.md`, `javascript/vitest.md`, `javascript/node-test.md` |
-| Assertion library | Which call prints the operands, the operand order, where the message goes, grouped assertions, error assertions (§7) | `java/junit5-assertions.md`, `java/junit4-assert.md`, `java/assertj.md`, `java/truth.md`, `java/hamcrest.md`, `go/testify.md`. pytest, Go `testing`, cargo test, Jest, Vitest, and `node:test` are both engine and assertions, and their engine file covers this role |
+| Test engine | The container and the name in the report (§7), parameterized case names, random order (§8) | `java/junit5.md` (JUnit 5 and 6), `java/junit4.md`, `python/pytest.md`, `python/unittest.md`, `go/testing.md`, `rust/libtest.md`, `javascript/jest.md`, `javascript/vitest.md`, `javascript/node-test.md` |
+| Assertion library | Which call prints the operands, the operand order, where the message goes, grouped assertions, error assertions (§7) | `java/junit5-assertions.md`, `java/junit4-assert.md`, `java/assertj.md`, `java/truth.md`, `java/hamcrest.md`, `go/testify.md`. pytest, unittest, Go `testing`, cargo test, Jest, Vitest, and `node:test` are both engine and assertions, and their engine file covers this role |
 | Test doubles | How the shapes of §5 and §6 look in the library, what a verification failure prints | `java/mockito.md` |
 | Property-based testing | The seed, the reproducer, the explicit example a counterexample becomes (§4) | `java/jetcheck.md` |
 | Structural tests | The test on an open set of classes (§4) | `java/archunit.md` |
@@ -74,8 +74,8 @@ Which files, in this order:
    assertions file, so such a project opens both.
 4. **A reference is written for the latest minor of the major it names**, and marks no minor of its own. Where the
    project resolves an older minor and a call the reference names does not exist there, use the form that does. The
-   compiler says so on the JVM, in Go, and in Rust; pytest, Jest, Vitest, and `node:test` say so at collection or on
-   the first run; and the resolved version is one `grep` of the lock or build file away when a call looks new. A
+   compiler says so on the JVM, in Go, and in Rust; pytest, unittest, Jest, Vitest, and `node:test` say so at collection
+   or on the first run; and the resolved version is one `grep` of the lock or build file away when a call looks new. A
    file covers one major, and where two majors differ in how a test is written they have two files (`junit4.md`,
    `junit5.md`).
 5. **A role whose library has no file here** (Spock, Kotest, RSpec, PHPUnit, xUnit.net, GoogleTest, a doubles

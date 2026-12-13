@@ -65,7 +65,7 @@ plays in a test, grouped by ecosystem:
 
 | Role | Files |
 | --- | --- |
-| Test engine | `java/junit5.md` (JUnit 5 and 6), `java/junit4.md`, `python/pytest.md`, `go/testing.md`, `rust/libtest.md`, `javascript/jest.md`, `javascript/vitest.md`, `javascript/node-test.md` |
+| Test engine | `java/junit5.md` (JUnit 5 and 6), `java/junit4.md`, `python/pytest.md`, `python/unittest.md`, `go/testing.md`, `rust/libtest.md`, `javascript/jest.md`, `javascript/vitest.md`, `javascript/node-test.md` |
 | Assertion library | `java/junit5-assertions.md`, `java/junit4-assert.md`, `java/assertj.md`, `java/truth.md`, `java/hamcrest.md`, `go/testify.md` |
 | Test doubles | `java/mockito.md` |
 | Property-based testing | `java/jetcheck.md` |
