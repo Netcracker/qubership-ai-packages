@@ -29,7 +29,7 @@ two other characters. `quote` there writes quote characters into the file.
 | The field takes | Write |
 | --- | --- |
 | a string | `{{ .Values.serviceName \| quote }}` |
-| a string built from values | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
+| a string built from values, each passed through `required` first where it has to be set (below) | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
 | an integer the chart needs to build the manifest, such as a container or Service port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
 | such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
 | an integer that only reaches the environment of a program with its own default, typed `["integer", "null"]` and not `required` | the `env` entry inside `{{- if not (kindIs "invalid" .Values.timeout) }}`, its value `{{ .Values.timeout \| int64 \| quote }}` |
@@ -174,11 +174,12 @@ not exist; give the path no values key, or render the one key into both places.
   when the container started. A container that restarts in an old Pod can read the new ConfigMap or Secret, so during a
   rollout old replicas can start with the new configuration. Where the old revision cannot read the new configuration,
   give the ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it
-  readable by both revisions; Helm deletes the old name at upgrade, so with a new name an old replica that restarts
-  before the rollout ends fails to start.
-- A file that an init container or an entrypoint copies into an `emptyDir` lives as long as the Pod, not the container.
-  A Secret entry removed later stays in the copy across container restarts, so text that tells the operator how to apply
-  a change says to recreate the Pod (`kubectl rollout restart`), not to restart the container.
+  readable by both revisions; Helm deletes the old name at upgrade, so with a new name an old replica that reads it
+  through `env` or `envFrom` and restarts before the rollout ends fails to start.
+- A file that an init container or an entrypoint copies into an `emptyDir` lives as long as the Pod, not the
+  container. A Secret entry removed later stays in the copy across container restarts, so text that tells the operator
+  how to apply a change says to recreate the Pod (`kubectl rollout restart`, or deleting the Pods under `OnDelete`,
+  below), not to restart the container.
 
 Where the application reads a mounted ConfigMap only at start, or reads it through `subPath` or `env`, put a checksum of
 the rendered content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade that changes
@@ -188,7 +189,7 @@ Pod carries, so give it a new name with each change, as above, and the Pod templ
 
 ```yaml
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
 ```
 
 The path form resolves against the chart being rendered; a named template in a library chart hashes the output of the
@@ -329,12 +330,13 @@ computes for its own manifests and never passes to the application is outside th
   render with the toggle on against the render with it off, as §4 compares a key's values: a branch that renders
   nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,
   or a schema.
-- **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes. A
-  finding on a line the change does not touch is reported, in the change description or an issue, and neither fixed nor
-  marked in passing; where such findings keep the script out of CI, fail the job only on the findings, in its `--json`
-  output, whose action holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists
-  them (the action runs from `line` to `endLine`), and on the findings the base commit's run lacks, compared by file,
-  rule, and `expr`, since a change to a line around an action can expose a finding on it.
+- **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes and those
+  the base commit's run lacks. A finding the base commit already has, on a line the change does not touch, is reported,
+  in the change description or an issue, and neither fixed nor marked in passing; where such findings keep the script
+  out of CI, fail the job only on the findings, in its `--json` output, whose action holds a line the change adds or
+  alters, as `git diff --unified=0` against the base commit lists them (the action runs from `line` to `endLine`), and
+  on the findings the base commit's run lacks, compared by file, rule, and `expr`, since a change to a line around an
+  action can expose a finding on it. A run that exits 2 fails the job.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
