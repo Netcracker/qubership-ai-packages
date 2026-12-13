@@ -517,8 +517,7 @@ class ReviewRunTest(ReviewRunCase):
         out = self.emitted("report")
         with open(out["file"], encoding="utf-8") as f:
             notes = [line for line in f.read().splitlines() if line.startswith("> Review coverage")]
-        self.assertEqual(("clean", ["> Review coverage was incomplete in round 1; a later round reviewed the whole "
-                                    "range with both reviewers."]), (out["verdict"], notes))
+        self.assertEqual(("clean", ["> Review coverage was incomplete in round 1."]), (out["verdict"], notes))
 
     def test_a_degraded_last_round_keeps_the_run_from_ending_clean(self):
         self.start_run(max_rounds=1)

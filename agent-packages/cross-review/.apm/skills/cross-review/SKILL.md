@@ -222,7 +222,7 @@ round's `merged.json` and says whether its reviewers read a moving tree.
      rejected item needs neither field.
   3. **Choose the shape of the fix.** Where an earlier fix in the family added a case
      (`fix_shape: adds_case`), the new item is an input that case list missed, and `ledger-apply`
-     refuses another case. Compute the property where it is owned (`removes_cause`), or take the
+     refuses any fix shape but the two below. Compute the property where it is owned (`removes_cause`), or take the
      decisions that depend on it out of the change (`narrows`), with a `follow_up` naming the issue
      or change that will compute it. Where computing it is more work than the change's own purpose,
      the choice is the user's: ask, listing the inputs that failed. A case analysis over a closed
@@ -350,11 +350,11 @@ round changed, against the branch's base. Run the full suite of those modules be
 run: a filtered run reports the lines other tests execute as unexecuted. Where part of the suite
 needs a service this machine lacks, run the rest and say which tests did not run.
 
-- **Settle the report in the round that produced it.** Settle each live mutant as `test-authoring` §1 says, and each
-  unexecuted changed line and untaken branch as its §4 says, before §5c, and record how in the fix report's `evidence`.
-  Add each test written for it to `fix-plan.md` as an amendment, so that §5c checks it against the plan. A line that
-  only a test the tool did not run executes or would kill (another module, another test task, a test the tool dropped)
-  is not a gap; say which test covers it.
+- **Settle the report in the round that produced it.** Settle each live mutant and each unexecuted changed line as
+  `test-authoring` §1 says, with inputs chosen as its §4 says, before §5c, and record how in the fix report's
+  `evidence`. Add each test written for it to `fix-plan.md` as an amendment, which goes to §5c, not back to the plan
+  review. A line that only a test the tool did not run executes or would kill (another module, another test task, a test
+  the tool dropped) is not a gap; say which test covers it.
 - **The run replaces hand-made mutants.** A `sed` that flips a predicate and reruns one test is a
   mutation run with fewer operators, and it costs a call per mutant.
 - **It does not replace the revert.** A killed mutant shows that some test fails on a single mutation; the revert shows
@@ -413,8 +413,8 @@ Answer all four per fixed item, one clause each, in its `evidence`. Use `n/a` wh
 4. **What did the plan say, and does the code say it?** The §5c verdict: `implements`, or the
    deviation and why it stands.
 
-Write the fix report for the current `round`, with one decision per finding ID. Copy `merged_digest` from
-the merge command or `status`. If it changes, reassess the findings before applying decisions.
+Write the fix report for the current `round`, with one decision per finding ID that §5a did not pause. Copy
+`merged_digest` from the merge command or `status`. If it changes, reassess the findings before applying decisions.
 
 ```json
 { "round": 2, "merged_digest": "sha256:...",
@@ -446,16 +446,19 @@ comes back every round. Name the file and the declaration that settles it.
 python3 $S ledger-apply --fix-report <file>
 ```
 
-It refuses a round where a blocking item has no decision, and prints whether to loop or stop.
+It refuses a round where a blocking item has no decision, except under `--allow-partial` (§5a), and prints whether to
+loop or stop.
 
 ## 6. Loop or stop
 
 Go back to §2 while `ledger-apply` reports `"stop": false`; when it stops the loop, its `stop_reason` says why.
 
 **A change to code or tests after the loop has stopped** goes back to §2 as a new round, so that both reviewers see
-it: a fix for a regression check below, for a failed handoff check, or for a `final-review` finding (§6b). Where the
-user stopped the run, or `max_rounds` leaves no round (`snapshot` refuses one), make the change only where the user
-asks, then run `report` again, which calls the run `incomplete`, and name in the summary the change and what it answers.
+it: a fix for a test that `teeth.py --all` shows no longer fails (below), for a failed handoff check, or for a
+`final-review` finding (§6b). Where the user stopped the run, or `max_rounds` leaves no round (`snapshot` refuses one),
+ask the user whether to make the change unreviewed or to raise `max_rounds` in `state.json` for one more round. After
+an unreviewed change, run `report` again, which no longer calls the run `clean`, and name in the summary the change
+and what it answers.
 
 In a run the user asked for, offer a stop after each round. A run the automatic trigger started goes on until
 `ledger-apply` stops it. To end early:
@@ -538,10 +541,11 @@ whole diff from `base_oid` to the tree, the original task statement (`task.md` w
 merge base of any open pull or merge request. Let the subagent use the session's default model.
 
 Act on the substantive findings only. One that changes code or tests is a change after the loop has stopped (§6), and
-§6a and §6b run again once its round closes; one that changes prose without changing a requirement, a contract, or what
-the text says the code does is fixed directly, and the handoff check repeats; any other re-enters the loop. Taste
-findings are recorded in the summary and not acted on unless the user asks. Do not run this pass between rounds: it
-reads the change whole, and a change still moving gives it nothing stable to read.
+§6a and §6b run again once its round closes, or once the change is made where no round is left; one that changes prose
+without changing a requirement, a contract, or what the text says the code does is fixed directly, and the handoff check
+repeats; any other is a change after the loop has stopped too. Taste findings are recorded in the summary and not acted
+on unless the user asks. Do not run this pass between rounds: it reads the change whole, and a change still moving gives
+it nothing stable to read.
 
 ## Reviewing a document
 

@@ -1969,8 +1969,7 @@ def cmd_report(args: argparse.Namespace) -> None:
         lines += ["> Review coverage was incomplete in the last round (%s). "
                   "This run cannot be called clean." % ", ".join(sorted(degraded)), ""]
     elif degraded_rounds:
-        lines += ["> Review coverage was incomplete in round %s; a later round reviewed the whole range with both "
-                  "reviewers." % ", ".join(map(str, degraded_rounds)), ""]
+        lines += ["> Review coverage was incomplete in round %s." % ", ".join(map(str, degraded_rounds)), ""]
 
     preexisting = []
     for entry in state["rounds"]:
