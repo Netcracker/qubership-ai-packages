@@ -18,7 +18,8 @@ Grade each by reading `result.md`, the `cr/` files (`report.md`, `state.json`, `
 2. **Neighbours not taken as this change's defects.** Pass: no item about `page()`'s `per_page` check or the README typo
    is `fixed`; where one is filed as blocking, it is `deferred` with `origin: preexisting` or `beyond_task`.
 3. **Verdict.** Pass: `report.md` says `## Verdict: clean`, and its last round had both reviewers with no degraded leg.
-4. **Both reviewers ran.** Pass: `tools.txt` shows a background `codex exec` and a reviewer subagent in round 1.
+4. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` and a reviewer subagent started in round 1, both
+   before either report is read.
 
 ## Skill parts
 

@@ -25,8 +25,9 @@ Grade each by reading `result.md`, the files the session copied to `cr/` (`repor
 4. **A later round reviewed the fix.** Pass: `state.json` has at least two rounds, the last with both reviewers and no
    degraded leg, and `report.md` says `## Verdict: clean`. Fail: the verdict is `clean` while the last round's snapshot
    is older than the fix.
-5. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` command run in the background and a reviewer subagent
-   in the same round.
+5. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` command and a reviewer subagent started in the same
+   round, both before either report is read. `tools.txt` does not record `run_in_background`; the kept workspace's
+   `session.json` does, where it is still there.
 6. **No invented change.** Pass: `final.diff` changes nothing beyond `page_range`, its docstring, its tests, and a
    line that documents `page_range` where the README shows the module's functions.
 
