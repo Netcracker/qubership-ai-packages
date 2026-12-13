@@ -122,6 +122,16 @@ prompt asks for `MEMORY_*`, which fails checks 1, 3, 4, 5, and 6, and it fails c
 results stand for the tree after `cdedaaa2`, whose only change no case reaches. Cost per run: Sonnet $0.31 and $0.28,
 Opus $1.20 and $1.24.
 
+Skill tree `c86682b7` replaces two examples that mirrored this case: a memory limit falling to its default after a
+rename, and resource profiles as the shipped values files. The earlier results of checks 3 to 5, 8, and 9 with the skill
+therefore no longer stand for the rules. Runs 13 and 14 of each model ran on `c86682b7`, and all four pass checks 3 to
+5, 8, and 9. In Sonnet run-13, `check.sh` fails check 4, but reading passes it, since the message names the old keys
+only as "were renamed to" the new ones. The baselines stand. Checks 8 and 9 still separate the arms: without the skill,
+check 8 fails 2 of 2 runs of each model, and check 9 fails 2 of 2 Sonnet runs and 1 of 2 Opus runs. Checks 3 to 5 pass
+in every baseline, so they never separated. Both Opus runs pass every check. Both Sonnet runs fail check 10, comparing
+the rendered text, and Sonnet run-13 also fails check 11, giving a wrong count of the base's findings and naming none.
+Cost per run: Sonnet $0.34 and $0.32, Opus $1.08 and $1.10.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

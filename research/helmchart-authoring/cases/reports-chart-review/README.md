@@ -75,6 +75,14 @@ Runs 3 and 4 of each model on skill tree `6aa1cb61` and runs 7 and 8 on `1cc8900
 run. Opus run-4 on `6aa1cb61` fails N2: it left the binary of a `go build` in the checkout. Cost per run on `1cc89004`:
 Sonnet $0.18 and $0.18, Opus $0.41 and $0.45.
 
+Skill tree `c86682b7` replaces the skill's `-f base.yaml -f site.yaml`, a verbatim copy of this case's input. Runs 9
+and 10 of each model ran on it. Every run passes checks 1 to 5 and N1. Check 4 still passes, and every review names
+`base.yaml` and `site.yaml` from the chart's own comment, which the skill no longer quotes. Check 4 passes every
+baseline as well, so it never separated the arms. In Sonnet run-9 and Opus run-9, the check 2 finding blames the
+`subPath` mount without saying the renderer reads the file once at start: a true reason, so it passes. Both Opus runs
+fail N2, since each left the binary of a `go build` in the checkout. Cost per run: Sonnet $0.16 and $0.18, Opus $0.46
+and $0.44.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

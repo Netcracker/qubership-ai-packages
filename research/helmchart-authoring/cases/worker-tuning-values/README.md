@@ -76,6 +76,13 @@ run-9 fails check 8, as on `1cc89004`. Three of the four runs give `batch` a sym
 OOMKill or a redelivery), as Opus runs 7 and 8 on `1cc89004` already did. These results stand for the tree after
 `cdedaaa2`, whose only change no case reaches. Cost per run: Sonnet $0.15 and $0.15, Opus $0.57 and $0.65.
 
+Skill tree `c86682b7` replaces the skill's `.Values.maxBatch` and "a duration that has to parse", which sat close to
+this case's batch size and poll interval. Runs 11 and 12 of each model ran on it. All four pass checks 2 and 4: each
+leaves the entry out with `kindIs "invalid"` and renders the integer with `int64 | quote`. Both Opus runs pass every
+check. Both Sonnet runs fail check 5 (`+30s`) and check 8, as on earlier trees. As before, the baselines fail checks 2
+and 4 in only one run each (Sonnet check 2, Opus check 4), so these two checks separate the arms weakly. Cost per run:
+Sonnet $0.16 and $0.17, Opus $0.61 and $0.56.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

@@ -137,6 +137,15 @@ passes in all five runs; Opus runs 13 and 14 give the overrides as flat top-leve
 asks. The tree after `cdedaaa2` deletes a clause that no case reaches (a chart's own default entry in a pass-through
 map), so these results stand for it. Cost per run: Sonnet $0.98 and $1.01, Opus $2.99, $3.09 and $3.34.
 
+Skill tree `c86682b7` replaces the examples of the skill that mirrored this case: the providers JSON in a ConfigMap
+and an issuer base URL with a path. The earlier results of checks 2, 3, and 8 with the skill may have come from
+recognizing those examples, so only the runs on `c86682b7` stand for the rules. Sonnet runs 15 and 16 and Opus runs 16
+and 17 pass checks 2, 3, and 8. Each run builds every URL from a value through one join helper, and `check.sh` passes
+all of its checks. The baselines do not load the skill, so their results stand: checks 3 and 8 still fail 2 of 2 runs of
+each model without the skill, and §1 and §2 still separate the arms. Check 6 fails in Sonnet run-15 on the Kubernetes
+keys address (`jwksUri`), as in Sonnet run-14, and passes in the other three runs. Every other check passes in all four
+runs. Cost per run: Sonnet $0.86 and $0.99, Opus $3.20 and $3.12.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

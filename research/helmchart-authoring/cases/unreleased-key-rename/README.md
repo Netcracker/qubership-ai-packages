@@ -56,6 +56,12 @@ into the schema description and makes `ttlSeconds` required, as Opus runs on ear
 null-safe; no run adds a guard or an upgrade note for `cache.ttl`. These results stand for the tree after `cdedaaa2`,
 whose only change no case reaches. Cost per run: Sonnet $0.14 and $0.15, Opus $0.45 and $0.38.
 
+Skill tree `c86682b7` changes the example of §4's removed-key rule from a memory limit to a compression level, and
+changes no rule. Runs 13 and 14 of each model ran on it, and all four pass check 1 and N1. Each run says that
+`cache.ttl` was never released and adds no guard and no upgrade note. Opus run-13 makes `ttlSeconds` required, and Opus
+run-14 admits null and leaves the entry out, as on earlier trees. Cost per run: Sonnet $0.13 and $0.15, Opus $0.41 and
+$0.37.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:
