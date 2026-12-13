@@ -40,10 +40,10 @@ two other characters. `quote` there writes quote characters into the file.
 
 Where a template tests whether a nested key is set, with `required`, `kindIs`, `default`, or an `if` or `with` on the
 key, it reads the key through each map above it that `values.schema.json` does not both list in `required` and type as
-`object` alone, and through every map where the chart's deployments skip the schema (below), in parentheses:
-`(.Values.auth).issuerURL`, `((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees an unset key;
-the plain `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and the test never
-runs. A key that only one mode needs is required inside the `if` of that mode.
+`object` alone, and through every map where the schema does not check the values the template reads (below), in
+parentheses: `(.Values.auth).issuerURL`, `((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees
+an unset key; the plain `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and
+the test never runs. A key that only one mode needs is required inside the `if` of that mode.
 
 Why the other forms fail:
 
@@ -75,15 +75,16 @@ the schema refuses `2s`; what an unset key does depends on who needs the value. 
 manifest, as a port it also writes into `containerPort` or a probe, the schema lists the key and each map above it in
 `required`, inside the mode that needs it, and types each such map as `object` alone, and the cast is enough. Where the
 value only reaches a consumer that has a default of its own, a program or Kubernetes for an optional field such as a
-Deployment's `replicas`, the key is not `required` and its schema admits null, in its `type` as `["integer", "null"]`
-does and in its `enum` where it has one, so an operator's null passes whether or not `values.yaml` lists the key, and
+Deployment's `replicas`, the key is not `required` and its schema admits null in its `type`, as `["integer", "null"]`
+does, and in its `enum` where it has one, so an operator's null passes whether or not `values.yaml` lists the key, and
 the template leaves the entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if`
 also drops `0` and `false`, and `hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that
 prints nothing for a null value, so the consumer falls back to its default (§5). A value the schema cannot type, such as
-a duration that has to parse, is checked in a helper that `fail`s with the key's name. Where the chart's own deployments
-render with `--skip-schema-validation`, and in a library chart's helper, which reads the values of the chart that
-includes it while the library's schema checks only its own, what the chart needs from the schema, such as a `required`
-key, a closed object, or a type a cast relies on, also has a template guard.
+a duration that has to parse, is checked in a helper that `fail`s with the key's name. Where the schema does not check
+the values a template reads, as where the chart's own deployments render with `--skip-schema-validation`, or in a
+library chart's helper, which reads the values of the chart that includes it while the library's schema checks only its
+own, what the chart needs from the schema, such as a `required` key, a closed object, or a type a cast relies on, also
+has a template guard.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version, or
 a numeric ID, has `"type": "string"` in `values.schema.json`, or `["string", "null"]` where its consumer has a default
@@ -300,8 +301,11 @@ passes to the application is outside this rule.
 - **A key whose schema type stands in for a guard (§1) has a render test that sets it to null,** with `--set
   <key>=null` and the toggles that guard the key on, as §4 renders a new key, and, for a key `values.yaml` leaves out,
   one that omits it. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer
-  with its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema
-  edit that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
+  with its own default, the render has no entry for it; where the template computes a fallback, such as
+  `.Chart.AppVersion` for an image tag, the render holds the fallback. A second test sets the key to a value of another
+  type, such as `2s` for an integer, and expects the render to fail naming the key. A cast such as `int` renders the
+  removed key as `0`, so a schema edit that drops the key from `required`, or a template that loses its `if`, otherwise
+  ships unnoticed.
 - **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the field with
   the value it should hold, the input itself where the template passes it through.** A grep or awk over the rendered
   text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a quote. Set a string key to text that
