@@ -52,13 +52,13 @@ settles for this system. Sort each requirement before you write it as a rule:
   image's README, state the guarantee in **Context** as a fact, with its source. Where its source is a decision record,
   cite its rule by what it is about instead (**One home**).
 - **Retelling of the code**: it states what the code happens to do, so a change to the code that leaves the decision
-  alone would make the record wrong. Examples are the largest value that the type of a setting holds and the text of a
-  log message that no alert or log query matches. It gets no rule. The rule behind it states the decision at the level
-  it was made, such as "a number that the type of its setting cannot hold stops the start". A requirement that someone
-  chose, such as a timeout of 5 seconds, or that **Contract, not mechanism** makes part of the contract, is a
-  **Decision**, also where the code already behaves that way, except the wording of a diagnostic, which **Contract, not
-  mechanism** leaves in the code. Where you cannot tell whether the requirement is a **Decision**, ask the user; without
-  an answer, write the rule and an open point that asks.
+  alone would make the record wrong. Examples are the size of the buffer that a file copy happens to use and the order
+  of the elements in an XML document that every reader looks up by name. It gets no rule. The rule behind it states the
+  decision at the level it was made, such as "a reader finds each element of the document by its name". A requirement
+  that someone chose, such as 50 items per page of a listing, or that **Contract, not mechanism** makes part of the
+  contract, is a **Decision**, also where the code already behaves that way, except the wording of a diagnostic, which
+  **Contract, not mechanism** leaves in the code. Where you cannot tell whether the requirement is a **Decision**, ask
+  the user; without an answer, write the rule and an open point that asks.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -234,12 +234,12 @@ A rule is one requirement that a checker can turn into a test with a definite re
   the one that chose the engine. An internal field layout or function name belongs in the code; a field of a published
   interface or of a persisted format that the record decides is part of the contract, and a rule states it. For a
   diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the setting, or
-  the member at fault, and, where the accepted values form a set, those values. How the text is worded, quoted, escaped,
-  or truncated, and how its remedy reads, belong in the code, also where someone chose them: "a start error names the
-  setting and the values it accepts" is a rule, and "the log line quotes the value and cuts it to 200 bytes" is not.
-  Where a program matches the text, such as an alert or a log query, the text is a published interface. Where you cannot
-  tell whether a program matches the text, and no one can answer now, keep the text in a rule with an open point that
-  asks, as **Retelling of the code** does.
+  the member at fault, and, where the accepted values form a set, those values. How the text is worded or formatted
+  belongs in the code, also where someone chose it: "a stylesheet that fails to compile names the file and the line at
+  fault" is a rule, and "the line number follows the file name after a colon" is not. Where a program matches the text,
+  such as a script that searches for it, the text is a published interface. Where you cannot tell whether a program
+  matches the text, and no one can answer now, keep the text in a rule with an open point that asks, as **Retelling of
+  the code** does.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -268,9 +268,8 @@ A rule is one requirement that a checker can turn into a test with a definite re
   - a rule outside this branch, such as one in another repository or in a record that only another open change adds:
     tell the user which rule needs which exception, or which replacement where its record is accepted, and that the two
     rules contradict each other until it gets one; add a follow-up for a rule in another repository;
-  - a rule of a `Proposed` record on this branch: add the exception in this change, also where another open change
-    edits that record too, correct a title or Decision sentence of that record that the exception makes false, and tell
-    the user which records and rules you edited;
+  - a rule of a `Proposed` record on this branch: add the exception in this change, correct a title or Decision sentence
+    of that record that the exception makes false, and tell the user which records and rules you edited;
   - a rule of an accepted record: it is replaced whole (**Superseding part of a record**), because a checker skips a
     replaced rule. Where the winning rule decides every case the old one decided, the winning rule is the replacement.
     Otherwise a rule that decides the remaining cases replaces it, and goes into the new record where every case it
@@ -292,12 +291,12 @@ A rule is one requirement that a checker can turn into a test with a definite re
   file to link.
 - **One home**: a requirement is stated once, in one rule. Everywhere else, cite it by number (by section and a short
   quote where the record has no numbers). Where you cite a rule of another record, in any section, name what the rule
-  is about, not what it decides: "the retry limit of ADR-0031 R4", not "ADR-0031 R4 allows three retries". A
+  is about, not what it decides: "the minimum text size of ADR-0031 R4", not "ADR-0031 R4 requires 16 pixels". A
   restatement drifts. In the rule's own record, a section other than **Rules** and Context may say what the rule
   decides, with its number, as **Negative**, **Open points**, and **Confirmation** do. A table that summarizes rules
   holds rule numbers.
-  A property that holds for every component of its kind, such as one line per log record, no secret in a log, or how a
-  volume is mounted, is not a decision about one feature. Its home is a record about that property, the repository's
+  A property that holds for every component of its kind, such as the license header of every source file or the prefix
+  of every metric name, is not a decision about one feature. Its home is a record about that property, the repository's
   agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
   meets it. A feature that departs from the property is a decision: where a record states the property, apply
   **Precedence**; where the agent rules or a test state it, tell the user which one the departure conflicts with. Where
@@ -336,8 +335,8 @@ takes those additions (**Immutability**). A rule with no check yet has no entry.
 record governs, such as a JSON Schema, need not encode every rule: its validation confirms the rules it encodes, and for
 a rule it leaves out, name the separate check where one exists. A requirement that only asks for a test of another rule
 of the record is not a rule of its own: that rule is the requirement, and its check joins **Confirmation** when it
-lands. How the system is tested, such as against a real database instead of an in-memory one, or which kind of test
-every endpoint has, is a decision.
+lands. How the system is tested, such as in every browser the product supports, or which kind of test every endpoint
+has, is a decision.
 
 **Implementation notes** gives the agent that writes the code the recommended way to meet the rules, an example, and
 the migration of existing code. It opens with "Adds no requirement.", and a checker ignores it. A sentence there that a
