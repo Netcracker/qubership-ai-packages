@@ -559,8 +559,8 @@ def cmd_candidate_diff(args: argparse.Namespace) -> None:
     d = resolve_dir(args.dir, args.repo)
     state = read_state(d)
     n = args.round if args.round is not None else state["round"]
-    if is_document(state) or not 1 <= n <= state["round"]:
-        die("candidate-diff needs an existing code review round")
+    if not 1 <= n <= state["round"]:
+        die("candidate-diff needs an existing round")
     repo = Path(state["repo_root"])
     snap = state["rounds"][n - 1]["target"]["snapshot_oid"]
     sys.stdout.write(candidate_patch(repo, snap, worktree_tree(repo, d / "candidate.index")))
@@ -1905,9 +1905,17 @@ def cmd_status(args: argparse.Namespace) -> None:
         nxt = "review_run.py report"
     elif phase == "review":
         missing = [leg for leg in declared if not (rd / ("%s.findings.json" % leg)).is_file()]
-        nxt = "waiting on " + ", ".join(missing)
+        # A reviewer leaves a trace when it starts: codex its stream file, the Claude reviewer its registration.
+        # Without one, nothing is running, and waiting on it would never end.
+        registered = any(a["role"] == "reviewer" and a.get("last_round") == n for a in state.get("agents", []))
+        steps = []
         if "codex" in missing:
-            nxt += "; run codex-extract once codex exits"
+            steps.append("run codex-extract once codex exits" if (rd / "codex.jsonl").exists()
+                         else "codex has not started: run what review_run.py codex-cmd prints")
+        if "claude" in missing:
+            steps.append("waiting on the Claude reviewer" if registered
+                         else "no Claude reviewer is registered for round %d: spawn one and run register-agent" % n)
+        nxt = "; ".join(steps)
     elif phase == "merge-prep":
         nxt = "review_run.py merge-prep %d" % n
     elif phase == "merge":

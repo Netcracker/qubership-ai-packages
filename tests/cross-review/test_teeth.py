@@ -33,6 +33,16 @@ raise SystemExit(rules.get("exit", 1 if any("failure" in c for c in cases) else 
 """
 
 
+# A stand-in for a Gradle launcher: it records its arguments in the file $ARGS_OUT names and writes a passing JUnit
+# report.
+FAKE_LAUNCHER = """#!%s
+import json, os, sys
+json.dump(sys.argv[1:], open(os.environ["ARGS_OUT"], "w"))
+os.makedirs("reports", exist_ok=True)
+open("reports/TEST-suite.xml", "w").write('<testsuite><testcase name="t"/></testsuite>')
+""" % sys.executable
+
+
 class TeethTest(unittest.TestCase):
     def setUp(self):
         self.env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
@@ -311,6 +321,25 @@ Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcas
         self.assertEqual(0, code, out)
         self.assertIn("baseline: 1 already failing, discounted from every verdict: ['flaky']", out)
 
+    def arguments_seen(self, launcher, command):
+        """Install FAKE_LAUNCHER under the name launcher on PATH, run the baseline of command, and return the
+        arguments the launcher received."""
+        bin_dir = os.path.join(self.scratch, "bin")
+        os.makedirs(bin_dir, exist_ok=True)
+        path = os.path.join(bin_dir, launcher)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(FAKE_LAUNCHER)
+        os.chmod(path, 0o755)
+        seen = os.path.join(self.scratch, "args.json")
+        self.env = dict(self.env, PATH=bin_dir + os.pathsep + self.env["PATH"], ARGS_OUT=seen)
+        self.write("app.txt", b"fixed")
+        code, out = self.invoke({"command": command, "results_glob": "reports/*.xml"}, "--baseline-only")
+        self.assertEqual(0, code, out)
+        return json.loads(Path(seen).read_text())
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_the_installed_gradle_gets_the_freshness_arguments(self):
+        self.assertEqual(["--quiet", "test", "--no-watch-fs", "--console=plain", "--rerun"],
+                         self.arguments_seen("gradle", ["gradle", "--quiet", "test"]))
+
+    def test_a_command_that_only_names_a_gradle_file_is_left_as_it_is(self):
+        self.assertEqual(["build.gradle"], self.arguments_seen("lint-build", ["lint-build", "build.gradle"]))

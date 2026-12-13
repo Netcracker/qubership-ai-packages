@@ -1230,6 +1230,34 @@ class ReviewRunTest(ReviewRunCase):
         self.decide(n, [])
         self.assertEqual(("clean", []), self.report())
 
+    def test_a_code_change_after_a_document_round_is_shown_by_the_command_the_report_names(self):
+        self.start_document_run(self.plan_outside_repo(), max_rounds=1)
+        n = self.review([])
+        self.run_script("merge-auto")
+        self.decide(n, [])
+        self.write("app.py", SOURCE.replace("line 10", "changed 10"))
+        notes = self.report()[1]
+        self.assertIn("`review_run.py candidate-diff 1` shows it", notes[0])
+        self.assertIn("+changed 10", self.run_script("candidate-diff", "1").stdout)
+
+    def started_round_status(self):
+        """Open round 1 of a run with both reviewers and return the next step status prints."""
+        self.start_run(max_rounds=1, legs="codex,claude")
+        self.emitted("snapshot")
+        return self.emitted("status")["next"]
+
+    def test_status_after_a_snapshot_says_to_start_both_reviewers(self):
+        nxt = self.started_round_status()
+        self.assertEqual("codex has not started: run what review_run.py codex-cmd prints; no Claude reviewer is "
+                         "registered for round 1: spawn one and run register-agent", nxt)
+
+    def test_status_waits_on_reviewers_that_left_a_trace_of_starting(self):
+        self.started_round_status()
+        open(self.round_file(1, "codex.jsonl"), "w").close()
+        self.run_script("register-agent", "--role", "reviewer", "--name", "rvw-r1", "--agent-id", "a1")
+        self.assertEqual("run codex-extract once codex exits; waiting on the Claude reviewer",
+                         self.emitted("status")["next"])
+
 
 def finding(local_id, line, title, prior_id=None, symbol=None, path="app.py"):
     return {"local_id": local_id, "prior_id": prior_id, "severity": "major", "confidence": 0.9,

@@ -32,8 +32,7 @@ finding where it applies.
 - **Does it leave a text it did not change false?** Where the change adds an exception to a statement in another file,
   narrows it, or takes precedence over it (a rule of a specification or a decision record, a documented default, a
   contract in a doc comment), read that statement on its own. Where it still states the old behavior, file the finding
-  against this change. A follow-up settles it only where that file cannot change in this change, such as an accepted
-  decision record or a file in another repository.
+  against this change.
 - **Is every claim it carries true?** A comment or a doc comment the change adds or leaves above changed code is a claim
   the compiler does not check: one that states something the code does not do is a defect, because the next reader
   believes it. Text the change moves or copies from another file is read as if written now, and a claim about what

@@ -152,7 +152,8 @@ python3 $S codex-extract        # codex stream  -> codex.findings.json
 
 If `codex-extract` reports a missing structured event but names a prose report, read `codex.last.md`.
 When it contains a completed review, transcribe it into `codex.findings.json` following
-`schema/finding.schema.json`. Preserve the target, reviewer, round, and any uncertainty in the verdict.
+`schema/finding.schema.json`. Preserve the target, reviewer, round, and any uncertainty in the verdict, and set
+`status` to `ok`: `merge-prep` counts any other status as a failed review.
 Then validate the reports and pair findings by anchor.
 
 ```bash
@@ -299,8 +300,9 @@ Read the verdicts. Answer each objection with evidence added to the plan, or rev
 rule takes the check of §5, *Check what a wider fix could silence*. Send the items that changed materially back for one
 more pass, including an amendment made when the code shows an assumption false, and hold work on each until it returns.
 After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own, or paused:
-the fix report gives it no decision, `ledger-apply --allow-partial` applies the others and keeps it open, and the report
-lists it among the items remaining. Record each departure from the plan in the fix report (§5c).
+the plan marks it paused, the fix report gives it no decision, `ledger-apply --allow-partial` applies the others and
+keeps it open, and the report lists it among the items remaining. Record each departure from the plan in the fix
+report (§5c).
 
 ## 5b. Fix
 
@@ -435,10 +437,11 @@ longer makes the decision, `moves` where the decision moved to another place. An
 listed carries the fields of §5. A blocking item is `deferred` only with an `origin`: `preexisting`
 for a defect the base already had, or `beyond_task` for one the task does not reach, each with a
 `follow_up`; or `prose` for a docs or style preference, which §6a closes. Anything the change made
-wrong, a text elsewhere in the repository that it leaves false included, is not deferred under any
-origin: fix it in this run, or narrow the change. `origin` is your
-own claim, and `ledger-apply` checks only that one is there, so read what the reviewers said about
-the cause before you write `preexisting`. Where the code departed from the reviewed plan, the
+wrong, a text elsewhere in the repository that it leaves false included, is fixed in this run or
+the change is narrowed; only a text this change cannot edit, such as an accepted decision record, is
+`deferred` as `beyond_task`, with a `follow_up` that amends it. `origin` is your own claim, and
+`ledger-apply` checks only that one is there, so read what the reviewers said about the cause before
+you write `preexisting`. Where the code departed from the reviewed plan, the
 evidence says so and says why. **`evidence` is required and is the point of the exercise**: a
 rejection backed by a mechanism retires a finding for good, while a rejection backed by an opinion
 comes back every round. Name the file and the declaration that settles it.
@@ -580,22 +583,16 @@ What changes against the steps above:
   AsciiDoc document their `symbol` is the nearest heading above the lines, so the ledger and the `same_site` check of
   §5 match them by section, and findings under different headings never pair. Any other format, such as
   reStructuredText or plain text, gets no symbol: the ledger then matches on titles and lines alone, and `same_site`
-  never lists an earlier fix, so check yourself whether a new finding is a section an earlier round already fixed.
+  lists only the item's own earlier fix, so check yourself whether a new finding is a section an earlier round
+  already fixed.
 - **Decide a wording finding in the round that raised it.** §5 defers a comment's wording to §6a, which a document
   run does not reach, so fix it or reject it there.
-- **Skip 5a, 5b, and 5c.** A fix to a plan is an edit of the plan, and the next round reviews that edit; a plan of the
-  edit would cost as much as the edit itself. Edit the original file, not the round's copy, and write
-  `rounds/<N>/fix-report.json` with the decisions `ledger-apply` reads:
-
-  ```json
-  { "round": 1, "merged_digest": "sha256:...",
-    "decisions": [
-      { "id": "F-001", "kind": "fixed", "fix_shape": "removes_cause",
-        "rationale": "...", "evidence": "section and lines edited" } ] }
-  ```
-
-  A plan edit takes the `fix_shape` of what it does to the plan: `removes_cause` where it corrects a statement,
-  `adds_case` where it adds a case to a list in the plan, and `narrows` where it takes a decision out of the plan.
+- **Skip 5a, 5b, and the diff check of 5c.** A fix to a plan is an edit of the plan, and the next round reviews that
+  edit; a plan of the edit would cost as much as the edit itself. Edit the original file, not the round's copy, then
+  write the fix report of §5c, with the section and lines edited as each fix's `evidence` in place of the four
+  questions, and run `ledger-apply` on it. A plan edit takes the `fix_shape` of what it does to the plan:
+  `removes_cause` where it corrects a statement, `adds_case` where it adds a case to a list in the plan, and `narrows`
+  where it takes a decision out of the plan.
 - **Step 6** runs unchanged. `report` also calls the run `incomplete` when the document was edited after the last
   round copied it. **Skip 6a and 6b** for this run. They belong to the implementation review.
 

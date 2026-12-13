@@ -29,7 +29,7 @@ evidence you lack (a declaration, a configuration, an external contract) and the
    applied, a condition inverted, a guard in the arm rather than around it. State which input takes
    the wrong path.
 3. **Silent scope.** Mark unplanned changes and missing planned fixes as `drifts`; a hunk that only reformats is not
-   one. A rejection calls for no implementation.
+   one. A rejection, and an item the plan marks paused, call for no implementation.
 4. **The tests against the `Axes`.** Each axis the plan listed should be sampled by something in the
    diff. An axis with no case is `undercovered` — name the axis, not a general wish for more tests.
    A fixture limited to the reported input is `undercovered` if the invariant has other instances.

@@ -123,11 +123,18 @@ def read_reports(work, results_glob, newer_than):
     return outcomes, ""
 
 
+def with_gradle_freshness(command):
+    """Return the command with GRADLE_FRESHNESS_ARGS added where one of its arguments runs Gradle, as a wrapper
+    script or as the installed executable."""
+    command = list(command)
+    if any(re.fullmatch(r"gradlew?(\.bat)?", os.path.basename(part)) for part in command):
+        command += [a for a in GRADLE_FRESHNESS_ARGS if a not in command]
+    return command
+
+
 def run_once(config, work):
     """Run the suite in its own copy and read only that attempt's reports."""
-    command = list(config["command"])
-    if any("gradlew" in part for part in command):
-        command += [a for a in GRADLE_FRESHNESS_ARGS if a not in command]
+    command = with_gradle_freshness(config["command"])
     timeout = config.get("timeout", 1800)
     stamp = time.time()
     time.sleep(1.05)  # report mtimes have to land strictly after the stamp
