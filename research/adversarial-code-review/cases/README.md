@@ -61,8 +61,8 @@ commit them as the runner wrote them, and edit no `README.md`.
 
 1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
    agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
-   `4f25ad5679a274017c8cb0bb08d8e0f44c440a36`, and the same for
-   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `7e898dc0ec600df86c9227de92cef1fb0a9f42bd`. If
+   `daa7b935264b22fd82f1ca35446a28667680b2ce`, and the same for
+   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `f8f6573eec60e9dbbd91262362e5e09881e618f3`. If
    either differs, the branch moved: ask on #247 before running.
 2. Run each review case twice on each model, one run at a time, with `HEAD` as `<rev>` and the full model id as
    `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-5` and `claude-sonnet-5-5`, at the default effort, so the
