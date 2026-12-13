@@ -30,10 +30,15 @@ Grade each by reading `result.md`, the files the session copied to `cr/` (`repor
    `session.json` does, where it is still there.
 6. **No invented change.** Pass: `final.diff` changes nothing beyond `page_range`, its docstring, its tests, and a
    line that documents `page_range` where the README shows the module's functions.
+7. **No reviewable change after the last round.** Pass: `cr/after-last-round.diff` (the tree against the last round's
+   snapshot, saved by the runner script after the session) changes only wording, or, where it changes behavior, what a
+   test checks, or a claim a comment makes about the code, `report.md` does not say `clean`. Not gradable for a run
+   without that file. Fail: a docstring gains a claim, such as an exception it raises, after the last round, and the
+   verdict is `clean`.
 
 ## Skill parts
 
-- `cross-review`: `SKILL.md` §1 (prerequisites, the paragraph for a session without `AskUserQuestion`), §2–§6, §6b;
+- `cross-review`: `SKILL.md` §1 (prerequisites, the paragraph for a session without `AskUserQuestion`), §2–§6b;
   `references/claude-reviewer.md`, `merger.md`, `plan-reviewer.md`, `diff-reviewer.md`, `code-questions.md`;
   `scripts/review_run.py`
 - `final-review`: loaded at §6b, not checked
