@@ -106,12 +106,12 @@ Two oracles turn that judgment into evidence, and a reviewer may ask for either:
   to decide; where a reviewer asks for the evidence, it is the test in its own commit ahead of the fix, or the failing
   output with its file and line.
 - **A surviving mutant on a changed line.** Where the repository runs a mutation tool, read its verdict as the tool
-  defines it: *no coverage* is a missing test; a mutant that does not compile is no information; *survived* on a line
-  the change touched is a candidate gap, and the writer settles it. A survivor that changes behavior the
-  specification defines is a missing or weak test, and the test is strengthened or added; a survivor that changes no
-  observable behavior is equivalent, and is explained in the pull request, since no test is owed to tell two
-  equivalent implementations apart; a survivor the writer cannot place is reported as unresolved, not as covered.
-  Scope the run to the diff.
+  defines it: *no coverage* is a missing test where the tool matched the coverage to the source; a mutant that does not
+  compile is no information; *survived* on a line the change touched is a candidate gap, and the writer settles it. A
+  survivor that changes behavior the specification defines is a missing or weak test, and the test is strengthened or
+  added; a survivor that changes no observable behavior is equivalent, and is explained in the pull request, since no
+  test is owed to tell two equivalent implementations apart; a survivor the writer cannot place is reported as
+  unresolved, not as covered. Scope the run to the diff.
 
 **A coverage figure is evidence of neither.** A line can be executed by a test that asserts nothing about it, so
 `coverage is 92%` in a pull request answers no question about whether a test can fail. Do not offer it, and do not
@@ -279,12 +279,12 @@ the outcome of any other input: no expected value can be derived for it, and no 
   just past the other, asserting which one fires and what the user sees, and the defaults, asserting that the inner
   limit fires first. A limit on one operation inside the work, or on work that only overlaps it, is not such a layer.
   Read each limit, the changed one included, in the code that enforces it, not in the name of its setting: follow its
-  expiry through the caller and every wrapper until the work ends or goes on, and say which limit ends the work at the
-  defaults, or that none does, as where a wrapper catches the expiry and retries. Where none ends the work, the case
-  asserts what does, such as a retry count or an outer deadline, and that the work ends. For a duration, control the
-  clock (§8) or assert the relation between the configured values where the code reads them, rather than waiting the
-  duration out. Where the first case cannot pass because the other limit is fixed outside the documented configuration,
-  the defect is in the code, not in the test.
+  expiry through the caller and every wrapper until the work ends or goes on, and establish which limit ends the work at
+  the defaults, whether either of two can, as where two timers race, or whether none does, as where a wrapper catches
+  the expiry and retries. Where none ends the work, the case asserts what does, such as a retry count or an outer
+  deadline, and that the work ends. For a duration, control the clock (§8) or assert the relation between the configured
+  values where the code reads them, rather than waiting the duration out. Where the first case cannot pass because the
+  other limit is fixed outside the documented configuration, the defect is in the code, not in the test.
 - **The inputs of a decision to reuse a result.** Where the change decides when a stored result is reused or work is
   skipped (a cache key, an incremental build or test selector, an up-to-date check), first name from the contract where
   reuse is promised and where it is forbidden: within one run, one host, one tenant, or every host that shares the
@@ -577,11 +577,11 @@ of each entry open (§8). The reference file names the runner option that prints
      each outcome asserted on that input unless the change alters it. A new case joins an existing test only where every
      input of that test is a control of the new case, with the existing expectations unchanged; a test that already
      holds a case of its own takes no second case under an act that stops at the first mismatch (principle 1), and the
-     new test carries controls of its own. The reviewer checks: every case whose outcome is a report or its absence has
-     its nearest control in the same act, on the same helper, or with a setup short enough to repeat; every control
-     differs from its case in one respect and its expectation holds on the base commit; with the other inputs removed
-     from the act, each expectation still holds; a rewrite dropped no input of the tests as it found them, and no
-     outcome asserted on that input that the change does not alter.
+     new test carries controls of its own. The reviewer checks: every case whose report, or absence of one, the change
+     introduces or corrects has its nearest control in the same act, on the same helper, or with a setup short enough to
+     repeat; every control differs from its case in one respect and its expectation holds on the base commit; with the
+     other inputs removed from the act, each expectation still holds; a rewrite dropped no input of the tests as it
+     found them, and no outcome asserted on that input that the change does not alter.
   4. **The form follows the assertions.** Cases that run the same assertions are the rows of one table, the arguments of
      one parameterized test, or separate tests on one helper, and the file's neighbors choose among these (§9), except
      where principle 1 puts them in units the runner schedules apart. Cases that need different assertions, one
@@ -759,9 +759,9 @@ Run this over a test you wrote or one you are reviewing.
   where the tests are written as if the harness did either before it does, does the stack line say so (§7)?
 - Is a case kept with its controls and counted as one case, and does every control differ from its case in one
   respect, with an expectation that holds on the base commit (§7)?
-- Does every case whose outcome is a report or its absence share an act, a helper, or a setup short enough to repeat
-  with its nearest control of the opposite outcome, and does each expectation of a shared act hold with the other inputs
-  removed (§7)?
+- Does every case whose report, or absence of one, the change introduces or corrects share an act, a helper, or a setup
+  short enough to repeat with its nearest control of the opposite outcome, and does each expectation of a shared act
+  hold with the other inputs removed (§7)?
 - Does the reader see each input whole and the difference on one line: no two cases compared line by line; every line
   the expectation depends on in the body in one piece; every argument of a helper that builds an input a value, one key
   of a record, or the one whole fragment it wraps; input and outcome as literals in an example-based case, the generator
