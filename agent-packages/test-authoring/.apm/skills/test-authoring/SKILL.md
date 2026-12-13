@@ -148,12 +148,19 @@ network, database, file system, sleep, or system property; a medium test may use
 machines. These three names are this skill's. Where the repository says unit, integration, and end to end, unit maps to
 small, integration to medium or to a small test with a real in-process dependency, and end to end to large; choose by
 the definitions above, and put the test where the repository puts tests of that level. A change owes its first test at
-the smallest level that can observe it. It owes a second, larger test where that test establishes a failure mode the
-smaller one cannot: the wiring between components, the behavior of a real dependency a fake cannot reproduce,
-persistence, or a contract that crosses a process boundary (bytes on a socket, a schema, a message format, a value read
-from the deployment environment). The process boundary is the usual case, not the definition. Where a larger test is
-owed and the change adds none, the pull request names the existing test that exercises the path, or the reason there is
-none. Elsewhere, it names the level only where the level differs from that of the unit's neighboring tests.
+the smallest level that can observe it. The level is chosen for each result the change has to establish, before the form
+or the place of the test: list the results and failures a user of the change meets, such as the rows a query returns, an
+exit status, or the file a command writes, and give each result no existing test asserts the smallest level that
+observes that result itself. A test that observes only a step toward the result, such as the decision to retry where the
+result is the response the caller gets, or the log line that a fallback ran, does not stand for a test of the result,
+and a larger test that asserts only what a smaller one already asserts adds nothing. The level of the neighboring tests
+does not decide it: in a file whose every test starts a process or a server, a result that a function returns still gets
+a small test, placed as §9 says. It owes a second, larger test where that test establishes a failure mode the smaller
+one cannot: the wiring between components, the behavior of a real dependency a fake cannot reproduce, persistence, or a
+contract that crosses a process boundary (bytes on a socket, a schema, a message format, a value read from the
+deployment environment). The process boundary is the usual case, not the definition. Where a larger test is owed and the
+change adds none, the pull request names the existing test that exercises the path, or the reason there is none.
+Elsewhere, it names the level only where the level differs from that of the unit's neighboring tests.
 
 **A change made for speed or memory owes a test of the behavior it preserves and a measurement of the improvement.**
 Assert that the result and the observable state are what they were, on the inputs the optimization special-cases and
@@ -587,15 +594,18 @@ before the test is. Each cause below has one fix, and every cause but the last i
   name, `accountWithBalance(5)`. A validation helper asserts one conceptual fact.
 - **A new test takes the shape of its neighbors.** Where the file writes one case per method, several cases in one
   source, or rows of a table, the new test does the same, since a file with two shapes is read twice. Where the
-  neighbors' shape breaks §7, the skill wins: the new test takes the form §7 asks for. The usual such shapes are several
+  neighbors' shape breaks §3 or §7, the skill wins: the new test takes the level §3 and the form §7 ask for. The usual
+  such shapes are a process, a server, or a fixture the neighbors start for a result a smaller test observes, several
   cases in one act that stops at the first mismatch, a loop whose assertion stops at the first failing row or whose
   report does not name the row, a long setup copied into every test, and a silent case kept apart from its control. The
   neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). The neighbors stay as they are
-  unless the task is to rewrite them, with one exception: the existing test of the same rule. The new case joins it
-  where §7's principle 3 lets the two share an act, or through a helper both now call, with the existing expectations
-  unchanged and the name restated for the rule; otherwise the new test stands beside it and shares its setup through
-  that helper. A reference file may name the ecosystem's idiom for a table and say which new cases join it; any other
-  case goes beside the table in the smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
+  unless the task is to rewrite them, with two exceptions. The first is the existing test of the same rule: the new case
+  joins it where §7's principle 3 lets the two share an act, or through a helper both now call, with the existing
+  expectations unchanged and the name restated for the rule; otherwise the new test stands beside it and shares its
+  setup through that helper. The second is an existing test whose setup the new test moves into a helper: it calls the
+  helper in place of its own copy, with its expectations unchanged. A reference file may name the ecosystem's idiom for
+  a table and say which new cases join it; any other case goes beside the table in the smallest form that asserts what
+  §5 to §7 ask, and the table keeps its rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
@@ -650,8 +660,9 @@ Run this over a test you wrote or one you are reviewing.
   regeneration, or a build change, does the pull request name the surface the green suite covers (§3)?
 - For a change made for speed or memory, is the behavior preserved asserted, is the improvement measured where the
   repository measures or reported with its conditions, and is no wall-clock bound in a functional test (§3)?
-- Is the level the smallest at which the behavior is observable through the unit's interface, and where it differs
-  from the neighboring tests' or a larger owed test is not added, does the pull request say why (§3)?
+- Is each result the change has to establish asserted by a test at the smallest level that observes that result, not
+  only by a test of a step toward it, and was the level chosen before the neighbors' shape? Where it differs from the
+  neighboring tests' or a larger owed test is not added, does the pull request say why (§3)?
 - Does every existing test whose expectation moved assert the behavior that moved, and where its hunk does not show
   which, does the pull request name it (§3)?
 - Does a small test mock the boundary the change altered (§3)?
@@ -721,9 +732,10 @@ Run this over a test you wrote or one you are reviewing.
   not alter (§7)?
 - Any sleep, wall-clock read, unseeded random, real host, or unordered collection compared as a sequence (§8)?
 - Any expected value hidden in a fixture, a helper, or a file (§9)?
-- Is the new test beside the existing tests of the same unit, in the shape of its neighbors unless that shape breaks
-  §7, joined to the existing test of the same rule where §7 lets them share an act or a helper, and on the file's
-  helpers rather than on a new one that builds what an existing one builds with a few lines different (§9)?
+- Is the new test beside the existing tests of the same unit, in the shape of its neighbors unless that shape breaks §3
+  or §7, joined to the existing test of the same rule where §7 lets them share an act or a helper, and on the file's
+  helpers rather than on a new one that builds what an existing one builds with a few lines different? Where it moved an
+  existing test's setup into a helper, does that test now call the helper (§9)?
 - Does adding or removing a test, or another member that ordinary changes add, edit a place that lists or counts
   members kept in other files, such as a count, a suite list, an index, or a manifest? If so, is it a registration a
   harness, a build tool, or a framework requires, or a list the specification or a reviewed interface fixes (§9)?

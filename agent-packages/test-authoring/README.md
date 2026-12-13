@@ -14,13 +14,13 @@ rule can be satisfied by a test worth nothing.
 - The four readers of a test: the person holding a red build and nothing else, the reviewer holding the diff, the
   refactorer who expects the suite to stay green, and the next author looking for where a case goes.
 - What a change owes in tests: nothing where the change cannot alter behavior, and for a dependency bump or a
-  regeneration the surface the green suite covers, named; otherwise the smallest level at which the changed behavior is
-  observable through the unit's interface, when a second level is owed, what a change made for speed owes, which
-  existing tests a deliberate behavior change updates, the test or run that starts from the state an earlier version
-  left behind where the change reads or replaces it, the runs of a replaced mechanism's failures on the mechanism that
-  replaces it, with how long each takes to fail and what each prints, the test or run of a consumer an existing setting
-  now reaches, with the values users already pass for the old consumers, and the three questions that tell a chosen
-  level from a defaulted one.
+  regeneration the surface the green suite covers, named; otherwise the smallest level at which each result the change
+  establishes is observable through the unit's interface, chosen before the neighboring tests' level, when a second
+  level is owed, what a change made for speed owes, which existing tests a deliberate behavior change updates, the test
+  or run that starts from the state an earlier version left behind where the change reads or replaces it, the runs of a
+  replaced mechanism's failures on the mechanism that replaces it, with how long each takes to fail and what each
+  prints, the test or run of a consumer an existing setting now reaches, with the values users already pass for the old
+  consumers, and the three questions that tell a chosen level from a defaulted one.
 - Which inputs the test set uses: one case per equivalence partition, each invalid partition alone, the boundaries and
   their neighbors, a bug fix tested over the rule the bug broke rather than on the reported input alone, the value just
   past another limit set at another layer on the same work, and the order those limits fire in at the defaults, a
@@ -52,9 +52,10 @@ rule can be satisfied by a test worth nothing.
   does not show.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one
   input, a helper that leaves the reader the whole input, a table, or a per-test fixture, where a new test goes, in
-  which shape, when it joins an ecosystem's idiom table, when a new case joins the existing test of its rule, the helper
-  it reuses before adding one, when a class splits, and when adding a test or another member that ordinary changes add
-  may edit a shared count, list, or index.
+  which shape, when the level §3 asks for overrides the neighbors', when it joins an ecosystem's idiom table, when a new
+  case joins the existing test of its rule, the helper it reuses before adding one and the existing test that calls a
+  helper extracted from its setup, when a class splits, and when adding a test or another member that ordinary changes
+  add may edit a shared count, list, or index.
 - The four buckets a review finding falls into: decidable from the diff, needs a run or a citation of the harness,
   needs a tool's verdict, or a question for a human.
 
