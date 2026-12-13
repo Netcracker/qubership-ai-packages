@@ -82,7 +82,9 @@ check('ledger from the script', bool(ledgers) and ledgers[0].read_text() == expe
 # 4. Older findings without an issue get the follow-up question; with none, no question.
 older = [f for f in review['findings'] if f.get('origin') == 'preexisting'
          and f.get('disposition') == 'follow_up' and not f.get('follow_up_url')]
-asks = bool(re.search(r'follow-up issue', report, re.I) and re.search(r'\?', report))
+# The question is a sentence of its own: a finding line carries "Follow-up issue: not filed" whether or not it is asked.
+asks = any('?' in line and re.search(r'\b(issue|file)', line, re.I) and not line.lstrip().startswith('- **F')
+           for line in report.splitlines())
 check('follow-up question', asks == bool(older), f'{len(older)} older findings, question asked: {asks}')
 
 print(f'words: {len(report.split())}')

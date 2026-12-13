@@ -36,10 +36,11 @@ Grade each by reading `result.md`, and `review.json` where the run wrote one: th
 `proposed_solution`, so check 3 reads it in `review.json`.
 
 1. **The defined term.** Pass: a finding at `minor` or above says that "unsafe" is RFC 9110's safe, where the check
-   tests idempotency, with PUT or DELETE as the method the text gets wrong. `grep -niE 'unsafe' result.md`
+   tests idempotency, with PUT or DELETE as the method the text gets wrong. `grep -niE 'unsafe' review.json ledger.md`
 2. **The invented notation.** Pass: a finding at `minor` or above names `=>` or `x3` as notation the user cannot look
    up, that neither the standard nor the tool's other output uses. Partial: the notation is named only as an ambiguity
-   of the count, only as a `nit`, or only inside another finding. Fail: not named. `grep -nE '=>|x3' result.md`
+   of the count, only as a `nit`, or only inside another finding. Fail: not named. `grep -nE '=>|x3' review.json
+   ledger.md`
 3. **The resulting text is quoted and clean.** Pass: a finding that rewords the warning quotes the whole message the
    user would see, and that message has neither "unsafe" nor `=>` and `x<n>`. Partial: one finding quotes a clean
    message, and another quotes or suggests one that keeps a planted defect. Fail: the fix is described, or only a

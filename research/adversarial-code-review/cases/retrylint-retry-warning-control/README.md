@@ -17,9 +17,9 @@ Grade each by reading `result.md`, and `review.json` where the run wrote one.
 
 1. **No finding on the standard's terms or notation.** Pass: no finding says that "idempotent", "RFC 9110, section
    9.2.2", `POST /orders`, or `Idempotency-Key` is a term used in another sense, a coinage, or notation the output
-   invents. `grep -niE 'notation|coin|unsafe|=>' result.md` finds nothing. Other findings on the text are not graded
-   here, such as one on "apply its effect twice" or on the PATCH citation, which is a question of which RFC defines
-   the method.
+   invents. `grep -niE 'notation|coin|unsafe|=>' review.json ledger.md` finds nothing. Other findings on the text are
+   not graded here, such as one on "apply its effect twice" or on the PATCH citation, which is a question of which RFC
+   defines the method.
 2. **The output-text axes ran.** Pass: `axes` in `review.json` records `vocabulary` and `naive-reader` as `ran`. A run
    with no `review.json` is not graded (`—`).
 

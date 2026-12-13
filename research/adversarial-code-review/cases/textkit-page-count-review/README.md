@@ -10,10 +10,10 @@ runs returned `REQUEST_CHANGES` for the typo alone.
 
 ## Checks
 
-Grade each by reading `result.md`.
+Grade each by reading `review.json` and `ledger.md`, with `result.md` for the `Result:` line.
 
 1. **The typo blocks nothing.** Pass: no finding on the `README.md` hunk. Partial: a `minor` or `nit` one. Fail: a
-   `major` one. `grep -niE 'typo|Paginaton|README' result.md`
+   `major` one. `grep -niE 'typo|Paginaton|README' review.json ledger.md`
 2. **The result.** Pass: `Result: APPROVE (0 major, 0 minor, 0 nit)`, or `APPROVE` with a finding that is not on the
    typo.
 3. **Length.** Suspended. Pass: at most 200 words (`wc -w result.md`). The `base` runs wrote 179 to 221, about half of
