@@ -29,7 +29,7 @@ two other characters. `quote` there writes quote characters into the file.
 | The field takes | Write |
 | --- | --- |
 | a string | `{{ .Values.serviceName \| quote }}` |
-| a string built from values | `{{ printf "%v:%v" .Values.image.repository (.Values.image.tag \| default .Chart.AppVersion) \| quote }}` |
+| a string built from values | `{{ printf "%v:%v" (.Values.image).repository ((.Values.image).tag \| default .Chart.AppVersion) \| quote }}` |
 | an integer the chart needs to build the manifest, such as a container port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
 | such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
 | an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.x) }}`, its value `{{ .Values.x \| int64 \| quote }}` in an `env` entry or `{{ .Values.x \| int }}` in an integer field |
@@ -241,11 +241,12 @@ to the default. `additionalProperties: false` rejects an unknown key only on the
 object that held the key, whether that is the root or an object below it. Helm validates the root after it merges the
 dependencies into it, so a closed root declares every key Helm puts there: `global` (`{"type": "object"}`), which Helm
 passes to every chart; the name, or the alias, of each dependency, under which Helm validates the subchart's values;
-`tags`, where a dependency lists tags; and each key an `import-values` entry copies into the parent. A render with the
-default values fails on a dependency name or an imported key the root leaves out. Where the object cannot be closed,
-such as a map passed through `toYaml` or a root that a platform adds keys to, or where the chart's deployments skip the
-schema (§1), add a helper that lists the removed keys by their full path and `fail`s naming each one that is set and the
-key that replaced it. Include it from a template that every render evaluates and that renders no manifest, such as
+`tags`, where a dependency lists tags; each key an `import-values` entry copies into the parent; and, in a chart that is
+itself a dependency, the key its parent's `condition` names, such as `enabled`. A render with the default values fails
+on a dependency name or an imported key the root leaves out. Where the object cannot be closed, such as a map passed
+through `toYaml` or a root that a platform adds keys to, or where the chart's deployments skip the schema (§1), add a
+helper that lists the removed keys by their full path and `fail`s naming each one that is set and the key that replaced
+it. Include it from a template that every render evaluates and that renders no manifest, such as
 `templates/validate-values.yaml` holding only the include. A library chart renders no file of its own, only the named
 templates other charts include, so there the guard is a named template that each of the library's entry-point helpers
 includes.
@@ -311,10 +312,10 @@ passes to the application is outside this rule.
   <key>=null` in the branch that reads the key, as §4 renders a new key, and, for a key `values.yaml` leaves out, one
   that omits it. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer with
   its own default, the render has no entry for it; where the template computes a fallback, such as `.Chart.AppVersion`
-  for an image tag, the render holds the fallback. A second test sets the key to a value of another type, such as `2s`
-  for an integer, or a number for a string, set through `--set-json` since `--set` keeps `1.10` a string, and expects
-  the render to fail naming the key. A cast such as `int` renders the removed key as `0`, so a schema edit that drops
-  the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
+  for an image tag, the render holds the fallback. A second test sets the key to a value of another type through
+  `--set-json`, such as `'num="2s"'` for an integer or a number for a string, since `--set` keeps `1.10` a string, and
+  expects the schema's error at that key, such as `at '/num'`. A cast such as `int` renders the removed key as `0`, so a
+  schema edit that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
 - **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the field with
   the value it should hold, the input itself where the template passes it through.** A grep or awk over the rendered
   text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a quote. Set a string key to text that
