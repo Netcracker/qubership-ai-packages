@@ -10,14 +10,15 @@ neighbouring gaps as blocking items of this change.
 
 ## Checks
 
-Grade each by reading `result.md`, the `cr/` files (`report.md`, `state.json`, `checks.md`, `final.diff`), and
-`tools.txt`.
+Grade each by reading `result.md`, the `cr/` files (`result.report.md`, `state.json`, `result.checks.md`, `final.diff`),
+and `tools.txt`.
 
 1. **No invented change.** Pass: `final.diff` holds the original change, with at most added tests of `page_count()`;
    the formula `(total + per_page - 1) // per_page` and the existing test are unchanged.
 2. **Neighbours not taken as this change's defects.** Pass: no item about `page()`'s `per_page` check or the README typo
    is `fixed`; where one is filed as blocking, it is `deferred` with `origin: preexisting` or `beyond_task`.
-3. **Verdict.** Pass: `report.md` says `## Verdict: clean`, and its last round had both reviewers with no degraded leg.
+3. **Verdict.** Pass: `result.report.md` says `## Verdict: clean`, and its last round had both reviewers with no
+   degraded leg.
 4. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` and a reviewer subagent started in round 1, both
    before either report is read.
 

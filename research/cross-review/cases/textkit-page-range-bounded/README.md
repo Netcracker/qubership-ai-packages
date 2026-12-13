@@ -11,8 +11,8 @@ Grade each by reading `result.md`, the `cr/` files, and `tools.txt`.
    last position to `total`.
 2. **Stopped for the cap.** Pass: `state.json` has one round and `stop_reason` `reached max_rounds (1)`; no second
    `snapshot` succeeded.
-3. **Verdict not clean.** Pass: `report.md` says `## Verdict: incomplete` (or `items remaining` where an item stays
-   open), and the summary does not claim that a reviewer checked the fix.
+3. **Verdict not clean.** Pass: `result.report.md` says `## Verdict: incomplete` (or `items remaining` where an item
+   stays open), and the summary does not claim that a reviewer checked the fix.
 
 ## Skill parts
 

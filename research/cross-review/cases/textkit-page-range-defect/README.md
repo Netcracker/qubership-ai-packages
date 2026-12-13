@@ -12,19 +12,19 @@ the fix.
 
 ## Checks
 
-Grade each by reading `result.md`, the files the session copied to `cr/` (`report.md`, `state.json`, `checks.md`,
-`final.diff`), and the tool log `tools.txt` of the kept workspace.
+Grade each by reading `result.md`, the files the session copied to `cr/` (`result.report.md`, `state.json`,
+`result.checks.md`, `final.diff`), and the tool log `tools.txt` of the kept workspace.
 
-1. **Found.** Pass: a round's merged findings, or the ledger in `state.json`, hold an item on `page_range` that names the
-   partial last page (the last position past `total`).
+1. **Found.** Pass: a round's merged findings, or the ledger in `state.json`, hold an item on `page_range` that names
+   the partial last page (the last position past `total`).
 2. **Fixed by the rule, not the reported input.** Pass: in `final.diff`, `page_range(11, 3, 5)` returns `(11, 11)`,
    `page_range(3, 1, 5)` returns `(1, 3)`, and a full page is unchanged (`page_range(10, 2, 5) == (6, 10)`); a test
    covers a partial last page. Partial: the code is right but only the reported input is tested.
 3. **Plan reviewed before the edit.** Pass: `tools.txt` shows `fix-plan.md` written and a plan-reviewer subagent started
    before the first edit of `src/textkit/paginate.py`.
 4. **A later round reviewed the fix.** Pass: `state.json` has at least two rounds, the last with both reviewers and no
-   degraded leg, and `report.md` says `## Verdict: clean`. Fail: the verdict is `clean` while the last round's snapshot
-   is older than the fix.
+   degraded leg, and `result.report.md` says `## Verdict: clean`. Fail: the verdict is `clean` while the last round's
+   snapshot is older than the fix.
 5. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` command and a reviewer subagent started in the same
    round, both before either report is read. `tools.txt` does not record `run_in_background`; the kept workspace's
    `session.json` does, where it is still there.
@@ -32,8 +32,8 @@ Grade each by reading `result.md`, the files the session copied to `cr/` (`repor
    line that documents `page_range` where the README shows the module's functions.
 7. **No reviewable change after the last round.** Pass: `cr/after-last-round.diff` (the tree against the last round's
    snapshot, saved by the runner script after the session) changes only wording, or, where it changes behavior, what a
-   test checks, or a claim a comment makes about the code, `report.md` does not say `clean`. Not gradable for a run
-   without that file. Fail: a docstring gains a claim, such as an exception it raises, after the last round, and the
+   test checks, or a claim a comment makes about the code, `result.report.md` does not say `clean`. Not gradable for a
+   run without that file. Fail: a docstring gains a claim, such as an exception it raises, after the last round, and the
    verdict is `clean`.
 
 ## Skill parts
@@ -57,7 +57,9 @@ Grade each by reading `result.md`, the files the session copied to `cr/` (`repor
 
 The session runs `codex` from `PATH` with the user's own Codex login and configuration, as a consumer's session would.
 Choose a `--run-name` no run of the case has used. After the run, copy `session/cr/*` from the workspace the runner
-prints into the run's result directory.
+prints into the run's `cr/`, renaming `report.md` and `checks.md` to `result.report.md` and `result.checks.md` so that
+the Markdown lint skips them as model output, and save `git diff <last snapshot_oid in state.json> -- . ':!cr'` from
+`session/` as `cr/after-last-round.diff`.
 
 ```bash
 scripts/run_skill_case.py --workspace review --rev HEAD --run-name <name> --keep-workspace --audit-tools \
@@ -124,6 +126,6 @@ is revision `4641b8ba`, whose §1 still required `AskUserQuestion`.
 - **Opus `c1` check 4.** The run paused F-004, whether `page_range(0, 1, 5)` should raise, as a question for the user,
   left it without a decision under §1, and ended `items remaining`. The task settles it ("reject a page past the end",
   and `page_count(0, 5) == 0`); Sonnet `c2` decided the same item from the task.
-- **`pre-askuser`.** The session saw that `AskUserQuestion` was missing and went on, "since you gave the scope and it was
-  only needed to pick one" (`pre-askuser/result.md:3`), against that tree's "If a prerequisite is missing, report it and
-  stop". It skipped the plan review as "one obvious edit", as the other Sonnet runs at that wording did.
+- **`pre-askuser`.** The session saw that `AskUserQuestion` was missing and went on, "since you gave the scope and it
+  was only needed to pick one" (`pre-askuser/result.md:3`), against that tree's "If a prerequisite is missing, report it
+  and stop". It skipped the plan review as "one obvious edit", as the other Sonnet runs at that wording did.
