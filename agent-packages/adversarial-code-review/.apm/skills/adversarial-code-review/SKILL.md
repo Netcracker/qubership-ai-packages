@@ -11,21 +11,22 @@ email, or a platform review. This skill never writes to GitHub or GitLab, never 
 pushes.
 
 Every review runs the same round, whatever the size of the change, unless the request says otherwise. Start it before
-you read a patch: *Read the request*, *Choose the platform path*, and write to `<work>/input.md` (*Collect the review
-input*) the revision, the commit messages, and the changed paths, taken without patches (`git log --stat`, or the
-platform's file list). The diff then decides which axes apply (*Choose the axes*) and how many subagents hold them
-(*Plan the subagents*), never whether a step runs. The round, after the input:
+you read a patch: *Read the request*, *Choose the platform path*, and write `<work>/input.md` by *Collect the review
+input*, none of which needs patch text (on the local path, `git log --no-patch <base>..<head>` and `git diff
+--name-status <base>...<head>`). The diff then decides which axes apply (*Choose the axes*) and how many subagents hold
+them (*Plan the subagents*), never whether a step runs. The sections below run in order, and these of them spawn
+subagents or hand the review on:
 
-1. the axes, each held by a subagent of the profile, and the measurement subagent where the tests or correctness axis
-   applies (*Run the axes*, *Measure the changed lines*);
-2. `scripts/unread.py`, and the read-gap pass where its count and the profile call for one (*Check what the axes read*);
-3. the verifier subagent, which writes `review.json` (*Verify and group*), then the sweeps where a family qualifies
-   (*Sweep recurring families*);
-4. `review-delivery`, which renders `review.json` as the chat report (*Hand over*).
+1. *Run the axes*: one subagent per axis or group of the profile, and the measurement subagent (*Measure the changed
+   lines*);
+2. *Check what the axes read*: `scripts/unread.py`, and the read-gap pass where its count and the profile call for one;
+3. *Verify and group*: the verifier subagent, which writes `review.json`; then *Sweep recurring families*, where a
+   family qualifies;
+4. *Hand over*: `review-delivery`, which renders `review.json` as the chat report.
 
 A review written in this context loads none of the skills the axes name, and its findings have no judge but their
-writer. A step that does not run is recorded in `axes` with the reason its section gives; a report that says a step was
-skipped does not stand in for the step. Where a subagent cannot be spawned, *Run the axes* says what the review records.
+writer. A step that does not run is recorded where its section says; a report that says a step was skipped does not
+stand in for the step. Where a subagent cannot be spawned, *Run the axes* says what the review records.
 
 ## Read the request
 
@@ -433,11 +434,11 @@ performance and reliability over the ranges they left unread. At `low`, and for 
 read-gap pass. For tests, where *Measure the changed lines* ran a coverage or mutation tool, its reports name the
 changed lines that no test checks; where it ran none, nothing does, and the tests `reason` says so.
 
-When they reply or fail, run the first command again, and append to the `reason` that *Plan the subagents* gave each
-shardable axis that applies its lines left unread and only scanned after the pass, as counts and a share, and a pointer
-to `shards/unread.md`: "not read: 568 of 25732 lines (2%), scanned only: 0, shards/unread.md". An axis the pass did not
-cover says why: "not in the read-gap pass", "profile low", "read-gap cap reached", or "under the 200-line minimum of
-profile medium".
+When the read-gap shards reply or fail, or where no read-gap wave ran, run the first command again, and append to the
+`reason` that *Plan the subagents* gave each shardable axis that applies its lines left unread and only scanned after
+the pass, as counts and a share, and a pointer to `shards/unread.md`: "not read: 568 of 25732 lines (2%), scanned only:
+0, shards/unread.md". An axis the pass did not cover says why: "not in the read-gap pass", "profile low", "read-gap cap
+reached", or "under the 200-line minimum of profile medium".
 
 ## Verify and group
 
@@ -463,9 +464,9 @@ A family qualifies for a sweep where it is `recurring`, or has two or more membe
 family that a sweep of an earlier round already swept (an entry with `swept`), and that has had no member since, does
 not qualify: the author holds the list of its sites.
 
-Where no family qualifies, or the profile is `low`, record the step in `axes` as `family-sweep`, `skipped`, with the
-reason, and go on. Otherwise run the sweeps by *Run the sweeps* in [the sweep reference](references/sweep.md), then read
-`review.json` as *Verify and group* says.
+Where no family qualifies, or the profile is `low`, the step is skipped, and *Run the sweeps* in the sweep reference
+says how to record it. Otherwise run the sweeps by *Run the sweeps* in [the sweep reference](references/sweep.md), then
+read `review.json` as *Verify and group* says.
 
 ## Review a stack
 

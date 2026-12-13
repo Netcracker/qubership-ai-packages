@@ -136,14 +136,15 @@ such as a missing changelog entry.
 - `problem`: what the author needs beyond `title` to accept the claim: the condition it holds under and the impact,
   where `title` does not already state them. It ends at the impact; the facts behind it go to `evidence`. Leave it empty
   where an author who reads `title` would accept the claim and see what it costs without being told: most findings about
-  wording or a duplicated table entry, and a breach of a standard idiom of the language or a rule the repository states,
-  such as a resource left open or an error left unchecked. Where the fix is standard and the reason it is needed is not,
-  `problem` states the reason. How the defect came about, such as the code it copied, is neither condition nor impact.
+  a name, wording, or an entry that repeats another, and a breach of a standard idiom of the language or a rule the
+  repository states, such as a resource left open or an error left unchecked. Where the fix is standard and the reason
+  it is needed is not, `problem` states the reason. How the defect came about, such as the code it copied, is neither
+  condition nor impact.
 - `reproducer`: the code a reader runs to see the defect, such as a test case, a source file the checker reports on,
   or a command, with the current and the expected result as comments; for a missing test, the case the test needs.
   `language` is its code-block tag. Cut it to the lines that show the defect, without the imports and scaffolding the
   project's test harness adds. `null` where no code shows the claim better than the title, as for most findings about
-  wording or a duplicated table entry.
+  a name, wording, or an entry that repeats another.
 - `evidence`: the decisive facts only, each marked `fact` (read or run) or `inference` (derived). Quote code and text
   exactly, with `path:line`.
 - `proposed_solution`: the smallest outcome that removes the cause, without prescribing a rewrite a local change at the
@@ -169,17 +170,16 @@ such as a missing changelog entry.
   them; `suggestion` stays the source lines, such as the changed format string. A description such as "name the
   position in the first line" leaves the author to write text no one has checked.
 - `suggestion`: the whole lines that replace the lines `location` covers, with their indentation, where applying them is
-  the whole fix and `location` is on the new side and in the diff; otherwise `null`. A change that lines outside
-  the range must follow, such as a resized image whose coordinates a sprite atlas in another file records, is not such
-  a fix. It changes only what the finding asks for: the range starts and ends at a line that
-  changes, or at the one unchanged line an added line attaches to, and a line between two changed lines is copied as it
-  is. Where *Location* adds a declaration to a comment's range, the suggestion copies the declaration lines, and every
-  line between them and the lines it changes, as they are. In prose (a changelog, a docs page, a comment), it replaces a
-  line whose meaning is wrong or adds a line that is missing; a line that is right and lacks a detail, such as a link, a
-  default, or a unit, stays as the author wrote it, and `proposed_solution` names what is missing for the author to
-  word, unless the line is output text, which *Content* above has quoted whole. In code, it may rewrite the lines it
-  covers, such as the assertions of a test that cannot fail, but changes nothing in them, such as a local's name, that
-  the finding does not ask for.
+  the whole fix and `location` is on the new side and in the diff; otherwise `null`. A fix that also needs edits outside
+  the range, such as a changed constant that a test in another file asserts, is not such a fix. It changes only what the
+  finding asks for: the range starts and ends at a line that changes, or at the one unchanged line an added line
+  attaches to, and a line between two changed lines is copied as it is. Where *Location* adds a declaration to a
+  comment's range, the suggestion copies the declaration lines, and every line between them and the lines it changes, as
+  they are. In prose (a changelog, a docs page, a comment), it replaces a line whose meaning is wrong or adds a line
+  that is missing; a line that is right and lacks a detail, such as a link, a default, or a unit, stays as the author
+  wrote it, and `proposed_solution` names what is missing for the author to word, unless the line is output text, which
+  *Content* above has quoted whole. In code, it may rewrite the lines it covers, such as the assertions of a test that
+  cannot fail, but changes nothing in them, such as a local's name, that the finding does not ask for.
 - `retest`: what a later round checks to accept a fix, such as an input and the result it must give, or a test that
   must exist and fail without the fix. Write it so that it holds for any fix that resolves the problem, not only for
   `proposed_solution`, and so that it fails at the reviewed head. Where the defect is one input of a property the code

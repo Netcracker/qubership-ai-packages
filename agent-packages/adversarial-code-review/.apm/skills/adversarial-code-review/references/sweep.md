@@ -1,8 +1,7 @@
 # Sweeping a family
 
 A sweep checks the property of a defect family at every place that computes it, so that one fix can close the family
-(*Track defect families* in `SKILL.md`). *Sweep recurring families* in `SKILL.md` decides which families qualify. Its
-output goes through the merge pass of [the verifier's reference](verify.md) before it reaches `review.json`.
+(*Track defect families* in `SKILL.md`). *Sweep recurring families* in `SKILL.md` decides which families qualify.
 
 ## Run the sweeps
 
@@ -22,8 +21,8 @@ it writes `review.json` again. If the merge pass fails, run it once more; if it 
 
 Record the step in `axes` as `family-sweep`: `ran`, with a `reason` that names each family swept with its root-cause
 finding, each family whose sweep failed, and each family that qualified and was not, with why ("over the cap of profile
-medium"); `failed` where every sweep or the merge pass failed. A failed sweep leaves its family as the verifier wrote
-it.
+medium"); `skipped` where no family qualified or the profile is `low`; `failed` where every sweep or the merge pass
+failed. A failed sweep leaves its family as the verifier wrote it.
 
 ## Sweep brief
 
