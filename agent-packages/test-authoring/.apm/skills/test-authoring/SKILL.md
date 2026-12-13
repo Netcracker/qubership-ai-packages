@@ -4,9 +4,9 @@ description: >-
   Load before writing, editing, or reviewing a test in any language, and at the end of a coding task
   that changed behavior ("fix the bug"): the change owes tests, and this skill decides which. Also
   load when asked whether a change is tested enough, at which level a test belongs, why a test is
-  flaky, whether a test could fail at all, how to name a case, how related cases share their
-  setup, whether several cases may share one check, whether a new test takes its file's shape or
-  reuses its helpers, which assertion to use and what it prints, how to fake a dependency, when a
+  flaky, whether a test can fail, how to name a case, how related cases share their setup,
+  whether several cases may share one check, whether a new test takes its file's shape or reuses
+  its helpers, which assertion to use and what it prints, how to fake a dependency, when a
   property-based or exhaustiveness test is owed, or how to read a mutation or coverage report. Its
   references cover JUnit 4, JUnit 5 and 6, AssertJ, Truth, Hamcrest, Mockito, jetCheck, ArchUnit,
   pytest, unittest, Go testing and testify, cargo test, Jest, Vitest, and node:test. Wording
