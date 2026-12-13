@@ -268,11 +268,12 @@ which Kubernetes resolves only against the entries before it.
 
 **The comment and the schema description of a values key change in the same commit as the template** that changes what
 the key does. They are what the operator reads, and a parameter UI that renders the schema shows only the description.
-Text that still describes removed behavior is an install instruction someone follows. For a key with a default, the text
-names the situation that calls for another value and what the operator observes when the value is wrong (the render
-error, the Pod state, or the log line); a key whose default always fits needs only a description of what it sets. Helm
-takes defaults only from `values.yaml` and ignores a `default` in the schema, which a parameter UI still shows, so the
-schema gives a key no `default` or the one `values.yaml` has.
+Text that still describes removed behavior is an install instruction someone follows. For a key with a default,
+including a null that the template or the program replaces with a value it derives, the text names the situation that
+calls for another value and what the operator observes when the value is wrong (the render error, the Pod state, or the
+log line); a key whose default always fits needs only a description of what it sets. Helm takes defaults only from
+`values.yaml` and ignores a `default` in the schema, which a parameter UI still shows, so the schema gives a key no
+`default` or the one `values.yaml` has.
 
 **A default that keeps its spelling and changes its meaning is a breaking change.** An install that never set the key
 gets the new behavior on upgrade. So is a new key that the render requires: every install that reaches the requirement
