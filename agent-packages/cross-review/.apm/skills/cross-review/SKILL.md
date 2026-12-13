@@ -454,14 +454,14 @@ loop or stop.
 
 Go back to §2 while `ledger-apply` reports `"stop": false`; when it stops the loop, its `stop_reason` says why.
 
-**A reviewable change after the loop has stopped**, one that changes behavior, a test's verdict, a requirement, a
-contract, or a claim that a comment or document in the change makes about the code, goes back to §2 as a new round, so
-that both reviewers see it, whatever step makes it: a fix for a test that `teeth.py --all` shows no longer fails
-(below), for a failed handoff check, a §6a edit, or a `final-review` finding (§6b). An edit to wording alone is not one,
-and neither is an edit of the pull request's title or description. Where the user stopped the run, or `max_rounds`
-leaves no round (`snapshot` refuses one), ask the user whether to run one more round, raising `max_rounds` in
-`state.json` where `snapshot` refuses, or to make the change without one. A change made without a round leaves the run
-not `clean`: run `report` again, and name in the summary the change and what it answers.
+**A reviewable change after the loop has stopped**, one that changes behavior, what a test checks, a requirement, a
+contract, or a claim that a comment or document in the change makes about the code and the code does not already show,
+goes back to §2 as a new round, so that both reviewers see it, whatever step makes it: a fix for a test that `teeth.py
+--all` shows no longer fails (below), for a failed handoff check, a §6a edit, or a `final-review` finding (§6b). An edit
+to wording alone is not one, and neither is an edit of the pull request's title or description. Where the user stopped
+the run, or `max_rounds` leaves no round (`snapshot` refuses one), ask the user whether to run one more round, raising
+`max_rounds` in `state.json` where `snapshot` refuses, or to make the change without one. A change made without a round
+leaves the run not `clean`: run `report` again, and name in the summary the change and what it answers.
 
 In a run the user asked for, offer a stop after each round, except as §1 says for a session without `AskUserQuestion`. A
 run the automatic trigger started goes on until `ledger-apply` stops it. To end early:
@@ -544,9 +544,9 @@ whole diff from `base_oid` to the tree, the original task statement (`task.md` w
 merge base of any open pull or merge request. Let the subagent use the session's default model.
 
 Act on the substantive findings only. One that asks for a reviewable change is a change after the loop has stopped (§6),
-and §6a and §6b run again after it; one that changes wording alone is fixed directly, and the handoff check repeats.
-Taste findings are recorded in the summary and not acted on unless the user asks. Do not run this pass between rounds:
-it reads the change whole, and a change still moving gives it nothing stable to read.
+and §6a and §6b run again after it; any other is fixed directly, and the handoff check repeats. Taste findings are
+recorded in the summary and not acted on unless the user asks. Do not run this pass between rounds: it reads the change
+whole, and a change still moving gives it nothing stable to read.
 
 ## Reviewing a document
 
