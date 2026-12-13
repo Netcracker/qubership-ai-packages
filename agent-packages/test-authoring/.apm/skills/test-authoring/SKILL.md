@@ -586,6 +586,7 @@ before the test is. Each cause below has one fix, and every cause but the last i
 | Iteration order of an unordered collection | A `set` or hash map compared as a sequence | Sort before comparing; compare as a set only where the behavior leaves the count of each element open, since a set passes a duplicate |
 | Exact floating-point equality | `==` on a computed float | Compare within a tolerance the specification allows |
 | An assertion range that excludes valid outputs | `elapsed < 100ms`; a bound tighter than the specification | Widen to the specification's range, or assert the ordering rather than the duration |
+| A timeout that a correct run can outlast | A wait, a subprocess, or a request expected to succeed, with a fixed timeout that the suite's own timeout setting does not give | Take the bound from that setting (a shared constant, a factor the runner sets for slow hosts) where the suite has one; otherwise a bound that only a hung operation reaches and that fits inside the budget around the test. A test of a deadline, of a cancellation, or of what follows a timeout keeps its value and controls the clock instead. On expiry the test reports as §7's failed wait |
 | Order dependence | Not always visible | Run the suite in random order with the seed printed; fix by removing the shared state, never by pinning the order |
 
 ## 9. Organization and test data
@@ -742,7 +743,8 @@ Run this over a test you wrote or one you are reviewing.
 - Where the act names a case only by position, does each case carry a label where the harness offers one (§7)?
 - Did a rewrite drop an input of the tests as it found them, or an outcome asserted on that input that the change does
   not alter (§7)?
-- Any sleep, wall-clock read, unseeded random, real host, or unordered collection compared as a sequence (§8)?
+- Any sleep, wall-clock read, unseeded random, real host, unordered collection compared as a sequence, or timeout on an
+  operation expected to succeed that a correct run on a slower host can outlast (§8)?
 - Any expected value hidden in a fixture, a helper, or a file (§9)?
 - Is the new test beside the existing tests of the same unit, in the shape of its neighbors unless that shape breaks §3
   or §7, joined to the existing test of the same rule where §7 lets them share an act or a helper, and on the file's

@@ -49,8 +49,8 @@ rule can be satisfied by a test worth nothing.
   a case stands with its nearest control, whichever of the two reports; and the form follows the assertions; why an
   expected value a reader would correct is what it is, carried in the assertion message; and the comment above a test,
   which most tests do without.
-- Determinism as a checklist keyed by cause, each with its one fix, and the random-order run for the cause the file
-  does not show.
+- Determinism as a checklist keyed by cause, a timeout on an operation expected to succeed among them, each with its one
+  fix, and the random-order run for the cause the file does not show.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one
   input, a helper that leaves the reader the whole input, a table, or a per-test fixture, where a new test goes, in
   which shape, when the level §3 asks for overrides the neighbors', when it joins an ecosystem's idiom table, when a new
