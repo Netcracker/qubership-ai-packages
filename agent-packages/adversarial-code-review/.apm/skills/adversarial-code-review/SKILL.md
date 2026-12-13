@@ -14,11 +14,11 @@ Every review runs the same round, whatever the size of the change, unless the re
 you read a patch: *Read the request*, *Choose the platform path*, and write `<work>/input.md` by *Collect the review
 input*, none of which needs patch text (on the local path, `git log --no-patch <base>..<head>` and `git diff
 --name-status <base>...<head>`). The diff then decides which axes apply (*Choose the axes*) and how many subagents hold
-them (*Plan the subagents*), never whether a step runs. The sections below run in order, and these of them spawn
-subagents or hand the review on:
+them (*Plan the subagents*), never whether a step runs. The sections below run in order, except that *Measure the
+changed lines* starts in the first wave of *Run the axes*, and these of them spawn subagents or hand the review on:
 
-1. *Run the axes*: one subagent per axis or group of the profile, and the measurement subagent (*Measure the changed
-   lines*);
+1. *Run the axes*: one subagent per axis or group of the profile, and the measurement subagent where *Measure the
+   changed lines* applies;
 2. *Check what the axes read*: `scripts/unread.py`, and the read-gap pass where its count and the profile call for one;
 3. *Verify and group*: the verifier subagent, which writes `review.json`; then *Sweep recurring families*, where a
    family qualifies;

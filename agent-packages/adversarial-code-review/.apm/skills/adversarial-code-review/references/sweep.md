@@ -21,8 +21,8 @@ it writes `review.json` again. If the merge pass fails, run it once more; if it 
 
 Record the step in `axes` as `family-sweep`: `ran`, with a `reason` that names each family swept with its root-cause
 finding, each family whose sweep failed, and each family that qualified and was not, with why ("over the cap of profile
-medium"); `skipped` where no family qualified or the profile is `low`; `failed` where every sweep or the merge pass
-failed. A failed sweep leaves its family as the verifier wrote it.
+medium"); `skipped`, with the reason, where no family qualified or the profile is `low`; `failed` where every sweep or
+the merge pass failed. A failed sweep leaves its family as the verifier wrote it.
 
 ## Sweep brief
 
