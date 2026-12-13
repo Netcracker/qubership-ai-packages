@@ -281,9 +281,9 @@ tell which family it is in: `**Family.**` the property sentence and the earlier 
 `same_property`, each with its `fix_shape`, or `none` and why each earlier fix is unrelated; and
 this fix's shape.
 
-Skip the step for an item whose fix, however short, changes neither behavior nor what the text says the code does: a
-typo in prose, a renamed private identifier, a comment that only restates what the code plainly does. Write in the plan
-that you skipped it, and why.
+Skip the step for an item whose fix changes neither behavior, a requirement or a contract, nor what the text says the
+code does: a typo in prose, a renamed private identifier, a comment that only restates what the code plainly does. Write
+in the plan that you skipped it, and why.
 
 For the remaining items, spawn a **fresh** subagent for the plan review (`subagent_type: general-purpose`):
 
