@@ -3,8 +3,9 @@
 Load `docs-page-authoring`. Wording, tense, sentence length, and dialect belong to the developer-style skill of the
 language the pages are written in (`english-developer-style` for English); load it too.
 
-The files the code map, `<work>/shards/map.md`, lists under Instructions and Decision records, and its Deleted entries
-of those kinds, are not pages for this axis: the agent instructions axis reads them.
+The files the code map, `<work>/shards/map.md`, lists under Instructions, Decision records, and Tests, and its Deleted
+entries of those kinds, are not pages for this axis: the agent instructions axis reads the first two, and the tests axis
+the third.
 
 ## Check
 

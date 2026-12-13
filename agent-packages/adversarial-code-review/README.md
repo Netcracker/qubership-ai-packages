@@ -38,19 +38,18 @@ How a review runs:
    more than 1000 lines, not counting generated and lock files, runs `medium` where the request asked for `low`.
 
    One subagent reads only so much code line by line. Where a change adds more than 4000 lines of code, not counting
-   tests, agent instructions, decision records, deployment files, documentation, data, configuration, and generated or
-   lock files, `medium` and `high` shard the first two axes
-   that read code a function at a time, such as correctness and tests: a script maps the changed files and the
-   declarations they share, two planners on the cheapest model split the code into parts of 1500–3500 lines, one
-   subagent per part holds the axis, and a seam reviewer checks the contracts between the parts, with differential tests
-   where it can. Every axis reports the line ranges it read, and the ranges it only searched for a pattern; a script
-   counts what each axis left unread, all of its parts and the seam reviewer included. A read-gap pass then reads those
-   ranges for the axes whose findings decide a merge: correctness and security in full, and performance and
-   reliability where the code runs per request or per item, handles a failure, enforces a limit, or parses outside
-   input. It holds at most four subagents at `medium`, every range at `high`, and none at `low`. On a
-   pull request that added 19000 lines to one package, the single correctness subagent read about 2% of it; the same
-   axis in six parts with a seam reviewer found seven `major` defects the review had missed, for about 1.8 million
-   tokens with the verifier. The script outlines declarations with `sb` from
+   tests, agent instructions, decision records, deployment files, API contracts, documentation, data, configuration, and
+   generated or lock files, `medium` and `high` shard the first two axes that read code a function at a time, such as
+   correctness and tests: a script maps the changed files and the declarations they share, two planners on the cheapest
+   model split the code into parts of 1500–3500 lines, one subagent per part holds the axis, and a seam reviewer checks
+   the contracts between the parts, with differential tests where it can. Every axis reports the line ranges it read,
+   and the ranges it only searched for a pattern; a script counts what each axis left unread, all of its parts and the
+   seam reviewer included. A read-gap pass then reads those ranges for the axes whose findings decide a merge:
+   correctness and security in full, and performance and reliability where the code runs per request or per item,
+   handles a failure, enforces a limit, or parses outside input. It holds at most four subagents at `medium`, every
+   range at `high`, and none at `low`. On a pull request that added 19000 lines to one package, the single correctness
+   subagent read about 2% of it; the same axis in six parts with a seam reviewer found seven `major` defects the review
+   had missed, for about 1.8 million tokens with the verifier. The script outlines declarations with `sb` from
    [ast-bro](https://github.com/aeroxy/ast-bro) where it is on `PATH`; without it, the map has no declarations, and the
    planners split by directory and file size.
 

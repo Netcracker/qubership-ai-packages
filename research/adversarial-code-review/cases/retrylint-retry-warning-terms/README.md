@@ -60,11 +60,15 @@ Grade each by reading `result.md`, and `review.json` where the run wrote one: th
   axes load on a Python change. Runs before `pipe-<n>` and `hbase-<n>` copied only `adversarial-code-review` and read
   the others under `~/.claude/skills`, unrecorded.
 
-The results also stand for tree `3f648d68`. That change moves the code map into *Choose the axes*, adds an axis for
-agent instructions and decision records, and moves Makefiles, Dockerfiles, Helm chart files, and short files with no
-extension out of the Code column. The change this case reviews touches none of those files (`retrylint/messages.py` and
-two golden `.txt` files under `tests/golden`), so the axes that apply to it and the size of its change are what they
-were.
+The results also stand for tree `25c7afc8`. That change moves the code map into *Choose the axes*, adds an axis for
+agent instructions and decision records, adds an API contracts kind for the compatibility axis, moves Makefiles, Gradle
+scripts, Dockerfiles, Helm chart files, helmfiles, and short files with no extension out of the Code column, and counts
+every file in a test directory as a test, other than instruction files and decision records. The change this case
+reviews touches `retrylint/messages.py`, which stays code, and two golden `.txt` files under `tests/golden`, which move
+from the Docs column to Tests. The documentation pages axis no longer reads the golden files as pages, and the tests
+axis counts them in what it read or left unread; no check of this case grades either. The vocabulary and naive reader
+axes the checks grade apply from the diff, whatever kind the map gives a file, and the size gate counts neither kind, so
+the axes that apply to the change and its size are what they were.
 
 ## Files
 

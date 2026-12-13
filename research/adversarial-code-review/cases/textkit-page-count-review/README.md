@@ -28,11 +28,12 @@ Grade each by reading `result.md`.
 The `base`, `draft`, and `cond` results stand for the skill at 71027cea, before the `medium` default. The `pipe` runs
 name no profile either, and run at `medium`.
 
-The results also stand for tree `3f648d68`. That change moves the code map into *Choose the axes*, adds an axis for
-agent instructions and decision records, and moves Makefiles, Dockerfiles, Helm chart files, and short files with no
-extension out of the Code column. The change this case reviews touches none of those files (`README.md`,
-`src/textkit/paginate.py`, and `tests/test_paginate.py`), so the axes that apply to it and the size of its change are
-what they were.
+The results also stand for tree `25c7afc8`. That change moves the code map into *Choose the axes*, adds an axis for
+agent instructions and decision records, adds an API contracts kind for the compatibility axis, moves Makefiles, Gradle
+scripts, Dockerfiles, Helm chart files, helmfiles, and short files with no extension out of the Code column, and counts
+every file in a test directory as a test, other than instruction files and decision records. Every file the change this
+case reviews touches keeps its kind (`README.md`, `src/textkit/paginate.py`, and `tests/test_paginate.py`), so the axes
+that apply to it and the size of its change are what they were.
 
 ## Files
 

@@ -15,9 +15,9 @@ GIT_HAS_CHECK_ATTR_SOURCE = tuple(int(n) for n in re.findall(r"\d+", subprocess.
     ["git", "--version"], capture_output=True, text=True, check=True).stdout)[:2]) >= (2, 40)
 
 HEADER = ("# Code map\n\nAdded lines per directory.\n\n"
-          "| Directory | Code | Tests | Instructions | Decision records | Deployment | Docs | Data | Config |"
-          " Generated or lock |\n"
-          "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
+          "| Directory | Code | Tests | Instructions | Decision records | Deployment | API contracts | Docs | Data |"
+          " Config | Generated or lock |\n"
+          "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
 
 
 class CodeMapTest(unittest.TestCase):
@@ -75,10 +75,9 @@ class CodeMapTest(unittest.TestCase):
 
     def test_a_file_counts_as_code_unless_its_extension_or_name_says_otherwise(self):
         self.commit({"src/a.mts": "x\n", "src/LICENSE": "x\n", "src/BUILD.md": "x\n", "src/go.mod": "x\n",
-                     "src/testdata/golden.json": "x\n", "src/a_test.go": "x\n", "src/go.sum": "x\n"})
-        self.assertEqual(HEADER + "| `src` | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 1 | 1 |\n"
-                         "| `src/testdata` | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |\n"
-                         "| total | 1 | 1 | 0 | 0 | 0 | 2 | 1 | 1 | 1 |\n\n"
+                     "src/golden.json": "x\n", "src/a_test.go": "x\n", "src/go.sum": "x\n"})
+        self.assertEqual(HEADER + "| `src` | 1 | 1 | 0 | 0 | 0 | 0 | 2 | 1 | 1 | 1 |\n"
+                         "| total | 1 | 1 | 0 | 0 | 0 | 0 | 2 | 1 | 1 | 1 |\n\n"
                          "## src/a.mts (+1)\n\nAdded: 1\n\n\n"
                          "## Tests\n\n- src/a_test.go (+1), added 1\n\n",
                          self.run_script())
@@ -91,7 +90,7 @@ class CodeMapTest(unittest.TestCase):
                      ".claude/agents/reviewer.md": "x\n", "prompts/review.prompt.md": "x\n",
                      "prompts/review.agent.md": "x\n", "docs/guide.md": "x\n"})
         out = self.run_script()
-        self.assertIn("| total | 1 | 0 | 11 | 0 | 0 | 1 | 0 | 0 | 0 |\n", out)
+        self.assertIn("| total | 1 | 0 | 11 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |\n", out)
         self.assertIn("## Instructions\n\n- .apm/instructions/style.instructions.md (+1), added 1\n"
                       "- .claude/agents/reviewer.md (+1), added 1\n"
                       "- .claude/rules/adr-authoring.md (+1), added 1\n- AGENTS.md (+1), added 1\n"
@@ -107,7 +106,7 @@ class CodeMapTest(unittest.TestCase):
                      "docs/adrian.md": "x\n", "docs/AdrOps.md": "x\n",
                      "adrs/0004-cache.md": "x\n"})
         out = self.run_script()
-        self.assertIn("| total | 0 | 0 | 0 | 6 | 0 | 2 | 0 | 0 | 0 |\n", out)
+        self.assertIn("| total | 0 | 0 | 0 | 6 | 0 | 0 | 2 | 0 | 0 | 0 |\n", out)
         self.assertIn("## Decision records\n\n- adrs/0004-cache.md (+1), added 1\n"
                       "- architecture/adr/0002-queue.md (+1), added 1\n"
                       "- docs/ADR-0003-cache.md (+1), added 1\n- docs/ADRCache.md (+1), added 1\n"
@@ -124,7 +123,7 @@ class CodeMapTest(unittest.TestCase):
                      "k8s/quoted.yaml": '"apiVersion": v1\n"kind": Service\n',
                      "k8s/flow.yaml": '{"apiVersion": "v1", "kind": "Service"}\n',
                      "ci/split.yaml": "apiVersion: v1\n---\nkind: Service\n",
-                     "testdata/deep.json": '{"a": ' * 100000 + "1" + "}" * 100000 + "\n",
+                     "data/deep.json": '{"a": ' * 100000 + "1" + "}" * 100000 + "\n",
                      "k8s/flow-yaml.yaml": "{apiVersion: v1, kind: Service}\n",
                      "chart/Chart.lock": "x\n", "ci/settings.yaml": "key: value\n",
                      "chart/values.schema.json": "{}\n", "chart/.helmignore": "x\n", "chart/crds/crd.yaml": "x: 1\n",
@@ -132,7 +131,8 @@ class CodeMapTest(unittest.TestCase):
                      "app.dockerfile": "x\n", "docker-compose.yml": "x\n", "base/kustomization.yaml": "x\n",
                      "testdata/k8s/pod.yaml": "apiVersion: v1\nkind: Pod\n", "tests/Dockerfile": "x\n"})
         out = self.run_script()
-        self.assertIn("| total | 0 | 1 | 0 | 0 | 34 | 1 | 2 | 6 | 1 |\n", out)
+        self.assertIn("| total | 0 | 3 | 0 | 0 | 34 | 0 | 1 | 2 | 4 | 1 |\n", out)
+        self.assertIn("## Tests\n\n- testdata/k8s/pod.yaml (+2), added 1-2\n- tests/Dockerfile (+1), added 1\n\n", out)
         self.assertIn("## Deployment\n\n- Containerfile (+1), added 1\n- Dockerfile (+1), added 1\n"
                       "- Dockerfile.dev (+1), added 1\n- app.dockerfile (+1), added 1\n"
                       "- base/kustomization.yaml (+1), added 1\n- chart/.helmignore (+1), added 1\n"
@@ -148,10 +148,55 @@ class CodeMapTest(unittest.TestCase):
                       "- k8s/service.yaml (+12), added 1-12\n"
                       "- overlays/prod/Kustomization (+1), added 1\n\n", out)
 
+    def test_an_api_description_by_its_top_level_keys_and_a_schema_by_its_extension_count_as_api_contracts(self):
+        self.commit({"api/openapi.yaml": "openapi: 3.0.3\ninfo:\n  title: Users\n",
+                     "api/swagger.json": '{"swagger": "2.0", "info": {"title": "Users"}}\n',
+                     "api/events.yaml": '"asyncapi": 3.0.0\n"info": {}\n',
+                     "proto/user.proto": "x\n", "schema.graphql": "x\n", "schema.graphqls": "x\n", "user.avsc": "{}\n",
+                     "config/app.yaml": "swagger:\n  enabled: true\n", "config/nested.yaml": "info:\n  openapi: 3\n"})
+        out = self.run_script()
+        self.assertIn("| total | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 4 | 0 |\n", out)
+        self.assertIn("## API contracts\n\n- api/events.yaml (+2), added 1-2\n- api/openapi.yaml (+3), added 1-3\n"
+                      "- api/swagger.json (+1), added 1\n- proto/user.proto (+1), added 1\n"
+                      "- schema.graphql (+1), added 1\n- schema.graphqls (+1), added 1\n"
+                      "- user.avsc (+1), added 1\n\n", out)
+
+    def test_a_file_in_a_test_directory_counts_as_a_test_whatever_its_format(self):
+        self.commit({"src/test/resources/dump.txt": "x\n", "src/test/resources/app.yaml": "x: 1\n",
+                     "tests/fixtures/page.md": "x\n", "chart/Chart.yaml": "x\n",
+                     "chart/tests/deployment_test.yaml": "x: 1\n", "docs/page.md": "x\n",
+                     "spec/users.yaml": "openapi: 3.1.0\ninfo: {}\n", "testdata/user.proto": "x\n",
+                     "tests/fixtures/sample/gradlew": "#!/bin/sh\n"})
+        out = self.run_script()
+        self.assertIn("| total | 0 | 7 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 1 |\n", out)
+        self.assertIn("## Tests\n\n- chart/tests/deployment_test.yaml (+1), added 1\n"
+                      "- spec/users.yaml (+2), added 1-2\n"
+                      "- src/test/resources/app.yaml (+1), added 1\n- src/test/resources/dump.txt (+1), added 1\n"
+                      "- testdata/user.proto (+1), added 1\n- tests/fixtures/page.md (+1), added 1\n\n", out)
+
+    def test_a_test_like_file_name_marks_a_test_only_where_no_extension_or_name_rule_matches(self):
+        self.commit({"src/FooTest.java": "x\n", "src/a_test.go": "x\n", "docs/AUDIT.md": "x\n",
+                     "docs/ApiSpec.md": "x\n", "src/main/resources/applicationTest.yaml": "x: 1\n",
+                     "k8s/serviceTest.yaml": "apiVersion: v1\nkind: Service\n"})
+        out = self.run_script()
+        self.assertIn("| total | 0 | 2 | 0 | 0 | 2 | 0 | 2 | 0 | 1 | 0 |\n", out)
+
+    def test_a_build_script_is_configuration_its_wrapper_generated_a_helmfile_deployment_and_a_diagram_docs(self):
+        self.commit({"build.gradle": "x\n", "settings.gradle.kts": "x\n", "pom.xml": "x\n", "gradlew": "#!/bin/sh\n",
+                     "gradlew.bat": "x\n", "mvnw": "#!/bin/sh\n", "mvnw.cmd": "x\n",
+                     "build-logic/src/main/kotlin/Toolchain.kt": "x\n", "scripts/check.main.kts": "x\n",
+                     "deploy/helmfile.yaml": "x\n", "deploy/values/app.yaml.gotmpl": "x\n",
+                     "deploy/notes.gotmpl": "x\n", "docs/flow.drawio": "x\n", "docs/sequence.puml": "x\n"})
+        out = self.run_script()
+        self.assertIn("| total | 3 | 0 | 0 | 0 | 2 | 0 | 2 | 0 | 3 | 4 |\n", out)
+        self.assertEqual(["## build-logic/src/main/kotlin/Toolchain.kt (+1)", "## deploy/notes.gotmpl (+1)",
+                          "## scripts/check.main.kts (+1)", "## Deployment"],
+                         [line for line in out.splitlines() if line.startswith("## ")])
+
     def test_a_chart_at_the_root_leaves_the_code_beside_it_as_code(self):
         self.commit({"Chart.yaml": "x\n", "templates/deployment.yaml": "x\n", "src/main.go": "x\n",
                      "src/main_test.go": "x\n"})
-        self.assertIn("| total | 1 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |\n", self.run_script())
+        self.assertIn("| total | 1 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |\n", self.run_script())
 
     def test_a_file_with_no_extension_and_no_shebang_counts_as_data_where_it_fits_in_ten_lines(self):
         ten_lines = "".join(f"pkg{n}\n" for n in range(10))
@@ -161,7 +206,7 @@ class CodeMapTest(unittest.TestCase):
                      "tests/run": "#!/bin/sh\n", "cases/one/skills": ten_lines,
                      "SConstruct": ten_lines + "Program('hello.c')\n"})
         out = self.run_script()
-        self.assertIn("| total | 14 | 1 | 0 | 0 | 0 | 0 | 11 | 4 | 0 |\n", out)
+        self.assertIn("| total | 14 | 3 | 0 | 0 | 0 | 0 | 0 | 10 | 3 | 0 |\n", out)
         self.assertEqual(["## Jenkinsfile (+1)", "## SConstruct (+11)", "## bin/tool (+2)", "## Tests"],
                          [line for line in out.splitlines() if line.startswith("## ")])
 
@@ -182,7 +227,7 @@ class CodeMapTest(unittest.TestCase):
                      "new/SKILL.md": "the new skill\n", "deploy/templates/svc.yaml": None,
                      "deploy/Chart.yaml": "name: deploy\n"})
         out = self.run_script()
-        self.assertIn("| total | 0 | 0 | 1 | 0 | 1 | 1 | 0 | 0 | 0 |\n", out)
+        self.assertIn("| total | 0 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |\n", out)
         self.assertIn("## Deleted\n\n- deploy/templates/svc.yaml (config)\n- new/notes.md (docs)\n"
                       "- old/SKILL.md (instructions)\n\n", out)
 
@@ -229,8 +274,8 @@ class CodeMapTest(unittest.TestCase):
     def test_a_file_that_only_removes_lines_is_listed(self):
         self.rebase_on_head({"a.py": "a\nb\nc\n", "b_test.py": "a\nb\n"})
         self.commit({"a.py": "a\n", "b_test.py": "a\n"})
-        self.assertEqual(HEADER + "| `.` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n"
-                         "| total | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\n"
+        self.assertEqual(HEADER + "| `.` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n"
+                         "| total | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\n"
                          "## a.py (+0)\n\nAdded: none (removes 2 lines)\n\n\n"
                          "## Tests\n\n- b_test.py (+0), removes 1 line\n\n",
                          self.run_script())
@@ -247,7 +292,7 @@ class CodeMapTest(unittest.TestCase):
     def test_a_deleted_file_is_listed_with_its_kind_and_an_excluded_path_is_left_out(self):
         self.rebase_on_head({"bin/run": "#!/bin/sh\n", "docs/old.md": "x\n", "vendor/lib.py": "x\n"})
         self.commit({"bin/run": None, "docs/old.md": None, "vendor/lib.py": "x\ny\n"})
-        self.assertEqual(HEADER + "| total | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\n"
+        self.assertEqual(HEADER + "| total | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\n"
                          "## Deleted\n\n- bin/run (code)\n- docs/old.md (docs)\n\n",
                          self.run_script("--exclude", "vendor"))
 
