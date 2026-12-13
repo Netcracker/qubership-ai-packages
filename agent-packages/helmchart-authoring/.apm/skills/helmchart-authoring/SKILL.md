@@ -211,7 +211,7 @@ that are not secret, such as the name of an externally managed Secret, or with a
 outside the chart keeps its name, so a digest of the name does not roll the Pods for it. A digest of a Secret is
 acceptable only where every value in it is generated with high entropy, such as a random key.
 
-An application that watches a file mounted whole and reloads it, from a ConfigMap or a Secret, needs no checksum,
+A ConfigMap or Secret that every consumer reads from a whole mount and reloads when it changes needs no checksum,
 revision key, or reloader to roll the Pods. A StatefulSet or DaemonSet with `updateStrategy: {type: OnDelete}` keeps its
 Pods when the Pod template changes; text that tells the operator how to apply a change to one says to delete its Pods,
 one at a time where availability matters.
@@ -304,9 +304,9 @@ passes to the application is outside this rule.
   one that omits it. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer
   with its own default, the render has no entry for it; where the template computes a fallback, such as
   `.Chart.AppVersion` for an image tag, the render holds the fallback. A second test sets the key to a value of another
-  type, such as `2s` for an integer, and expects the render to fail naming the key. A cast such as `int` renders the
-  removed key as `0`, so a schema edit that drops the key from `required`, or a template that loses its `if`, otherwise
-  ships unnoticed.
+  type, such as `2s` for an integer or, through `--set-json`, since `--set` keeps `1.10` a string, a number for a
+  string, and expects the render to fail naming the key. A cast such as `int` renders the removed key as `0`, so a
+  schema edit that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
 - **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the field with
   the value it should hold, the input itself where the template passes it through.** A grep or awk over the rendered
   text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a quote. Set a string key to text that
