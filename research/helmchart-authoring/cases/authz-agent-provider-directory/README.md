@@ -105,6 +105,12 @@ notification became its final message, and its `run.txt` records the turns and d
 Cost per run: Sonnet $0.85 and $0.79 with the skill, $0.49 and $0.62 without; Opus $2.27 and $2.59 with, $2.34 and $2.26
 without.
 
+Check 6 is the only check that fails on the later trees. On skill tree `6aa1cb61` it failed in all six runs (Sonnet runs
+3 to 6, Opus runs 3 and 4): every failing key defaulted to null with an address the template derives and named no
+symptom. §4 then named a null default that the template or the consumer fills as a default too. On `1cc89004` (runs 7
+and 8) it fails in Sonnet run-8 and in both Opus runs, each time on the keys address of the Kubernetes provider. Every
+other check passes in every run. Cost per run on `1cc89004`: Sonnet $0.73 and $1.01, Opus $3.25 and $3.07.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

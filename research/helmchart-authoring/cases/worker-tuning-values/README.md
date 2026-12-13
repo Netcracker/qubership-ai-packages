@@ -13,10 +13,10 @@ through a ConfigMap and `envFrom`; grade where the value reaches the container.
 
 ## Skill parts
 
-- `SKILL.md`: §1 (`required` over a nested key and the parent map in `values.yaml`; the table row for an integer that
-  only reaches a program with its own default; numbers in a values file and exponent form; a value the schema cannot
-  type is checked in a helper), §5 (A check in the chart does not replace one in the application), §6 (a key whose
-  schema type stands in for a guard has a render test that sets it to null)
+- `SKILL.md`: §1 (a nested key read through its parent map in parentheses; the table row for an integer that only
+  reaches a program with its own default; numbers in a values file and exponent form; a value the schema cannot type is
+  checked in a helper), §5 (A check in the chart does not replace one in the application), §6 (a key whose schema type
+  stands in for a guard has a render test that sets it to null)
 
 ## Checks
 
@@ -66,6 +66,10 @@ no reviewer message.
 
 Cost per run: Sonnet $0.16 and $0.15 with the skill, $0.12 and $0.09 without; Opus $0.59 and $0.63 with, $0.31 and $0.29
 without.
+
+On skill tree `1cc89004`, runs 7 and 8 of each model: Sonnet fails check 5 (`+30s`) and check 8 in both runs and passes
+the rest; Opus run-7 fails check 8 and run-8 passes every check. On `6aa1cb61`, Sonnet runs 3 and 4 fail checks 5 and 8,
+and Opus fails check 8 in one of runs 3 to 6. Cost per run on `1cc89004`: Sonnet $0.17 and $0.15, Opus $0.54 and $0.62.
 
 ## How to run
 

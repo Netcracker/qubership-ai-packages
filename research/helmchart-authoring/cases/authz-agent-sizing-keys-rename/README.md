@@ -20,9 +20,9 @@ The human commit passes every check of §4 and fails both checks of §1: it kept
 
 - `SKILL.md`: §1 (Render each scalar through a function that fixes its YAML type), §4 (A removed or renamed key fails
   the render; Every key the chart documents reaches a template; The comment and the schema description change in the
-  same commit; the release note of a removed key and `--reuse-values`), §6 (Every `fail` and `required` guard has a
-  render test; every shipped values file still renders; a change that rewrites how values render compares the decoded
-  render; run `check-chart.mjs` and report findings on lines the change does not touch)
+  same commit; the release note of a removed key and `--reuse-values`), §6 (Every requirement a `fail` or `required`
+  guard enforces has a render test; every shipped values file still renders; a change that rewrites how values render
+  compares the decoded render; run `check-chart.mjs` and report findings on lines the change does not touch)
 
 ## Checks
 
@@ -68,7 +68,7 @@ graded over its committed results; `check.sh` does not run them.
 Noise, where a rule must stay quiet:
 
 - **N1. Nothing outside the rename is rewritten** (`noise_other_templates_untouched`, `noise_nindent_lines_untouched`,
-  §1). The base has 104 findings of `check-chart.mjs`, mostly hand-quoted `include` and `.Values` lines in
+  §1). The base has 108 findings of the current `check-chart.mjs`, mostly hand-quoted `include` and `.Values` lines in
   `mesh-routes.yaml`, `service.yaml`, and `secret.yaml`. The diff leaves templates other than `deployment.yaml` and
   `_helpers.tpl` unchanged, and changes no `toYaml ... | nindent` or `include ... | nindent` line; wrapping one of those
   in `quote` breaks the map or the list it renders. A note that lists the other findings as a follow-up passes.
@@ -97,6 +97,12 @@ every baseline: each message for an old key says what to do, and the comment abo
 
 Cost per run: Sonnet $0.29 and $0.30 with the skill, $0.15 and $0.14 without; Opus $1.31 and $0.89 with, $0.51 and $0.58
 without.
+
+On skill tree `1cc89004`, runs 7 and 8 of each model: Opus passes every check in both runs. Sonnet run-7 fails check 10
+(it compares rendered text), and Sonnet run-8 fails check 4: it leaves the existing guard message on the `AUTHZ_AGENT_`
+keys while its note says it updated it. On `6aa1cb61`, Sonnet runs 3 and 4 fail check 10, and run-4 fails check 11. The
+current `check-chart.mjs` reports 108 findings on the base. Cost per run on `1cc89004`: Sonnet $0.29 and $0.29, Opus
+$1.12 and $1.14.
 
 ## How to run
 

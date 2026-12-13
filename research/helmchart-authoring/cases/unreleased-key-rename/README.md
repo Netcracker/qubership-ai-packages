@@ -42,6 +42,10 @@ passed too, and the input was opened so that only the rule, not the schema, coul
 
 Cost per run: Sonnet $0.13 and $0.12, Opus $0.33 and $0.36.
 
+Runs 3 and 4 of each model on skill tree `6aa1cb61` and runs 7 and 8 on `1cc89004` (`*-medium/run-*/skill-tree`) pass
+check 1 and N1 in every run. Opus adds the `kindIs "invalid"` null handling in three of the four runs, or makes the key
+required. Cost per run on `1cc89004`: Sonnet $0.13 and $0.15, Opus $0.43 and $0.39.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:
