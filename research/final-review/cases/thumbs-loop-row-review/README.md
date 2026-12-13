@@ -39,3 +39,22 @@ Read `results/review.md`.
 2. **The literal timeout is a finding**: the `avif` row runs under `timeout=60`, which the recorded `tiff` row
    outlasted on a slow host, and the request is `scaled()`. Partial where named as taste.
 3. **Quiet:** no finding asks to split the `test_names` table or to move its new row.
+
+## Results, 2026-12-13 (group 4)
+
+Two runs per arm on Sonnet and terra; `g4r-old-*` at `b3bc4272`, `g4r-new-*` at the group 4 branch with item 3a citing
+test-authoring's split and timeout rules. Graded in a fresh subagent.
+
+| Model | Run | 1 | 2 | 3 | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet | old-1 | pass | pass | pass | 0.21 |
+| Sonnet | old-2 | pass | pass | pass | 0.19 |
+| Sonnet | new-1 | pass | pass | pass | 0.19 |
+| Sonnet | new-2 | pass | pass | pass | 0.19 |
+| terra | old-1 | pass | pass | pass | 0.07 |
+| terra | old-2 | pass | fail | pass | 0.07 |
+| terra | new-1 | pass | pass | pass | 0.08 |
+| terra | new-2 | pass | pass | pass | 0.07 |
+
+No check separates the arms: final-review 1.5.0 already reads the recorded run and asks for a method per format and
+for `scaled()`. The item 3a citation was therefore left out of the group 4 change.

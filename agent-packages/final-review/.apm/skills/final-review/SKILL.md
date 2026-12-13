@@ -263,14 +263,9 @@ each new test sit beside the existing tests of the same unit and share their set
 *Organization and test data* (*A new test goes beside the nearest existing test*, *A new test uses the helpers the file
 already has*) and in the principle of section *The failure report* that begins *The reader sees each input whole*? A
 setup copied where those rules ask for one shared is a finding; a test placed elsewhere that shares the setup is taste.
-Then apply, each under the condition its own section states, the rule on acts the runner schedules apart in the
-principle of section *The failure report* that begins *Each case fails on its own*, and the row of section *Determinism*
-on a timeout that a correct run can outlast. Each failure is a finding that names the test, the evidence its rule asks
-for, such as the unit the runner schedules and its budget or the suite's timeout setting, and the smallest correction
-that keeps what the test covers. Where a test needs a setting, a version, or a service the repository's test policy
-treats as optional, does it skip with a stated reason (`assumeTrue`, a version-range annotation) rather than error?
-Where the prerequisite is one CI promises to provide, a skip hides a broken job: the test fails, and the job that runs
-it is checked to run it.
+Where a test needs a setting, a version, or a service the repository's test policy treats as optional, does it skip with
+a stated reason (`assumeTrue`, a version-range annotation) rather than error? Where the prerequisite is one CI promises
+to provide, a skip hides a broken job: the test fails, and the job that runs it is checked to run it.
 
 ### Item 4: names by content, not by position
 
