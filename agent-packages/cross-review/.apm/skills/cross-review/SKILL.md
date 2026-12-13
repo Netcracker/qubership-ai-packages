@@ -454,8 +454,8 @@ comes back every round. Name the file and the declaration that settles it.
 python3 $S ledger-apply --fix-report <file>
 ```
 
-It refuses a round where a blocking item has no decision, except under `--allow-partial` (§5a), and prints whether to
-loop or stop.
+Add `--allow-partial` where §5a paused an item; without it, `ledger-apply` refuses a round where a blocking item has no
+decision. It prints whether to loop or stop.
 
 ## 6. Loop or stop
 
@@ -470,8 +470,8 @@ the run, or `max_rounds` leaves no round (`snapshot` refuses one), ask the user 
 `max_rounds` in `state.json` where `snapshot` refuses, or to make the change without one. A change made without a round
 leaves the run not `clean`: run `report` again, and name in the summary the change and what it answers.
 
-In a run the user asked for, offer a stop after each round. A run the automatic trigger started, or one in a session
-without `AskUserQuestion`, goes on until `ledger-apply` stops it. To end early:
+In a run the user asked for, in a session with `AskUserQuestion`, offer a stop after each round. Any other run goes on
+until `ledger-apply` stops it. To end early:
 
 ```bash
 python3 $S stop --reason "<why>"
@@ -594,8 +594,8 @@ What changes against the steps above:
   edit; a plan of the edit would cost as much as the edit itself. Edit the original file, not the round's copy, then
   write the fix report of §5c, with the section and lines edited as each fix's `evidence` in place of the four
   questions, and run `ledger-apply` on it. A plan edit takes the `fix_shape` of what it does to the plan:
-  `removes_cause` where it corrects a statement, `adds_case` where it adds a case to a list in the plan, and `narrows`
-  where it takes a decision out of the plan.
+  `removes_cause` where it corrects a statement or completes a list, `adds_case` where it adds one more case to a list
+  that stays incomplete, and `narrows` where it takes a decision out of the plan.
 - **Step 6** runs unchanged. When the document was edited after the last round copied it, `report` says so and calls
   the run `incomplete` unless items remain. **Skip 6a and 6b** for this run. They belong to the implementation review.
 

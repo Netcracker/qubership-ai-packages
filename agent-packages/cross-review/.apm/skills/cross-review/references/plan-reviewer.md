@@ -6,7 +6,7 @@ likely to wave a premise through is the one who remembers the code well enough t
 probably right.
 
 Review each assigned plan item for correctness and coverage. On the first pass, review all items except those
-marked as skipped. On an amendment pass, review only the items the orchestrator sent back. Use the rest of
+marked as skipped or paused. On an amendment pass, review only the items the orchestrator sent back. Use the rest of
 the plan as context for both passes.
 
 ## Your reading is bounded, and the bound is the budget
