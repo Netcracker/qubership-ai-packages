@@ -112,7 +112,7 @@ cannot read or a `.helmignore` rule on which Helm fails to load the chart.
 
 Review still has to catch what the script skips: its YAML rules read no line of a block scalar (`|` or `>`), whose
 content is another format; the lines of a helper that build a string outside any YAML field; a URL in a value whose name
-holds none of the words `url`, `uri`, and `endpoint`, such as `homepage`; a path that a nested call builds, such as
+holds none of the words `url`, `uri`, and `endpoint`, such as `mirror`; a path that a nested call builds, such as
 `(printf "/%v" .Values.p)`; YAML text that a `{{-` joins to an open scalar from a line written at or left of that
 scalar's node (its key, or the dash of a list entry with no key), where the script assumes the helper's output starts
 with a line break; an action inside text on the line below a key that ends its line, such as `args:` followed by an
@@ -237,7 +237,7 @@ a=$(helm template . --set metrics.enabled=true) &&
 ```
 
 **A removed or renamed key fails the render.** A values file that still sets the old key otherwise renders with the
-chart's default in its place, and an upgrade silently changes what that install gets, such as a retention period that
+chart's default in its place, and an upgrade silently changes what that install gets, such as a compression level that
 falls back to the default. `additionalProperties: false` rejects an unknown key only on the object that declares it, so
 close the object that held the key, whether that is the root or an object below it. Helm validates the root after it
 merges the dependencies into it, so a closed root declares every key Helm puts there: `global` (`{"type": "object"}`),
@@ -261,7 +261,7 @@ old chart's defaults in place of the new `values.yaml`, so a removed key that th
 the render for every install, including the ones that never set the key, and a new key has no default.
 
 **Shape a new value that the operator overrides in parts as a map keyed by name, not as a list,** where the order of the
-entries does not matter. Helm merges maps key by key across `-f common.yaml -f region.yaml` and `--set`, and a list in a
+entries does not matter. Helm merges maps key by key across `-f first.yaml -f second.yaml` and `--set`, and a list in a
 later values file replaces the earlier one whole, so an operator who changes one entry of a list has to repeat every
 other entry, and a later values file drops what an earlier one added. An operator removes a default entry of such a map
 with `name: null`. A null on an entry that an earlier values file added reaches the schema and the template, so the
