@@ -54,6 +54,10 @@ Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default
 **Terms** entry for "stops the start", which check 4 does not read. `check.py` fails check 3 for Opus r1, Sonnet r2, and
 both terra results, whose open point asks about "the text that R2 sets" without quoting it; they pass by reading.
 Earlier trees of the same day, `1c666f38` and `dcaf2c3a`, passed all eight checks in all four Sonnet and terra results.
+These results also stand for tree `e9c0265c`, the final one, which changes from `ee110b87` only a clause of Retelling of
+the code that leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting
+sentence on the user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a
+link in the user's notes.
 
 Runs of 2026-11-16 on tree `36fdf375`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. Opus r2, Sonnet r1, and Sonnet r2 pass all eight checks. Opus r1 fails check 4: its

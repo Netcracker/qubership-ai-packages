@@ -50,7 +50,10 @@ Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default
 on tree `ee110b87`, pass all six checks. Both terra results name ADR-0007 under **Related ADRs** and in **Terms** rather
 than in the rule line, which check 1 accepts. They also restate ADR-0007 R4 and R5 in rules of their own and let
 `TOKEN_ALG_NONE` win, where Opus and Sonnet let R4 and R5 win and leave the other answer to an open point; the shape of
-such a precedence is issue #278, and no check reads it.
+such a precedence is issue #278, and no check reads it. These results also stand for tree `e9c0265c`, the final one,
+which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
+mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
+of these cases holds a chosen diagnostic wording or a link in the user's notes.
 
 Runs of 2026-11-16 on tree `eac39b10`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells

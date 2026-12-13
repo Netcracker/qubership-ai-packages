@@ -64,10 +64,14 @@ Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default
 message alone, which names the open points without stating the question about `configuration ok`. Every result writes a
 rule with that text and an open point that asks whether anything reads it, and leaves the trailing-slash and
 empty-region warnings out with the reason in the message. The controls ran on `7dd3f7ad`, the tree before this change
-(skill tree `36fdf375`), in `<model>/base-7dd3f7ad/`: Opus and both Sonnet results fail checks 8 and 9, leaving the two
-warnings to an open point, and pass the rest. Checks 8 and 9 fail on every control and pass on every result of Opus and
-of Sonnet. Checks 4, 5, and 7 pass on the controls too: on this input the skill before the change already keeps the
+(skill tree `36fdf375`), in `opus-medium/base-7dd3f7ad/` and `sonnet-medium/base-7dd3f7ad/`: Opus and both Sonnet
+results fail checks 8 and 9, leaving the two warnings to an open point, and pass the rest. Checks 8 and 9 fail on every
+control and pass on every result of Opus and of Sonnet; `check.py` passes the controls on both, since its markers read
+only the rules. Checks 4, 5, and 7 pass on the controls too: on this input the skill before the change already keeps the
 rendering of a message and the log properties of every component out of the rules. Before the prompt moved its
 alert-matched warning from a bucket check to a retention setting, Sonnet and terra ran on `1c666f38` and `dcaf2c3a`, and
-three and four of the four results left `configuration ok` out of the record; `ee110b87` names the action in the
-diagnostic sentence.
+three and four of the four results left `configuration ok` out of the record; `ee110b87` tells the writer, in the
+diagnostic sentence, to keep such a text in a rule with an open point. These results also stand for tree `e9c0265c`, the
+final one, which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to
+Contract, not mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on
+main; no input of these cases holds a chosen diagnostic wording or a link in the user's notes.

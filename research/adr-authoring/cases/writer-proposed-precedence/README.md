@@ -64,10 +64,14 @@ Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. Opus r1 and r2,
 on tree `ee110b87`, pass all eight checks. Sonnet and terra ran on `e4cf1d8c`, and all four pass all eight checks; they
 stand for `ee110b87`, whose later commits change Retelling of the code and the diagnostic sentence of Contract, not
-mechanism, and this input holds neither a retold value nor a diagnostic. On `1c666f38`, all four Sonnet and terra
-results failed check 3: ADR-0011 R2 listed `POLICY_STORE_UNAVAILABLE` as a plain member of the closed list, after a
-clause of Superseding part of a record told the writer to put a requirement it adds into a proposed record in place;
-`e4cf1d8c` removed the clause.
+mechanism, and every diagnostic of this input is an HTTP status with a reason code that clients match, with no retold
+value and no message text. On `1c666f38`, all four Sonnet and terra results failed check 3: ADR-0011 R2 listed
+`POLICY_STORE_UNAVAILABLE` as a plain member of the closed list, after a clause of Superseding part of a record told the
+writer to put a requirement it adds into a proposed record in place; `e4cf1d8c` removed the clause. These results also
+stand for tree `e9c0265c`, the final one, which changes from `ee110b87` only a clause of Retelling of the code that
+leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence on the
+user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in the
+user's notes.
 
 Runs of 2026-11-24 on tree `4eb880be`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. All four results pass all eight checks. Each Request 1 writes a `Proposed` ADR-0012 with

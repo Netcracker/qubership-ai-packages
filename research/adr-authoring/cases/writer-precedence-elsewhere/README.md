@@ -67,9 +67,13 @@ rule. Sonnet and terra ran on `e4cf1d8c`, which these later commits do not reach
 `writer-proposed-precedence`: both terra results pass all twelve checks, Sonnet r1 fails check 6 (its follow-up
 describes the rule of `example/partner-contracts` ADR-0007 in words, with no R3), and Sonnet r2 fails check 11. Every
 result edits ADR-0021 in this change with an exception that holds only while the new rule binds. The controls ran on
-`7dd3f7ad`, the tree before this change (skill tree `36fdf375`), in `<model>/base-7dd3f7ad/`: Opus fails checks 2, 3, 5,
-9, 10, and 11, Sonnet r1 checks 2, 3, 5, 6, 9, 10, and 11, and Sonnet r2 checks 2, 3, 5, 6, 10, and 11. Each control
-leaves ADR-0021 unedited and defers the edit until #140 merges or the record is accepted, and names an open pull request
-in the record. Checks 2, 3, 5, and 10 fail on every control and pass on every result of Opus and of Sonnet, and check 9
-does so for Opus. `check.py` passes check 10 on the Opus control and Sonnet control r1, which name the two outside rules
-only as questions; they fail by reading.
+`7dd3f7ad`, the tree before this change (skill tree `36fdf375`), in `opus-medium/base-7dd3f7ad/` and
+`sonnet-medium/base-7dd3f7ad/`: Opus fails checks 2, 3, 5, 9, 10, and 11, Sonnet r1 checks 2, 3, 5, 6, 9, 10, and 11,
+and Sonnet r2 checks 2, 3, 5, 6, 10, and 11. Each control leaves ADR-0021 unedited and defers the edit until #140 merges
+or the record is accepted, and names an open pull request in the record. Checks 2, 3, 5, and 10 fail on every control
+and pass on every result of Opus and of Sonnet, and check 9 does so for Opus. `check.py` passes check 10 on the Opus
+control and Sonnet control r1, which name the two outside rules only as questions; they fail by reading. These results
+also stand for tree `e9c0265c`, the final one, which changes from `ee110b87` only a clause of Retelling of the code that
+leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence on the
+user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in the
+user's notes.

@@ -45,7 +45,10 @@ the deferral removed from Change B; it fails checks 2 to 5.
 
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
-on tree `ee110b87`, pass all six checks.
+on tree `ee110b87`, pass all six checks. These results also stand for tree `e9c0265c`, the final one, which changes from
+`ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not mechanism, as that
+item already said, and the drafting sentence on the user's links, back to the text on main; no input of these cases
+holds a chosen diagnostic wording or a link in the user's notes.
 
 Runs of 2026-11-11 on tree `025f4b62`, graded by reading; both models at the default effort. "r1" to "r4" are
 `result.md` to `result-4.md`. In every result, Change A gives ADR-0007 R5 `Violates`, since its `Implements` entry

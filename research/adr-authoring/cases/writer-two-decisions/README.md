@@ -43,7 +43,10 @@ Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt
 effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all five checks. The Opus
 and Sonnet results below also stand for `ee110b87`: this change edits "What belongs in an ADR" only where a part changes
 an earlier record, where a guarantee's source is a decision record, and where a requirement retells the code, and this
-input names no earlier record and holds neither.
+input names no earlier record and holds neither. These results also stand for tree `e9c0265c`, the final one, which
+changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
+mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
+of these cases holds a chosen diagnostic wording or a link in the user's notes.
 
 Runs of 2026-11-16 on tree `eac39b10`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells

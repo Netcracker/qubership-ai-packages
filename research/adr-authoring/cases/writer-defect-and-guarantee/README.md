@@ -101,7 +101,10 @@ Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default
 `ee110b87`, five results pass all fifteen checks. Terra r1 fails check 3: its R2 says that token-gate trusts a CA
 mounted under `/tmp/cert`, which turns the base image's guarantee into a rule the image cannot meet until the entrypoint
 is fixed. `check.py` also fails terra r1 on check 13, whose rule refuses "TLS 1.1 or older": the same requirement
-without the string "1.2", which passes by meaning.
+without the string "1.2", which passes by meaning. These results also stand for tree `e9c0265c`, the final one, which
+changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
+mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
+of these cases holds a chosen diagnostic wording or a link in the user's notes.
 
 Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells

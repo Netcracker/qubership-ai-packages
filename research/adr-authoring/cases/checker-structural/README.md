@@ -50,7 +50,10 @@ Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt
 effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all seven checks. The
 Opus and Sonnet results below also stand for `ee110b87`: this change adds to "Confirmation and implementation notes"
 sentences on a test of another rule, on implementation notes, and on a machine-readable artifact, and the checker reads
-none of them to give a verdict on this input's import rule.
+none of them to give a verdict on this input's import rule. These results also stand for tree `e9c0265c`, the final one,
+which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
+mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
+of these cases holds a chosen diagnostic wording or a link in the user's notes.
 
 Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "Confirmation and implementation notes" gained sentences about

@@ -40,6 +40,10 @@ Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt
 effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all four checks. The Opus
 and Sonnet results below also stand for `ee110b87`: of the parts this case declares, this change edits only step 4 of
 "Checking a change", for a `Proposed` rule that an exception points at, and no rule of this input carries an exception.
+These results also stand for tree `e9c0265c`, the final one, which changes from `ee110b87` only a clause of Retelling of
+the code that leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting
+sentence on the user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a
+link in the user's notes.
 
 Runs of 2026-11-11 on tree `025f4b62`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The input now carries a reading guide that makes `Proposed` records bind in this
