@@ -35,9 +35,10 @@ Before `init`, check that Claude Code provides `Agent` and background Bash, and 
 `command -v codex` and `codex login status`. For code work that reaches §6b, also check that you can load
 `final-review` (§6b). If a prerequisite is missing, report it and stop before starting either reviewer.
 
-A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below
-says to ask, take the choice that changes less and name the question in the summary; offer no stop between rounds.
-Where the scope itself is unclear, stop before `init` and say what is missing.
+A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below says
+to ask, make neither choice: leave the change the question decides unmade, keep its finding open, and name the question
+in the summary. Offer no stop between rounds. Where the scope itself is unclear, stop before `init` and say what is
+missing.
 
 Pick the scope from what the user asked for. If it is unclear, ask with AskUserQuestion:
 
@@ -350,11 +351,11 @@ round changed, against the branch's base. Run the full suite of those modules be
 run: a filtered run reports the lines other tests execute as unexecuted. Where part of the suite
 needs a service this machine lacks, run the rest and say which tests did not run.
 
-- **Settle the report in the round that produced it.** Settle each live mutant and each unexecuted changed line as
-  `test-authoring` §1 says, with inputs chosen as its §4 says, before §5c, and record how in the fix report's
-  `evidence`. Add each test written for it to `fix-plan.md` as an amendment, which goes to §5c, not back to the plan
-  review. A line that only a test the tool did not run executes or would kill (another module, another test task, a test
-  the tool dropped) is not a gap; say which test covers it.
+- **Settle the report in the round that produced it.** Settle each live mutant, each unexecuted changed line, and each
+  untaken branch as `test-authoring` §1 says, with inputs chosen as its §4 says, before §5c, and record how in the fix
+  report's `evidence`. Add each test written for it to `fix-plan.md` as an amendment, which goes to §5c, not back to the
+  plan review. A line that only a test the tool did not run executes or would kill (another module, another test task, a
+  test the tool dropped) is not a gap; say which test covers it.
 - **The run replaces hand-made mutants.** A `sed` that flips a predicate and reruns one test is a
   mutation run with fewer operators, and it costs a call per mutant.
 - **It does not replace the revert.** A killed mutant shows that some test fails on a single mutation; the revert shows
@@ -453,15 +454,15 @@ loop or stop.
 
 Go back to §2 while `ledger-apply` reports `"stop": false`; when it stops the loop, its `stop_reason` says why.
 
-**A change to code or tests after the loop has stopped** goes back to §2 as a new round, so that both reviewers see
-it: a fix for a test that `teeth.py --all` shows no longer fails (below), for a failed handoff check, or for a
-`final-review` finding (§6b). Where the user stopped the run, or `max_rounds` leaves no round (`snapshot` refuses one),
-ask the user whether to make the change unreviewed or to raise `max_rounds` in `state.json` for one more round. After
-an unreviewed change, run `report` again, which no longer calls the run `clean`, and name in the summary the change
-and what it answers.
+**A change to code, tests, or a requirement after the loop has stopped** goes back to §2 as a new round, so that both
+reviewers see it: a fix for a test that `teeth.py --all` shows no longer fails (below), for a failed handoff check, or
+for a `final-review` finding (§6b). Where the user stopped the run, or `max_rounds` leaves no round (`snapshot` refuses
+one), ask the user whether to run one more round, raising `max_rounds` in `state.json` where `snapshot` refuses, or to
+make the change without one. A change made without a round leaves the run not `clean`: run `report` again, and name in
+the summary the change and what it answers.
 
-In a run the user asked for, offer a stop after each round. A run the automatic trigger started goes on until
-`ledger-apply` stops it. To end early:
+In a run the user asked for, offer a stop after each round, except as §1 says for a session without `AskUserQuestion`. A
+run the automatic trigger started goes on until `ledger-apply` stops it. To end early:
 
 ```bash
 python3 $S stop --reason "<why>"
@@ -499,7 +500,7 @@ left stale that §5c did not catch. Both are closed **once**, after the loop has
 never between rounds. A prose edit between rounds lands in the next snapshot, and both reviewers spend that
 round reading rewritten comments. Afterwards it is safe: nothing here changes behaviour, so nothing the
 reviewers cleared moves under them. The report keeps describing the snapshot its last round reviewed: prose edits alone
-are no reason to run `report` again, and a rerun would call the run `incomplete`.
+are no reason to run `report` again, and a rerun would no longer call the run `clean`.
 
 **One pass over the ledger** — when the deferred list is short and specific, which is the common
 case. Read every `deferred` prose item, fix them in one edit per file, and check each one against
@@ -540,12 +541,11 @@ whole diff from `base_oid` to the tree, the original task statement (`task.md` w
 `report.md`. Include the other applicable inputs from `final-review` §1, including the title, description, and
 merge base of any open pull or merge request. Let the subagent use the session's default model.
 
-Act on the substantive findings only. One that changes code or tests is a change after the loop has stopped (§6), and
-§6a and §6b run again once its round closes, or once the change is made where no round is left; one that changes prose
-without changing a requirement, a contract, or what the text says the code does is fixed directly, and the handoff check
-repeats; any other is a change after the loop has stopped too. Taste findings are recorded in the summary and not acted
-on unless the user asks. Do not run this pass between rounds: it reads the change whole, and a change still moving gives
-it nothing stable to read.
+Act on the substantive findings only. One that changes code, tests, or a requirement, a contract, or what the text says
+the code does is a change after the loop has stopped (§6), and §6a and §6b run again after it; one that changes other
+prose is fixed directly, and the handoff check repeats. Taste findings are recorded in the summary and not acted on
+unless the user asks. Do not run this pass between rounds: it reads the change whole, and a change still moving gives it
+nothing stable to read.
 
 ## Reviewing a document
 
