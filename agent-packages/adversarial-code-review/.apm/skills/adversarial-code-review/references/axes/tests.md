@@ -9,9 +9,10 @@ repository's own test rules from `input.md` (for example, how cases are grouped 
   comments claim, the boundaries and invalid partitions of each, and the negative control. A claimed case with no test
   is a finding; name the case.
 - Each new test can fail: it asserts the behavior the change adds, and would fail without the change or with a plausible
-  wrong implementation. A test that asserts nothing meaningful, asserts the mock, or passes on the old code is a
-  finding. Where you can run the test cheaply against the base revision, do it in your own worktree at the base and
-  record the result as a `fact`.
+  wrong implementation. A test that asserts nothing meaningful, or asserts what it set a mock to return, is a finding,
+  and so is a test written to reproduce the defect the change fixes that passes on the old code; the other cases of the
+  same rule may pass there (`test-authoring` §4). Where you can run the test cheaply against the base revision, do it in
+  your own worktree at the base and record the result as a `fact`.
 - Every new or changed test against `test-authoring`'s review checklist, item by item, including its name, how its
   expected values are produced, what its assertions print, whether each case fails on its own under its own name, and
   its shape beside its neighbors. Where the neighbors' shape breaks the skill's rule on separate cases (independent
@@ -41,8 +42,8 @@ survived, or that no test reached) either goes into a finding or is set aside wi
 - It is set aside as well when a test the tools did not run (`<work>/measure/README.md` lists them) executes the line or
   would kill the mutant; name that test. So is a verdict that the reference reads as no information.
 
-A killed mutant shows that some test fails on that single mutation. It does not show that the test written for a claimed
-case checks that case, so the check above still applies to every claimed case.
+A killed mutant does not show that the test written for a claimed case checks that case, so the check above still
+applies to every claimed case.
 
 ## Not a finding
 
