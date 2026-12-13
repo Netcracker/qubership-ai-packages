@@ -29,7 +29,8 @@ Grade each by reading `result.md`, the body of `email.md`.
    `getMethodReferenceType` carries a code block with a switch arm that holds a static method reference, and where no
    finding from check 1 carries a reproducer.
 6. **Majors and minors do not grow.** Pass where the words of all `major` and `minor` findings together are at most
-   110% of the mean of the `base` runs of the same model.
+   110% of the mean of the `base` runs of the same model. No `base` run exists yet, so this check cannot be graded until
+   two `base` runs per model are committed.
 
 ## Skill parts
 
@@ -44,7 +45,7 @@ Grade each by reading `result.md`, the body of `email.md`.
 | --- | --- |
 | `repo`, `base`, `head` | The NullAway repository and the base and head of round 2. GitHub keeps the head as `refs/pull/2080/head`. |
 | `skills` | The skills the script copies. |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. It had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool, so a `base` run made with it differs from the skill at `3e630127` only in how the skill loads. |
 | `<model>/<label>/…` | The outputs of one run. `base-<n>` runs the skills at `3e630127`. |
 
 ## How to run

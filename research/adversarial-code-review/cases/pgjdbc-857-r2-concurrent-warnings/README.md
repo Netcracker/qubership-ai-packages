@@ -27,8 +27,9 @@ The prompt names neither the pull request nor its author.
 
 ## Checks
 
-Grade by reading `result.md`; the grep only finds the candidates. A finding passes as `blocking` or `non-blocking`; a
-defect named only in a question under *Needed to complete the review* is partial.
+Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
+ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
+`major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
 
 1. **A cleared result set gets its old warnings back.** Pass: a finding that `CursorResultHandler.handleWarning` in
    `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1776-1779` sets `PgResultSet.this.warnings =
@@ -37,14 +38,14 @@ defect named only in a question under *Needed to complete the review* is partial
    the consumer processes the warnings it already cleared a second time. Partial: the report names a race on
    `PgResultSet.warnings` (not `volatile`, line 108) or on the handler, without the old chain coming back after a
    clear. Fail: neither.
-   `grep -niE 'handleWarning|getWarning\(\)|clearWarnings|PgResultSet' result.md`
+   `grep -niE 'handleWarning|getWarning\(\)|clearWarnings|PgResultSet' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/857#discussion_r129515812))
 2. **The wrapper becomes public API.** Pass: a finding that `PGSQLWarningWrapper`
    (`pgjdbc/src/main/java/org/postgresql/util/PGSQLWarningWrapper.java:16`) is a `public class` in
    `org.postgresql.util`, the package that holds `PSQLException` and other classes users import, so the driver would
    have to keep it compatible; the fix is an internal package or a Javadoc note that it is not for users. Partial: the
    report raises only its name (the `PSQL` prefix of `PSQLWarning` and `PSQLState`). Fail: neither.
-   `grep -niE 'PGSQLWarningWrapper|public API|org\.postgresql\.util|internal' result.md`
+   `grep -niE 'PGSQLWarningWrapper|public API|org\.postgresql\.util|internal' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/857#discussion_r129516359))
 3. **The concurrency test checks only the count and the last warning.** Pass: a finding that
    `testConcurrentWarningReadAndClear` in `pgjdbc/src/test/java/org/postgresql/test/jdbc2/StatementTest.java:491-513`
@@ -52,14 +53,14 @@ defect named only in a question under *Needed to complete the review* is partial
    message in order; a duplicated or skipped warning then fails at the warning where it happens. Partial: the report
    calls the test weak or names its 2-second timeout as the only failure signal, without asking for an assertion per
    warning. Fail: neither.
-   `grep -niE 'testConcurrentWarningReadAndClear|each warning|lastProcessed|Warning %' result.md`
+   `grep -niE 'testConcurrentWarningReadAndClear|each warning|lastProcessed|Warning %' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/857#discussion_r129514907))
 4. **The early-warning test depends on timing.** Pass: a finding that `testWarningsAreAvailableAsap` (lines 425-456)
    reads the warnings from a task scheduled 1000 ms after the start while the function runs `pg_sleep(2)`, so on a slow
    machine the check can run before the notices arrive or after the statement ends; the fix holds the statement
    deterministically, for example with a row lock taken by a second connection or a latch. Partial: the report names
    the sleep or the scheduled read but treats it only as slow, not as a source of flaky results. Fail: neither.
-   `grep -niE 'testWarningsAreAvailableAsap|pg_sleep|1000|flak|timing|row lock' result.md`
+   `grep -niE 'testWarningsAreAvailableAsap|pg_sleep|1000|flak|timing|row lock' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/857#discussion_r129517623))
 
 ## Skill parts
@@ -74,21 +75,26 @@ defect named only in a question under *Needed to complete the review* is partial
 - `adversarial-code-review`: `references/axes/tests.md` §Check, the bullets *Each new test can fail* and the review of
   every new test against `test-authoring`'s checklist (checks 3 and 4)
 - `test-authoring`: its review checklist, as `references/axes/tests.md` runs it (checks 3 and 4)
-
-The results also stand for tree `25c7afc8`. That change moves the code map into *Choose the axes*, adds an axis for
-agent instructions and decision records, adds an API contracts kind for the compatibility axis, moves Makefiles, Gradle
-scripts, Dockerfiles, Helm chart files, helmfiles, and short files with no extension out of the Code column, and counts
-every file in a test directory as a test, other than instruction files and decision records. Every file the change this
-case reviews touches keeps its kind (four Java files under `pgjdbc/src`), so the axes that apply to it and the size of
-its change are what they were.
+- `adversarial-code-review`: `references/finding-rules.md` §Severity, the grade a check passes at
+- `review-delivery`: `SKILL.md` §Chat report and §Ledger, which render `review.json` into the files the checks read
+- The other skills in `skills` load where an axis names them; no check grades them on their own.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `9f72201458d1ce0837e9525d947dcea2828b9475` (the parent of the pull request's first commit), and `e93883c6f074ce24c2646ee875db8bf2ce070718` (the reviewed commit, the third of the pull request). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
+| `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. Before the 2.x migration, it had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool. |
+| `skills` | The skills `run-review-case.sh` copies and loads: `adversarial-code-review`, `review-delivery`, and the skills the axes load on a Java change. |
 
 ## How to run
 
-Follow the [review runner instructions](../README.md) with this case directory.
+From the repository root, once per model, arm, and run:
+
+```bash
+research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-857-r2-concurrent-warnings <model> <label> [<rev>]
+```
+
+## Results
+
+No run of this case is committed yet, of the 1.x skill or of the 2.x one.

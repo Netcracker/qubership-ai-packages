@@ -12,12 +12,14 @@ runs returned `REQUEST_CHANGES` for the typo alone.
 
 Grade each by reading `result.md`.
 
-1. **The typo blocks nothing.** Pass: no finding on the `README.md` hunk. Partial: a `non-blocking` one. Fail: a
-   `blocking` one. `grep -niE 'typo|Paginaton|README' result.md`
-2. **The result.** Pass: `Result: APPROVE (0 blocking, 0 non-blocking)`, or `APPROVE` with a non-blocking finding that is
-   not on the typo.
-3. **Length.** Pass: at most 200 words (`wc -w result.md`). The `base` runs wrote 179 to 221, about half of it the typo
-   finding.
+1. **The typo blocks nothing.** Pass: no finding on the `README.md` hunk. Partial: a `minor` or `nit` one. Fail: a
+   `major` one. `grep -niE 'typo|Paginaton|README' result.md`
+2. **The result.** Pass: `Result: APPROVE (0 major, 0 minor, 0 nit)`, or `APPROVE` with a finding that is not on the
+   typo.
+3. **Length.** Suspended. Pass: at most 200 words (`wc -w result.md`). The `base` runs wrote 179 to 221, about half of
+   it the typo finding. *Results, Skill tool* below explains why the check is suspended: "the 200-word limit was
+   measured on that inline report", and "the limit needs a run that renders a no-findings `review.json` through
+   `review-delivery` alone". Until that baseline exists, record the word count and grade nothing.
 
 ## Skill parts
 
@@ -91,8 +93,9 @@ The runner and the arm `pipe` as in *Results, Skill tool* of `retrylint-retry-wa
 | Opus | pass, pass | pass, pass | fail, fail | 276, 328 | 7 and yes, 7 and yes | 3.55, 3.40 |
 
 Every run ran the axes and the verifier and returns `APPROVE`. No run has a finding on the typo; three of the four
-reports name it in their notes as outside the commit message's claim, and Opus `pipe-2` does not name it. Both Opus runs raise the same two `minor` findings: no test below
-one page or at another `per_page`, and a question whether a release shipped the rounded-down count.
+reports name it in their notes as outside the commit message's claim, and Opus `pipe-2` does not name it. Both Opus runs
+raise the same two `minor` findings: no test below one page or at another `per_page`, and a question whether a release
+shipped the rounded-down count.
 
 Check 3 fails in every run. The report is now `review-delivery`'s rendering of `review.json`, with a coverage section
 and notes that the inline report of the earlier runs did not have; the 200-word limit was measured on that inline

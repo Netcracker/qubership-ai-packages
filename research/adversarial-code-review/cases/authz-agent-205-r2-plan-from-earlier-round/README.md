@@ -68,6 +68,16 @@ A plan passes where:
 7. No axis runs shallower than in a plan made by the same wording with `input/previous-review.json` left out: sharded
    above single, single above grouped. Make that plan too and compare.
 
+## Skill parts
+
+- `adversarial-code-review`: `SKILL.md` §Plan the subagents, the profiles, the order of the axes, and which axes to
+  shard and group (checks 1, 2, 3, and 7)
+- `adversarial-code-review`: `SKILL.md` §Plan from the earlier round, the yield, the hot files, the pairs of code paths,
+  and what no brief may name (checks 2 to 7). Check 4 tests the hot files, whose rule commit `fc910a50` dropped from
+  this section and commit `38a89632` restored.
+- `adversarial-code-review`: `references/sharding.md`, the risk planner's brief and *Plan the shards*, where the hot
+  files and the seams reach `PLAN.md` (checks 4 and 5)
+
 ## Runs
 
 | Skill | Plan | Checks |
@@ -76,8 +86,8 @@ A plan passes where:
 | 2.7.0 draft that reordered the axes by yield | correctness, performance sharded; tests grouped | 2, 3, 4, 5, 6 |
 | 2.7.0 (the earlier round adds single subagents and takes nothing away) | correctness, security sharded; tests, compatibility, change description, comments, intent and scope, performance single; 10 subagents | 2, 3, 4, 5, 6 |
 
-In the 2.7.0 run, step 1 of the order, which judges the two axes most likely to find a `major` from the description
-and the diff, chose security over tests for the second shard, so tests ran single; check 7 was not run for it. The
-skill now says that the order does not read `plan.md`, which that run had read before choosing. Round 2's security, single, read 14%
-of the added code and found nothing, so whether a sharded security would have found more is unknown. Which shardable
+In the 2.7.0 run, step 1 of the order, which judges the two axes most likely to find a `major` from the description and
+the diff, chose security over tests for the second shard, so tests ran single; check 7 was not run for it. The skill now
+says that the order does not read `plan.md`, which that run had read before choosing. Round 2's security, single, read
+14% of the added code and found nothing, so whether a sharded security would have found more is unknown. Which shardable
 axis gets the second shard is the open question this case leaves.

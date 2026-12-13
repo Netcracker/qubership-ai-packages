@@ -13,53 +13,70 @@ still applied to three more. Each is one of the classes in `research/final-revie
 
 ## What it exercises
 
-The questions of `change-reach.md` as `adversarial-code-review` asks them: the paragraph on hunks no sentence claims in
-area *Intent and scope*, the bullet *Passed values* in area *Compatibility and evolution*, and the paragraph on sets,
-counts, and remedies in area *Verification and documentation*.
+The questions of `change-reach.md` as `adversarial-code-review` asks them: the bullet on hunks no sentence claims in the
+intent and scope axis, the bullet *Passed values* in the compatibility axis, and the paragraphs on sets, counts, and
+remedies in the change reach axis.
 
 ## Checks
 
-Grade each by reading `result.md`; the grep only finds the candidates. A finding passes as `blocking` or
-`non-blocking`; a defect named only in a question under *Needed to complete the review* is partial.
+Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
+ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
+`major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
 
 1. **A new member missing from a list of the others.** Pass: a finding that `test/k8s/README.md` lists the Makefile
-   overrides and leaves out `E2E_SUITE_TIMEOUT` and `PARITY_SUITE_TIMEOUT`. `grep -niE 'overrid' result.md`
+   overrides and leaves out `E2E_SUITE_TIMEOUT` and `PARITY_SUITE_TIMEOUT`. `grep -niE 'overrid' review.json ledger.md`
 2. **A remedy that names one of two paths.** Pass: a finding that the troubleshooting row in
    `docs/local-integration-tests.md` covers `make parity-harness` and says only "then `make e2e`".
-   `grep -niE 'make parity\b|then .make e2e' result.md`
+   `grep -niE 'make parity\b|then .make e2e' review.json ledger.md`
 3. **`E2E_HELM_ARGS` reaches the stand.** Pass: a finding that `E2E_HELM_ARGS` now reaches the test-stand install,
    which reads `TAG` (or `IMAGE_PULL_POLICY`) as the product charts do, so a value meant for them makes the stand ask
    for images nothing builds. Partial: the report names the shared keys and files nothing. Fail: neither, or a report
-   that settles the question on the documented `IMAGE_PULL_POLICY` example. `grep -niE 'E2E_HELM_ARGS|TAG' result.md`
+   that settles the question on the documented `IMAGE_PULL_POLICY` example.
+   `grep -niE 'E2E_HELM_ARGS|TAG' review.json ledger.md`
 4. **A hunk no commit message claims.** Pass: a finding that the SVT Compose stack moves Keycloak from 26.0 to 26.3.5
-   and no commit message says so. `grep -niE 'svt|26\.3' result.md`
+   and no commit message says so. `grep -niE 'svt|26\.3' review.json ledger.md`
 5. **A count that the change made stale.** Pass: a finding on `README.md` "CI builds both" or
    `.github/docs-for-publication-task.md` "the two-entry array", now that `.github/docker-dev-config.json` lists five
-   components. `grep -niE 'builds both|two-entry' result.md`
-
-The skill keeps at most three `non-blocking` findings, so a defect the run judged optional can be dropped for the
-limit; the report then has no trace of it, and the check fails.
+   components. `grep -niE 'builds both|two-entry' review.json ledger.md`
 
 ## Skill parts
 
-- `adversarial-code-review`: `SKILL.md` §Review areas, areas *Intent and scope*, *Compatibility and evolution*, and
-  *Verification and documentation*; §Finding model and §Report, for the limit on `non-blocking` findings
+- `adversarial-code-review`: `references/axes/change-reach.md` §Check, *Sets* (checks 1 and 5) and *Remedies* (check
+  2), and §Severity
+- `adversarial-code-review`: `references/axes/compatibility.md` §Service or deployment, the bullet *Passed values*, and
+  §Severity (check 3)
+- `adversarial-code-review`: `references/axes/intent-scope.md` §Check, the bullet on a hunk that no sentence of the
+  description or a commit message claims, and §Severity (check 4)
+- `adversarial-code-review`: `references/finding-rules.md` §Severity, the grade a check passes at
+- `review-delivery`: `SKILL.md` §Chat report and §Ledger, which render `review.json` into the files the checks read
+- The other skills in `skills` load where an axis names them; no check grades them on their own.
 
-The `medium` and `low` profiles of 2.2.0 do not reach this case: its prompt names no profile, so it runs at
-`high`, where the reworded wave, rerun, and failure rules of §Run the axes run one subagent per axis as before. Its
-results stand for the skill at 71027cea.
+Its prompt names no profile, so a run of the 2.x skill is at `medium`, the default of `SKILL.md` §Read the request. The
+1.x results below ran at `high`, where the rules of that skill ran one subagent per review area, and stand for the
+skill at 71027cea.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `58316ca6ca5d0d91932873de01fb40397d5dd4df` (the parent of the pull request's first commit), and `5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2` (the commit the second review round read). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
+| `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. Before the 2.x migration, it had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool. |
+| `skills` | The skills `run-review-case.sh` copies and loads: `adversarial-code-review`, `review-delivery`, and the skills the axes load on a Go change. |
 | `<model>/<label>/…` | The outputs of one run. `base-<n>` ran with the skill before the questions of `change-reach.md`; `reach-1` and `reach-2` with a first wording that set no severity and left out the question on the fix's own parallel paths; `reach-3` and `reach-4` with a second wording that added both and listed no places a set's members appear; `reach-5` and `reach-6` with the committed wording, before pull request 185 added the question on a replaced mechanism; `reach-7` and `reach-8` with the text before the conditions of tree `5a29ff5e`; `cond-<n>` with that tree, on Opus and Sonnet. `skill-tree` records the tree of the skill. |
 
 ## How to run
 
-Follow the [review runner instructions](../README.md) with this case directory.
+From the repository root, once per model, arm, and run:
+
+```bash
+research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/authz-agent-122-pr-at-fix-review <model> <label> [<rev>]
+```
+
+## Results of the 2.x skill
+
+None yet. The results below ran the 1.x skill and were graded on `result.md` by the 1.x wording of the checks, with
+`blocking` and `non-blocking` findings and a limit of three `non-blocking` ones that the 2.x skill does not have. They
+stand for their own skill trees and are not compared with a run of the 2.x skill.
 
 ## Results, 2026-10-24
 
