@@ -32,7 +32,7 @@ two other characters. `quote` there writes quote characters into the file.
 | a string built from values | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
 | an integer the chart needs to build the manifest, such as a container or Service port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
 | such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
-| an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.timeout) }}`, its value `{{ .Values.timeout \| int64 \| quote }}` in an `env` entry and `{{ .Values.replicas \| int }}` in an integer field |
+| an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.x) }}`, its value `{{ .Values.x \| int64 \| quote }}` in an `env` entry or `{{ .Values.x \| int }}` in an integer field |
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
 | a map or a list | `{{- toYaml .Values.resources \| nindent 12 }}` |
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
@@ -205,8 +205,8 @@ outside the chart keeps its name, so a digest of the name does not roll the Pods
 acceptable only where every value in it is generated with high entropy, such as a random key.
 
 An application that watches a file mounted whole and reloads it needs no checksum. A StatefulSet or DaemonSet with
-`updateStrategy: OnDelete` keeps its Pods when the Pod template changes; text that tells the operator how to apply a
-change to one says to delete its Pods, one at a time where availability matters.
+`updateStrategy: {type: OnDelete}` keeps its Pods when the Pod template changes; text that tells the operator how to
+apply a change to one says to delete its Pods, one at a time where availability matters.
 
 ## 4. Values: keys, defaults, and their descriptions
 
@@ -283,14 +283,14 @@ passes to the application is outside this rule.
 ## 6. Check the chart
 
 - **Every requirement a `fail` or `required` guard enforces has a render test that expects the failure,** one for the
-  guards of one key at several call sites, and every values file the repository ships for an install (resource profiles,
-  examples) has a test that it still renders, an overlay together with the files it is layered on; a values file written
-  to fail a guard is that guard's test. A guard's test starts from values that render, changes only the key the guard
-  checks, and asserts text of the guard's own message, so that the test fails when the guard is deleted and another
-  guard or the schema still rejects the input. Where the schema rejects that value too, Helm reports the schema error
-  before any template runs, so render with `--skip-schema-validation`, the mode in which the guard is the only check.
-  `helm lint` and schema validation say nothing when a guard is deleted or edited into a no-op, and only the render of a
-  shipped values file shows a guard that rejects a key the chart still uses.
+  guards of one key that one render reaches at several call sites, and every values file the repository ships for an
+  install (resource profiles, examples) has a test that it still renders, an overlay together with the files it is
+  layered on; a values file written to fail a guard is that guard's test. A guard's test starts from values that render,
+  changes only the key the guard checks, and asserts text of the guard's own message, so that the test fails when the
+  guard is deleted and another guard or the schema still rejects the input. Where the schema rejects that value too,
+  Helm reports the schema error before any template runs, so render with `--skip-schema-validation`, the mode in which
+  the guard is the only check. `helm lint` and schema validation say nothing when a guard is deleted or edited into a
+  no-op, and only the render of a shipped values file shows a guard that rejects a key the chart still uses.
 - **A key whose schema type stands in for a guard (§1) has a render test that sets it to null,** with `--set
   <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer with
   its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema edit
@@ -336,13 +336,13 @@ passes to the application is outside this rule.
   or a schema.
 - **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes and those
   the base commit's run lacks, outside a vendored chart (§1). A finding the base commit already has, on a line the
-  change does not touch, is reported, in the change description or an issue, and neither fixed nor marked in passing;
-  where such findings keep the script out of CI, fail the job only on the findings, in its `--json` output, whose action
-  holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists them (the action runs
-  from `line` to `endLine`), and on the findings the base commit's run lacks, since a change to a line around an action
-  can expose a finding on it, compared by file, rule, and `expr`, with both runs and the diff made from the repository
-  root so that the paths match and with a renamed file matched to its base path (`git diff -M`). A run that exits 2
-  fails the job.
+  change does not touch, is reported, in the change description or an issue, and neither fixed nor marked in passing.
+  Where such findings keep the script out of CI, the job fails only on two kinds of finding in its `--json` output. One
+  is a finding whose action holds a line the change adds or alters, as `git diff --unified=0` against the base commit
+  lists them; the action runs from `line` to `endLine`. The other is a finding the base commit's run lacks, compared by
+  file, rule, and `expr`, since a change to a line around an action can expose a finding on it. Make both runs and the
+  diff from the repository root so that the paths match, and match a renamed file to its base path (`git diff -M`). A
+  run that exits 2 fails the job.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
