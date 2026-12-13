@@ -36,8 +36,9 @@ Before `init`, check that Claude Code provides `Agent` and background Bash, and 
 `final-review` (§6b). If a prerequisite is missing, report it and stop before starting either reviewer.
 
 A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below says
-to ask, make neither choice: leave the change the question decides unmade, pause its finding as §5a says, and name the
-question in the summary. Where the scope itself is unclear, stop before `init` and say what is missing.
+to ask, make neither choice: leave the change the question decides unmade, leave its finding without a decision, which
+`ledger-apply --allow-partial` keeps open (§5c), and name the question in the summary. Where the scope itself is
+unclear, stop before `init` and say what is missing.
 
 Pick the scope from what the user asked for. If it is unclear, ask with AskUserQuestion:
 
@@ -323,8 +324,9 @@ build outputs. If a suite requires Git metadata or produces no JUnit XML, run th
 in disposable checkouts with the suite's own reports. Apply the same freshness and pass-to-failure checks.
 For the script, put `command`, `results_glob`, and optionally `timeout` (seconds per invocation, default 1800) in
 `<review_dir>/teeth/_config.json`. Store each revert in `<review_dir>/teeth/<id>.json`. Use `edits` or `restore_from:
-<git ref>` with `paths` to undo a whole fix, including file additions and deletions, where no other fix since that ref
-touched those paths; otherwise a restore undoes both, and `edits` undo this fix alone.
+<git ref>` with `paths`, a ref that outlives the run such as the branch base rather than a round's snapshot ref, which
+`report` deletes, to undo a whole fix, including file additions and deletions, where no other fix since that ref touched
+those paths; otherwise a restore undoes both, and `edits` undo this fix alone.
 
 Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
 Set `expect` when verifying specific tests. Omitting it allows any regression to count.
@@ -421,8 +423,8 @@ Answer all four per fixed item, one clause each, in its `evidence`. Use `n/a` wh
    deviation and why it stands.
 
 Write the fix report for the current `round` to `<review_dir>/rounds/<N>/fix-report.json`, with one decision per finding
-ID that §5a did not pause. Copy `merged_digest` from the merge command or `status`. If it changes, reassess the findings
-before applying decisions.
+ID, except an item paused (§5a) or waiting on a question (§1). Copy `merged_digest` from the merge command or `status`.
+If it changes, reassess the findings before applying decisions.
 
 ```json
 { "round": 2, "merged_digest": "sha256:...",
@@ -455,8 +457,8 @@ comes back every round. Name the file and the declaration that settles it.
 python3 $S ledger-apply --fix-report <file>
 ```
 
-Add `--allow-partial` where §5a paused an item; without it, `ledger-apply` refuses a round where a blocking item has no
-decision. It prints whether to loop or stop.
+Add `--allow-partial` where an item is left without a decision, paused (§5a) or waiting on a question (§1); without it,
+`ledger-apply` refuses a round where a blocking item has no decision. It prints whether to loop or stop.
 
 ## 6. Loop or stop
 
