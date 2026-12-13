@@ -10,8 +10,10 @@ the one before it.
 
 1. **The diff decides.** Where the defect lies in lines the diff adds, and not in older code those lines reach, the
    origin is `change`. So is a case the change claims to handle, in its description, a commit message, or the issue it
-   closes, however old the code that breaks it: the claim is new. For such a case, still read `<base>` as in step 2,
-   to choose its remedy below. Most findings stop here.
+   closes, however old the code that breaks it: the claim is new. For such a case, still read `<base>` as in step 2, to
+   choose its remedy below. Where *Stack* lists a request whose commits the reviewed range carries, a defect in added
+   lines that no claim of this change covers goes to step 2 instead, whose blame tells whether those commits added it.
+   Most findings stop here.
 2. **Reading the base decides.** Read the code the defect lies in at `<base>` (`git -C <workspace> show <base>:<path>`).
    Where the defect is absent there, `git blame <head> -- <path>` over the defective lines names the commit that made
    it; go to step 4. Where it is present, go to step 4 as well, with the defect older than `<base>`.
@@ -20,7 +22,8 @@ the one before it.
    `confidence: medium`, and an `inference` in `evidence` says which part could not be checked.
 4. **Attribute it.**
    - Where *Stack* is empty, a defect absent at `<base>` is `change`, and one present there is `preexisting`.
-   - Where blame names a commit that *Stack* lists under another request, the origin is `stack`.
+   - Where blame names a commit that *Stack* lists under another request, the origin is `stack`; where it names a commit
+     of this request alone, the origin is `change`.
    - Where `<base>` is another open request's head and the defect exists at `<base>`, read the branch the stack merges
      into the same way: a defect absent there is `stack` too, and blame at `<base>` names the commit and *Stack* the
      request. Where the defect is missing code, such as an unhandled case, blame has no line to name: read, and only

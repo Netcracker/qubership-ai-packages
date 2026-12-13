@@ -16,9 +16,10 @@ this file is the brief of a sweep subagent. Its output goes through the merge pa
 > ids; members of earlier rounds are in the `review.json` of the round directories under `<review dir>`, by the heads
 > that `families[].rounds` lists. They show the inputs on which the property went wrong, and how each fix added a case
 > for the inputs it named. Read `<skill dir>/references/finding-rules.md` and `<skill dir>/references/origin.md` first,
-> and the file under `<skill dir>/references/axes/` of each axis the members name. The review input is
-> `<work>/input.md`; the code at the reviewed head is in `<workspace>`; the change is `git diff <base>...<head>`. Out of
-> scope: `<exclusions or "nothing">`.
+> and the file of each axis the members name: `<skill dir>/references/axes/<axis>.md`, `<work>/local-axes/<axis>.md` for
+> a repository axis, and for `axis: previous` the axis the carried finding was first raised under, followed back through
+> the earlier rounds. The review input is `<work>/input.md`; the code at the reviewed head is in `<workspace>`; the
+> change is `git diff <base>...<head>`. Out of scope: `<exclusions or "nothing">`.
 >
 > 1. Find every site in the repository at the head that computes the property, not only the changed files and not only
 >    the `sites` the family names: follow the callers and the callees of the known sites, and search for the names, the

@@ -302,11 +302,12 @@ the groups keep the other axes in their order. Every other axis, one with only `
 order places it: a single or grouped subagent on a large change reads only part of the code, and what it found there
 says little of the rest.
 
-Where fewer axes run than the groups take, the last groups get fewer axes, and a group with none is not run. Within a
-group, naive reader goes first, because it reads the comments before the code. Name the groups `group-1`, `group-2`,
-and so on, in that order. In `axes`, give each axis that ran a `reason` that names how it ran and the profile:
-"group-2, profile medium", "single, profile medium", "sharded into 6 shards and seams, profile medium". A group of one
-axis is run with the one-axis brief and writes `<axis>.json`.
+Where fewer axes run than the groups take, the last groups get fewer axes, and a group with none is not run. Naive
+reader and formats each read before the code, naive reader the comments and formats the member names, so each goes first
+in its group; where the order puts both in one group, formats runs single, as one more single subagent. Name the groups
+`group-1`, `group-2`, and so on, in that order. In `axes`, give each axis that ran a `reason` that names how it ran and
+the profile: "group-2, profile medium", "single, profile medium", "sharded into 6 shards and seams, profile medium". A
+group of one axis is run with the one-axis brief and writes `<axis>.json`.
 
 ### Plan from the earlier round
 
@@ -483,8 +484,9 @@ Write `<work>/review-head.json`: `schema_version`, `target`, `revision`, `scope_
 `previous_findings`, `reviewer`, and a provisional `result` of `approve`. Then spawn one fresh subagent with [the
 verifier's brief](references/verify.md). It writes `<work>/review.json`. The writer of a finding is not its judge, so do
 not skip this pass and do not run it in this context. Pass `<previous>` in the brief where it exists. If the verifier
-fails, run it once more; if it fails again, the result is `review_incomplete` with the coverage gap "findings not
-verified".
+fails, run it once more. If it fails again, write `review.json` yourself from `review-head.json` with no findings, the
+result `review_incomplete`, and the coverage gap "findings not verified", skip the rest of this section and *Sweep
+recurring families*.
 
 Read `review.json`. Where the verifier kept a finding the request put out of scope, remove it. Do not restore a finding
 the verifier dropped: if you have evidence it holds that the verifier did not see, say so in the chat with the evidence,
@@ -545,9 +547,9 @@ with this one, as a stack, which moves the finding there.
 Choose one result in this order and write it to `review.json`:
 
 1. `review_incomplete` when missing material context prevents review of a risk-bearing path, an axis that applies to one
-   failed, or a stable revision cannot be reviewed after the pinned one changed. Set `coverage_gap` to the exact
-   material. The `measurements` and `family-sweep` entries in `axes` are not axes here: a failed measurement or sweep
-   does not count.
+   failed, or a stable revision cannot be reviewed after the pinned one changed, or the verifier failed twice (*Verify
+   and group*). Set `coverage_gap` to the exact material. The `measurements` and `family-sweep` entries in `axes` are
+   not axes here: a failed measurement or sweep does not count.
 2. `request_changes` when at least one `major` finding with `origin: change` remains.
 3. `approve` otherwise.
 
