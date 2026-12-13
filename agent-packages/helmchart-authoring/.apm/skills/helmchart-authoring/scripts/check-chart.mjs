@@ -252,7 +252,8 @@ function unescapeGo(s, quote) {
   return valid ? value : null;
 }
 
-// Splits an action into tokens: string literals, character literals, parenthesized groups, pipes, and words. `broken`
+// Splits an action into tokens: string literals, character literals, parenthesized groups, fields read from a group's
+// result such as (.Values.auth).issuerURL, pipes, and words. `broken`
 // is set where a quote or a parenthesis is not closed, a ) has no matching (, a literal holds an escape Go rejects, a
 // character literal holds other than one character, or a group's own text is broken.
 function tokenize(src) {
@@ -298,8 +299,11 @@ function tokenizeText(src) {
       }
       const inner = src.slice(i + 1, depth > 0 ? j : j - 1);
       if (depth > 0 || tokenize(inner).broken) broken = true;
-      tokens.push({ kind: "group", text: src.slice(i, j), inner });
-      i = j;
+      // Go reads a field chain written right after the ) from the group's result: one operand, named by its last field.
+      const chain = depth > 0 ? "" : /^(\.[A-Za-z_][A-Za-z0-9_]*)+/.exec(src.slice(j))?.[0] ?? "";
+      if (chain) tokens.push({ kind: "field", text: src.slice(i, j + chain.length), inner, chain });
+      else tokens.push({ kind: "group", text: src.slice(i, j), inner });
+      i = j + chain.length;
     } else if (c === ")") {
       broken = true;
       i++;
@@ -352,6 +356,7 @@ function operandType(token) {
   if (token.kind === "string") return STRING;
   if (token.kind === "char") return INT;
   if (token.kind === "group") return resultType(token.inner);
+  if (token.kind === "field") return /\.(AsConfig|AsSecrets)$/.test(token.chain) ? TEXT : UNKNOWN;
   if (token.kind !== "word") return UNKNOWN;
   const text = token.text;
   if (/^-?\d+$/.test(text)) return INT;
@@ -369,8 +374,6 @@ function operandType(token) {
 function commandType(cmds, c) {
   const cmd = cmds[c];
   const head = cmd[0];
-  // A field read from a group's result, as in (.Files.Glob "conf/*").AsConfig, is the type of that field.
-  if (head.kind === "group" && cmd[1]?.kind === "word" && /^\.(AsConfig|AsSecrets)$/.test(cmd[1].text)) return TEXT;
   if (head.kind !== "word" || !isFunctionName(head.text)) return operandType(head);
   if (head.text === "nindent" || head.text === "indent") {
     const input = c > 0 ? commandType(cmds, c - 1) : cmd.length > 1 ? operandType(cmd[cmd.length - 1]) : UNKNOWN;
@@ -458,6 +461,7 @@ function lastName(src) {
     const isIndex = cmd[0].kind === "word" && cmd[0].text === "index";
     for (const t of cmd) {
       if (t.kind === "group") { name = lastName(t.inner) || name; continue; }
+      if (t.kind === "field") { name = t.chain.slice(t.chain.lastIndexOf(".") + 1); continue; }
       const field = t.kind === "word" ? /[.$]([A-Za-z_][A-Za-z0-9_]*)$/.exec(t.text) : null;
       if (field) name = field[1];
       else if (t.kind === "string" && isIndex) name = t.value;
@@ -488,7 +492,7 @@ function printfFindings(inner) {
       names[c] = lastName(cmd.map((t) => t.text).join(" ")) || (c > 0 ? names[c - 1] : "");
     });
     cmds.forEach((cmd, c) => {
-      for (const t of cmd) if (t.kind === "group") visit(t.inner);
+      for (const t of cmd) if (t.kind === "group" || t.kind === "field") visit(t.inner);
       const head = cmd[0];
       if (head.kind !== "word" || (head.text !== "printf" && head.text !== "print")) return;
       const args = cmd.slice(1).map((t) => ({ text: t.text, type: operandType(t), token: t }));

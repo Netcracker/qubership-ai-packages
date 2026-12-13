@@ -60,21 +60,21 @@ Why the other forms fail:
   `--set num=1000000` renders `1000000`. `int64` prints decimal digits whichever way the value came in, exactly up to
   2^53 (9007199254740992); a larger integer reaches the chart exactly only as a string or through `--set`.
 - `printf "%s"` renders an unset value as `%!s(<nil>)` and a number as `%!s(float64=1.25)`, where `quote` and bare
-  interpolation render nothing and `1.25`. Use `%v`. Pass a value that has to be set through `required` before
-  `printf`. Where `false` or `0` is a valid value, do not hide an unset value with `default ""`, which replaces them
-  too, so an operator's `false` renders as an empty string; test whether the key is set as the next paragraph says.
+  interpolation render nothing and `1.25`. Use `%v`. Pass a value that has to be set through `required` before `printf`.
+  Where `false` or `0` is a valid value, do not hide an unset value with `default ""`, which replaces them too, so an
+  operator's `false` renders as an empty string; test whether the key is set with `kindIs "invalid"`, as below.
 
 `int` and `int64` turn a value they cannot parse, such as `2s`, into `0`, and an unset key into `0` as well. A values
 file or `--set` that sets a key to `null` removes it before the schema is checked where the chart's `values.yaml` gives
 the key a default; for a key `values.yaml` leaves out, the null reaches the schema. `type: integer` in the schema
 refuses `2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the manifest, as
-a port it also writes into `containerPort` or a probe, the schema lists the key in `required` and the cast is enough.
-Where the value only reaches a program that has a default of its own, the key is not `required` and its type is
-`["integer", "null"]`, so an operator's null passes whether or not `values.yaml` lists the key, and the template leaves
-the entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and
-`false`, and `hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that prints nothing for
-a null value, so the program falls back to its default (§5). A value the schema cannot type, such as a duration that
-has to parse, is checked in a helper that `fail`s with the key's name.
+a port it also writes into `containerPort` or a probe, the schema lists the key and each map above it in `required`, and
+the cast is enough. Where the value only reaches a program that has a default of its own, the key is not `required` and
+its type adds `null` to the key's own, as `["integer", "null"]` does, so an operator's null passes whether or not
+`values.yaml` lists the key, and the template leaves the entry out for an unset key, with an `if` around it that tests
+`kindIs "invalid"` (a plain `if` also drops `0` and `false`, and `hasKey` passes a key set to null, which the cast then
+renders as `0`) or a helper that prints nothing for a null value, so the program falls back to its default (§5). A value
+the schema cannot type, such as a duration that has to parse, is checked in a helper that `fail`s with the key's name.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
@@ -167,7 +167,7 @@ not exist; give the path no values key, or render the one key into both places.
 - A ConfigMap or Secret mounted whole is updated in every running Pod some time after the change, including the
   old Pods of a rollout. A container that restarts in an old Pod reads the new files once the update reaches it.
 - A file mounted through `subPath`, and a value passed through `env` or `envFrom`, stays as it was when the container
-  started. A container that restarts in an old Pod reads the current ConfigMap or Secret, so during a rollout old
+  started. A container that restarts in an old Pod can read the new ConfigMap or Secret, so during a rollout old
   replicas can start with the new configuration. Where the old revision cannot read the new configuration, give the
   ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it readable by
   both revisions.
@@ -177,7 +177,7 @@ not exist; give the path no values key, or render the one key into both places.
 
 Where the application reads a mounted ConfigMap only at start, or reads it through `subPath` or `env`, put a checksum of
 the rendered content on the Pod template, so that an upgrade that changes the file rolls the Pods; a ConfigMap the chart
-does not render rolls the Pods as an externally managed Secret does, below. This holds for a
+does not render rolls the Pods as an externally managed Secret does, below. The checksum holds for a
 ConfigMap that can change; one with `immutable: true` rejects the update whatever the Pod carries, so give it a new name
 with each change, as above, and the Pod template changes with the name:
 
@@ -208,8 +208,9 @@ its default, or at a valid value where it has none, and once at another valid va
 renders; they differ at the resource or field the key controls:
 
 ```bash
-diff <(helm template . --set metrics.enabled=true) \
-     <(helm template . --set metrics.enabled=true --set metrics.port=9191)
+a=$(helm template . --set metrics.enabled=true) &&
+  b=$(helm template . --set metrics.enabled=true --set metrics.port=9191) &&
+  diff <(printf '%s\n' "$a") <(printf '%s\n' "$b")
 ```
 
 **A removed or renamed key fails the render.** A values file that still sets the old key otherwise renders with the
@@ -231,8 +232,8 @@ type it in the schema so that a values file in the old shape fails naming it. Th
 of a new key whose render fails or goes wrong without its default, tells an operator who upgrades with `--reuse-values`
 to use `--reset-then-reuse-values`, or, where they set the removed key, to pass their corrected values files with
 `--reset-values`, since both other modes keep the values they set: `--reuse-values` renders the new templates with the
-old chart's defaults in place of the new `values.yaml`, so a removed key stays and fails the render for every install,
-including the ones that never set the key, and a new key has no default.
+old chart's defaults in place of the new `values.yaml`, so a removed key that the old `values.yaml` set stays and fails
+the render for every install, including the ones that never set the key, and a new key has no default.
 
 **Shape a new value that the operator overrides in parts as a map keyed by name, not as a list,** where the order of
 the entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
@@ -291,7 +292,7 @@ chart computes for its own manifests and never passes to the application is outs
   and a space followed by `#`, such as `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads
   backslashes itself, and assert that the decoded field equals it. A key whose schema `enum` or `pattern` refuses such
   text gets its widest admitted value instead. To decode, copy the render into a throwaway chart and parse it there with
-  `fromYaml`; a document that does not parse comes back as a map holding only `Error`, on which `decoded` fails:
+  `fromYaml`:
 
   ```bash
   decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
@@ -302,8 +303,7 @@ chart computes for its own manifests and never passes to the application is outs
     printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' > "$d/Chart.yaml"
     printf '%s\n' '{{- $docs := list }}' \
       '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
-      '{{- if trim . }}{{ $doc := fromYaml . }}{{ if hasKey $doc "Error" }}{{ fail $doc.Error }}{{ end }}' \
-      '{{- $docs = append $docs $doc }}{{ end }}' \
+      '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
       '{{- end }}' '{{- toJson (dict "docs" $docs) }}' > "$d/templates/decoded.yaml"
     out=$(helm template d "$d") || s=$?
     rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"

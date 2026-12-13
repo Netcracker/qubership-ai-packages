@@ -641,6 +641,18 @@ describe("check-chart", () => {
     ]);
   });
 
+  test("a field read from a group's result is one printf argument, named by its last field", () => {
+    const template = [
+      'a: {{ printf "%v/token" (.Values.auth).issuerURL | quote }}',
+      'b: {{ printf "%v/token" ((.Values.a).auth).baseUrl | quote }}',
+      'c: {{ printf "%v/token" (.Values.auth).name | quote }}',
+    ].join("\n");
+    assert.deepEqual(findings(template), [
+      'a: {{ printf "%v/token" (.Values.auth).issuerURL | quote }} → url-printf',
+      'b: {{ printf "%v/token" ((.Values.a).auth).baseUrl | quote }} → url-printf',
+    ]);
+  });
+
   test("an ignore mark exempts only the rules it names, on the line that holds it", () => {
     const template = [
       "a: '{{ .Values.a }}' {{/* check-chart:ignore quoted-interpolation: the schema pattern ^[a-z0-9-]*$ */}}",
