@@ -1966,7 +1966,8 @@ def cmd_status(args: argparse.Namespace) -> None:
         "# Resume this review\n\nRun directory: `%s`\nRound: %d of %d\nStatus: %s\n\nNext step:\n\n%s\n"
         % (d, n, state["max_rounds"], state["status"],
            # Only a command goes in a shell block; a prose step would be pasted into a shell.
-           "```bash\n%s\n```" % nxt if nxt.startswith("review_run.py ") else nxt), "utf-8")
+           "```bash\npython3 %s %s\n```" % (Path(__file__).resolve(), nxt[len("review_run.py "):])
+           if nxt.startswith("review_run.py ") else nxt), "utf-8")
     emit(summary)
 
 

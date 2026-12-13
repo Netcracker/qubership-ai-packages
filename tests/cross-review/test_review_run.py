@@ -571,6 +571,15 @@ class ReviewRunTest(ReviewRunCase):
         self.assertTrue(self.emitted("status")["next"].startswith("read "),
                         self.emitted("status")["next"])
 
+    def test_resume_file_gives_a_command_that_runs_the_script(self):
+        self.start_run(max_rounds=1)
+        n = self.emitted("snapshot")["round"]
+        self.file_report(n, [])
+        self.run_script("status")
+        with open(os.path.join(self.run_dir, "RESUME.md"), encoding="utf-8") as f:
+            resume = f.read()
+        self.assertIn("```bash\npython3 %s merge-prep %d\n```" % (os.path.realpath(SCRIPT), n), resume)
+
     def test_status_after_both_reviews_say_to_merge(self):
         self.start_run(max_rounds=1, legs="codex,claude")
         n = self.emitted("snapshot")["round"]

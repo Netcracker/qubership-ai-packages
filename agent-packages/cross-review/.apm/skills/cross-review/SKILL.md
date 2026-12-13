@@ -321,9 +321,10 @@ run where cached output could mask a change. A compile failure gives no test ver
 (default `.`). Use repository-relative paths and a command that runs in a copy without Git metadata or ignored
 build outputs. If a suite requires Git metadata or produces no JUnit XML, run the same baseline and reverts
 in disposable checkouts with the suite's own reports. Apply the same freshness and pass-to-failure checks.
-For the script, put `command`, `results_glob`, and optionally `timeout` (seconds per invocation, default 1800)
-in `<review_dir>/teeth/_config.json`. Store each revert in `<review_dir>/teeth/<id>.json`. Use `edits` or
-`restore_from: <git ref>` with `paths` to undo a whole fix, including file additions and deletions.
+For the script, put `command`, `results_glob`, and optionally `timeout` (seconds per invocation, default 1800) in
+`<review_dir>/teeth/_config.json`. Store each revert in `<review_dir>/teeth/<id>.json`. Use `edits` or `restore_from:
+<git ref>` with `paths` to undo a whole fix, including file additions and deletions, where no other fix since that ref
+touched those paths; otherwise a restore undoes both, and `edits` undo this fix alone.
 
 Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
 Set `expect` when verifying specific tests. Omitting it allows any regression to count.
@@ -537,8 +538,8 @@ comments were already swept before the review, pass `rounds/1/target.json`'s `sn
 and the sweep is limited to what the fixes touched.
 
 When both passes are available, use the ledger pass, and offer the sweep only where the user can answer: tell them what
-the deferred list holds and how much code the run rewrote (`python3 $S candidate-diff 1 | git apply --stat`). Skip both
-when there are no deferred prose items and the fixes touched no commented declarations.
+the deferred list holds and how much code the run rewrote (`python3 $S candidate-diff 1 | git apply --stat
+--allow-empty`). Skip both when there are no deferred prose items and the fixes touched no commented declarations.
 
 After either pass edits files, repeat the handoff check (§6) on the updated tree.
 
