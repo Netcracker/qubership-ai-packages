@@ -1065,6 +1065,27 @@ describe("check-chart command", () => {
     ]);
   });
 
+  test("--json gives each finding the last line of its action, which expr alone does not show for printf", (t) => {
+    const dir = tree(t, {
+      "chart/Chart.yaml": CHART_YAML,
+      "chart/templates/cm.yaml": [
+        'url: {{ printf "%v/token"',
+        "       .Values.issuerURL | quote }}",
+        "size: {{ .Values.size",
+        "        | toString }}",
+        "name: {{ .Values.name }}",
+      ].join("\n"),
+    });
+    const result = run(dir, ["--json", "chart"]);
+    assert.equal(result.status, 1, result.stderr);
+    const records = JSON.parse(result.stdout);
+    assert.deepEqual(records.map((r) => [r.rule, r.line, r.endLine]), [
+      ["url-printf", 1, 2],
+      ["bare-value", 3, 4],
+      ["bare-value", 5, 5],
+    ]);
+  });
+
   test("a clean chart exits 0 and prints nothing", (t) => {
     const dir = tree(t, { "chart/Chart.yaml": CHART_YAML, "chart/templates/cm.yaml": "a: {{ .Values.a | quote }}\n" });
     const result = run(dir, ["chart"]);

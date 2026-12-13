@@ -36,14 +36,13 @@ two other characters. `quote` there writes quote characters into the file.
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
 | a map or a list | `{{- toYaml .Values.resources \| nindent 12 }}` |
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
-| a value with no usable default | `{{ required "auth.issuerURL must be set" .Values.auth.issuerURL \| quote }}` |
+| a value with no usable default | `{{ required "auth.issuerURL must be set" (.Values.auth).issuerURL \| quote }}` |
 
-A template reads a nested key, through `required` or a test such as `kindIs`, only where every map above the key
-exists: with no `auth` in the values, `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface
-{}.issuerURL`. So `values.yaml`
-keeps the parent map, empty if need be, and `values.schema.json` lists each map above the key in the `required` of the
-map that holds it, since an operator's `auth: null` removes the map before the template runs and the schema then fails
-naming `auth`. A key that only one mode needs is required inside the `if` of that mode.
+Read a key under a map that the values can lack, or that an operator can set to null, through the map in parentheses,
+`(.Values.auth).issuerURL`, one pair for each such map, as in `((.Values.a).b).c`. That gives nil where `auth` is
+missing, so `required` reports its own message and `kindIs "invalid"` sees an unset key; the plain
+`.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, which names no key. A key
+that only one mode needs is required inside the `if` of that mode.
 
 Why the other forms fail:
 
@@ -139,7 +138,7 @@ the two, and call it from every place that builds such a URL:
 ```
 
 ```yaml
-url: {{ include "mychart.joinURL" (list (required "auth.issuerURL must be set" .Values.auth.issuerURL) "/token") | quote }}
+url: {{ include "mychart.joinURL" (list (required "auth.issuerURL must be set" (.Values.auth).issuerURL) "/token") | quote }}
 ```
 
 `printf "%s/path"` at each call site doubles the slash when the operator's value ends in one, and two call sites drift
@@ -166,7 +165,7 @@ not exist; give the path no values key, or render the one key into both places.
 **Know when a mounted file changes under a running container.**
 
 - A ConfigMap or Secret mounted whole is updated in every running Pod some time after the change, including the
-  old Pods of a rollout. A container that restarts in an old Pod reads the new files.
+  old Pods of a rollout. A container that restarts in an old Pod reads the new files once the update reaches it.
 - A file mounted through `subPath`, and a value passed through `env` or `envFrom`, stays as it was when the container
   started. A container that restarts in an old Pod reads the current ConfigMap or Secret, so during a rollout old
   replicas can start with the new configuration. Where the old revision cannot read the new configuration, give the
@@ -177,7 +176,8 @@ not exist; give the path no values key, or render the one key into both places.
   apply a change says to recreate the Pod (`kubectl rollout restart`), not to restart the container.
 
 Where the application reads a mounted ConfigMap only at start, or reads it through `subPath` or `env`, put a checksum of
-the rendered content on the Pod template, so that an upgrade that changes the file rolls the Pods. This holds for a
+the rendered content on the Pod template, so that an upgrade that changes the file rolls the Pods; a ConfigMap the chart
+does not render rolls the Pods as an externally managed Secret does, below. This holds for a
 ConfigMap that can change; one with `immutable: true` rejects the update whatever the Pod carries, so give it a new name
 with each change, as above, and the Pod template changes with the name:
 
@@ -229,9 +229,10 @@ template that each of the library's entry-point helpers includes.
 A key that keeps its name and changes its shape, a list that becomes a map or the reverse, is removed too: rename it, or
 type it in the schema so that a values file in the old shape fails naming it. The release note of a removed key, and
 of a new key whose render fails or goes wrong without its default, tells an operator who upgrades with `--reuse-values`
-to use `--reset-then-reuse-values` or to pass their values files again: `--reuse-values` renders the new templates with
-the old chart's defaults in place of the new `values.yaml`, so a removed key stays and fails the render for every
-install, including the ones that never set the key, and a new key has no default.
+to use `--reset-then-reuse-values`, or, where they set the removed key, to pass their corrected values files with
+`--reset-values`, since both other modes keep the values they set: `--reuse-values` renders the new templates with the
+old chart's defaults in place of the new `values.yaml`, so a removed key stays and fails the render for every install,
+including the ones that never set the key, and a new key has no default.
 
 **Shape a new value that the operator overrides in parts as a map keyed by name, not as a list,** where the order of
 the entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
@@ -251,16 +252,18 @@ from `values.yaml` and ignores a `default` in the schema, which a parameter UI s
 `default` or the one `values.yaml` has.
 
 **A default that keeps its spelling and changes its meaning is a breaking change.** An install that never set the key
-gets the new behavior on upgrade. So is a new key that the render requires: every install whose values files leave it
-unset fails on upgrade, so where a default reproduces what the previous version did, the key takes that default. Name
-the key, the old and new behavior, and the step that restores the old one in the release note; what the note carries
-is `change-description-authoring`.
+gets the new behavior on upgrade. So is a new key that the render requires: every install that reaches the requirement
+and leaves the key unset fails on upgrade, so where a default reproduces what the previous version did, the key takes
+that default. Name the key, the old and new behavior, and the step that restores the old one in the release note; what
+the note carries is `change-description-authoring`.
 
 ## 5. A check in the chart does not replace one in the application
 
 Where the chart and the application it deploys are maintained together, a `required`, a `fail`, or a schema rule rejects
 a mistake at render, earlier than the application would. A deployment without the chart runs none of them, and one with
-`--skip-schema-validation` skips the schema. So a chart change does not remove or relax a check in the application
+`--skip-schema-validation` skips the schema; where the chart's own deployments render that way, what the chart needs
+from the schema, such as a `required` key, a closed object, or a type a cast relies on, also has a template guard. So a
+chart change does not remove or relax a check in the application
 because the chart now makes it, and a template does not apply a default or a normalization that the application depends
 on, such as a port the template fills in with `default`, unless the application applies it too. The reverse holds as
 well: the chart may refuse a value earlier than the application would, and never refuses one the application accepts
@@ -288,7 +291,7 @@ chart computes for its own manifests and never passes to the application is outs
   and a space followed by `#`, such as `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads
   backslashes itself, and assert that the decoded field equals it. A key whose schema `enum` or `pattern` refuses such
   text gets its widest admitted value instead. To decode, copy the render into a throwaway chart and parse it there with
-  `fromYaml`; a document that does not parse comes back as a map holding only `Error`, so assert there is none:
+  `fromYaml`; a document that does not parse comes back as a map holding only `Error`, on which `decoded` fails:
 
   ```bash
   decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
@@ -299,7 +302,8 @@ chart computes for its own manifests and never passes to the application is outs
     printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' > "$d/Chart.yaml"
     printf '%s\n' '{{- $docs := list }}' \
       '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
-      '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
+      '{{- if trim . }}{{ $doc := fromYaml . }}{{ if hasKey $doc "Error" }}{{ fail $doc.Error }}{{ end }}' \
+      '{{- $docs = append $docs $doc }}{{ end }}' \
       '{{- end }}' '{{- toJson (dict "docs" $docs) }}' > "$d/templates/decoded.yaml"
     out=$(helm template d "$d") || s=$?
     rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"
@@ -325,7 +329,7 @@ chart computes for its own manifests and never passes to the application is outs
   on a line the change does not touch is reported, in the change description or an issue, and neither fixed nor marked
   in passing; where such findings keep the script out of CI, fail the job only on the findings, in its `--json` output,
   whose action holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists them:
-  the action starts at `line` and spans as many lines as its `expr`.
+  the action runs from `line` to `endLine`.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2

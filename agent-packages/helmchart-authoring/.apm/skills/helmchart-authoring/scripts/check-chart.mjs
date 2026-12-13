@@ -23,7 +23,8 @@ but NOTES.txt (only the files whose names start with _ in a library chart; no su
 checked once. A packaged subchart under charts/ and a chart in a directory whose name starts with a dot are not
 read, and stderr names each.
 
-  --json      print the findings as a JSON array, each with its file, line, col, rule, action text (expr), and message
+  --json      print the findings as a JSON array, each with its file, line, col, the last line of the action
+              (endLine), rule, action text (expr), and message
   --help, -h  print this text and exit
 
 Exit status: 0 when nothing is found, 1 when something is, 2 on an unknown option, a path that cannot be read, a
@@ -613,12 +614,14 @@ export function checkTemplate(text) {
     skeleton += before;
     if (a.isComment) {
       const mark = ignoreMark(a.inner);
-      if (mark === "invalid") findings.push({ rule: "ignore-mark", line: a.line, col: a.col, expr: a.raw });
+      if (mark === "invalid") {
+        findings.push({ rule: "ignore-mark", line: a.line, endLine: lastLine, col: a.col, expr: a.raw });
+      }
       else if (mark !== null) marked.set(a.line, new Set([...(marked.get(a.line) ?? []), ...mark]));
       continue;
     }
     const unparsed = !a.closed || tokenize(a.inner).broken;
-    if (unparsed) findings.push({ rule: "unparsed-action", line: a.line, col: a.col, expr: a.raw });
+    if (unparsed) findings.push({ rule: "unparsed-action", line: a.line, endLine: lastLine, col: a.col, expr: a.raw });
     const kind = classify(a);
     if (kind === "output") {
       outputs.push({ ...a, unparsed, lastLine });
@@ -627,7 +630,7 @@ export function checkTemplate(text) {
       skeleton += keyword === "define" ? DEFINE : closes === "define" ? DEFINE_END : BRANCH_MARK[keyword] ?? "";
     }
     if (!unparsed) {
-      for (const f of printfFindings(a.inner)) findings.push({ ...f, line: a.line, col: a.col });
+      for (const f of printfFindings(a.inner)) findings.push({ ...f, line: a.line, endLine: lastLine, col: a.col });
     }
   }
   skeleton += trimNext ? text.slice(pos).replace(/^[ \t\r\n]+/, "") : text.slice(pos);
@@ -856,7 +859,7 @@ function scanLine(line, lineOutputs, state, marks = []) {
     if (!a || a.unparsed) continue;
     if (p.quote !== null) {
       if (!isSafeLiteral(a.inner, p.quote)) {
-        findings.push({ rule: "quoted-interpolation", line: a.line, col: a.col, expr: a.raw });
+        findings.push({ rule: "quoted-interpolation", line: a.line, endLine: a.lastLine, col: a.col, expr: a.raw });
       }
       continue;
     }
@@ -872,7 +875,7 @@ function scanLine(line, lineOutputs, state, marks = []) {
       : !alone ? "bare-in-scalar"
       : type.kind === "float" ? "float-value"
       : "bare-value";
-    findings.push({ rule, line: a.line, col: a.col, expr: a.raw });
+    findings.push({ rule, line: a.line, endLine: a.lastLine, col: a.col, expr: a.raw });
   }
 
   const before = line.slice(0, commentAt).replaceAll(SENTINEL, "x").trimEnd();
