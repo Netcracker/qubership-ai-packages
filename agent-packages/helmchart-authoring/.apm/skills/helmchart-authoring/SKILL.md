@@ -292,9 +292,10 @@ passes to the application is outside this rule.
   the guard is the only check. `helm lint` and schema validation say nothing when a guard is deleted or edited into a
   no-op, and only the render of a shipped values file shows a guard that rejects a key the chart still uses.
 - **A key whose schema type stands in for a guard (§1) has a render test that sets it to null,** with `--set
-  <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer with
-  its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema edit
-  that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
+  <key>=null` and the toggles that guard the key on, as §4 renders a new key. Where the chart needs the value, the
+  render fails naming the key; where it only reaches a consumer with its own default, the render has no entry for it. A
+  cast such as `int` renders the removed key as `0`, so a schema edit that drops the key from `required`, or a template
+  that loses its `if`, otherwise ships unnoticed.
 - **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the field with
   the value it should hold, the input itself where the template passes it through.** A grep or awk over the rendered
   text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a quote. Set a string key to text that
