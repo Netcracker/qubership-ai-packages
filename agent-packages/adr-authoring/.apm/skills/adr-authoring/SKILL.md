@@ -56,7 +56,8 @@ settles for this system. Sort each requirement before you write it as a rule:
   The rule behind it states the decision at the level it was made, such as "a number that the type of its setting
   cannot hold stops the start". A requirement that someone chose, such as a timeout of 5 seconds, or that **Contract,
   not mechanism** makes part of the contract, is a **Decision**, also where the code already behaves that way. Where you
-  cannot tell whether someone chose it, ask the user; without an answer, write the rule and an open point that asks.
+  cannot tell whether the requirement is a **Decision**, ask the user; without an answer, write the rule and an open
+  point that asks.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -94,7 +95,8 @@ recording.
   statement of the old record that it replaces, by rule number, or by section and a short quote where the old record
   has no numbers, and each requirement it adds, by its own rule number. When the new record is accepted, the old record
   gains a line under **Related ADRs** that names the same. A `Proposed` record on this branch is not superseded in part:
-  this change edits it as **Precedence** says, and the new record names nothing of it as replaced or added.
+  it is rewritten in place (**Rewriting an existing record**, and **Precedence** for a rule of it that loses), and the
+  new record names nothing of it as replaced or added.
 
 ## Template
 
@@ -123,7 +125,7 @@ Fill this structure. `references/structural-invariant.md` is a whole record writ
 
 - [ADR-NNNN: <title>](<link>): <"replaces it whole" or "replaced whole by it". Otherwise, what this record replaces
   in the linked one or adds to it, or what the linked one replaces in this record or adds to it, named as
-  **Superseding part of a record** says. Any other record gets the link alone.>
+  **Superseding part of a record** says. Any other record that the text cites gets the link alone.>
 
 ## Context
 
@@ -234,8 +236,8 @@ A rule is one requirement that a checker can turn into a test with a definite re
   setting, or the member at fault, and, where the accepted values form a set, those values. How the text is worded,
   quoted, escaped, or truncated, and how its remedy reads, belong in the code: "a start error names the setting and the
   values it accepts" is a rule, and "the log line quotes the value and cuts it to 200 bytes" is not. Where a program
-  matches the text, such as an alert or a log query, the text is a published interface. Where you cannot tell whether
-  one does, or whether someone chose the wording, apply **Retelling of the code**.
+  matches the text, such as an alert or a log query, the text is a published interface. Where the status of the
+  wording is unclear, apply **Retelling of the code**.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -294,10 +296,9 @@ A rule is one requirement that a checker can turn into a test with a definite re
   A property that holds for every component of its kind, such as one line per log record, no secret in a log, or how a
   volume is mounted, is not a decision about one feature. Its home is a record about that property, the repository's
   agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
-  meets it. A feature that departs from the property is a decision, an exception to the rule that is its home, written
-  as **Precedence** says. Where the property has no home yet, tell the user instead of giving it one in the feature's
-  record. A machine-readable artifact that the record governs, such as a JSON Schema, encodes what its consumers
-  validate and need not encode every rule: a rule it leaves out keeps the check that **Confirmation** names.
+  meets it. A feature that departs from the property is a decision: where a record states the property, apply
+  **Precedence**; otherwise tell the user which instruction or check the departure conflicts with. Where the property
+  has no home yet, tell the user instead of giving it one in the feature's record.
 - **Cite only what the reader needs**: in any section, a citation earns its place where removing it would change what
   a checker tests, or would leave an approver without the reason for a rule or the cost of a consequence. Leave out a
   citation that only shows the writer knows the neighboring records: a "see also", a rule that shares a word or a
@@ -307,13 +308,12 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Where such a section refers to a requirement, it cites the
   rule that states it (**One home**), not the record.
-- **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. A rule for an
-  improbable misconfiguration or input, or a diagnostic for one, earns that cost only where the failure would otherwise
-  be silent or open a security hole: "the service-account token is never sent to a key address outside the cluster"
-  stays. Where the failure is already loud, such as a request that fails with an error naming the cause, or harmless,
-  write no rule: a start warning for a legacy token mounted from a Secret is one to leave out. Where you cannot tell how
-  likely the case is, write the rule and an open point that asks whether it is worth its cost. Where the user asks for
-  the rule once its cost is named, it is a **Decision**.
+- **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. For an
+  improbable input or misconfiguration, write a rule or a diagnostic only where the failure would otherwise go
+  unnoticed or open a security hole: "an import that meets two rows with one key stops and names the key" stays, and a
+  start warning for a locale file with an unused key is one to leave out. Where the input asks for a rule you leave out,
+  tell the user which one and why. Where you cannot tell how likely the case is, write the rule and an open point that
+  asks whether it is worth its cost. Where the user asks for the rule once its cost is named, it is a **Decision**.
 - **No position words**: "the addresses above" and "the check below" stop working when the text moves. Cite the rule.
 - **No pointer rules**: a rule that only repeats a requirement of another rule, or only says that another rule
   applies, adds a number and no requirement. Leave it out; where an approver needs the link, give it in the
@@ -330,7 +330,8 @@ before its code, so the section starts with the checks that exist and gains entr
 takes those additions (**Immutability**). A rule with no check yet has no entry. A requirement that only asks for a test
 of another rule of the record is not a rule of its own: that rule is the requirement, and its check joins
 **Confirmation** when it lands. How the system is tested, such as against a real database instead of an in-memory one,
-or which kind of test every endpoint has, is a decision.
+or which kind of test every endpoint has, is a decision. A machine-readable artifact that the record governs, such as a
+JSON Schema, encodes what its consumers validate and need not encode every rule.
 
 **Implementation notes** gives the agent that writes the code the recommended way to meet the rules, an example, and
 the migration of existing code. It opens with "Adds no requirement.", and a checker ignores it. A sentence there that a
@@ -516,9 +517,10 @@ settled against the source of the decision, not against the code that happens to
 ## Drafting from the user's input
 
 Turn the user's notes, meeting summary, or free-text description into the template above. Write plain, simple technical
-prose in the language of the repository's records, or in English where there are none. Preserve every link the user
-supplied. Default the status to `Proposed`. Where the user states that the decision is accepted and the record has no
-open point, set `Accepted`; where it has one, keep `Proposed` and tell the user which open points block acceptance.
+prose in the language of the repository's records, or in English where there are none. Preserve each link the user
+supplied that the record still needs (**Cite only what the reader needs**). Default the status to `Proposed`. Where the
+user states that the decision is accepted and the record has no open point, set `Accepted`; where it has one, keep
+`Proposed` and tell the user which open points block acceptance.
 
 Where the input asks a question about a defect, or you would ask one, answer it as **What belongs in an ADR** says:
 name the contract the code departs from, and propose the issue. Do not ask the user to choose between the contract and
