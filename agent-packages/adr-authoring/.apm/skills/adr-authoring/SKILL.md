@@ -95,8 +95,8 @@ recording.
   statement of the old record that it replaces, by rule number, or by section and a short quote where the old record
   has no numbers, and each requirement it adds, by its own rule number. When the new record is accepted, the old record
   gains a line under **Related ADRs** that names the same. A `Proposed` record on this branch is not superseded in part:
-  a rule of it that loses gets its exception as **Precedence** says, a requirement that this change adds to it goes into
-  it in place, and the new record names nothing of it as replaced or added.
+  a rule of it that loses gets its exception as **Precedence** says, and the new record names nothing of it as replaced
+  or added.
 
 ## Template
 
