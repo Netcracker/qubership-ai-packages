@@ -1,12 +1,12 @@
 # Mutation tools
 
-What each tool calls its verdicts, and how `SKILL.md` §1 reads them: *no coverage* is a missing test where the tool
-matched the coverage to the source, which the Go notes below say it does not always do, a mutant that does not compile
-is no information, and *survived* on a line the change touched is a candidate gap the writer settles: a missing or weak
-test where the mutant changes behavior the specification defines, an equivalent mutant explained in the pull request
-where it does not, an unresolved one reported as such. The tools name the survivor differently (*survived*, *lived*,
-*missed*, *escaped*, and go-mutesting's *failed*), and every name below means the same thing: no test failed with the
-mutation applied. Scope every run to the diff.
+What each tool calls its verdicts, and how `SKILL.md` §1 reads them: *no coverage* is a missing test, a mutant that does
+not compile is no information, and *survived* on a line the change touched is a candidate gap the writer settles: a
+missing or weak test where the mutant changes behavior the specification defines, an equivalent mutant explained in the
+pull request where it does not, an unresolved one reported as such. The tools name the survivor differently (*survived*,
+*lived*, *missed*, *escaped*, and go-mutesting's *failed*), and every name below means the same thing: no test failed
+with the mutation applied. Scope every run to the diff. In Go, read *not covered* as no information where the notes
+below say the tool did not match the coverage to the source.
 
 | Ecosystem | Tool | Verdicts | Scoping and notes |
 | --- | --- | --- | --- |
@@ -55,16 +55,16 @@ changed line.
 
 Several settings let a mutago run exit 0 although it ran none of the change's mutants or ignored their escape. A summary
 line whose total is 0 for a change to non-test code, or whose mutants are all *not covered*, means the change was not
-tested. mutago reads the same two settings as go-mutesting, and both default to true in its code. `skip_without_test`
-leaves out every file that has no `_test.go` of the same name. Pass `--config` with both set to false. mutago finds the
-changed files by matching `+++ b/<path>` in `git diff`, so a git config that colors the diff or changes its destination
-prefix (`color.ui=always`, `color.diff=always`, `diff.noprefix`, `diff.mnemonicPrefix`, `diff.dstPrefix`) leaves no
-changed line. `diff.relative` does the same when mutago runs in a subdirectory. Override those keys for its process with
-`GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, and `GIT_CONFIG_VALUE_<n>`. It reads `mutago-baseline.json` from its working
-directory, and an escape listed there does not fail the run; pass `--baseline` with a path that does not exist. Under a
-`go.work` workspace of several modules, mutago takes the output of `go list -m`, one line per module, as its module
-path, and `--coverage` then reports every mutant *not covered*. Read *not covered* there as no information, not as a
-missing test. Set `GOWORK=off` and pass the changed packages or files, since `./...` then fails on a nested module.
+tested. Pass mutago the same `--config` as go-mutesting, with both skip settings false: both default to true in its
+code. mutago finds the changed files by matching `+++ b/<path>` in `git diff`, so a git config that colors the diff or
+changes its destination prefix (`color.ui=always`, `color.diff=always`, `diff.noprefix`, `diff.mnemonicPrefix`,
+`diff.dstPrefix`) leaves no changed line. `diff.relative` does the same when mutago runs in a subdirectory. Override
+those keys for its process with `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, and `GIT_CONFIG_VALUE_<n>`. It reads
+`mutago-baseline.json` from its working directory, and an escape listed there does not fail the run; pass `--baseline`
+with a path that does not exist. Under a `go.work` workspace of several modules, mutago takes the output of `go list
+-m`, one line per module, as its module path, and `--coverage` then reports every mutant *not covered*. Read *not
+covered* there as no information, not as a missing test. Set `GOWORK=off` and pass the changed packages or files, since
+`./...` then fails on a nested module.
 
 Write the killing test through the unit's interface, not against the mutant: a test that asserts the
 exact line the mutant changed is a change detector (§5) that the next refactoring breaks.
