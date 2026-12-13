@@ -494,6 +494,37 @@ class ReviewRunTest(ReviewRunCase):
         with open(self.round_file(n, "merge-input.json"), encoding="utf-8") as f:
             self.assertEqual(["claude"], json.load(f)["degraded"])
 
+    def failed_review(self):
+        """Open the next round with a claude report that failed, and apply it with no decisions."""
+        n = self.emitted("snapshot")["round"]
+        self.file_report(n, [])
+        path = self.round_file(n, "claude.findings.json")
+        with open(path, encoding="utf-8") as f:
+            report = json.load(f)
+        report["status"] = "failed"
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(report, f)
+        self.run_script("merge-prep")
+        self.run_script("merge-auto")
+        return self.decide(n, [])
+
+    def test_a_clean_round_after_a_degraded_one_ends_the_run_clean(self):
+        self.start_run(max_rounds=2)
+        self.assertFalse(self.failed_review()["stop"], "a degraded round stops the loop")
+        n = self.review([])
+        self.run_script("merge-auto")
+        self.assertTrue(self.decide(n, [])["stop"], "a clean round after it does not stop the loop")
+        out = self.emitted("report")
+        with open(out["file"], encoding="utf-8") as f:
+            notes = [line for line in f.read().splitlines() if line.startswith("> Review coverage")]
+        self.assertEqual(("clean", ["> Review coverage was incomplete in round 1; a later round reviewed the whole "
+                                    "range with both reviewers."]), (out["verdict"], notes))
+
+    def test_a_degraded_last_round_keeps_the_run_from_ending_clean(self):
+        self.start_run(max_rounds=1)
+        self.failed_review()
+        self.assertEqual("items remaining", self.emitted("report")["verdict"])
+
     def test_codex_and_claude_findings_at_one_line_pair_into_one_item_both_reviewers_raised(self):
         self.start_run(max_rounds=1, legs="codex,claude")
         n = self.emitted("snapshot")["round"]
@@ -669,7 +700,13 @@ class ReviewRunTest(ReviewRunCase):
         n = self.second_finding_at_a_case_fix()
         stderr = self.ledger_apply_fails(n, [self.fixed("F-002", "adds_case", same_property=["F-001"],
                                                         family="which requests act for a user")])
-        self.assertIn("F-002 adds a case to family 'which requests act for a user', whose fix F-001", stderr)
+        self.assertIn("F-002 is adds_case in family 'which requests act for a user', whose fix F-001", stderr)
+
+    def test_moving_the_decision_is_refused_in_a_family_whose_case_fix_came_back(self):
+        n = self.second_finding_at_a_case_fix()
+        stderr = self.ledger_apply_fails(n, [self.fixed("F-002", "moves", same_property=["F-001"],
+                                                        family="which requests act for a user")])
+        self.assertIn("F-002 is moves in family 'which requests act for a user', whose fix F-001", stderr)
 
     def test_a_fix_that_removes_the_cause_is_accepted_in_a_family_that_came_back(self):
         n = self.second_finding_at_a_case_fix()
@@ -750,7 +787,7 @@ class ReviewRunTest(ReviewRunCase):
         self.assertEqual(0, proc.returncode, proc.stderr)
         stderr = self.ledger_apply_fails(n, [self.fixed("F-002", "adds_case", same_property=["F-001"],
                                                         family="which requests act for a user")])
-        self.assertIn("F-002 adds a case to family 'which requests act for a user', whose fix F-001", stderr)
+        self.assertIn("F-002 is adds_case in family 'which requests act for a user', whose fix F-001", stderr)
 
     def test_redoing_a_round_recorded_without_a_fix_log_drops_its_fixes(self):
         self.start_run(max_rounds=3)

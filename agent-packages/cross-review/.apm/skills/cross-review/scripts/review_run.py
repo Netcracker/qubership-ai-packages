@@ -1803,11 +1803,11 @@ def check_family(state: Dict[str, Any], item: Dict[str, Any], dec: Dict[str, Any
     if dec["kind"] != "fixed":
         return
     case_fixes = [f for f in fam["fixes"] if f["shape"] == "adds_case" and f["round"] < n]
-    if shape == "adds_case" and case_fixes:
-        die("%s adds a case to family %r, whose fix %s already added one in round %d, and the family "
+    if shape not in ("removes_cause", "narrows") and case_fixes:
+        die("%s is %s in family %r, whose fix %s already added a case in round %d, and the family "
             "came back. Compute the property where it is owned (removes_cause), or take the decisions "
             "that depend on it out of the change (narrows) and name the follow_up that computes it."
-            % (fid, family, case_fixes[0]["id"], case_fixes[0]["round"]))
+            % (fid, shape, family, case_fixes[0]["id"], case_fixes[0]["round"]))
     if shape == "narrows" and not dec.get("follow_up"):
         die("%s narrows the change for family %r without a follow_up: name the draft issue or the "
             "change that will compute the property." % (fid, family))
@@ -1961,10 +1961,16 @@ def cmd_report(args: argparse.Namespace) -> None:
                      "applied during the run." % (base_oid, state["target"]["snapshot_oid"]))
     lines.append("")
 
-    degraded = sorted({leg for r in state["rounds"] for leg in r["degraded"]})
+    # Every round reviews the whole range from base_oid, so only the last round's coverage decides the verdict; an
+    # earlier degraded round is reported and does not block it.
+    degraded_rounds = [r["n"] for r in state["rounds"] if r["degraded"]]
+    degraded = state["rounds"][-1]["degraded"] if state["rounds"] else []
     if degraded:
-        lines += ["> Review coverage was incomplete in at least one round (%s). "
-                  "This run cannot be called clean." % ", ".join(degraded), ""]
+        lines += ["> Review coverage was incomplete in the last round (%s). "
+                  "This run cannot be called clean." % ", ".join(sorted(degraded)), ""]
+    elif degraded_rounds:
+        lines += ["> Review coverage was incomplete in round %s; a later round reviewed the whole range with both "
+                  "reviewers." % ", ".join(map(str, degraded_rounds)), ""]
 
     preexisting = []
     for entry in state["rounds"]:
