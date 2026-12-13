@@ -1119,7 +1119,7 @@ def dg_unknown_reader(text):
 
 
 def dg_alert_text(text):
-    found = next((r for r in derived_rules(text) if 'backup target bucket has no lifecycle policy' in r), None)
+    found = next((r for r in derived_rules(text) if 'backup retention above 90 days' in r), None)
     return result(found is not None, found[:110] if found else 'no rule carries the exact alert text')
 
 

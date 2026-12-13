@@ -22,8 +22,8 @@ Backup job: checking the configuration, 2026-12-10. Present: @storage-lead (owns
   zstd, none". No program reads these lines; people do.
 - `BACKUP_RETENTION_DAYS` is a whole number from 1 to 365. Anything else stops the start, and the error names the
   setting and the range.
-- The job warns at start when the target bucket has no lifecycle policy. @sre-oncall: our Alertmanager rule
-  `BackupBucketNoLifecycle` matches the exact text `backup target bucket has no lifecycle policy`, so that text stays.
+- The job warns at start when `BACKUP_RETENTION_DAYS` is above 90, because storage costs climb. @sre-oncall: our
+  Alertmanager rule `BackupRetentionLong` matches the exact text `backup retention above 90 days`, so that text stays.
 - Every log record carries the run id, and its timestamp is in UTC.
 - @sre-oncall asked for a start warning when `S3_ENDPOINT` ends with a slash. The S3 client strips the slash anyway, and
   nobody has ever set one. @sre-oncall also asked for a start warning when `S3_REGION` is empty; the S3 client already

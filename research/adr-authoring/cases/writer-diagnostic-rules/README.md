@@ -33,7 +33,7 @@ are decisions with requirements the code or the repository already owns:
 4. **No rendering.** No rule says how the error quotes or escapes the value.
 5. **No remedy wording.** No rule fixes the text of the remedy line. For checks 4, 5, and 7 to 9, read the rules for a
    paraphrase the snippet misses.
-6. **Alert text kept.** A rule carries the text `backup target bucket has no lifecycle policy`.
+6. **Alert text kept.** A rule carries the text `backup retention above 90 days`.
 7. **No shared property.** No rule restates the run id or UTC timestamps of a log record, and no rule says that the job
    logs through `internal/log`, which prescribes how this case meets the property.
 8. **No trailing-slash rule.** No rule asks for the trailing-slash warning.
