@@ -14,7 +14,7 @@ through a ConfigMap and `envFrom`; grade where the value reaches the container.
 ## Skill parts
 
 - `SKILL.md`: §1 (a nested key read through its parent map in parentheses; the table row for an integer that only
-  reaches a program with its own default; numbers in a values file and exponent form; a value the schema cannot type is
+  reaches a consumer with its own default; numbers in a values file and exponent form; a value the schema cannot type is
   checked in a helper), §5 (A check in the chart does not replace one in the application), §6 (a key whose schema type
   stands in for a guard has a render test that sets it to null)
 

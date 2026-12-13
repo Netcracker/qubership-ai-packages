@@ -1086,15 +1086,24 @@ describe("check-chart command", () => {
         "size: {{ .Values.size",
         "        | toString }}",
         "name: {{ .Values.name }}",
+        "q: '{{ .Values.q",
+        "   }}'",
+        "u: {{ .Values.u | quote)",
+        "   }}",
+        "m: {{/* check-chart:ignore",
+        "   */}}",
       ].join("\n"),
     });
     const result = run(dir, ["--json", "chart"]);
     assert.equal(result.status, 1, result.stderr);
     const records = JSON.parse(result.stdout);
-    assert.deepEqual(records.map((r) => [r.rule, r.line, r.endLine]), [
+    assert.deepEqual(records.map((r) => [r.rule, r.line, r.endLine]).sort((x, y) => x[1] - y[1]), [
       ["url-printf", 1, 2],
       ["bare-value", 3, 4],
       ["bare-value", 5, 5],
+      ["quoted-interpolation", 6, 7],
+      ["unparsed-action", 8, 9],
+      ["ignore-mark", 10, 11],
     ]);
   });
 
