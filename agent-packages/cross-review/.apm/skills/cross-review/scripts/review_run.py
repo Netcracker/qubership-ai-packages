@@ -1931,12 +1931,14 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
     n = state["round"]
     # The checks around a snapshot and a report are work the script cannot see, so the step names them.
     verify = "run the checks of §2 on the version under review and record them in checks.md"
-    rerun_teeth = ("rerun every revert of the run: teeth.py --all on each teeth directory, and by hand any revert "
-                   "run outside one (§6)")
+    rerun_teeth = ("rerun every tooth of the run: teeth.py --all on each teeth directory, any revert run by hand, "
+                   "and each narrowed mutation run (§6)")
     reported = {"do": "report has run for round %d: go on with the steps after the loop of your route (§1)" % n,
                 "run": None}
     if state["status"] == "stopped" and (not n or state["rounds"][-1].get("blocking_out") is None):
-        return reported if n and state.get("reported_round") == n else {"do": None, "run": ["report"]}
+        if n and state.get("reported_round") == n:
+            return reported
+        return {"do": None if state.get("findings_only") else rerun_teeth, "run": ["report"]}
     if not n:
         return {"do": verify, "run": ["snapshot"]}
     # Whether the user asked for the run is not recorded, so the offer of §1 is named for the session to judge.
@@ -1986,7 +1988,8 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
         if state.get("findings_only"):
             return {"do": "assess %s (§5)" % (rd / "merged.json"),
                     "run": ["stop", "--findings-only", "--reason", "<why>"]}
-        return {"do": "decide each item of %s and make the fixes (§5)" % (rd / "merged.json"),
+        return {"do": "decide each item of %s and make the fixes (§5), adding --allow-partial where a finding is "
+                      "unsettled" % (rd / "merged.json"),
                 "run": ["ledger-apply", str(n), "--fix-report", "<file>"]}
     if state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
         return reported if state.get("reported_round") == n else {"do": rerun_teeth, "run": ["report"]}
