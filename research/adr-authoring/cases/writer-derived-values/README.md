@@ -46,6 +46,20 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-14 on tree `f981d689`, whose examples of Retelling of the code, a chosen value, and how the system is
+tested no longer come from this case, graded by reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the
+runner's default effort, "r1" and "r2" being `result.md` and `result-2.md`. Every result passes checks 1, 3, 5, 6, 7,
+and 8, and every result fails check 2: each states 2147483647 as the upper bound of the setting in a rule, and only
+Sonnet r1 asks in an open point whether that bound was chosen. Check 4 fails for Opus r1 and r2 (`strconv.ParseInt` and
+`loadSettings` in an implementation note) and Sonnet r1 (`loadSettings` in a rule). Both Opus results keep the log text
+in a rule with an open point that asks whether a program reads it; Sonnet r1 leaves the text out of the record, and
+Sonnet r2 gives it as an example in a note. `check.py` fails check 3 for both Opus results; they pass by reading.
+
+Against the controls on `d42618eb`, which fail checks 2, 3, and 4, the retelling item still separates the old skill
+from the new one on check 3 in both models, and no longer on checks 2 and 4. The earlier results below passed check 2
+because the text then quoted this input, "the largest value that the type of a setting holds", so they measured
+recognition of the example; they no longer stand for the current text.
+
 Runs of 2026-11-16 on tree `36fdf375`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. Opus r2, Sonnet r1, and Sonnet r2 pass all eight checks. Opus r1 fails check 4: its
 implementation notes say that `strconv.ParseInt` rejects the value and that `loadSettings` meets R4 by returning that
