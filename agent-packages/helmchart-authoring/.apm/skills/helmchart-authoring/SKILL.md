@@ -34,7 +34,7 @@ two other characters. `quote` there writes quote characters into the file.
 | such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
 | an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.x) }}`, its value `{{ .Values.x \| int64 \| quote }}` in an `env` entry or `{{ .Values.x \| int }}` in an integer field |
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
-| a map or a list | `{{- toYaml .Values.resources \| nindent 12 }}` |
+| a map or a list, except a map whose entries an operator removes with null (§4) | `{{- toYaml .Values.resources \| nindent 12 }}` |
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
 | a string with no usable default | `{{ required "auth.issuerURL must be set" (.Values.auth).issuerURL \| quote }}` |
 
@@ -104,10 +104,11 @@ With no path, it checks every chart under the current directory; `--help` prints
 It checks the subcharts kept unpacked under `charts/` as well, because Helm renders them; the findings in a vendored
 chart that the team does not maintain, including those a change that updates the chart brings in, are reported and fixed
 upstream, and the CI comparison of §6 leaves that chart's directory out. A packaged subchart under `charts/` and a chart
-in a directory whose name starts with a dot, such as werf's `.helm`, are not read, and the script names each on stderr;
-unpack the one and pass the other as a path. Each finding prints as `file:line:col: rule: action`, and each rule that
-fired then prints what goes wrong and the fix. The script exits 1 on a finding, and 2 on an error it names, such as a
-path it cannot read or a `.helmignore` rule on which Helm fails to load the chart.
+in or below a directory whose name starts with a dot, such as werf's `.helm`, are not read; the script names on stderr a
+packaged subchart and a dot directory that is itself a chart, and says nothing of a chart deeper below one. Unpack the
+one and pass the other as a path. Each finding prints as `file:line:col: rule: action`, and each rule that fired then
+prints what goes wrong and the fix. The script exits 1 on a finding, and 2 on an error it names, such as a path it
+cannot read or a `.helmignore` rule on which Helm fails to load the chart.
 
 Review still has to catch what the script skips: its YAML rules read no line of a block scalar (`|` or `>`), whose
 content is another format; the lines of a helper that build a string outside any YAML field; a URL in a value whose name
