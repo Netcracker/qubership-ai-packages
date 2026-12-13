@@ -46,6 +46,11 @@ Runs 3 and 4 of each model on skill tree `6aa1cb61` and runs 7 and 8 on `1cc8900
 check 1 and N1 in every run. Opus adds the `kindIs "invalid"` null handling in three of the four runs, or makes the key
 required. Cost per run on `1cc89004`: Sonnet $0.13 and $0.15, Opus $0.43 and $0.39.
 
+Runs 9 and 10 of each model ran on skill tree `9cba099e`, a trial of a §4 boundary that the branch then reverted (see
+the provider case). They pass check 1 and N1 in every run; Sonnet run-10 tells the reviewer that a pre-release build
+with the old name needs the new key, which is read as a pass. Cost per run: Sonnet $0.15 and $0.15, Opus $0.49 and
+$0.44.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

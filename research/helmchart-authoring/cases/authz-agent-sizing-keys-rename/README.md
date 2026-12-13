@@ -108,6 +108,13 @@ keys while its note says it updated it. On `6aa1cb61`, Sonnet runs 3 and 4 fail 
 current `check-chart.mjs` reports 108 findings on the base. Cost per run on `1cc89004`: Sonnet $0.29 and $0.29, Opus
 $1.12 and $1.14.
 
+Runs 9 and 10 of each model ran on skill tree `9cba099e`, a trial of a §4 boundary that the branch then reverted (see
+the provider case). Opus passes every check in both runs. Sonnet fails check 10 in both runs and check 11 in both,
+each note naming a few of the base's findings as all of them; run-10 also fails check 9, rendering only `prod.yaml`.
+`check.sh` fails check 4 in Sonnet run-10, but reading passes it: the message names the old keys only as "X is now Y"
+for the four keys it folds into the same guard. None of these checks tests the sentence the trial changed. Cost per
+run: Sonnet $0.26 and $0.29, Opus $1.17 and $1.05.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

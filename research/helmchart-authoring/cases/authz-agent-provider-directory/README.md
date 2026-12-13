@@ -111,6 +111,21 @@ symptom. §4 then named a null default that the template or the consumer fills a
 and 8) it fails in Sonnet run-8 and in both Opus runs, each time on the keys address of the Kubernetes provider. Every
 other check passes in every run. Cost per run on `1cc89004`: Sonnet $0.73 and $1.01, Opus $3.25 and $3.07.
 
+Opus runs 9 and 10 on `1cc89004` fail check 6 too, again on the keys address of the Kubernetes provider (run-9: "Set
+jwksUri, an https address, where the keys are served elsewhere."; run-10: "The address of the API server's keys, over
+https."). So Opus fails check 6 in 4 of 4 runs on `1cc89004`, each time on that key, and Opus run-2 on `98ced679`
+failed on the same key. Cost: $2.99 and $3.40.
+
+Runs 11 and 12 of each model ran on skill tree `9cba099e`, which replaced §4's "a key whose default always fits needs
+only a description of what it sets" with one test per item: leave out the situation where the default fits every
+supported install, and the symptom where every value the type and schema admit works as intended in every such
+install. Both Opus runs still fail check 6, each on the Kubernetes keys address and run-12 also on the identity
+provider's keys address and the token toggle; Sonnet run-12 fails it on the readiness realms and the token toggle, and
+Sonnet run-11 passes. Sonnet run-12 also fails check 8 on a hand-quoted `include` in a `mountPath`. The boundary does
+not change what Opus writes, so the branch reverted it and the skill stays at `1cc89004`. Opus check 6 is a gap that
+the text of `98ced679` already had, not one a later change opened. Cost per run: Sonnet $1.22 and $0.84, Opus $2.78
+and $2.80.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:
