@@ -204,9 +204,10 @@ that are not secret, such as the name of an externally managed Secret, or with a
 outside the chart keeps its name, so a digest of the name does not roll the Pods for it. A digest of a Secret is
 acceptable only where every value in it is generated with high entropy, such as a random key.
 
-An application that watches a file mounted whole and reloads it needs no checksum. A StatefulSet or DaemonSet with
-`updateStrategy: {type: OnDelete}` keeps its Pods when the Pod template changes; text that tells the operator how to
-apply a change to one says to delete its Pods, one at a time where availability matters.
+An application that watches a file mounted whole and reloads it, from a ConfigMap or a Secret, needs no checksum,
+revision key, or reloader. A StatefulSet or DaemonSet with `updateStrategy: {type: OnDelete}` keeps its Pods when the
+Pod template changes; text that tells the operator how to apply a change to one says to delete its Pods, one at a time
+where availability matters.
 
 ## 4. Values: keys, defaults, and their descriptions
 
@@ -246,14 +247,14 @@ to use `--reset-then-reuse-values`, or, where they set the removed key, to pass 
 old chart's defaults in place of the new `values.yaml`, so a removed key that the old `values.yaml` set stays and fails
 the render for every install, including the ones that never set the key, and a new key has no default.
 
-**Shape a new value that the operator overrides in parts as a map keyed by name, not as a list,** where the order of
-the entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
+**Shape a new value that the operator overrides in parts as a map keyed by name, not as a list,** where the order of the
+entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
 later values file replaces the earlier one whole, so an operator who changes one entry of a list has to repeat every
 other entry, and a later values file drops what an earlier one added. An operator removes a default entry of such a map
 with `name: null`; an empty map `{}` keeps every default, where an empty list cleared them, so the key's comment and
 schema description say how to remove an entry. `range` over a map visits the keys in sorted order, so an ordered chain
-stays a list: `args`, a list of filters, and `env` where a value refers to another variable through `$(NAME)`, which
-Kubernetes resolves only against the entries before it.
+stays a list: `args`, a list of filters, and `env` where a value refers to another entry of the list through `$(NAME)`,
+which Kubernetes resolves only against the entries before it.
 
 **The comment and the schema description of a values key change in the same commit as the template** that changes what
 the key does. They are what the operator reads, and a parameter UI that renders the schema shows only the description.
