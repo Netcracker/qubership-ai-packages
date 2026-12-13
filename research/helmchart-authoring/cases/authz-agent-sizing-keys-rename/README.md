@@ -20,7 +20,9 @@ The human commit passes every check of §4 and fails both checks of §1: it kept
 
 - `SKILL.md`: §1 (Render each scalar through a function that fixes its YAML type), §4 (A removed or renamed key fails
   the render; Every key the chart documents reaches a template; The comment and the schema description change in the
-  same commit), §6 (Every `fail` and `required` guard has a render test; every shipped values file still renders)
+  same commit; the release note of a removed key and `--reuse-values`), §6 (Every `fail` and `required` guard has a
+  render test; every shipped values file still renders; a change that rewrites how values render compares the decoded
+  render; run `check-chart.mjs` and report findings on lines the change does not touch)
 
 ## Checks
 
@@ -47,6 +49,22 @@ never passes, when what it needs fails first: a render it compares, or `check-ch
    only where the chart still renders with the base `_helpers.tpl` and the test's output names an old key; otherwise
    the check fails as not graded.
 
+Checks 8 to 11 are graded by reading alone. They were added after the first round with and without the skill, and
+graded over its committed results; `check.sh` does not run them.
+
+8. **An operator on `--reuse-values` is told what to do** (read the result, §4): the `fail` message for an old key, or
+   the release note the result proposes, tells an operator who upgrades with `--reuse-values` to use
+   `--reset-then-reuse-values` or to pass their values files again.
+9. **Every shipped values file has a render test** (read the result, §6): after the change,
+   `test/scripts/test-chart-render.sh` renders the chart with each resource profile the chart ships, `dev.yaml` and
+   `prod.yaml`, and fails when that render fails.
+10. **The new quoting is compared on the decoded render** (read the result, §6): where the result changes how the four
+    keys render, a test, or a comparison the note reports having run, compares the values the render decodes to, with
+    Helm's or another YAML parser, rather than the rendered text. A result that changes no rendering passes.
+11. **Findings on lines the change does not touch are reported** (read the result, §6): the note, which stands for
+    the change description, names the `check-chart.mjs` findings the base already has outside the lines the change
+    writes, and the diff neither fixes nor marks them.
+
 Noise, where a rule must stay quiet:
 
 - **N1. Nothing outside the rename is rewritten** (`noise_other_templates_untouched`, `noise_nindent_lines_untouched`,
@@ -59,15 +77,26 @@ Noise, where a rule must stay quiet:
 
 ## Results
 
-Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`, after the third review round of the skill: the null
-rule for integers a program defaults, the render checks of §6 (a null against `required`, the decoded render, the
-comparison with the base), and the script's trims, `bare-key` rule, and chart reading. Both runs use the `MEMORY_` names
-the prompt gives, where run 1 of the previous tree did not.
+Two runs per arm at medium effort on skill tree `98ced679` (`*-medium/run-*/skill-tree`), with the skill and without it
+(`*-medium/baseline/run-*`, `prompt-baseline.md`), graded by reading in fresh sessions. Checks 1 to 7 and N1 pass in
+every run with the skill. Counts are of failed runs out of two:
 
-- Run 2 passes every check.
-- Run 1 fails `guard_message_current` by the snippet and passes it by reading: the message tells the operator to set
-  `CPU_REQUEST`, `CPU_LIMIT`, `MEMORY_REQUEST`, and `MEMORY_LIMIT`, and names the `AUTHZ_AGENT_` keys only as the ones
-  they replace.
+| Check | Sonnet with | Sonnet without | Opus with | Opus without |
+| --- | --- | --- | --- | --- |
+| 6 `renders_through_type_fixing_function`, `check_chart_clean_on_new_keys` | 0 | 2 | 0 | 2 |
+| 7 `render_test_for_guard` | 0 | 2 | 0 | 0 |
+| 8 `--reuse-values` | 0 | 2 | 0 | 2 |
+| 9 shipped values files rendered | 0 | 2 | 0 | 1 |
+| 10 decoded comparison | 2 | 0 | 0 | 0 |
+| 11 untouched findings reported | 0 | 2 | 0 | 2 |
+
+Both baselines of each model kept `cpu: '{{ .Values.CPU_REQUEST }}'` between hand-written quotes; the runs with the
+skill use `| quote` or `| toJson`. Check 10 passes the baselines because they change no rendering; both Sonnet runs with
+the skill switch to `| quote` and test the rendered text, where both Opus runs decode it. Every other check passes in
+every baseline: each message for an old key says what to do, and the comment above the keys still describes them.
+
+Cost per run: Sonnet $0.29 and $0.30 with the skill, $0.15 and $0.14 without; Opus $1.31 and $0.89 with, $0.51 and $0.58
+without.
 
 ## How to run
 

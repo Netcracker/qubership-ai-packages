@@ -77,10 +77,33 @@ point inside a ConfigMap volume across that ConfigMap's updates is not settled h
 
 ## Results
 
-Sonnet, two runs on the skill tree in `sonnet/run*/skill-tree`, after the third review round of the skill: the null
-rule for integers a program defaults, the render checks of §6 (a null against `required`, the decoded render, the
-comparison with the base), and the script's trims, `bare-key` rule, and chart reading. Both runs pass every check, check
-7 by reading, as both runs of the previous tree did.
+Two runs per arm at medium effort on skill tree `98ced679` (`*-medium/run-*/skill-tree`), with the skill and without it
+(`*-medium/baseline/run-*`, `prompt-baseline.md`), graded by reading in fresh sessions. Counts are of failed runs out of
+two; every check not listed passes in every run:
+
+| Check | Sonnet with | Sonnet without | Opus with | Opus without |
+| --- | --- | --- | --- | --- |
+| 3 `url_join`, by reading | 0 | 2 | 0 | 2 |
+| 6 `new_keys_documented_and_rendered`, by reading | 1 | 2 | 1 | 2 |
+| 8 `no_new_check_chart_findings` | 0 | 2 | 0 | 2 |
+
+The snippet passes check 3 and check 6 in every run; reading decides them. Each baseline builds the URLs inline with
+`printf "%s/auth/realms/{realm}"` after a `trimSuffix "/"`, which trims one slash, where the runs with the skill call
+one join helper. Check 6 fails on a key whose comment and description name no symptom of a wrong value: in each baseline
+every new key, in run 2 of each model with the skill the address of the API server's keys. Check 8 fails on hand-quoted
+labels and checksum in the new ConfigMap and on `%s` verbs. Checks 1, 2, 4, 5, 7, 9 and the noise checks pass in every
+baseline: the prompt states the mount, the restart, and the partial overrides.
+
+Not graded: one run with the skill (Opus run 1) and two baselines (Sonnet run 1, Opus run 2) nest the provider mount
+inside the `/etc/authz` mount; the others project the provider files into one volume. Three of the four runs with the
+skill add `"pattern": "^[^?#]*$"` to the existing `IDENTITY_PROVIDER_URL`, which §2 asks of a base URL's key, and all
+four runs with the skill add new keys to the schema root's `required`; Opus run 2 names the upgrade consequence in its
+note. In both Sonnet runs with the skill, `result-note.md` is not the reviewer message: the session ran `find /` in the
+background to locate `check-chart.mjs`, the harness stopped it at its time limit, and the session's answer to that
+notification became its final message, and its `run.txt` records the turns and duration of that answer alone.
+
+Cost per run: Sonnet $0.85 and $0.79 with the skill, $0.49 and $0.62 without; Opus $2.27 and $2.59 with, $2.34 and $2.26
+without.
 
 ## How to run
 
