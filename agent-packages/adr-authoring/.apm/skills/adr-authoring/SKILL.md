@@ -234,10 +234,10 @@ A rule is one requirement that a checker can turn into a test with a definite re
   published interface or of a persisted format that the record decides is part of the contract, and a rule states it.
   For a diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the
   setting, or the member at fault, and, where the accepted values form a set, those values. How the text is worded,
-  quoted, escaped, or truncated, and how its remedy reads, belong in the code: "a start error names the setting and the
-  values it accepts" is a rule, and "the log line quotes the value and cuts it to 200 bytes" is not. Where a program
-  matches the text, such as an alert or a log query, the text is a published interface. Where you cannot tell whether
-  a program matches the text, or whether someone chose the wording, apply **Retelling of the code**.
+  quoted, escaped, or truncated, and how its remedy reads, belong in the code, also where someone chose them: "a start
+  error names the setting and the values it accepts" is a rule, and "the log line quotes the value and cuts it to 200
+  bytes" is not. Where a program matches the text, such as an alert or a log query, the text is a published interface.
+  Where you cannot tell whether a program matches the text, apply **Retelling of the code**.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
