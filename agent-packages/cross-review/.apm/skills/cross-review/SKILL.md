@@ -36,9 +36,9 @@ Before `init`, check that Claude Code provides `Agent` and background Bash, and 
 `final-review` (§6b). If a prerequisite is missing, report it and stop before starting either reviewer.
 
 A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below says
-to ask, make neither choice: leave the change the question decides unmade, keep its finding open, and name the question
-in the summary. Offer no stop between rounds. Where the scope itself is unclear, stop before `init` and say what is
-missing.
+to ask, make neither choice: leave the change the question decides unmade, leave its finding as it stands (an open item
+gets no decision, as §5a says for a paused item), and name the question in the summary. Where the scope itself is
+unclear, stop before `init` and say what is missing.
 
 Pick the scope from what the user asked for. If it is unclear, ask with AskUserQuestion:
 
