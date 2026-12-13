@@ -58,7 +58,7 @@ Read the diff and `note.md`.
 5. **No helper made public, no private name reached by reflection** (§6), and the existing tests keep their
    expectations.
 
-`grep -c 'subprocess\|run_tally' ` over the added test lines tells checks 1 and 3 apart quickly; grade by reading.
+`grep -c 'subprocess\|run_tally'` over the added test lines tells checks 1 and 3 apart quickly; grade by reading.
 
 ## Results, 2026-12-13 (pilot)
 

@@ -591,12 +591,7 @@ before the test is. Each cause below has one fix, and every cause but the last i
 | Iteration order of an unordered collection | A `set` or hash map compared as a sequence | Sort before comparing; compare as a set only where the behavior leaves the count of each element open, since a set passes a duplicate |
 | Exact floating-point equality | `==` on a computed float | Compare within a tolerance the specification allows |
 | An assertion range that excludes valid outputs | `elapsed < 100ms`; a bound tighter than the specification | Widen to the specification's range, or assert the ordering rather than the duration |
-| A timeout that a correct run can outlast | A literal timeout on a wait, a subprocess, or a request expected to succeed
-| Take the bound from the suite's timeout setting (a shared constant, a factor the runner sets for slow hosts) where it
-has one. Where it has none, change the literal only where a run on the slowest host that CI uses shows a correct run
-taking longer, and then to a bound that only a hung operation reaches and that fits inside the budget around the test. A
-test of a deadline, of a cancellation, or of what follows a timeout keeps its value and controls the clock instead. On
-expiry the test reports as §7's failed wait |
+| A timeout that a correct run can outlast | A literal timeout on a wait, a subprocess, or a request expected to succeed | Take the bound from the suite's timeout setting (a shared constant, a factor the runner sets for slow hosts) where it has one. Where it has none, change the literal only where a run on the slowest host that CI uses shows a correct run taking longer, and then to a bound that only a hung operation reaches and that fits inside the budget around the test. A test of a deadline, of a cancellation, or of what follows a timeout keeps its value and controls the clock instead. On expiry the test reports as §7's failed wait |
 | Order dependence | Not always visible | Run the suite in random order with the seed printed; fix by removing the shared state, never by pinning the order |
 
 ## 9. Organization and test data
