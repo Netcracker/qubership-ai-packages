@@ -38,8 +38,9 @@ two other characters. `quote` there writes quote characters into the file.
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
 | a value with no usable default | `{{ required "auth.issuerURL must be set" .Values.auth.issuerURL \| quote }}` |
 
-`required` over a nested key reports its message only where every map above the key exists: with no `auth` in the
-values, `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`. So `values.yaml`
+A template reads a nested key, through `required` or a test such as `kindIs`, only where every map above the key
+exists: with no `auth` in the values, `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface
+{}.issuerURL`. So `values.yaml`
 keeps the parent map, empty if need be, and `values.schema.json` lists each map above the key in the `required` of the
 map that holds it, since an operator's `auth: null` removes the map before the template runs and the schema then fails
 naming `auth`. A key that only one mode needs is required inside the `if` of that mode.
@@ -72,9 +73,9 @@ a port it also writes into `containerPort` or a probe, the schema lists the key 
 Where the value only reaches a program that has a default of its own, the key is not `required` and its type is
 `["integer", "null"]`, so an operator's null passes whether or not `values.yaml` lists the key, and the template leaves
 the entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and
-`false`, and `hasKey` passes a key set to null, which then renders `<nil>`) or a helper that prints nothing for a null
-value, so the program falls back to its default (§5). A value the schema cannot type, such as a duration that has to
-parse, is checked in a helper that `fail`s with the key's name.
+`false`, and `hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that prints nothing for
+a null value, so the program falls back to its default (§5). A value the schema cannot type, such as a duration that
+has to parse, is checked in a helper that `fail`s with the key's name.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
@@ -116,11 +117,12 @@ and the reason names that condition. For a finding on how a value renders in YAM
 characters such as `^[A-Za-z0-9._/:-]*$`. A pattern that excludes only the characters known to break a value misses
 others, and the value is whatever the operator writes, so a belief about the values in use is not a reason. A deployment
 that renders with `--skip-schema-validation` (§5) does not apply the schema, so there a line whose mark rests on the
-schema is fixed, not marked. In CI, install the package in the job and run the file it deploys, such as
-`.claude/skills/helmchart-authoring/scripts/check-chart.mjs` for `--target claude`, on Node 22 or later (on GitHub
-Actions, after `actions/setup-node`): `apm install` where the repository's `apm.yml` lists the package, and
-`apm install Netcracker/qubership-ai-packages/agent-packages/helmchart-authoring#<ref>` where it does not, as when
-developers get the package globally through an umbrella package. A copy committed to the repository keeps the rules of
+schema is fixed, not marked. In CI, install the package in the job, with `apm install --target claude` where the
+repository's `apm.yml` lists it and with `apm install --target claude
+Netcracker/qubership-ai-packages/agent-packages/helmchart-authoring#<ref>` where it does not, as when developers get it
+globally through an umbrella package, and run the file it deploys,
+`.claude/skills/helmchart-authoring/scripts/check-chart.mjs`, on Node 22 or later (on GitHub Actions, after
+`actions/setup-node`). A copy committed to the repository keeps the rules of
 the version it was copied from, and CI then disagrees with the agent after the package updates.
 
 ## 2. Join a base URL and a path in one helper
@@ -158,13 +160,12 @@ needs none of this.
 
 **A path the chart mounts comes from one source.** The template writes the path in `mountPath` and builds the path it
 passes to the application, if the application takes one, from the same value, such as that directory joined with a file
-name. A values key that reaches only the application, or only
-the mount, makes the application read a file that does not exist; give the path no values key, or render the one key
-into both places.
+name. A values key that reaches only the application, or only the mount, makes the application read a file that does
+not exist; give the path no values key, or render the one key into both places.
 
 **Know when a mounted file changes under a running container.**
 
-- A ConfigMap or Secret mounted whole is updated in every running Pod after the kubelet's next sync, including the
+- A ConfigMap or Secret mounted whole is updated in every running Pod some time after the change, including the
   old Pods of a rollout. A container that restarts in an old Pod reads the new files.
 - A file mounted through `subPath`, and a value passed through `env` or `envFrom`, stays as it was when the container
   started. A container that restarts in an old Pod reads the current ConfigMap or Secret, so during a rollout old
@@ -190,7 +191,7 @@ library's own named template instead, `{{ include "mylib.configmap" . | sha256su
 a Secret: anyone who can read the Pod template can test guesses of a short password against the digest. Roll the Pods
 on a Secret change with a value the operator changes with the secret, such as a revision key, with a digest of values
 that are not secret, such as the name of an externally managed Secret, or with a reloader. A Secret rotated in place
-keeps its name, so only a revision key or a reloader rolls the Pods for it. A digest of a Secret is
+outside the chart keeps its name, so a digest of the name does not roll the Pods for it. A digest of a Secret is
 acceptable only where every value in it is generated with high entropy, such as a random key.
 
 An application that watches a file mounted whole and reloads it needs no checksum. A StatefulSet or DaemonSet with
@@ -203,8 +204,8 @@ change to one says to delete its Pods, one at a time where availability matters.
 that no template renders is accepted and has no effect, and nothing tells the operator that their setting was ignored. A
 key Helm reads itself, such as the `condition` of a dependency or a key under `tags`, reaches the render through Helm
 and counts. Check a new key by rendering the chart twice, with the toggles that guard the key on, once with the key at
-its default and once at another valid value of its type, and compare the two renders; they differ at the resource or
-field the key controls:
+its default, or at a valid value where it has none, and once at another valid value of its type, and compare the two
+renders; they differ at the resource or field the key controls:
 
 ```bash
 diff <(helm template . --set metrics.enabled=true) \
@@ -226,19 +227,20 @@ A library chart renders no file of its own, only the named templates other chart
 template that each of the library's entry-point helpers includes.
 
 A key that keeps its name and changes its shape, a list that becomes a map or the reverse, is removed too: rename it, or
-type it in the schema so that a values file in the old shape fails naming it. The release note of a removed key tells an
-operator who upgrades with `--reuse-values` to use `--reset-then-reuse-values` or to pass their values files again:
-`--reuse-values` keeps the old chart's defaults, the removed key among them, and the render then fails for every
-install, including the ones that never set the key.
+type it in the schema so that a values file in the old shape fails naming it. The release note of a removed key, and
+of a new key whose render fails or goes wrong without its default, tells an operator who upgrades with `--reuse-values`
+to use `--reset-then-reuse-values` or to pass their values files again: `--reuse-values` renders the new templates with
+the old chart's defaults in place of the new `values.yaml`, so a removed key stays and fails the render for every
+install, including the ones that never set the key, and a new key has no default.
 
 **Shape a new value that the operator overrides in parts as a map keyed by name, not as a list,** where the order of
-the entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and replaces a
-list whole, so an operator who changes one entry of a list has to repeat every other entry, and a later values file
-drops what an earlier one added. An operator removes a default entry of such a map with `name: null`; an empty map
-`{}` keeps every default, where an empty list cleared them, so the key's comment and schema description say how to
-remove an entry. `range` over a map visits the keys in sorted order, so an ordered chain stays a list: `args`, a list
-of filters, and `env` where a value refers to another variable through `$(NAME)`, which Kubernetes resolves only
-against the entries before it.
+the entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
+later values file replaces the earlier one whole, so an operator who changes one entry of a list has to repeat every
+other entry, and a later values file drops what an earlier one added. An operator removes a default entry of such a map
+with `name: null`; an empty map `{}` keeps every default, where an empty list cleared them, so the key's comment and
+schema description say how to remove an entry. `range` over a map visits the keys in sorted order, so an ordered chain
+stays a list: `args`, a list of filters, and `env` where a value refers to another variable through `$(NAME)`, which
+Kubernetes resolves only against the entries before it.
 
 **The comment and the schema description of a values key change in the same commit as the template.** They are what
 the operator reads, and a parameter UI that renders the schema shows only the description. Text that still describes
@@ -251,8 +253,8 @@ from `values.yaml` and ignores a `default` in the schema, which a parameter UI s
 **A default that keeps its spelling and changes its meaning is a breaking change.** An install that never set the key
 gets the new behavior on upgrade. So is a new key that the render requires: every install whose values files leave it
 unset fails on upgrade, so where a default reproduces what the previous version did, the key takes that default. Name
-the key, the old and new behavior, and the step that restores the old one in
-the release note; what the note carries is `change-description-authoring`.
+the key, the old and new behavior, and the step that restores the old one in the release note; what the note carries
+is `change-description-authoring`.
 
 ## 5. A check in the chart does not replace one in the application
 
@@ -305,7 +307,8 @@ chart computes for its own manifests and never passes to the application is outs
   }
   # jq -e exits 1 when the field differs and 4 when the render failed and printed nothing
   decoded . --set-json 'name="a'\''b\"c\\d: #e"' |
-    jq -e --arg want 'a'\''b"c\d: #e' '[.docs[] | select(.kind == "ConfigMap") | .data.name] == [$want]'
+    jq -e --arg want 'a'\''b"c\d: #e' \
+      '[.docs[] | select(.kind == "ConfigMap" and .metadata.name == "t-settings") | .data.name] == [$want]'
   ```
 
 - **A change that rewrites how values render with no value meant to change,** such as a new quoting or a type-fixing
@@ -321,7 +324,8 @@ chart computes for its own manifests and never passes to the application is outs
 - **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes. A finding
   on a line the change does not touch is reported, in the change description or an issue, and neither fixed nor marked
   in passing; where such findings keep the script out of CI, fail the job only on the findings, in its `--json` output,
-  whose file and line the change adds or alters, as `git diff --unified=0` against the base commit lists them.
+  whose action holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists them:
+  the action starts at `line` and spans as many lines as its `expr`.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
