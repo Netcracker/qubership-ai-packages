@@ -27,7 +27,8 @@
 # Run from the repository root:
 #   research/adversarial-code-review/cases/run-review-case.sh <case directory> <model> <label> [<rev>]
 # With <rev>, the skill is taken from that commit; without it, from the
-# working copy. The output goes to <case directory>/<model>/<label>/, and only
+# working copy. The session runs at $EFFORT, else medium, the effort of the
+# shared runner. The output goes to <case directory>/<model>-<effort>/<label>/, and only
 # after the session succeeds:
 #   result.md     the report: the last final message of a turn that has a
 #                 Result line, or the last final message when no turn has one
@@ -43,7 +44,7 @@
 #                 session started with, which show what reached it beside
 #                 the copies: built-in skills and plugins, and any skill the
 #                 reviewed repository ships
-#   review.json   where the session wrote one: the verified review, with
+#   review.json   where the session wrote one: the review.json of the round, with
 #                 ledger*.md beside it, axes.txt (the files of the round's
 #                 axes directory), and review-dirs.txt (where they were)
 set -eu
@@ -52,6 +53,8 @@ usage='usage: run-review-case.sh <case directory> <model> <label> [<rev>]'
 case_dir=${1:?$usage}
 case_dir=$(cd "${case_dir%/}" && pwd)
 model=${2:?$usage}
+# The effort of the target cells, as scripts/run_skill_case.py sets it.
+effort=${EFFORT:-medium}
 label=${3:?$usage}
 base=$(cat "$case_dir/base")
 head=$(cat "$case_dir/head")
@@ -125,7 +128,7 @@ reviews=$work/cache/adversarial-code-review
 (cd "$repo" && XDG_CACHE_HOME=$work/cache &&
   export XDG_CACHE_HOME &&
   claude -p --setting-sources project --strict-mcp-config --add-dir "$work/cfg" \
-    --settings '{"language":"English"}' --model "$model" \
+    --settings '{"language":"English"}' --model "$model" --effort "$effort" \
     --append-system-prompt-file "$work/instructions.md" --output-format stream-json --verbose \
     --permission-mode bypassPermissions --no-session-persistence < "$work/prompt.txt") > "$work/session.jsonl"
 
@@ -203,7 +206,8 @@ if [ -d "$reviews" ]; then
   done
 fi
 
-rm -rf "${case_dir:?}/$model/$label"
-mkdir -p "$case_dir/$model/$label"
-cp "$work/out/"* "$case_dir/$model/$label/"
+out=$case_dir/$model-$effort/$label
+rm -rf "${out:?}"
+mkdir -p "$out"
+cp "$work/out/"* "$out/"
 echo "$work"

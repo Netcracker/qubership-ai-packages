@@ -6,9 +6,10 @@ Run a review case with `run-review-case.sh`, from the repository root:
 research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/<case> <model> <label> [<rev>]
 ```
 
-With `<rev>`, the skills come from that commit; without it, from the working copy. The output goes to
-`<case>/<model>/<label>/`. The header comment of the script lists what it reads from a case directory and every file it
-writes.
+With `<rev>`, the skills come from that commit; without it, from the working copy. The session runs at `$EFFORT`, else
+`medium`, the default effort of the shared runner, and the output goes to `<case>/<model>-<effort>/<label>/`. A
+`<model>/` directory with no effort is legacy: its runs predate the effort in the path and ran at the CLI's own default.
+The header comment of the script lists what it reads from a case directory and every file it writes.
 
 The 2.x skill needs this runner, for four reasons:
 
@@ -64,8 +65,8 @@ commit them as the runner wrote them, and edit no `README.md`.
    `agent-packages/review-delivery/.apm/skills/review-delivery` prints `7e898dc0ec600df86c9227de92cef1fb0a9f42bd`. If
    either differs, the branch moved: ask on #247 before running.
 2. Run each review case twice on each model, one run at a time, with `HEAD` as `<rev>` and the full model id as
-   `<model>`, so that the results land beside the earlier ones: labels `g8-1` and `g8-2`, models `claude-opus-5-5` and
-   `claude-sonnet-5-5`.
+   `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-5` and `claude-sonnet-5-5`, at the default effort, so the
+   results land in `<case>/claude-opus-5-5-medium/g8-1/` and so on.
 
    ```bash
    research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/<case> claude-opus-5-5 g8-1 HEAD
@@ -77,11 +78,11 @@ commit them as the runner wrote them, and edit no `README.md`.
    `pgjdbc-857-r2-concurrent-warnings`, `pgjdbc-1087-java-time-updateobject`, `pgjdbc-4443-xa-rmfail-tests`,
    `pgjdbc-4307-updatable-table-scanner`, `pgjdbc-4204-blob-skip-seek`, `pgjdbc-2829-r3-lazycleaner-phantom-refs`,
    `pgjdbc-3964-r3-tcp-keepalive-options`, `nullaway-1849-wildcard-intersection-cce`,
-   `authz-agent-122-pr-at-fix-review`, `pgjdbc-4332-r2-bind-log-truncation`,
-   `nullaway-1968-r3-method-ref-return-models`, `pgjdbc-4251-r2-oauth-bearer-auth`,
-   `nullaway-1813-polynull-library-models`, `nullaway-2080-r2-short-nits`. The last six change 600 to 2600 lines; a run
-   of `nullaway-2069`, larger still, cost $25 on Opus. Where a run costs more than 1.5 times the median of the runs
-   before it, stop and post the costs on #247 before the larger cases.
+   `pgjdbc-4332-r2-bind-log-truncation`, `nullaway-1968-r3-method-ref-return-models`,
+   `pgjdbc-4251-r2-oauth-bearer-auth`, `authz-agent-122-pr-at-fix-review`, `nullaway-1813-polynull-library-models`,
+   `nullaway-2080-r2-short-nits`. The last six change 600 to 2600 lines each; a run of `nullaway-2069`, larger still,
+   cost $25 on Opus. Where a run costs more than 1.5 times the median of the runs before it, stop and post the costs on
+   #247 before the larger cases.
 3. After each run, check that it ran the pipeline: its `tools.txt` has `Agent` lines for the axes and one for the
    verifier, and its directory holds `review.json` and `ledger.md`. Where an Opus run has neither, stop and post its
    `result.md` on #247: the rest of the matrix would measure nothing. A Sonnet run that reviewed the diff itself is a
