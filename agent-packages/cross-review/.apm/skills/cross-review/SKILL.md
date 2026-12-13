@@ -48,8 +48,9 @@ Pick the scope from what the user asked for. If it is unclear, ask with AskUserQ
 | One commit | `--scope commit:<sha>` |
 | A document: a plan, a design, an ADR | `--scope file:<path>` |
 
-A `file:` run reviews the document, not a diff, and several steps below change for it. Read
-[Reviewing a document](#reviewing-a-document) before you start one.
+Where the user asked for findings only, add `--findings-only`, so that a session resumed after a compaction knows it
+(§5). A `file:` run reviews the document, not a diff, and several steps below change for it. Read [Reviewing a
+document](#reviewing-a-document) before you start one.
 
 ```bash
 python3 $S init --scope base:main --max-rounds 6 --task <file>
@@ -537,8 +538,8 @@ comments were already swept before the review, pass `rounds/1/target.json`'s `sn
 and the sweep is limited to what the fixes touched.
 
 When both passes are available, use the ledger pass, and offer the sweep only where the user can answer: tell them what
-the deferred list holds and how much code the run rewrote (`git diff --stat <base_oid>`). Skip both when there are no
-deferred prose items and the fixes touched no commented declarations.
+the deferred list holds and how much code the run rewrote (`python3 $S candidate-diff 1 | git apply --stat`). Skip both
+when there are no deferred prose items and the fixes touched no commented declarations.
 
 After either pass edits files, repeat the handoff check (§6) on the updated tree.
 

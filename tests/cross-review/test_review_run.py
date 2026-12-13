@@ -649,13 +649,21 @@ class ReviewRunTest(ReviewRunCase):
     def test_an_undecided_refile_of_a_rejected_minor_finding_stays_rejected(self):
         self.assertEqual("clean", self.paused_minor_refile_verdict())
 
-    def test_status_after_a_merge_offers_the_findings_only_stop_beside_the_fixes(self):
-        self.start_run(2)
+    def status_after_one_merged_round(self, *init_args):
+        """Run round 1 to merge-auto with one finding and return the next step status prints."""
+        self.run_dir = self.emitted("init", "--scope", "uncommitted", "--legs", "claude", *init_args)["review_dir"]
         self.write("app.py", SOURCE.replace("line 10", "changed 10"))
         self.review([finding("c1", 10, "Null input")])
         self.run_script("merge-auto")
-        nxt = self.emitted("status")["next"]
-        self.assertEqual((True, True), ("ledger-apply 1" in nxt, "stop --findings-only" in nxt), nxt)
+        return self.emitted("status")["next"]
+
+    def test_status_after_a_merge_in_a_findings_only_run_leads_to_the_stop(self):
+        self.assertEqual('review_run.py stop --findings-only --reason "<why>"',
+                         self.status_after_one_merged_round("--findings-only"))
+
+    def test_status_after_a_merge_in_an_ordinary_run_leads_to_the_fixes(self):
+        self.assertEqual("fix what you accept, then review_run.py ledger-apply 1 --fix-report <file>",
+                         self.status_after_one_merged_round())
 
     def test_a_findings_only_stop_reports_findings_and_no_verdict_on_fixes(self):
         nxt = self.stopped_after_one_merged_round("--findings-only")

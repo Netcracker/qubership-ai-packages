@@ -348,6 +348,7 @@ def cmd_init(args: argparse.Namespace) -> None:
         "ledger": [],
         "families": {},
         "stop_reason": None,
+        "findings_only": args.findings_only,
     }
     write_state(d, state)
     ptr = pointer_path(repo)
@@ -1937,8 +1938,8 @@ def cmd_status(args: argparse.Namespace) -> None:
     elif phase == "merge":
         nxt = merge_command(rd, n, declared)
     elif phase == "ledger-apply":
-        nxt = ("fix what you accept, then review_run.py ledger-apply %d --fix-report <file>; where the user asked for "
-               "findings only, review_run.py stop --findings-only --reason \"<why>\" instead" % n)
+        nxt = ('review_run.py stop --findings-only --reason "<why>"' if state.get("findings_only")
+               else "fix what you accept, then review_run.py ledger-apply %d --fix-report <file>" % n)
     elif state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
         nxt = "review_run.py report"
     else:
@@ -2107,8 +2108,8 @@ def drop_snapshot_refs(state: Dict[str, Any], keep_last: bool) -> List[str]:
 
 def last_round_gap(d: Path, state: Dict[str, Any]) -> Optional[str]:
     """Say why the last round does not cover the code the run ends on, or return None if it does."""
-    another = ("Run `snapshot` for another round; if the run has used all %d rounds, raise max_rounds "
-               "in %s first." % (state["max_rounds"], d / "state.json"))
+    another = ("Where the user wants another round, run `snapshot`; if the run has used all %d rounds, raise "
+               "max_rounds in %s first." % (state["max_rounds"], d / "state.json"))
     if not state["rounds"]:
         return "no round was run. Run `snapshot` to start round 1."
     last = state["rounds"][-1]
@@ -2161,7 +2162,7 @@ def cmd_stop(args: argparse.Namespace) -> None:
     state = read_state(d)
     state["status"] = "stopped"
     state["stop_reason"] = args.reason
-    state["findings_only"] = args.findings_only
+    state["findings_only"] = args.findings_only or state.get("findings_only", False)
     write_state(d, state)
     emit({"status": "stopped", "stop_reason": args.reason, "findings_only": args.findings_only})
 
@@ -2188,6 +2189,8 @@ def main() -> None:
     s.add_argument("--legs", default="codex,claude",
                    help="reviewers this run expects; a missing declared leg degrades the round")
     s.add_argument("--force", action="store_true", help="replace a run the pointer names that has not ended")
+    s.add_argument("--findings-only", action="store_true",
+                   help="the user asked for findings only: status then leads to stop --findings-only, not to fixes")
     s.set_defaults(func=cmd_init)
 
     s = sub.add_parser("snapshot", help="open the next round: pin the tree and write its prompt")
