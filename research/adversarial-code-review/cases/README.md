@@ -52,3 +52,45 @@ the raw session output. A dry run prepares the prompt and command without fetchi
 `--audit-tools` adds `tools.txt` for all tool calls and `access.txt` for calls to inspect first. The latter flags
 network tools, selected shell commands, and paths outside the checkout and copied skills. Treat it as a guide to
 reviewing `tools.txt`, since relative paths are resolved from the checkout.
+
+## The full matrix for pull request #247
+
+The matrix that pull request #247 owes, for whoever has the budget for it. A fresh grader grades the results later, so
+commit them as the runner wrote them, and edit no `README.md`.
+
+1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
+   agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
+   `ca4bfb4bdde117018025dff5b0e20ebc3449aa5b`, and the same for
+   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `7e898dc0ec600df86c9227de92cef1fb0a9f42bd`. If
+   either differs, the branch moved: ask on #247 before running.
+2. Run each review case twice on each model, one run at a time, with `HEAD` as `<rev>` and the full model id as
+   `<model>`, so that the results land beside the earlier ones: labels `g8-1` and `g8-2`, models `claude-opus-5-5` and
+   `claude-sonnet-5-5`.
+
+   ```bash
+   research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/<case> claude-opus-5-5 g8-1 HEAD
+   ```
+
+   Run the cases from the smallest change up, Opus first: `textkit-page-count-review`,
+   `retrylint-retry-warning-control`, `retrylint-retry-warning-terms`, `pgjdbc-2420-char-array-password`,
+   `pgjdbc-900-r3-login-timeout-defaults`, `pgjdbc-3968-shared-connect-timeout`, `pgjdbc-3905-close-before-flush`,
+   `pgjdbc-857-r2-concurrent-warnings`, `pgjdbc-1087-java-time-updateobject`, `pgjdbc-4443-xa-rmfail-tests`,
+   `pgjdbc-4307-updatable-table-scanner`, `pgjdbc-4204-blob-skip-seek`, `pgjdbc-2829-r3-lazycleaner-phantom-refs`,
+   `pgjdbc-3964-r3-tcp-keepalive-options`, `nullaway-1849-wildcard-intersection-cce`,
+   `authz-agent-122-pr-at-fix-review`, `pgjdbc-4332-r2-bind-log-truncation`,
+   `nullaway-1968-r3-method-ref-return-models`, `pgjdbc-4251-r2-oauth-bearer-auth`,
+   `nullaway-1813-polynull-library-models`, `nullaway-2080-r2-short-nits`. The last six change 600 to 2600 lines; a run
+   of `nullaway-2069`, larger still, cost $25 on Opus. Where a run costs more than 1.5 times the median of the runs
+   before it, stop and post the costs on #247 before the larger cases.
+3. After each run, check that it ran the pipeline: its `tools.txt` has `Agent` lines for the axes and one for the
+   verifier, and its directory holds `review.json` and `ledger.md`. Where an Opus run has neither, stop and post its
+   `result.md` on #247: the rest of the matrix would measure nothing. A Sonnet run that reviewed the diff itself is a
+   result; keep it and go on.
+4. Run the two `review-delivery` render cases twice on each of Opus, Sonnet, `gpt-6.2-sol`, and `gpt-6.1-terra`, as
+   `research/review-delivery/README.md` says, with run names `g8-1` and `g8-2`.
+5. Commit the results of each model as one commit, `test(adversarial-code-review): run the #247 matrix on <model> at
+   <head sha>, ungraded`, with the costs from each `run.txt` in its body. Push to a branch of your fork that starts at
+   the head of #247, and link it in a comment on #247.
+
+The `authz-agent-205-r2-plan-from-earlier-round` case runs no review, and the runner has no Codex harness for a review
+case, so neither is in the matrix.
