@@ -1958,7 +1958,7 @@ def cmd_report(args: argparse.Namespace) -> None:
                      % (state["target"]["document"], state["scope"]["file"]))
     elif base_oid and state.get("target"):
         lines.append("Range reviewed in the last round: `git diff %s %s` - the scope plus every fix "
-                     "applied during the run." % (base_oid, state["target"]["snapshot_oid"]))
+                     "applied before that round." % (base_oid, state["target"]["snapshot_oid"]))
     lines.append("")
 
     # Every round reviews the whole range from base_oid, so only the last round's coverage decides the verdict; an
