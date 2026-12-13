@@ -17,6 +17,8 @@
 #   APM_REQUIREMENTS  requirements.txt that pins apm-cli          (required)
 #   TARGETS           comma-separated deploy targets              (default: claude,codex,cursor)
 #   MODE              all | diff                                  (default: all)
+#                     diff installs only the changed packages, or every package when the
+#                     diff touches what installs or validates them (tool_files below)
 #   BASE_SHA          base commit, required when MODE=diff
 #   GITHUB_TOKEN      authenticates GitHub API calls (avoids 403 rate limits)
 #
@@ -31,6 +33,11 @@ ref="$(git rev-parse HEAD)"
 mkt_rel=".claude-plugin/marketplace.json"
 mkt_json="$workspace/$mkt_rel"
 mkt_name="$(jq -r '.name' "$mkt_json")"
+
+# Files that decide how any package installs: the pinned apm-cli, this script, the
+# Makefile target and the workflow job that call it. A change to one of them can break
+# every package, so MODE=diff then installs all of them.
+tool_files='^(requirements\.txt|scripts/install-smoke\.sh|Makefile|\.github/workflows/marketplace\.yml)$'
 
 # Print the package names to install-test, one per line.
 select_packages() {
@@ -47,6 +54,10 @@ select_packages() {
   # core.quotePath=false keeps a non-ASCII path unquoted, so the anchored match below still sees it.
   # A path holding a quote, a backslash, or a control byte is quoted regardless and would still be missed.
   changed="$(git -c core.quotePath=false diff --name-only "$base" HEAD)"
+  if printf '%s\n' "$changed" | grep -Eq "$tool_files"; then
+    jq -r '.plugins[].name' "$mkt_json"
+    return
+  fi
   base_json="$(git show "$base:$mkt_rel" 2>/dev/null || echo '{}')"
   while IFS= read -r name; do
     head_entry="$(jq -cS --arg n "$name" '.plugins[] | select(.name==$n)' "$mkt_json")"
