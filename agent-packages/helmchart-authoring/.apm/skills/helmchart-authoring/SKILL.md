@@ -88,11 +88,10 @@ chart's own deployments render with `--skip-schema-validation`, or in a library 
 of the chart that includes it while the library's schema checks only its own, what the chart needs from the schema, such
 as a `required` key, a closed object, or a type a cast relies on, also has a template guard.
 
-A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version, or
-a numeric ID, has `"type": "string"` in `values.schema.json`, or `["string", "null"]` where its consumer has a default
-of its own (above) or the template computes one, such as `.Chart.AppVersion` for an image tag. Helm parses `tag: 1.10`
-as the number 1.1 before any template runs, and `quote` renders `"1.1"`; with the type, the render fails and names the
-key.
+A key whose value is text that an operator may write as a number, such as an image tag, a version, or a numeric ID, has
+`"type": "string"` in `values.schema.json`, or `["string", "null"]` where its consumer has a default of its own (above)
+or the template computes one, such as `.Chart.AppVersion` for an image tag. Helm parses `tag: 1.10` as the number 1.1
+before any template runs, and `quote` renders `"1.1"`; with the type, the render fails and names the key.
 
 `scripts/check-chart.mjs`, in the directory that holds this file, checks the templates of a chart for this section
 and §2. It needs only Node 22 or later:
@@ -263,12 +262,12 @@ the render for every install, including the ones that never set the key, and a n
 entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
 later values file replaces the earlier one whole, so an operator who changes one entry of a list has to repeat every
 other entry, and a later values file drops what an earlier one added. An operator removes a default entry of such a map
-with `name: null`, and the schema of an entry admits null, a `range` over the map skips an entry whose value is null
-(`kindIs "invalid"`), since a null on an entry an earlier values file added reaches the template; an empty map `{}`
-keeps every default, where an empty list cleared them, so the key's comment and schema description say how to remove an
-entry. `range` over a map visits the keys in sorted order, so an ordered chain stays a list: `args`, a list of filters,
-and `env` where a value refers to another entry of the list through `$(NAME)`, which Kubernetes resolves only against
-the entries before it.
+with `name: null`. A null on an entry that an earlier values file added reaches the schema and the template, so the
+schema of an entry admits null, and the template renders the map through a `range` that skips a null entry (`kindIs
+"invalid"`), not through `toYaml`, which writes it as null. An empty map `{}` keeps every default, where an empty list
+cleared them, so the key's comment and schema description say how to remove an entry. `range` over a map visits the keys
+in sorted order, so an ordered chain stays a list: `args`, a list of filters, and `env` where a value refers to another
+entry of the list through `$(NAME)`, which Kubernetes resolves only against the entries before it.
 
 **The comment and the schema description of a values key change in the same commit as the template** that changes what
 the key does. They are what the operator reads, and a parameter UI that renders the schema shows only the description.
@@ -352,9 +351,9 @@ passes to the application is outside this rule.
   value that changed with them. A field the change means to change is left out of that comparison and tested on its own,
   and so is a field that differs between two renders of the base commit, such as a generated password.
 - **Render each branch that a toggle in the values selects,** including the ones no CI job installs, and compare the
-  render with the toggle on against the render with it off, as §4 compares a key's values: the two differ at each
-  resource and field the toggle's branches render. A template branch that no render reaches is not checked by `helm
-  lint`, kubeconform, or a schema.
+  render with the toggle on against the render with it off, as §4 compares a key's values: each resource and field the
+  toggle's branches render holds its expected value in each render. A template branch that no render reaches is not
+  checked by `helm lint`, kubeconform, or a schema.
 - **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes and those
   the base commit's run lacks, outside a vendored chart (§1). A finding the base commit already has, on a line the
   change does not touch, is reported, in the change description or an issue, and neither fixed nor marked in passing.
