@@ -297,12 +297,13 @@ passes to the application is outside this rule.
 - **Every requirement a `fail` or `required` guard enforces has a render test that expects the failure,** one for the
   guards of one key that one render reaches at several call sites, and every values file the repository ships for an
   install (resource profiles, examples) has a test that it still renders, an overlay together with the files it is
-  layered on; a values file written to fail a guard is that guard's test. A guard's test starts from values that render,
-  changes only the key the guard checks, and asserts text of the guard's own message, so that the test fails when the
-  guard is deleted and another guard or the schema still rejects the input. Where the schema rejects that value too,
-  Helm reports the schema error before any template runs, so render with `--skip-schema-validation`, the mode in which
-  the guard is the only check. `helm lint` and schema validation say nothing when a guard is deleted or edited into a
-  no-op, and only the render of a shipped values file shows a guard that rejects a key the chart still uses.
+  layered on; a values file written to fail a guard is that guard's test. A guard's test starts from a render that
+  succeeds, changes only the input that triggers the guard, such as a key or `--api-versions`, and asserts text of the
+  guard's own message, so that the test fails when the guard is deleted and another guard or the schema still rejects
+  the input. Where the schema rejects that value too, Helm reports the schema error before any template runs, so render
+  with `--skip-schema-validation`, the mode in which the guard is the only check. `helm lint` and schema validation say
+  nothing when a guard is deleted or edited into a no-op, and only the render of a shipped values file shows a guard
+  that rejects a key the chart still uses.
 - **A key whose schema type stands in for a guard (§1) has a render test that sets it to null,** with `--set
   <key>=null` and the toggles that guard the key on, as §4 renders a new key, and, for a key `values.yaml` leaves out,
   one that omits it. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer
