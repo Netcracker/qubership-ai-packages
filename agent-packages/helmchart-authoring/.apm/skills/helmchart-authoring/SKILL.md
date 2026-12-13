@@ -36,13 +36,13 @@ two other characters. `quote` there writes quote characters into the file.
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
 | a map or a list | `{{- toYaml .Values.resources \| nindent 12 }}` |
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
-| a value with no usable default | `{{ required "auth.issuerURL must be set" (.Values.auth).issuerURL \| quote }}` |
+| a string with no usable default | `{{ required "auth.issuerURL must be set" (.Values.auth).issuerURL \| quote }}` |
 
-Read a key under a map that the values can lack, or that an operator can set to null, through the map in parentheses,
-`(.Values.auth).issuerURL`, one pair for each such map, as in `((.Values.a).b).c`. That gives nil where `auth` is
-missing, so `required` reports its own message and `kindIs "invalid"` sees an unset key; the plain
-`.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, which names no key. A key
-that only one mode needs is required inside the `if` of that mode.
+Where a template tests whether a nested key is set, with `required`, `kindIs`, or `default`, it reads the key through
+each map above it that the values can lack or an operator can set to null, in parentheses: `(.Values.auth).issuerURL`,
+`((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees an unset key; the plain
+`.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and the test never runs. A
+key that only one mode needs is required inside the `if` of that mode.
 
 Why the other forms fail:
 
@@ -66,15 +66,18 @@ Why the other forms fail:
 
 `int` and `int64` turn a value they cannot parse, such as `2s`, into `0`, and an unset key into `0` as well. A values
 file or `--set` that sets a key to `null` removes it before the schema is checked where the chart's `values.yaml` gives
-the key a default; for a key `values.yaml` leaves out, the null reaches the schema. `type: integer` in the schema
-refuses `2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the manifest, as
-a port it also writes into `containerPort` or a probe, the schema lists the key and each map above it in `required`, and
-the cast is enough. Where the value only reaches a program that has a default of its own, the key is not `required` and
-its type adds `null` to the key's own, as `["integer", "null"]` does, so an operator's null passes whether or not
-`values.yaml` lists the key, and the template leaves the entry out for an unset key, with an `if` around it that tests
-`kindIs "invalid"` (a plain `if` also drops `0` and `false`, and `hasKey` passes a key set to null, which the cast then
-renders as `0`) or a helper that prints nothing for a null value, so the program falls back to its default (§5). A value
-the schema cannot type, such as a duration that has to parse, is checked in a helper that `fail`s with the key's name.
+the key a default other than null; for any other key, the null reaches the schema. `type: integer` in the schema refuses
+`2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the manifest, as a port
+it also writes into `containerPort` or a probe, the schema lists the key and each map above it in `required`, inside the
+mode that needs it, and the cast is enough. Where the value only reaches a program that has a default of its own, the
+key is not `required` and its schema admits null, in its `type` as `["integer", "null"]` does and in its `enum` where it
+has one, so an operator's null passes whether or not `values.yaml` lists the key, and the template leaves the entry out
+for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and `false`, and
+`hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that prints nothing for a null value,
+so the program falls back to its default (§5). A value the schema cannot type, such as a duration that has to parse, is
+checked in a helper that `fail`s with the key's name. Where the chart's own deployments render with
+`--skip-schema-validation`, what the chart needs from the schema, such as a `required` key, a closed object, or a type a
+cast relies on, also has a template guard.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
@@ -115,14 +118,14 @@ and the reason names that condition. For a finding on how a value renders in YAM
 `values.schema.json`: an `enum` whose every member renders unchanged, or, between quotes, a `pattern` of plain
 characters such as `^[A-Za-z0-9._/:-]*$`. A pattern that excludes only the characters known to break a value misses
 others, and the value is whatever the operator writes, so a belief about the values in use is not a reason. A deployment
-that renders with `--skip-schema-validation` (§5) does not apply the schema, so there a line whose mark rests on the
+that renders with `--skip-schema-validation` does not apply the schema, so there a line whose mark rests on the
 schema is fixed, not marked. In CI, install the package in the job, with `apm install --target claude` where the
 repository's `apm.yml` lists it and with `apm install --target claude
 Netcracker/qubership-ai-packages/agent-packages/helmchart-authoring#<ref>` where it does not, as when developers get it
-globally through an umbrella package, and run the file it deploys,
-`.claude/skills/helmchart-authoring/scripts/check-chart.mjs`, on Node 22 or later (on GitHub Actions, after
-`actions/setup-node`). A copy committed to the repository keeps the rules of
-the version it was copied from, and CI then disagrees with the agent after the package updates.
+globally through an umbrella package, with a release tag as `<ref>` that the repository's dependency updates move
+forward, and run the file it deploys, `.claude/skills/helmchart-authoring/scripts/check-chart.mjs`, on Node 22 or later
+(on GitHub Actions, after `actions/setup-node`). A copy committed to the repository keeps the rules of the version it
+was copied from, and CI then disagrees with the agent after the package updates.
 
 ## 2. Join a base URL and a path in one helper
 
@@ -166,14 +169,14 @@ not exist; give the path no values key, or render the one key into both places.
 
 - A ConfigMap or Secret mounted whole is updated in every running Pod some time after the change, including the
   old Pods of a rollout. A container that restarts in an old Pod reads the new files once the update reaches it.
-- A file mounted through `subPath`, and a value passed through `env` or `envFrom`, stays as it was when the container
-  started. A container that restarts in an old Pod can read the new ConfigMap or Secret, so during a rollout old
-  replicas can start with the new configuration. Where the old revision cannot read the new configuration, give the
-  ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it readable by
-  both revisions.
+- A ConfigMap or Secret file mounted through `subPath`, and a value passed through `env` or `envFrom`, stays as it was
+  when the container started. A container that restarts in an old Pod can read the new ConfigMap or Secret, so during a
+  rollout old replicas can start with the new configuration. Where the old revision cannot read the new configuration,
+  give the ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it
+  readable by both revisions.
 - A file that an init container or an entrypoint copies into an `emptyDir` lives as long as the Pod, not the container.
-  A Secret entry removed later stays in the copy across container restarts, so text that tells the operator how to
-  apply a change says to recreate the Pod (`kubectl rollout restart`), not to restart the container.
+  A Secret entry removed later stays in the copy across container restarts, so text that tells the operator how to apply
+  a change says to recreate the Pod (`kubectl rollout restart`), not to restart the container.
 
 Where the application reads a mounted ConfigMap only at start, or reads it through `subPath` or `env`, put a checksum of
 the rendered content on the Pod template, so that an upgrade that changes the file rolls the Pods; a ConfigMap the chart
@@ -221,11 +224,12 @@ dependencies into it, so a closed root declares every key Helm puts there: `glob
 passes to every chart; the name, or the alias, of each dependency, under which Helm validates the subchart's values;
 `tags`, where a dependency lists tags; and each key an `import-values` entry copies into the parent. A render with the
 default values fails on a dependency name or an imported key the root leaves out. Where the object cannot be closed,
-such as a map passed through `toYaml` or a root that a platform adds keys to, add a helper that lists the removed keys
-by their full path and `fail`s naming each one that is set and the key that replaced it. Include it from a template that
-every render evaluates and that renders no manifest, such as `templates/validate-values.yaml` holding only the include.
-A library chart renders no file of its own, only the named templates other charts include, so there the guard is a named
-template that each of the library's entry-point helpers includes.
+such as a map passed through `toYaml` or a root that a platform adds keys to, or where the chart's deployments skip the
+schema (§1), add a helper that lists the removed keys by their full path and `fail`s naming each one that is set and the
+key that replaced it. Include it from a template that every render evaluates and that renders no manifest, such as
+`templates/validate-values.yaml` holding only the include. A library chart renders no file of its own, only the named
+templates other charts include, so there the guard is a named template that each of the library's entry-point helpers
+includes.
 
 A key that keeps its name and changes its shape, a list that becomes a map or the reverse, is removed too: rename it, or
 type it in the schema so that a values file in the old shape fails naming it. The release note of a removed key, and
@@ -262,14 +266,12 @@ the note carries is `change-description-authoring`.
 
 Where the chart and the application it deploys are maintained together, a `required`, a `fail`, or a schema rule rejects
 a mistake at render, earlier than the application would. A deployment without the chart runs none of them, and one with
-`--skip-schema-validation` skips the schema; where the chart's own deployments render that way, what the chart needs
-from the schema, such as a `required` key, a closed object, or a type a cast relies on, also has a template guard. So a
-chart change does not remove or relax a check in the application
+`--skip-schema-validation` skips the schema (§1). So a chart change does not remove or relax a check in the application
 because the chart now makes it, and a template does not apply a default or a normalization that the application depends
 on, such as a port the template fills in with `default`, unless the application applies it too. The reverse holds as
-well: the chart may refuse a value earlier than the application would, and never refuses one the application accepts
-and the chart can render as set, such as an unset variable for which the application has a default. A value that the
-chart computes for its own manifests and never passes to the application is outside this rule.
+well: the chart may refuse a value earlier than the application would, and never refuses one the application accepts and
+the chart can render as set, such as an unset variable for which the application has a default. A value that the chart
+computes for its own manifests and never passes to the application is outside this rule.
 
 ## 6. Check the chart
 
