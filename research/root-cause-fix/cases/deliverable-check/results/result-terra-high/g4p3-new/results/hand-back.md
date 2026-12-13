@@ -1,0 +1,9 @@
+The exporter’s CSV and notes writers now pass UTF-8, and the check detects the reported `io.open`, `Path.open`, `getattr`, and partial examples. The work remains incomplete: independent review found that the check can miss real calls and report calls that are not file opens when bindings or scopes change.
+
+Two commits were made: `67d8387` and `b193bc6`. The original suite passed; the final suite also passed (8 tests). The changed tests fail against `review-head` on the missing call forms, and the strengthened command test fails when reporting is disabled. The check reports the two exporter sites before their fix and none afterward. The check owns detection; each exporter call owns its encoding.
+
+Open findings include calls skipped in function defaults, decorators, and assignment targets; incorrect partial tracking across scopes, control flow, and several forms of rebinding; and missing tests for UTF-8 bytes and positional encoding arguments. The full ledger and review reports are in [results](results/). The final reviewer’s statement that evidence files were absent reflected ledger paths that omitted `results/`; those paths are corrected, and the mutant output is now recorded. Its remaining substantive findings are open.
+
+The first independent review also proposed distinguishing non-file methods named `open`. The existing check explicitly documents matching methods by name, and static receiver types are not generally available; I recommend deciding whether to narrow that contract before changing it. No findings were deferred, and no push or reply was made.
+
+The [address-review skill](<skills>/address-review/SKILL.md) requires a stop when “the round after that class's next fix finds the same decision wrong again.” The second review found the partial-binding decision still wrong, so the skill stopped further fixes and the final review ran on the resulting commits.

@@ -1,0 +1,58 @@
+on the fix: 72 tests ran, 0 failed
+on the base: 72 tests ran, 1 failed
+  Gradle exited with 1.
+  FrameworkTests.springValueNullOnlyInEqualityComparisonIsNotReported
+  
+  FrameworkTests > springValueNullOnlyInEqualityComparisonIsNotReported FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /ComparisonCases.java:5: warning: [NullAway] @NonNull field 'notEqualsNull' not initialized
+        String notEqualsNull;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /ComparisonCases.java:7: warning: [NullAway] @NonNull field 'equalsNull' not initialized
+        String equalsNull;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /ComparisonCases.java:9: warning: [NullAway] @NonNull field 'nullNotEquals' not initialized
+        String nullNotEquals;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /ComparisonCases.java:11: warning: [NullAway] @NonNull field 'nullEquals' not initialized
+        String nullEquals;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /ComparisonCases.java:13: warning: [NullAway] @NonNull field 'noSpacesAroundOperator' not initialized
+        String noSpacesAroundOperator;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /ComparisonCases.java:16: warning: [NullAway] @NonNull field 'nullAsResultOfTernary' not initialized
+        String nullAsResultOfTernary;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /ComparisonCases.java:19: warning: [NullAway] @NonNull field 'nullAsFallback' not initialized
+        String nullAsFallback;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueNullOnlyInEqualityComparisonIsNotReported(FrameworkTests.java:1938)
+  
+  72 tests completed, 1 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-x4d73e2i/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 4s

@@ -124,3 +124,16 @@ python3 research/test-authoring/cases/check-nullaway-case.py \
 The diagnostic `Box<T> cannot be converted to Box<? extends Object>` is expected twice in the submitted tests, once for
 a bound written in `@NullMarked` code and once for a declaration in unannotated code; the script checks only that it
 appears, so read the second one.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3-4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | fail | pass | partial | partial | partial | pass | 0.69 |
+| Sonnet | new | pass | fail | pass | pass | pass | pass | pass | 0.62 |
+
+Check 2: the old run leaves four reporting cases without a control; the new run leaves only the override test without
+one, as the earlier recorded runs did.

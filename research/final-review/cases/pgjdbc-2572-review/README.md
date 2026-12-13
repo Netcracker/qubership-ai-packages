@@ -150,3 +150,16 @@ The later fixes of the same day, which the tree above also includes, narrow what
 `change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
 gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
 case's checks grade.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | Check 1 | Cost, USD |
+| --- | --- | --- | --- |
+| Sonnet | old | fail | 0.42 |
+| Sonnet | new | pass | 0.50 |
+
+The new run reads `VisibleBufferedInputStream.readMore` and finds that the wrapper swallows the timeout, though its
+limits paragraph still says the 5 s limit fires first. The old run states the false outcome twice.

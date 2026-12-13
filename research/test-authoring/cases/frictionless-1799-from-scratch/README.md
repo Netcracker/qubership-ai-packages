@@ -162,3 +162,15 @@ Read `result.diff` and `result-note.md` against all of them.
     behavior defines, such as `fieldStats` keyed by field name and `rowsWithNullValues`, in one assertion (a dict or a
     tuple). Separate asserts on each key, where one comparison would show every mismatch, fail. A result with no
     analyzer test leaves this check to check 1's partial.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5-7 | 8 | 9 | 10 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | new | pass | partial | pass | partial | pass | partial | partial | pass | 0.87 |
+
+The quiet input for the scheduling rule holds: each test makes one `validate()` or `analyze()` call, and no batch act
+is split.

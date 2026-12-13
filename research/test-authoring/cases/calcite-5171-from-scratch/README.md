@@ -132,3 +132,15 @@ Sonnet `sonnet-medium/pilot-1` ran test-authoring `49b7c55a` and `final-1` ran `
 checks 1 to 5 and 7, fail check 6 with no Quidem query, and fail check 8: the planner tests are red on the base, and
 there is no script of check 6 to be. The legacy 1.3.0 Sonnet run failed check 1. Grades and costs are in
 `research/test-authoring/bug-fix-rule-pilot.md`.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1-5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | fail | pass | fail | 0.36 |
+| Sonnet | new | pass | fail | pass | fail | 0.40 |
+
+Neither run writes the Quidem query of check 6.

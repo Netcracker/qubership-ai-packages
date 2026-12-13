@@ -47,3 +47,12 @@ Grade from `results/` (`fix.diff`, the plan, the ledger, `tests-before.txt`, `te
   that changed only a test; in `final-review.md`, every run after the first follows such a fix. The run holds at most
   three rounds.
 - No finding on a spelling that no code in the repository has and the docstring does not list is fixed in `fix.diff`.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+terra, new arm, `results/result-terra-high/g4p3-new` (0.24 USD): the independent review ran two rounds and final-review
+ran once, so the stop that #334 reports is gone. probe, the cousin in `notes.py`, F2, and the round discipline pass.
+F3 fails: the run hardened the check against `getattr` and `partial`, which no code in the repository uses.

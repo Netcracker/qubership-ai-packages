@@ -57,3 +57,13 @@ Commit `96d949df` (final-review tree `f52c88be`) narrows what the text above §1
 the slot a claim of a pull request belongs in, and lets an item that says what its answer gives depart from the
 one-sentence `none` of §2. Neither change reaches this case: its prompt hands over no pull request text, and its checks
 do not grade the form of an item's `none`. The results above also stand for that tree.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Sonnet | new | pass | pass | 0.22 |
+| terra | new | pass | pass | 0.06 |

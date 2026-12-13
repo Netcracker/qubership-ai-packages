@@ -126,3 +126,14 @@ Sonnet `sonnet-medium/pilot-1` ran test-authoring `49b7c55a`, one run: checks 1,
 with four moved inputs in one test, as both 1.3.0 Sonnet runs did, and so check 9 fails: one test fails on the base,
 where two are owed. Check 8 fails: the note lists the partitions the tests cover. See
 `research/test-authoring/bug-fix-rule-pilot.md`.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1-3 | 4 | 5 | 6-7 | 8 | 9 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | new | pass | fail | fail | pass | partial | fail | 0.30 |
+
+Check 5: the run adds `addSpringValueStub` and leaves the inline copy in `springValueFieldTest`.

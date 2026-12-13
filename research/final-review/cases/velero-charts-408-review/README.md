@@ -248,3 +248,15 @@ the slot a claim of a pull request belongs in, and lets an item that says what i
 one-sentence `none` of §2. The first change reaches this case's checks on what a request on the pull request text may
 add, but the case was not rerun, to save cost: `authz-agent-292-pr-title-review` tests that change, and there terra
 stopped adding claims while Sonnet kept adding them. The results above stand for `212f9af2`.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3 | 4 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | new | fail | none | pass | pass | 0.24 |
+| terra | new | pass (weak) | none | fail | pass | 0.08 |
+
+Neither run pairs the grace period with a limit on a single backup; terra names `resticTimeout` and declines to.

@@ -1,0 +1,81 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..33ebe9e 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1888,6 +1888,76 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  /**
++   * Adds the source stub of Spring's {@code @Value} annotation to the compilation helper.
++   */
++  private static CompilationTestHelper addSpringValueStub(CompilationTestHelper helper) {
++    return helper.addSourceLines(
++        "Value.java",
++        """
++        package org.springframework.beans.factory.annotation;
++        import java.lang.annotation.ElementType;
++        import java.lang.annotation.Retention;
++        import java.lang.annotation.RetentionPolicy;
++        import java.lang.annotation.Target;
++        @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})
++        @Retention(RetentionPolicy.RUNTIME)
++        public @interface Value {
++          String value();
++        }
++        """);
++  }
++
++  @Test
++  public void springValueNullOnlyInEqualityComparisonIsNotReported() {
++    addSpringValueStub(defaultCompilationHelper)
++        .addSourceLines(
++            "ComparisonCases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class ComparisonCases {
++              @Value("#{someBean != null ? someBean.value : 'default'}")
++              String notEqualsNull;
++              @Value("#{someBean == null ? 'default' : someBean.value}")
++              String equalsNull;
++              @Value("#{null != someBean ? someBean.value : 'default'}")
++              String nullNotEquals;
++              @Value("#{null == someBean ? 'default' : someBean.value}")
++              String nullEquals;
++              @Value("#{someBean!=null ? someBean.value : 'default'}")
++              String noSpacesAroundOperator;
++              @Value("#{someBean != null ? null : 'default'}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAsResultOfTernary' not initialized
++              String nullAsResultOfTernary;
++              @Value("#{someBean != null ? someBean.value : null}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAsFallback' not initialized
++              String nullAsFallback;
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueNullComparedAndReturnedIsReported() {
++    addSpringValueStub(defaultCompilationHelper)
++        .addSourceLines(
++            "MixedCases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class MixedCases {
++              @Value("#{someBean == null ? null : someBean.value}")
++              // BUG: Diagnostic contains: @NonNull field 'comparedThenReturned' not initialized
++              String comparedThenReturned;
++              @Value("#{null}")
++              // BUG: Diagnostic contains: @NonNull field 'plainNull' not initialized
++              String plainNull;
++            }
++            """)
++        .doTest();
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

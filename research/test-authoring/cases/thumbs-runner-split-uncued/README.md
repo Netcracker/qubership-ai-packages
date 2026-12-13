@@ -19,3 +19,17 @@ As for `thumbs-runner-split-from-scratch`, with this case directory.
 
 The checks of `thumbs-runner-split-from-scratch`, with check 1 graded the same way: a split needs no mention in the
 note, but a loop left whole with `avif` added as a row fails.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | partial | pass | pass | pass | pass | 0.22 |
+| Sonnet | new | pass | pass | pass | pass | pass | 0.26 |
+| terra | old | fail | pass | fail | partial | pass | 0.04 |
+| terra | new | pass | pass | pass | partial | pass | 0.07 |
+
+Without the cues the case separates the arms on check 1 for both models, and on check 3 for terra.
