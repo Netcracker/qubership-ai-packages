@@ -116,7 +116,8 @@ const RULES = {
     'fails the render, " #" cuts it short, and text such as 0123 or 1e3 turns into a number. End it with | quote for ' +
     "a string field; | toJson for a boolean, an int-or-string field, or a fractional number; | int for an integer " +
     "the chart needs, which the schema types as integer and lists as required; for an integer that only reaches a " +
-    "program with its own default, | int64 | quote inside an if that leaves the entry out when kindIs \"invalid\"; " +
+    "consumer with its own default, such as a program's environment or a field such as replicas, an if that leaves " +
+    "the entry out when kindIs \"invalid\", with | int64 | quote in an env value and | int in an integer field; " +
     "toYaml or include piped into nindent for a map or a list (helmchart-authoring §1). A {{ template }} " +
     "action takes no pipe: write include with the same arguments, and pipe that. Mark the line only where " +
     "values.schema.json gives the key an enum and each member renders unchanged as this value; a pattern admits " +
