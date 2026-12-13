@@ -53,12 +53,12 @@ settles for this system. Sort each requirement before you write it as a rule:
   record, cite its rule by what it is about instead (**One home**).
 - **Retelling of the code**: it states what the code happens to do, so a change to the code that leaves the decision
   alone would make the record wrong. Examples are the size of the buffer that a file copy happens to use and the order
-  in which the code happens to write the elements of an XML document. It gets no rule. The rule behind it states the
-  decision at the level it was made, such as "a reader accepts the elements of the document in any order". A requirement
-  that someone chose, such as 50 items per page of a listing, or that **Contract, not mechanism** makes part of the
-  contract, is a **Decision**, also where the code already behaves that way. **Contract, not mechanism** sorts the text
-  of a diagnostic instead. Where you cannot tell whether the requirement is a **Decision**, ask the user; without an
-  answer, write the rule and an open point that asks.
+  in which a seat allocator examines free seats. It gets no rule. The rule behind it states the decision at the level it
+  was made, such as "the allocator assigns the lowest-numbered free seat". A requirement that someone chose, such as 50
+  items per page of a listing, or that **Contract, not mechanism** makes part of the contract, is a **Decision**, also
+  where the code already behaves that way. **Contract, not mechanism** sorts the text of a diagnostic instead. Where you
+  cannot tell whether the requirement is a **Decision**, ask the user; without an answer, write the rule and an open
+  point that asks.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -235,10 +235,11 @@ A rule is one requirement that a checker can turn into a test with a definite re
   interface or of a persisted format that the record decides is part of the contract, and a rule states it. For a
   diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the setting, or
   the member at fault, and, where the accepted values form a set, those values. How the text is worded or formatted
-  belongs in the code, also where someone chose it: "a failed build names the module and the dependency at fault" is a
-  rule, and "the message starts with a capital letter" is not. Where a program matches the text, such as a script that
-  searches for it, the text is a published interface. Where you cannot tell whether a program matches the text, and no
-  one can answer now, keep the text in a rule with an open point that asks, as **Retelling of the code** does.
+  belongs in the code, also where someone chose it: "a circular-reference error names the spreadsheet cells in the
+  cycle" is a rule, and "the message puts each cell address in parentheses" is not. Where a program matches the text,
+  such as a print queue that pauses when a printer message starts with `Out of paper`, the text is a published
+  interface. Where you cannot tell whether a program matches the text, and no one can answer now, keep the text in a
+  rule with an open point that asks, as **Retelling of the code** does.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -312,11 +313,11 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. For an improbable
   input or misconfiguration, write a rule, including one that asks for a diagnostic, only where the failure would
   otherwise go unnoticed or open a security hole: "an import that meets two rows with one key stops and names the key"
-  stays, and a warning for a translation file with an unused key is one to leave out. This holds also where the input
-  asks for the rule, though someone chose it: leave it out, and tell the user which one and why. Where the user still
-  asks for it once its cost is named, it is a **Decision**. Where you cannot tell how likely the case is, write the rule
-  and an open point that asks whether it is worth its cost. A rule that an existing record already states stays in a
-  rewrite (**Rewriting an existing record**); name its cost to the user instead.
+  stays, and a warning for a chessboard theme that gives both colors of the squares one value is one to leave out. This
+  holds also where the input asks for the rule, though someone chose it: leave it out, and tell the user which one and
+  why. Where the user still asks for it once its cost is named, it is a **Decision**. Where you cannot tell how likely
+  the case is, write the rule and an open point that asks whether it is worth its cost. A rule that an existing record
+  already states stays in a rewrite (**Rewriting an existing record**); name its cost to the user instead.
 - **No position words**: "the addresses above" and "the check below" stop working when the text moves. Cite the rule.
 - **No pointer rules**: a rule that only repeats a requirement of another rule, or only says that another rule
   applies, adds a number and no requirement. Leave it out; where an approver needs the link, give it in the
