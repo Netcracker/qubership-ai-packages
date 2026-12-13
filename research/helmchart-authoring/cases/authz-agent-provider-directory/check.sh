@@ -22,7 +22,7 @@ rd=$(mktemp -d "$repo/.case-readdir.XXXXXX")
 trap 'rm -rf "$tmp" "$rd"' EXIT
 git -C "$repo" archive "$base" "$chart" | tar -x -C "$tmp"
 B=$tmp/$chart
-cp "$case_dir/readdir/main.go" "$rd/"
+cp "$case_dir/readdir.go" "$rd/main.go"
 (cd "$repo" && go build -o "$tmp/readdir" "./$(basename "$rd")") || { echo "FAIL setup: readdir does not build"; exit 1; }
 
 render() { helm template t "$C" -f "$dev" "$@"; }

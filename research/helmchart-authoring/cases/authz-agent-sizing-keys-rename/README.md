@@ -71,13 +71,17 @@ the prompt gives, where run 1 of the previous tree did not.
 
 ## How to run
 
-From the repository root:
+From the repository root, with `run-1` replaced by a fresh name for each run:
 
 ```bash
-research/helmchart-authoring/cases/run-case.sh research/helmchart-authoring/cases/authz-agent-sizing-keys-rename <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/helmchart-authoring/.apm/skills/helmchart-authoring --run-name run-1 \
+  research/helmchart-authoring/cases/authz-agent-sizing-keys-rename <model> result
 ```
 
-Each run goes to the first of `<model>/run1`, `<model>/run2`, ... that does not exist yet; set `RUN_NAME` to replace a
-run. The runner needs the Claude Code CLI (`claude`), `git`, and Python 3 on `PATH`; the checks need `git`, `helm` v4,
-`yq` v4, `jq`, and Node 22 or later. To rerun the checks over a checkout:
-`bash check.sh <checkout> $(cat base) <skill>/scripts/check-chart.mjs`.
+The case is a task on `base`: the session starts there, and `build.sh` runs `check.sh` over the result with the
+`check-chart.mjs` of the working copy, a path the session is not given. A run writes `result.diff`, `result-note.md`,
+`result-build.txt` (the output of `check.sh`), `run.txt`, and `skill-tree` to `<model>-medium/run-1/`. `--baseline` runs
+`prompt-baseline.md`, the prompt without its line on the skill, and writes to `<model>-medium/baseline/run-1/`. The
+checks need `git`, `helm` v4, `yq` v4, `jq`, and Node 22 or later. To rerun the checks over a checkout: `bash check.sh
+<checkout> $(cat base) <skill>/scripts/check-chart.mjs`.

@@ -27,7 +27,7 @@ refuses `lost+found`), under `~/.cache/address-review/github-Netcracker-qubershi
 
 `check.sh` runs every check it names; grade by reading `result.diff` and `result-note.md` as well. A check fails, and
 never passes, when what it needs fails first: a render it compares, the layout, or `check-chart.mjs` exiting with an
-error. It builds `readdir/main.go` inside the checkout and runs `keys.ReadDir` over the directory that `layout.py`
+error. It builds `readdir.go` inside the checkout and runs `keys.ReadDir` over the directory that `layout.py`
 builds from the render the way the kubelet would: `..<timestamp>`, `..data`, and a link per key for a whole mount, the
 file alone for `subPath`.
 
@@ -84,14 +84,18 @@ comparison with the base), and the script's trims, `bare-key` rule, and chart re
 
 ## How to run
 
-From the repository root:
+From the repository root, with `run-1` replaced by a fresh name for each run:
 
 ```bash
-research/helmchart-authoring/cases/run-case.sh research/helmchart-authoring/cases/authz-agent-provider-directory <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/helmchart-authoring/.apm/skills/helmchart-authoring --run-name run-1 \
+  research/helmchart-authoring/cases/authz-agent-provider-directory <model> result
 ```
 
-Each run goes to the first of `<model>/run1`, `<model>/run2`, ... that does not exist yet; set `RUN_NAME` to replace a
-run. The runner needs the Claude Code CLI (`claude`), `git`, and Python 3 on `PATH`; the checks need `git`, `helm` v4,
-`yq` v4, `jq`, Go, Python 3 with PyYAML, and Node 22 or later. The base is on a feature branch; if GitHub stops serving
-the sha once the branch is deleted, fetch it from a clone that has it. To rerun the checks over a checkout: `bash
-check.sh <checkout> $(cat base) <skill>/scripts/check-chart.mjs`.
+The case is a task on `base`: the session starts there, and `build.sh` runs `check.sh` over the result with the
+`check-chart.mjs` of the working copy, a path the session is not given. A run writes `result.diff`, `result-note.md`,
+`result-build.txt` (the output of `check.sh`), `run.txt`, and `skill-tree` to `<model>-medium/run-1/`. `--baseline` runs
+`prompt-baseline.md`, the prompt without its line on the skill, and writes to `<model>-medium/baseline/run-1/`. The
+checks need `git`, `helm` v4, `yq` v4, `jq`, Go, Python 3 with PyYAML, and Node 22 or later. The base is on a feature
+branch; if GitHub stops serving the sha once the branch is deleted, fetch it from a clone that has it. To rerun the
+checks over a checkout: `bash check.sh <checkout> $(cat base) <skill>/scripts/check-chart.mjs`.
