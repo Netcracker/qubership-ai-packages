@@ -281,8 +281,8 @@ tell which family it is in: `**Family.**` the property sentence and the earlier 
 `same_property`, each with its `fix_shape`, or `none` and why each earlier fix is unrelated; and
 this fix's shape.
 
-Skip the step for an item whose fix is not substantive as §6 defines it: a typo in prose, a renamed private identifier,
-a comment that only restates what the code plainly does. Write in the plan that you skipped it, and why.
+Skip the step for an item whose fix is not a reviewable change (§6): a typo in prose, a renamed private identifier, a
+comment that only restates what the code plainly does. Write in the plan that you skipped it, and why.
 
 For the remaining items, spawn a **fresh** subagent for the plan review (`subagent_type: general-purpose`):
 
@@ -454,13 +454,14 @@ loop or stop.
 
 Go back to §2 while `ledger-apply` reports `"stop": false`; when it stops the loop, its `stop_reason` says why.
 
-**A substantive change after the loop has stopped**, one to code, tests, a requirement, a contract, or what the text
-says the code does, goes back to §2 as a new round, so that both reviewers see it, whatever step makes it: a fix for a
-test that `teeth.py --all` shows no longer fails (below), for a failed handoff check, a §6a edit, or a `final-review`
-finding (§6b). An edit to wording alone is not one. Where the user stopped the run, or `max_rounds` leaves no round
-(`snapshot` refuses one), ask the user whether to run one more round, raising `max_rounds` in `state.json` where
-`snapshot` refuses, or to make the change without one. A change made without a round leaves the run not `clean`: run
-`report` again, and name in the summary the change and what it answers.
+**A reviewable change after the loop has stopped**, one that changes behavior, a test's verdict, a requirement, a
+contract, or a claim that a comment or document in the change makes about the code, goes back to §2 as a new round, so
+that both reviewers see it, whatever step makes it: a fix for a test that `teeth.py --all` shows no longer fails
+(below), for a failed handoff check, a §6a edit, or a `final-review` finding (§6b). An edit to wording alone is not one,
+and neither is an edit of the pull request's title or description. Where the user stopped the run, or `max_rounds`
+leaves no round (`snapshot` refuses one), ask the user whether to run one more round, raising `max_rounds` in
+`state.json` where `snapshot` refuses, or to make the change without one. A change made without a round leaves the run
+not `clean`: run `report` again, and name in the summary the change and what it answers.
 
 In a run the user asked for, offer a stop after each round, except as §1 says for a session without `AskUserQuestion`. A
 run the automatic trigger started goes on until `ledger-apply` stops it. To end early:
@@ -499,8 +500,8 @@ The system can purge the run directory under `$TMPDIR`. Save it if you need to r
 Two things reach this step: the `deferred` prose findings from every round, and whatever the fixes left stale that §5c
 did not catch. Both are closed **once**, after the loop has stopped and before §6b, never between rounds. A prose edit
 between rounds lands in the next snapshot, and both reviewers spend that round reading rewritten comments. An edit here
-that is substantive as §6 defines it, such as a docstring that now names an exception the code raises, is a change after
-the loop has stopped (§6). The report keeps describing the snapshot its last round reviewed: wording edits alone are no
+that is a reviewable change (§6), such as a docstring that now names an exception the code raises, is a change after the
+loop has stopped (§6). The report keeps describing the snapshot its last round reviewed: wording edits alone are no
 reason to run `report` again, and a rerun would no longer call the run `clean`.
 
 **One pass over the ledger** — when the deferred list is short and specific, which is the common
@@ -542,10 +543,10 @@ whole diff from `base_oid` to the tree, the original task statement (`task.md` w
 `report.md`. Include the other applicable inputs from `final-review` §1, including the title, description, and
 merge base of any open pull or merge request. Let the subagent use the session's default model.
 
-Act on the substantive findings only. One that asks for a substantive change as §6 defines it is a change after the loop
-has stopped (§6), and §6a and §6b run again after it; one that changes wording alone is fixed directly, and the handoff
-check repeats. Taste findings are recorded in the summary and not acted on unless the user asks. Do not run this pass
-between rounds: it reads the change whole, and a change still moving gives it nothing stable to read.
+Act on the substantive findings only. One that asks for a reviewable change is a change after the loop has stopped (§6),
+and §6a and §6b run again after it; one that changes wording alone is fixed directly, and the handoff check repeats.
+Taste findings are recorded in the summary and not acted on unless the user asks. Do not run this pass between rounds:
+it reads the change whole, and a change still moving gives it nothing stable to read.
 
 ## Reviewing a document
 
