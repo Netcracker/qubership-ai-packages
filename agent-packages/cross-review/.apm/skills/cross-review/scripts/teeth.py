@@ -70,8 +70,9 @@ rather than a hand-written loop:
   watching drops change events under load and then skips the compile task as up-to-date, which
   yields a green run over unmodified code;
 * and with --rerun, because a revert restores the tree to a state the build has already seen, so an
-  up-to-date or cached test task writes no report at all and the run has nothing to read. --rerun
-  forces only the tasks named on the command line, so compilation stays incremental.
+  up-to-date or cached test task writes no report at all and the run has nothing to read. Gradle
+  applies --rerun to the task named just before it, the last one, so name one test task per command;
+  compilation stays incremental.
 """
 
 import argparse

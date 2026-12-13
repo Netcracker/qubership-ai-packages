@@ -36,9 +36,9 @@ Before `init`, check that Claude Code provides `Agent` and background Bash, and 
 `final-review` (§6b). If a prerequisite is missing, report it and stop before starting either reviewer.
 
 A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below says
-to ask, make neither choice: leave the change the question decides unmade, leave its finding as it stands (an open item
-gets no decision, as §5a says for a paused item), and name the question in the summary. Where the scope itself is
-unclear, stop before `init` and say what is missing.
+to ask, make neither choice: leave the change the question decides unmade, pause its finding as §5a says where it is
+blocking, record it as `deferred` with the question as its rationale where it is not, and name the question in the
+summary. Where the scope itself is unclear, stop before `init` and say what is missing.
 
 Pick the scope from what the user asked for. If it is unclear, ask with AskUserQuestion:
 
@@ -56,12 +56,12 @@ A `file:` run reviews the document, not a diff, and several steps below change f
 python3 $S init --scope base:main --max-rounds 6 --task <file>
 ```
 
-**Pass `--task` whenever you know what the change is for**, which is nearly always: write the issue, the user's
-request, or the prompt the change answers to a file and name it. `init` copies it into the run as `task.md`, and both
-reviewers are told what the change is meant to do. Without it they can review the diff only for defects: neither can
-tell that it solves an adjacent problem, or that a bug fix makes the symptom rarer without a proven cause. Those are
-the two most expensive things a review can miss, and the task statement is the only input that lets a reviewer see
-them.
+**Pass `--task` whenever you know what the change is for**, which is nearly always: write the issue, the user's request,
+or the prompt the change answers to a file outside the repository, such as under `$TMPDIR`, and name it, since a file in
+the working tree joins the change under review. `init` copies it into the run as `task.md`, and both reviewers are told
+what the change is meant to do. Without it they can review the diff only for defects: neither can tell that it solves an
+adjacent problem, or that a bug fix makes the symptom rarer without a proven cause. Those are the two most expensive
+things a review can miss, and the task statement is the only input that lets a reviewer see them.
 
 `init` pins the left edge once. It uses the commit's parent, the merge base with the branch, or the current HEAD.
 For `commit:<sha>`, the first snapshot requires a clean checkout of that commit. Each later snapshot includes your
@@ -300,11 +300,11 @@ For the remaining items, spawn a **fresh** subagent for the plan review (`subage
 Read the verdicts. Answer each objection with evidence added to the plan, or revise the item; a revision that widens a
 rule takes the check of §5, *Check what a wider fix could silence*. Send the items that changed materially back for one
 more pass, including an amendment made when the code shows an assumption false, and hold work on each until it returns.
-After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own. Where
-none stands, a blocking item is paused: the plan marks it paused (`## F-007 — paused`), the fix report gives it no
-decision, `ledger-apply --allow-partial` applies the others and keeps it open, and the report lists it among the items
-remaining. A non-blocking item is not paused, since without a decision it keeps an earlier one, such as a rejection:
-decide it (§5c). Record each departure from the plan in the fix report (§5c).
+After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own. Where none
+stands, a blocking item is paused: the plan marks it paused (`## F-007 — paused`), any edit made for it is undone, the
+fix report gives it no decision, `ledger-apply --allow-partial` applies the others and keeps it open, and the report
+lists it among the items remaining. A non-blocking item is not paused, since without a decision it keeps an earlier one,
+such as a rejection: decide it (§5c). Record each departure from the plan in the fix report (§5c).
 
 ## 5b. Fix
 
@@ -344,9 +344,9 @@ Only a test that ran and passed at baseline can demonstrate the regression. Inve
 do not establish the named expectation, and `NO TEETH` when the revert exposes no new failure. Treat `NO RESULT`
 as missing evidence. Resolve the build or report problem and rerun before claiming verification.
 
-Where the command starts with `gradle` or `gradlew`, the runner passes `--rerun` to force the named tasks to write fresh
-reports and `--no-watch-fs` to avoid missed file changes. For other persistent build tools, check how to disable stale
-file tracking.
+Where the command starts with `gradle` or `gradlew`, the runner appends `--rerun`, which forces the task named last to
+write fresh reports, so name one test task per command, and `--no-watch-fs` to avoid missed file changes. For other
+persistent build tools, check how to disable stale file tracking.
 
 ### Mutation testing on the changed lines, where the build has it
 
@@ -419,8 +419,9 @@ Answer all four per fixed item, one clause each, in its `evidence`. Use `n/a` wh
 4. **What did the plan say, and does the code say it?** The §5c verdict: `implements`, or the
    deviation and why it stands.
 
-Write the fix report for the current `round`, with one decision per finding ID that §5a did not pause. Copy
-`merged_digest` from the merge command or `status`. If it changes, reassess the findings before applying decisions.
+Write the fix report for the current `round` to `<review_dir>/rounds/<N>/fix-report.json`, with one decision per finding
+ID that §5a did not pause. Copy `merged_digest` from the merge command or `status`. If it changes, reassess the findings
+before applying decisions.
 
 ```json
 { "round": 2, "merged_digest": "sha256:...",
@@ -586,8 +587,8 @@ What changes against the steps above:
   AsciiDoc document their `symbol` is the nearest heading above the lines, so the ledger and the `same_site` check of
   §5 match them by section, and findings under different headings never pair. Any other format, such as
   reStructuredText or plain text, gets no symbol: the ledger then matches on titles and lines alone, and `same_site`
-  lists only the item's own earlier fix, so check yourself whether a new finding is a section an earlier round
-  already fixed.
+  lists only the item's own earlier fix, so check yourself whether a new finding gets wrong a property an earlier
+  round fixed, and where it does, fix the property where it is owned rather than add one more case.
 - **Decide a wording finding in the round that raised it.** §5 defers a comment's wording to §6a, which a document
   run does not reach, so fix it or reject it there.
 - **Skip 5a, 5b, and the diff check of 5c.** A fix to a plan is an edit of the plan, and the next round reviews that

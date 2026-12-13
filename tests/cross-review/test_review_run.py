@@ -561,6 +561,16 @@ class ReviewRunTest(ReviewRunCase):
         self.assertTrue(self.emitted("status")["next"].startswith("transcribe the review in "),
                         self.emitted("status")["next"])
 
+    def test_status_with_a_prose_only_codex_review_and_no_claude_report_says_to_transcribe_it(self):
+        self.start_run(max_rounds=1, legs="codex,claude")
+        n = self.emitted("snapshot")["round"]
+        with open(self.round_file(n, "codex.last.md"), "w", encoding="utf-8") as f:
+            f.write("The change looks correct.\n")
+        self.run_script("codex-extract")
+        self.run_script("register-agent", "--role", "reviewer", "--name", "rvw-r1", "--agent-id", "a1")
+        self.assertTrue(self.emitted("status")["next"].startswith("transcribe the review in "),
+                        self.emitted("status")["next"])
+
     def test_status_after_both_reviews_say_to_merge(self):
         self.start_run(max_rounds=1, legs="codex,claude")
         n = self.emitted("snapshot")["round"]
@@ -1240,6 +1250,25 @@ class ReviewRunTest(ReviewRunCase):
         verdict, notes = self.report()
         self.assertEqual("incomplete", verdict)
         self.assertIn("plan.md changed after round 1 copied it", notes[0])
+
+    def test_a_degraded_last_round_still_says_that_no_round_reviewed_a_later_document_edit(self):
+        plan = self.plan_outside_repo()
+        self.start_document_run(plan, max_rounds=1)
+        n = self.emitted("snapshot")["round"]
+        self.file_report(n, [])
+        with open(self.round_file(n, "claude.findings.json"), encoding="utf-8") as f:
+            report = json.load(f)
+        report["status"] = "failed"
+        with open(self.round_file(n, "claude.findings.json"), "w", encoding="utf-8") as f:
+            json.dump(report, f)
+        self.run_script("merge-prep")
+        self.run_script("merge-auto")
+        self.decide(n, [])
+        with open(plan, "a", encoding="utf-8") as f:
+            f.write("An edit no round reviewed.\n")
+        verdict, notes = self.report()
+        self.assertEqual(("items remaining", True), (verdict, any("plan.md changed after round 1" in x for x in notes)),
+                         "(report verdict, a note says no round reviewed the edit)")
 
     def test_a_document_run_whose_document_is_unchanged_since_the_last_round_is_clean(self):
         self.start_document_run(self.plan_outside_repo(), max_rounds=1)

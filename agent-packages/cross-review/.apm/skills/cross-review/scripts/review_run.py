@@ -1895,6 +1895,17 @@ def merge_phase(rd: Path, entry: Dict[str, Any], declared: List[str]) -> str:
     return "ledger-apply" if entry.get("blocking_out") is None else "done"
 
 
+def prose_review_pending(rd: Path) -> bool:
+    """Return whether codex-extract marked the round's Codex report failed while codex.last.md holds a review."""
+    prose = rd / "codex.last.md"
+    if not prose.is_file() or not prose.read_text("utf-8", "replace").strip():
+        return False
+    try:
+        return json.loads((rd / "codex.findings.json").read_text("utf-8"))["status"] == "failed"
+    except (OSError, ValueError, KeyError, TypeError):
+        return False  # no report yet, or one merge-prep will name as broken
+
+
 def cmd_status(args: argparse.Namespace) -> None:
     d = resolve_dir(args.dir, args.repo)
     state = read_state(d)
@@ -1920,17 +1931,6 @@ def cmd_status(args: argparse.Namespace) -> None:
         nxt = "; ".join(steps)
     elif phase == "merge-prep":
         nxt = "review_run.py merge-prep %d" % n
-        codex = rd / "codex.findings.json"
-        prose = rd / "codex.last.md"
-        if "codex" in declared and prose.is_file() and prose.read_text("utf-8", "replace").strip():
-            try:
-                extracted = json.loads(codex.read_text("utf-8"))["status"]
-            except (ValueError, KeyError, TypeError):
-                extracted = None  # merge-prep names what is wrong with the file
-            if extracted == "failed":
-                # codex-extract found no structured review, but codex wrote one as prose; merging now would count a
-                # review that ran as a failed one.
-                nxt = "transcribe the review in %s into %s with status ok (§4), then %s" % (prose, codex, nxt)
     elif phase == "merge":
         nxt = merge_command(rd, n, declared)
     elif phase == "ledger-apply":
@@ -1939,6 +1939,12 @@ def cmd_status(args: argparse.Namespace) -> None:
         nxt = "review_run.py report"
     else:
         nxt = "review_run.py snapshot"
+    if nxt != "review_run.py report" and phase in ("review", "merge-prep") and "codex" in declared \
+            and prose_review_pending(rd):
+        # codex-extract found no structured review, but codex wrote one as prose; merging before it is transcribed
+        # counts a review that ran as a failed one.
+        nxt = "transcribe the review in %s into %s with status ok (§4); then %s" % (
+            rd / "codex.last.md", rd / "codex.findings.json", nxt)
 
     summary = {
         "review_dir": str(d), "run_id": state["run_id"], "repo_root": state["repo_root"],
@@ -2061,6 +2067,8 @@ def cmd_report(args: argparse.Namespace) -> None:
             lines += ["> The reviewers of round %d read a tree that changed while they read it." % last["n"], ""]
     elif open_blocking or undecided or degraded:
         verdict = "items remaining"
+        if unconfirmed:
+            lines += ["> No round reviewed the final code: %s" % unconfirmed, ""]
     elif unconfirmed:
         verdict = "incomplete"
         lines += ["> No round reviewed the final code: %s" % unconfirmed, ""]
