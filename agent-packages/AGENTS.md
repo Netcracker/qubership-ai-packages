@@ -95,6 +95,10 @@ consumer's `apm_modules/`.
 - **A failed check goes through `agent-instruction-authoring` rule *Name the class before fixing a failed case* before
   the skill text changes,** and the change through its rules *Check a change where it should not fire* and *Review a
   change without the case* before it is committed.
+- **In a skill that has cases, every instruction a change adds, or changes in what it asks or when it applies, gets a
+  check in a case that the results of the skill before the change fail and the results after it pass.** Where the
+  runner cannot run any input on which the instruction applies, the pull request names the instruction as untested and
+  says why.
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
 - **Commit results and draw conclusions from the target models, at least two runs per cell, at the runner's default
