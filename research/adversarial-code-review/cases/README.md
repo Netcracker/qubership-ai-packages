@@ -89,9 +89,10 @@ commit them as the runner wrote them, and edit no `README.md`.
    result; keep it and go on.
 4. Run the two `review-delivery` render cases twice on each of Opus, Sonnet, `gpt-6.2-sol`, and `gpt-6.1-terra`, as
    `research/review-delivery/README.md` says, with run names `g8-1` and `g8-2`.
-5. Commit the results of each model as one commit, `test(adversarial-code-review): run the #247 matrix on <model> at
-   <head sha>, ungraded`, with the costs from each `run.txt` in its body. Push to a branch of your fork that starts at
-   the head of #247, and link it in a comment on #247.
+5. Commit the results of each model as one commit,
+   `test(adversarial-code-review): run the #247 matrix on <model> at <head sha>, ungraded`, with the costs from each
+   `run.txt` in its body. Push to a branch of your fork that starts at the head of #247, and link it in a comment on
+   #247.
 
 The `authz-agent-205-r2-plan-from-earlier-round` case runs no review, and the runner has no Codex harness for a review
 case, so neither is in the matrix.

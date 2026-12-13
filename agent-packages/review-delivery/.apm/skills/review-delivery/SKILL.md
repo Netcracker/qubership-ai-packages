@@ -113,6 +113,7 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
         // computed from its own clock.
   ```
   ````
+
 - `retest` is not rendered here: the ledger and the next round read it from `review.json`.
 - The lead-ins `Problem:` and `Proposed solution:` are plain text, not bold.
 - Each paragraph is one line, with no hard wraps: the platform wraps it.

@@ -51,7 +51,7 @@ Seams:
 > You plan how to split the review of a large change between several reviewers, before the review starts. Each reviewer
 > reads one shard of the code line by line, so code that has to be understood together stays in one shard. The code map
 > is `<work>/shards/map.md`; the change is `git -C <workspace> diff <base>...<head>`; the description and discussion are
-> in `<work>/input.md`. <question> Do not review the code and do not write findings.
+> in `<work>/input.md`. `<question>` Do not review the code and do not write findings.
 >
 > Write `<work>/shards/plan-<question name>.md`: the shards (each with its files and line ranges, its added lines of
 > code and of tests, and the contract that ties its files together), the seams (contracts between two shards where a
@@ -123,22 +123,22 @@ adds or changes no test, the section holds one entry that says so.
 
 Give a subagent that holds one axis over one shard this brief:
 
-> You are one reviewer of a pull request, responsible for the `<axis>` axis over the shard `<shard>` only. Read `<skill
-> dir>/references/axes/<axis>.md` and `<skill dir>/references/finding-rules.md` first and follow them. The shard's files
-> and line ranges are in `<work>/shards/PLAN.md`: read every function in them fully, and the tests that exercise them.
-> Read a deleted file at the merge base (`git -C <workspace> show $(git -C <workspace> merge-base <base>
-> <head>):<path>`), and its former callers at the head. Read outside the shard to understand a caller or a type, but
-> report findings only about code in the shard; where `PLAN.md` lists seams, they belong to another reviewer. The review
-> input is `<work>/input.md`; the code at the reviewed head is in `<workspace>`; the change is `git diff
-> <base>...<head>`. Where `<work>/measure/` exists, its `README.md` says what was measured. Out of scope: `<exclusions
-> or "nothing">`. To run anything, add your own worktree first (`git -C <workspace> worktree add <work>/axes/<name>-wt
-> <sha>`) and run there, never in `<workspace>`. Where a `major` finding can be shown by a test, show it in your
-> worktree and put the test in `reproducer`. Write your findings as a JSON array of finding records (the `finding`
-> definition in `<schema>`, without `id` and `class`) to `<work>/axes/<name>.json`, and `[]` if there are none, and what
-> you read to `<work>/axes/<name>-coverage.md`, in the coverage format of `<skill dir>/references/sharding.md`. Do not
-> edit the workspace, run nothing that writes outside `<work>` except the caches a build tool fills on its own while
-> building, which stay where the tool keeps them, and post nothing. Reply with the number of findings per severity and
-> the skills you loaded.
+> You are one reviewer of a pull request, responsible for the `<axis>` axis over the shard `<shard>` only. Read
+> `<skill dir>/references/axes/<axis>.md` and `<skill dir>/references/finding-rules.md` first and follow them. The
+> shard's files and line ranges are in `<work>/shards/PLAN.md`: read every function in them fully, and the tests that
+> exercise them. Read a deleted file at the merge base
+> (`git -C <workspace> show $(git -C <workspace> merge-base <base> <head>):<path>`), and its former callers at the head.
+> Read outside the shard to understand a caller or a type, but report findings only about code in the shard; where
+> `PLAN.md` lists seams, they belong to another reviewer. The review input is `<work>/input.md`; the code at the
+> reviewed head is in `<workspace>`; the change is `git diff <base>...<head>`. Where `<work>/measure/` exists, its
+> `README.md` says what was measured. Out of scope: `<exclusions or "nothing">`. To run anything, add your own worktree
+> first (`git -C <workspace> worktree add <work>/axes/<name>-wt <sha>`) and run there, never in `<workspace>`. Where a
+> `major` finding can be shown by a test, show it in your worktree and put the test in `reproducer`. Write your findings
+> as a JSON array of finding records (the `finding` definition in `<schema>`, without `id` and `class`) to
+> `<work>/axes/<name>.json`, and `[]` if there are none, and what you read to `<work>/axes/<name>-coverage.md`, in the
+> coverage format of `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside
+> `<work>` except the caches a build tool fills on its own while building, which stay where the tool keeps them, and
+> post nothing. Reply with the number of findings per severity and the skills you loaded.
 
 `<name>` is `<axis>--<shard>`.
 
