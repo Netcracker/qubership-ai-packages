@@ -70,15 +70,15 @@ file or `--set` that sets a key to `null` removes it before the schema is checke
 the key a default other than null; for another key, the null can reach the schema. `type: integer` in the schema refuses
 `2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the manifest, as a port
 it also writes into `containerPort` or a probe, the schema lists the key and each map above it in `required`, inside the
-mode that needs it, and the cast is enough. Where the value only reaches a program that has a default of its own, the
-key is not `required` and its schema admits null, in its `type` as `["integer", "null"]` does and in its `enum` where it
-has one, so an operator's null passes whether or not `values.yaml` lists the key, and the template leaves the entry out
-for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and `false`, and
-`hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that prints nothing for a null value,
-so the program falls back to its default (§5). A value the schema cannot type, such as a duration that has to parse, is
-checked in a helper that `fail`s with the key's name. Where the chart's own deployments render with
-`--skip-schema-validation`, what the chart needs from the schema, such as a `required` key, a closed object, or a type a
-cast relies on, also has a template guard.
+mode that needs it, and the cast is enough. Where the value only reaches a consumer that has a default of its own, a
+program or Kubernetes for an optional field such as a Deployment's `replicas`, the key is not `required` and its schema
+admits null, in its `type` as `["integer", "null"]` does and in its `enum` where it has one, so an operator's null
+passes whether or not `values.yaml` lists the key, and the template leaves the entry out for an unset key, with an `if`
+around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and `false`, and `hasKey` passes a key set to null,
+which the cast then renders as `0`) or a helper that prints nothing for a null value, so the consumer falls back to its
+default (§5). A value the schema cannot type, such as a duration that has to parse, is checked in a helper that `fail`s
+with the key's name. Where the chart's own deployments render with `--skip-schema-validation`, what the chart needs from
+the schema, such as a `required` key, a closed object, or a type a cast relies on, also has a template guard.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
@@ -176,7 +176,7 @@ not exist; give the path no values key, or render the one key into both places.
   give the ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it
   readable by both revisions; Helm deletes the old name at upgrade, so with a new name an old replica whose `env` or
   `envFrom` names it without `optional: true` and restarts before the rollout ends fails to start, so such a ConfigMap
-  stays readable by both revisions instead.
+  keeps its name, stays mutable, and stays readable by both revisions instead.
 - A file that an init container or an entrypoint copies into an `emptyDir` lives as long as the Pod, not the
   container. A Secret entry removed later stays in the copy across container restarts, so text that tells the operator
   how to apply a change says to recreate the Pod (`kubectl rollout restart`, or deleting the Pods under `OnDelete`,
@@ -271,11 +271,11 @@ the note carries is `change-description-authoring`.
 Where the chart and the application it deploys are maintained together, a `required`, a `fail`, or a schema rule rejects
 a mistake at render, earlier than the application would. A deployment without the chart runs none of them, and one with
 `--skip-schema-validation` skips the schema (§1). So a chart change does not remove or relax a check in the application
-because the chart now makes it, and a template does not apply a default or a normalization that the application depends
-on, such as a port the template fills in with `default`, unless the application applies it too. The reverse holds as
-well: the chart may refuse a value earlier than the application would, and never refuses one the application accepts and
-the chart can render as set, such as an unset variable for which the application has a default. A value that the chart
-computes for its own manifests and never passes to the application is outside this rule.
+because the chart now makes it, and the chart does not supply a default or a normalization that the application depends
+on, such as a port the template fills in with `default` or `values.yaml` sets, unless the application applies it too.
+The reverse holds as well: the chart may refuse a value earlier than the application would, and never refuses one the
+application accepts and the chart can render as set, such as an unset variable for which the application has a default.
+A value that the chart computes for its own manifests and never passes to the application is outside this rule.
 
 ## 6. Check the chart
 
@@ -289,16 +289,16 @@ computes for its own manifests and never passes to the application is outside th
   schema validation say nothing when a guard is deleted or edited into a no-op, and only the render of a shipped
   values file shows a guard that rejects a key the chart still uses.
 - **A key whose schema type stands in for a guard (§1) has a render test that sets it to null,** with `--set
-  <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a program with
+  <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer with
   its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema edit
   that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
 - **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the field with
   the value it should hold, the input itself where the template passes it through.** A grep or awk over the rendered
   text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a quote. Set a string key to text that
   holds an apostrophe, a double quote, a backslash, a colon followed by a space, and a space followed by `#`, such as
-  `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads backslashes itself, and assert that the
-  decoded field equals it. A key whose schema refuses such text gets the most demanding value its schema admits instead.
-  To decode, copy the render into a throwaway chart and parse it there with `fromYaml`:
+  `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads backslashes itself, and assert the
+  decoded field. A key whose schema refuses such text gets the most demanding value its schema admits instead. To
+  decode, copy the render into a throwaway chart and parse it there with `fromYaml`:
 
   ```bash
   decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
@@ -336,8 +336,10 @@ computes for its own manifests and never passes to the application is outside th
   change does not touch, is reported, in the change description or an issue, and neither fixed nor marked in passing;
   where such findings keep the script out of CI, fail the job only on the findings, in its `--json` output, whose action
   holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists them (the action runs
-  from `line` to `endLine`), and on the findings the base commit's run lacks, compared by file, rule, and `expr`, since
-  a change to a line around an action can expose a finding on it. A run that exits 2 fails the job.
+  from `line` to `endLine`), and on the findings the base commit's run lacks, compared by file, rule, and `expr`, with
+  both runs and the diff made from the repository root so that the paths match and with a renamed file matched to its
+  base path (`git diff -M`), since a change to a line around an action can expose a finding on it. A run that exits 2
+  fails the job.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
