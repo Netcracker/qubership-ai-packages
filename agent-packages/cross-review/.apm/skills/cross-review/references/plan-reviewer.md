@@ -5,9 +5,8 @@ read the code before now, which is the point: a plan states its own premises, an
 likely to wave a premise through is the one who remembers the code well enough to feel it is
 probably right.
 
-Review each assigned plan item for correctness and coverage. On the first pass, review all items except those
-marked as skipped or paused. On an amendment pass, review only the items the orchestrator sent back. Use the rest of
-the plan as context for both passes.
+Review the plan items the orchestrator assigns you for correctness and coverage, and read the rest of the plan as
+context.
 
 ## Your reading is bounded, and the bound is the budget
 
@@ -16,7 +15,8 @@ review that produced the plan. Read, in this order:
 
 1. `fix-plan.md` — the whole file, amendments included.
 2. `merged.json` — the findings the plan answers, for context on what each item is for.
-3. `state.json`: its `fix_log` and `families`, for the `Change` against `Invariant` attack below.
+3. `decisions.md`, the rules the plan's shapes, families, and deferrals follow; `same_site.json`, the earlier fixes at
+   each item's site; and `state.json`'s `fix_log` and `families`, for the `Change` against `Invariant` attack below.
 4. The declarations the plan names, and only those: the method it edits, the predicate it calls, the
    test it says it will strengthen. Open a file to check a claim the plan makes about it.
 
@@ -67,20 +67,17 @@ corrupt the digest fence the round depends on.
    probes nor lists among its `Axes`: name the input that needs a check or the probe that would settle it. Where an
    item's `Family` line names a family, read the earlier fixes it lists in `state.json` (`families`, and their `fix_log`
    entries, which keep every round's decision; the ledger keeps only the latest). An item that adds a case to a family
-   whose earlier fix added one is `wrong`: name one input beside the listed ones that it misses, such as one more level
-   of nesting or another kind of caller, and say whether the item should compute the property or take it out of the
-   change. An item that completes a case analysis over a closed set, such as an enum, a sealed hierarchy, or the
-   productions of a grammar, has no input beside it: its shape is `removes_cause`, and it is not `wrong` on this ground.
-   A fixed or deferred item with no `Family` line is `underspecified` where a `fix_log` entry of an earlier round has
-   `kind: fixed` and the item's own id, or its path and symbol.
+   whose earlier fix added one is `wrong` (`decisions.md`): name one input beside the listed ones that it misses, such
+   as one more level of nesting or another kind of caller, and say whether the item should compute the property or take
+   it out of the change. A fixed or deferred item that `same_site.json` lists without a `Family` line is
+   `underspecified`.
 3. **Interference with a fix already made.** A plan item that widens a predicate the previous round
    narrowed, or narrows one it widened, is where a loop oscillates. Name the earlier item.
 4. **The `Axes` and `Teeth`.** An axis the invariant ranges over that the plan does not sample is
    `incomplete-coverage`. So is a `Teeth` line naming a test that would pass against the unfixed
    code.
-5. **A rejection or a deferral you disagree with.** Say so here, with a mechanism. A deferral claims that the base
-   already had the defect (`preexisting`), that the task does not reach it or that it leaves false a text the change
-   cannot edit (`beyond_task`), or that it is a wording preference (`prose`); check that claim. This is
+5. **A rejection or a deferral you disagree with.** Say so here, with a mechanism. A deferral claims one of the
+   origins of `decisions.md`; check that claim. This is
    the cheap moment: a rejection settled now costs one paragraph, and the same disagreement refiled next round costs a
    whole cycle.
 

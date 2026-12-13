@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -356,7 +357,7 @@ def cmd_init(args: argparse.Namespace) -> None:
     emit({"review_dir": str(d), "run_id": run_id, "pointer": str(ptr),
           "reviewer_name": "rvw-%s-claude" % run_id,
           "task": str(task_path) if task_path else None,
-          "next": "review_run.py snapshot"})
+          "next": next_text(next_action(d, state))})
 
 
 def active_run(ptr: Path) -> Optional[Tuple[str, str, int]]:
@@ -549,7 +550,7 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
     write_state(d, state)
     emit({"round": n, "review_dir": str(d), "target": target,
           "reviewer_name": "rvw-%s-claude" % state["run_id"],
-          "next": "review_run.py codex-cmd %d" % n})
+          "next": next_text(next_action(d, state))})
 
 
 def candidate_patch(repo: Path, before: str, after: str) -> str:
@@ -1024,12 +1025,6 @@ def cmd_validate(args: argparse.Namespace) -> None:
 # --------------------------------------------------------------------------- merging
 
 
-def merge_command(rd: Path, n: int, declared: List[str]) -> str:
-    if len(declared) == 1:
-        return "review_run.py merge-auto %d" % n
-    return "spawn the merger on %s, then review_run.py merge-apply %d --decisions <file>" % (rd / "merge-input.json", n)
-
-
 def cmd_merge_prep(args: argparse.Namespace) -> None:
     """Do the mechanical half of the merge: validate, fence, collapse, and pair by anchor."""
     d = resolve_dir(args.dir, args.repo)
@@ -1087,6 +1082,13 @@ def cmd_merge_prep(args: argparse.Namespace) -> None:
     for leg, report in legs.items():
         for f in report["findings"]:
             raw.append({**f, "reviewer": leg})
+    if target.get("document"):
+        # The heading of a finding on the document comes from the script, whichever reviewer filed it, so that two
+        # findings on one line name one section and pair.
+        for f in raw:
+            if f["anchor"]["path"] == target["document_label"]:
+                f["anchor"] = {**f["anchor"],
+                               "symbol": document_heading(Path(target["document"]), f["anchor"]["start_line"])}
 
     groups, dropped = pair_findings(raw, state["scope"]["label"] if is_document(state) else None)
     ledger_hits = assign_ledger_matches(groups, state["ledger"])
@@ -1123,7 +1125,7 @@ def cmd_merge_prep(args: argparse.Namespace) -> None:
     write_state(d, state)
     emit({"file": str(out), "raw": len(raw), "candidate_groups": len(groups),
           "dropped": len(dropped), "degraded": degraded, "stale": stale,
-          "next": merge_command(rd, n, declared)})
+          "next": next_text(next_action(d, state))})
 
 
 def pair_findings(raw: List[Dict[str, Any]],
@@ -1374,11 +1376,12 @@ def merge_with(d: Path, state: Dict[str, Any], n: int, prep: Dict[str, Any],
     state["status"] = "awaiting_fixes"
     write_state(d, state)
     same_site = {i["id"]: ids for i in items if (ids := same_site_fixes(state, i, n))}
+    # Saved beside merged.json, so that the plan reviewer and a resumed session read the script's answer.
+    (round_dir(d, n) / "same_site.json").write_text(json.dumps(same_site, indent=2) + "\n", "utf-8")
     emit({"file": str(out), "merged_digest": entry["merged"], "items": len(items), "blocking": merged["stats"]["blocking"],
           "degraded": prep["degraded"], "stale": prep["target"]["stale"],
           "same_site": same_site, "families": family_summary(state),
-          "next": ('read %s, then review_run.py stop --findings-only --reason "<why>"' % out
-                   if state.get("findings_only") else "read %s, decide each item, then run ledger-apply" % out)})
+          "next": next_text(next_action(d, state))})
 
 
 def check_decisions(decisions: Any, findings: Dict[Tuple[str, str], Dict[str, Any]],
@@ -1703,7 +1706,7 @@ def cmd_ledger_apply(args: argparse.Namespace) -> None:
     emit({"round": n, "ledger": len(state["ledger"]),
           "open_blocking": entry["blocking_out"], "stop": stop, "stop_reason": reason,
           "recurring_families": [k for k, v in family_summary(state).items() if v["recurring"]],
-          "next": "review_run.py report" if stop else "review_run.py snapshot"})
+          "next": next_text(next_action(d, state))})
 
 
 def rewind_round(state: Dict[str, Any], n: int) -> None:
@@ -1911,6 +1914,72 @@ def prose_review_pending(rd: Path) -> bool:
         return False  # no report yet, or one merge-prep will name as broken
 
 
+def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
+    """Return the run's next step from its recorded state and the validity of its files.
+
+    ``do`` is what needs judgment, ``run`` the review_run.py arguments of the command that follows it, or None.
+    Every command's ``next``, ``status``, and RESUME.md render this one answer, so a resumed session and an
+    uninterrupted one are told the same thing.
+    """
+    n = state["round"]
+    if state["status"] == "stopped" and (not n or state["rounds"][-1].get("blocking_out") is None):
+        return {"do": None, "run": ["report"]}
+    if not n:
+        return {"do": None, "run": ["snapshot"]}
+    rd = round_dir(d, n)
+    declared = state.get("legs") or ["codex", "claude"]
+    phase = merge_phase(rd, state["rounds"][-1], declared)
+    transcribe = ("read %s; where it holds a completed review, transcribe it into %s with status ok (§4)"
+                  % (rd / "codex.last.md", rd / "codex.findings.json")
+                  if "codex" in declared and prose_review_pending(rd) else None)
+    if phase == "review":
+        missing = [leg for leg in declared if not (rd / ("%s.findings.json" % leg)).is_file()]
+        steps, run_args = [], None
+        if "claude" in missing:
+            # A registration shows that a reviewer was spawned; its absence does not show that none was, because
+            # §3 registers the reviewer after spawning it.
+            registered = any(a["role"] == "reviewer" and a.get("last_round") == n for a in state.get("agents", []))
+            steps.append("wait for the Claude reviewer registered for round %d" % n if registered
+                         else "check the harness for a Claude reviewer of round %d, and where none is running, "
+                              "spawn and register one (§3)" % n)
+            steps.append("a reviewer that ended without a report leaves its leg missing, which merge-prep counts "
+                         "as degraded")
+        # Last, so that the command after it is the one this step names.
+        if "codex" in missing:
+            if (rd / "codex.jsonl").exists():
+                steps.append("wait for codex to exit")
+                run_args = ["codex-extract"]
+            else:
+                steps.append("start codex with the command codex-cmd prints")
+                run_args = ["codex-cmd", str(n)]
+        if transcribe:
+            steps.insert(0, transcribe)
+        return {"do": "; ".join(steps), "run": run_args}
+    if phase == "merge-prep":
+        return {"do": transcribe, "run": ["merge-prep", str(n)]}
+    if phase == "merge":
+        if len(declared) == 1:
+            return {"do": None, "run": ["merge-auto", str(n)]}
+        return {"do": "spawn the merger on %s (§4)" % (rd / "merge-input.json"),
+                "run": ["merge-apply", str(n), "--decisions", "<file>"]}
+    if phase == "ledger-apply":
+        if state.get("findings_only"):
+            return {"do": "assess %s (§5)" % (rd / "merged.json"),
+                    "run": ["stop", "--findings-only", "--reason", "<why>"]}
+        return {"do": "decide each item of %s and make the fixes (§5)" % (rd / "merged.json"),
+                "run": ["ledger-apply", str(n), "--fix-report", "<file>"]}
+    if state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
+        return {"do": None, "run": ["report"]}
+    return {"do": None, "run": ["snapshot"]}
+
+
+def next_text(action: Dict[str, Any]) -> str:
+    """Render ``action`` as one line, the command written as review_run.py with its arguments."""
+    command = ("review_run.py " + " ".join(shlex.quote(a) if not a.startswith("<") else a for a in action["run"])
+               if action["run"] else None)
+    return ", then ".join(part for part in (action["do"], command) if part)
+
+
 def cmd_status(args: argparse.Namespace) -> None:
     d = resolve_dir(args.dir, args.repo)
     state = read_state(d)
@@ -1918,56 +1987,26 @@ def cmd_status(args: argparse.Namespace) -> None:
     rd = round_dir(d, n)
     declared = state.get("legs") or ["codex", "claude"]
     phase = merge_phase(rd, state["rounds"][-1], declared) if n else "done"
-    if state["status"] == "stopped" and (not n or state["rounds"][-1].get("blocking_out") is None):
-        nxt = "review_run.py report"
-    elif phase == "review":
-        missing = [leg for leg in declared if not (rd / ("%s.findings.json" % leg)).is_file()]
-        # A reviewer leaves a trace when it starts: codex its stream file, the Claude reviewer its registration.
-        # Without one, nothing is running, and waiting on it would never end.
-        registered = any(a["role"] == "reviewer" and a.get("last_round") == n for a in state.get("agents", []))
-        steps = []
-        if "codex" in missing:
-            steps.append("run codex-extract once codex exits" if (rd / "codex.jsonl").exists()
-                         else "codex has not started: run what review_run.py codex-cmd prints")
-        if "claude" in missing:
-            steps.append("wait for the registered Claude reviewer; where it ended without writing its report, "
-                         "run merge-prep, which counts the round degraded" if registered
-                         else "no Claude reviewer is registered for round %d: spawn one and run register-agent, unless "
-                              "this session spawned one before it lost its context" % n)
-        nxt = "; ".join(steps)
-    elif phase == "merge-prep":
-        nxt = "review_run.py merge-prep %d" % n
-    elif phase == "merge":
-        nxt = merge_command(rd, n, declared)
-    elif phase == "ledger-apply":
-        nxt = ('review_run.py stop --findings-only --reason "<why>"' if state.get("findings_only")
-               else "fix what you accept, then review_run.py ledger-apply %d --fix-report <file>" % n)
-    elif state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
-        nxt = "review_run.py report"
-    else:
-        nxt = "review_run.py snapshot"
-    if nxt != "review_run.py report" and phase in ("review", "merge-prep") and "codex" in declared \
-            and prose_review_pending(rd):
-        # codex-extract found no structured review, but codex wrote one as prose; merging before it is transcribed
-        # counts a review that ran as a failed one.
-        nxt = ("read %s; where it holds a completed review, transcribe it into %s with status ok (§4); then %s"
-               % (rd / "codex.last.md", rd / "codex.findings.json", nxt))
+    action = next_action(d, state)
+    nxt = next_text(action)
 
     summary = {
         "review_dir": str(d), "run_id": state["run_id"], "repo_root": state["repo_root"],
         "scope": scope_flags(state), "round": n, "max_rounds": state["max_rounds"],
-        "status": state["status"], "reviewer_name": "rvw-%s-claude" % state["run_id"],
+        "status": state["status"], "findings_only": bool(state.get("findings_only")),
+        "reviewer_name": "rvw-%s-claude" % state["run_id"],
         "agents": state["agents"],
         "merged_digest": state["rounds"][-1]["merged"] if n and phase in ("ledger-apply", "done") else None,
         "ledger_open": [e["id"] for e in state["ledger"] if e["status"] in ("open", "regressed")],
-        "stop_reason": state["stop_reason"], "next": nxt,
+        "stop_reason": state["stop_reason"], "next": nxt, "next_run": action["run"],
     }
+    # Only the command goes in a shell block, with the interpreter and the script's path, so it runs as pasted.
+    steps = [action["do"]] if action["do"] else []
+    if action["run"]:
+        steps.append("```bash\npython3 %s %s\n```" % (Path(__file__).resolve(), " ".join(action["run"])))
     (d / "RESUME.md").write_text(
         "# Resume this review\n\nRun directory: `%s`\nRound: %d of %d\nStatus: %s\n\nNext step:\n\n%s\n"
-        % (d, n, state["max_rounds"], state["status"],
-           # Only a command goes in a shell block; a prose step would be pasted into a shell.
-           "```bash\npython3 %s %s\n```" % (Path(__file__).resolve(), nxt[len("review_run.py "):])
-           if nxt.startswith("review_run.py ") else nxt), "utf-8")
+        % (d, n, state["max_rounds"], state["status"], "\n\n".join(steps)), "utf-8")
     emit(summary)
 
 
@@ -2110,45 +2149,41 @@ def drop_snapshot_refs(state: Dict[str, Any], keep_last: bool) -> List[str]:
 
 
 def last_round_gap(d: Path, state: Dict[str, Any]) -> Optional[str]:
-    """Say why the last round does not cover the code the run ends on, or return None if it does."""
-    another = ("Where the user wants another round, run `snapshot`; if the run has used all %d rounds, raise "
-               "max_rounds in %s first." % (state["max_rounds"], d / "state.json"))
+    """Say why the last round does not cover the code the run ends on, or return None if it does.
+
+    The answer describes the gap and prescribes nothing: what to do next is next_action's, and whether to do it
+    after a stop is the user's.
+    """
     if not state["rounds"]:
-        return "no round was run. Run `snapshot` to start round 1."
+        return "no round was run."
     last = state["rounds"][-1]
     n = last["n"]
     merged_path = round_dir(d, n) / "merged.json"
     if last.get("blocking_in") is None or not merged_path.exists():
-        return ("round %d was not merged. Finish it: run merge-prep %d, then merge-apply %d --decisions "
-                "<file> (or merge-auto %d for a single-reviewer run), then ledger-apply %d --fix-report <file>."
-                % (n, n, n, n, n))
+        return "round %d was not merged." % n
     # A round merged by an older version of this script has no stale key; merged.json has the flag.
     stale = last.get("stale")
     if stale is None:
         stale = json.loads(merged_path.read_text("utf-8"))["target"]["stale"]
     if last.get("blocking_out") is None:
-        return ("round %d was merged, but its decisions were not applied. Run ledger-apply %d "
-                "--fix-report <file>." % (n, n))
+        return "round %d was merged, but its decisions were not applied." % n
     # Each step recorded the digest of the file it read; a file edited after that step makes every
     # later result describe findings nobody decided.
     rd = round_dir(d, n)
-    redo = ("Redo the round from that step: merge-prep %d, then merge-apply or merge-auto, then ledger-apply %d "
-            "--fix-report <file>." % (n, n))
     links = [(rd / ("%s.findings.json" % leg), (last.get("reports") or {}).get(leg, ""), "merge-prep")
              for leg in state.get("legs") or ["codex", "claude"]]
     links += [(rd / "merge-input.json", last.get("merge_input"), "the merge"),
               (merged_path, last.get("merged"), "ledger-apply")]
     for path, recorded, step in links:
         if file_digest(path) != recorded:
-            return "%s is not the file %s read in round %d. %s" % (path, step, n, redo)
+            return "%s is not the file %s read in round %d." % (path, step, n)
     if stale:
-        return "the tree changed while round %d was being reviewed. %s" % (n, another)
+        return "the tree changed while round %d was being reviewed." % n
     # A document outside the repository is invisible to the tree comparison below.
     if is_document(state):
         original = Path(state["scope"]["file"])
         if file_digest(original) != file_digest(Path(last["target"]["document"])):
-            return ("%s changed after round %d copied it, and no round reviewed the edit. %s"
-                    % (original, n, another))
+            return "%s changed after round %d copied it, and no round reviewed the edit." % (original, n)
     # Compared by content, so committing the reviewed changes keeps the run clean, and any edit
     # after the snapshot, a fix included, does not.
     snap = last["target"]["snapshot_oid"]
@@ -2156,7 +2191,7 @@ def last_round_gap(d: Path, state: Dict[str, Any]) -> Optional[str]:
         ["git", "rev-parse", "%s^{tree}" % snap], cwd=Path(state["repo_root"])).strip()
     if worktree_tree(Path(state["repo_root"]), d / "report.index") != reviewed:
         return ("the code changed after round %d took its snapshot, and no round reviewed the change; "
-                "`review_run.py candidate-diff %d` shows it. %s" % (n, n, another))
+                "`review_run.py candidate-diff %d` shows it." % (n, n))
     return None
 
 

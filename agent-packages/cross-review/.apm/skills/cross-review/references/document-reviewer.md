@@ -44,11 +44,8 @@ orchestrator decides what to do with a stale round. Copy `head_oid` and `snapsho
 
 ## Anchors
 
-Anchor a finding about the document at `document_label` from `target.json`, with the line numbers of the round's copy.
-In a Markdown or AsciiDoc document, set `symbol` to the text of the nearest `#` or `=` heading above those lines,
-without those marks (an underlined heading does not count); such a line inside a fenced code block, a listing, or a
-literal block is code, not a heading. The ledger matches findings on the heading, because it survives the line shifts
-that later edits introduce. In any other format, such as reStructuredText or plain text, set `symbol` to null. A finding
+Anchor a finding about the document at `document_label` from `target.json`, with the line numbers of the round's copy,
+and set `symbol` to null: the script fills in the heading above those lines. A finding
 about existing code that the document misreads is still a finding about the document: anchor it at the document, and
 quote the code in `evidence`. Set `introduced_by_diff` to true for every finding about the document.
 

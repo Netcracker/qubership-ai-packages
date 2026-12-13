@@ -23,8 +23,7 @@ open.
 
 ## What to check, in order
 
-An item the plan marks paused has no implementation and no tests yet: leave it out of the checks below, the verdicts,
-and the `DIFF` line.
+Check the items the orchestrator assigns you; the rest of the plan is context.
 
 1. **The set the fix selects.** Where the fix selects a set (declarations, rows, requests, files), does it select
    exactly the set the plan names? If not, name one member wrongly included or excluded, such as a sibling under the
@@ -54,7 +53,7 @@ and the `DIFF` line.
 ## The file is the deliverable
 
 Write your verdicts to the path the orchestrator gives you, as Markdown, with the Write tool. Your
-reply text is not read. One block per plan item, under a page in total.
+reply text is not read. One block per assigned item, under a page in total.
 
 Use exactly one verdict word per item, from: `implements`, `drifts`, `undercovered`, `unsettled`.
 
@@ -80,5 +79,5 @@ depends on.
 
 ## End with a verdict line
 
-One line: `DIFF: matches` when every item is `implements`, or `DIFF: revise (F-016, F-019)` naming
+One line: `DIFF: matches` when every assigned item is `implements`, or `DIFF: revise (F-016, F-019)` naming
 the items that are not.

@@ -664,10 +664,10 @@ class ReviewRunTest(ReviewRunCase):
         self.write("app.py", SOURCE.replace("line 10", "changed 10"))
         self.review([finding("c1", 10, "Null input")])
         self.run_script("merge-auto")
-        return self.emitted("status")["next"]
+        return self.emitted("status")["next_run"]
 
     def test_status_after_a_merge_in_a_findings_only_run_leads_to_the_stop(self):
-        self.assertEqual('review_run.py stop --findings-only --reason "<why>"',
+        self.assertEqual(["stop", "--findings-only", "--reason", "<why>"],
                          self.status_after_one_merged_round("--findings-only"))
 
     def test_merge_auto_in_a_findings_only_run_leads_to_the_stop(self):
@@ -675,11 +675,10 @@ class ReviewRunTest(ReviewRunCase):
                                     "--findings-only")["review_dir"]
         self.write("app.py", SOURCE.replace("line 10", "changed 10"))
         self.review([finding("c1", 10, "Null input")])
-        self.assertTrue(self.emitted("merge-auto")["next"].endswith('stop --findings-only --reason "<why>"'))
+        self.assertTrue(self.emitted("merge-auto")["next"].endswith("review_run.py stop --findings-only --reason <why>"))
 
     def test_status_after_a_merge_in_an_ordinary_run_leads_to_the_fixes(self):
-        self.assertEqual("fix what you accept, then review_run.py ledger-apply 1 --fix-report <file>",
-                         self.status_after_one_merged_round())
+        self.assertEqual(["ledger-apply", "1", "--fix-report", "<file>"], self.status_after_one_merged_round())
 
     def test_a_findings_only_stop_reports_findings_and_no_verdict_on_fixes(self):
         nxt = self.stopped_after_one_merged_round("--findings-only")
@@ -1220,7 +1219,21 @@ class ReviewRunTest(ReviewRunCase):
         self.codex_stream(n, [(plan, 4, "Prefix width unstated"), (plan, 13, "Cache never expires")])
         self.run_script("codex-extract")
         self.run_script("merge-prep")
-        self.assertEqual({"F-002": ["F-001"]}, self.emitted("merge-auto")["same_site"])
+        emitted = self.emitted("merge-auto")["same_site"]
+        with open(self.round_file(n, "same_site.json"), encoding="utf-8") as f:
+            saved = json.load(f)
+        self.assertEqual(({"F-002": ["F-001"]}, {"F-002": ["F-001"]}), (emitted, saved),
+                         "(same_site merge-auto printed, same_site.json)")
+
+    def test_a_claude_finding_on_the_document_takes_the_heading_the_script_reads(self):
+        self.start_document_run(self.plan_in_repo())
+        n = self.emitted("snapshot")["round"]
+        label = self.target(n)["document_label"]
+        self.file_report(n, [finding("c1", 4, "Prefix width unstated", symbol="Plan", path=label)])
+        self.run_script("merge-prep")
+        with open(self.round_file(n, "merge-input.json"), encoding="utf-8") as f:
+            members = json.load(f)["candidate_groups"][0]["members"]
+        self.assertEqual(["Parse the header"], [m["anchor"]["symbol"] for m in members])
 
     def test_a_codex_finding_on_an_asciidoc_document_is_anchored_under_the_nearest_heading(self):
         adoc = ("= Plan\n\n== Parse the header\nRead the length prefix.\n\n----\n== not a heading\n----\n"
@@ -1349,18 +1362,41 @@ class ReviewRunTest(ReviewRunCase):
         return self.emitted("status")["next"]
 
     def test_status_after_a_snapshot_says_to_start_both_reviewers(self):
-        nxt = self.started_round_status()
-        self.assertEqual("codex has not started: run what review_run.py codex-cmd prints; no Claude reviewer is "
-                         "registered for round 1: spawn one and run register-agent, unless this session spawned one "
-                         "before it lost its context", nxt)
+        self.started_round_status()
+        status = self.emitted("status")
+        self.assertEqual((["codex-cmd", "1"], True),
+                         (status["next_run"], "where none is running, spawn and register one" in status["next"]),
+                         status["next"])
 
     def test_status_waits_on_reviewers_that_left_a_trace_of_starting(self):
         self.started_round_status()
         open(self.round_file(1, "codex.jsonl"), "w").close()
         self.run_script("register-agent", "--role", "reviewer", "--name", "rvw-r1", "--agent-id", "a1")
-        self.assertEqual("run codex-extract once codex exits; wait for the registered Claude reviewer; where it ended "
-                         "without writing its report, run merge-prep, which counts the round degraded",
-                         self.emitted("status")["next"])
+        status = self.emitted("status")
+        self.assertEqual((["codex-extract"], True),
+                         (status["next_run"], "wait for the Claude reviewer registered for round 1" in status["next"]),
+                         status["next"])
+
+    def test_every_command_names_the_next_step_status_names_after_it(self):
+        self.start_run(max_rounds=2)
+        self.write("app.py", SOURCE.replace("line 10", "changed 10"))
+        n = self.emitted("snapshot")["round"]
+        self.file_report(n, [finding("c1", 10, "Null input")])
+        steps = [("merge-prep", self.emitted("merge-prep")["next"], self.emitted("status")["next"]),
+                 ("merge-auto", self.emitted("merge-auto")["next"], self.emitted("status")["next"])]
+        self.assertEqual([], [s for s in steps if s[1] != s[2]], "(command, its next, status next after it)")
+
+    def test_a_findings_only_run_stopped_before_its_merge_is_told_to_report_and_nothing_else(self):
+        self.run_dir = self.emitted("init", "--scope", "uncommitted", "--legs", "claude",
+                                    "--findings-only")["review_dir"]
+        n = self.emitted("snapshot")["round"]
+        self.file_report(n, [finding("c1", 10, "Null input")])
+        self.run_script("stop", "--findings-only", "--reason", "assessment only")
+        status = self.emitted("status")
+        with open(self.emitted("report")["file"], encoding="utf-8") as f:
+            report = f.read()
+        self.assertEqual((["report"], False), (status["next_run"], "ledger-apply" in report),
+                         "(status next_run, report names ledger-apply)")
 
 
 def finding(local_id, line, title, prior_id=None, symbol=None, path="app.py"):

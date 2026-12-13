@@ -16,7 +16,9 @@ reports and project scripts. The suite must work in a copy and keep project writ
 optional timeout sets a deadline in seconds per command (default 1800).
 
 In directory mode each revert is its own file, `<id>.json`, holding the same object the `reverts`
-list holds, with the run's `command` and `results_glob` in a `_config.json` beside them. One file per
+list holds, with the `command` and `results_glob` that verify it in a `_config.json` beside them. A
+directory holds the reverts of one command for the whole run: a revert whose test another command
+runs goes into a directory of its own, from the round it is cut until the last `--all`. One file per
 revert is what makes a revert outlive the round that wrote it: a later round rewrites the code an
 earlier fix landed, and `--all` then re-runs every tooth the run has accumulated to show which
 earlier fixes still have one. A revert whose `find` text no longer occurs reports
@@ -46,9 +48,9 @@ The config names one command, one glob for the reports it writes, and the revert
          "edits": [{"file": "codec/src/main/java/Decoder.java",
                     "find": "UTF_8",
                     "replace": "US_ASCII"}]},
-        {"id": "all fixes at once",
-         "restore_from": "origin/master",
-         "paths": ["codec/src/main/java/Decoder.java"]}
+        {"id": "F-021",
+         "restore_from": "0d4c2f1",
+         "paths": ["codec/src/main/java/Charsets.java"]}
       ]
     }
 
@@ -56,8 +58,11 @@ An `edits` revert rewrites text in place and requires `find` to occur exactly on
 in `find` matches either ending, and a bare one in `replace` takes the ending it replaces. Edits
 compose: each one matches the file as the edits before it left it, so a revert may take several
 edits to one file, and an edit may follow a `restore_from` on the same path. A `restore_from`
-revert takes each path back to the state it has in that git ref, which is the whole fix undone and
-needs no patch text. A file added by the fix disappears, and a deleted one comes back.
+revert takes each path back to the state it has in that git ref, and a file added since disappears
+while a deleted one comes back. That is the fix undone, and nothing else, only where the paths
+differ between the ref and the tree by that fix alone, as with the snapshot of the round before it,
+and only while the ref still resolves; the original change or a later fix in the same file is
+undone too. Otherwise write `edits`.
 
 These rules keep a stale answer from reading as a real one, and they are the reason to run this
 rather than a hand-written loop:
@@ -71,8 +76,8 @@ rather than a hand-written loop:
   yields a green run over unmodified code;
 * and with --rerun, because a revert restores the tree to a state the build has already seen, so an
   up-to-date or cached test task writes no report at all and the run has nothing to read. Gradle
-  applies --rerun to the task named just before it, the last one, so name one test task per command;
-  compilation stays incremental.
+  applies --rerun to the task named just before it, the last one, so a command names one test task,
+  and a second test task gets a directory of its own; compilation stays incremental.
 """
 
 import argparse
