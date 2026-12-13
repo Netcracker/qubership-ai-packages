@@ -43,6 +43,9 @@
 #                 session started with, which show what reached it beside
 #                 the copies: built-in skills and plugins, and any skill the
 #                 reviewed repository ships
+#   review.json   where the session wrote one: the verified review, with
+#                 ledger*.md beside it, axes.txt (the files of the round's
+#                 axes directory), and review-dirs.txt (where they were)
 set -eu
 
 usage='usage: run-review-case.sh <case directory> <model> <label> [<rev>]'
@@ -108,7 +111,19 @@ git -C "$repo" checkout -q FETCH_HEAD
 [ -f "$repo/CLAUDE.md" ] || [ ! -f "$repo/AGENTS.md" ] || cat "$repo/AGENTS.md" > "$work/instructions.md"
 
 sed -e "s|<skills>|$skills|g" -e "s|<base>|$base|g" -e "s|<head>|$head|g" "$case_dir/prompt.md" > "$work/prompt.txt"
-(cd "$repo" &&
+# The skill keeps its review directory under the user's cache and plans a
+# round from any earlier round it finds there, so a second run of a case would
+# review as round 2 of the first. Each run gets a cache of its own, in which
+# every other entry of the user's cache is a link to the original, so that the
+# caches of build tools stay where they are.
+cache=${XDG_CACHE_HOME:-$HOME/.cache}
+mkdir -p "$work/cache"
+for entry in "$cache"/* "$cache"/.[!.]*; do
+  if [ -e "$entry" ] && [ "${entry##*/}" != adversarial-code-review ]; then ln -s "$entry" "$work/cache/"; fi
+done
+reviews=$work/cache/adversarial-code-review
+(cd "$repo" && XDG_CACHE_HOME=$work/cache &&
+  export XDG_CACHE_HOME &&
   claude -p --setting-sources project --strict-mcp-config --add-dir "$work/cfg" \
     --settings '{"language":"English"}' --model "$model" \
     --append-system-prompt-file "$work/instructions.md" --output-format stream-json --verbose \
@@ -174,6 +189,19 @@ for m, u in d['modelUsage'].items():
                  f"cache_read {u['cacheReadInputTokens']}, cache_write {u['cacheCreationInputTokens']}")
 open(f'{out}/run.txt', 'w').write('\n'.join(lines) + '\n')
 PY
+
+# review.json, the ledger, and the names of the files in the axes directory
+# of the round this run wrote, with its path, so that a grader can check that
+# the axes and the verifier ran.
+if [ -d "$reviews" ]; then
+  find "$reviews" -name review.json | while read -r json; do
+    dir=$(dirname "$json")
+    echo "$dir" >> "$work/out/review-dirs.txt"
+    cp "$json" "$work/out/review.json"
+    for f in "$dir"/ledger*.md; do if [ -f "$f" ]; then cp "$f" "$work/out/"; fi; done
+    if [ -d "$dir/axes" ]; then ls "$dir/axes" > "$work/out/axes.txt"; fi
+  done
+fi
 
 rm -rf "${case_dir:?}/$model/$label"
 mkdir -p "$case_dir/$model/$label"
