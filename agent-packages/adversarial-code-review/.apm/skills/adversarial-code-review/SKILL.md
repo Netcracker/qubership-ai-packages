@@ -318,6 +318,15 @@ commits since the earlier round's head:
 - the **yield** of each axis: the number of `major` findings of `<previous>` whose `axis` names it. A finding that names
   several axes counts for each. A finding of `axis: previous`, which the recheck carries, and a `stack` or `preexisting`
   finding count for none;
+- where an axis runs sharded, the **hot files**: the code files that the branch's own commits since the earlier head
+  changed, and the files of the findings in `<work>/axes/previous.json`. The commits are `git log --no-merges
+  --cherry-pick --right-only --name-only <previous head>...<head> ^<base>`, which leaves out what the target branch
+  brought by a merge or a rebase and the commits a rebase only rewrote. `<previous head>` is `revision.head` of
+  `<previous>`; fetch it into the workspace, and where the platform no longer has it, the hot files are those of
+  `previous.json` alone;
+- the pairs of code paths below, each with its contract;
+- the axes that run single because of their yield, and the subagents this adds. The `reason` of such an axis in `axes`
+  names the yield too: "single, profile medium, 2 `major` in the previous round".
 
 The yield adds subagents, and every axis that applies still runs (*Choose the axes*). It decides where reviewers look,
 never what they look for. No brief of an axis, a shard, or the seam reviewer, and nothing this step adds to `input.md`
