@@ -43,10 +43,9 @@ demands an answer to every item can, and the form is short enough that the items
 6. Whether the evidence that the tests can fail is stated.
 7. The siblings of the change: other callers of the helper the fix touched, other builders of the same literal, found
    with `git grep` (or `sb callers` where that code-search command is installed), each judged for the same defect; every
-   list and count of a set the change adds a member to; every parallel path a fix has to cover, and every path a remedy
-   names brought back to the state the remedy promises; every text outside the diff that still states the old behavior
-   as current. A sibling is fixed in the same change or named as an open defect; a text outside the diff is named so
-   only where it cannot change in this change.
+   list and count of a set the change adds a member to; every parallel path a fix has to cover; every text outside the
+   diff that still states the old behavior as current. A sibling is fixed in the same change or named as an open defect;
+   a text outside the diff is named so only where it cannot change in this change.
 8. Cases added at one site: over the branch from the pull request's merge base where the caller hands one over, a
    member, or a rule of a skill, with three or more changes, counting its commits (`comment-drift.py --history` for the
    JVM languages, `git log` for other files), the uncommitted change, and each fix the previous report asked for there
