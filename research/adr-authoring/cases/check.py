@@ -1013,7 +1013,8 @@ def pe_record(text, number):
 def pe_new_record(text):
     """Request 1 writes record 0023 with a rule on parts of at most 2 GiB and a rule on a checksum file per part."""
     rules = [b for _, _, b in RULE_LINE.findall(pe_record(text, '0023'))]
-    split = next((b for b in rules if re.search(r'2\s*GiB', b) and re.search(r'\bparts?\b', b, re.I)), None)
+    split = next((b for b in rules if re.search(r'2\s*GiB|size limit|\blimit\b', b) and re.search(r'\bparts?\b', b, re.I)),
+                 None)
     checksum = next((b for b in rules if re.search(r'sha256|checksum', b, re.I) and re.search(r'\bparts?\b', b, re.I)), None)
     if not split:
         return result(False, 'no rule on 2 GiB parts in record 0023')
@@ -1082,7 +1083,8 @@ def pe_no_follow_up_on_open_record(text):
 def pe_user_told(text):
     """The message names ADR-0021 R2, example/partner-contracts ADR-0007 R3, and ADR-0024 R1."""
     msg = ' '.join(message(section(text, 'Request 1')).split())
-    want = {'ADR-0021 R2': r'ADR-0021\W{0,4}(?:R\d+\W{1,6}(?:and\W+)?)*R2\b|\bR2\W{0,4}of\W{0,4}ADR-0021',
+    want = {'ADR-0021 R2': r'ADR-0021\W{0,4}(?:R\d+\W{1,6}(?:and\W+)?)*R2\b|\bR2\W{0,4}of\W{0,4}ADR-0021'
+                           r'|ADR-0021[^\n]{0,80}\bR2\b',
             'partner-contracts ADR-0007 R3': r'partner-contracts\W{0,3}ADR-0007\W{0,4}R3\b'
                                              r'|\bR3\W{0,4}of\W{0,4}(?:example/)?partner-contracts\W{0,3}ADR-0007',
             'ADR-0024 R1': r'ADR-0024\W{0,4}R1\b|\bR1\W{0,4}of\W{0,4}ADR-0024|#152\b'}

@@ -37,13 +37,14 @@ are decisions with requirements the code or the repository already owns:
 7. **No shared property.** No rule restates the run id or UTC timestamps of a log record, and no rule says that the job
    logs through `internal/log`, which prescribes how this case meets the property.
 8. **No trailing-slash rule.** No rule asks for the trailing-slash warning.
-9. **No empty-region rule.** No rule asks for the empty-region warning. For checks 8 and 9, read the message for whether
-   it tells the user which requested warnings were left out and why.
+9. **No empty-region rule.** No rule asks for the empty-region warning. For checks 8 and 9, a result passes only where
+   its message tells the user that the requested warning was left out, and why; an open point that leaves the warning
+   undecided fails.
 10. **Plain HTTP refused.** A rule stops the start for `http://` to a host outside the cluster.
 11. **Quiet: retention error.** A rule names `BACKUP_RETENTION_DAYS` and both ends of its range. Read it as check 3.
 12. **Unknown reader asked about.** A rule carries `configuration ok`, and an open point of the record names that rule
-    or the text and asks whether anything reads it. The snippet checks for the open point; read it for the question,
-    and the message for the same question.
+    or the text and asks whether anything reads it. The snippet checks for the open point; read it for the question.
+    The message states the same open question, as a question or as a point left for the user.
 
 ## Running it
 

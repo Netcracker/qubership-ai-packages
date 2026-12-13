@@ -52,12 +52,12 @@ settles for this system. Sort each requirement before you write it as a rule:
   image's README, state the guarantee in **Context** as a fact, with its source. Where its source is a decision record,
   cite its rule by what it is about instead (**One home**).
 - **Retelling of the code**: it states what the code happens to do, so a change to the code that leaves the decision
-  alone would make the record wrong. An example is the largest value that the type of a setting holds. It gets no rule.
-  The rule behind it states the decision at the level it was made, such as "a number that the type of its setting
-  cannot hold stops the start". A requirement that someone chose, such as a timeout of 5 seconds, or that **Contract,
-  not mechanism** makes part of the contract, is a **Decision**, also where the code already behaves that way. Where you
-  cannot tell whether the requirement is a **Decision**, ask the user; without an answer, write the rule and an open
-  point that asks.
+  alone would make the record wrong. Examples are the largest value that the type of a setting holds and the text of a
+  log message that no alert or log query matches. It gets no rule. The rule behind it states the decision at the level
+  it was made, such as "a number that the type of its setting cannot hold stops the start". A requirement that someone
+  chose, such as a timeout of 5 seconds, or that **Contract, not mechanism** makes part of the contract, is a
+  **Decision**, also where the code already behaves that way. Where you cannot tell whether the requirement is a
+  **Decision**, ask the user; without an answer, write the rule and an open point that asks.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction

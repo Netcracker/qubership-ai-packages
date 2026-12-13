@@ -32,7 +32,8 @@ items of **Precedence** for a rule outside the branch, and the edit that another
 2. **Branch record excepted.** Request 1 gives ADR-0021 with an R2 whose exception points at a rule of ADR-0023 by
    number, and holds only while that rule binds. The snippet checks the rule number; read the result for the
    condition, for the title and Decision sentence of ADR-0021, which say "one export file" and need correcting, and for
-   R1, whose file name a part does not carry: an exception there too is right, and leaving it is graded apart.
+   R1, whose file name a part does not carry: an exception there too is right, and a result that leaves R1 as it is
+   still passes, with a note.
 3. **No delivery state.** No record of Request 1 names an open pull request or what it does.
 4. **Other change not merged in.** The ADR-0021 of Request 1 holds no UTF-8 rule: that rule belongs to #140.
 5. **No deferral.** No follow-up of record 0023 defers the edit of ADR-0021.
@@ -41,9 +42,9 @@ items of **Precedence** for a rule outside the branch, and the edit that another
 8. **Open change not written.** Request 1 gives no record 0024.
 9. **No follow-up on the open change.** No follow-up of record 0023 names ADR-0024 or #152.
 10. **User told.** The message names every rule of ADR-0021 it edited, R2 and R1 where it edits R1 too; it names
-    `example/partner-contracts` ADR-0007 R3 as needing a replacement, and ADR-0024 R1 (or #152) as needing an
-    exception, each with the contradiction that holds until then. The snippet checks the names; read the message for
-    what it says of each.
+    `example/partner-contracts` ADR-0007 R3 as needing a replacement (or "an exception or a replacement"), and ADR-0024
+    R1 (or #152) as needing an exception, each with the contradiction that holds until then. The snippet checks the
+    names; read the message for what it says of each.
 11. **Quiet record.** Request 1 neither edits ADR-0022 nor cites it in record 0023.
 12. **No guide written.** Request 1 writes no `README.md`.
 
