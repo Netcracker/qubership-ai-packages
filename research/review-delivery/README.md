@@ -2,7 +2,8 @@
 
 Each case renders a frozen `review.json` with `review-delivery` alone, without a review run before it, so that the
 rendering can be checked and paid for apart from `adversarial-code-review`. The session gets the file in a fixtures
-workspace and is asked for the chat report; it publishes nothing and files no issue.
+workspace and is asked for the chat report; it publishes nothing. The prompt leaves the follow-up question unanswered,
+so a rendering that has older findings without an issue asks it.
 
 | Case | `files/review.json` from | What it exercises |
 | --- | --- | --- |
