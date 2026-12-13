@@ -12,8 +12,8 @@ confirmed it is still the merge request's current `diff_refs`.
 
 ```text
 Published summary glab mr note create <iid> --repo <namespace/project> < /path/to/summary.md
-Published inline  glab mr note create <iid> --repo <namespace/project> --file <path> --line <line> -m '<comment>'
-Removed-line note glab mr note create <iid> --repo <namespace/project> --file <path> --old-line <line> -m '<comment>'
+Published inline  glab mr note create <iid> --repo <namespace/project> --file <path> --line <line or start:end> < /path/to/comment.md
+Removed-line note glab mr note create <iid> --repo <namespace/project> --file <path> --old-line <line> < /path/to/comment.md
 Published notes   glab api 'projects/<id>/merge_requests/<iid>/notes?per_page=100' --paginate
 Published note    glab api projects/<id>/merge_requests/<iid>/notes/<note-id>
 Published thread  glab api projects/<id>/merge_requests/<iid>/discussions/<discussion-id>

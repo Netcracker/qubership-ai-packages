@@ -178,8 +178,9 @@ authorizes no issue. Where the user agrees, for each finding:
    search found.
 3. Set the finding's `follow_up_url` in `review.json`, and render the ledger again.
 
-Where the user declines, the finding stays in the chat report and the ledger, and is not published: a comment that
-names an old defect with no issue to track it asks the author for a fix the change does not owe.
+Where the user declines, a `preexisting` finding stays in the chat report and the ledger, and is not published: a
+comment that names an old defect with no issue to track it asks the author for a fix the change does not owe. A
+`split_out` finding is published as above, without the `Follow-up:` line.
 
 A `stack` finding belongs to the request its `introduced_by.request` names. The chat report lists it under that
 request and offers to review that request together with this one, as a stack: the stack review moves the finding to
@@ -372,8 +373,9 @@ comment loses its code spans.
 
 For every platform write:
 
-1. Reread the platform revision. If the head moved past `revision.head`, stop: the findings describe code that is gone,
-   and the review has to run again. For a discussion write, also reread the thread and skip a duplicate action.
+1. Reread the platform revision. If any of its commits differs from `revision` (`base`, `head`, and on GitLab `start`),
+   stop: the findings describe a diff that is gone, and the review has to run again. For a discussion write, also reread
+   the thread and skip a duplicate action.
 2. Treat a reply and a resolve or reopen as separate writes. After posting a required explanation, restart at step 1
    before changing the thread's state. Keep drafts unpublished unless submission was explicitly authorized.
 3. Read back each write: the exact review, note, or discussion ID, content, state, revision, path, side, and line
