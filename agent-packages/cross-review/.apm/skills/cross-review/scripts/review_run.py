@@ -1920,6 +1920,17 @@ def cmd_status(args: argparse.Namespace) -> None:
         nxt = "; ".join(steps)
     elif phase == "merge-prep":
         nxt = "review_run.py merge-prep %d" % n
+        codex = rd / "codex.findings.json"
+        prose = rd / "codex.last.md"
+        if "codex" in declared and prose.is_file() and prose.read_text("utf-8", "replace").strip():
+            try:
+                extracted = json.loads(codex.read_text("utf-8"))["status"]
+            except (ValueError, KeyError, TypeError):
+                extracted = None  # merge-prep names what is wrong with the file
+            if extracted == "failed":
+                # codex-extract found no structured review, but codex wrote one as prose; merging now would count a
+                # review that ran as a failed one.
+                nxt = "transcribe the review in %s into %s with status ok (§4), then %s" % (prose, codex, nxt)
     elif phase == "merge":
         nxt = merge_command(rd, n, declared)
     elif phase == "ledger-apply":
@@ -1939,8 +1950,10 @@ def cmd_status(args: argparse.Namespace) -> None:
         "stop_reason": state["stop_reason"], "next": nxt,
     }
     (d / "RESUME.md").write_text(
-        "# Resume this review\n\nRun directory: `%s`\nRound: %d of %d\nStatus: %s\n\nNext step:\n\n```bash\n%s\n```\n"
-        % (d, n, state["max_rounds"], state["status"], nxt), "utf-8")
+        "# Resume this review\n\nRun directory: `%s`\nRound: %d of %d\nStatus: %s\n\nNext step:\n\n%s\n"
+        % (d, n, state["max_rounds"], state["status"],
+           # Only a command goes in a shell block; a prose step would be pasted into a shell.
+           "```bash\n%s\n```" % nxt if nxt.startswith("review_run.py ") else nxt), "utf-8")
     emit(summary)
 
 

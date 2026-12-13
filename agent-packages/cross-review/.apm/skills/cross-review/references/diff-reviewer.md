@@ -23,7 +23,8 @@ open.
 
 ## What to check, in order
 
-An item the plan marks paused has no implementation and no tests yet; skip it in every check below.
+An item the plan marks paused has no implementation and no tests yet: leave it out of the checks below, the verdicts,
+and the `DIFF` line.
 
 1. **The set the fix selects.** Where the fix selects a set (declarations, rows, requests, files), does it select
    exactly the set the plan names? If not, name one member wrongly included or excluded, such as a sibling under the

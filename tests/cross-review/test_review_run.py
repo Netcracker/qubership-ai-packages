@@ -551,6 +551,24 @@ class ReviewRunTest(ReviewRunCase):
         self.assertEqual("failed", extracted["status"])
         self.assertIn("timeout: command not found", extracted["note"])
 
+    def test_status_after_a_prose_only_codex_review_says_to_transcribe_it_before_merging(self):
+        self.start_run(max_rounds=1, legs="codex,claude")
+        n = self.emitted("snapshot")["round"]
+        with open(self.round_file(n, "codex.last.md"), "w", encoding="utf-8") as f:
+            f.write("The change looks correct.\n")
+        self.run_script("codex-extract")
+        self.file_report(n, [])
+        self.assertTrue(self.emitted("status")["next"].startswith("transcribe the review in "),
+                        self.emitted("status")["next"])
+
+    def test_status_after_both_reviews_say_to_merge(self):
+        self.start_run(max_rounds=1, legs="codex,claude")
+        n = self.emitted("snapshot")["round"]
+        self.codex_stream(n, [])
+        self.run_script("codex-extract")
+        self.file_report(n, [])
+        self.assertEqual("review_run.py merge-prep %d" % n, self.emitted("status")["next"])
+
     def test_codex_cmd_bounds_codex_with_python_rather_than_coreutils_timeout(self):
         self.start_run(max_rounds=1, legs="codex,claude")
         self.run_script("snapshot")

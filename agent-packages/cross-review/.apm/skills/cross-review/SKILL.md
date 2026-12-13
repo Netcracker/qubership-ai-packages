@@ -300,10 +300,11 @@ For the remaining items, spawn a **fresh** subagent for the plan review (`subage
 Read the verdicts. Answer each objection with evidence added to the plan, or revise the item; a revision that widens a
 rule takes the check of §5, *Check what a wider fix could silence*. Send the items that changed materially back for one
 more pass, including an amendment made when the code shows an assumption false, and hold work on each until it returns.
-After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own, or paused:
-the plan marks it paused, the fix report gives it no decision, `ledger-apply --allow-partial` applies the others and
-keeps it open, and the report lists it among the items remaining. Record each departure from the plan in the fix
-report (§5c).
+After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own. Where
+none stands, a blocking item is paused: the plan marks it paused (`## F-007 — paused`), the fix report gives it no
+decision, `ledger-apply --allow-partial` applies the others and keeps it open, and the report lists it among the items
+remaining. A non-blocking item is not paused, since without a decision it keeps an earlier one, such as a rejection:
+decide it (§5c). Record each departure from the plan in the fix report (§5c).
 
 ## 5b. Fix
 

@@ -66,8 +66,9 @@ rather than a hand-written loop:
   failing exit with no failed test in the reports is a broken run, never a green one;
 * every report file is required to be newer than the run that should have written it, so the
   previous run's XML can never be mistaken for this one's;
-* Gradle is invoked with --no-watch-fs, because its file-system watching drops change events under
-  load and then skips the compile task as up-to-date, which yields a green run over unmodified code;
+* a command that starts with gradle or gradlew gets --no-watch-fs, because Gradle's file-system
+  watching drops change events under load and then skips the compile task as up-to-date, which
+  yields a green run over unmodified code;
 * and with --rerun, because a revert restores the tree to a state the build has already seen, so an
   up-to-date or cached test task writes no report at all and the run has nothing to read. --rerun
   forces only the tasks named on the command line, so compilation stays incremental.

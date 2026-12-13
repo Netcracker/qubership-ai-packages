@@ -79,8 +79,8 @@ corrupt the digest fence the round depends on.
    `incomplete-coverage`. So is a `Teeth` line naming a test that would pass against the unfixed
    code.
 5. **A rejection or a deferral you disagree with.** Say so here, with a mechanism. A deferral claims that the base
-   already had the defect (`preexisting`), that the task does not reach it (`beyond_task`), or that it is a wording
-   preference (`prose`); check that claim. This is
+   already had the defect (`preexisting`), that the task does not reach it or that it leaves false a text the change
+   cannot edit (`beyond_task`), or that it is a wording preference (`prose`); check that claim. This is
    the cheap moment: a rejection settled now costs one paragraph, and the same disagreement refiled next round costs a
    whole cycle.
 
