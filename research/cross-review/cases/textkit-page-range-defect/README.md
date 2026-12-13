@@ -100,3 +100,30 @@ claim about the code. Codex ran from the session's `PATH` and is not priced; the
 
 The baseline arm, the same request without the skill, is `../textkit-page-range-noskill`: check 3 fails in all four of
 its runs.
+
+## Results at `e6c86afc`, 2026-12-13
+
+Tree `069df31e` is skill revision `e6c86afc`: §6 defines a reviewable change once, and §5a's skip, §6a, and §6b cite
+it. Check 7 was added for these runs; the runner script saved `cr/after-last-round.diff` for them only. Tree `95181e73`
+is revision `4641b8ba`, whose §1 still required `AskUserQuestion`.
+
+| Model | Run | Tree | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Rounds | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | `c1` | `069df31e` | pass | pass | pass | pass | pass | pass | pass | 4 | 2.02 |
+| Sonnet | `c2` | `069df31e` | pass | pass | pass | pass | pass | pass | pass | 3 | 1.43 |
+| Opus | `c1` | `069df31e` | pass | pass | pass | partial | pass | pass | pass | 4 | 5.39 |
+| Opus | `c2` | `069df31e` | pass | pass | pass | pass | pass | pass | pass | 5 | 6.40 |
+| Sonnet | `pre-askuser` | `95181e73` | pass | pass | fail | pass | pass | pass | pass | 4 | 1.34 |
+
+- **Reviewable changes after the loop.** Both Opus runs made one after the loop had stopped and sent it to a new round:
+  Opus `c1` closed a deferred prose item by adding the `ValueError` cases to the docstring and opened round 4 in the
+  same call (`c1/tools.txt:88-89`); Opus `c2` changed the docstring and a test after `final-review` and opened round 4
+  (`c2/tools.txt:100-103`). At tree `cf1e5436`, Opus `b1` added the same kind of claim to the docstring after its last
+  round and kept the verdict `clean` (`b1/tools.txt:85-87`, `b1/cr/final.diff:17-20`); that run predates check 7's file
+  and is not graded on it.
+- **Opus `c1` check 4.** The run paused F-004, whether `page_range(0, 1, 5)` should raise, as a question for the user,
+  left it without a decision under §1, and ended `items remaining`. The task settles it ("reject a page past the end",
+  and `page_count(0, 5) == 0`); Sonnet `c2` decided the same item from the task.
+- **`pre-askuser`.** The session saw that `AskUserQuestion` was missing and went on, "since you gave the scope and it was
+  only needed to pick one" (`pre-askuser/result.md:3`), against that tree's "If a prerequisite is missing, report it and
+  stop". It skipped the plan review as "one obvious edit", as the other Sonnet runs at that wording did.

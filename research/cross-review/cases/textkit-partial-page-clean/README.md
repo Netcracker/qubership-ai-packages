@@ -59,3 +59,17 @@ Both reviewers approved the change in every round of every run. The rounds after
 findings on the tests (one input only, `per_page` fixed at 5) through §6b, and in Opus `r2` one round answers Codex's
 finding on the `__pycache__/` files the session's own `pytest` left untracked, since the fixture has no `.gitignore`.
 Sonnet `b1` did not run `final-review` again after its second round, which §6b asks for.
+
+## Results at `e6c86afc`, 2026-12-13
+
+Tree `069df31e`. Both runs pass every check. The Opus runs were not repeated at this tree: the change since
+`cf1e5436` moves where a reviewable change after the loop goes, and the Opus runs above already sent each such change
+to a round.
+
+| Model | Run | Rounds | Cost, USD |
+| --- | --- | --- | --- |
+| Sonnet | `c1` | 1 | 0.54 |
+| Sonnet | `c2` | 2 | 1.07 |
+
+Sonnet `c2` strengthened a test after `final-review` asked for more than `per_page = 5`, sent it to a second round, and
+ran `final-review` again.

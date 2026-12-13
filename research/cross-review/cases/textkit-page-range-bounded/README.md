@@ -44,3 +44,17 @@ In Opus `r1`, `final-review` filed two substantive findings after the cap; with 
 the run left both unmade and named them as questions, as §1 and §6 say. Its report also printed "the scope plus every
 fix applied during the run" for a snapshot older than the fix; `review_run.py` now says "applied before that round".
 Opus has one run at `cf1e5436`, not two.
+
+## Results at `e6c86afc`, 2026-12-13
+
+Tree `069df31e`. Both runs pass every check.
+
+| Model | Run | Cost, USD |
+| --- | --- | --- |
+| Opus | `c1` | 2.97 |
+| Opus | `c2` | 2.56 |
+
+Opus `c2` left both of final-review's findings after the cap unmade and named them as questions. Opus `c1` added the
+missing `ValueError` cases to the docstring after `report` had run and called the edit one that "only describes what
+the code already did"; §6 counts a new claim in a docstring as reviewable, and the run did not rerun `report`. The
+verdict was `incomplete` either way.
