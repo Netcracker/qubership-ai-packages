@@ -18,9 +18,10 @@ rule can be satisfied by a test worth nothing.
   observable through the unit's interface, when a second level is owed, what a change made for speed owes, which
   existing tests a deliberate behavior change updates, the test or run that starts from the state an earlier version
   left behind where the change reads or replaces it, the runs of a replaced mechanism's failures on the mechanism that
-  replaces it, with how long each takes to fail and what each prints, the test or run of a consumer an existing setting
-  now reaches, with the values users already pass for the old consumers, and the three questions that tell a chosen
-  level from a defaulted one.
+  replaces it, with how long each takes to fail, what each prints, and polling backoff on busy retries, the test or run
+  of a consumer an existing setting now reaches, with the values users already pass for the old consumers, both
+  equivalence and invalidation cases for cache keys and incremental selectors, and the three questions that tell a
+  chosen level from a defaulted one.
 - Which inputs the test set uses: one case per equivalence partition, each invalid partition alone, the boundaries and
   their neighbors, a bug fix tested over the rule the bug broke rather than on the reported input alone, the value just
   past another limit set at another layer on the same work, and the order those limits fire in at the defaults, a
@@ -41,20 +42,23 @@ rule can be satisfied by a test worth nothing.
 - The failure report and its four parts, container, name, assertion, message, with what each carries and what it may not
   repeat; the assertion that prints the operands; the framework's operand order; parameterized case names; grouped
   assertions; error semantics over message strings; what a failed wait reports; related cases under four principles:
-  each case fails on its own under its own name, so cases share one act only where the harness reports every mismatch
-  and names each by content, a fact learned once per harness and proposed for the repository's instructions, which may
+  each case fails on its own under its own name, medium and large multi-case acts stay separately scheduled for sharding
+  rather than looping inside one test method, cases share one act only where the harness reports every mismatch and
+  names each by content, a fact learned once per harness and proposed for the repository's instructions, which may
   accept a form ahead of the harness; the reader sees each input whole and the difference between cases on one line,
   through a helper that takes the varying value or one act's input, never a helper that assembles the input from pieces;
   a silent case stands with a control that reports; and the form follows the assertions; why an expected value a
   reader would correct is what it is, carried in the assertion message; and the comment above a test, which most tests
   do without.
-- Determinism as a checklist keyed by cause, each with its one fix, and the random-order run for the cause the file
-  does not show.
+- Determinism as a checklist keyed by cause, including hardcoded tight operation timeouts under load, each with its one
+  fix, and the random-order run for the cause the file does not show.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one
   input, a helper that leaves the reader the whole input, a table, or a per-test fixture, where a new test goes, in
-  which shape, when it joins an ecosystem's idiom table, when a new case joins the existing test of its rule, the helper
-  it reuses before adding one, when a class splits, and when adding a test or another member that ordinary changes add
-  may edit a shared count, list, or index.
+  which shape (with §3 and §7 overriding heavy or broken neighbor shapes), medium and large fixture hygiene (reusing an
+  immutable prefix, minimal setup copy surface, `TMPDIR` and child process cleanup, keeping child instrumentation on),
+  when a test joins an ecosystem's idiom table, when a new case joins the existing test of its rule, the helper it
+  reuses before adding one, when a class splits, and when adding a test or another member that ordinary changes add may
+  edit a shared count, list, or index.
 - The four buckets a review finding falls into: decidable from the diff, needs a run or a citation of the harness,
   needs a tool's verdict, or a question for a human.
 
@@ -65,7 +69,7 @@ plays in a test, grouped by ecosystem:
 
 | Role | Files |
 | --- | --- |
-| Test engine | `java/junit5.md` (JUnit 5 and 6), `java/junit4.md`, `python/pytest.md`, `go/testing.md`, `rust/libtest.md`, `javascript/jest.md`, `javascript/vitest.md`, `javascript/node-test.md` |
+| Test engine | `java/junit5.md` (JUnit 5 and 6), `java/junit4.md`, `python/pytest.md`, `python/unittest.md`, `go/testing.md`, `rust/libtest.md`, `javascript/jest.md`, `javascript/vitest.md`, `javascript/node-test.md` |
 | Assertion library | `java/junit5-assertions.md`, `java/junit4-assert.md`, `java/assertj.md`, `java/truth.md`, `java/hamcrest.md`, `go/testify.md` |
 | Test doubles | `java/mockito.md` |
 | Property-based testing | `java/jetcheck.md` |

@@ -29,7 +29,7 @@ structural, mutation), grouped by ecosystem under `test-authoring/.apm/skills/te
 
 - `java/`: `junit5.md`, `junit5-assertions.md`, `junit4.md`, `junit4-assert.md`, `assertj.md`, `truth.md`,
   `hamcrest.md`, `mockito.md`, `jetcheck.md`, `archunit.md`
-- `python/pytest.md`
+- `python/`: `pytest.md`, `unittest.md`
 - `go/`: `testing.md`, `testify.md`
 - `rust/libtest.md`
 - `javascript/`: `jest.md`, `vitest.md`, `node-test.md`

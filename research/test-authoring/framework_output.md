@@ -390,3 +390,20 @@ java.lang.AssertionError: host
 Expected: "b"
      but: was "a"
 ```
+
+## Python 3.12.3 (`unittest`, measured 2026-12-13)
+
+```text
+self.assertEqual(ensure_bytes(-1), 0)                      AssertionError: -1 != 0
+self.assertTrue(ensure_bytes(-1) == 0)                     AssertionError: False is not true
+self.assertEqual(ensure_bytes(-1), 0, "ensure_bytes(-1)")  AssertionError: -1 != 0 : ensure_bytes(-1)
+with self.assertRaises(ValueError): ensure_bytes(-1)       AssertionError: ValueError not raised
+with self.assertRaisesRegex(ValueError, "negative"): ...   AssertionError: "negative" does not match "too small"
+self.assertCountEqual(got, want)                           AssertionError: Element counts were not equal:
+                                                           First has 2, Second has 1:  ('r1', 'A')
+                                                           First has 0, Second has 1:  ('r2', 'B')
+self.assertEqual(long_list_a, long_list_b)                 Diff is 842 characters long. Set self.maxDiff to None to see it.
+verbosity=2 test line                                      test_assert_equal (__main__.Probe.test_assert_equal) ... FAIL
+verbosity=2 subTest line                                   test_subtest_failures (__main__.Probe.test_subtest_failures) (case='minus one') ... FAIL
+with self.subTest(case="minus one"): ...                   FAIL: test_subtest_failures (__main__.Probe.test_subtest_failures) (case='minus one')
+```
