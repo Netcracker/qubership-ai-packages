@@ -66,20 +66,20 @@ Why the other forms fail:
   operator's `false` renders as an empty string; test whether the key is set with `kindIs "invalid"`, as below.
 
 `int` and `int64` turn a value they cannot parse, such as `2s`, into `0`, and an unset key into `0` as well. A values
-file or `--set` that sets a key to `null` removes it before the schema is checked where the chart's `values.yaml` gives
-the key a default other than null; for another key, the null can reach the schema. `type: integer` in the schema refuses
-`2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the manifest, as a port
-it also writes into `containerPort` or a probe, the schema lists the key and each map above it in `required`, inside the
-mode that needs it, and types each such map as `object` alone, and the cast is enough. Where the value only reaches a
-consumer that has a default of its own, a program or Kubernetes for an optional field such as a Deployment's `replicas`,
-the key is not `required` and its schema admits null, in its `type` as `["integer", "null"]` does and in its `enum`
-where it has one, so an operator's null passes whether or not `values.yaml` lists the key, and the template leaves the
-entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and
-`false`, and `hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that prints nothing for
-a null value, so the consumer falls back to its default (§5). A value the schema cannot type, such as a duration that
-has to parse, is checked in a helper that `fail`s with the key's name. Where the chart's own deployments render with
-`--skip-schema-validation`, what the chart needs from the schema, such as a `required` key, a closed object, or a type a
-cast relies on, also has a template guard.
+file or `--set` that sets a key to `null` removes it before the schema is checked where the `values.yaml` of the chart
+that owns the key gives it a default other than null; for another key, the null can reach the schema. `type: integer` in
+the schema refuses `2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the
+manifest, as a port it also writes into `containerPort` or a probe, the schema lists the key and each map above it in
+`required`, inside the mode that needs it, and types each such map as `object` alone, and the cast is enough. Where the
+value only reaches a consumer that has a default of its own, a program or Kubernetes for an optional field such as a
+Deployment's `replicas`, the key is not `required` and its schema admits null, in its `type` as `["integer", "null"]`
+does and in its `enum` where it has one, so an operator's null passes whether or not `values.yaml` lists the key, and
+the template leaves the entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if`
+also drops `0` and `false`, and `hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that
+prints nothing for a null value, so the consumer falls back to its default (§5). A value the schema cannot type, such as
+a duration that has to parse, is checked in a helper that `fail`s with the key's name. Where the chart's own deployments
+render with `--skip-schema-validation`, what the chart needs from the schema, such as a `required` key, a closed object,
+or a type a cast relies on, also has a template guard.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
@@ -338,9 +338,9 @@ passes to the application is outside this rule.
   change does not touch, is reported, in the change description or an issue, and neither fixed nor marked in passing;
   where such findings keep the script out of CI, fail the job only on the findings, in its `--json` output, whose action
   holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists them (the action runs
-  from `line` to `endLine`), and on the findings the base commit's run lacks, compared by file, rule, and `expr`, with
-  both runs and the diff made from the repository root so that the paths match and with a renamed file matched to its
-  base path (`git diff -M`), since a change to a line around an action can expose a finding on it. A run that exits 2
+  from `line` to `endLine`), and on the findings the base commit's run lacks, since a change to a line around an action
+  can expose a finding on it, compared by file, rule, and `expr`, with both runs and the diff made from the repository
+  root so that the paths match and with a renamed file matched to its base path (`git diff -M`). A run that exits 2
   fails the job.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
