@@ -13,8 +13,8 @@ open, as the skill's §5 says.
 A `fixed` decision names what the fix does to the cause:
 
 - `removes_cause` where the cause is gone. A fix that completes a case analysis over a closed set, such as an enum, a
-  sealed hierarchy, the productions of a grammar, or a list a plan enumerates, removes the cause: no input lies beside
-  it. A correction of a false statement in a document removes the cause too.
+  sealed hierarchy, the productions of a grammar, or a list the plan itself declares complete, removes the cause: no
+  input lies beside it. A correction of a false statement in a document removes the cause too.
 - `adds_case` where one more input is handled and the analysis stays incomplete.
 - `narrows` where the change no longer makes the decision, with a `follow_up` naming the issue or change that will
   make it properly.
@@ -24,9 +24,9 @@ A `fixed` decision names what the fix does to the cause:
 
 A fix that handles one more input of a property removes the finding that reported it, and the next round reports the
 input beside it under a new id, so a run can add one case per round until `max_rounds`. `merge-apply` lists, for each
-item at the site of an earlier fix, those fixes under `same_site`, saved in the round directory as `same_site.json`:
-the earlier fixes at the item's symbol, and the item's own id where an earlier round fixed it. For each such item that
-the round fixes or defers:
+item at the site of an earlier fix, those fixes under `same_site`, saved in the round directory as `same_site.json`: the
+earlier fixes at the item's symbol, or at its path where it has no symbol, and the item's own id where an earlier round
+fixed it. For each such item that the round fixes or defers:
 
 1. **Name the property** the item gets wrong, in one sentence about the input rather than the code: *which callers act
    for a user*, *whether a value can be absent*.
@@ -54,6 +54,6 @@ A blocking item is `deferred` only with an `origin`:
   change promised is not a preference.
 
 Anything the change made wrong, a text elsewhere in the repository that it leaves false included, is fixed in this run
-or the change is narrowed. Only a text this change cannot edit, such as an accepted decision record, is deferred as
-`beyond_task`, with a `follow_up` that amends it. The `origin` is the orchestrator's claim, and `ledger-apply` checks
-only that one is there, so it rests on what the reviewers said about the cause.
+or the change is narrowed. Of these, only a text this change cannot edit, such as an accepted decision record, is
+deferred as `beyond_task`, with a `follow_up` that amends it. The `origin` is the orchestrator's claim, and
+`ledger-apply` checks only that one is there, so it rests on what the reviewers said about the cause.

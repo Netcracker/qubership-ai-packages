@@ -1483,8 +1483,8 @@ def check_decisions(decisions: Any, findings: Dict[Tuple[str, str], Dict[str, An
 
 
 def same_site_fixes(state: Dict[str, Any], item: Dict[str, Any], n: int) -> List[str]:
-    """Return the ids fixed in an earlier round at the same path and symbol as ``item``, and its own id
-    where an earlier round fixed it, whatever symbol the new finding names.
+    """Return the ids fixed in an earlier round at the same path and symbol as ``item``, or at the same path where
+    neither names a symbol, and its own id where an earlier round fixed it, whatever symbol the new finding names.
 
     Such an item may get wrong the same property an earlier fix handled, which is how a run that adds
     one case per round looks from inside a single round; ledger-apply makes the decision say whether it
@@ -1492,10 +1492,13 @@ def same_site_fixes(state: Dict[str, Any], item: Dict[str, Any], n: int) -> List
     does not remove a fix that is still in the code.
     """
     anchor = item["anchor"]
+    # Without a symbol, as in a document with no headings, the path is the only site the script can name, so every
+    # earlier fix there is listed and the decision says which of them share the property.
     ids = [f["id"] for f in fix_log(state)
            if f["kind"] == "fixed" and f["round"] < n
            and (f["id"] == item["id"]
-                or (anchor["symbol"] and f["path"] == anchor["path"] and same_symbol(f["symbol"], anchor["symbol"])))]
+                or (f["path"] == anchor["path"]
+                    and (same_symbol(f["symbol"], anchor["symbol"]) if anchor["symbol"] else not f["symbol"])))]
     return list(dict.fromkeys(ids))
 
 
@@ -1922,10 +1925,13 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
     uninterrupted one are told the same thing.
     """
     n = state["round"]
+    # The checks around a snapshot and a report are work the script cannot see, so the step names them.
+    verify = "run the checks of §2 on the version under review and record them in checks.md"
+    rerun_teeth = "where teeth directories hold reverts, rerun each with teeth.py --all (§6)"
     if state["status"] == "stopped" and (not n or state["rounds"][-1].get("blocking_out") is None):
         return {"do": None, "run": ["report"]}
     if not n:
-        return {"do": None, "run": ["snapshot"]}
+        return {"do": verify, "run": ["snapshot"]}
     rd = round_dir(d, n)
     declared = state.get("legs") or ["codex", "claude"]
     phase = merge_phase(rd, state["rounds"][-1], declared)
@@ -1950,7 +1956,7 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
                 steps.append("wait for codex to exit")
                 run_args = ["codex-extract"]
             else:
-                steps.append("start codex with the command codex-cmd prints")
+                steps.append("codex has not started: start in the background the command this prints")
                 run_args = ["codex-cmd", str(n)]
         if transcribe:
             steps.insert(0, transcribe)
@@ -1969,8 +1975,8 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
         return {"do": "decide each item of %s and make the fixes (§5)" % (rd / "merged.json"),
                 "run": ["ledger-apply", str(n), "--fix-report", "<file>"]}
     if state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
-        return {"do": None, "run": ["report"]}
-    return {"do": None, "run": ["snapshot"]}
+        return {"do": rerun_teeth, "run": ["report"]}
+    return {"do": verify, "run": ["snapshot"]}
 
 
 def next_text(action: Dict[str, Any]) -> str:

@@ -60,8 +60,8 @@ findings (§§2–5); the route decides what follows:
 On the findings-only route, edit nothing and apply no decision: run `stop --findings-only --reason "<why>"` and
 `report`, and give your assessment with the §2 record. `--findings-only` is recorded, so a session resumed after a
 compaction is led to the stop, not to the fixes. A document run also changes steps 2 to 5: read [Reviewing a
-document](#reviewing-a-document) before you start one. Offer the user a stop between rounds only in a run they asked
-for, in a session with `AskUserQuestion`; any other run goes on until `ledger-apply` stops it.
+document](#reviewing-a-document) before you start one. In a run the user asked for, in a session with `AskUserQuestion`,
+offer a stop between rounds; any other run goes on until `ledger-apply` stops it.
 
 ```bash
 python3 $S init --scope base:main --max-rounds 6 --task <file>
@@ -308,15 +308,15 @@ a coverage report, and report a gap you could not close.
 Read the exit status, stamp the report directory before the run, and require fresh output. Force a reproducible
 run where cached output could mask a change. A compile failure gives no test verdict.
 
-`scripts/teeth.py` runs the baseline and each revert in separate copies of one candidate tree from `--repo`
-(default `.`). Use repository-relative paths and a command that runs in a copy without Git metadata or ignored
-build outputs. If a suite requires Git metadata or produces no JUnit XML, run the same baseline and reverts
-in disposable checkouts with the suite's own reports. Apply the same freshness and pass-to-failure checks.
-For the script, put `command`, `results_glob`, and optionally `timeout` (seconds per invocation, default 1800) in
-`<review_dir>/teeth/_config.json`. Store each revert in `<review_dir>/teeth/<id>.json`. Use `edits` or `restore_from:
-<git ref>` with `paths` to undo a fix. A revert undoes exactly the fix whose test it verifies: `restore_from` qualifies
-only where the paths differ between the ref and the tree by that fix alone and the ref resolves through the last rerun;
-otherwise write `edits`.
+`scripts/teeth.py` runs the baseline and each revert in separate copies of one candidate tree from `--repo` (default
+`.`). Use repository-relative paths and a command that runs in a copy without Git metadata or ignored build outputs. If
+a suite requires Git metadata or produces no JUnit XML, run the same baseline and reverts in disposable checkouts with
+the suite's own reports. Apply the same freshness and pass-to-failure checks. For the script, put `command`,
+`results_glob`, and optionally `timeout` (seconds per invocation, default 1800) in `<review_dir>/teeth/_config.json`.
+Store each revert in `<review_dir>/teeth/<id>.json`; a second test command gets `<review_dir>/teeth-<name>/` alike. Use
+`edits` or `restore_from: <git ref>` with `paths` to undo a fix. A revert undoes exactly the fix whose test it verifies:
+`restore_from` qualifies only where the paths differ between the ref and the tree by that fix alone and the ref resolves
+through the last rerun; otherwise write `edits`.
 
 Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
 Set `expect` when verifying specific tests. Omitting it allows any regression to count.
@@ -373,8 +373,8 @@ the fix report rather than treating its output as a change of your own.
 
 ## 5c. Check the diff against the plan
 
-Give a fresh subagent the reviewed plan, the items whose fixes changed the code, and the full diff of the fixes,
-including new untracked files.
+Give a fresh subagent the reviewed plan, the items it fixes, and the full diff of the fixes, including new untracked
+files.
 Run the following from the repository root. Pass the patch to the reviewer only if the command succeeds.
 
 ```bash
@@ -561,14 +561,13 @@ What changes against the steps above:
   > Write your report to `<review_dir>/rounds/<N>/claude.findings.json`.
 
   From round 2 on, add the paths to `fixes.patch` and `ledger.json` in this round's directory as in §3.
-- **Step 4** runs unchanged. Findings anchor at the document's path inside the repository, or at its bare file name when
-  it lives outside, and two findings on the document pair only where their lines overlap. In a Markdown or AsciiDoc
-  document `merge-prep` sets each finding's `symbol` to the `#` or `=` heading above its lines, so the ledger and
-  `same_site` match findings by section; any other format gets no symbol, and `same_site` then lists only an item's own
-  earlier fix, so check yourself whether a new finding gets wrong a property an earlier round fixed (`decisions.md`).
-- **Step 5.** Decide a wording finding in the round that raised it, since a document run does not reach §6a. Fix by
-  editing the original file, not the round's copy: the next round reviews that edit, and a plan of it would cost as
-  much as the edit. Then record the decisions (§5d).
+- **Step 4** runs unchanged. Findings anchor at the document's path inside the repository, or at its bare file name
+  when it lives outside, and two findings on the document pair only where their lines overlap. In a Markdown or
+  AsciiDoc document `merge-prep` sets each finding's `symbol` to the `#` or `=` heading above its lines, so the ledger
+  and `same_site` match findings by section; in any other format `same_site` lists every earlier fix on the document.
+- **Step 5.** Fix or reject a wording finding in the round that raised it: a document run has no §6a, so `prose` is
+  not a deferral here. Fix by editing the original file, not the round's copy: the next round reviews that edit, and a
+  plan of it would cost as much as the edit. Then record the decisions (§5d).
 - **Step 6** runs unchanged, and `report` says when the document was edited after the last round copied it.
 
 Implement a plan only when authorized, when the run's report is `clean` for the plan's current text, and when it
@@ -593,8 +592,7 @@ cat "$(git rev-parse --git-dir)/cross-review-current"
 python3 $S status
 ```
 
-`status` prints the round, the route, and the next step, the same step an uninterrupted run would take, and refreshes
-`RESUME.md` in the run directory. Read `state.json` and `checks.md`, and bring the record up to date (§2) before the
-handoff check (§6). Where it is unclear whether a reviewer started or finished, check the harness before you launch
-another or wait. `report` gives the verdict and what the last round did not cover; a stopped run goes on only where
-the user asks for more work.
+`status` prints the round, the route, and the next step of the loop, the same step an uninterrupted run would take,
+and refreshes `RESUME.md` in the run directory; once `report` has run, the route's steps after the loop follow (§1).
+Read `state.json` and `checks.md`, and bring the record up to date (§2) before the handoff check (§6). Where it is
+unclear whether a reviewer started or finished, check the harness before you launch another or wait.

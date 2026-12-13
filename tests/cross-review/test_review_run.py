@@ -1225,6 +1225,24 @@ class ReviewRunTest(ReviewRunCase):
         self.assertEqual(({"F-002": ["F-001"]}, {"F-002": ["F-001"]}), (emitted, saved),
                          "(same_site merge-auto printed, same_site.json)")
 
+    def test_a_finding_on_a_document_without_headings_may_join_the_family_of_an_earlier_fix_there(self):
+        self.start_document_run(self.plan_in_repo(name="plan.txt"), max_rounds=3)
+        label = None
+        for line, title, decision in [
+                (4, "Replay ignores a duplicate", {"kind": "fixed", "fix_shape": "adds_case"}),
+                (10, "Replay ignores a reordered batch",
+                 {"kind": "fixed", "fix_shape": "removes_cause", "same_property": ["F-001"],
+                  "family": "which batches replay accepts"})]:
+            n = self.emitted("snapshot")["round"]
+            label = self.target(n)["document_label"]
+            self.file_report(n, [finding("c%d" % n, line, title, path=label)])
+            self.run_script("merge-prep")
+            self.run_script("merge-auto")
+            self.decide(n, [dict(decision, id="F-%03d" % n, rationale="r", evidence="%s:%d" % (label, line))])
+        with open(os.path.join(self.run_dir, "state.json"), encoding="utf-8") as f:
+            members = json.load(f)["families"]["which batches replay accepts"]["members"]
+        self.assertEqual(["F-001", "F-002"], sorted(m["id"] for m in members))
+
     def test_a_claude_finding_on_the_document_takes_the_heading_the_script_reads(self):
         self.start_document_run(self.plan_in_repo())
         n = self.emitted("snapshot")["round"]
