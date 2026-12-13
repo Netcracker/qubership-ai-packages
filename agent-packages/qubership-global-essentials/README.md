@@ -36,7 +36,6 @@ global instructions reach targets that read files such as `~/.codex/AGENTS.md` o
 ## What it pulls in
 
 - [`apm-authoring`](../apm-authoring/) — guidelines for authoring APM packages.
-- [`codex-review`](../codex-review/) — Codex CLI code review with auto-fix, repeated until the review is clean.
 - [`english-us-developer-style`](../english-us-developer-style/) — American-English style for developer-facing text.
 - [`markdown-line-length-120`](../markdown-line-length-120/) — Markdown drafting rules for repositories that pin
   markdownlint `MD013.line_length` to 120.

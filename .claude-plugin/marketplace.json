@@ -64,8 +64,8 @@
     },
     {
       "name": "qubership-essentials",
-      "description": "Deprecated repository baseline retained for existing consumers. New repositories should use qubership-repo-essentials. Its own dependencies are unchanged; apm-authoring now brings in agent-instruction-authoring.",
-      "version": "1.1.1",
+      "description": "Deprecated repository baseline retained for existing consumers. New repositories should use qubership-repo-essentials. It no longer pulls in codex-review, which this repository removed; apm-authoring brings in agent-instruction-authoring.",
+      "version": "2.0.0",
       "tags": [
         "topic:meta",
         "activity:setup",
@@ -75,8 +75,8 @@
     },
     {
       "name": "qubership-global-essentials",
-      "description": "Deprecated global baseline retained for existing consumers. New user workspaces should use qubership-user-essentials. Its own dependencies are unchanged; apm-authoring now brings in agent-instruction-authoring.",
-      "version": "1.1.1",
+      "description": "Deprecated global baseline retained for existing consumers. New user workspaces should use qubership-user-essentials. It no longer pulls in codex-review, which this repository removed; apm-authoring brings in agent-instruction-authoring.",
+      "version": "2.0.0",
       "tags": [
         "topic:meta",
         "activity:setup",
@@ -393,17 +393,6 @@
         "audience:public"
       ],
       "source": "./agent-packages/cross-review"
-    },
-    {
-      "name": "codex-review",
-      "description": "Skill that runs a Codex CLI code review and applies the fixes, iterating until the review is clean.",
-      "version": "1.0.1",
-      "tags": [
-        "topic:code-review",
-        "activity:code-review",
-        "audience:public"
-      ],
-      "source": "./agent-packages/codex-review"
     },
     {
       "name": "adversarial-code-review",

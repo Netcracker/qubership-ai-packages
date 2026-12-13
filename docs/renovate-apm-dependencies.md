@@ -28,7 +28,7 @@ Renovate leaves these references as written:
   that has no release yet, and pin the commit of the release tag once there is one.
 - A dependency pinned to a commit with no comment.
 - A dependency written with `@` instead of `#`, such as
-  `Netcracker/qubership-ai-packages/agent-packages/codex-review@v1.0.0`.
+  `Netcracker/qubership-ai-packages/agent-packages/final-review@v1.0.0`.
 
 `make test` fails when a package in `agent-packages/` depends on another repository without a `#<sha>  # <tag>` pin,
 unless `UNRELEASED_DEPENDENCIES` in `tests/renovate-policy/test_renovate_policy.py` lists the dependency.

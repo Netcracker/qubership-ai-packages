@@ -8,8 +8,7 @@ the next round starts with a record of what was fixed and what was rejected.
 The skill is `cross-review`. The user invokes it by name, and
 `.apm/instructions/cross-review.instructions.md`, merged into `AGENTS.md` / `CLAUDE.md` by `apm compile`, has the
 agent run it automatically in Claude Code after a large block of implementation and on a plan written to a file.
-Each run costs Codex and Claude tokens for up to six rounds. For a single-reviewer pass, use
-[`codex-review`](../codex-review/). It costs less and needs no subagents.
+Each run costs Codex and Claude tokens for up to six rounds.
 
 ## What it does
 

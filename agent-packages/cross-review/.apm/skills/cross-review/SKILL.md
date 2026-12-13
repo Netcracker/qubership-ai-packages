@@ -1,6 +1,6 @@
 ---
 name: cross-review
-description: Review a change with two independent reviewers at once in Claude Code — the Codex CLI and a Claude subagent — then plan each fix, have the plan reviewed before writing code, check the diff against that plan, and repeat until the review converges. Use when the user asks for a cross-review or a two-reviewer review of a branch, uncommitted changes, a commit, or a document such as a plan. In Claude Code, also follow the automatic trigger for large changes and plans. For a cheaper single-reviewer pass, use codex-review instead.
+description: Review a change with two independent reviewers at once in Claude Code — the Codex CLI and a Claude subagent — then plan each fix, have the plan reviewed before writing code, check the diff against that plan, and repeat until the review converges. Use when the user asks for a cross-review or a two-reviewer review of a branch, uncommitted changes, a commit, or a document such as a plan. In Claude Code, also follow the automatic trigger for large changes and plans.
 ---
 
 # Cross-review
