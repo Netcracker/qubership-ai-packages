@@ -191,12 +191,12 @@ readable by both revisions. Helm deletes the old name at upgrade, so with a new 
 `envFrom` names it without `optional: true` fails to start when it restarts before the rollout ends; such a ConfigMap
 keeps its name, stays mutable, and stays readable by both revisions instead.
 
-Where the application reads a mounted ConfigMap only at start, or reads it through `subPath`, `env`, or `envFrom`, put a
-checksum of the rendered content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade
-that changes the file rolls the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed
-Secret does, below. The checksum holds for a ConfigMap that can change; one with `immutable: true` rejects the update
-whatever the Pod carries, so give it a new name with each change where the paragraph above allows one, and the Pod
-template changes with the name:
+Where a consumer of a ConfigMap picks up a change only when its Pod starts, as one that reads the file only at start,
+through `subPath`, `env`, or `envFrom`, or from a copy an init container makes, put a checksum of the rendered content
+on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade that changes the file rolls the
+Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed Secret does, below. The checksum
+holds for a ConfigMap that can change; one with `immutable: true` rejects the update whatever the Pod carries, so give
+it a new name with each change where the paragraph above allows one, and the Pod template changes with the name:
 
 ```yaml
       annotations:
