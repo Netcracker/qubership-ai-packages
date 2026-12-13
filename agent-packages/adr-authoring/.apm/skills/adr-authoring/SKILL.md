@@ -92,9 +92,11 @@ recording.
   editorial fix that changes no rule, such as a broken link.
 - **Superseding a whole record**: when the new record is accepted, set the old record's status to `Superseded`, and
   name the reason in the new record's **Consequences**.
-- **Superseding part of a record**: the old record stays `Accepted`. The new record names what it replaces under
-  **Related ADRs**, by rule number, or by section and a short quote where the old record has no numbers. When the new
-  record is accepted, the old record gains a line under **Related ADRs** that names the same statements.
+- **Superseding part of a record**: the old record stays `Accepted`. Under **Related ADRs**, the new record names each
+  statement of the old record that it replaces, by rule number, or by section and a short quote where the old record
+  has no numbers, and each requirement it adds, by its own rule number. When the new record is accepted, the old record
+  gains a line under **Related ADRs** that names the same. A `Proposed` record on this branch is not superseded in part:
+  this change edits it as **Precedence** says, and the new record names nothing of it as replaced or added.
 
 ## Template
 
@@ -121,7 +123,9 @@ Fill this structure. `references/structural-invariant.md` is a whole record writ
 
 ### Related ADRs
 
-- [ADR-NNNN: <title>](<link>): <what this link gives, by rule number where the target has them>.
+- [ADR-NNNN: <title>](<link>): <"replaces it whole" or "replaced whole by it". Otherwise, what this record replaces
+  in the linked one or adds to it, or what the linked one replaces in this record or adds to it, named as
+  **Superseding part of a record** says. Any other record gets the link alone.>
 
 ## Context
 
@@ -255,8 +259,9 @@ A rule is one requirement that a checker can turn into a test with a definite re
   - a rule outside this branch, such as one in another repository or in a record that only another open change adds:
     tell the user which rule needs which exception, or which replacement where its record is accepted, and that the two
     rules contradict each other until it gets one; add a follow-up for a rule in another repository;
-  - a rule of a `Proposed` record on this branch: add the exception in this change, correct a title or Decision sentence
-    of that record that the exception makes false, and tell the user which records and rules you edited;
+  - a rule of a `Proposed` record on this branch: add the exception in this change, also where another open change
+    edits that record too, correct a title or Decision sentence of that record that the exception makes false, and tell
+    the user which records and rules you edited;
   - a rule of an accepted record: it is replaced whole (**Superseding part of a record**), because a checker skips a
     replaced rule. Where the winning rule decides every case the old one decided, the winning rule is the replacement.
     Otherwise a rule that decides the remaining cases replaces it, and goes into the new record where every case it
@@ -338,8 +343,8 @@ decision accepts.
 
 - **Follow-ups** carries work outside the code the record governs that this change cannot do, such as the line an
   accepted record gains under **Related ADRs** once this one is accepted, or the exception or replacement that a rule in
-  another repository needs (**Precedence**). A follow-up never holds a requirement, and never says what another open
-  change does, because that is delivery state (**Delivery stays out of the record**).
+  another repository needs (**Precedence**). A follow-up never holds a requirement or delivery state (**Delivery stays
+  out of the record**).
 
 ## Open points
 
@@ -357,11 +362,11 @@ rule nor the open point: propose its issue (**What belongs in an ADR**).
 
 ## Delivery stays out of the record
 
-A record states what the code must do, not when it arrives. Delivery state goes stale, and an accepted record takes only
-the edits that **Immutability** lists. So in a repository whose guide asks for the trailers (**The reading guide**), a
-change to code that a binding record governs declares delivery itself. Two trailers at the end of its commit message and
-of its pull request description name the rules it brings and, under `Defers`, the change that will bring each rule it
-leaves out:
+A record states what the code must do, not when it arrives. No section of it tracks delivery, such as which open change
+brings, moves, or removes a rule. Delivery state goes stale, and an accepted record takes only the edits that
+**Immutability** lists. So in a repository whose guide asks for the trailers (**The reading guide**), a change to code
+that a binding record governs declares delivery itself. Two trailers at the end of its commit message and of its pull
+request description name the rules it brings and, under `Defers`, the change that will bring each rule it leaves out:
 
 ```text
 Implements: ADR-0092 R6, R8; ADR-0091 R54
