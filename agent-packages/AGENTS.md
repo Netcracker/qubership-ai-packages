@@ -43,9 +43,6 @@ how a case is named. A file covers one major version and assumes the latest mino
 a test is written differently under each. Every failure message a file quotes is measured and recorded in
 `research/test-authoring/framework_output.md`.
 
-Before adding a step to `cross-review`, identify which existing step should have caught the defect and why it missed
-it. If following that step would have caught it, apply `agent-instruction-authoring` §3 to the failure first.
-
 ## Testing a skill against its cases
 
 A skill can have regression cases under `research/<package>/cases/<case>/`: the input in `prompt.md` (frozen notes, or
