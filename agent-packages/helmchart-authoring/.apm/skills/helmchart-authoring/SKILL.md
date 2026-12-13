@@ -39,10 +39,11 @@ two other characters. `quote` there writes quote characters into the file.
 | a string with no usable default | `{{ required "auth.issuerURL must be set" (.Values.auth).issuerURL \| quote }}` |
 
 Where a template tests whether a nested key is set, with `required`, `kindIs`, `default`, or an `if` or `with` on the
-key, it reads the key through each map above it that the values can lack or an operator can set to null, in parentheses:
-`(.Values.auth).issuerURL`, `((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees an unset key;
-the plain `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and the test never
-runs. A key that only one mode needs is required inside the `if` of that mode.
+key, it reads the key through each map above it that `values.schema.json` does not list in `required`, and through every
+map where the chart's deployments skip the schema (below), in parentheses: `(.Values.auth).issuerURL`,
+`((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees an unset key; the plain
+`.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and the test never runs. A
+key that only one mode needs is required inside the `if` of that mode.
 
 Why the other forms fail:
 
@@ -173,7 +174,8 @@ not exist; give the path no values key, or render the one key into both places.
   when the container started. A container that restarts in an old Pod can read the new ConfigMap or Secret, so during a
   rollout old replicas can start with the new configuration. Where the old revision cannot read the new configuration,
   give the ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it
-  readable by both revisions.
+  readable by both revisions; Helm deletes the old name at upgrade, so with a new name an old replica that restarts
+  before the rollout ends fails to start.
 - A file that an init container or an entrypoint copies into an `emptyDir` lives as long as the Pod, not the container.
   A Secret entry removed later stays in the copy across container restarts, so text that tells the operator how to apply
   a change says to recreate the Pod (`kubectl rollout restart`), not to restart the container.
@@ -248,13 +250,13 @@ schema description say how to remove an entry. `range` over a map visits the key
 stays a list: `args`, a list of filters, and `env` where a value refers to another variable through `$(NAME)`, which
 Kubernetes resolves only against the entries before it.
 
-**The comment and the schema description of a values key change in the same commit as the template.** They are what
-the operator reads, and a parameter UI that renders the schema shows only the description. Text that still describes
-removed behavior is an install instruction someone follows. For a key with a default, the text names the situation
-that calls for another value and what the operator observes when the value is wrong (the render error, the Pod state,
-or the log line); a key whose default always fits needs only a description of what it sets. Helm takes defaults only
-from `values.yaml` and ignores a `default` in the schema, which a parameter UI still shows, so the schema gives a key no
-`default` or the one `values.yaml` has.
+**The comment and the schema description of a values key change in the same commit as the template** that changes what
+the key does. They are what the operator reads, and a parameter UI that renders the schema shows only the description.
+Text that still describes removed behavior is an install instruction someone follows. For a key with a default, the text
+names the situation that calls for another value and what the operator observes when the value is wrong (the render
+error, the Pod state, or the log line); a key whose default always fits needs only a description of what it sets. Helm
+takes defaults only from `values.yaml` and ignores a `default` in the schema, which a parameter UI still shows, so the
+schema gives a key no `default` or the one `values.yaml` has.
 
 **A default that keeps its spelling and changes its meaning is a breaking change.** An install that never set the key
 gets the new behavior on upgrade. So is a new key that the render requires: every install that reaches the requirement
@@ -288,13 +290,13 @@ computes for its own manifests and never passes to the application is outside th
   <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a program with
   its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema edit
   that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
-- **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the value with the
-  input.** A grep or awk over the rendered text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a
-  quote. Set a string key to text that holds an apostrophe, a double quote, a backslash, a colon followed by a space,
-  and a space followed by `#`, such as `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads
-  backslashes itself, and assert that the decoded field equals it. A key whose schema `enum` or `pattern` refuses such
-  text gets its widest admitted value instead. To decode, copy the render into a throwaway chart and parse it there with
-  `fromYaml`:
+- **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the value with
+  the input.** A grep or awk over the rendered text reads `'a''b'` and `"a'b"` as different values and an escaped quote
+  as a quote. Set a string key to text that holds an apostrophe, a double quote, a backslash, a colon followed by a
+  space, and a space followed by `#`, such as `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and
+  reads backslashes itself, and assert that the decoded field equals it. A key whose schema refuses such
+  text gets the most demanding value its schema admits instead. To decode, copy the render into a throwaway chart
+  and parse it there with `fromYaml`:
 
   ```bash
   decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
@@ -318,20 +320,21 @@ computes for its own manifests and never passes to the application is outside th
   ```
 
 - **A change that rewrites how values render with no value meant to change,** such as a new quoting or a type-fixing
-  function, compares the decoded render with the base commit's for the default values and a few values an operator
-  ordinarily sets: the two are equal, and the comparison counts only where both `decoded` calls return 0. A diff of the
-  rendered text shows every line the quoting changed and hides the one value that changed with them. A field the change
-  means to change is left out of that comparison and tested on its own, and so is a field that differs between two
-  renders of the base commit, such as a generated password.
+  function, compares the decoded render with the base commit's for the default values, with the keys that have no usable
+  default set, and a few values an operator ordinarily sets: the two are equal, and the comparison counts only where
+  both `decoded` calls return 0. A diff of the rendered text shows every line the quoting changed and hides the one
+  value that changed with them. A field the change means to change is left out of that comparison and tested on its own,
+  and so is a field that differs between two renders of the base commit, such as a generated password.
 - **Render each branch that a toggle in the values selects,** including the ones no CI job installs, and compare the
   render with the toggle on against the render with it off, as §4 compares a key's values: a branch that renders
   nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,
   or a schema.
-- **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes. A finding
-  on a line the change does not touch is reported, in the change description or an issue, and neither fixed nor marked
-  in passing; where such findings keep the script out of CI, fail the job only on the findings, in its `--json` output,
-  whose action holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists them:
-  the action runs from `line` to `endLine`.
+- **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes. A
+  finding on a line the change does not touch is reported, in the change description or an issue, and neither fixed nor
+  marked in passing; where such findings keep the script out of CI, fail the job only on the findings, in its `--json`
+  output, whose action holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists
+  them (the action runs from `line` to `endLine`), and on the findings the base commit's run lacks, compared by file,
+  rule, and `expr`, since a change to a line around an action can expose a finding on it.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
