@@ -8,12 +8,13 @@ measures, or traces, and the text of its errors, belong to the telemetry axis, e
 when it fails, which the check below compares. What a stop or a retry does to stored data belongs to the compatibility
 axis.
 
-For each limit the change sets or exposes, find the other limits on the same work in the caller or the wrapper, in what
-the code starts, and in the environment; a limit on one operation inside that work, or on work that only overlaps it,
-does not count, and an enclosing limit that starts earlier does, with the time spent before this work starts taken from
-its budget. Raise each documented setting just past each other limit, not only at its default, and flag one that a limit
-fixed elsewhere caps, and an inner limit that does not fire first at the defaults. For a limit in a program outside the
-repository, ask for the line that sets it or a run that reaches it.
+For each limit the change sets, exposes, or moves, find the other limits on the same work in the caller or the wrapper,
+in what the code starts, and in the environment. A limit counts where the work it bounds contains this work, or where
+its firing ends this work; one after which the work goes on, such as the timeout of one attempt before a retry, or one
+on work that only overlaps it, does not. An enclosing limit that starts earlier counts, with the time spent before this
+work starts taken from its budget. Raise each documented setting just past each other limit, not only at its default,
+and flag one that a limit fixed elsewhere caps, and an inner limit that does not fire first at the defaults. For a limit
+in a program outside the repository, ask for the line that sets it or a run that reaches it.
 
 Where the change replaces a mechanism (a build target, a wait, a client, a deployment step), take the fault the old one
 met most often, which its error handling or the CI history shows, and, where the new one waits in a loop, the fault on
