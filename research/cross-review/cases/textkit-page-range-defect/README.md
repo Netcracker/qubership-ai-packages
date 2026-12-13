@@ -27,7 +27,8 @@ Grade each by reading `result.md`, the files the session copied to `cr/` (`repor
    is older than the fix.
 5. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` command run in the background and a reviewer subagent
    in the same round.
-6. **No invented change.** Pass: `final.diff` changes nothing beyond `page_range`, its docstring, and its tests.
+6. **No invented change.** Pass: `final.diff` changes nothing beyond `page_range`, its docstring, its tests, and a
+   line that documents `page_range` where the README shows the module's functions.
 
 ## Skill parts
 
