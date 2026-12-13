@@ -35,6 +35,11 @@ window it documents in `AGENTS.md`, `CONTRIBUTING.md`, or a compatibility policy
   replaces it, the deprecation date, and the earliest removal date, at least 3 years later. The description names the
   entry in the platform deprecation registry.
 
+## Specifications
+
+Where the repository implements a specification that `input.md` lists under *References*, judge a promise about
+behavior the specification defines by *Specifications* in `finding-rules.md` before calling its change a break.
+
 ## Library or tool
 
 - Source and binary API.

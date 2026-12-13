@@ -89,7 +89,10 @@ Each round gets a subdirectory, `round-<n>-<head:8>/`, numbered after the highes
 6. Under a *References* heading, what the change must agree with beyond its own tests: a specification, an executable
    specification or golden suite, the implementation the change replaces. Take them from the description, the linked
    work, the repository's agent rules, and the documents the verified findings of `<previous>` were judged against.
-   Record where each lives and, for one that runs, the command, and nothing of what the findings said. A document of
+   Record where each lives and, for one that runs, the command, and nothing of what the findings said. For a
+   specification kept in a repository, record a local copy at the version the change targets (`code-repo <name>
+   --worktree <ref>`) beside its URL, so the axes and the verifier can read and search its text; a URL alone where no
+   repository holds it. A document of
    domain invariants that the agent rules link, such as what each value the program reports means, is a reference of
    every change, read at the base revision (*Prepare an isolated Git workspace*): the result fidelity and correctness
    axes check against it. A change that names none and implements

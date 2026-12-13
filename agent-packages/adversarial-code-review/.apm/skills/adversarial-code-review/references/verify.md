@@ -15,7 +15,8 @@ Give this to a fresh subagent after every axis has written its findings.
 >
 > 1. Read the code and text its evidence cites, at the reviewed head, and check each `fact`. Where a fact is wrong, or
 >    the problem does not follow from the facts, drop the finding. Where it holds only under a condition you cannot
->    check, make it a `question` that names the condition.
+>    check, make it a `question` that names the condition. Where the claim turns on what a specification listed under
+>    *References* defines, check it against the specification's text by *Specifications* in `finding-rules.md`.
 > 2. Drop it where the request put it out of scope.
 > 3. Check the severity against the question in `finding-rules.md`, and correct it.
 > 4. Check that `proposed_solution` resolves the problem without a side effect the finding does not mention. Whether it

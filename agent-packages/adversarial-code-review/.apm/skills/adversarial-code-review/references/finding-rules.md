@@ -43,6 +43,17 @@ message has.
 Where output text is what the change is for, as in a change that rewrites a message or a report, a defect in that text
 is a claim the change does not keep, and may be `major` by *Severity* below.
 
+## Specifications
+
+Where `input.md` lists a specification under *References* and a finding's claim turns on what that specification
+defines, such as the meaning of an annotation, a protocol field, or a term, read the section that defines it, from the
+local copy `input.md` names where there is one, and judge the claim by it. Quote that section in `evidence` as a
+`fact`, with its title or number. The project's own documentation of the same behavior, such as an option's doc
+comment, shows what the project promised, not what is correct: where it departs from the specification and the change
+follows the specification, the defect is in the documentation (`minor`), unless the project documents the departure as
+intended. A word ascribed to the specification that its text does not use is not evidence. A finding whose claim the
+specification does not touch needs no citation.
+
 ## Decision records
 
 A decision record, such as an ADR, sets rules that later code has to follow. Where a change adds or edits one, or an
