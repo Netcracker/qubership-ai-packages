@@ -1484,8 +1484,7 @@ def check_decisions(decisions: Any, findings: Dict[Tuple[str, str], Dict[str, An
 
 
 def same_site_fixes(state: Dict[str, Any], item: Dict[str, Any], n: int) -> List[str]:
-    """Return the ids fixed in an earlier round at the same path and symbol as ``item``, or at the same path where
-    either names no symbol, and its own id where an earlier round fixed it, whatever symbol the new finding names.
+    """Return the ids fixed in an earlier round at the same path and symbol as ``item``, and its own id where an earlier round fixed it, whatever symbol the new finding names.
 
     Such an item may get wrong the same property an earlier fix handled, which is how a run that adds
     one case per round looks from inside a single round; ledger-apply makes the decision say whether it
@@ -1493,14 +1492,10 @@ def same_site_fixes(state: Dict[str, Any], item: Dict[str, Any], n: int) -> List
     does not remove a fix that is still in the code.
     """
     anchor = item["anchor"]
-    # Where either side has no symbol, as in a document with no headings or a file the symbol guess cannot read, the
-    # path is the only site the script can name, so every earlier fix there is listed and the decision says which of
-    # them share the property.
     ids = [f["id"] for f in fix_log(state)
            if f["kind"] == "fixed" and f["round"] < n
            and (f["id"] == item["id"]
-                or (f["path"] == anchor["path"]
-                    and (same_symbol(f["symbol"], anchor["symbol"]) if anchor["symbol"] and f["symbol"] else True)))]
+                or (anchor["symbol"] and f["path"] == anchor["path"] and same_symbol(f["symbol"], anchor["symbol"])))]
     return list(dict.fromkeys(ids))
 
 
@@ -1932,8 +1927,7 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
     n = state["round"]
     # The checks around a snapshot and a report are work the script cannot see, so the step names them.
     verify = "run the checks of §2 on the version under review and record them in checks.md"
-    rerun_teeth = ("rerun every tooth of the run: teeth.py --all on each teeth directory, any revert run by hand, "
-                   "and each narrowed mutation run (§6)")
+    rerun_teeth = "where teeth/ holds reverts, rerun them with teeth.py --all (§6)"
     reported = {"do": "report has run for round %d: go on with the steps after the loop of your route (§1)" % n,
                 "run": None}
     if state["status"] == "stopped" and (not n or state["rounds"][-1].get("blocking_out") is None):

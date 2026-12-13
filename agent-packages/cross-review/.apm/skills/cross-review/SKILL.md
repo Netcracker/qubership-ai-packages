@@ -36,9 +36,8 @@ Before `init`, check that Claude Code provides `Agent` and background Bash, and 
 `final-review` (§6b). If a prerequisite is missing, report it and stop before starting either reviewer.
 
 A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below says
-to ask, leave the choice unmade, treat a finding of the round it decides as unsettled (§5), leave a change it decides
-after the loop unmade, and name the question in the summary. Where the scope itself is unclear, stop before `init` and
-say what is missing.
+to ask, leave the choice unmade, treat a finding it decides as unsettled (§5), and name the question in the summary.
+Where the scope itself is unclear, stop before `init` and say what is missing.
 
 Pick the scope from what the user asked for. If it is unclear, ask with AskUserQuestion:
 
@@ -93,9 +92,8 @@ only for a run you abandoned.
 Before `snapshot`, run the checks that apply to the version under review: for code, build it and run the tests that
 cover what changed; for a document, only the checks that apply to it, such as a linter. A §5b result whose inputs have
 not changed since still counts. Fix a failure the change introduced and rerun what it affects; in a findings-only run,
-and in round 1 of a `commit:` scope, whose snapshot is the commit itself, report it instead. Record in the run's
-`checks.md`, by round and target, each command, its result, each check skipped and why, and diff coverage where the
-build reports it, with failures that predate the change kept apart.
+report it instead. Record in the run's `checks.md`, by round and target, each command, its result, each check skipped
+and why, and diff coverage where the build reports it, with failures that predate the change kept apart.
 
 The review verdict and readiness are separate. Until every required check passes, the run gives early feedback only,
 and what you report says the change is not ready and which checks failed, are pending, or could not run.
@@ -318,12 +316,8 @@ run where cached output could mask a change. A compile failure gives no test ver
 a suite requires Git metadata or produces no JUnit XML, run the same baseline and reverts in disposable checkouts with
 the suite's own reports. Apply the same freshness and pass-to-failure checks. For the script, put `command`,
 `results_glob`, and optionally `timeout` (seconds per invocation, default 1800) in `<review_dir>/teeth/_config.json`.
-Store each revert in `<review_dir>/teeth/<id>.json`; a second test command gets `<review_dir>/teeth-<name>/` alike. A
-revert undoes exactly the fix whose test it verifies; where the fix only adds a test, the revert breaks the behavior
-that test checks and keeps the test. Use `edits`, or `restore_from: <git ref>` with `paths` while the paths differ
-between the ref and the tree by that fix alone and none of them holds the test it verifies: name a round's snapshot by
-the `snapshot_oid` of its `target.json`, since `report` deletes the snapshot refs, and turn the revert into `edits` once
-a later fix touches those paths.
+Store each revert in `<review_dir>/teeth/<id>.json`. Use `edits` or `restore_from: <git ref>` with `paths` to undo a
+whole fix, including file additions and deletions.
 
 Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
 Set `expect` when verifying specific tests. Omitting it allows any regression to count.
@@ -334,17 +328,16 @@ python3 $CR/scripts/teeth.py --dir <review_dir>/teeth --only F-013
 python3 $CR/scripts/teeth.py --dir <review_dir>/teeth --all
 ```
 
-Group the reverts by test command and report glob, one directory per group for the whole run, and run each group in
-one call. Each call runs its own baseline because external inputs can change
-even with identical sources. For `PATCH DID NOT APPLY`, update the revert against the current
-code or record the missing fix.
+Group the round's reverts in one call. Each call runs its own baseline because external inputs can change even with
+identical sources. For `PATCH DID NOT APPLY`, update the revert against the current code or record the missing fix.
 
 Only a test that ran and passed at baseline can demonstrate the regression. Investigate `PARTIAL` when failures
 do not establish the named expectation, and `NO TEETH` when the revert exposes no new failure. Treat `NO RESULT`
 as missing evidence. Resolve the build or report problem and rerun before claiming verification.
 
-`teeth.py` forces fresh results from a Gradle command itself, and its `--help` says what such a command may name. For
-other persistent build tools, check how to disable stale file tracking.
+Where the command starts with `gradle` or `gradlew`, the runner passes `--rerun` and `--no-watch-fs`, so the test task
+writes fresh reports and no file change is missed. For other persistent build tools, check how to disable stale file
+tracking.
 
 ### Mutation testing on the changed lines, where the build has it
 
@@ -466,9 +459,8 @@ To end a run early, where §1 lets the user choose:
 python3 $S stop --reason "<why>"
 ```
 
-Once the loop has stopped, rerun every tooth of the run (§5b): `teeth.py --all` on each teeth directory, each revert run
-by hand in a disposable checkout, and each mutation run narrowed to a named test, to catch a fix rewritten since its
-test was added, and read its results as §5b says. A test that no longer fails on the defect it guards is a finding
+Once the loop has stopped, and where `teeth/` holds reverts, run `teeth.py --all` (§5b) to catch a fix rewritten since
+its test was added, and read its results as §5b says. A test that no longer fails on the defect it guards is a finding
 against that fix, and its fix is a change after the loop has stopped (above).
 
 Finally:
@@ -525,8 +517,8 @@ comments were already swept before the review, pass `rounds/1/target.json`'s `sn
 and the sweep is limited to what the fixes touched.
 
 When both passes are available, use the ledger pass, and offer the sweep only where the user can answer: tell them what
-the deferred list holds and how much code the run rewrote (`python3 $S candidate-diff 1 | git apply --stat
---allow-empty`). Skip both when there are no deferred prose items and the fixes touched no commented declarations.
+the deferred list holds and how much code the run rewrote (`python3 $S candidate-diff 1 | git apply --stat`). Skip both
+when there are no deferred prose items and the fixes touched no commented declarations.
 
 After either pass edits files, repeat the handoff check (§6) on the updated tree.
 
@@ -569,10 +561,11 @@ What changes against the steps above:
   > Write your report to `<review_dir>/rounds/<N>/claude.findings.json`.
 
   From round 2 on, add the paths to `fixes.patch` and `ledger.json` in this round's directory as in §3.
-- **Step 4** runs unchanged. Findings anchor at the document's path inside the repository, or at its bare file name
-  when it lives outside, and two findings on the document pair only where their lines overlap. In a Markdown or
-  AsciiDoc document `merge-prep` sets each finding's `symbol` to the `#` or `=` heading above its lines, so the ledger
-  and `same_site` match findings by section; in any other format `same_site` lists every earlier fix on the document.
+- **Step 4** runs unchanged. Findings anchor at the document's path inside the repository, or at its bare file name when
+  it lives outside, and two findings on the document pair only where their lines overlap. In a Markdown or AsciiDoc
+  document `merge-prep` sets each finding's `symbol` to the `#` or `=` heading above its lines, so the ledger and
+  `same_site` match findings by section; in any other format `same_site` lists only an item's own earlier fix, so check
+  yourself whether a new finding gets wrong a property an earlier round fixed.
 - **Step 5**, on the route that fixes the document. Fix or reject a wording finding in the round that raised it: a
   document run has no §6a, so `prose` is not a deferral here. Fix by editing the original file, not the round's copy:
   the next round reviews that edit, and a plan of it would cost as much as the edit. Then record the decisions (§5d).

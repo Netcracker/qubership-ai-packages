@@ -216,7 +216,7 @@ class MergeLifecycleTest(ReviewRunCase):
         self.emitted("snapshot")
         self.run_script("stop", "--reason", "requested")
         status = self.emitted("status")
-        self.assertEqual((["report"], True), (status["next_run"], "rerun every tooth" in status["next"]),
+        self.assertEqual((["report"], True), (status["next_run"], "teeth.py --all" in status["next"]),
                          status["next"])
 
     def test_changed_artifacts_resume_from_the_step_that_produced_them(self):

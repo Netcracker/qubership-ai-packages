@@ -13,11 +13,10 @@ open, as the skill's §5 says.
 A `fixed` decision names what the fix does to the cause:
 
 - `removes_cause` where the cause is gone. A fix that completes a case analysis over a closed set, such as an enum, a
-  sealed hierarchy, the productions of a grammar, or a set a cited specification enumerates, removes the cause: no input
-  lies beside it. A correction of a false statement in a document removes the cause too.
+  sealed hierarchy, or the productions of a grammar, removes the cause: no input lies beside it. A correction of a false
+  statement in a document removes the cause too.
 - `adds_case` where one more input is handled and the analysis stays incomplete.
-- `narrows` where the change no longer makes the decision, with a `follow_up` naming the issue or change that will
-  make it, where the decision still has to be made somewhere.
+- `narrows` where the change no longer makes the decision.
 - `moves` where the decision moved to another place.
 
 ## Families
@@ -25,8 +24,8 @@ A `fixed` decision names what the fix does to the cause:
 A fix that handles one more input of a property removes the finding that reported it, and the next round reports the
 input beside it under a new id, so a run can add one case per round until `max_rounds`. `merge-apply` lists, for each
 item at the site of an earlier fix, those fixes under `same_site`, saved in the round directory as `same_site.json`: the
-earlier fixes at the item's symbol, or anywhere in its file where either has no symbol, and the item's own id where an
-earlier round fixed it. For each such item that the round fixes or defers:
+earlier fixes at the item's symbol, and the item's own id where an earlier round fixed it. For each such item that the
+round fixes or defers:
 
 1. **Name the property** the item gets wrong, in one sentence about the input rather than the code: *which callers act
    for a user*, *whether a value can be absent*.
@@ -38,7 +37,7 @@ earlier round fixed it. For each such item that the round fixes or defers:
    family names its `follow_up`.
 
 The plan gives such an item a `**Family.**` line: the property sentence and the earlier fixes listed in `same_property`,
-each with its `fix_shape`, or `none` and why each earlier fix is unrelated; and, for a fix, its shape. A rejected item
+each with its `fix_shape`, or `none` and why each earlier fix is unrelated; and this fix's shape. A rejected item
 needs neither the fields nor the line.
 
 A follow-up stays on the report's list until a later fix of the same item, or of another member of its family, removes
