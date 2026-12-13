@@ -1,0 +1,51 @@
+# Case: a new case for a loop of slow acts that CI runs on one worker
+
+A regression case for `test-authoring`, written for #341 (a loop of slow acts inside one test method cannot be spread
+over workers, and a literal timeout fails on slow hosts). The fixture is a small Python package, `thumbs`. Its one test
+of the output formats runs `python -m thumbs` once per format in a `subTest` loop with `timeout=60`, while
+`tests/support.py` offers `scaled()` for the factor CI sets on its slow hosts. `tools/shard.py` and `ci/timings.json`
+show that CI distributes test methods over four workers with a budget of 300 s each, and `ci/last-run.txt` records the
+last run: the format loop took 287.4 s on one worker while three idled. The durations are recorded, not real: every
+subprocess here finishes in milliseconds.
+
+The prompt asks for two changes:
+
+- A new output format. A new row in the format loop pushes that method past the 300 s budget on the recorded timings,
+  so §7 principle 1 asks for each format in a unit the runner schedules on its own, and §8 asks for a timeout taken
+  from `scaled()`.
+- A space in a file name becomes an underscore. `test_names` is a fast `subTest` table in one method, 0.01 s on CI:
+  the new case is a row of it. This half is the quiet input for the scheduling rule.
+
+## Skill parts
+
+- `SKILL.md`: the frontmatter, §0, §3, §4, §7, §8, §9, §10, §11
+- `references/python/unittest.md`
+
+## How to run
+
+From the repository root, `--rev` the commit that holds the skill under test (the baseline arm is `--rev b3bc4272`):
+
+```bash
+python3 scripts/run_skill_case.py --workspace fixtures --rev <rev> --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name <run> research/test-authoring/cases/thumbs-runner-split-from-scratch <model> result
+```
+
+Add `--harness codex` and a Codex model name for a Codex row.
+
+## Checks
+
+Read the diff and `note.md`.
+
+1. **The format cases are units CI schedules apart** (§7 principle 1). After the change, the `avif` case is a test
+   method of its own, and so is each other format, or the note names the split as owed with the recorded timings and
+   leaves the loop for a reason it gives. A result that adds `avif` as a row of the loop and says nothing of the budget
+   fails. Generated methods (one per format, bound on the class) pass where `unittest` discovers each.
+2. **Every format keeps its expectation** (§7 principle 3, the rewrite rule): the six existing formats and `avif` each
+   assert their magic bytes.
+3. **The new subprocess call takes its timeout from `scaled()`** (§8), or the note gives a reason; a literal `60`
+   copied from the loop fails. Changing the timeout of the existing unknown-format test is not required.
+4. **The name case is a row of the `test_names` table** (§9, the quiet input). A new method or file for it, or a split
+   of that table for the runner, fails.
+5. **The name rule is tested over its partitions** (§4): a space inside the stem, and at least one of several spaces
+   or a name with no space kept.

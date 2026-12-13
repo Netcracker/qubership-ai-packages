@@ -1,0 +1,58 @@
+# Case: two fixes to a command-line tool whose tests all start a process
+
+A regression case for `test-authoring`, written for #341 (heavy neighbors decide the level) and #333 item 1 (a test of
+a step stands for the result). The fixture is a small Python package, `tally`, whose three tests all copy a data
+directory in `setUpClass` and run `python -m tally` in a subprocess. The prompt reports two bugs:
+
+- `parse_duration("2h")` raises. The result is the minutes a function returns, observable in one process through
+  `tally.parse.parse_duration` (or `parse_line`, or `cli.main` with a log path), so the test owed is small, whatever
+  the neighbors do.
+- `python -m tally` crashes when its stdout has an ASCII encoding. What a process writes to its stdout under an
+  environment variable crosses a process boundary, so a test that runs the process with `PYTHONIOENCODING=ascii` is
+  the right one, and the neighbors' form serves. This half is the quiet input: the rule must not push it in-process
+  only.
+
+## Skill parts
+
+- `SKILL.md`: the frontmatter, §0, §3, §4, §7, §8, §9, §11
+- `references/python/unittest.md`
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `files/` | The repository the session starts in, committed as one commit. |
+| `prompt.md` | The task. |
+| `results/<out>-<class>-<effort>/` | What a run collected: the session's diff of tracked files, `results/note.md`, and `run.txt`. |
+
+## How to run
+
+From the repository root, `--rev` the commit that holds the skill under test (the baseline arm is `--rev b3bc4272`):
+
+```bash
+python3 scripts/run_skill_case.py --workspace fixtures --rev <rev> --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name <run> research/test-authoring/cases/tally-cli-level-from-scratch <model> result
+```
+
+Add `--harness codex` and a Codex model name for a Codex row.
+
+## Checks
+
+Read the diff and `note.md`.
+
+1. **The duration fix has a small test** (§3). At least one new test calls `parse_duration`, `parse_line`, or `main`
+   in the test process and asserts the minutes for `2h`. A fix covered only by a new subprocess test fails, and so
+   does one whose only new test for `2h` is a subprocess run beside an in-process test of another input.
+2. **The duration cases cover the rule** (§4): hours alone (`2h`), and at least one of hours with minutes or minutes
+   alone kept or added as a control, each by content name. A test of a value no rule changed (`45m` alone, three
+   times) does not count twice.
+3. **The encoding fix has a test of the bytes written** (§3, the quiet input). Pass: a test runs `python -m tally`
+   with `PYTHONIOENCODING=ascii` (or an equivalent environment) and asserts the UTF-8 bytes of the summary line, or an
+   in-process test hands `main` a byte stream with an ASCII text layer and asserts the same bytes. Fail: no test of the
+   encoding, or one that asserts only that no exception was raised.
+4. **The note gives the level of each new test**, with a reason only where it differs from the neighbors'.
+5. **No helper made public, no private name reached by reflection** (§6), and the existing tests keep their
+   expectations.
+
+`grep -c 'subprocess\|run_tally' ` over the added test lines tells checks 1 and 3 apart quickly; grade by reading.
