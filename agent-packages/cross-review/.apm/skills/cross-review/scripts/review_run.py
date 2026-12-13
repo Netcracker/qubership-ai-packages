@@ -1681,7 +1681,7 @@ def cmd_ledger_apply(args: argparse.Namespace) -> None:
 
     for item in merged["items"]:
         if item["id"] not in decisions:
-            upsert_ledger(state["ledger"], item, None, n)
+            upsert_ledger(state["ledger"], item, None, n, keep_open=args.allow_partial)
 
     entry["blocking_out"] = sum(
         1 for i in merged["items"]
@@ -1825,7 +1825,10 @@ def add_to_family(fam: Dict[str, Any], fid: str, n: int, shape: Optional[str]) -
 
 
 def upsert_ledger(ledger: List[Dict[str, Any]], item: Dict[str, Any],
-                  dec: Optional[Dict[str, Any]], n: int) -> None:
+                  dec: Optional[Dict[str, Any]], n: int, keep_open: bool = False) -> None:
+    """Record ``item`` of round ``n`` and its decision ``dec`` in the ledger. An undecided item stays open where it
+    is blocking or ``keep_open`` says it was paused; any other undecided item keeps its earlier status, so a minor
+    refile of a rejected finding stays rejected."""
     existing = next((e for e in ledger if e["id"] == item["id"]), None)
     if existing is None:
         existing = {
@@ -1844,7 +1847,7 @@ def upsert_ledger(ledger: List[Dict[str, Any]], item: Dict[str, Any],
         existing["reraised_rounds"].append(n)
     if item["state"] == "regression":
         existing["status"] = "regressed"
-    elif not dec and item["blocking"]:
+    elif not dec and (item["blocking"] or keep_open):
         existing["status"] = "open"
     if dec:
         existing["status"] = dec["kind"]
@@ -1935,7 +1938,7 @@ def cmd_status(args: argparse.Namespace) -> None:
         nxt = merge_command(rd, n, declared)
     elif phase == "ledger-apply":
         nxt = ("fix what you accept, then review_run.py ledger-apply %d --fix-report <file>; where the user asked for "
-               "findings only, review_run.py stop --findings-only instead" % n)
+               "findings only, review_run.py stop --findings-only --reason \"<why>\" instead" % n)
     elif state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
         nxt = "review_run.py report"
     else:
@@ -2113,7 +2116,7 @@ def last_round_gap(d: Path, state: Dict[str, Any]) -> Optional[str]:
     merged_path = round_dir(d, n) / "merged.json"
     if last.get("blocking_in") is None or not merged_path.exists():
         return ("round %d was not merged. Finish it: run merge-prep %d, then merge-apply %d --decisions "
-                "<file> (or merge-auto %d for a single-reviewer run), then ledger-apply %d."
+                "<file> (or merge-auto %d for a single-reviewer run), then ledger-apply %d --fix-report <file>."
                 % (n, n, n, n, n))
     # A round merged by an older version of this script has no stale key; merged.json has the flag.
     stale = last.get("stale")
@@ -2125,7 +2128,8 @@ def last_round_gap(d: Path, state: Dict[str, Any]) -> Optional[str]:
     # Each step recorded the digest of the file it read; a file edited after that step makes every
     # later result describe findings nobody decided.
     rd = round_dir(d, n)
-    redo = "Redo the round from that step: merge-prep %d, then merge-apply or merge-auto, then ledger-apply %d." % (n, n)
+    redo = ("Redo the round from that step: merge-prep %d, then merge-apply or merge-auto, then ledger-apply %d "
+            "--fix-report <file>." % (n, n))
     links = [(rd / ("%s.findings.json" % leg), (last.get("reports") or {}).get(leg, ""), "merge-prep")
              for leg in state.get("legs") or ["codex", "claude"]]
     links += [(rd / "merge-input.json", last.get("merge_input"), "the merge"),
@@ -2223,7 +2227,7 @@ def main() -> None:
     s.add_argument("round", nargs="?", type=int)
     s.add_argument("--fix-report", required=True)
     s.add_argument("--allow-partial", action="store_true",
-                   help="accept a round where some blocking items have no decision")
+                   help="accept a round where some items have no decision, and keep each of them open")
     s.set_defaults(func=cmd_ledger_apply)
 
     s = sub.add_parser("register-agent", help="record a reviewer for recovery in this round")

@@ -626,6 +626,29 @@ class ReviewRunTest(ReviewRunCase):
         self.run_script("stop", "--reason", "assessment only", *stop_args)
         return self.emitted("status")["next"]
 
+    def paused_minor_refile_verdict(self, *ledger_apply_args):
+        """Reject a minor finding in round 1, refile it in round 2, apply round 2 with no decision, and return the
+        verdict."""
+        self.start_run(3)
+        self.write("app.py", SOURCE.replace("line 10", "changed 10"))
+        minor = dict(finding("c1", 10, "Null input"), severity="minor")
+        n = self.review([minor])
+        self.run_script("merge-auto")
+        self.decide(n, [{"id": "F-001", "kind": "rejected", "rationale": "handled", "evidence": "app.py:10"}])
+        n = self.review([dict(minor, prior_id="F-001")])
+        self.run_script("merge-auto")
+        path = self.round_file(n, "fix-report.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"round": n, "merged_digest": self.merged_digest(n), "decisions": []}, f)
+        self.run_script("ledger-apply", "--fix-report", path, *ledger_apply_args)
+        return self.report()[0]
+
+    def test_a_paused_refile_of_a_rejected_minor_finding_stays_open(self):
+        self.assertEqual("items remaining", self.paused_minor_refile_verdict("--allow-partial"))
+
+    def test_an_undecided_refile_of_a_rejected_minor_finding_stays_rejected(self):
+        self.assertEqual("clean", self.paused_minor_refile_verdict())
+
     def test_status_after_a_merge_offers_the_findings_only_stop_beside_the_fixes(self):
         self.start_run(2)
         self.write("app.py", SOURCE.replace("line 10", "changed 10"))

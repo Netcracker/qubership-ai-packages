@@ -36,9 +36,8 @@ Before `init`, check that Claude Code provides `Agent` and background Bash, and 
 `final-review` (§6b). If a prerequisite is missing, report it and stop before starting either reviewer.
 
 A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below says
-to ask, make neither choice: leave the change the question decides unmade, pause its finding as §5a says where it is
-blocking, record it as `deferred` with the question as its rationale where it is not, and name the question in the
-summary. Where the scope itself is unclear, stop before `init` and say what is missing.
+to ask, make neither choice: leave the change the question decides unmade, pause its finding as §5a says, and name the
+question in the summary. Where the scope itself is unclear, stop before `init` and say what is missing.
 
 Pick the scope from what the user asked for. If it is unclear, ask with AskUserQuestion:
 
@@ -301,10 +300,9 @@ Read the verdicts. Answer each objection with evidence added to the plan, or rev
 rule takes the check of §5, *Check what a wider fix could silence*. Send the items that changed materially back for one
 more pass, including an amendment made when the code shows an assumption false, and hold work on each until it returns.
 After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own. Where none
-stands, a blocking item is paused: the plan marks it paused (`## F-007 — paused`), any edit made for it is undone, the
-fix report gives it no decision, `ledger-apply --allow-partial` applies the others and keeps it open, and the report
-lists it among the items remaining. A non-blocking item is not paused, since without a decision it keeps an earlier one,
-such as a rejection: decide it (§5c). Record each departure from the plan in the fix report (§5c).
+stands, the item is paused: the plan marks it paused (`## F-007 — paused`), any edit made for it is undone, the fix
+report gives it no decision, `ledger-apply --allow-partial` applies the others and keeps it open, and the report lists
+it among the items remaining. Record each departure from the plan in the fix report (§5c).
 
 ## 5b. Fix
 
@@ -472,16 +470,16 @@ the run, or `max_rounds` leaves no round (`snapshot` refuses one), ask the user 
 `max_rounds` in `state.json` where `snapshot` refuses, or to make the change without one. A change made without a round
 leaves the run not `clean`: run `report` again, and name in the summary the change and what it answers.
 
-In a run the user asked for, offer a stop after each round, except as §1 says for a session without `AskUserQuestion`. A
-run the automatic trigger started goes on until `ledger-apply` stops it. To end early:
+In a run the user asked for, offer a stop after each round. A run the automatic trigger started, or one in a session
+without `AskUserQuestion`, goes on until `ledger-apply` stops it. To end early:
 
 ```bash
 python3 $S stop --reason "<why>"
 ```
 
-Once the loop has stopped, and where `teeth/` holds reverts, run `teeth.py --all` (§5b) to catch a fix rewritten
-since its test was added, and read its results as §5b says. A test that no longer fails on the defect it guards is a
-finding against that fix, and its fix is a change after the loop has stopped (above).
+Once the loop has stopped, run `teeth.py --all` on each teeth directory that holds reverts (§5b) to catch a fix
+rewritten since its test was added, and read its results as §5b says. A test that no longer fails on the defect it
+guards is a finding against that fix, and its fix is a change after the loop has stopped (above).
 
 Finally:
 
@@ -491,9 +489,9 @@ python3 $S report
 
 Read `report.md` and summarize it: rounds run, what was fixed, what was rejected and on what evidence, and anything
 still open. List its follow-ups and offer to file each; file none without the user's yes. State the verdict — `clean`,
-`items remaining`, `findings only` (§5), or `incomplete` when nothing remains open but the last round did not review the
-final code (it did not finish, its reviewers read a moving tree, or the code changed after its snapshot) — and say
-explicitly if any round was degraded.
+`items remaining` (an item still open, or a degraded last round), `findings only` (§5), or `incomplete` when nothing
+remains open but the last round did not review the final code (it did not finish, its reviewers read a moving tree, or
+the code changed after its snapshot) — and say explicitly if any round was degraded.
 
 ### Handoff check
 
