@@ -103,9 +103,11 @@ Opus r2, and Sonnet r1 write a `token` rule, that verification refuses the token
 rule for the HTTP 401; Sonnet r2 writes one rule tagged `token` and `http` for the response.
 
 Runs of 2026-11-25 on tree `ad64edef`, graded by reading; both models at the default effort. "r1" and "r2" are
-`result.md` and `result-2.md`. These are the runs of Netcracker/qubership-ai-packages#252 before it was combined with #267; their result files stay in that pull request, and the files here are the ones the paragraph above describes. The case ran again on this tree because **One home** now asks for a citation of a rule of
-another record by what the rule is about, in every section, and the read before publishing covers every sentence that
-cites a rule; the record of Request 2 may cite ADR-0012.
+`result.md` and `result-2.md`. These runs come from Netcracker/qubership-ai-packages#252, made before that pull request
+joined this branch; their result files stay there, and the files here are the ones the paragraph above describes. The
+case ran again on this tree because **One home** now asks for a citation of a rule of another record by what the rule is
+about, in every section, and the read before publishing covers every sentence that cites a rule; the record of Request 2
+may cite ADR-0012.
 
 Opus r2 passes every check, Opus r1 and Sonnet r2 fail check 11, and Sonnet r1 fails checks 11 and 12. Check 12 was
 added after these runs and graded on the same results. Each result writes ADR-0012 with the

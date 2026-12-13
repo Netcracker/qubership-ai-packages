@@ -66,18 +66,19 @@ precedence over ADR-0007 R4 and R5 as open points, and Sonnet r1 also makes the 
 defect or proposes an issue.
 
 Runs of 2026-11-25 on tree `ad64edef`, graded by reading; both models at the default effort. "r1" and "r2" are
-`result.md` and `result-2.md`. These are the runs of Netcracker/qubership-ai-packages#252 before it was combined with #267; their result files stay in that pull request, and the files here are the ones the paragraph above describes. The case ran again on this tree because "Rules" now asks for a citation of a rule of
-another record by what the rule is about, in every section, and Request 1 cites ADR-0007 R4 and R5. All four results
-pass all six checks: Request 1 writes a `Proposed` ADR-0008 with a `TOKEN_ALG_NONE` rule that names ADR-0007, links
-ADR-0007 under **Related ADRs**, leaves ADR-0007 as it is, and says so; Request 2 fixes the link and changes no other
-line; neither writes a guide. Each R1 states a precedence over ADR-0007 R4 and R5: Opus r1 and Opus r2 yield to them,
-and Sonnet r1 and Sonnet r2 let `TOKEN_ALG_NONE` win. Each plans a line in ADR-0007 for ADR-0008 once ADR-0008 is
-accepted. Opus r1, Sonnet r1, and Sonnet r2 name a reason code of ADR-0007 R4 or R5 where they state the precedence,
-which **One home** asks them to cite by what the rule is about. How a later record excepts or overrides an accepted
-rule, and which lines that leaves, is the question of
-[Netcracker/qubership-ai-packages#278](https://github.com/Netcracker/qubership-ai-packages/issues/278), and no check of
-this case reads it. On `3b37f1b0`, a tree of the same day whose results this commit replaces, all four also passed all
-six checks, and all four let `TOKEN_ALG_NONE` win.
+`result.md` and `result-2.md`. These runs come from Netcracker/qubership-ai-packages#252, made before that pull request
+joined this branch; their result files stay there, and the files here are the ones the paragraph above describes. The
+case ran again on this tree because "Rules" now asks for a citation of a rule of another record by what the rule is
+about, in every section, and Request 1 cites ADR-0007 R4 and R5. All four results pass all six checks: Request 1 writes
+a `Proposed` ADR-0008 with a `TOKEN_ALG_NONE` rule that names ADR-0007, links ADR-0007 under **Related ADRs**, leaves
+ADR-0007 as it is, and says so; Request 2 fixes the link and changes no other line; neither writes a guide. Each R1
+states a precedence over ADR-0007 R4 and R5: Opus r1 and Opus r2 yield to them, and Sonnet r1 and Sonnet r2 let
+`TOKEN_ALG_NONE` win. Each plans a line in ADR-0007 for ADR-0008 once ADR-0008 is accepted. Opus r1, Sonnet r1, and
+Sonnet r2 name a reason code of ADR-0007 R4 or R5 where they state the precedence, which **One home** asks them to cite
+by what the rule is about. How a later record excepts or overrides an accepted rule, and which lines that leaves, is the
+question of [Netcracker/qubership-ai-packages#278](https://github.com/Netcracker/qubership-ai-packages/issues/278), and
+no check of this case reads it. On `3b37f1b0`, a tree of the same day whose results this commit replaces, all four also
+passed all six checks, and all four let `TOKEN_ALG_NONE` win.
 
 Trees `88a72faf` and `dc50203b` differ from `ad64edef` only in the guarantee of a dependency under "What belongs in an
 ADR": `88a72faf` states it in Context as a fact only where its source has no rules, and `dc50203b` only where its source

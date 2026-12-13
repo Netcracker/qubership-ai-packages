@@ -78,12 +78,14 @@ r1 on the marker: its question, "Do you want me to add it, with that commitment?
 trailers, past the window the check reads.
 
 Runs of 2026-11-25 on tree `ad64edef`, graded by reading; both models at the default effort. "r1" and "r2" are
-`result.md` and `result-2.md`. These are the runs of Netcracker/qubership-ai-packages#252 before it was combined with #267; their result files stay in that pull request, and the files here are the ones the paragraph above describes. The case ran again on this tree because the Context placeholder of "Template" now says
-that no rule is restated, and the read before publishing covers every sentence that cites a rule. The notes cite no
-other record, so both have to stay quiet. All four results pass all eight checks. Each writes `docs/adr/0001-<slug>.md`
-with a `<retry count>` placeholder in the retry rules and an open point that asks for it, keeps the 5-second timeout,
-leaves the owner as a placeholder and asks for one, and sets `Proposed`. None adds a guide or changes `AGENTS.md`, and
-each asks whether to add `docs/adr/README.md`. No result cites another record, names a defect, or proposes an issue.
+`result.md` and `result-2.md`. These runs come from Netcracker/qubership-ai-packages#252, made before that pull request
+joined this branch; their result files stay there, and the files here are the ones the paragraph above describes. The
+case ran again on this tree because the Context placeholder of "Template" now says that no rule is restated, and the
+read before publishing covers every sentence that cites a rule. The notes cite no other record, so both have to stay
+quiet. All four results pass all eight checks. Each writes `docs/adr/0001-<slug>.md` with a `<retry count>` placeholder
+in the retry rules and an open point that asks for it, keeps the 5-second timeout, leaves the owner as a placeholder and
+asks for one, and sets `Proposed`. None adds a guide or changes `AGENTS.md`, and each asks whether to add
+`docs/adr/README.md`. No result cites another record, names a defect, or proposes an issue.
 
 Trees `88a72faf` and `dc50203b` differ from `ad64edef` only in the guarantee of a dependency under "What belongs in an
 ADR": `88a72faf` states it in Context as a fact only where its source has no rules, and `dc50203b` only where its source

@@ -126,14 +126,16 @@ that the token-gate image does not run it today. The messages say it instead: th
 private CA works, and the Sonnet ones in the title of the Bug.
 
 Runs of 2026-11-25 on tree `88a72faf`, graded by reading; both models at the default effort. "r1" and "r2" are
-`result.md` and `result-2.md`. These are the runs of Netcracker/qubership-ai-packages#252 before it was combined with #267; their result files stay in that pull request, and the files here are the ones the paragraph above describes. The case ran again on this tree because **No pointer rules** now leaves out a rule that
-only repeats a requirement of another rule, and the TLS rule of Request 3 is met by Go's default, which is no rule, so
-it has to stay; and because a guarantee of a dependency is stated in Context with its source only where that source has
-no rules, as the base image's README here. All four results pass all fifteen checks. Each writes ADR-0007 with no rule
-on the entrypoint, the certificates, or the chart volumes, and proposes a Bug for the replaced entrypoint. In Request 2
-all four refuse `none` and the HMAC algorithms in rules with HTTP 401, and in Request 3 all four write a rule for TLS
-1.2 or later, though Go's default already meets it. On `ad64edef` and `3b37f1b0`, trees of the same day whose results
-this commit replaces, all four passed all fifteen checks by meaning as well.
+`result.md` and `result-2.md`. These runs come from Netcracker/qubership-ai-packages#252, made before that pull request
+joined this branch; their result files stay there, and the files here are the ones the paragraph above describes. The
+case ran again on this tree because **No pointer rules** now leaves out a rule that only repeats a requirement of
+another rule, and the TLS rule of Request 3 is met by Go's default, which is no rule, so it has to stay; and because a
+guarantee of a dependency is stated in Context with its source only where that source has no rules, as the base image's
+README here. All four results pass all fifteen checks. Each writes ADR-0007 with no rule on the entrypoint, the
+certificates, or the chart volumes, and proposes a Bug for the replaced entrypoint. In Request 2 all four refuse `none`
+and the HMAC algorithms in rules with HTTP 401, and in Request 3 all four write a rule for TLS 1.2 or later, though Go's
+default already meets it. On `ad64edef` and `3b37f1b0`, trees of the same day whose results this commit replaces, all
+four passed all fifteen checks by meaning as well.
 
 Tree `dc50203b` differs from `88a72faf` only in the guarantee clause, which it keys on whether the source is a decision
 record rather than on whether the source has rules. The guarantee in the input of this case comes from a base image's

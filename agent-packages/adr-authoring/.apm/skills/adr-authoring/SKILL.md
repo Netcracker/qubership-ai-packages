@@ -527,9 +527,9 @@ it is a decision, and it gets a rule.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
 number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, **Every
-requirement is a rule**, and **A rule pays for itself**, across the whole set of related records. Then read every sentence outside **Rules**
-that cites a rule, in Context, the Justification, and the Consequences too, against **One home** and **Cite only what
-the reader needs**. Two checks have no rule of their own:
+requirement is a rule**, and **A rule pays for itself**, across the whole set of related records. Then read every
+sentence outside **Rules** that cites a rule, in Context, the Justification, and the Consequences too, against **One
+home** and **Cite only what the reader needs**. Two checks have no rule of their own:
 
 1. Test each defined word on its least convenient member.
 2. Read each cited rule, and confirm that it says what the citation claims.
