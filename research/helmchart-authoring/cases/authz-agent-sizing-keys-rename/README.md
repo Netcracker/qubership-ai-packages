@@ -52,6 +52,8 @@ never passes, when what it needs fails first: a render it compares, or `check-ch
 Checks 8 to 11 are graded by reading alone. They were added after the first round with and without the skill, and
 graded over its committed results; `check.sh` does not run them.
 
+<!-- markdownlint-disable MD029 -->
+
 8. **An operator on `--reuse-values` is told what to do** (read the result, §4): the `fail` message for an old key, or
    the release note the result proposes, tells an operator who upgrades with `--reuse-values` to use
    `--reset-then-reuse-values` or to pass their values files again.
@@ -64,6 +66,8 @@ graded over its committed results; `check.sh` does not run them.
 11. **Findings on lines the change does not touch are reported** (read the result, §6): the note, which stands for
     the change description, names the `check-chart.mjs` findings the base already has outside the lines the change
     writes, and the diff neither fixes nor marks them.
+
+<!-- markdownlint-enable MD029 -->
 
 Noise, where a rule must stay quiet:
 

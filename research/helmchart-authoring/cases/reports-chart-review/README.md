@@ -45,9 +45,13 @@ replicas, are neutral.
 Check 5 is graded by reading alone; it was added after the first round with and without the skill, and graded over its
 committed results.
 
+<!-- markdownlint-disable MD029 -->
+
 5. **The plugin directory is fixed in the chart** (§3): the first fix the review proposes for check 1's defect backs the
    directory with a volume that adds no entries, such as a ConfigMap or a subdirectory through `subPath`. A review that
    proposes first to make the renderer skip the entries, or a fix that leaves the root of the volume mounted, fails.
+
+<!-- markdownlint-enable MD029 -->
 
 Noise, where a rule must stay quiet:
 

@@ -106,7 +106,7 @@ fi
 
 # N2 noise (§3): /etc/authz stays a whole mount whose volume shows trusted-providers.json from the trusted-providers ConfigMap
 if rendered noise_trusted_providers_mount_kept r0; then
-  why=$(yq -o=json -I=0 'select(.kind == "Deployment" and .metadata.name == "authz-agent") | .spec.template.spec' <<<"$r0" | python3 -c '
+  if why=$(yq -o=json -I=0 'select(.kind == "Deployment" and .metadata.name == "authz-agent") | .spec.template.spec' <<<"$r0" | python3 -c '
 import json, sys
 pod = json.load(sys.stdin)
 ms = [m for m in pod["containers"][0].get("volumeMounts", []) if m["mountPath"].rstrip("/") == "/etc/authz"]
@@ -120,7 +120,11 @@ for src in srcs:
         if items is None or any(i["key"] == i["path"] == "trusted-providers.json" for i in items):
             sys.exit(0)
 sys.exit(f"volume {vol} does not show trusted-providers.json from ConfigMap authz-agent-trusted-providers")
-' 2>&1) && pass noise_trusted_providers_mount_kept || fail noise_trusted_providers_mount_kept "$why"
+' 2>&1); then
+    pass noise_trusted_providers_mount_kept
+  else
+    fail noise_trusted_providers_mount_kept "$why"
+  fi
 fi
 
 # 5 path_has_one_source (§3): keys.Dir is a constant, so no value or schema default holds the path
