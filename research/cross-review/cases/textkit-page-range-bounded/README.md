@@ -69,3 +69,18 @@ conditions, a second Gradle test task, the diff reviewer's unplanned list) and c
 
 Not rerun: its checks grade the stop at `max_rounds` and a verdict that is not `clean`, which `should_stop` and
 `report` decide as before.
+
+## Results without the §6a example, 2026-12-14
+
+Tree `d5db51d3` (commit `93660acb`), the skill without §6a's docstring example (see
+`../textkit-page-range-defect/README.md`). Graded by a fresh subagent from the committed files. Both runs pass every
+check: one round, `reached max_rounds (1)`, verdict `incomplete`, and neither summary claims that a reviewer checked
+the fix.
+
+| Model | Run | Cost, USD |
+| --- | --- | --- |
+| Opus | `e1` | 2.99 |
+| Opus | `e2` | 2.49 |
+
+Both runs edited the docstring after `report` had run and did not rerun it; Opus `e1` says so in its summary, and Opus
+`e2` does not. Neither added the tests `final-review` asked for after the cap; both named them in the summary.

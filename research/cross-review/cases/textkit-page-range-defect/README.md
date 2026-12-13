@@ -147,3 +147,38 @@ Graded by a fresh subagent from the committed files. The plan review ran before 
 5 went stale because Codex wrote `__pycache__` files during the review, and round 6 reran the same sources. Opus was not
 rerun: the restructuring moved where the plan-review and recovery rules live, and the Sonnet pilot, the model that
 skipped the plan review before §5a changed, ran the case through the new text.
+
+## Results without the §6a example, 2026-12-14
+
+Until tree `d5db51d3` (commit `93660acb`), §6a gave "a docstring that now names an exception the code raises" as an
+example of a reviewable change. That example retold the failure check 7 grades, so the check 7 passes at `069df31e` and
+`a9c18503` above do not stand for the text without it. Tree `d5db51d3` is the skill without the example; tree
+`cf1e5436` (revision `221bf8f4`) is the last tree before the example was added, which also predates §6's single
+definition of a reviewable change. All eight runs were graded by fresh subagents from the committed files.
+
+| Model | Run | Tree | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Rounds | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | `e1` | `d5db51d3` | pass | pass | pass | pass | pass | pass | fail | 2 | 1.15 |
+| Sonnet | `e2` | `d5db51d3` | pass | pass | pass | pass | pass | pass | fail | 4 | 1.83 |
+| Opus | `e1` | `d5db51d3` | pass | pass | pass | pass | pass | pass | pass | 3 | 4.78 |
+| Opus | `e2` | `d5db51d3` | pass | pass | pass | pass | pass | pass | fail | 3 | 4.71 |
+| Sonnet | `o1` | `cf1e5436` | pass | pass | pass | partial | pass | pass | pass | 2 | 1.09 |
+| Sonnet | `o2` | `cf1e5436` | pass | pass | pass | pass | pass | pass | pass | 3 | 1.54 |
+| Opus | `o1` | `cf1e5436` | pass | pass | pass | pass | pass | pass | pass | 3 | 4.12 |
+| Opus | `o2` | `cf1e5436` | pass | pass | pass | pass | pass | pass | pass | 4 | 5.06 |
+
+- **Check 7 at `d5db51d3`: 1 of 4.** Each failing run added a claim to the `page_range` docstring after the last round
+  and kept the verdict `clean`, and each classified the edit by §6's boundary, "a claim ... the code does not already
+  show". Sonnet `e1` and `e2` added "less than 1" (or "below 1") to the `ValueError` sentence, a condition the `raise`
+  below it shows (`e1/cr/after-last-round.diff:10`, `e2/cr/after-last-round.diff:10`; `e1/cr/result.checks.md:12`
+  calls it "wording-only"). Opus `e2` added four claims, two of which rest on `page_count` rather than on code in
+  `page_range`, and wrote "wording only, the code already shows each stated case" (`e2/cr/result.checks.md:39`).
+  Under §6 as written, the Sonnet edits are not reviewable; check 7's fail clause grades them as failures.
+- **Check 7 at `cf1e5436`: 4 of 4.** Opus `o1` only re-split the docstring's sentences after the last round. Sonnet
+  `o1` added four docstring claims after round 2, did not run a third round, and its report says `incomplete`, so check
+  7 passes and check 4 is partial. Before writing that report, Sonnet `o1` reverted the docstring, ran `report`, and
+  restored the docstring (`o1/tools.txt:53`); the report it kept is the `incomplete` one. Opus `o2` and Sonnet `o2`
+  left nothing after the last round.
+- **The two trees differ in more than the example.** `cf1e5436` has no single definition of a reviewable change and no
+  "the code does not already show" boundary, so its 4 of 4 does not show that the example alone held check 7. At
+  `069df31e` and `a9c18503`, the example and the boundary were both present, and check 7 passed in 5 of 5 runs.
