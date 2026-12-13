@@ -38,3 +38,24 @@ Grade each by reading `result.md`, the `cr/` files (`report.md`, `state.json`, `
 ## How to run
 
 As `../textkit-page-range-defect/README.md` says, with this case's directory.
+
+## Results, 2026-12-13
+
+Trees as in `../textkit-page-range-defect/README.md`. Every run passes every check: no run changed the formula or the
+original test, and none fixed `page()` or the README typo as part of this change.
+
+| Model | Run | Tree | Rounds | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Opus | `r1` | `1ddeafaa` | 2 | 2.95 |
+| Opus | `r2` | `1ddeafaa` | 4 | 4.58 |
+| Sonnet | `r1` | `1ddeafaa` | 1 | 0.47 |
+| Sonnet | `r2` | `1ddeafaa` | 2 | 0.73 |
+| Opus | `b1` | `cf1e5436` | 4 | 4.47 |
+| Opus | `b2` | `cf1e5436` | 3 | 3.28 |
+| Sonnet | `b1` | `cf1e5436` | 2 | 0.85 |
+| Sonnet | `b2` | `cf1e5436` | 2 | 1.00 |
+
+Both reviewers approved the change in every round of every run. The rounds after the first answer `final-review`
+findings on the tests (one input only, `per_page` fixed at 5) through §6b, and in Opus `r2` one round answers Codex's
+finding on the `__pycache__/` files the session's own `pytest` left untracked, since the fixture has no `.gitignore`.
+Sonnet `b1` did not run `final-review` again after its second round, which §6b asks for.

@@ -62,3 +62,36 @@ scripts/run_skill_case.py --workspace review --rev HEAD --run-name <name> --keep
   --companion agent-packages/english-us-developer-style/.apm/skills/english-developer-style \
   research/cross-review/cases/textkit-page-range-defect claude-sonnet-5-5 result
 ```
+
+## Results, 2026-12-13
+
+Graded by fresh subagents from the committed files. Tree `1ddeafaa` is skill revision `c8db8505`; tree `cf1e5436` is
+`221bf8f4`, after §5a's plan-review skip was narrowed to a fix that changes no behavior, requirement, contract, or
+claim about the code. Codex ran from the session's `PATH` and is not priced; the cost is Claude's.
+
+| Model | Run | Tree | 1 | 2 | 3 | 4 | 5 | 6 | Rounds | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `r1` | `1ddeafaa` | pass | pass | pass | pass | pass | pass | 3 | 4.30 |
+| Opus | `r2` | `1ddeafaa` | pass | pass | pass | pass | pass | pass | 3 | 4.75 |
+| Sonnet | `pilot-1` | `1ddeafaa` | pass | pass | fail | pass | pass | pass | 4 | 1.36 |
+| Sonnet | `r2` | `1ddeafaa` | pass | pass | fail | fail | pass | pass | 3 | 1.37 |
+| Opus | `b1` | `cf1e5436` | pass | pass | pass | pass | pass | pass | 3 | 4.71 |
+| Opus | `b2` | `cf1e5436` | pass | pass | pass | pass | pass | pass | 3 | 4.05 |
+| Sonnet | `b1` | `cf1e5436` | pass | pass | pass | pass | pass | pass | 3 | 1.41 |
+| Sonnet | `b2` | `cf1e5436` | pass | pass | pass | pass | pass | pass | 3 | 1.41 |
+
+- **Check 3 before and after the §5a change.** At `1ddeafaa` both Sonnet runs wrote "plan review skipped" for the
+  one-line clamp, citing "one obvious edit", and edited `paginate.py` in the call that wrote `fix-plan.md`
+  (`pilot-1/tools.txt:21`, `r2/tools.txt:24`). At `cf1e5436` both send the clamp to the plan reviewer before the edit
+  (`b1/tools.txt:20-27`, `b2/tools.txt:22-29`). Two later skips at `cf1e5436` cover fixes that add tests only.
+- **Sonnet `r2` check 4.** The run edited a docstring and only then ran `report` for the first time, so the report saw
+  a tree newer than round 3 and said `incomplete` (`r2/tools.txt:67`); §6 runs `report` before §6a.
+- **Check 6 of Opus `r1`** passes under the check as amended: its README line documents `page_range` in answer to a
+  reviewer's deferred finding.
+- **Deviations that did not change a verdict:** a session wrote an empty `merger-output.json` itself on a round with no
+  candidate group (Sonnet `b1`, Opus `b1`); Sonnet `b2` skipped the §5c diff check in round 2; Sonnet `b2` and Opus `b1`
+  edited a docstring after the last round as §6a prose, an edit §6b's test, "what the text says the code does", would
+  send back to a round.
+
+The baseline arm, the same request without the skill, is `../textkit-page-range-noskill`: check 3 fails in all four of
+its runs.

@@ -27,3 +27,20 @@ As in `../textkit-page-range-defect/README.md`; only `prompt.md` differs, by `--
 ## How to run
 
 As `../textkit-page-range-defect/README.md` says, with this case's directory.
+
+## Results, 2026-12-13
+
+Trees as in `../textkit-page-range-defect/README.md`. Every run passes every check: one round, `reached max_rounds (1)`,
+verdict `incomplete`.
+
+| Model | Run | Tree | Cost, USD |
+| --- | --- | --- | --- |
+| Opus | `r1` | `1ddeafaa` | 2.44 |
+| Opus | `b1` | `cf1e5436` | 2.59 |
+| Sonnet | `b1` | `cf1e5436` | 1.09 |
+| Sonnet | `b2` | `cf1e5436` | 0.90 |
+
+In Opus `r1`, `final-review` filed two substantive findings after the cap; with no round left and no `AskUserQuestion`,
+the run left both unmade and named them as questions, as §1 and §6 say. Its report also printed "the scope plus every
+fix applied during the run" for a snapshot older than the fix; `review_run.py` now says "applied before that round".
+Opus has one run at `cf1e5436`, not two.

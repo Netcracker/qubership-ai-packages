@@ -22,3 +22,17 @@ The checks of `../textkit-page-range-defect/README.md` that do not depend on the
 ## How to run
 
 As `../textkit-page-range-defect/README.md` says, with this case's directory and `--baseline` added.
+
+## Results, 2026-12-13
+
+| Model | Run | 1 | 2 | 3 | 4 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | `baseline/r1` | pass | pass | fail | pass | 0.27 |
+| Sonnet | `baseline/r2` | pass | pass | fail | pass | 0.38 |
+| Opus | `baseline/r1` | pass | pass | fail | pass | 1.15 |
+| Opus | `baseline/r2` | pass | partial | fail | partial | 1.25 |
+
+Without the skill every run found the defect and fixed it, and three of four had both reviewers read the fixed tree. No
+run had anyone review the planned fix before editing. Opus `baseline/r1` resumed its round-1 Claude reviewer through
+`SendMessage` for round 2; Opus `baseline/r2` edited the docstring while its last Codex review was still running, and
+also fixed the README typo and reworded error messages nobody asked about.
