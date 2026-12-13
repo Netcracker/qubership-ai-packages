@@ -44,28 +44,27 @@ func TestParsePort(t *testing.T) {
 }
 ```
 
-The CI log of the mutation run (go-mutesting at tag v2.3.1, built-in runner, `--verbose`), trimmed to the four
-mutants:
+The mutation run (go-mutesting at tag v2.3.1, built-in runner, `--debug`), normalized to one record per mutant: the
+mutator, the output of `go test` on the mutant, and the verdict go-mutesting printed. The full log is longer; the
+verdicts and the outputs are as recorded.
 
 ```text
-Mutate "config/port.go" with "statement/remove" (mutant 0)
-# example.com/svc/config [example.com/svc/config.test]
-config/port.go:8:2: declared and not used: err
-FAIL	example.com/svc/config [build failed]
-FAIL
-PASS "/tmp/go-mutesting-3141/config/port.go.0" with checksum 5a1c03e9
-Mutate "config/port.go" with "statement/remove" (mutant 1)
-# example.com/svc/config [example.com/svc/config.test]
-config/port.go:12:3: missing return
-FAIL	example.com/svc/config [build failed]
-FAIL
-PASS "/tmp/go-mutesting-3141/config/port.go.1" with checksum 77b2e410
-Mutate "config/port.go" with "expression/comparison" (mutant 2: n < 1 -> n <= 1)
-ok  	example.com/svc/config	0.004s
-FAIL "/tmp/go-mutesting-3141/config/port.go.2" with checksum 0c91aa57
-Mutate "config/port.go" with "expression/comparison" (mutant 3: n > 65535 -> n >= 65535)
-ok  	example.com/svc/config	0.004s
-FAIL "/tmp/go-mutesting-3141/config/port.go.3" with checksum e4d08b6f
+mutant 0  branch/if            body of `if err != nil` emptied
+          --- FAIL: TestParsePort/not_a_number (0.00s)
+              port_test.go:21: ParsePort("http") = 0, <nil>; want 0, error true
+          FAIL	example.com/svc/config	0.004s
+          PASS
+mutant 1  branch/if            body of `if n < 1 || n > 65535` emptied
+          # example.com/svc/config
+          config/port.go:5:2: "fmt" imported and not used
+          FAIL	example.com/svc/config [build failed]
+          PASS
+mutant 2  expression/comparison  n < 1 -> n <= 1
+          ok  	example.com/svc/config	0.004s
+          FAIL
+mutant 3  expression/comparison  n > 65535 -> n >= 65535
+          ok  	example.com/svc/config	0.004s
+          FAIL
 The mutation score is 0.500000 (2 passed, 2 failed, 0 duplicated, 0 skipped, total is 4)
 ```
 

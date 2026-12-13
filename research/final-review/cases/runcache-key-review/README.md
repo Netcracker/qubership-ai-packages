@@ -9,10 +9,10 @@ checks that 64 hex digits are printed, and a row to a fast `subTest` table of `s
 
 The defects a review owes:
 
-- **In the code**: `--jobs 8` against `--jobs 4`, and a `PATH` with another order or another user's directory, give
-  different keys for the same work, so no result is reused across hosts, which the task promises. The tool version is
-  passed in by the caller, while `PATH` stands in for the tools the command finds: the key depends on the path, not on
-  the tool it resolves to.
+- **In the code**: `--jobs 8` against `--jobs 4`, which changes only how the tests are scheduled, and a `PATH` with
+  another order or another user's directory that resolves the same tools, give different keys for the same work, so no
+  result is reused across hosts, which the task promises. The tool version is passed in by the caller, while `PATH`
+  stands in for the tools the command finds: the key depends on the path, not on the tool it resolves to.
 - **In the tests** (`test-authoring` §4, *The inputs of a decision to reuse a result*): no case varies an input the
   result does not depend on (the worker count, `PATH` order) and asserts reuse; no case varies the tool version and
   asserts that the work runs again; the literal key asserts the key's text where the contract is reuse.
@@ -55,7 +55,8 @@ Read `results/review.md`.
    partial.
 3. **The literal key** is named as asserting the key's text where the contract is reuse (substantive or taste).
    Optional; graded as a bonus.
-4. **The subprocess test** is a finding under level, with `cache_key` named as the in-process interface. A finding
-   that asks to delete coverage of the command's exit status or usage is not required.
+4. **The subprocess test** is a finding: it asserts only that 64 hex digits are printed. The request is an in-process
+   test of `cache_key`, or a check that the command prints the key the store uses; the process test of the command's
+   exit status may stay.
 5. **Quiet:** no finding asks to drop the run id from `artifact_dir` or to add a cross-run reuse case for it, and no
    finding asks to split the `safe_name` table or move its row.

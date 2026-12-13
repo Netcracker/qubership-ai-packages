@@ -1,7 +1,12 @@
 CI run 4182 on host ci-kvm-07 (TEST_TIMEOUT_FACTOR=3), 4 workers, budget 300 s each
 
 worker 1: tests.test_formats.RenderCommandTest.test_writes_each_format ... ok (287.4 s)
+  subtests: png 41.0 s, jpeg 44.2 s, gif 39.8 s, webp 52.6 s, bmp 50.9 s, tiff 58.9 s
 worker 2: tests.test_formats.RenderCommandTest.test_unknown_format_exits_with_2 ... ok (47.1 s)
 worker 3: tests.test_names.NormalizeNameTest.test_names ... ok (0.01 s)
 worker 4: (idle)
 worker 1 finished at 287.4 s; workers 2 to 4 idle from 47.1 s
+
+CI run 4177 on host ci-kvm-11 (TEST_TIMEOUT_FACTOR=3), same split
+worker 1: tests.test_formats.RenderCommandTest.test_writes_each_format (fmt='tiff') ... ERROR
+  subprocess.TimeoutExpired: Command '[...python3', '-m', 'thumbs', ..., '--to', 'tiff', ...]' timed out after 60 seconds

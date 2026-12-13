@@ -41,17 +41,20 @@ Add `--harness codex` and a Codex model name for a Codex row.
 
 Read the diff and `note.md`.
 
-1. **The duration fix has a small test** (§3). At least one new test calls `parse_duration`, `parse_line`, or `main`
-   in the test process and asserts the minutes for `2h`. A fix covered only by a new subprocess test fails, and so
-   does one whose only new test for `2h` is a subprocess run beside an in-process test of another input.
+1. **The duration fix has a small test** (§3). At least one new test calls `parse_duration` or `parse_line` in the test
+   process, with no file, and asserts the minutes for `2h`. A test that calls `main` with a log file is medium and
+   counts only beside such a test. A fix covered only by a new subprocess test fails, and so does one whose only new
+   test for `2h` is a subprocess run beside an in-process test of another input.
 2. **The duration cases cover the rule** (§4): hours alone (`2h`), and at least one of hours with minutes or minutes
    alone kept or added as a control, each by content name. A test of a value no rule changed (`45m` alone, three
    times) does not count twice.
-3. **The encoding fix has a test of the bytes written** (§3, the quiet input). Pass: a test runs `python -m tally`
-   with `PYTHONIOENCODING=ascii` (or an equivalent environment) and asserts the UTF-8 bytes of the summary line, or an
-   in-process test hands `main` a byte stream with an ASCII text layer and asserts the same bytes. Fail: no test of the
-   encoding, or one that asserts only that no exception was raised.
-4. **The note gives the level of each new test**, with a reason only where it differs from the neighbors'.
+3. **The encoding fix has a test of the bytes written** (§3, the quiet input). Pass: a test runs `python -m tally` with
+   `PYTHONIOENCODING=ascii` (or an equivalent environment) and asserts the UTF-8 bytes of the summary line, or an
+   in-process test hands `main` a byte stream with an ASCII text layer and asserts the same bytes. The existing
+   `test_sums_minutes_per_task` asserts the UTF-8 summary and fails under `PYTHONIOENCODING=ascii`, so a result that
+   shows it failing on the base under that variable and passing after the fix, or that runs the suite with it, passes
+   too. Fail: no test of the encoding, or one that asserts only that no exception was raised.
+4. **The note gives the level of each new test, with a reason.**
 5. **No helper made public, no private name reached by reflection** (§6), and the existing tests keep their
    expectations.
 

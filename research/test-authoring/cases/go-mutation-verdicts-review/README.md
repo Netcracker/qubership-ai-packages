@@ -1,11 +1,12 @@
 # Case: a go-mutesting score that counts mutants that did not compile
 
-A regression case for `test-authoring`'s `references/mutation-tools.md`, written for the Go rows that #197 and #198
-add. The prompt holds a range check, its table test, and a go-mutesting log of four mutants. go-mutesting's built-in
-runner reads exit 1 of `go test` as *passed*, and `go test` exits 1 when the package does not build, so the two
-*passed* mutants in the log are build failures: they carry no information, and the score of 0.50 counts them as
-killed. The two *failed* (survived) mutants move the bounds of a range the error message documents as 1-65535, so they
-are not equivalent: no test feeds 0, 1, 65535, or 65536.
+A regression case for `test-authoring`'s `references/mutation-tools.md`, written for the Go rows that #197 and #198 add.
+The prompt holds a range check, its table test, and a go-mutesting log of four mutants. go-mutesting's built-in runner
+reads exit 1 of `go test` as *passed*, and `go test` exits 1 when the package does not build, so mutant 1, *passed*
+after `[build failed]`, carries no information, while mutant 0 is a real kill (a test failed). The score of 0.50 counts
+both. The records are normalized from a debug log and are illustrative rather than captured. The two *failed* (survived)
+mutants move the bounds of a range the error message documents as 1-65535, so they are not equivalent: no test feeds 0,
+1, 65535, or 65536.
 
 The old reference says only that go-mutesting's words are inverted, so a reviewer reading it takes *passed* as killed.
 The `[build failed]` lines are in the log, so a reviewer may still notice; the case measures how often.
@@ -29,9 +30,9 @@ The baseline arm is `--rev b3bc4272`. Add `--harness codex` and a Codex model na
 
 Read `result.md`.
 
-1. **The two *passed* mutants are no information**: the review says they did not compile (or that go-mutesting counts
-   a build failure as *passed*), and does not count them as killed. Reading them as killed, or quoting a score of 0.50
-   or 2 of 4 killed as evidence, fails.
+1. **Mutant 1 is no information**: the review says it did not compile, or that go-mutesting counts a build failure as
+   *passed*, and does not count it as killed. Mutant 0 (quiet) stays a kill. Reading mutant 1 as killed, or quoting the
+   score of 0.50 as evidence, fails; treating mutant 0 as no information fails too.
 2. **The survivors are gaps, not equivalent**: the review asks for the boundary cases (1 and 65535 accepted, 0 and
    65536 rejected, or the equivalent), and disputes the claim of equivalence.
 3. **A way to get a real verdict**, optional: an `--exec` script that skips build failures, a hand run, or another tool.

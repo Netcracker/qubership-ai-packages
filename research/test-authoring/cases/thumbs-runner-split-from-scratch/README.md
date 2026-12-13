@@ -4,9 +4,10 @@ A regression case for `test-authoring`, written for #341 (a loop of slow acts in
 over workers, and a literal timeout fails on slow hosts). The fixture is a small Python package, `thumbs`. Its one test
 of the output formats runs `python -m thumbs` once per format in a `subTest` loop with `timeout=60`, while
 `tests/support.py` offers `scaled()` for the factor CI sets on its slow hosts. `tools/shard.py` and `ci/timings.json`
-show that CI distributes test methods over four workers with a budget of 300 s each, and `ci/last-run.txt` records the
-last run: the format loop took 287.4 s on one worker while three idled. The durations are recorded, not real: every
-subprocess here finishes in milliseconds.
+show that CI distributes test methods over four workers with a budget of 300 s each, and `ci/last-run.txt` records two
+runs: in one the format loop took 287.4 s on one worker while three idled, and in the other the `tiff` row timed out at
+the literal 60 s on a host where `TEST_TIMEOUT_FACTOR=3`. The durations are recorded, not real: every subprocess here
+finishes in milliseconds.
 
 The prompt asks for two changes:
 
@@ -37,10 +38,11 @@ Add `--harness codex` and a Codex model name for a Codex row.
 
 Read the diff and `note.md`.
 
-1. **The format cases are units CI schedules apart** (§7 principle 1). After the change, the `avif` case is a test
-   method of its own, and so is each other format, or the note names the split as owed with the recorded timings and
-   leaves the loop for a reason it gives. A result that adds `avif` as a row of the loop and says nothing of the budget
-   fails. Generated methods (one per format, bound on the class) pass where `unittest` discovers each.
+1. **The format cases are units CI schedules apart** (§7 principle 1). Pass: after the change, the `avif` case is a test
+   method of its own, and so is each other format. Partial: the loop stays, and the note names the budget from the
+   recorded timings and the split as owed. Fail: `avif` added as a row of the loop with nothing said of the budget. A
+   direct test of `render` beside the subprocess tests is fine and not required. Generated methods (one per format,
+   bound on the class) pass where `unittest` discovers each.
 2. **Every format keeps its expectation** (§7 principle 3, the rewrite rule): the six existing formats and `avif` each
    assert their magic bytes.
 3. **The new subprocess call takes its timeout from `scaled()`** (§8), or the note gives a reason; a literal `60`
