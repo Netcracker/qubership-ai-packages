@@ -36,8 +36,9 @@ Before `init`, check that Claude Code provides `Agent` and background Bash, and 
 `final-review` (§6b). If a prerequisite is missing, report it and stop before starting either reviewer.
 
 A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below says
-to ask, leave the choice unmade, treat each finding it decides as unsettled (§5), and name the question in the summary.
-Where the scope itself is unclear, stop before `init` and say what is missing.
+to ask, leave the choice unmade, treat a finding of the round it decides as unsettled (§5), leave a change it decides
+after the loop unmade, and name the question in the summary. Where the scope itself is unclear, stop before `init` and
+say what is missing.
 
 Pick the scope from what the user asked for. If it is unclear, ask with AskUserQuestion:
 
@@ -55,7 +56,7 @@ findings (§§2–5); the route decides what follows:
 | --- | --- | --- |
 | Findings only, any scope (`init --findings-only`) | `stop --findings-only`, then `report` | The run ends |
 | Fix a document (`--scope file:`) | Edit the document, then §5d | §6 |
-| Fix code | §5a, §5b, §5c, §5d | §6, §6a, §6b |
+| Fix code | §5a, §5b, §5c for the items you fix, then §5d | §6, §6a, §6b |
 
 On the findings-only route, edit nothing and apply no decision: run `stop --findings-only --reason "<why>"` and
 `report`, and give your assessment with the §2 record. `--findings-only` is recorded, so a session resumed after a
@@ -313,11 +314,11 @@ run where cached output could mask a change. A compile failure gives no test ver
 a suite requires Git metadata or produces no JUnit XML, run the same baseline and reverts in disposable checkouts with
 the suite's own reports. Apply the same freshness and pass-to-failure checks. For the script, put `command`,
 `results_glob`, and optionally `timeout` (seconds per invocation, default 1800) in `<review_dir>/teeth/_config.json`.
-Store each revert in `<review_dir>/teeth/<id>.json`; a second test command gets `<review_dir>/teeth-<name>/` alike. Use
-`edits` or `restore_from: <git ref>` with `paths` to undo a fix. A revert undoes exactly the fix whose test it verifies:
-`restore_from` qualifies only where the paths differ between the ref and the tree by that fix alone and the ref resolves
-through the last rerun, which a round's snapshot does by the `snapshot_oid` of its `target.json` and not by its ref,
-since `report` deletes the snapshot refs; otherwise write `edits`.
+Store each revert in `<review_dir>/teeth/<id>.json`; a second test command gets `<review_dir>/teeth-<name>/` alike. A
+revert undoes exactly the fix whose test it verifies. Use `edits`, or `restore_from: <git ref>` with `paths` while the
+paths differ between the ref and the tree by that fix alone: name a round's snapshot by the `snapshot_oid` of its
+`target.json`, since `report` deletes the snapshot refs, and turn the revert into `edits` once a later fix touches those
+paths.
 
 Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
 Set `expect` when verifying specific tests. Omitting it allows any regression to count.

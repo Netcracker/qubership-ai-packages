@@ -13,8 +13,8 @@ open, as the skill's §5 says.
 A `fixed` decision names what the fix does to the cause:
 
 - `removes_cause` where the cause is gone. A fix that completes a case analysis over a closed set, such as an enum, a
-  sealed hierarchy, the productions of a grammar, or a list the plan itself declares complete, removes the cause: no
-  input lies beside it. A correction of a false statement in a document removes the cause too.
+  sealed hierarchy, the productions of a grammar, or a set a cited specification enumerates, removes the cause: no input
+  lies beside it. A correction of a false statement in a document removes the cause too.
 - `adds_case` where one more input is handled and the analysis stays incomplete.
 - `narrows` where the change no longer makes the decision, with a `follow_up` naming the issue or change that will
   make it properly.
@@ -37,9 +37,9 @@ earlier round fixed it. For each such item that the round fixes or defers:
    missed: the fix is `removes_cause`, computing the property where it is owned, or `narrows`. A `narrows` fix in any
    family names its `follow_up`.
 
-The plan gives such an item a `**Family.**` line: the property sentence and the earlier fixes listed in
-`same_property`, each with its `fix_shape`, or `none` and why each earlier fix is unrelated; and this fix's shape. A
-rejected item needs neither the fields nor the line.
+The plan gives such an item a `**Family.**` line: the property sentence and the earlier fixes listed in `same_property`,
+each with its `fix_shape`, or `none` and why each earlier fix is unrelated; and, for a fix, its shape. A rejected item
+needs neither the fields nor the line.
 
 A follow-up stays on the report's list until a later fix of the same item, or of another member of its family, removes
 the cause.

@@ -60,7 +60,7 @@ compose: each one matches the file as the edits before it left it, so a revert m
 edits to one file, and an edit may follow a `restore_from` on the same path. A `restore_from`
 revert takes each path back to the state it has in that git ref, and a file added since disappears
 while a deleted one comes back. That is the fix undone, and nothing else, only where the paths
-differ between the ref and the tree by that fix alone, as with the snapshot of the round before it,
+differ between the ref and the tree by that fix alone, as with the snapshot of the round that raised it,
 and only while the ref still resolves; the original change or a later fix in the same file is
 undone too. Otherwise write `edits`.
 
