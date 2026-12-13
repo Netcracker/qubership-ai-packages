@@ -52,13 +52,11 @@ settles for this system. Sort each requirement before you write it as a rule:
   image's README, state the guarantee in **Context** as a fact, with its source. Where its source is a decision record,
   cite its rule by what it is about instead (**One home**).
 - **Retelling of the code**: it states what the code happens to do, so a change to the code that leaves the decision
-  alone would make the record wrong. Examples are the size of the buffer that a file copy happens to use, the order in
-  which a seat allocator examines free seats, and the wording of an error message that no program reads. It gets no
-  rule. The rule behind it states the decision at the level it was made, such as "the allocator assigns the
-  lowest-numbered free seat". A requirement that someone chose, such as 50 items per page of a listing, or that
-  **Contract, not mechanism** makes part of the contract, is a **Decision**, also where the code already behaves that
-  way. Where you cannot tell whether someone chose it, ask the user; without an answer, write the rule and an open point
-  that asks.
+  alone would make the record wrong. An example is the largest value that the type of a setting holds. It gets no rule.
+  The rule behind it states the decision at the level it was made, such as "a number that the type of its setting
+  cannot hold stops the start". A requirement that someone chose, such as a timeout of 5 seconds, or that **Contract,
+  not mechanism** makes part of the contract, is a **Decision**, also where the code already behaves that way. Where you
+  cannot tell whether someone chose it, ask the user; without an answer, write the rule and an open point that asks.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -232,6 +230,12 @@ A rule is one requirement that a checker can turn into a test with a definite re
   today. Name the role, such as "policy evaluation", rather than the engine that fills it, such as OPA, unless the
   record is the one that chose the engine. An internal field layout or function name belongs in the code; a field of a
   published interface or of a persisted format that the record decides is part of the contract, and a rule states it.
+  For a diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the
+  setting, or the member at fault, and, where the accepted values form a set, those values. How the text is worded,
+  quoted, escaped, or truncated, and how its remedy reads, belong in the code: "a start error names the setting and the
+  values it accepts" is a rule, and "the log line quotes the value and cuts it to 200 bytes" is not. Where a program
+  matches the text, such as an alert or a log query, the text is a published interface. Where you cannot tell whether
+  one does, or whether someone chose the wording, apply **Retelling of the code**.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -287,6 +291,13 @@ A rule is one requirement that a checker can turn into a test with a definite re
   restatement drifts. In the rule's own record, a section other than **Rules** and Context may say what the rule
   decides, with its number, as **Negative**, **Open points**, and **Confirmation** do. A table that summarizes rules
   holds rule numbers.
+  A property that holds for every component of its kind, such as one line per log record, no secret in a log, or how a
+  volume is mounted, is not a decision about one feature. Its home is a record about that property, the repository's
+  agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
+  meets it. A feature that departs from the property is a decision, an exception to the rule that is its home, written
+  as **Precedence** says. Where the property has no home yet, tell the user instead of giving it one in the feature's
+  record. A machine-readable artifact that the record governs, such as a JSON Schema, encodes what its consumers
+  validate and need not encode every rule: a rule it leaves out keeps the check that **Confirmation** names.
 - **Cite only what the reader needs**: in any section, a citation earns its place where removing it would change what
   a checker tests, or would leave an approver without the reason for a rule or the cost of a consequence. Leave out a
   citation that only shows the writer knows the neighboring records: a "see also", a rule that shares a word or a
@@ -296,6 +307,13 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Where such a section refers to a requirement, it cites the
   rule that states it (**One home**), not the record.
+- **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. A rule for an
+  improbable misconfiguration or input, or a diagnostic for one, earns that cost only where the failure would otherwise
+  be silent or open a security hole: "the service-account token is never sent to a key address outside the cluster"
+  stays. Where the failure is already loud, such as a request that fails with an error naming the cause, or harmless,
+  write no rule: a start warning for a legacy token mounted from a Secret is one to leave out. Where you cannot tell how
+  likely the case is, write the rule and an open point that asks whether it is worth its cost. Where the user asks for
+  the rule once its cost is named, it is a **Decision**.
 - **No position words**: "the addresses above" and "the check below" stop working when the text moves. Cite the rule.
 - **No pointer rules**: a rule that only repeats a requirement of another rule, or only says that another rule
   applies, adds a number and no requirement. Leave it out; where an approver needs the link, give it in the
@@ -311,8 +329,8 @@ passing machine check covers need no judgment from the checker (**Checking a cha
 before its code, so the section starts with the checks that exist and gains entries as checks land; an accepted record
 takes those additions (**Immutability**). A rule with no check yet has no entry. A requirement that only asks for a test
 of another rule of the record is not a rule of its own: that rule is the requirement, and its check joins
-**Confirmation** when it lands. How the system is tested, such as with no network access from any test, or which kind
-of test every endpoint has, is a decision.
+**Confirmation** when it lands. How the system is tested, such as against a real database instead of an in-memory one,
+or which kind of test every endpoint has, is a decision.
 
 **Implementation notes** gives the agent that writes the code the recommended way to meet the rules, an example, and
 the migration of existing code. It opens with "Adds no requirement.", and a checker ignores it. A sentence there that a
@@ -508,8 +526,8 @@ the departure. Where the user says that the departure is deliberate, or asks for
 it is a decision, and it gets a rule.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
-number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, and
-**Every requirement is a rule**, across the whole set of related records. Then read every sentence outside **Rules**
+number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, **Every
+requirement is a rule**, and **A rule pays for itself**, across the whole set of related records. Then read every sentence outside **Rules**
 that cites a rule, in Context, the Justification, and the Consequences too, against **One home** and **Cite only what
 the reader needs**. Two checks have no rule of their own:
 

@@ -10,7 +10,11 @@ decision becomes a rule: a defect in the code goes to the user as a proposed
 issue, a dependency's own guarantee is at most a fact in **Context**, and a
 requirement that only retells the code, such as the buffer size a file copy uses,
 gets no rule. Where a decision record sets the guarantee, a new record cites
-that record's rule by its number and by what it is about. A record
+that record's rule by its number and by what it is about. A rule states what a
+diagnostic lets its reader find, not how its text is rendered; a property of
+every component of a kind lives once, not in each feature's record; and a rule
+for an improbable misconfiguration is written only where the failure would
+otherwise be silent or a security hole. A record
 stays in the repository's existing directory, or in `docs/adr/` with a
 `NNNN-kebab-slug.md` filename where there is none.
 
