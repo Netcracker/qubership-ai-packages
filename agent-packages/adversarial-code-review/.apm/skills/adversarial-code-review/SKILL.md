@@ -327,8 +327,8 @@ families reach the architecture axis by *Track defect families*; the earlier def
 previous findings* and the verifier.
 
 For each class of `<previous>`, and each finding in no class, whose root cause is that two code paths disagree on what
-they must agree on, such as a print preview and the layout engine that must break the pages at the same lines, or a
-writer and the reader of its output, find both paths, whether or not the findings sit on both sides. Record in `plan.md`
+they must agree on, such as an invoice total and the tax report that must round each line the same way, or a writer
+and the reader of its output, find both paths, whether or not the findings sit on both sides. Record in `plan.md`
 the declarations on each side and the contract as a property of the code, not as the earlier defect. Where an axis runs
 sharded, the risk planner's brief lists the hot files, and each pair whose sides fall in different shards becomes a seam
 (see *Plan the shards* in the sharding reference).
@@ -434,11 +434,11 @@ performance and reliability over the ranges they left unread. At `low`, and for 
 read-gap pass. For tests, where *Measure the changed lines* ran a coverage or mutation tool, its reports name the
 changed lines that no test checks; where it ran none, nothing does, and the tests `reason` says so.
 
-When the read-gap shards reply or fail, or where no read-gap wave ran, run the first command again, and append to the
-`reason` that *Plan the subagents* gave each shardable axis that applies its lines left unread and only scanned after
-the pass, as counts and a share, and a pointer to `shards/unread.md`: "not read: 568 of 25732 lines (2%), scanned only:
-0, shards/unread.md". An axis the pass did not cover says why: "not in the read-gap pass", "profile low", "read-gap cap
-reached", or "under the 200-line minimum of profile medium".
+When the read-gap shards reply or fail, run `unread.py` again as above; where no wave ran, its first count stands.
+Append to the `reason` that *Plan the subagents* gave each shardable axis that applies its lines left unread and only
+scanned after the pass, as counts and a share, and a pointer to `shards/unread.md`: "not read: 568 of 25732 lines (2%),
+scanned only: 0, shards/unread.md". An axis the pass did not cover says why: "not in the read-gap pass", "profile low",
+"read-gap cap reached", or "under the 200-line minimum of profile medium".
 
 ## Verify and group
 

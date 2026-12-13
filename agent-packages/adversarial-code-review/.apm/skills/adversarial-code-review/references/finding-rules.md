@@ -162,8 +162,8 @@ such as a missing changelog entry.
   outcome is never another case, not even as a stopgap. Where the family is `recurring`, its `sites` have absorbed
   cases twice, so the property belongs somewhere else. Name what the code would have to represent for the property to
   travel with the value, such as a state on the type or a field the analysis carries, and say whether this change can
-  do without it. Where the fix is new text for a few adjacent lines of the new side, such as a comment whose meaning is
-  wrong or a changed condition, put the replacement lines in `suggestion`, and keep `proposed_solution` to what they
+  do without it. Where the fix is new text for a few adjacent lines of the new side, such as a wrong constant or a
+  changed condition, put the replacement lines in `suggestion`, and keep `proposed_solution` to what they
   do not show, or empty.
   Where the fix changes output text (*Output text* above), quote in `proposed_solution` the whole message a user would
   see after it, rendered for the input the finding names, or for a long report the changed lines and the lines around

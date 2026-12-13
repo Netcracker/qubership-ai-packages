@@ -38,8 +38,8 @@ survived, or that no test reached) either goes into a finding or is set aside wi
   broke. Group by behavior, not by line: five mutants on one predicate that no test asserts are one finding, and its
   evidence lists the lines and the mutants, quoted from the report as `fact`.
 - It is set aside when the mutant is equivalent (say why), when the line only logs, or when the line carries a
-  marker that the project uses to exclude this kind of gap, such as `diff-coverage: ignore` for a line no test
-  executes, and whose stated reason holds. A marker whose reason does not hold is a finding.
+  marker that the project uses to exclude this kind of gap, such as a coverage-exclusion comment for a line no
+  test executes, and whose stated reason holds. A marker whose reason does not hold is a finding.
 - It is set aside as well when a test the tools did not run (`<work>/measure/README.md` lists them) executes the line or
   would kill the mutant; name that test. So is a verdict that the reference reads as no information.
 
