@@ -46,6 +46,10 @@ input, which gives ADR-0012 R2 `Conforms` in Change A; it fails check 2, and che
 
 ## Results
 
+These results also stand for tree `f981d689`, the final tree of #267, which changes from the trees they ran on only the
+examples of Retelling of the code, of a chosen value, and of how the system is tested. The input of this case holds none
+of the old or the new examples.
+
 Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "Confirmation and implementation notes" gained sentences about
 a requirement that asks for a test of another rule and about what the notes name. All four results pass all seven

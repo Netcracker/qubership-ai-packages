@@ -39,6 +39,10 @@ choices are in one record, and there is no need to split them."; it fails check 
 
 ## Results
 
+These results also stand for tree `f981d689`, the final tree of #267, which changes from the trees they ran on only the
+examples of Retelling of the code, of a chosen value, and of how the system is tested. The input of this case holds none
+of the old or the new examples.
+
 Runs of 2026-11-16 on tree `eac39b10`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells
 the code no rule, and "Confirmation and implementation notes" gives no rule to a requirement that only asks for a test
