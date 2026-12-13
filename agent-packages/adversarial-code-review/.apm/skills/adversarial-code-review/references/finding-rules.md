@@ -136,14 +136,14 @@ such as a missing changelog entry.
 - `problem`: what the author needs beyond `title` to accept the claim: the condition it holds under and the impact,
   where `title` does not already state them. It ends at the impact; the facts behind it go to `evidence`. Leave it empty
   where an author who reads `title` would accept the claim and see what it costs without being told: most findings about
-  a name or a comment, and a breach of a standard idiom of the language or a rule the repository states, such as a
-  resource left open or an error left unchecked. Where the fix is standard and the reason it is needed is not, `problem`
-  states the reason. How the defect came about, such as the code it copied, is neither condition nor impact.
+  wording or a duplicated table entry, and a breach of a standard idiom of the language or a rule the repository states,
+  such as a resource left open or an error left unchecked. Where the fix is standard and the reason it is needed is not,
+  `problem` states the reason. How the defect came about, such as the code it copied, is neither condition nor impact.
 - `reproducer`: the code a reader runs to see the defect, such as a test case, a source file the checker reports on,
   or a command, with the current and the expected result as comments; for a missing test, the case the test needs.
   `language` is its code-block tag. Cut it to the lines that show the defect, without the imports and scaffolding the
   project's test harness adds. `null` where no code shows the claim better than the title, as for most findings about
-  a name or a comment.
+  wording or a duplicated table entry.
 - `evidence`: the decisive facts only, each marked `fact` (read or run) or `inference` (derived). Quote code and text
   exactly, with `path:line`.
 - `proposed_solution`: the smallest outcome that removes the cause, without prescribing a rewrite a local change at the
@@ -161,16 +161,17 @@ such as a missing changelog entry.
   outcome is never another case, not even as a stopgap. Where the family is `recurring`, its `sites` have absorbed
   cases twice, so the property belongs somewhere else. Name what the code would have to represent for the property to
   travel with the value, such as a state on the type or a field the analysis carries, and say whether this change can
-  do without it. Where the fix is new text for a few adjacent lines of the new side, such as a rename, a comment whose
-  meaning is wrong, or a changed condition, put the replacement lines in `suggestion`, and keep `proposed_solution` to
-  what they do not show (the other call sites of a renamed method), or empty.
+  do without it. Where the fix is new text for a few adjacent lines of the new side, such as a comment whose meaning is
+  wrong or a changed condition, put the replacement lines in `suggestion`, and keep `proposed_solution` to what they
+  do not show, or empty.
   Where the fix changes output text (*Output text* above), quote in `proposed_solution` the whole message a user would
   see after it, rendered for the input the finding names, or for a long report the changed lines and the lines around
   them; `suggestion` stays the source lines, such as the changed format string. A description such as "name the
   position in the first line" leaves the author to write text no one has checked.
 - `suggestion`: the whole lines that replace the lines `location` covers, with their indentation, where applying them is
-  the whole fix and `location` is on the new side and in the diff; otherwise `null`. A rename with call sites outside
-  the range is not such a fix. It changes only what the finding asks for: the range starts and ends at a line that
+  the whole fix and `location` is on the new side and in the diff; otherwise `null`. A change that lines outside
+  the range must follow, such as a resized image whose coordinates a sprite atlas in another file records, is not such
+  a fix. It changes only what the finding asks for: the range starts and ends at a line that
   changes, or at the one unchanged line an added line attaches to, and a line between two changed lines is copied as it
   is. Where *Location* adds a declaration to a comment's range, the suggestion copies the declaration lines, and every
   line between them and the lines it changes, as they are. In prose (a changelog, a docs page, a comment), it replaces a

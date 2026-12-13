@@ -12,11 +12,9 @@ digits and in words (`both`, `two`, `the three`): a sentence that still counts t
 
 **Extension points.** Where the change adds behavior to one implementation of an interface, a plugin point, or a
 service-provider contract, list the other implementations: those in the repository, and the third-party ones its
-documentation names as supported. For each, say whether it gets the behavior, needs it, or is unaffected. A database
-driver adds a read timeout to its default socket factory, and a factory a user plugs in still blocks forever. A
-nullness checker adds a library model to its built-in handler, and a handler that a third-party plugin registers still
-returns the old answer. An implementation that needs the behavior and does not get it is a finding, unless the
-description says why it is left out.
+documentation names as supported. For each, say whether it gets the behavior, needs it, or is unaffected. An image
+editor's built-in exporter now keeps the color profile, and an exporter installed as a plugin still discards it. An
+implementation that needs the behavior and does not get it is a finding, unless the description says why it is left out.
 
 **Commands.** For every command the change adds or edits in a page, a comment, a help text, or a recipe, and every
 command whose outcome depends on a configuration the change creates, find the script, build target, or CI job that runs

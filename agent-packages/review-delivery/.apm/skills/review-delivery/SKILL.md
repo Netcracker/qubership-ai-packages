@@ -102,15 +102,13 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
   other foreign keys have.``
 - A `suggestion` follows `Proposed solution:`. In an inline comment that is not a reply to an earlier thread it is the
   platform's suggestion block, which the author applies with one click (each platform reference says how); anywhere
-  else, a code block tagged with the file's language. A nit about a comment is usually the first line and this block:
+  else, a code block tagged with the file's language. A nit is often the first line and this block alone:
 
   ````markdown
-  **F28 nit** "The lease's expiry" reads as the client's copy of the lease, but the expiry meant is the one the server records.
+  **F28 nit** The second `margin` declaration overrides the first; keep one.
 
   ```suggestion
-        // The server records the lease's expiry when it grants the lease. Renew before that
-        // time minus the clock skew the server allows, not before the expiry the client
-        // computed from its own clock.
+    margin: 1rem 0;
   ```
   ````
 
