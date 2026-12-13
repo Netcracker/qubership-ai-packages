@@ -64,6 +64,7 @@ comments directly.
 - The [Codex CLI](https://github.com/openai/codex) installed and authenticated, with `codex` on the
   `PATH`.
 - Python 3 on the `PATH`, for `scripts/review_run.py`. The script uses the standard library only.
-- Claude Code. The steps call its `Agent`, `AskUserQuestion`, and background Bash tools to run the
-  second reviewer, the merger, the plan reviewer, and the diff checker, so the codex and cursor
-  targets get the files but cannot run the loop as written.
+- Claude Code. The steps call its `Agent` and background Bash tools to run the second reviewer, the
+  merger, the plan reviewer, and the diff checker, so the codex and cursor targets get the files but
+  cannot run the loop as written. Without `AskUserQuestion`, as in `claude -p`, the run asks
+  nothing and names in its summary the questions it would have asked.

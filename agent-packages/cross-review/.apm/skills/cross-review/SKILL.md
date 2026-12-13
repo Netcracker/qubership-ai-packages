@@ -31,10 +31,13 @@ step below depends on it.
 
 ## 1. Scope and start
 
-Before `init`, check that Claude Code provides `Agent`, `AskUserQuestion`, and background Bash, and that
-`python3` is available. Run `command -v codex` and `codex login status`. For code work that reaches §6b, also
-check that you can load `final-review` (§6b). If a prerequisite is missing, report it and stop before
-starting either reviewer.
+Before `init`, check that Claude Code provides `Agent` and background Bash, and that `python3` is available. Run
+`command -v codex` and `codex login status`. For code work that reaches §6b, also check that you can load
+`final-review` (§6b). If a prerequisite is missing, report it and stop before starting either reviewer.
+
+A session without `AskUserQuestion`, such as `claude -p`, has nobody to answer during the run. Where a step below
+says to ask, take the choice that changes less and name the question in the summary; offer no stop between rounds.
+Where the scope itself is unclear, stop before `init` and say what is missing.
 
 Pick the scope from what the user asked for. If it is unclear, ask with AskUserQuestion:
 
