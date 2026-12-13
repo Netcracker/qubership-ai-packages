@@ -84,9 +84,10 @@ a duration that has to parse, is checked in a helper that `fail`s with the key's
 render with `--skip-schema-validation`, what the chart needs from the schema, such as a `required` key, a closed object,
 or a type a cast relies on, also has a template guard.
 
-A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
-or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
-template runs, and `quote` renders `"1.1"`; with the type, the render fails and names the key.
+A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version, or
+a numeric ID, has `"type": "string"` in `values.schema.json`, or `["string", "null"]` where its consumer has a default
+of its own (above). Helm parses `tag: 1.10` as the number 1.1 before any template runs, and `quote` renders `"1.1"`;
+with the type, the render fails and names the key.
 
 `scripts/check-chart.mjs`, in the directory that holds this file, checks the templates of a chart for this section
 and §2. It needs only Node 22 or later:
