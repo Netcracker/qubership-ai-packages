@@ -32,7 +32,7 @@ two other characters. `quote` there writes quote characters into the file.
 | a string built from values | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
 | an integer the chart needs to build the manifest, such as a container or Service port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
 | such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
-| an integer that only reaches the environment of a program with its own default, typed `["integer", "null"]` and not `required` | the `env` entry inside `{{- if not (kindIs "invalid" .Values.timeout) }}`, its value `{{ .Values.timeout \| int64 \| quote }}` |
+| an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.timeout) }}`, its value `{{ .Values.timeout \| int64 \| quote }}` in an `env` entry and `{{ .Values.replicas \| int }}` in an integer field |
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
 | a map or a list | `{{- toYaml .Values.resources \| nindent 12 }}` |
 | a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
@@ -56,10 +56,11 @@ Why the other forms fail:
   types as string and the field rejects null, write `{{ .Values.x | default "" | quote }}`.
 - A bare `{{ .Values.x }}` fails the render on a value holding a colon followed by a space, silently drops everything
   after a space followed by `#`, and turns a string such as `0123` or `1e3` into a number.
-- Helm reads a number in a values file as a float and prints 1000000 and above, and a fraction below 0.0001, in exponent
-  form: `num: 1000000` renders as `1e+06` and `num: 0.00001` as `1e-05` through `quote` or bare interpolation, while
-  `--set num=1000000` renders `1000000`. `int64` prints decimal digits whichever way the value came in, exactly up to
-  2^53 (9007199254740992); a larger integer reaches the chart exactly only as a string or through `--set`.
+- Helm reads a number in a values file as a float and prints 1000000 and above, and a fraction below 0.0001, in
+  exponent form: `num: 1000000` renders as `1e+06` and `num: 0.00001` as `1e-05` through `quote`, `printf "%v"`, or bare
+  interpolation, while `--set num=1000000` renders `1000000`. `int64` prints decimal digits whichever way the value came
+  in, exactly up to 2^53 (9007199254740992); a larger integer reaches the chart exactly only as a string or through
+  `--set`.
 - `printf "%s"` renders an unset value as `%!s(<nil>)` and a number as `%!s(float64=1.25)`, where `quote` and bare
   interpolation render nothing and `1.25`. Use `%v`. Pass a value that has to be set through `required` before `printf`.
   Where `false` or `0` is a valid value, do not hide an unset value with `default ""`, which replaces them too, so an
@@ -281,15 +282,15 @@ passes to the application is outside this rule.
 
 ## 6. Check the chart
 
-- **Every `fail` and `required` guard has a render test that expects the failure,** and every values file the
-  repository ships for an install (resource profiles, examples) has a test that it still renders, an overlay together
-  with the files it is layered on; a values file written to fail a guard is that guard's test. A guard's test
-  starts from values that render, changes only the key the guard checks, and asserts text of the guard's own message,
-  so that the test fails when the guard is deleted and another guard or the schema still rejects the input. Where the
-  schema rejects that value too, Helm reports the schema error before any template runs, so render with
-  `--skip-schema-validation`, the mode in which the guard is the only check. `helm lint` and
-  schema validation say nothing when a guard is deleted or edited into a no-op, and only the render of a shipped
-  values file shows a guard that rejects a key the chart still uses.
+- **Every requirement a `fail` or `required` guard enforces has a render test that expects the failure,** one for the
+  guards of one key at several call sites, and every values file the repository ships for an install (resource profiles,
+  examples) has a test that it still renders, an overlay together with the files it is layered on; a values file written
+  to fail a guard is that guard's test. A guard's test starts from values that render, changes only the key the guard
+  checks, and asserts text of the guard's own message, so that the test fails when the guard is deleted and another
+  guard or the schema still rejects the input. Where the schema rejects that value too, Helm reports the schema error
+  before any template runs, so render with `--skip-schema-validation`, the mode in which the guard is the only check.
+  `helm lint` and schema validation say nothing when a guard is deleted or edited into a no-op, and only the render of a
+  shipped values file shows a guard that rejects a key the chart still uses.
 - **A key whose schema type stands in for a guard (§1) has a render test that sets it to null,** with `--set
   <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a consumer with
   its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema edit
