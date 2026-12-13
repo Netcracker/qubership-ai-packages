@@ -246,7 +246,8 @@ a file.
 **Write no code in this step.** A fix is drafted under more time pressure and less scrutiny than the
 change it repairs, and without a plan review nothing looks at it until a whole round has been spent.
 
-Write `rounds/<N>/fix-plan.md`, one section per item you accepted and one per item you rejected:
+Write `rounds/<N>/fix-plan.md`, one section per item you accepted, one per item you rejected, and one per blocking
+item you defer, with its `origin` (§5c) and the evidence for it:
 
 ```markdown
 ## F-003 — fix
@@ -290,11 +291,12 @@ For the remaining items, spawn a **fresh** subagent for the plan review (`subage
 > follow-ups are under `fix_log` and `families` in `<review_dir>/state.json`.
 > Write your verdicts to `<review_dir>/rounds/<N>/plan-review.md`.
 
-Read the verdicts. Answer each objection with evidence added to the plan, or revise the item; where a revision widens
-a rule, probe the newly covered input most likely to break it. Send the items that changed materially back for one
-more pass, including an amendment made when the code shows an assumption false, and hold work on each until it
-returns. After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own,
-or paused and reported. Record each departure from the plan in the fix report (§5c).
+Read the verdicts. Answer each objection with evidence added to the plan, or revise the item; a revision that widens a
+rule takes the check of §5, *Check what a wider fix could silence*. Send the items that changed materially back for one
+more pass, including an amendment made when the code shows an assumption false, and hold work on each until it returns.
+After that pass, an item with an objection still open is narrowed to a reviewed part that stands on its own, or paused:
+the fix report gives it no decision, `ledger-apply --allow-partial` applies the others and keeps it open, and the report
+lists it among the items remaining. Record each departure from the plan in the fix report (§5c).
 
 ## 5b. Fix
 
@@ -345,8 +347,9 @@ round changed, against the branch's base. Run the full suite of those modules be
 run: a filtered run reports the lines other tests execute as unexecuted. Where part of the suite
 needs a service this machine lacks, run the rest and say which tests did not run.
 
-- **Settle the report in the round that produced it.** Settle each live mutant, each unexecuted changed line, and each
-  untaken branch as `test-authoring` §1 says, before §5c, and record how in the fix report's `evidence`. A line that
+- **Settle the report in the round that produced it.** Settle each live mutant as `test-authoring` §1 says, and each
+  unexecuted changed line and untaken branch as its §4 says, before §5c, and record how in the fix report's `evidence`.
+  Add each test written for it to `fix-plan.md` as an amendment, so that §5c checks it against the plan. A line that
   only a test the tool did not run executes or would kill (another module, another test task, a test the tool dropped)
   is not a gap; say which test covers it.
 - **The run replaces hand-made mutants.** A `sed` that flips a predicate and reruns one test is a
@@ -429,14 +432,12 @@ listed carries the fields of §5. A blocking item is `deferred` only with an `or
 for a defect the base already had, or `beyond_task` for one the task does not reach, each with a
 `follow_up`; or `prose` for a docs or style preference, which §6a closes. Anything the change made
 wrong, a text elsewhere in the repository that it leaves false included, is not deferred under any
-origin: narrow the change instead. `origin` is your
+origin: fix it in this run, or narrow the change. `origin` is your
 own claim, and `ledger-apply` checks only that one is there, so read what the reviewers said about
 the cause before you write `preexisting`. Where the code departed from the reviewed plan, the
 evidence says so and says why. **`evidence` is required and is the point of the exercise**: a
 rejection backed by a mechanism retires a finding for good, while a rejection backed by an opinion
-comes back every round. Name the file and the declaration that settles it. For a `fixed` item, the
-evidence also says which axes the new test covers — that is what makes the section above something
-you did rather than something you read.
+comes back every round. Name the file and the declaration that settles it.
 
 ```bash
 python3 $S ledger-apply --fix-report <file>
@@ -448,6 +449,11 @@ It refuses a round where a blocking item has no decision, and prints whether to 
 
 Go back to §2 while `ledger-apply` reports `"stop": false`; when it stops the loop, its `stop_reason` says why.
 
+**A change to code or tests after the loop has stopped** goes back to §2 as a new round, so that both reviewers see
+it: a fix for a regression check below, for a failed handoff check, or for a `final-review` finding (§6b). Where the
+user stopped the run, or `max_rounds` leaves no round (`snapshot` refuses one), make the change only where the user
+asks, then run `report` again, which calls the run `incomplete`, and name in the summary the change and what it answers.
+
 In a run the user asked for, offer a stop after each round. A run the automatic trigger started goes on until
 `ledger-apply` stops it. To end early:
 
@@ -457,8 +463,7 @@ python3 $S stop --reason "<why>"
 
 Once the loop has stopped, and where `teeth/` holds reverts, run `teeth.py --all` (§5b) to catch a fix rewritten
 since its test was added, and read its results as §5b says. A test that no longer fails on the defect it guards is a
-finding against that fix, and it reopens the loop at §2 unless the user stopped the run or `max_rounds` is reached;
-then the summary reports it.
+finding against that fix, and its fix is a change after the loop has stopped (above).
 
 Finally:
 
@@ -476,7 +481,8 @@ degraded.
 ### Handoff check
 
 Bring `checks.md` up to date for the final target as §2 describes, and report it beside the verdict. While a required
-check has not passed, the result is early feedback (§2): stop here, and resume the handoff once it passes.
+check has not passed, the result is early feedback (§2): stop here, and resume the handoff once it passes. A fix for
+the failure is a change after the loop has stopped (§6).
 
 The system can purge the run directory under `$TMPDIR`. Save it if you need to retain the review evidence.
 
@@ -528,11 +534,11 @@ whole diff from `base_oid` to the tree, the original task statement (`task.md` w
 `report.md`. Include the other applicable inputs from `final-review` §1, including the title, description, and
 merge base of any open pull or merge request. Let the subagent use the session's default model.
 
-Act on the substantive findings only. One that changes code or tests re-enters the loop as a round (step 2), so the two
-reviewers see the fix; one that changes prose without changing a requirement, a contract, or what the text says the code
-does is fixed directly, and the handoff check repeats; any other re-enters the loop. Taste findings are recorded in the
-summary and not acted on unless the user asks. Do not run this pass between rounds: it reads the change whole, and a
-change still moving gives it nothing stable to read.
+Act on the substantive findings only. One that changes code or tests is a change after the loop has stopped (§6), and
+§6a and §6b run again once its round closes; one that changes prose without changing a requirement, a contract, or what
+the text says the code does is fixed directly, and the handoff check repeats; any other re-enters the loop. Taste
+findings are recorded in the summary and not acted on unless the user asks. Do not run this pass between rounds: it
+reads the change whole, and a change still moving gives it nothing stable to read.
 
 ## Reviewing a document
 

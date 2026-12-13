@@ -42,9 +42,9 @@ finding where it applies.
   protocol, the constants of an enum, or the options of a configuration, take the members from that source rather than
   from the diff, and name each one the code does not handle. A top-to-bottom read misses the case nobody wrote a line
   for.
-- **Does each behavior it introduces, changes, or newly relies on have a test?** One of this repository's code with no
-  test that would fail without it is a finding. Behavior the change only carries over, as a rename does, owes none, and
-  neither does the documented contract of a library it calls.
+- **Does each behavior it introduces, changes, or newly relies on have a test?** A behavior of this repository's code
+  with no test that would fail without it is a finding. Behavior the change only carries over, as a rename does, owes
+  none, and neither does the documented contract of a library it calls.
 - **Is it wrong under restart, a race, or partial failure?** A restart between two writes, a second instance racing
   the first, a truncated file, a cancellation halfway through. Ask each one only where the code can meet it: a restart
   where state outlives a call, a race where two callers can run at once, a partial failure where an operation reads or
