@@ -139,6 +139,10 @@ the patch in their first command, and the rate is within the noise of the trees 
 the opening does not reach Sonnet at the moment it decides, and the next candidates are the planning of a later round
 (about 480 words) and a first step that a script performs rather than one the text asks for.
 
+The `fix-846c-<n>` runs stand for tree `6adaf2b9`. The tree of 877b31b3, `a9c0cd04`, differs from it by examples in
+*Plan from the earlier round*, the tests axis, and the finding rules, which this case does not reach, and by the
+wording of the `unread.py` rerun, which asks for the same step.
+
 `conf-c945-1` and `conf-c945-2` wrote their review directory under `~/.cache` instead of the per-run cache the runner
 sets, so the runner did not find it; their `review.json`, ledger, and `axes.txt` were copied by hand from there. The
 same leak let `conf-head-1` list the review directory of `conf-c945-2` in its first command, although the directory was
