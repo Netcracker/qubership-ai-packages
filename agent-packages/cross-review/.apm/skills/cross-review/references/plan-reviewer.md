@@ -71,8 +71,8 @@ corrupt the digest fence the round depends on.
    of nesting or another kind of caller, and say whether the item should compute the property or take it out of the
    change. An item that completes a case analysis over a closed set, such as an enum, a sealed hierarchy, or the
    productions of a grammar, has no input beside it: its shape is `removes_cause`, and it is not `wrong` on this ground.
-   An item with no `Family` line is `underspecified` where a `fix_log` entry of an earlier round has `kind: fixed` and
-   the item's own id, or its path and symbol.
+   A fixed or deferred item with no `Family` line is `underspecified` where a `fix_log` entry of an earlier round has
+   `kind: fixed` and the item's own id, or its path and symbol.
 3. **Interference with a fix already made.** A plan item that widens a predicate the previous round
    narrowed, or narrows one it widened, is where a loop oscillates. Name the earlier item.
 4. **The `Axes` and `Teeth`.** An axis the invariant ranges over that the plan does not sample is

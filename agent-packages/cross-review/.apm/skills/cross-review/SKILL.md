@@ -278,10 +278,9 @@ claims the fix would put in comments. Run the relevant probe before sending the 
 and result. Mark any assumption you could not check `unverified` for the reviewer to examine first.
 A comment that only restates what the code plainly does needs no entry.
 
-An item that `merge-apply` listed under `same_site` carries one more line, so the plan reviewer can
-tell which family it is in: `**Family.**` the property sentence and the earlier fixes listed in
-`same_property`, each with its `fix_shape`, or `none` and why each earlier fix is unrelated; and
-this fix's shape.
+An item that `merge-apply` listed under `same_site` and the plan fixes or defers carries one more line, so the plan
+reviewer can tell which family it is in: `**Family.**` the property sentence and the earlier fixes listed in
+`same_property`, each with its `fix_shape`, or `none` and why each earlier fix is unrelated; and this fix's shape.
 
 Skip the step for an item whose fix is not a reviewable change (§6): a typo in prose, a renamed private identifier, a
 comment that only restates what the code plainly does. Write in the plan that you skipped it, and why.

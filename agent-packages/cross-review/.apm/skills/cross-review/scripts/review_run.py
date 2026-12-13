@@ -1377,7 +1377,8 @@ def merge_with(d: Path, state: Dict[str, Any], n: int, prep: Dict[str, Any],
     emit({"file": str(out), "merged_digest": entry["merged"], "items": len(items), "blocking": merged["stats"]["blocking"],
           "degraded": prep["degraded"], "stale": prep["target"]["stale"],
           "same_site": same_site, "families": family_summary(state),
-          "next": "read %s, decide each item, then run ledger-apply" % out})
+          "next": ('read %s, then review_run.py stop --findings-only --reason "<why>"' % out
+                   if state.get("findings_only") else "read %s, decide each item, then run ledger-apply" % out)})
 
 
 def check_decisions(decisions: Any, findings: Dict[Tuple[str, str], Dict[str, Any]],
@@ -1931,7 +1932,8 @@ def cmd_status(args: argparse.Namespace) -> None:
         if "claude" in missing:
             steps.append("wait for the registered Claude reviewer; where it ended without writing its report, "
                          "run merge-prep, which counts the round degraded" if registered
-                         else "no Claude reviewer is registered for round %d: spawn one and run register-agent" % n)
+                         else "no Claude reviewer is registered for round %d: spawn one and run register-agent, unless "
+                              "this session spawned one before it lost its context" % n)
         nxt = "; ".join(steps)
     elif phase == "merge-prep":
         nxt = "review_run.py merge-prep %d" % n

@@ -661,6 +661,13 @@ class ReviewRunTest(ReviewRunCase):
         self.assertEqual('review_run.py stop --findings-only --reason "<why>"',
                          self.status_after_one_merged_round("--findings-only"))
 
+    def test_merge_auto_in_a_findings_only_run_leads_to_the_stop(self):
+        self.run_dir = self.emitted("init", "--scope", "uncommitted", "--legs", "claude",
+                                    "--findings-only")["review_dir"]
+        self.write("app.py", SOURCE.replace("line 10", "changed 10"))
+        self.review([finding("c1", 10, "Null input")])
+        self.assertTrue(self.emitted("merge-auto")["next"].endswith('stop --findings-only --reason "<why>"'))
+
     def test_status_after_a_merge_in_an_ordinary_run_leads_to_the_fixes(self):
         self.assertEqual("fix what you accept, then review_run.py ledger-apply 1 --fix-report <file>",
                          self.status_after_one_merged_round())
@@ -1335,7 +1342,8 @@ class ReviewRunTest(ReviewRunCase):
     def test_status_after_a_snapshot_says_to_start_both_reviewers(self):
         nxt = self.started_round_status()
         self.assertEqual("codex has not started: run what review_run.py codex-cmd prints; no Claude reviewer is "
-                         "registered for round 1: spawn one and run register-agent", nxt)
+                         "registered for round 1: spawn one and run register-agent, unless this session spawned one "
+                         "before it lost its context", nxt)
 
     def test_status_waits_on_reviewers_that_left_a_trace_of_starting(self):
         self.started_round_status()
