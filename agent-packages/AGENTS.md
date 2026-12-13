@@ -98,6 +98,14 @@ consumer's `apm_modules/`.
 - **A failed check goes through `agent-instruction-authoring` rule *Name the class before fixing a failed case* before
   the skill text changes,** and the change through its rules *Check a change where it should not fire* and *Review a
   change without the case* before it is committed.
+- **Judge a finding against a skill by the runs the skill gets.** A skill runs on the inputs and in the environments its
+  description and steps name, and otherwise in an ordinary developer environment: a usual repository and build,
+  checked out directly or as a linked worktree, with git and the build tool at their default settings. Reject a review
+  finding whose only failing input is one no such run feeds the skill, such as an unusual git option, a rare repository
+  layout, two unlikely conditions at once, or an interruption inside one narrow window of the session, and give the
+  reason in the pull request description. This holds for any review of skill text, such as a cross-review, a
+  final-review, or an `agent-instruction-authoring` check. A review round whose findings are all of this kind ends that
+  review loop; the steps under *Before publishing* still apply.
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
 - **Commit results and draw conclusions from the target models, at least two runs per cell, at the runner's default
