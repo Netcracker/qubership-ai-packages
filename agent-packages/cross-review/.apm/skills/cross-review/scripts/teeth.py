@@ -77,7 +77,7 @@ rather than a hand-written loop:
 * and with --rerun, because a revert restores the tree to a state the build has already seen, so an
   up-to-date or cached test task writes no report at all and the run has nothing to read. Gradle
   applies --rerun to the task named just before it, the last one, so a command names one test task,
-  and a second test task gets a directory of its own; compilation stays incremental.
+  last, and a second test task gets a directory of its own; compilation stays incremental.
 """
 
 import argparse

@@ -50,7 +50,8 @@ Pick the scope from what the user asked for. If it is unclear, ask with AskUserQ
 | A document: a plan, a design, an ADR | `--scope file:<path>` |
 
 Then choose the route. Every run verifies the target, takes a snapshot, runs both reviewers, merges, and assesses the
-findings (§§2–5); the route decides what follows:
+findings (§§2–5); the route decides what follows. Take the findings-only route where the user asked for findings
+without fixes; every other run, the automatic trigger's included, takes the route that fixes its scope:
 
 | Route | After the assessment (§5) | After the loop |
 | --- | --- | --- |
@@ -320,8 +321,9 @@ the suite's own reports. Apply the same freshness and pass-to-failure checks. Fo
 Store each revert in `<review_dir>/teeth/<id>.json`; a second test command gets `<review_dir>/teeth-<name>/` alike. A
 revert undoes exactly the fix whose test it verifies; where the fix only adds a test, the revert breaks the behavior
 that test checks and keeps the test. Use `edits`, or `restore_from: <git ref>` with `paths` while the paths differ
-between the ref and the tree by that fix alone: name a round's snapshot by the `snapshot_oid` of its `target.json`,
-since `report` deletes the snapshot refs, and turn the revert into `edits` once a later fix touches those paths.
+between the ref and the tree by that fix alone and none of them holds the test it verifies: name a round's snapshot by
+the `snapshot_oid` of its `target.json`, since `report` deletes the snapshot refs, and turn the revert into `edits` once
+a later fix touches those paths.
 
 Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
 Set `expect` when verifying specific tests. Omitting it allows any regression to count.

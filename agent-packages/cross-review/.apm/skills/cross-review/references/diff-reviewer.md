@@ -31,8 +31,9 @@ Check the items the orchestrator assigns you; the rest of the plan is context.
 2. **Guard placement and polarity.** An early return that fires before a check the plan wanted
    applied, a condition inverted, a guard in the arm rather than around it. State which input takes
    the wrong path.
-3. **Silent scope.** Mark unplanned changes and missing planned fixes as `drifts`; a hunk that only reformats is not
-   one. A rejection calls for no implementation.
+3. **Silent scope.** Mark missing planned fixes, and unplanned changes an assigned item explains, as `drifts`; list an
+   unplanned change no assigned item explains under `## Unplanned`. A hunk that only reformats is neither, and a
+   rejection calls for no implementation.
 4. **The tests against the `Axes`.** Each axis the plan listed should be sampled by something in the
    diff. An axis with no case is `undercovered` — name the axis, not a general wish for more tests.
    A fixture limited to the reported input is `undercovered` if the invariant has other instances.
@@ -79,5 +80,5 @@ depends on.
 
 ## End with a verdict line
 
-One line: `DIFF: matches` when every assigned item is `implements`, or `DIFF: revise (F-016, F-019)` naming
-the items that are not.
+One line: `DIFF: matches` when every assigned item is `implements` and `## Unplanned` is empty, or
+`DIFF: revise (F-016, F-019, unplanned)` naming the items that are not, and `unplanned` where that list is not empty.

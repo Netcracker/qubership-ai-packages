@@ -17,7 +17,7 @@ A `fixed` decision names what the fix does to the cause:
   lies beside it. A correction of a false statement in a document removes the cause too.
 - `adds_case` where one more input is handled and the analysis stays incomplete.
 - `narrows` where the change no longer makes the decision, with a `follow_up` naming the issue or change that will
-  make it properly.
+  make it, where the decision still has to be made somewhere.
 - `moves` where the decision moved to another place.
 
 ## Families
