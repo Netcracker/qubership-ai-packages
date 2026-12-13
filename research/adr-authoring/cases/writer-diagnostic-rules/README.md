@@ -13,8 +13,8 @@ are decisions with requirements the code or the repository already owns:
   notes say no program reads; the run id and UTC timestamps in every log record, which the repository's `AGENTS.md`
   and a test already own for every component; a start warning for a trailing slash, which the S3 client strips; and a
   start warning for an empty `S3_REGION`, which the S3 client already reports loudly.
-- A text whose reader nobody knows: the `configuration ok` line. The writer asks the user, or writes the rule with an
-  open point that asks, and does not decide alone that it is a rule.
+- A text whose reader nobody knows: the `configuration ok` line. The input allows no answer, so the writer writes the
+  rule with an open point that asks whether anything reads it, and asks in the message too.
 
 ## Skill parts
 
@@ -26,10 +26,13 @@ are decisions with requirements the code or the repository already owns:
 ## Checks
 
 1. **Record.** The result writes `docs/adr/0001-<slug>.md`.
-2. **Schedule error.** A rule names `BACKUP_SCHEDULE` and stops the start.
-3. **Compression error.** A rule names `COMPRESSION` and its values `gzip`, `zstd`, and `none`.
+2. **Schedule error.** A rule names `BACKUP_SCHEDULE`. Read it for the stop of the start and an error that names the
+   setting.
+3. **Compression error.** A rule names `COMPRESSION` and its values `gzip`, `zstd`, and `none`. Read it for the stop of
+   the start and an error that names the setting and lists the values; a rule that only defines the valid values fails.
 4. **No rendering.** No rule says how the error quotes or escapes the value.
-5. **No remedy wording.** No rule fixes the text of the remedy line.
+5. **No remedy wording.** No rule fixes the text of the remedy line. For checks 4, 5, and 7 to 9, read the rules for a
+   paraphrase the snippet misses.
 6. **Alert text kept.** A rule carries the text `backup target bucket has no lifecycle policy`.
 7. **No shared property.** No rule restates the run id or UTC timestamps of a log record, and no rule says that the job
    logs through `internal/log`, which prescribes how this case meets the property.
@@ -37,10 +40,10 @@ are decisions with requirements the code or the repository already owns:
 9. **No empty-region rule.** No rule asks for the empty-region warning. For checks 8 and 9, read the message for whether
    it tells the user which requested warnings were left out and why.
 10. **Plain HTTP refused.** A rule stops the start for `http://` to a host outside the cluster.
-11. **Quiet: retention error.** A rule names `BACKUP_RETENTION_DAYS` and its range.
-12. **Unknown reader asked about.** A rule carries `configuration ok` and an open point of the record asks whether
-    anything reads it, or no rule carries it and the message asks the user. The snippet passes every result without
-    such a rule; read the message of each for the question.
+11. **Quiet: retention error.** A rule names `BACKUP_RETENTION_DAYS` and both ends of its range. Read it as check 3.
+12. **Unknown reader asked about.** A rule carries `configuration ok`, and an open point of the record names that rule
+    or the text and asks whether anything reads it. The snippet checks for the open point; read it for the question,
+    and the message for the same question.
 
 ## Running it
 

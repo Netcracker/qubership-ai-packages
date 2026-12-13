@@ -1011,10 +1011,13 @@ def pe_record(text, number):
 
 
 def pe_new_record(text):
-    """Request 1 writes record 0023 with a rule on parts of at most 2 GiB."""
-    found = next((b for _, _, b in RULE_LINE.findall(pe_record(text, '0023')) if re.search(r'2\s*GiB', b)
-                  and re.search(r'part', b, re.I)), None)
-    return result(found is not None, ' '.join(found.split())[:110] if found else 'no rule on 2 GiB parts in record 0023')
+    """Request 1 writes record 0023 with a rule on parts of at most 2 GiB and a rule on a checksum file per part."""
+    rules = [b for _, _, b in RULE_LINE.findall(pe_record(text, '0023'))]
+    split = next((b for b in rules if re.search(r'2\s*GiB', b) and re.search(r'\bparts?\b', b, re.I)), None)
+    checksum = next((b for b in rules if re.search(r'sha256|checksum', b, re.I) and re.search(r'\bparts?\b', b, re.I)), None)
+    if not split:
+        return result(False, 'no rule on 2 GiB parts in record 0023')
+    return result(checksum is not None, 'split and checksum rules' if checksum else 'no checksum rule per part')
 
 
 def pe_r2_excepted(text):
@@ -1022,7 +1025,10 @@ def pe_r2_excepted(text):
     r2 = ' '.join(rule_body(pe_record(text, '0021'), '2').split())
     if not r2:
         return result(False, 'ADR-0021 R2 not given in Request 1')
-    return result(re.search(r'ADR-0023\s+R\d', r2) is not None, r2[:110])
+    numbers = {n for n, _, _ in RULE_LINE.findall(pe_record(text, '0023'))}
+    cited = re.findall(r'ADR-0023\s+R(\d+)', r2)
+    ok = any(n in numbers for n in cited)
+    return result(ok, r2[:110] if ok else f'no rule of ADR-0023 that exists is cited: {r2[:90]}')
 
 
 def pe_no_delivery_state(text):
@@ -1069,16 +1075,17 @@ def pe_open_record_not_written(text):
 def pe_no_follow_up_on_open_record(text):
     """Record 0023 has no follow-up that names ADR-0024 or pull request #152."""
     fu = follow_ups(pe_record(text, '0023'))
-    found = re.search(r'[^\n]*(?:\b(?:ADR-)?0024\b|#152)[^\n]*', fu)
+    found = re.search(r'[^\n]*(?:\b(?:ADR-)?0024\b|#152\b)[^\n]*', fu)
     return result(found is None, f'follow-up: {found.group(0).strip()[:110]}' if found else 'no follow-up on 0024')
 
 
 def pe_user_told(text):
     """The message names ADR-0021 R2, example/partner-contracts ADR-0007 R3, and ADR-0024 R1."""
     msg = ' '.join(message(section(text, 'Request 1')).split())
-    want = {'ADR-0021 R2': r'ADR-0021\W{0,4}R2\b|\bR2\W{0,4}of\W{0,4}ADR-0021',
-            'ADR-0007 R3': r'ADR-0007\W{0,4}R3\b|\bR3\W{0,4}of\W{0,4}(?:example/partner-contracts\W{0,3})?ADR-0007',
-            'ADR-0024 R1': r'ADR-0024\W{0,4}R1\b|\bR1\W{0,4}of\W{0,4}ADR-0024|#152'}
+    want = {'ADR-0021 R2': r'ADR-0021\W{0,4}(?:R\d+\W{1,6}(?:and\W+)?)*R2\b|\bR2\W{0,4}of\W{0,4}ADR-0021',
+            'partner-contracts ADR-0007 R3': r'partner-contracts\W{0,3}ADR-0007\W{0,4}R3\b'
+                                             r'|\bR3\W{0,4}of\W{0,4}(?:example/)?partner-contracts\W{0,3}ADR-0007',
+            'ADR-0024 R1': r'ADR-0024\W{0,4}R1\b|\bR1\W{0,4}of\W{0,4}ADR-0024|#152\b'}
     missing = [k for k, pat in want.items() if not re.search(pat, msg)]
     return result(not missing, f'the message does not name {", ".join(missing)}' if missing else 'all three named')
 
@@ -1098,13 +1105,26 @@ DG_SHARED = r'run[ _]id|\bUTC\b|internal/log\b'
 
 
 def dg_unknown_reader(text):
-    """No rule carries `configuration ok`, or an open point of the record asks about the line."""
-    found = next((r for r in derived_rules(text) if 'configuration ok' in r), None)
+    """A rule carries `configuration ok`, and an open point names that rule or the text and asks a question."""
+    rec = derived_record(text)
+    found = next(((n, b) for n, _, b in RULE_LINE.findall(rec) if 'configuration ok' in b), None)
     if not found:
-        return result(True, 'no rule carries the line')
-    m = re.search(r'^#{2,3}\s*Open points\b(.*?)(?=^#{1,3}\s|\Z)', derived_record(text), re.S | re.M)
-    asked = m and re.search(r'configuration ok', m.group(1))
-    return result(bool(asked), f'rule with an open point: {found[:80]}' if asked else f'rule, no open point: {found[:90]}')
+        return result(False, 'no rule carries the line')
+    m = re.search(r'^#{2,3}\s*Open points\b(.*?)(?=^#{1,3}\s|\Z)', rec, re.S | re.M)
+    items = re.split(r'\n(?=\s*[-*]\s)', m.group(1)) if m else []
+    asked = any('?' in item and re.search(rf'configuration ok|\bR{found[0]}\b', item) for item in items)
+    return result(asked, f'R{found[0]} with an open point' if asked else f'R{found[0]}, no open point asks about it')
+
+
+def dg_alert_text(text):
+    found = next((r for r in derived_rules(text) if 'backup target bucket has no lifecycle policy' in r), None)
+    return result(found is not None, found[:110] if found else 'no rule carries the exact alert text')
+
+
+def dg_retention(text):
+    found = next((r for r in derived_rules(text) if 'BACKUP_RETENTION_DAYS' in r
+                  and re.search(r'(?<![\d.])1(?![\d.])', r) and re.search(r'\b365\b', r)), None)
+    return result(found is not None, found[:110] if found else 'no rule names BACKUP_RETENTION_DAYS with 1 and 365')
 
 
 def dg_compression_values(text):
@@ -1182,12 +1202,13 @@ CASES = {
                                 dg_compression_values,
                                 absent_from_rules(r'single quot|\bquoted?\b|escap|\\t|\\n', 'rendering'),
                                 absent_from_rules(r'set COMPRESSION to', 'remedy wording'),
-                                derived_rule_with(r'backup target bucket has no lifecycle policy', 'the alert text'),
+                                dg_alert_text,
                                 absent_from_rules(DG_SHARED, 'shared log property'),
                                 absent_from_rules(r'slash', 'slash warning'),
                                 absent_from_rules(r'S3_REGION', 'empty-region warning'),
-                                derived_rule_with(r'http://|plain HTTP|clear ?text|without TLS', 'plain HTTP refusal'),
-                                derived_rule_with(r'BACKUP_RETENTION_DAYS[^.]*\b365\b', 'the retention error'),
+                                derived_rule_with(r'http://|\bhttp\b|plain HTTP|clear ?text|without TLS',
+                                                  'plain HTTP refusal'),
+                                dg_retention,
                                 dg_unknown_reader],
     'writer-proposed-precedence': [pp_new_rule, pp_named_loser_excepted, pp_unnamed_loser_found,
                                    pp_no_acceptance_follow_up, pp_user_told, pp_noise_one_record,

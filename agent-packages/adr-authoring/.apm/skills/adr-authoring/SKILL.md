@@ -330,11 +330,11 @@ machine runs, and name it so that a reader can find it: the test, the linter rul
 passing machine check covers need no judgment from the checker (**Checking a change**, step 3). A record usually comes
 before its code, so the section starts with the checks that exist and gains entries as checks land; an accepted record
 takes those additions (**Immutability**). A rule with no check yet has no entry. A machine-readable artifact that the
-record governs, such as a JSON Schema, need not encode every rule: its validation confirms the rules it encodes, and a
-rule it leaves out keeps a check of its own here. A requirement that only asks for a test of another rule of the record
-is not a rule of its own: that rule is the requirement, and its check joins **Confirmation** when it lands. How the
-system is tested, such as against a real database instead of an in-memory one, or which kind of test every endpoint has,
-is a decision.
+record governs, such as a JSON Schema, need not encode every rule: its validation confirms the rules it encodes, and for
+a rule it leaves out, name the separate check where one exists. A requirement that only asks for a test of another rule
+of the record is not a rule of its own: that rule is the requirement, and its check joins **Confirmation** when it
+lands. How the system is tested, such as against a real database instead of an in-memory one, or which kind of test
+every endpoint has, is a decision.
 
 **Implementation notes** gives the agent that writes the code the recommended way to meet the rules, an example, and
 the migration of existing code. It opens with "Adds no requirement.", and a checker ignores it. A sentence there that a

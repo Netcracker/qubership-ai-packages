@@ -39,17 +39,19 @@ where `<name>.md` goes.
 
 A PASS from `check.py` is a marker found, not a grade: read each result against the case README.
 
-Each case carries its noise input in the same prompt, as a second change or a second request, so that one run shows
-both the rule firing and the rule staying quiet.
+Each case carries its noise input in the same prompt, as a second change or request, or as a record or a note that
+the rule has to leave alone, so that one run shows both the rule firing and the rule staying quiet.
 
 A grade records what the result means. Where a result names a verdict in words of its own, such as "violated" or "not
 met", the check fails on the marker and the README says whether the meaning matches; the checker cases test the five
 verdicts of the skill, so a synonym still fails them. Where a result keeps a value open with "TBD" instead of a
 placeholder in angle brackets, the README grades the meaning too.
 
-The cases cover three kinds of decision of `agent-packages/adr-authoring/AGENTS.md`, all in one Go repository: the
-behavior of a service, a structural invariant, and a cross-cutting requirement. The last is the platform the service
-runs on, in `writer-defect-and-guarantee`. Not covered yet: the other five kinds; a request that states a decision is
+The cases cover three kinds of decision of `agent-packages/adr-authoring/AGENTS.md`: the behavior of a service, a
+structural invariant, and a cross-cutting requirement. Most run in one Go token service; `writer-precedence-elsewhere`
+runs in a Kotlin export job and `writer-diagnostic-rules` in a Go backup job. The cross-cutting requirements are the
+platform the service runs on, in `writer-defect-and-guarantee`, and the log properties of every component, in
+`writer-diagnostic-rules`. Not covered yet: the other five kinds; a request that states a decision is
 accepted with nothing open, which should give `Accepted`; a check in a repository without a guide; a machine check from
 **Confirmation** that ran and passed; a `Proposed` rule that replaces an accepted one under a guide that makes
 `Proposed` records bind; a repository where `apm compile` renders `AGENTS.md`, so that the paragraph for the agent that
