@@ -30,8 +30,8 @@ comparison with it, so it has to describe the suite as it behaves right now. Wha
 cover — the commit, the diff, the untracked files — is only the part of the input that lives in the
 repository. A suite that talks to a database, a container, a clock, or anything else outside the
 checkout can change its answer with the tree byte-identical, and no key computed from git can see
-that. So the cheap path is one call per round with every revert in it, which pays for one baseline
-and keeps it honest, rather than many calls sharing a stale one.
+that. So the cheap path is one call per round and directory with all its reverts, which pays for one
+baseline and keeps it honest, rather than many calls sharing a stale one.
 
 A failure counts only if the same test passed in the baseline. Use classname.name in expect, or
 a short name unique across both runs. Omit expect to accept any new failure. Each report must

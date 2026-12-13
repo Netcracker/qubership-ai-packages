@@ -316,7 +316,8 @@ the suite's own reports. Apply the same freshness and pass-to-failure checks. Fo
 Store each revert in `<review_dir>/teeth/<id>.json`; a second test command gets `<review_dir>/teeth-<name>/` alike. Use
 `edits` or `restore_from: <git ref>` with `paths` to undo a fix. A revert undoes exactly the fix whose test it verifies:
 `restore_from` qualifies only where the paths differ between the ref and the tree by that fix alone and the ref resolves
-through the last rerun; otherwise write `edits`.
+through the last rerun, which a round's snapshot does by the `snapshot_oid` of its `target.json` and not by its ref,
+since `report` deletes the snapshot refs; otherwise write `edits`.
 
 Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
 Set `expect` when verifying specific tests. Omitting it allows any regression to count.

@@ -1394,7 +1394,7 @@ class ReviewRunTest(ReviewRunCase):
         self.started_round_status()
         status = self.emitted("status")
         self.assertEqual((["codex-cmd", "1"], True),
-                         (status["next_run"], "where none is running, spawn and register one" in status["next"]),
+                         (status["next_run"], "start both in one message" in status["next"]),
                          status["next"])
 
     def test_status_waits_on_reviewers_that_left_a_trace_of_starting(self):
@@ -1426,6 +1426,23 @@ class ReviewRunTest(ReviewRunCase):
         self.assertEqual((["report"], None, True),
                          (before, after["next_run"], "report has run for round 1" in after["next"]),
                          "(next_run before report, next_run after it, next says report ran)")
+
+    def test_status_after_the_report_of_a_findings_only_run_leads_past_it(self):
+        self.status_after_one_merged_round("--findings-only")
+        self.run_script("stop", "--findings-only", "--reason", "assessment only")
+        self.run_script("report")
+        self.assertIsNone(self.emitted("status")["next_run"])
+
+    def test_a_round_merged_again_after_its_report_needs_a_new_report(self):
+        self.start_run(max_rounds=1)
+        n = self.review([])
+        self.run_script("merge-auto")
+        self.decide(n, [])
+        self.run_script("report")
+        self.run_script("merge-prep")
+        self.run_script("merge-auto")
+        self.decide(n, [])
+        self.assertEqual(["report"], self.emitted("status")["next_run"])
 
     def test_a_findings_only_run_stopped_before_its_merge_is_told_to_report_and_nothing_else(self):
         self.run_dir = self.emitted("init", "--scope", "uncommitted", "--legs", "claude",
