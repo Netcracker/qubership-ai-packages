@@ -29,7 +29,7 @@ two other characters. `quote` there writes quote characters into the file.
 | The field takes | Write |
 | --- | --- |
 | a string | `{{ .Values.serviceName \| quote }}` |
-| a string built from values, each passed through `required` first where it has to be set (below) | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
+| a string built from values | `{{ printf "%v:%v" .Values.image.repository .Values.image.tag \| quote }}` |
 | an integer the chart needs to build the manifest, such as a container or Service port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
 | such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
 | an integer that only reaches the environment of a program with its own default, typed `["integer", "null"]` and not `required` | the `env` entry inside `{{- if not (kindIs "invalid" .Values.timeout) }}`, its value `{{ .Values.timeout \| int64 \| quote }}` |
@@ -39,11 +39,11 @@ two other characters. `quote` there writes quote characters into the file.
 | a string with no usable default | `{{ required "auth.issuerURL must be set" (.Values.auth).issuerURL \| quote }}` |
 
 Where a template tests whether a nested key is set, with `required`, `kindIs`, `default`, or an `if` or `with` on the
-key, it reads the key through each map above it that `values.schema.json` does not list in `required`, and through every
-map where the chart's deployments skip the schema (below), in parentheses: `(.Values.auth).issuerURL`,
-`((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees an unset key; the plain
-`.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and the test never runs. A
-key that only one mode needs is required inside the `if` of that mode.
+key, it reads the key through each map above it that `values.schema.json` does not both list in `required` and type as
+`object` alone, and through every map where the chart's deployments skip the schema (below), in parentheses:
+`(.Values.auth).issuerURL`, `((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees an unset key;
+the plain `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and the test never
+runs. A key that only one mode needs is required inside the `if` of that mode.
 
 Why the other forms fail:
 
@@ -93,12 +93,12 @@ node <directory of this skill>/scripts/check-chart.mjs [--json] [<chart director
 
 With no path, it checks every chart under the current directory; `--help` prints what a run reads and the exit statuses.
 It checks the subcharts kept unpacked under `charts/` as well, because Helm renders them; the findings in a vendored
-chart that the team does not maintain are fixed upstream, and §6 says how CI keeps them from failing a change that does
-not write those lines. A packaged subchart under `charts/` and a chart in a directory whose name starts with a dot, such
-as werf's `.helm`, are not read, and the script names each on stderr; unpack the one and pass the other as a path. Each
-finding prints as `file:line:col: rule: action`, and each rule that fired then prints what goes wrong and the fix. The
-script exits 1 on a finding, and 2 on an error it names, such as a path it cannot read or a `.helmignore` rule on which
-Helm fails to load the chart.
+chart that the team does not maintain, including those a change that updates the chart brings in, are reported and fixed
+upstream, and the CI comparison of §6 leaves that chart's directory out. A packaged subchart under `charts/` and a chart
+in a directory whose name starts with a dot, such as werf's `.helm`, are not read, and the script names each on stderr;
+unpack the one and pass the other as a path. Each finding prints as `file:line:col: rule: action`, and each rule that
+fired then prints what goes wrong and the fix. The script exits 1 on a finding, and 2 on an error it names, such as a
+path it cannot read or a `.helmignore` rule on which Helm fails to load the chart.
 
 Review still has to catch what the script skips: its YAML rules read no line of a block scalar (`|` or `>`), whose
 content is another format; the lines of a helper that build a string outside any YAML field; a URL in a value whose name
@@ -174,18 +174,19 @@ not exist; give the path no values key, or render the one key into both places.
   when the container started. A container that restarts in an old Pod can read the new ConfigMap or Secret, so during a
   rollout old replicas can start with the new configuration. Where the old revision cannot read the new configuration,
   give the ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it
-  readable by both revisions; Helm deletes the old name at upgrade, so with a new name an old replica that reads it
-  through `env` or `envFrom` and restarts before the rollout ends fails to start.
+  readable by both revisions; Helm deletes the old name at upgrade, so with a new name an old replica whose `env` or
+  `envFrom` names it without `optional: true` and restarts before the rollout ends fails to start, so such a ConfigMap
+  stays readable by both revisions instead.
 - A file that an init container or an entrypoint copies into an `emptyDir` lives as long as the Pod, not the
   container. A Secret entry removed later stays in the copy across container restarts, so text that tells the operator
   how to apply a change says to recreate the Pod (`kubectl rollout restart`, or deleting the Pods under `OnDelete`,
   below), not to restart the container.
 
-Where the application reads a mounted ConfigMap only at start, or reads it through `subPath` or `env`, put a checksum of
-the rendered content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade that changes
-the file rolls the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed Secret does,
-below. The checksum holds for a ConfigMap that can change; one with `immutable: true` rejects the update whatever the
-Pod carries, so give it a new name with each change, as above, and the Pod template changes with the name:
+Where the application reads a mounted ConfigMap only at start, or reads it through `subPath`, `env`, or `envFrom`, put a
+checksum of the rendered content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade
+that changes the file rolls the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed
+Secret does, below. The checksum holds for a ConfigMap that can change; one with `immutable: true` rejects the update
+whatever the Pod carries, so give it a new name with each change, as above, and the Pod template changes with the name:
 
 ```yaml
       annotations:
@@ -291,13 +292,13 @@ computes for its own manifests and never passes to the application is outside th
   <key>=null`. Where the chart needs the value, the render fails naming the key; where it only reaches a program with
   its own default, the render has no entry for it. A cast such as `int` renders the removed key as `0`, so a schema edit
   that drops the key from `required`, or a template that loses its `if`, otherwise ships unnoticed.
-- **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the value with
-  the input.** A grep or awk over the rendered text reads `'a''b'` and `"a'b"` as different values and an escaped quote
-  as a quote. Set a string key to text that holds an apostrophe, a double quote, a backslash, a colon followed by a
-  space, and a space followed by `#`, such as `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and
-  reads backslashes itself, and assert that the decoded field equals it. A key whose schema refuses such
-  text gets the most demanding value its schema admits instead. To decode, copy the render into a throwaway chart
-  and parse it there with `fromYaml`:
+- **A test of how a template renders a value decodes the render with Helm's YAML parser and compares the field with
+  the value it should hold, the input itself where the template passes it through.** A grep or awk over the rendered
+  text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a quote. Set a string key to text that
+  holds an apostrophe, a double quote, a backslash, a colon followed by a space, and a space followed by `#`, such as
+  `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads backslashes itself, and assert that the
+  decoded field equals it. A key whose schema refuses such text gets the most demanding value its schema admits instead.
+  To decode, copy the render into a throwaway chart and parse it there with `fromYaml`:
 
   ```bash
   decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
@@ -331,12 +332,12 @@ computes for its own manifests and never passes to the application is outside th
   nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,
   or a schema.
 - **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes and those
-  the base commit's run lacks. A finding the base commit already has, on a line the change does not touch, is reported,
-  in the change description or an issue, and neither fixed nor marked in passing; where such findings keep the script
-  out of CI, fail the job only on the findings, in its `--json` output, whose action holds a line the change adds or
-  alters, as `git diff --unified=0` against the base commit lists them (the action runs from `line` to `endLine`), and
-  on the findings the base commit's run lacks, compared by file, rule, and `expr`, since a change to a line around an
-  action can expose a finding on it. A run that exits 2 fails the job.
+  the base commit's run lacks, outside a vendored chart (§1). A finding the base commit already has, on a line the
+  change does not touch, is reported, in the change description or an issue, and neither fixed nor marked in passing;
+  where such findings keep the script out of CI, fail the job only on the findings, in its `--json` output, whose action
+  holds a line the change adds or alters, as `git diff --unified=0` against the base commit lists them (the action runs
+  from `line` to `endLine`), and on the findings the base commit's run lacks, compared by file, rule, and `expr`, since
+  a change to a line around an action can expose a finding on it. A run that exits 2 fails the job.
 - **Read the log of a Job test hook with `kubectl logs job/<name>`,** and keep the hook's delete policy at the default
   `before-hook-creation`, so the Job still exists when CI reads the log; `hook-succeeded` and `hook-failed` delete it
   first. `helm test --logs` reads Pod hooks only: Helm 4.3 and later skip a Job, and earlier versions, Helm 4.0 to 4.2
