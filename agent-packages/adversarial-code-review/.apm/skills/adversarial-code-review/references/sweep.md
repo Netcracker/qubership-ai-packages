@@ -1,9 +1,29 @@
 # Sweeping a family
 
 A sweep checks the property of a defect family at every place that computes it, so that one fix can close the family
-(*Track defect families* in `SKILL.md`). *Sweep recurring families* in `SKILL.md` decides which families are swept;
-this file is the brief of a sweep subagent. Its output goes through the merge pass of
-[the verifier's reference](verify.md) before it reaches `review.json`.
+(*Track defect families* in `SKILL.md`). *Sweep recurring families* in `SKILL.md` decides which families qualify. Its
+output goes through the merge pass of [the verifier's reference](verify.md) before it reaches `review.json`.
+
+## Run the sweeps
+
+Order the families that qualify: those with a `major` member in this round first, then those with any member in this
+round, then the rest, and by the number of members within each. Two families that name a site in common, directly or
+through another family, go to one sweep, which counts once below.
+
+| Profile | Sweeps |
+| --- | --- |
+| `high` | every family that qualifies |
+| `medium` | the first three |
+
+Copy `review.json` to `<work>/review-verified.json`, and spawn in one message one subagent per sweep with the brief
+below. When they reply or fail, spawn one fresh subagent with the merge brief in [the verifier's reference](verify.md);
+it writes `review.json` again. If the merge pass fails, run it once more; if it fails again, copy
+`review-verified.json` back to `review.json`.
+
+Record the step in `axes` as `family-sweep`: `ran`, with a `reason` that names each family swept with its root-cause
+finding, each family whose sweep failed, and each family that qualified and was not, with why ("over the cap of profile
+medium"); `failed` where every sweep or the merge pass failed. A failed sweep leaves its family as the verifier wrote
+it.
 
 ## Sweep brief
 
