@@ -24,8 +24,7 @@ rule can be satisfied by a test worth nothing.
 - Which inputs the test set uses: one case per equivalence partition, each invalid partition alone, the boundaries and
   their neighbors, a bug fix tested over the rule the bug broke rather than on the reported input alone, the value just
   past another limit set at another layer on the same work, each read in the code that enforces it, and the order those
-  limits fire in at the defaults, each reuse and invalidation partition of a decision to reuse a stored result, within
-  the scope its contract promises, a decision table for combinations, a state-transition test for history, a
+  limits fire in at the defaults, a decision table for combinations, a state-transition test for history, a
   property-based test for an invariant over a large domain, a metamorphic relation or two paths that must agree where no
   expected value can be stated for each input, a test that enumerates an open set from the code, not from a count
   written by hand, when the change adds a member to one, and a fresh install and the inherited state as two partitions

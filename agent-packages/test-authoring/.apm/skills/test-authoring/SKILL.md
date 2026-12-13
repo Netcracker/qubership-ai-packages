@@ -285,19 +285,6 @@ the outcome of any other input: no expected value can be derived for it, and no 
   deadline, and that the work ends. For a duration, control the clock (§8) or assert the relation between the configured
   values where the code reads them, rather than waiting the duration out. Where the first case cannot pass because the
   other limit is fixed outside the documented configuration, the defect is in the code, not in the test.
-- **The inputs of a decision to reuse a result.** Where the change decides when a stored result is reused or work is
-  skipped (a cache key, an incremental build or test selector, an up-to-date check), first name from the contract where
-  reuse is promised and where it is forbidden: within one run, one host, one tenant, or every host that shares the
-  store. Then partition the inputs the decision reads, and the inputs the result depends on that the decision may leave
-  out. An input the result does not depend on, such as a worker count or a request id, is a partition whose case varies
-  it and asserts the reuse; an input it depends on, such as the source, a resolved tool version, or the requested
-  language, is a partition whose case varies it and asserts that the work runs again. An input that cannot differ within
-  the promised scope owes no case; an input the contract uses to forbid reuse, such as a tenant id, owes a case that
-  varies it and asserts that the work runs again. One input can sit in both partitions through what it resolves to: a
-  locale setting that selects the same message catalog is a reuse case, and one that selects another catalog is an
-  invalidation case. Assert a reuse through what a recomputation would change, such as the calls to the backend counted
-  (§6), since an equal output does not tell a hit from a recomputation, and assert the text of the key only where the
-  key itself is the contract.
 - **A decision table when the outcome depends on a combination of conditions.** One case per feasible column, so the
   happy column is not the only one tested.
 - **A state-transition test when the behavior depends on history.** Every valid transition once; each invalid transition
@@ -682,7 +669,7 @@ The rules above fall into four buckets, and a review says which bucket each find
 | **From the diff** | The shapes of §5; the robustness rules of §6; the report rules of §7; the file-visible causes of §8; placement and DAMP of §9; the shared places that §9's rule on adding a test names; the boundary cases of §4 | Reading the test file and the diff, and the build file for §9's shared places |
 | **A run of the suite, or a citation of the harness** | Red on the base commit; the random-order run; the run that starts from the state an earlier version left behind, or the run of the documented remedy on it, where no test starts from it (§3); the runs of a replaced mechanism's failures on its replacement, with both durations and outputs (§3); for a setting that now reaches another consumer, the names that consumer shares with the old ones, each cited by the file and line that reads it, and its run with a value users pass for the old ones, where no test calls, renders, or parses it with that value (§3); the changed limit and the other limits on the work it bounds, each cited by the file and line that sets it and the code that enforces it, with where its expiry ends the work (§4); for a timeout on an operation expected to succeed, the duration of a correct run on the slowest host CI uses, or the factor the suite documents for it (§8); the uniqueness of parameterized names; a property test's reproducer; which inputs of a test are cases and which are controls, settled on the base commit (§7); the unit a runner schedules, and the run that shows the budget overrun or the idle workers, where acts are split for the runner (§7); whether one act reports every mismatch and names each case by content, for each kind of mismatch, where no reference, stack line, or documentation of the harness records it: the run with two cases broken, or the harness's source cited by file and line | A run you make and whose output you paste, or the file and line you cite |
 | **A tool's verdict** | The mutation verdict, read as the tool defines it; coverage as the non-signal it is | The tool's own report, scoped to the diff |
-| **A judgment** | The partition set against the specification; where a contract promises or forbids reuse, and which inputs the reused result depends on (§4); the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step where a defect would break it (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases of one test belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
+| **A judgment** | The partition set against the specification; the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step where a defect would break it (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases of one test belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
 
 ## 11. Review checklist
 
@@ -718,9 +705,6 @@ Run this over a test you wrote or one you are reviewing.
 - Where the change sets or moves a limit, is each limit, the changed one included, read in the code that enforces it,
   and is there a case just past each other limit on the same work, and one showing that the inner limit fires first at
   the defaults (§4)?
-- Where the change decides when a stored result is reused or work is skipped, is the scope where reuse is promised or
-  forbidden named, and is there a case for each reuse and invalidation partition within it, each reuse asserted through
-  what a recomputation would change (§4)?
 - Where another argument can influence the changed behavior, is it varied, one case per partition the behavior
   distinguishes, and would each fail with the changed behavior wrong for that value alone (§4)?
 - Does the change add a member to an open set, and does a test enumerate the set from the code, rather than compare

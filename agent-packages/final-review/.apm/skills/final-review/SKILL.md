@@ -255,13 +255,6 @@ explicit case, or where the case is named as left untested, with a reason that h
 instance of the bug is a sibling, under *Item 7: siblings of the change*; one it counts as a defect the change caused is
 a finding here, and the request is its fix.
 
-Where the change decides when a stored result is reused or work is skipped (a cache key, an incremental selector, an
-up-to-date check), list the cases `test-authoring` §4 owes under *The inputs of a decision to reuse a result*, over the
-scope of reuse the change promises, and the test, existing ones included, that holds each. A case with no test is a
-finding, and the request names the input to vary and the effect to assert. An input that enters the decision although
-the result does not depend on it and the contract does not use it to forbid reuse within the scope, or an input the
-result depends on that the decision leaves out, is a finding in the code, and the request is to remove or to add it.
-
 ### Item 3a: level, placement, and the environment
 
 Is each result the change has to establish asserted at the smallest level that observes it, chosen before the shape of
@@ -337,10 +330,11 @@ Where the change fixes a symptom, its sites include, beyond what `git grep` on a
 same rule covers and that still show the symptom: a twin target, the other major version of a tool, the other operating
 system. Then read every remedy, troubleshooting row, and step the change writes: list the paths its symptom or its cause
 names, and follow each path through the action's steps, from the first to the one that brings that path back to the
-state the remedy promises. A step that removes what several paths share, such as a shared database, brings back only the
-paths that recreate it on their own; every other path still needs a step that recreates what it reads. A path the steps
-do not bring back is a finding. A fix made in answer to a review comment is where this is missed: the comment names one
-path, and the fix covers that one.
+state the remedy promises. A step that removes a cause several paths share, such as dropping a database two services
+use, ends the symptom on each path but brings a path back only where the remedy promises the removal itself; otherwise
+follow each path past that step to the one that restores what it reads. A path the steps do not bring back is a finding.
+A fix made in answer to a review comment is where this is missed: the comment names one path, and the fix covers that
+one.
 
 ### Item 8: cases added at one site
 
