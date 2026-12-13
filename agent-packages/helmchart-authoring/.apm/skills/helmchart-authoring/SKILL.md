@@ -81,8 +81,9 @@ the template leaves the entry out for an unset key, with an `if` around it that 
 also drops `0` and `false`, and `hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that
 prints nothing for a null value, so the consumer falls back to its default (§5). A value the schema cannot type, such as
 a duration that has to parse, is checked in a helper that `fail`s with the key's name. Where the chart's own deployments
-render with `--skip-schema-validation`, what the chart needs from the schema, such as a `required` key, a closed object,
-or a type a cast relies on, also has a template guard.
+render with `--skip-schema-validation`, and in a library chart's helper, which reads the values of the chart that
+includes it while the library's schema checks only its own, what the chart needs from the schema, such as a `required`
+key, a closed object, or a type a cast relies on, also has a template guard.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version, or
 a numeric ID, has `"type": "string"` in `values.schema.json`, or `["string", "null"]` where its consumer has a default
@@ -176,23 +177,24 @@ not exist; give the path no values key, or render the one key into both places.
 - A ConfigMap or Secret mounted whole is updated in every running Pod some time after the change, including the
   old Pods of a rollout. A container that restarts in an old Pod reads the new files once the update reaches it.
 - A ConfigMap or Secret file mounted through `subPath`, and a value passed through `env` or `envFrom`, stays as it was
-  when the container started. A container that restarts in an old Pod can read the new ConfigMap or Secret, so during a
-  rollout old replicas can start with the new configuration. Where the old revision cannot read the new configuration,
-  give the ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it
-  readable by both revisions; Helm deletes the old name at upgrade, so with a new name an old replica whose `env` or
-  `envFrom` names it without `optional: true` and restarts before the rollout ends fails to start, so such a ConfigMap
-  keeps its name, stays mutable, and stays readable by both revisions instead.
+  when the container started. A container that restarts in an old Pod can read the new ConfigMap or Secret.
 - A file that an init container or an entrypoint copies into an `emptyDir` lives as long as the Pod, not the
   container. A Secret entry removed later stays in the copy across container restarts, so text that tells the operator
   how to apply a change says to recreate the Pod (`kubectl rollout restart`, or deleting the Pods under `OnDelete`,
   below), not to restart the container.
 
+So in the first two cases the old Pods of a rollout can read the new configuration. Where the old revision cannot read
+it, give the ConfigMap a new name with each change, such as one suffixed with a checksum of its content, or keep it
+readable by both revisions. Helm deletes the old name at upgrade, so with a new name an old replica whose `env` or
+`envFrom` names it without `optional: true` fails to start when it restarts before the rollout ends; such a ConfigMap
+keeps its name, stays mutable, and stays readable by both revisions instead.
+
 Where the application reads a mounted ConfigMap only at start, or reads it through `subPath`, `env`, or `envFrom`, put a
 checksum of the rendered content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade
 that changes the file rolls the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed
 Secret does, below. The checksum holds for a ConfigMap that can change; one with `immutable: true` rejects the update
-whatever the Pod carries, so give it a new name with each change where the bullet above allows one, and the Pod template
-changes with the name:
+whatever the Pod carries, so give it a new name with each change where the paragraph above allows one, and the Pod
+template changes with the name:
 
 ```yaml
       annotations:
@@ -208,9 +210,9 @@ outside the chart keeps its name, so a digest of the name does not roll the Pods
 acceptable only where every value in it is generated with high entropy, such as a random key.
 
 An application that watches a file mounted whole and reloads it, from a ConfigMap or a Secret, needs no checksum,
-revision key, or reloader. A StatefulSet or DaemonSet with `updateStrategy: {type: OnDelete}` keeps its Pods when the
-Pod template changes; text that tells the operator how to apply a change to one says to delete its Pods, one at a time
-where availability matters.
+revision key, or reloader to roll the Pods. A StatefulSet or DaemonSet with `updateStrategy: {type: OnDelete}` keeps its
+Pods when the Pod template changes; text that tells the operator how to apply a change to one says to delete its Pods,
+one at a time where availability matters.
 
 ## 4. Values: keys, defaults, and their descriptions
 
