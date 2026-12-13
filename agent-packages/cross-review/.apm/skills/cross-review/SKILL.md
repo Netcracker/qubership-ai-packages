@@ -530,9 +530,9 @@ every fix made during the run — which is what the pull request will carry. Whe
 comments were already swept before the review, pass `rounds/1/target.json`'s `snapshot_oid` instead
 and the sweep is limited to what the fixes touched.
 
-When both passes are available, tell the user what the deferred list holds and how much code the run rewrote
-(`git diff --stat <base_oid>`), and let them pick. Skip both when there are no deferred prose items and the
-fixes touched no commented declarations.
+When both passes are available, use the ledger pass, and offer the sweep only where the user can answer: tell them what
+the deferred list holds and how much code the run rewrote (`git diff --stat <base_oid>`). Skip both when there are no
+deferred prose items and the fixes touched no commented declarations.
 
 After either pass edits files, repeat the handoff check (§6) on the updated tree.
 
