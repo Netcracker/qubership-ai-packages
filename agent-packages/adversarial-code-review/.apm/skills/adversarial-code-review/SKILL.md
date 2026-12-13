@@ -235,7 +235,7 @@ compares the axes' coverage with it.
 | Result fidelity | `result-fidelity.md` | code that computes, records, or emits a value users read as a result: a measurement, a query result, a converted value, a diagnostic, a report |
 | Concurrency and resource lifecycle | `concurrency-lifecycle.md` | threads, executors, locks, shared state, shutdown, or which code owns and releases a resource |
 | Security | `security.md` | a trust boundary, input handling, secrets, dependencies |
-| Reliability | `reliability.md` | timeouts, retries, limits, a replaced mechanism |
+| Reliability | `reliability.md` | timeouts, retries, limits, a replaced mechanism, a promise to resume after an interruption |
 | Telemetry | `telemetry.md` | logs, metrics, spans, error text, started tasks, a failure, retry, or fallback branch |
 | Performance | `performance.md` | code on a path that runs per request, per item, or in a loop |
 | Architecture | `architecture.md` | code |

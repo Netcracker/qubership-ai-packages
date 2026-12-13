@@ -26,6 +26,12 @@ accepts the slower or quieter failure in writing. Ask for a run of that fault on
 and output. For a later failure, also ask for a deadline that bounds the whole wait, last attempt included, at the old
 mechanism's time to fail; for a quieter one, the old output.
 
+A loop that retries a busy or locked status at once, with no wait between attempts, is a finding where the holder it
+waits for needs what the loop keeps taking, such as the CPU, the lock, or the connection, and the finding names it.
+Where the change or its documentation promises that an interrupted job resumes, check that the next attempt finds the
+progress the first one made, on the host that holds it or in a shared store; where nothing promises it, a restart from
+the beginning is a recovery. 
+
 ## Severity
 
 A replacement whose new time to fail reaches a limit that encloses it, such as the CI job's timeout, or whose wait
