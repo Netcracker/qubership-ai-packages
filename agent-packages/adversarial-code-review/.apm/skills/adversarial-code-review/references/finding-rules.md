@@ -61,24 +61,18 @@ artifact the record governs, such as a JSON Schema or its example files, first a
 point at all, and only then whether its text on that point is complete. Code that the same change adds is reviewed as
 code.
 
-These points are not the record's to decide, and a finding does not ask the record or its artifacts for them:
+`adr-authoring` decides which points a record leaves out. Load it, and read its rule for each point below before
+filing a finding that asks the record or its artifacts for more:
 
-- How a diagnostic is written. A rule states what the component guarantees, and for a diagnostic that is what its reader
-  can find in it: which file, which member, which values are accepted. How the text is worded, quoted, escaped, or cut,
-  including how a warning words its remedy, is an implementation detail.
-- A property that holds for every component of its kind, such as one line per log record or authentication on every
-  endpoint. It has one home: a record that covers the whole system, the repository's `AGENTS.md`, or the code and a
-  test. A record about one feature does not restate it. A design in which one path skips the component that keeps the
-  property is still a finding.
-- Whether an artifact the record governs, such as a schema, encodes a rule of the record as well. A schema need not
-  encode every rule, and asking it to is duplication, not a gap. Where nothing but the schema enforces the rule, it is
-  not a second copy.
-- A rule or a diagnostic for a misconfiguration few users would make. Each costs code and tests, so ask for one only
-  where without it the failure is silent or a security hole: a client that must not follow a redirect from `https` to
-  `http` needs the rule, and a warning for a setting in a format no supported release still writes does not.
+- how a diagnostic is worded: **Contract, not mechanism**, including its case of text that a program matches;
+- a property that holds for every component of its kind: **One home**. A design in which one path skips the component
+  that keeps the property is still a finding;
+- whether a schema or another artifact the record governs encodes a rule as well: *Confirmation and implementation
+  notes*;
+- a rule or a diagnostic for a misconfiguration few users would make: **A rule pays for itself**.
 
-Where a record already decides a point of the first, second, or last kind, a finding may ask it to drop that text, or to
-cite the home of the property, and never to complete it.
+Where text the change adds to or edits in a record decides a point that the cited rule leaves out of a record, a finding
+may ask the change to drop that text, or to cite the home of the property, and never to complete it.
 
 ## Severity
 
