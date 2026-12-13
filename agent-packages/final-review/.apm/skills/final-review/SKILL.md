@@ -233,14 +233,18 @@ a quieter one, the old output.
 
 Where the change sets, exposes, or moves a limit, list the other limits on the same work: in whatever starts or wraps
 this code, in what this code starts, and in the environment, each with the place that sets it (a documented setting, a
-value fixed in a script or a wrapper, a default, another program's code). A limit counts where the work it bounds
-contains this work or lies inside it as a whole; one on a single operation inside the work, after which the work goes
-on, or on work that only overlaps it, does not. An enclosing limit that starts earlier still counts, with the time spent
-before this work starts taken from its budget. Then raise each documented setting just past each of the other limits,
-not only at its default: where a limit fixed elsewhere fires first, so that the raised value has no effect, that is a
-finding. So is an inner limit that does not fire first at the defaults. The request is to derive one limit from the
-other. Where the other limit is in a program the repository does not contain, the request is the line that sets it or a
-run that reaches it.
+value fixed in a script or a wrapper, a default, another program's code). Read each one, and the changed limit too, in
+the code that enforces it, as `test-authoring` §4 asks under *A limit set elsewhere on the same work*: what starts its
+clock, what its expiry ends, and whether a wrapper replaces how the change applies its value. A limit counts where the
+work it bounds contains this work or lies inside it as a whole; one on a single operation inside the work, after which
+the work goes on, or on work that only overlaps it, does not, and it is left out of the list rather than filed as a
+pair. An enclosing limit that starts earlier still counts, with the time spent before this work starts taken from its
+budget. Then raise each documented setting just past each of the other limits, not only at its default: where a limit
+fixed elsewhere fires first, so that the raised value has no effect, that is a finding. So is an inner limit that does
+not fire first at the defaults. The request names the two limits, which one fires first at the defaults and just past
+the other, and what the user sees, and asks for the code or the default that lets the changed limit take effect, such as
+one limit derived from the other. Where the other limit is in a program the repository does not contain, the request is
+the line that sets it or a run that reaches it.
 
 Where the change fixes a bug in code, a script, or a configuration, name the rule the bug broke and the axes its outcome
 depends on, as `test-authoring` §4 defines them under *A bug fix is tested over the rule the bug broke*. Read the tests,
@@ -251,6 +255,13 @@ explicit case, or where the case is named as left untested, with a reason that h
 `test-authoring` §4 lists, such as the record of `root-cause-fix`. A case that `test-authoring` §4 counts as a second
 instance of the bug is a sibling, under *Item 7: siblings of the change*; one it counts as a defect the change caused is
 a finding here, and the request is its fix.
+
+Where the change decides when a stored result is reused or work is skipped (a cache key, an incremental selector, an
+up-to-date check), list the cases `test-authoring` §4 owes under *The inputs of a decision to reuse a result*, over the
+scope of reuse the change promises, and the test, existing ones included, that holds each. A case with no test is a
+finding, and the request names the input to vary and the effect to assert. An input that enters the decision although
+the result does not depend on it, or an input the result depends on that the decision leaves out, is a finding in the
+code, and the request is to remove or to add it.
 
 ### Item 3a: level, placement, and the environment
 
