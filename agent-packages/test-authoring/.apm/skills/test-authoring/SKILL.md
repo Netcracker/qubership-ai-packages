@@ -637,18 +637,20 @@ before the test is. Each cause below has one fix, and every cause but the last i
   the existing test of the same rule: the new case joins it where §7's principle 3 lets the two share an act, or through
   a helper both now call, with the existing expectations unchanged and the name restated for the rule; otherwise the new
   test stands beside it and shares its setup through that helper. The second is an existing test whose setup the new
-  test moves into a helper: it calls the helper in place of its own copy, with its expectations unchanged. A reference
-  file may name the ecosystem's idiom for a table and say which new cases join it; any other case goes beside the table
-  in the smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
+  test moves into a helper, as *A new test uses the helpers the file already has* says. A reference file may name the
+  ecosystem's idiom for a table and say which new cases join it; any other case goes beside the table in the smallest
+  form that asserts what §5 to §7 ask, and the table keeps its rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
   tests stay as they are. An argument is a setting or a value, never a piece of a source or a document the expectation
   depends on (§7). Two helpers that build the same thing with a few lines different are the copied setup of §7 one level
   up, however many lines differ: the reader compares the bodies to learn which one a test needs. This holds for a helper
-  the change itself added beside an existing one. A helper that assembles an input from pieces of syntax (§7) is neither
-  called by the new test nor copied: the new test writes its input out whole, and leaves that helper and its callers as
-  they are.
+  the change itself added beside an existing one, and for one the new test extracts from setup that an existing test in
+  the same file writes inline: that test then calls the helper in place of its copy, with its expectations unchanged,
+  and the part of the setup its expectation depends on stays in its body. A helper that assembles an input from pieces
+  of syntax (§7) is neither called by the new test nor copied: the new test writes its input out whole, and leaves that
+  helper and its callers as they are.
 - **A new test goes beside the nearest existing test of the unit it exercises**, in the file or directory named for
   the code under test, not in a file named for the ticket or the author. A test class splits when its fixture no
   longer serves every test in it; a fixture with fields only some tests use is the signal.

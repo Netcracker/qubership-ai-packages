@@ -337,8 +337,10 @@ Where the change fixes a symptom, its sites include, beyond what `git grep` on a
 same rule covers and that still show the symptom: a twin target, the other major version of a tool, the other operating
 system. Then read every remedy, troubleshooting row, and step the change writes: list the paths its symptom or its cause
 names, and follow each path through the action's steps, from the first to the one that brings that path back to the
-state the remedy promises. A path the steps do not bring back is a finding. A fix made in answer to a review comment is
-where this is missed: the comment names one path, and the fix covers that one.
+state the remedy promises. A step that removes what several paths share, such as a shared database, brings back only the
+paths that recreate it on their own; every other path still needs a step that recreates what it reads. A path the steps
+do not bring back is a finding. A fix made in answer to a review comment is where this is missed: the comment names one
+path, and the fix covers that one.
 
 ### Item 8: cases added at one site
 
