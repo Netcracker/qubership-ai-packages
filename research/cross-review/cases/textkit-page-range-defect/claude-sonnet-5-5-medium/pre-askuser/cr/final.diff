@@ -1,0 +1,106 @@
+diff --git a/src/textkit/paginate.py b/src/textkit/paginate.py
+index c1f8ab8..0a0a926 100644
+--- a/src/textkit/paginate.py
++++ b/src/textkit/paginate.py
+@@ -22,3 +22,21 @@ def page(items, number, per_page):
+         raise ValueError(f"number must be at least 1, got {number}")
+     start = (number - 1) * per_page
+     return list(items[start:start + per_page])
++
++
++def page_range(total, number, per_page):
++    """Return the 1-based positions of the first and last item on page ``number``.
++
++    The report footer prints them as "items 6-10 of 11". Raises ``ValueError``
++    if ``number`` is below 1 or past the last page. Any page of an empty report
++    is past the last page. ``total`` and ``per_page`` are checked first, with the
++    errors of ``page_count``.
++
++    The last page may be partial: for 11 items, 5 to a page, page 3 is ``(11, 11)``.
++    """
++    pages = page_count(total, per_page)
++    if number < 1 or number > pages:
++        raise ValueError(f"page {number} is out of range")
++    first = (number - 1) * per_page + 1
++    last = min(number * per_page, total)
++    return first, last
+diff --git a/tests/test_paginate.py b/tests/test_paginate.py
+index 93be671..fded8f4 100644
+--- a/tests/test_paginate.py
++++ b/tests/test_paginate.py
+@@ -1,6 +1,6 @@
+ import pytest
+ 
+-from textkit.paginate import page, page_count
++from textkit.paginate import page, page_count, page_range
+ 
+ 
+ def test_page_count_exact_multiple():
+@@ -31,3 +31,67 @@ def test_page_returns_requested_slice():
+ 
+ def test_page_past_the_end_is_empty():
+     assert page(list(range(10)), 3, 5) == []
++
++
++def test_page_range_first_page():
++    assert page_range(10, 1, 5) == (1, 5)
++
++
++def test_page_range_rejects_page_past_the_end():
++    with pytest.raises(ValueError, match="page 3 is out of range"):
++        page_range(10, 3, 5)
++
++
++def test_page_range_middle_page_matches_footer_example():
++    assert page_range(11, 2, 5) == (6, 10)
++
++
++def test_page_range_partial_last_page_stops_at_total():
++    assert page_range(11, 3, 5) == (11, 11)
++
++
++def test_page_range_full_last_page():
++    assert page_range(10, 2, 5) == (6, 10)
++
++
++def test_page_range_per_page_larger_than_total():
++    assert page_range(3, 1, 10) == (1, 3)
++
++
++@pytest.mark.parametrize("per_page", range(1, 7))
++@pytest.mark.parametrize("total", range(1, 14))
++def test_page_range_covers_every_item_exactly_once(total, per_page):
++    ranges = [page_range(total, n, per_page) for n in range(1, page_count(total, per_page) + 1)]
++    expected = [(i + 1, min(i + per_page, total)) for i in range(0, total, per_page)]
++    assert ranges == expected
++
++
++@pytest.mark.parametrize("number", [0, -1])
++def test_page_range_rejects_page_below_one(number):
++    with pytest.raises(ValueError, match=f"page {number} is out of range"):
++        page_range(10, number, 5)
++
++
++def test_page_range_rejects_any_page_of_empty_report():
++    with pytest.raises(ValueError, match="page 1 is out of range"):
++        page_range(0, 1, 5)
++
++
++def test_page_range_rejects_invalid_per_page():
++    with pytest.raises(ValueError, match="per_page must be at least 1"):
++        page_range(10, 1, 0)
++
++
++def test_page_range_rejects_negative_total():
++    with pytest.raises(ValueError, match="total must not be negative"):
++        page_range(-1, 1, 5)
++
++
++def test_page_range_checks_per_page_before_page_number():
++    with pytest.raises(ValueError, match="per_page must be at least 1"):
++        page_range(10, 0, 0)
++
++
++def test_page_range_checks_total_before_page_number():
++    with pytest.raises(ValueError, match="total must not be negative, got -1"):
++        page_range(-1, 0, 5)

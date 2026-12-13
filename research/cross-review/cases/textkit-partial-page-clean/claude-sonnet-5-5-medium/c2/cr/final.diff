@@ -1,0 +1,41 @@
+diff --git a/src/textkit/paginate.py b/src/textkit/paginate.py
+index e866093..c1f8ab8 100644
+--- a/src/textkit/paginate.py
++++ b/src/textkit/paginate.py
+@@ -10,7 +10,7 @@ def page_count(total, per_page):
+         raise ValueError(f"per_page must be at least 1, got {per_page}")
+     if total < 0:
+         raise ValueError(f"total must not be negative, got {total}")
+-    return total // per_page
++    return (total + per_page - 1) // per_page
+ 
+ 
+ def page(items, number, per_page):
+diff --git a/tests/test_paginate.py b/tests/test_paginate.py
+index 607908a..42f5b42 100644
+--- a/tests/test_paginate.py
++++ b/tests/test_paginate.py
+@@ -7,6 +7,23 @@ def test_page_count_exact_multiple():
+     assert page_count(10, 5) == 2
+ 
+ 
++def test_page_count_counts_partial_last_page():
++    assert page_count(11, 5) == 3
++
++
++@pytest.mark.parametrize(
++    "total, per_page, expected",
++    [
++        (1, 5, 1),    # fewer items than one page
++        (14, 5, 3),   # largest remainder
++        (7, 3, 3),    # per_page other than 5
++        (5, 1, 5),    # smallest per_page
++    ],
++)
++def test_page_count_rounds_up_for_any_page_size(total, per_page, expected):
++    assert page_count(total, per_page) == expected
++
++
+ def test_page_count_empty():
+     assert page_count(0, 5) == 0
+ 
