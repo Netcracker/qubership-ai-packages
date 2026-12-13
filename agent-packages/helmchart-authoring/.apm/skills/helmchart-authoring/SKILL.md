@@ -48,12 +48,13 @@ the test never runs. A key that only one mode needs is required inside the `if` 
 Why the other forms fail:
 
 - `'{{ .Values.x }}'` and `"{{ .Values.x }}"` end the YAML scalar wherever the value holds that quote character. The
-  render then fails with a YAML parse error such as `did not find expected key`, naming the template file and a line
-  of the rendered output but not the key; where a space and `#` follow the quote character, the render succeeds and
-  drops the rest of the value as a comment. With `quote`, the render succeeds, and a value the field cannot hold is
-  rejected by the API server with a message that names the field. An unset key renders `""` between hand-written
-  quotes and nothing through `quote`, which YAML reads as null; where an install may leave unset a key the schema
-  types as string and the field rejects null, write `{{ .Values.x | default "" | quote }}`.
+  render then fails with a YAML parse error such as `did not find expected key`, naming the template file and a line of
+  the rendered output but not the key; where a space and `#` follow the quote character, the render succeeds and drops
+  the rest of the value as a comment. With `quote`, the render succeeds, and a value the field cannot hold is rejected
+  by the API server with a message that names the field. An unset key renders `""` between hand-written quotes and
+  nothing through `quote`, which YAML reads as null; where an install may leave unset a key the schema types as string,
+  the field rejects null, and unset means empty text, write `{{ .Values.x | default "" | quote }}`; where the consumer
+  has a default of its own, leave the entry out (below).
 - A bare `{{ .Values.x }}` fails the render on a value holding a colon followed by a space, silently drops everything
   after a space followed by `#`, and turns a string such as `0123` or `1e3` into a number.
 - Helm reads a number in a values file as a float and prints 1000000 and above, and a fraction below 0.0001, in
@@ -155,9 +156,10 @@ url: {{ include "mychart.joinURL" (list (required "auth.issuerURL must be set" (
 ```
 
 `printf "%s/path"` at each call site doubles the slash when the operator's value ends in one, and two call sites drift
-apart as soon as one of them trims it. Keep `required` on the base at each call site: an unset base renders
-`<nil>/path` and an empty one `/path`, both renders succeed, and the application fails at start. A path cannot follow a
-query or a fragment, so give the base URL's key `"pattern": "^[^?#]*$"` in the schema.
+apart as soon as one of them trims it. Keep `required` at each call site on a base the application needs, and leave the
+entry out for an unset base the application can run without (§1): an unset base renders `<nil>/path` and an empty one
+`/path`, both renders succeed, and the application fails at start. A path cannot follow a query or a fragment, so give
+the base URL's key `"pattern": "^[^?#]*$"` in the schema.
 
 ## 3. Mounts
 
@@ -261,10 +263,11 @@ the render for every install, including the ones that never set the key, and a n
 entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
 later values file replaces the earlier one whole, so an operator who changes one entry of a list has to repeat every
 other entry, and a later values file drops what an earlier one added. An operator removes a default entry of such a map
-with `name: null`; an empty map `{}` keeps every default, where an empty list cleared them, so the key's comment and
-schema description say how to remove an entry. `range` over a map visits the keys in sorted order, so an ordered chain
-stays a list: `args`, a list of filters, and `env` where a value refers to another entry of the list through `$(NAME)`,
-which Kubernetes resolves only against the entries before it.
+with `name: null`, and a `range` over the map skips an entry whose value is null (`kindIs "invalid"`), since a null on
+an entry an earlier values file added reaches the template; an empty map `{}` keeps every default, where an empty list
+cleared them, so the key's comment and schema description say how to remove an entry. `range` over a map visits the keys
+in sorted order, so an ordered chain stays a list: `args`, a list of filters, and `env` where a value refers to another
+entry of the list through `$(NAME)`, which Kubernetes resolves only against the entries before it.
 
 **The comment and the schema description of a values key change in the same commit as the template** that changes what
 the key does. They are what the operator reads, and a parameter UI that renders the schema shows only the description.
@@ -348,9 +351,9 @@ passes to the application is outside this rule.
   value that changed with them. A field the change means to change is left out of that comparison and tested on its own,
   and so is a field that differs between two renders of the base commit, such as a generated password.
 - **Render each branch that a toggle in the values selects,** including the ones no CI job installs, and compare the
-  render with the toggle on against the render with it off, as §4 compares a key's values: a branch that renders
-  nothing leaves the two equal. A template branch that no render reaches is not checked by `helm lint`, kubeconform,
-  or a schema.
+  render with the toggle on against the render with it off, as §4 compares a key's values: the two differ at each
+  resource and field the toggle's branches render. A template branch that no render reaches is not checked by `helm
+  lint`, kubeconform, or a schema.
 - **Run `scripts/check-chart.mjs` of §1** over the chart. A change fixes the findings on the lines it writes and those
   the base commit's run lacks, outside a vendored chart (§1). A finding the base commit already has, on a line the
   change does not touch, is reported, in the change description or an issue, and neither fixed nor marked in passing.
