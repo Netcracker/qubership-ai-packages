@@ -61,7 +61,7 @@ On the findings-only route, edit nothing and apply no decision: run `stop --find
 `report`, and give your assessment with the §2 record. `--findings-only` is recorded, so a session resumed after a
 compaction is led to the stop, not to the fixes. A document run also changes steps 2 to 5: read [Reviewing a
 document](#reviewing-a-document) before you start one. In a run the user asked for, in a session with `AskUserQuestion`,
-offer a stop between rounds; any other run goes on until `ledger-apply` stops it.
+offer a stop between rounds; any other run on a route that fixes goes on until `ledger-apply` stops it.
 
 ```bash
 python3 $S init --scope base:main --max-rounds 6 --task <file>
@@ -459,9 +459,10 @@ To end a run early, where §1 lets the user choose:
 python3 $S stop --reason "<why>"
 ```
 
-Once the loop has stopped, run `teeth.py --all` on each teeth directory that holds reverts (§5b) to catch a fix
-rewritten since its test was added, and read its results as §5b says. A test that no longer fails on the defect it
-guards is a finding against that fix, and its fix is a change after the loop has stopped (above).
+Once the loop has stopped, rerun every revert of the run, `teeth.py --all` on each teeth directory and by hand each one
+run in a disposable checkout (§5b), to catch a fix rewritten since its test was added, and read its results as §5b says.
+A test that no longer fails on the defect it guards is a finding against that fix, and its fix is a change after the
+loop has stopped (above).
 
 Finally:
 
@@ -565,9 +566,9 @@ What changes against the steps above:
   when it lives outside, and two findings on the document pair only where their lines overlap. In a Markdown or
   AsciiDoc document `merge-prep` sets each finding's `symbol` to the `#` or `=` heading above its lines, so the ledger
   and `same_site` match findings by section; in any other format `same_site` lists every earlier fix on the document.
-- **Step 5.** Fix or reject a wording finding in the round that raised it: a document run has no §6a, so `prose` is
-  not a deferral here. Fix by editing the original file, not the round's copy: the next round reviews that edit, and a
-  plan of it would cost as much as the edit. Then record the decisions (§5d).
+- **Step 5**, on the route that fixes the document. Fix or reject a wording finding in the round that raised it: a
+  document run has no §6a, so `prose` is not a deferral here. Fix by editing the original file, not the round's copy:
+  the next round reviews that edit, and a plan of it would cost as much as the edit. Then record the decisions (§5d).
 - **Step 6** runs unchanged, and `report` says when the document was edited after the last round copied it.
 
 Implement a plan only when authorized, when the run's report is `clean` for the plan's current text, and when it
@@ -592,7 +593,8 @@ cat "$(git rev-parse --git-dir)/cross-review-current"
 python3 $S status
 ```
 
-`status` prints the round, the route, and the next step of the loop, the same step an uninterrupted run would take,
-and refreshes `RESUME.md` in the run directory; once `report` has run, the route's steps after the loop follow (§1).
-Read `state.json` and `checks.md`, and bring the record up to date (§2) before the handoff check (§6). Where it is
-unclear whether a reviewer started or finished, check the harness before you launch another or wait.
+`status` prints the round, the scope, whether the run is findings only, and the next step, the same step an
+uninterrupted run would take, and refreshes `RESUME.md` in the run directory; once `report` has run, it says so, and the
+route's steps after the loop follow (§1). Read `state.json` and `checks.md`, and bring the record up to date (§2) before
+the handoff check (§6). Where it is unclear whether a reviewer started or finished, check the harness before you launch
+another or wait.

@@ -25,8 +25,8 @@ A `fixed` decision names what the fix does to the cause:
 A fix that handles one more input of a property removes the finding that reported it, and the next round reports the
 input beside it under a new id, so a run can add one case per round until `max_rounds`. `merge-apply` lists, for each
 item at the site of an earlier fix, those fixes under `same_site`, saved in the round directory as `same_site.json`: the
-earlier fixes at the item's symbol, or at its path where it has no symbol, and the item's own id where an earlier round
-fixed it. For each such item that the round fixes or defers:
+earlier fixes at the item's symbol, or anywhere in its file where either has no symbol, and the item's own id where an
+earlier round fixed it. For each such item that the round fixes or defers:
 
 1. **Name the property** the item gets wrong, in one sentence about the input rather than the code: *which callers act
    for a user*, *whether a value can be absent*.

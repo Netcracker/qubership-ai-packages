@@ -1484,7 +1484,7 @@ def check_decisions(decisions: Any, findings: Dict[Tuple[str, str], Dict[str, An
 
 def same_site_fixes(state: Dict[str, Any], item: Dict[str, Any], n: int) -> List[str]:
     """Return the ids fixed in an earlier round at the same path and symbol as ``item``, or at the same path where
-    neither names a symbol, and its own id where an earlier round fixed it, whatever symbol the new finding names.
+    either names no symbol, and its own id where an earlier round fixed it, whatever symbol the new finding names.
 
     Such an item may get wrong the same property an earlier fix handled, which is how a run that adds
     one case per round looks from inside a single round; ledger-apply makes the decision say whether it
@@ -1492,13 +1492,14 @@ def same_site_fixes(state: Dict[str, Any], item: Dict[str, Any], n: int) -> List
     does not remove a fix that is still in the code.
     """
     anchor = item["anchor"]
-    # Without a symbol, as in a document with no headings, the path is the only site the script can name, so every
-    # earlier fix there is listed and the decision says which of them share the property.
+    # Where either side has no symbol, as in a document with no headings or a file the symbol guess cannot read, the
+    # path is the only site the script can name, so every earlier fix there is listed and the decision says which of
+    # them share the property.
     ids = [f["id"] for f in fix_log(state)
            if f["kind"] == "fixed" and f["round"] < n
            and (f["id"] == item["id"]
                 or (f["path"] == anchor["path"]
-                    and (same_symbol(f["symbol"], anchor["symbol"]) if anchor["symbol"] else not f["symbol"])))]
+                    and (same_symbol(f["symbol"], anchor["symbol"]) if anchor["symbol"] and f["symbol"] else True)))]
     return list(dict.fromkeys(ids))
 
 
@@ -1927,11 +1928,14 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
     n = state["round"]
     # The checks around a snapshot and a report are work the script cannot see, so the step names them.
     verify = "run the checks of §2 on the version under review and record them in checks.md"
-    rerun_teeth = "where teeth directories hold reverts, rerun each with teeth.py --all (§6)"
+    rerun_teeth = ("rerun every revert of the run: teeth.py --all on each teeth directory, and by hand any revert "
+                   "run outside one (§6)")
     if state["status"] == "stopped" and (not n or state["rounds"][-1].get("blocking_out") is None):
         return {"do": None, "run": ["report"]}
     if not n:
         return {"do": verify, "run": ["snapshot"]}
+    # Whether the user asked for the run is not recorded, so the offer of §1 is named for the session to judge.
+    verify = "where §1 has you offer the user a stop between rounds, offer it first; then " + verify
     rd = round_dir(d, n)
     declared = state.get("legs") or ["codex", "claude"]
     phase = merge_phase(rd, state["rounds"][-1], declared)
@@ -1975,6 +1979,9 @@ def next_action(d: Path, state: Dict[str, Any]) -> Dict[str, Any]:
         return {"do": "decide each item of %s and make the fixes (§5)" % (rd / "merged.json"),
                 "run": ["ledger-apply", str(n), "--fix-report", "<file>"]}
     if state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
+        if state.get("reported_round") == n:
+            return {"do": "report has run for round %d: go on with the steps after the loop of your route (§1)" % n,
+                    "run": None}
         return {"do": rerun_teeth, "run": ["report"]}
     return {"do": verify, "run": ["snapshot"]}
 
@@ -2133,6 +2140,9 @@ def cmd_report(args: argparse.Namespace) -> None:
 
     out = d / "report.md"
     out.write_text("\n".join(lines), "utf-8")
+    # Recorded so that next_action can tell a resumed session that the loop's last step is behind it.
+    state["reported_round"] = state["round"]
+    write_state(d, state)
     emit({"file": str(out), "verdict": verdict, "degraded": degraded,
           "deleted_refs": drop_snapshot_refs(state, keep_last=verdict != "clean")})
 

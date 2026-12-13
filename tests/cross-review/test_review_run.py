@@ -1243,6 +1243,17 @@ class ReviewRunTest(ReviewRunCase):
             members = json.load(f)["families"]["which batches replay accepts"]["members"]
         self.assertEqual(["F-001", "F-002"], sorted(m["id"] for m in members))
 
+    def test_a_finding_without_a_symbol_is_listed_at_the_site_of_an_earlier_fix_in_its_file(self):
+        self.start_run(max_rounds=3)
+        self.write("app.py", SOURCE.replace("line 10", "changed 10"))
+        n = self.review([finding("c1", 10, "Null input", symbol="parse")])
+        self.run_script("merge-auto")
+        self.decide(n, [{"id": "F-001", "kind": "fixed", "fix_shape": "adds_case", "rationale": "r",
+                         "evidence": "app.py:10"}])
+        self.write("app.py", SOURCE.replace("line 10", "changed 10 again"))
+        self.review([finding("c2", 20, "Empty input")])
+        self.assertEqual({"F-002": ["F-001"]}, self.emitted("merge-auto")["same_site"])
+
     def test_a_claude_finding_on_the_document_takes_the_heading_the_script_reads(self):
         self.start_document_run(self.plan_in_repo())
         n = self.emitted("snapshot")["round"]
@@ -1403,6 +1414,18 @@ class ReviewRunTest(ReviewRunCase):
         steps = [("merge-prep", self.emitted("merge-prep")["next"], self.emitted("status")["next"]),
                  ("merge-auto", self.emitted("merge-auto")["next"], self.emitted("status")["next"])]
         self.assertEqual([], [s for s in steps if s[1] != s[2]], "(command, its next, status next after it)")
+
+    def test_status_after_the_report_of_a_finished_run_leads_past_it(self):
+        self.start_run(max_rounds=1)
+        n = self.review([])
+        self.run_script("merge-auto")
+        self.decide(n, [])
+        before = self.emitted("status")["next_run"]
+        self.run_script("report")
+        after = self.emitted("status")
+        self.assertEqual((["report"], None, True),
+                         (before, after["next_run"], "report has run for round 1" in after["next"]),
+                         "(next_run before report, next_run after it, next says report ran)")
 
     def test_a_findings_only_run_stopped_before_its_merge_is_told_to_report_and_nothing_else(self):
         self.run_dir = self.emitted("init", "--scope", "uncommitted", "--legs", "claude",
