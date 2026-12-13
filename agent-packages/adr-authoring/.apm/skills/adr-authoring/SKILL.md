@@ -95,8 +95,8 @@ recording.
   statement of the old record that it replaces, by rule number, or by section and a short quote where the old record
   has no numbers, and each requirement it adds, by its own rule number. When the new record is accepted, the old record
   gains a line under **Related ADRs** that names the same. A `Proposed` record on this branch is not superseded in part:
-  it is rewritten in place (**Rewriting an existing record**, and **Precedence** for a rule of it that loses), and the
-  new record names nothing of it as replaced or added.
+  a rule of it that loses gets its exception as **Precedence** says, a requirement that this change adds to it goes into
+  it in place, and the new record names nothing of it as replaced or added.
 
 ## Template
 
@@ -236,8 +236,8 @@ A rule is one requirement that a checker can turn into a test with a definite re
   setting, or the member at fault, and, where the accepted values form a set, those values. How the text is worded,
   quoted, escaped, or truncated, and how its remedy reads, belong in the code: "a start error names the setting and the
   values it accepts" is a rule, and "the log line quotes the value and cuts it to 200 bytes" is not. Where a program
-  matches the text, such as an alert or a log query, the text is a published interface. Where the status of the
-  wording is unclear, apply **Retelling of the code**.
+  matches the text, such as an alert or a log query, the text is a published interface. Where you cannot tell whether
+  a program matches the text, or whether someone chose the wording, apply **Retelling of the code**.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -297,8 +297,8 @@ A rule is one requirement that a checker can turn into a test with a definite re
   volume is mounted, is not a decision about one feature. Its home is a record about that property, the repository's
   agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
   meets it. A feature that departs from the property is a decision: where a record states the property, apply
-  **Precedence**; otherwise tell the user which instruction or check the departure conflicts with. Where the property
-  has no home yet, tell the user instead of giving it one in the feature's record.
+  **Precedence**; where the agent rules or a test state it, tell the user which one the departure conflicts with. Where
+  the property has no home yet, tell the user instead of giving it one in the feature's record.
 - **Cite only what the reader needs**: in any section, a citation earns its place where removing it would change what
   a checker tests, or would leave an approver without the reason for a rule or the cost of a consequence. Leave out a
   citation that only shows the writer knows the neighboring records: a "see also", a rule that shares a word or a
@@ -308,12 +308,14 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Where such a section refers to a requirement, it cites the
   rule that states it (**One home**), not the record.
-- **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. For an
-  improbable input or misconfiguration, write a rule or a diagnostic only where the failure would otherwise go
-  unnoticed or open a security hole: "an import that meets two rows with one key stops and names the key" stays, and a
-  start warning for a locale file with an unused key is one to leave out. Where the input asks for a rule you leave out,
-  tell the user which one and why. Where you cannot tell how likely the case is, write the rule and an open point that
-  asks whether it is worth its cost. Where the user asks for the rule once its cost is named, it is a **Decision**.
+- **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. For an improbable
+  input or misconfiguration, write a rule, including one that asks for a diagnostic, only where the failure would
+  otherwise go unnoticed or open a security hole: "an import that meets two rows with one key stops and names the key"
+  stays, and a start warning for a locale file with an unused key is one to leave out. This holds also where the input
+  asks for the rule, though someone chose it: leave it out, and tell the user which one and why. Where the user still
+  asks for it once its cost is named, it is a **Decision**. Where you cannot tell how likely the case is, write the rule
+  and an open point that asks whether it is worth its cost. A rule that an existing record already states stays in a
+  rewrite (**Rewriting an existing record**); name its cost to the user instead.
 - **No position words**: "the addresses above" and "the check below" stop working when the text moves. Cite the rule.
 - **No pointer rules**: a rule that only repeats a requirement of another rule, or only says that another rule
   applies, adds a number and no requirement. Leave it out; where an approver needs the link, give it in the
@@ -327,11 +329,12 @@ Reasons belong in the Justification. Keep a reason inside a rule only where it l
 machine runs, and name it so that a reader can find it: the test, the linter rule, or the build task. The cases that a
 passing machine check covers need no judgment from the checker (**Checking a change**, step 3). A record usually comes
 before its code, so the section starts with the checks that exist and gains entries as checks land; an accepted record
-takes those additions (**Immutability**). A rule with no check yet has no entry. A requirement that only asks for a test
-of another rule of the record is not a rule of its own: that rule is the requirement, and its check joins
-**Confirmation** when it lands. How the system is tested, such as against a real database instead of an in-memory one,
-or which kind of test every endpoint has, is a decision. A machine-readable artifact that the record governs, such as a
-JSON Schema, encodes what its consumers validate and need not encode every rule.
+takes those additions (**Immutability**). A rule with no check yet has no entry. A machine-readable artifact that the
+record governs, such as a JSON Schema, need not encode every rule: its validation confirms the rules it encodes, and a
+rule it leaves out keeps a check of its own here. A requirement that only asks for a test of another rule of the record
+is not a rule of its own: that rule is the requirement, and its check joins **Confirmation** when it lands. How the
+system is tested, such as against a real database instead of an in-memory one, or which kind of test every endpoint has,
+is a decision.
 
 **Implementation notes** gives the agent that writes the code the recommended way to meet the rules, an example, and
 the migration of existing code. It opens with "Adds no requirement.", and a checker ignores it. A sentence there that a
