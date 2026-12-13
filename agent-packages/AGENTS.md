@@ -72,9 +72,12 @@ consumer's `apm_modules/`.
   for every case; a checklist item, a table row, or a worked example counts as the section whose rule it restates. A
   case whose input never reaches the changed rule needs no run either, such as a case whose change adds no instruction
   when the rule governs the table of added instructions: write in its `README.md` the tree its results now stand for and
-  why the change does not reach it. Commit the results with the change, and say in the pull request which cases ran and
-  why the others did not. A change to a case's checks re-runs its snippet over the committed results; a change to its
-  `prompt.md` re-runs the case.
+  why the change does not reach it. For each instruction the change adds, or alters in what it asks or when it applies,
+  find an input the runner can run and a check that fails on every run before the change and passes on every run after
+  it in at least one target-model cell, at the run counts below. Commit the results with the change, and say in the pull
+  request which cases ran and why the others did not. Where the runner cannot run any input on which an instruction
+  applies, name the instruction in the pull request and say why, instead of supplying that check. A change to a case's
+  checks re-runs its snippet over the committed results; a change to its `prompt.md` re-runs the case.
 - **A version bump alone re-runs nothing.** The cases are there to catch regressions, and the rule above already
   re-runs every case a change can reach. A model with no results yet runs every case its harness runs: a `codex` model,
   every Codex case.
@@ -95,10 +98,6 @@ consumer's `apm_modules/`.
 - **A failed check goes through `agent-instruction-authoring` rule *Name the class before fixing a failed case* before
   the skill text changes,** and the change through its rules *Check a change where it should not fire* and *Review a
   change without the case* before it is committed.
-- **In a skill that has cases, every instruction a change adds, or changes in what it asks or when it applies, gets a
-  check in a case that the results of the skill before the change fail and the results after it pass.** Where the
-  runner cannot run any input on which the instruction applies, the pull request names the instruction as untested and
-  says why.
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
 - **Commit results and draw conclusions from the target models, at least two runs per cell, at the runner's default
