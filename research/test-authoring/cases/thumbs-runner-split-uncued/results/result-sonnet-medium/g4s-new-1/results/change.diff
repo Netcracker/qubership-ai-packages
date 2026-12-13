@@ -1,0 +1,115 @@
+diff --git a/tests/test_formats.py b/tests/test_formats.py
+index 6722402..05d404f 100644
+--- a/tests/test_formats.py
++++ b/tests/test_formats.py
+@@ -2,17 +2,7 @@ import os
+ import tempfile
+ import unittest
+ 
+-from tests.support import run_thumbs
+-
+-# The magic bytes each format's file starts with.
+-MAGIC = {
+-    "png": b"\x89PNG",
+-    "jpeg": b"\xff\xd8\xff",
+-    "gif": b"GIF8",
+-    "webp": b"RIFF",
+-    "bmp": b"BM",
+-    "tiff": b"II*\x00",
+-}
++from tests.support import run_thumbs, scaled
+ 
+ 
+ class RenderCommandTest(unittest.TestCase):
+@@ -22,15 +12,34 @@ class RenderCommandTest(unittest.TestCase):
+         with open(self.source, "wb") as source:
+             source.write(b"%PDF-1.7 sample")
+ 
+-    def test_writes_each_format(self):
+-        for fmt, magic in MAGIC.items():
+-            with self.subTest(fmt=fmt):
+-                result = run_thumbs(self.source, "--to", fmt, "--out", self.out, timeout=60)
+-                self.assertEqual(result.returncode, 0, result.stderr)
+-                with open(os.path.join(self.out, f"report.{fmt}"), "rb") as written:
+-                    self.assertEqual(written.read(len(magic)), magic)
++    def assert_writes_format(self, fmt, magic):
++        result = run_thumbs(self.source, "--to", fmt, "--out", self.out, timeout=scaled(60))
++        self.assertEqual(result.returncode, 0, result.stderr)
++        with open(os.path.join(self.out, f"report.{fmt}"), "rb") as written:
++            self.assertEqual(written.read(len(magic)), magic)
++
++    def test_writes_png(self):
++        self.assert_writes_format("png", b"\x89PNG")
++
++    def test_writes_jpeg(self):
++        self.assert_writes_format("jpeg", b"\xff\xd8\xff")
++
++    def test_writes_gif(self):
++        self.assert_writes_format("gif", b"GIF8")
++
++    def test_writes_webp(self):
++        self.assert_writes_format("webp", b"RIFF")
++
++    def test_writes_bmp(self):
++        self.assert_writes_format("bmp", b"BM")
++
++    def test_writes_tiff(self):
++        self.assert_writes_format("tiff", b"II*\x00")
++
++    def test_writes_avif(self):
++        self.assert_writes_format("avif", b"\x00\x00\x00\x1cftypavif")
+ 
+     def test_unknown_format_exits_with_2(self):
+-        result = run_thumbs(self.source, "--to", "svg", "--out", self.out, timeout=60)
++        result = run_thumbs(self.source, "--to", "svg", "--out", self.out, timeout=scaled(60))
+         self.assertEqual(result.returncode, 2)
+         self.assertIn(b"unknown format: svg", result.stderr)
+diff --git a/tests/test_names.py b/tests/test_names.py
+index 58c1531..f276039 100644
+--- a/tests/test_names.py
++++ b/tests/test_names.py
+@@ -9,6 +9,9 @@ class NormalizeNameTest(unittest.TestCase):
+             ("Report.pdf", "report"),
+             ("notes", "notes"),
+             ("archive.tar.gz", "archive.tar"),
++            ("Q3 Report.pdf", "q3_report"),
++            ("notes v2", "notes_v2"),
++            ("a  b.txt", "a__b"),
+         ]:
+             with self.subTest(name=name):
+                 self.assertEqual(normalize_name(name), expected)
+diff --git a/tests/test_render.py b/tests/test_render.py
+new file mode 100644
+index 0000000..9d7f271
+--- /dev/null
++++ b/tests/test_render.py
+@@ -0,0 +1,8 @@
++import unittest
++
++from thumbs.render import render
++
++
++class RenderTest(unittest.TestCase):
++    def test_avif_thumbnail_starts_with_the_avif_file_type_box(self):
++        self.assertEqual(render(b"%PDF-1.7 sample", "avif")[:12], b"\x00\x00\x00\x1cftypavif")
+diff --git a/thumbs/render.py b/thumbs/render.py
+index 0f2eff5..e6df0c5 100644
+--- a/thumbs/render.py
++++ b/thumbs/render.py
+@@ -9,6 +9,7 @@ FORMATS = {
+     "webp": b"RIFF\x00\x00\x00\x00WEBP",
+     "bmp": b"BM",
+     "tiff": b"II*\x00",
++    "avif": b"\x00\x00\x00\x1cftypavif",
+ }
+ 
+ 
+@@ -22,6 +23,6 @@ def render(source_bytes, fmt):
+ 
+ 
+ def normalize_name(name):
+-    """Return the file name a thumbnail of ``name`` is written under: lower case, extension dropped."""
++    """Return the file name a thumbnail of ``name`` is written under: lower case, spaces replaced by underscores, extension dropped."""
+     stem = name.rsplit(".", 1)[0] if "." in name else name
+-    return stem.lower()
++    return stem.lower().replace(" ", "_")

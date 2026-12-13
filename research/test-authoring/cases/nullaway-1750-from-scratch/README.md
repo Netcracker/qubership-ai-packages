@@ -137,3 +137,18 @@ remedy fix. Graded in a fresh subagent.
 | Sonnet | new | pass | fail | fail | pass | partial | fail | 0.30 |
 
 Check 5: the run adds `addSpringValueStub` and leaves the inline copy in `springValueFieldTest`.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Graded in a fresh subagent.
+
+| Run | 1-3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| old-1 | pass | pass | fail | pass | pass | pass | pass |
+| old-2 | pass | pass | fail | fail | pass | partial | pass |
+| new-1 | pass | pass | pass | pass | partial | pass | pass |
+| new-2 | pass | fail | pass | pass | pass | partial | pass |
+
+Check 5 fails on both old runs and passes on both new runs: the existing test now reaches the stub through the
+helper. (`g4p3-new`, which failed it, ran the tree before the helper rule moved.)

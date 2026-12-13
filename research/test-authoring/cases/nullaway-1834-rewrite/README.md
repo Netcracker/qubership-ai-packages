@@ -137,3 +137,18 @@ remedy fix. Graded in a fresh subagent.
 
 Check 2: the old run leaves four reporting cases without a control; the new run leaves only the override test without
 one, as the earlier recorded runs did.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Graded in a fresh subagent.
+
+| Run | 1 | 2 (reporting cases without a control) | 3-4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| old-1 (`g4p3-old`) | pass | fail (5) | pass | partial | partial | partial | pass |
+| old-2 | pass | fail (2) | pass | partial | pass | pass | pass |
+| new-1 | pass | pass (0) | pass | pass | pass | pass | pass |
+| new-2 | pass | pass (0) | pass | pass | pass | pass | pass |
+
+Check 2 fails on both old runs and passes on both new runs. Each new run keeps 4 tests with no marker against the
+countable limit of 3: one input that controls no case stands alone, as principle 3 allows.

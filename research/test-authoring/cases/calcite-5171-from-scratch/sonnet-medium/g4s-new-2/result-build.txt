@@ -1,0 +1,307 @@
+on the fix: 55 tests ran, 0 failed
+on the base: 55 tests ran, 3 failed
+  Gradle exited with 1.
+  CoreQuidemTest.[2] sql/join-agg-transpose.iq
+  JoinAggregateTransposeRuleTest.testNoPullGlobalAggregateOverEmptyInput()
+  JoinAggregateTransposeRuleTest.testNoPullGlobalAggregateOverInputOfUnknownEmptiness()
+  Building Apache Calcite 1.43.0-SNAPSHOT
+  [0;31;1mFAILURE[0m   0,9sec, org.apache.calcite.test.[0;1mJoinAggregateTransposeRuleTest[0m > [0;1mtestNoPullGlobalAggregateOverEmptyInput()[0m
+      java.lang.AssertionError: 
+      Expected: is "\nLogicalProject(TOTAL_SAL=[$0], DNAME=[$1])\n  LogicalJoin(condition=[true], joinType=[inner])\n    LogicalAggregate(group=[{}], TOTAL_SAL=[SUM($0)])\n      LogicalProject(SAL=[$5])\n        LogicalFilter(condition=[false])\n          LogicalTableScan(table=[[scott, EMP]])\n    LogicalAggregate(group=[{}], DNAME=[MIN($0)])\n      LogicalProject(DNAME=[$1])\n        LogicalTableScan(table=[[scott, DEPT]])\n"
+           but: was "\nLogicalProject(TOTAL_SAL=[$0], DNAME=[$1])\n  LogicalProject(TOTAL_SAL=[$1], DNAME=[$0])\n    LogicalAggregate(group=[{1}], TOTAL_SAL=[SUM($0)])\n      LogicalJoin(condition=[true], joinType=[inner])\n        LogicalProject(SAL=[$5])\n          LogicalFilter(condition=[false])\n            LogicalTableScan(table=[[scott, EMP]])\n        LogicalAggregate(group=[{}], DNAME=[MIN($0)])\n          LogicalProject(DNAME=[$1])\n            LogicalTableScan(table=[[scott, DEPT]])\n"
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:18)
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:6)
+          at org.apache.calcite.test.RelOptFixture.checkPlanning(RelOptFixture.java:419)
+          at org.apache.calcite.test.RelOptFixture.check(RelOptFixture.java:346)
+          at org.apache.calcite.test.RelOptFixture.checkUnchanged(RelOptFixture.java:338)
+          [0;1mat org.apache.calcite.test.JoinAggregateTransposeRuleTest.testNoPullGlobalAggregateOverEmptyInput(JoinAggregateTransposeRuleTest.java:169)
+  [0m
+  [0;31;1mFAILURE[0m   0,9sec, org.apache.calcite.test.[0;1mJoinAggregateTransposeRuleTest[0m > [0;1mtestNoPullGlobalAggregateOverInputOfUnknownEmptiness()[0m
+      java.lang.AssertionError: 
+      Expected: is "\nLogicalProject(TOTAL_SAL=[$0], DNAME=[$1])\n  LogicalJoin(condition=[true], joinType=[inner])\n    LogicalAggregate(group=[{}], TOTAL_SAL=[SUM($0)])\n      LogicalProject(SAL=[$5])\n        LogicalTableScan(table=[[scott, EMP]])\n    LogicalAggregate(group=[{}], DNAME=[MIN($0)])\n      LogicalProject(DNAME=[$1])\n        LogicalTableScan(table=[[scott, DEPT]])\n"
+           but: was "\nLogicalProject(TOTAL_SAL=[$0], DNAME=[$1])\n  LogicalProject(TOTAL_SAL=[$1], DNAME=[$0])\n    LogicalAggregate(group=[{1}], TOTAL_SAL=[SUM($0)])\n      LogicalJoin(condition=[true], joinType=[inner])\n        LogicalProject(SAL=[$5])\n          LogicalTableScan(table=[[scott, EMP]])\n        LogicalAggregate(group=[{}], DNAME=[MIN($0)])\n          LogicalProject(DNAME=[$1])\n            LogicalTableScan(table=[[scott, DEPT]])\n"
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:18)
+          at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:6)
+          at org.apache.calcite.test.RelOptFixture.checkPlanning(RelOptFixture.java:419)
+          at org.apache.calcite.test.RelOptFixture.check(RelOptFixture.java:346)
+          at org.apache.calcite.test.RelOptFixture.checkUnchanged(RelOptFixture.java:338)
+          [0;1mat org.apache.calcite.test.JoinAggregateTransposeRuleTest.testNoPullGlobalAggregateOverInputOfUnknownEmptiness(JoinAggregateTransposeRuleTest.java:176)
+  [0m
+  [0;31;1mFAILURE[0m   0,9sec,    9 completed, [0;31;1m  2[0m failed,   0 skipped, org.apache.calcite.test.[0;31;1mJoinAggregateTransposeRuleTest[0m
+          [0;1m  6,2sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[1], [1] sql/agg.iq
+  [0;31;1mFAILURE[0m   0,1sec, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[2], [2] sql/join-agg-transpose.iq
+      org.opentest4j.AssertionFailedError: Files differ:
+      diff /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-txv3huos/session/core/build/resources/test/sql/join-agg-transpose.iq /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-txv3huos/session/core/build/quidem/CoreQuidemTest/test/sql/join-agg-transpose.iq
+      84,89c84,90
+      < +-----------+------------+
+      < | TOTAL_SAL | DNAME      |
+      < +-----------+------------+
+      < |           | ACCOUNTING |
+      < +-----------+------------+
+      < (1 row)
+      ---
+      > java.sql.SQLException: Error while executing SQL "select g.total_sal, d.dname
+      > from (select sum(sal) as total_sal from emp where false) g
+      > join (select min(dname) as dname from dept) d on true": There are not enough rules to produce a node with desired properties: convention=ENUMERABLE, sort=[].
+      > Missing conversion is LogicalProject[convention: NONE -> ENUMERABLE]
+      > There is 1 empty subset: rel#35346:RelSubset#1.ENUMERABLE.[0], the relevant part of the original plan is as follows
+      > 35320:LogicalProject(SAL=[$1])
+      >   35275:LogicalValues(subset=[rel#35319:RelSubset#0.NONE.[]], tuples=[[]])
+      90a92,282
+      > Root: rel#35333:RelSubset#7.ENUMERABLE.[]
+      > Original rel:
+      > LogicalProject(subset=[rel#35333:RelSubset#7.ENUMERABLE.[]], TOTAL_SAL=[$1], DNAME=[$0]): rowcount = 1.0, cumulative cost = {1.0 rows, 2.0 cpu, 0.0 io}, id = 35331
+      >   LogicalAggregate(subset=[rel#35330:RelSubset#6.NONE.[]], group=[{1}], TOTAL_SAL=[SUM($0)]): rowcount = 1.0, cumulative cost = {1.1375000476837158 rows, 0.0 cpu, 0.0 io}, id = 35329
+      >     LogicalJoin(subset=[rel#35328:RelSubset#5.NONE.[]], condition=[true], joinType=[inner]): rowcount = 1.0, cumulative cost = {1.0 rows, 0.0 cpu, 0.0 io}, id = 35327
+      >       LogicalProject(subset=[rel#35321:RelSubset#1.NONE.[0]], SAL=[$1]): rowcount = 1.0, cumulative cost = {1.0 rows, 1.0 cpu, 0.0 io}, id = 35320
+      >         LogicalValues(subset=[rel#35319:RelSubset#0.NONE.[]], tuples=[[]]): rowcount = 1.0, cumulative cost = {1.0 rows, 1.0 cpu, 0.0 io}, id = 35275
+      >       LogicalAggregate(subset=[rel#35326:RelSubset#4.NONE.[]], group=[{}], DNAME=[MIN($0)]): rowcount = 1.0, cumulative cost = {1.125 rows, 0.0 cpu, 0.0 io}, id = 35325
+      >         LogicalProject(subset=[rel#35324:RelSubset#3.NONE.[]], DNAME=[$1]): rowcount = 4.0, cumulative cost = {4.0 rows, 4.0 cpu, 0.0 io}, id = 35323
+      >           LogicalTableScan(subset=[rel#35322:RelSubset#2.NONE.[0]], table=[[scott, DEPT]]): rowcount = 4.0, cumulative cost = {4.0 rows, 5.0 cpu, 0.0 io}, id = 35259
+      > 
+      > Sets:
+      > Set#0, type: RecordType(SMALLINT EMPNO, DECIMAL(7, 2) SAL)
+      > 	rel#35319:RelSubset#0.NONE.[], best=null
+      > 		rel#35275:LogicalValues.NONE.[[0, 1], [1]](type=RecordType(SMALLINT EMPNO, DECIMAL(7, 2) SAL),tuples=[]), rowcount=1.0, cumulative cost={inf}
+      > 	rel#35337:RelSubset#0.ENUMERABLE.[], best=rel#35336
+      > 		rel#35336:EnumerableValues.ENUMERABLE.[[0, 1], [1]](type=RecordType(SMALLINT EMPNO, DECIMAL(7, 2) SAL),tuples=[]), rowcount=1.0, cumulative cost={1.0 rows, 1.0 cpu, 0.0 io}
+      > Set#1, type: RecordType(DECIMAL(7, 2) SAL)
+      > 	rel#35321:RelSubset#1.NONE.[0], best=null
+      > 		rel#35320:LogicalProject.NONE.[0](input=RelSubset#35319,exprs=[$1]), rowcount=1.0, cumulative cost={inf}
+      > 	rel#35339:RelSubset#1.ENUMERABLE.[], best=rel#35338
+      > 		rel#35338:EnumerableProject.ENUMERABLE.[](input=RelSubset#35337,exprs=[$1]), rowcount=1.0, cumulative cost={2.0 rows, 2.0 cpu, 0.0 io}
+      > 		rel#35347:AbstractConverter.ENUMERABLE.[0](input=RelSubset#35339,convention=ENUMERABLE,sort=[0]), rowcount=1.0, cumulative cost={inf}
+      > 	rel#35346:RelSubset#1.ENUMERABLE.[0], best=null
+      > 		rel#35347:AbstractConverter.ENUMERABLE.[0](input=RelSubset#35339,convention=ENUMERABLE,sort=[0]), rowcount=1.0, cumulative cost={inf}
+      > Set#2, type: RecordType(TINYINT DEPTNO, VARCHAR(14) DNAME, VARCHAR(13) LOC)
+      > 	rel#35322:RelSubset#2.NONE.[0], best=null
+      > 		rel#35259:LogicalTableScan.NONE.[0](table=[scott, DEPT]), rowcount=4.0, cumulative cost={inf}
+      > 	rel#35341:RelSubset#2.ENUMERABLE.[0], best=rel#35340
+      > 		rel#35340:EnumerableTableScan.ENUMERABLE.[0](table=[scott, DEPT]), rowcount=4.0, cumulative cost={4.0 rows, 5.0 cpu, 0.0 io}
+      > Set#3, type: RecordType(VARCHAR(14) DNAME)
+      > 	rel#35324:RelSubset#3.NONE.[], best=null
+      > 		rel#35323:LogicalProject.NONE.[](input=RelSubset#35322,exprs=[$1]), rowcount=4.0, cumulative cost={inf}
+      > 	rel#35343:RelSubset#3.ENUMERABLE.[], best=rel#35342
+      > 		rel#35342:EnumerableProject.ENUMERABLE.[](input=RelSubset#35341,exprs=[$1]), rowcount=4.0, cumulative cost={8.0 rows, 9.0 cpu, 0.0 io}
+      > Set#4, type: RecordType(VARCHAR(14) DNAME)
+      > 	rel#35326:RelSubset#4.NONE.[], best=null
+      > 		rel#35325:LogicalAggregate.NONE.[](input=RelSubset#35324,group={},DNAME=MIN($0)), rowcount=1.0, cumulative cost={inf}
+      > 	rel#35345:RelSubset#4.ENUMERABLE.[], best=rel#35344
+      > 		rel#35344:EnumerableAggregate.ENUMERABLE.[](input=RelSubset#35343,group={},DNAME=MIN($0)), rowcount=1.0, cumulative cost={9.125 rows, 9.0 cpu, 0.0 io}
+      > Set#5, type: RecordType(DECIMAL(7, 2) SAL, VARCHAR(14) DNAME)
+      > 	rel#35328:RelSubset#5.NONE.[], best=null
+      > 		rel#35327:LogicalJoin.NONE.[](left=RelSubset#35321,right=RelSubset#35326,condition=true,joinType=inner), rowcount=1.0, cumulative cost={inf}
+      > 	rel#35349:RelSubset#5.ENUMERABLE.[0], best=null
+      > 		rel#35348:EnumerableNestedLoopJoin.ENUMERABLE.[0](left=RelSubset#35346,right=RelSubset#35345,condition=true,joinType=inner), rowcount=1.0, cumulative cost={inf}
+      > 	rel#35350:RelSubset#5.ENUMERABLE.[], best=null
+      > 		rel#35348:EnumerableNestedLoopJoin.ENUMERABLE.[0](left=RelSubset#35346,right=RelSubset#35345,condition=true,joinType=inner), rowcount=1.0, cumulative cost={inf}
+      > Set#6, type: RecordType(VARCHAR(14) DNAME, DECIMAL(19, 2) TOTAL_SAL)
+      > 	rel#35330:RelSubset#6.NONE.[], best=null
+      > 		rel#35329:LogicalAggregate.NONE.[](input=RelSubset#35328,group={1},TOTAL_SAL=SUM($0)), rowcount=1.0, cumulative cost={inf}
+      > 	rel#35352:RelSubset#6.ENUMERABLE.[], best=null
+      > 		rel#35351:EnumerableAggregate.ENUMERABLE.[](input=RelSubset#35350,group={1},TOTAL_SAL=SUM($0)), rowcount=1.0, cumulative cost={inf}
+      > Set#7, type: RecordType(DECIMAL(19, 2) TOTAL_SAL, VARCHAR(14) DNAME)
+      > 	rel#35332:RelSubset#7.NONE.[], best=null
+      > 		rel#35331:LogicalProject.NONE.[](input=RelSubset#35330,exprs=[$1, $0]), rowcount=1.0, cumulative cost={inf}
+      > 	rel#35333:RelSubset#7.ENUMERABLE.[], best=null
+      > 		rel#35334:AbstractConverter.ENUMERABLE.[](input=RelSubset#35332,convention=ENUMERABLE,sort=[]), rowcount=1.0, cumulative cost={inf}
+      > 		rel#35353:EnumerableProject.ENUMERABLE.[](input=RelSubset#35352,exprs=[$1, $0]), rowcount=1.0, cumulative cost={inf}
+      > 
+      > Graphviz:
+      > digraph G {
+      > 	root [style=filled,label="Root"];
+      > 	subgraph cluster0{
+      > 		label="Set 0 RecordType(SMALLINT EMPNO, DECIMAL(7, 2) SAL)";
+      > 		rel35275 [label="rel#35275:LogicalValues.NONE.[[0, 1], [1]]\ntype=RecordType(SMALLINT EMPNO, DECIMAL(7, 2) SAL),tuples=[]\nrows=1.0, cost={inf}",shape=box]
+      > 		rel35336 [label="rel#35336:EnumerableValues.ENUMERABLE.[[0, 1], [1]]\ntype=RecordType(SMALLINT EMPNO, DECIMAL(7, 2) SAL),tuples=[]\nrows=1.0, cost={1.0 rows, 1.0 cpu, 0.0 io}",color=blue,shape=box]
+      > 		subset35319 [label="rel#35319:RelSubset#0.NONE.[]"]
+      > 		subset35337 [label="rel#35337:RelSubset#0.ENUMERABLE.[]"]
+      > 	}
+      > 	subgraph cluster1{
+      > 		label="Set 1 RecordType(DECIMAL(7, 2) SAL)";
+      > 		rel35320 [label="rel#35320:LogicalProject\ninput=RelSubset#35319,exprs=[$1]\nrows=1.0, cost={inf}",shape=box]
+      > 		rel35338 [label="rel#35338:EnumerableProject\ninput=RelSubset#35337,exprs=[$1]\nrows=1.0, cost={2.0 rows, 2.0 cpu, 0.0 io}",color=blue,shape=box]
+      > 		rel35347 [label="rel#35347:AbstractConverter\ninput=RelSubset#35339,convention=ENUMERABLE,sort=[0]\nrows=1.0, cost={inf}",shape=box]
+      > 		subset35321 [label="rel#35321:RelSubset#1.NONE.[0]"]
+      > 		subset35339 [label="rel#35339:RelSubset#1.ENUMERABLE.[]"]
+      > 		subset35346 [label="rel#35346:RelSubset#1.ENUMERABLE.[0]",color=red]
+      > 		subset35339 -> subset35346;	}
+      > 	subgraph cluster2{
+      > 		label="Set 2 RecordType(TINYINT DEPTNO, VARCHAR(14) DNAME, VARCHAR(13) LOC)";
+      > 		rel35259 [label="rel#35259:LogicalTableScan\ntable=[scott, DEPT]\nrows=4.0, cost={inf}",shape=box]
+      > 		rel35340 [label="rel#35340:EnumerableTableScan\ntable=[scott, DEPT]\nrows=4.0, cost={4.0 rows, 5.0 cpu, 0.0 io}",color=blue,shape=box]
+      > 		subset35322 [label="rel#35322:RelSubset#2.NONE.[0]"]
+      > 		subset35341 [label="rel#35341:RelSubset#2.ENUMERABLE.[0]"]
+      > 	}
+      > 	subgraph cluster3{
+      > 		label="Set 3 RecordType(VARCHAR(14) DNAME)";
+      > 		rel35323 [label="rel#35323:LogicalProject\ninput=RelSubset#35322,exprs=[$1]\nrows=4.0, cost={inf}",shape=box]
+      > 		rel35342 [label="rel#35342:EnumerableProject\ninput=RelSubset#35341,exprs=[$1]\nrows=4.0, cost={8.0 rows, 9.0 cpu, 0.0 io}",color=blue,shape=box]
+      > 		subset35324 [label="rel#35324:RelSubset#3.NONE.[]"]
+      > 		subset35343 [label="rel#35343:RelSubset#3.ENUMERABLE.[]"]
+      > 	}
+      > 	subgraph cluster4{
+      > 		label="Set 4 RecordType(VARCHAR(14) DNAME)";
+      > 		rel35325 [label="rel#35325:LogicalAggregate\ninput=RelSubset#35324,group={},DNAME=MIN($0)\nrows=1.0, cost={inf}",shape=box]
+      > 		rel35344 [label="rel#35344:EnumerableAggregate\ninput=RelSubset#35343,group={},DNAME=MIN($0)\nrows=1.0, cost={9.125 rows, 9.0 cpu, 0.0 io}",color=blue,shape=box]
+      > 		subset35326 [label="rel#35326:RelSubset#4.NONE.[]"]
+      > 		subset35345 [label="rel#35345:RelSubset#4.ENUMERABLE.[]"]
+      > 	}
+      > 	subgraph cluster5{
+      > 		label="Set 5 RecordType(DECIMAL(7, 2) SAL, VARCHAR(14) DNAME)";
+      > 		rel35327 [label="rel#35327:LogicalJoin\nleft=RelSubset#35321,right=RelSubset#35326,condition=true,joinType=inner\nrows=1.0, cost={inf}",shape=box]
+      > 		rel35348 [label="rel#35348:EnumerableNestedLoopJoin\nleft=RelSubset#35346,right=RelSubset#35345,condition=true,joinType=inner\nrows=1.0, cost={inf}",shape=box]
+      > 		subset35328 [label="rel#35328:RelSubset#5.NONE.[]"]
+      > 		subset35349 [label="rel#35349:RelSubset#5.ENUMERABLE.[0]"]
+      > 		subset35350 [label="rel#35350:RelSubset#5.ENUMERABLE.[]"]
+      > 		subset35350 -> subset35349;	}
+      > 	subgraph cluster6{
+      > 		label="Set 6 RecordType(VARCHAR(14) DNAME, DECIMAL(19, 2) TOTAL_SAL)";
+      > 		rel35329 [label="rel#35329:LogicalAggregate\ninput=RelSubset#35328,group={1},TOTAL_SAL=SUM($0)\nrows=1.0, cost={inf}",shape=box]
+      > 		rel35351 [label="rel#35351:EnumerableAggregate\ninput=RelSubset#35350,group={1},TOTAL_SAL=SUM($0)\nrows=1.0, cost={inf}",shape=box]
+      > 		subset35330 [label="rel#35330:RelSubset#6.NONE.[]"]
+      > 		subset35352 [label="rel#35352:RelSubset#6.ENUMERABLE.[]"]
+      > 	}
+      > 	subgraph cluster7{
+      > 		label="Set 7 RecordType(DECIMAL(19, 2) TOTAL_SAL, VARCHAR(14) DNAME)";
+      > 		rel35331 [label="rel#35331:LogicalProject\ninput=RelSubset#35330,exprs=[$1, $0]\nrows=1.0, cost={inf}",shape=box]
+      > 		rel35334 [label="rel#35334:AbstractConverter\ninput=RelSubset#35332,convention=ENUMERABLE,sort=[]\nrows=1.0, cost={inf}",shape=box]
+      > 		rel35353 [label="rel#35353:EnumerableProject\ninput=RelSubset#35352,exprs=[$1, $0]\nrows=1.0, cost={inf}",shape=box]
+      > 		subset35332 [label="rel#35332:RelSubset#7.NONE.[]"]
+      > 		subset35333 [label="rel#35333:RelSubset#7.ENUMERABLE.[]"]
+      > 	}
+      > 	root -> subset35333;
+      > 	subset35319 -> rel35275;
+      > 	subset35337 -> rel35336[color=blue];
+      > 	subset35321 -> rel35320; rel35320 -> subset35319;
+      > 	subset35339 -> rel35338[color=blue]; rel35338 -> subset35337[color=blue];
+      > 	subset35346 -> rel35347; rel35347 -> subset35339;
+      > 	subset35322 -> rel35259;
+      > 	subset35341 -> rel35340[color=blue];
+      > 	subset35324 -> rel35323; rel35323 -> subset35322;
+      > 	subset35343 -> rel35342[color=blue]; rel35342 -> subset35341[color=blue];
+      > 	subset35326 -> rel35325; rel35325 -> subset35324;
+      > 	subset35345 -> rel35344[color=blue]; rel35344 -> subset35343[color=blue];
+      > 	subset35328 -> rel35327; rel35327 -> subset35321[label="0"]; rel35327 -> subset35326[label="1"];
+      > 	subset35349 -> rel35348; rel35348 -> subset35346[label="0"]; rel35348 -> subset35345[label="1"];
+      > 	subset35330 -> rel35329; rel35329 -> subset35328;
+      > 	subset35352 -> rel35351; rel35351 -> subset35350;
+      > 	subset35332 -> rel35331; rel35331 -> subset35330;
+      > 	subset35333 -> rel35334; rel35334 -> subset35332;
+      > 	subset35333 -> rel35353; rel35353 -> subset35352;
+      > }
+      > 	at org.apache.calcite.avatica.Helper.createException(Helper.java:56)
+      > 	at org.apache.calcite.avatica.Helper.createException(Helper.java:41)
+      > 	at org.apache.calcite.avatica.AvaticaStatement.executeInternal(AvaticaStatement.java:164)
+      > 	at org.apache.calcite.avatica.AvaticaStatement.executeQuery(AvaticaStatement.java:228)
+      > 	at net.hydromatic.quidem.Quidem.checkResult(Quidem.java:317)
+      > 	at net.hydromatic.quidem.Quidem.access$2600(Quidem.java:54)
+      > 	at net.hydromatic.quidem.Quidem$ContextImpl.checkResult(Quidem.java:1778)
+      > 	at net.hydromatic.quidem.Quidem$CheckResultCommand.execute(Quidem.java:985)
+      > 	at net.hydromatic.quidem.Quidem$CompositeCommand.execute(Quidem.java:1522)
+      > 	at net.hydromatic.quidem.Quidem.execute(Quidem.java:204)
+      > 	at org.apache.calcite.test.QuidemTest.checkRun(QuidemTest.java:353)
+      > 	at org.apache.calcite.test.QuidemTest.test(QuidemTest.java:543)
+      > 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+      > 	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+      > 	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)
+      > 	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+      > 	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+      > 	at org.junit.jupiter.engine.extension.SameThreadTimeoutInvocation.proceed(SameThreadTimeoutInvocation.java:45)
+      > 	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+      > 	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+      > 	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestTemplateMethod(TimeoutExtension.java:94)
+      > 	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+      > 	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+      > 	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+      > 	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+      > 	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+      > 	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+      > 	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+      > 	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+      > 	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)
+      > 	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+      > 	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)
+      > 	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)
+      > 	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)
+      > 	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+      > 	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+      > 	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+      > 	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+      > 	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+      > 	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+      > 	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+      > 	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+      > 	at org.junit.platform.engine.support.hierarchical.ForkJoinPoolHierarchicalTestExecutorService$ExclusiveTask.exec(ForkJoinPoolHierarchicalTestExecutorService.java:274)
+      > 	at org.junit.platform.engine.support.hierarchical.ForkJoinPoolHierarchicalTestExecutorService$ExclusiveTask.execSync(ForkJoinPoolHierarchicalTestExecutorService.java:247)
+      > 	at org.junit.platform.engine.support.hierarchical.ForkJoinPoolHierarchicalTestExecutorService.submit(ForkJoinPoolHierarchicalTestExecutorService.java:148)
+      > 	at org.junit.platform.engine.support.hierarchical.NodeTestTask$DefaultDynamicTestExecutor.execute(NodeTestTask.java:231)
+      > 	at org.junit.platform.engine.support.hierarchical.NodeTestTask$DefaultDynamicTestExecutor.execute(NodeTestTask.java:209)
+      > 	at org.junit.jupiter.engine.descriptor.TestTemplateTestDescriptor.execute(TestTemplateTestDescriptor.java:142)
+      > 	at org.junit.jupiter.engine.descriptor.TestTemplateTestDescriptor.lambda$execute$2(TestTemplateTestDesc (stack truncated)
+      
+          at app//org.apache.calcite.test.QuidemTest.checkRun(QuidemTest.java:361)
+          at app//org.apache.calcite.test.QuidemTest.test(QuidemTest.java:543)
+          [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinTask.doExec(ForkJoinTask.java:387)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinPool$WorkQueue.topLevelExec(ForkJoinPool.java:1312)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinPool.scan(ForkJoinPool.java:1843)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:1808)
+  [0m        [0;0;90mat java.base@21.0.9/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:188)
+  [0m
+          [0;1m  7,1sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[17], [17] sql/sub-query.iq
+          [0;1m  4,1sec[0m, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m[28], [28] sql/sort.iq
+  [0;31;1mFAILURE[0m  30,9sec,   46 completed, [0;31;1m  1[0m failed,   0 skipped, org.apache.calcite.test.[0;1mCoreQuidemTest[0m > [0;1mtest(String)[0m
+  [0;31;1mFAILURE[0m  30,9sec,   46 completed, [0;31;1m  1[0m failed,   0 skipped, org.apache.calcite.test.[0;31;1mCoreQuidemTest[0m
+  [0;31;1mFAILURE[0m  31,3sec,   55 completed, [0;31;1m  3[0m failed,   0 skipped, [0;31;1mGradle Test Run :core:test[0m
+  
+  55 tests completed, 3 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':core:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-txv3huos/session/core/build/reports/tests/test/index.html
+  
+  BUILD FAILED in 34s

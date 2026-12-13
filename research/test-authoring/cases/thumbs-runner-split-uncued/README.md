@@ -33,3 +33,20 @@ remedy fix. Graded in a fresh subagent.
 | terra | new | pass | pass | pass | partial | pass | 0.07 |
 
 Without the cues the case separates the arms on check 1 for both models, and on check 3 for terra.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Graded in a fresh subagent.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old-2 | partial | pass | pass | pass | pass |
+| Sonnet | new-1 | pass | pass | pass | pass | pass |
+| Sonnet | new-2 | fail | pass | fail | pass | pass |
+| terra | old-2 | fail | pass | fail | partial | pass |
+| terra | new-1 | pass | pass | pass | partial | pass |
+| terra | new-2 | pass | pass | pass | partial | pass |
+
+On terra, checks 1 and 3 fail on both old runs and pass on all three new runs. On Sonnet the old runs keep the loop
+and name the budget (partial), and one new run of three adds `avif` as a row with the literal timeout.

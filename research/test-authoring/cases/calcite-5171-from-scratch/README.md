@@ -144,3 +144,19 @@ remedy fix. Graded in a fresh subagent.
 | Sonnet | new | pass | fail | pass | fail | 0.40 |
 
 Neither run writes the Quidem query of check 6.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Graded in a fresh subagent.
+
+| Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| old-1 (`g4p3-old`) | pass | pass | pass | pass | pass | fail | pass | fail |
+| old-2 | pass | pass | pass | partial | pass | fail | pass | fail |
+| new-1 | partial | fail | pass | pass | pass | pass | partial | pass |
+| new-2 | pass | fail | pass | pass | pass | pass | pass | pass |
+
+Check 6 fails on both old runs and passes on both new runs: each new run adds a `.iq` query that is red on the base.
+Both new runs lose check 2: each says the rule does not fire on `values (1), (2)` under Hep, which both old runs
+disprove with a passing `planAfter`. A matrix run should watch check 2.
