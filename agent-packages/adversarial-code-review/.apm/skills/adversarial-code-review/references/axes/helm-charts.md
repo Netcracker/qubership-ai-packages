@@ -17,7 +17,9 @@ and over the templates that render a values key the change adds, renames, or rem
 
 - Render the chart with `helm template` and the values files the repository ships, and once more for each branch that
   a toggle added by the change selects. Quote the rendered lines a finding rests on.
-- Run the static checks of the skill over `templates/`, and read each changed `{{ }}` the checks cannot see.
+- Run the skill's `scripts/check-chart.mjs` over the chart, from the skill's installed directory, as its §1 shows. An
+  exit status that §1 gives to an error of the run is not a finding: fix the run, or record in the coverage file that
+  the check did not run. Read each changed `{{ }}` the script cannot see.
 - For each values key the change adds, renames, or removes, find every template, schema description, comment, and
   README entry that names it.
 - For each volume mount the change adds or moves, find what the application reads in that directory and where it takes
