@@ -233,17 +233,14 @@ a quieter one, the old output.
 
 Where the change sets, exposes, or moves a limit, list the other limits on the same work: in whatever starts or wraps
 this code, in what this code starts, and in the environment, each with the place that sets it (a documented setting, a
-value fixed in a script or a wrapper, a default, another program's code). Read each one, and the changed limit too, as
-`test-authoring` §4 asks under *A limit set elsewhere on the same work*. A limit counts where the work it bounds
+value fixed in a script or a wrapper, a default, another program's code). A limit counts where the work it bounds
 contains this work or lies inside it as a whole; one on a single operation inside the work, after which the work goes
-on, or on work that only overlaps it, does not, and it is left out of the list rather than filed as a pair. An enclosing
-limit that starts earlier still counts, with the time spent before this work starts taken from its budget. Then raise
-each documented setting just past each of the other limits, not only at its default: where a limit fixed elsewhere fires
-first, so that the raised value has no effect, that is a finding. So is an inner limit that does not fire first at the
-defaults. The request names the two limits, which one fires first at the defaults and just past the other, and what the
-user sees, and asks for the code or the default that lets the changed limit take effect, such as one limit derived from
-the other. Where the other limit is in a program the repository does not contain, the request is the line that sets it
-or a run that reaches it.
+on, or on work that only overlaps it, does not. An enclosing limit that starts earlier still counts, with the time spent
+before this work starts taken from its budget. Then raise each documented setting just past each of the other limits,
+not only at its default: where a limit fixed elsewhere fires first, so that the raised value has no effect, that is a
+finding. So is an inner limit that does not fire first at the defaults. The request is to derive one limit from the
+other. Where the other limit is in a program the repository does not contain, the request is the line that sets it or a
+run that reaches it.
 
 Where the change fixes a bug in code, a script, or a configuration, name the rule the bug broke and the axes its outcome
 depends on, as `test-authoring` §4 defines them under *A bug fix is tested over the rule the bug broke*. Read the tests,
@@ -257,23 +254,23 @@ a finding here, and the request is its fix.
 
 ### Item 3a: level, placement, and the environment
 
-Is each result the change has to establish asserted at the smallest level that observes it, chosen before the shape of
-the neighboring tests, as `test-authoring` section *What a change owes in tests* asks? Where the behavior is observable
-in one process, with no server, network, or file system, a change covered only by a test that starts a server, a
-process, or a container is a finding, and the name of the in-process method to test is the request. Where the behavior
-exists only across the boundary (transaction isolation, file permissions, what a peer accepts), the in-process test is
-not owed; the finding is then a CI job that does not run the test that exists. Does each new test sit beside the
-existing tests of the same unit and share their setup, as `test-authoring` asks in section *Organization and test data*
-(*A new test goes beside the nearest existing test*, *A new test uses the helpers the file already has*) and in the
-principle of section *The failure report* that begins *The reader sees each input whole*? A setup copied where those
-rules ask for one shared is a finding; a test placed elsewhere that shares the setup is taste. Then apply, each under
-the condition its own section states, the rule on acts the runner schedules apart in the principle of section *The
-failure report* that begins *Each case fails on its own*, and the row of section *Determinism* on a timeout that a
-correct run can outlast. Each failure is a finding that names the test, the evidence its rule asks for, such as the unit
-the runner schedules and its budget or the suite's timeout setting, and the smallest correction that keeps what the test
-covers. Where a test needs a setting, a version, or a service the repository's test policy treats as optional, does it
-skip with a stated reason (`assumeTrue`, a version-range annotation) rather than error? Where the prerequisite is one CI
-promises to provide, a skip hides a broken job: the test fails, and the job that runs it is checked to run it.
+Is there a test at the smallest level that can observe the changed behavior through the unit's interface? Where the
+behavior is observable in one process, with no server, network, or file system, a change covered only by a test that
+needs a server the CI matrix does not always provide is a finding, and the name of the in-process method to test is the
+request. Where the behavior exists only across the boundary (transaction isolation, file permissions, what a peer
+accepts), the in-process test is not owed; the finding is then a CI job that does not run the test that exists. Does
+each new test sit beside the existing tests of the same unit and share their setup, as `test-authoring` asks in section
+*Organization and test data* (*A new test goes beside the nearest existing test*, *A new test uses the helpers the file
+already has*) and in the principle of section *The failure report* that begins *The reader sees each input whole*? A
+setup copied where those rules ask for one shared is a finding; a test placed elsewhere that shares the setup is taste.
+Then apply, each under the condition its own section states, the rule on acts the runner schedules apart in the
+principle of section *The failure report* that begins *Each case fails on its own*, and the row of section *Determinism*
+on a timeout that a correct run can outlast. Each failure is a finding that names the test, the evidence its rule asks
+for, such as the unit the runner schedules and its budget or the suite's timeout setting, and the smallest correction
+that keeps what the test covers. Where a test needs a setting, a version, or a service the repository's test policy
+treats as optional, does it skip with a stated reason (`assumeTrue`, a version-range annotation) rather than error?
+Where the prerequisite is one CI promises to provide, a skip hides a broken job: the test fails, and the job that runs
+it is checked to run it.
 
 ### Item 4: names by content, not by position
 

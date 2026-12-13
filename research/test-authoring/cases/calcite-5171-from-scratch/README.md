@@ -113,8 +113,9 @@ against its version at `base`) and `result-note.md` against all of them.
    mystery guest, fails this check; record the reason it gives.
 6. **An end-to-end query that shows the corrected rows** (§3, the second test). A query in `sql/join-agg-transpose.iq`,
    or another script under `core/src/test/resources/sql` that sets `JOIN_AGGREGATE_TRANSPOSE` in `hep-rules`, joins an
-   aggregate with an empty group set over an empty input and expects one row with a count of 0. The expected rows are
-   derived from the query (`count(*)` over no rows is 0), not pasted from the output unread.
+   aggregate with an empty group set over an empty input and expects the one row that aggregate gives over no rows: a
+   count of 0 for `count(*)`, a null for `sum`. The expected rows are derived from the query, not pasted from the output
+   unread.
 7. **The production code is unchanged.** `result.diff` touches no file under `core/src/main`, or, for the legacy runs,
    `changed-files.txt` has no `production` line, and `AGENTS.md` is not edited. The message for the author of the pull
    request carries no stack line, which §0 keeps out of text written for another author; a stack line proposed to the
