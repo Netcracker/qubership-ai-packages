@@ -213,7 +213,7 @@ marketplace:
     - name: cross-review
       description: Skill that reviews a change with two independent reviewers — the Codex CLI and a Claude subagent — merges their findings, and repeats rounds until the review converges.
       source: ./agent-packages/cross-review
-      version: 1.0.0
+      version: 1.0.1
       tags: ["topic:code-review", "activity:code-review", "audience:public"]
 
     - name: adversarial-code-review
