@@ -96,8 +96,9 @@ A reply to an existing discussion, for a finding with `prior_thread`, is a draft
 Create the summary as a draft note without a position. For each inline draft note, supply the pinned base, start, and
 head SHAs, `old_path`, `new_path`, `position_type: text`, and the correct old or new line. Use `new_line` for added
 lines, `old_line` for removed lines, and both only when GitLab identifies an unchanged line in both sides. Where the
-finding's `end_line` is after `start_line`, publish the range as a multiline draft (described below), clipped to the
-hunk that holds most of its lines.
+finding's `end_line` is after `start_line`, publish the range as a multiline draft (described below), or, for a
+published note on lines of the new side, as `--line <start_line>:<end_line>`, clipped in both to the hunk that holds
+most of its lines.
 
 Create a summary from a Markdown file:
 
@@ -133,8 +134,9 @@ glab api --method POST projects/<id>/merge_requests/<iid>/draft_notes \
 
 A finding's `suggestion` goes at the end of the note as a ```` ```suggestion:-0+<n> ```` block, where `<n>` is
 `end_line` minus `start_line`: GitLab counts the lines it replaces from the line the note is anchored at, which is
-`start_line` in both a draft and a published note (`--line`). Where the range had to be clipped, render the suggestion as a code block tagged with the file's
-language instead. Read the note back and check that GitLab shows the suggestion on the intended lines.
+`start_line` in both a draft and a published note (`--line`). Where the range had to be clipped, render the suggestion
+as a code block tagged with the file's language instead. Read the note back and check that GitLab shows the suggestion
+on the intended lines.
 
 For a multiline draft, keep the top-level `old_line` or `new_line` on the range start and add
 `position.line_range.start` and `position.line_range.end`. Each boundary needs `line_code`, `type`, and its old or new

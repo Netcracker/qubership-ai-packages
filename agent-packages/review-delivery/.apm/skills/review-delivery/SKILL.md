@@ -67,11 +67,11 @@ Never write `Coverage: complete`.
 **One finding**, in an email and on a platform: the first line, then each part below that is not empty.
 
 ```markdown
-**F36 minor** The no-usable-key error copies every skipped key's reason, unbounded and unescaped, into each failed load.
+**F36 minor** The import error copies every rejected row's reason, unbounded and unescaped, into each failed batch.
 
-Problem: a 1 MiB JWKS gives a 26.8 MB error; a raw newline from `kty` reaches the log as is; the warning already listed the same keys.
+Problem: a batch of 50000 bad rows gives a 9 MB error; a raw newline from a CSV field reaches the log as is; the warning already listed the same rows.
 
-Proposed solution: cap the list at N reasons with "and M more", quote each with %q, and drop the list from the error or from the warning.
+Proposed solution: cap the list at N reasons with "and M more", quote each value, and drop the list from the error or from the warning.
 ```
 
 - The first line is the tag and the claim. A collapsed thread and a notification email show only that line, so the
@@ -105,13 +105,12 @@ Proposed solution: cap the list at N reasons with "and M more", quote each with 
   else, a code block tagged with the file's language. A nit about a comment is usually the first line and this block:
 
   ````markdown
-  **F28 nit** "A lambda's declared return type" reads as the returned lambda's, but the type meant is that of the functional interface method the `return` is in.
+  **F28 nit** "The lease's expiry" reads as the client's copy of the lease, but the expiry meant is the one the server records.
 
   ```suggestion
-        // Lambda parameter checking needs the target's nested annotations in the cache. Inside a
-        // lambda, the functional interface method may declare a type variable such as R as its
-        // return type, so recover the instantiated type from the parent context before caching
-        // the returned lambda.
+        // The server records the lease's expiry when it grants the lease. Renew before that
+        // time minus the clock skew the server allows, not before the expiry the client
+        // computed from its own clock.
   ```
   ````
 - `retest` is not rendered here: the ledger and the next round read it from `review.json`.
@@ -179,8 +178,7 @@ authorizes no issue. Where the user agrees, for each finding:
 3. Set the finding's `follow_up_url` in `review.json`, and render the ledger again.
 
 Where the user declines, a `preexisting` finding stays in the chat report and the ledger, and is not published: a
-comment that names an old defect with no issue to track it asks the author for a fix the change does not owe. A
-`split_out` finding is published as above, without the `Follow-up:` line.
+comment that names an old defect with no issue to track it asks the author for a fix the change does not owe.
 
 A `stack` finding belongs to the request its `introduced_by.request` names. The chat report lists it under that
 request and offers to review that request together with this one, as a stack: the stack review moves the finding to
@@ -314,11 +312,11 @@ the state of the submitted review (approved, or changes requested) shows the dec
 `REVIEW_INCOMPLETE`, which no review state shows. The rest of the general comment is only these parts, in this order:
 
 ```markdown
-Out of scope: rules of ADR-0091 to ADR-0096 that #202 and #232 implement.
+Out of scope: the retry rules of `docs/decisions/0012-retries.md`, which an earlier request implements.
 
-Two things block the merge for me. A key that fails to parse now drops every key of its realm (F31), and no test reloads a realm whose source fails (F33).
+Two things block the merge for me. An invoice with no line items now fails the export of its whole batch (F31), and no test exports a batch that holds such an invoice (F33).
 
-F35 and F47 are one change: build the realm summary line in a fixed order, and pin the whole line in its test. The rest are small.
+F35 and F47 are one change: build the batch summary line in a fixed order, and pin the whole line in its test. The rest are small.
 
 **Not inline**
 
@@ -326,7 +324,7 @@ F35 and F47 are one change: build the realm summary line in a fixed order, and p
 
 Problem: …
 
-**F50 nit** `internal/token/keys/timing_test.go:122`, outside the diff: the comment on publish says it sets "the JWKS of every source", which no longer holds for realms.
+**F50 nit** `internal/billing/export_test.go:122`, outside the diff: the comment on flush says it writes "every invoice of the day", which no longer holds for batches.
 
 Reviewed at [`0c8d9fd3`](https://github.com/<owner>/<repo>/compare/3c85f644...0c8d9fd3).
 ```
@@ -374,8 +372,8 @@ comment loses its code spans.
 For every platform write:
 
 1. Reread the platform revision. If any of its commits differs from `revision` (`base`, `head`, and on GitLab `start`),
-   stop: the findings describe a diff that is gone, and the review has to run again. For a discussion write, also reread
-   the thread and skip a duplicate action.
+   stop: the positions and the diff were computed against that revision, and the review has to run again. For a
+   discussion write, also reread the thread and skip a duplicate action.
 2. Treat a reply and a resolve or reopen as separate writes. After posting a required explanation, restart at step 1
    before changing the thread's state. Keep drafts unpublished unless submission was explicitly authorized.
 3. Read back each write: the exact review, note, or discussion ID, content, state, revision, path, side, and line

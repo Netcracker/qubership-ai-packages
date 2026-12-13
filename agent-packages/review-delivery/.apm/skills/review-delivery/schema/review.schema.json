@@ -594,7 +594,7 @@
             "string",
             "null"
           ],
-          "description": "The issue that tracks a preexisting defect, set by delivery once the issue exists."
+          "description": "The issue that tracks a preexisting defect or the separate change of a split_out finding, set by delivery once the issue exists."
         }
       },
       "allOf": [
