@@ -28,9 +28,10 @@ what each line of its reports means.
 Start from `<work>/measure/README.md`, which says what ran. Where the reviewed head does not build, or a test the change
 touches fails on it, that is a `major` finding, with the output from `<work>/measure/` as `fact`.
 
-Where `<work>/measure/` holds reports, read them before the tests. Every changed line no test executes, every changed
-branch the report lists as not taken, and every live mutant on a changed line (one that survived, or that no test
-reached) either goes into a finding or is set aside with its reason:
+Where `<work>/measure/` holds reports, read them before the tests, and read the verdicts of a mutation report by
+`test-authoring`'s `references/mutation-tools.md`, which says what each verdict of each tool means. Every changed line
+no test executes, every changed branch the report lists as not taken, and every live mutant on a changed line (one that
+survived, or that no test reached) either goes into a finding or is set aside with its reason:
 
 - It goes into a finding when the line carries behavior the change adds or claims: no test would fail if that behavior
   broke. Group by behavior, not by line: five mutants on one predicate that no test asserts are one finding, and its
@@ -38,7 +39,7 @@ reached) either goes into a finding or is set aside with its reason:
 - It is set aside when the mutant is equivalent (say why), when the line only logs, or when the line carries a
   `diff-coverage: ignore` marker whose reason holds. A marker whose reason does not hold is a finding.
 - It is set aside as well when a test the tools did not run (`<work>/measure/README.md` lists them) executes the line or
-  would kill the mutant; name that test.
+  would kill the mutant; name that test. So is a verdict that the reference reads as no information.
 
 A killed mutant shows that some test fails on that single mutation. It does not show that the test written for a claimed
 case checks that case, so the check above still applies to every claimed case.
