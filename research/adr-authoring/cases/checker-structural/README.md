@@ -46,9 +46,11 @@ input, which gives ADR-0012 R2 `Conforms` in Change A; it fails check 2, and che
 
 ## Results
 
-These results also stand for tree `f981d689`, the final tree of #267, which changes from the trees they ran on only the
-examples of Retelling of the code, of a chosen value, and of how the system is tested. The input of this case holds none
-of the old or the new examples.
+Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt-6.1-terra at the runner's default
+effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all seven checks. The
+Opus and Sonnet results below also stand for `ee110b87`: this change adds to "Confirmation and implementation notes"
+sentences on a test of another rule, on implementation notes, and on a machine-readable artifact, and the checker reads
+none of them to give a verdict on this input's import rule.
 
 Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "Confirmation and implementation notes" gained sentences about

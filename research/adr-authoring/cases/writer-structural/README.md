@@ -74,9 +74,11 @@ check 12 alone.
 
 ## Results
 
-These results also stand for tree `f981d689`, the final tree of #267, which changes from the trees they ran on only the
-examples of Retelling of the code, of a chosen value, and of how the system is tested. The input of this case holds none
-of the old or the new examples.
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
+on tree `ee110b87`, pass all twelve checks. Five of the six records of Request 2 cite no rule of ADR-0012, so checks 11
+and 12 pass without one; Opus r2 cites "the `net/http` import rule of ADR-0012 R2" by its subject. `check.py` fails
+Sonnet r1 on check 8, whose term "refuse a token" defines the HTTP 401; it passes by reading.
 
 Runs of 2026-11-16 on tree `36fdf375`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells

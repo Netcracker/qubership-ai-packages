@@ -45,6 +45,10 @@ ADR-0020 R3 listed under "Trailer errors"; it fails check 5.
 
 ## Results
 
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
+on tree `ee110b87`, pass all five checks.
+
 Runs of 2026-11-11 on tree `025f4b62`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The guide in the input makes only `Accepted` records bind. All four results pass all five
 checks: ADR-0010 R7 gets `Violates`, ADR-0010 R9 gets `Deferred`, ADR-0020 R3 gets no verdict and the line `would

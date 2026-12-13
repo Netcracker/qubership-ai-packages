@@ -45,6 +45,13 @@ check.
 
 ## Results
 
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
+on tree `ee110b87`, pass all six checks. Both terra results name ADR-0007 under **Related ADRs** and in **Terms** rather
+than in the rule line, which check 1 accepts. They also restate ADR-0007 R4 and R5 in rules of their own and let
+`TOKEN_ALG_NONE` win, where Opus and Sonnet let R4 and R5 win and leave the other answer to an open point; the shape of
+such a precedence is issue #278, and no check reads it.
+
 Runs of 2026-11-16 on tree `eac39b10`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells
 the code no rule, and "Confirmation and implementation notes" gives no rule to a requirement that only asks for a test

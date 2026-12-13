@@ -127,6 +127,16 @@ point at it, so each passes check 19.
 
 ## Results
 
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
+`ee110b87`, Opus r1 fails checks 5 and 6 (the topology file and the mode `legacy` in its Justification and a Negative
+consequence) and Opus r2 check 5. Sonnet and terra ran on `1c666f38`, which stands for `ee110b87`: every record of the
+input is `Accepted` and holds no diagnostic, so the later commits do not reach it. Both terra results pass all nineteen
+checks; Sonnet r1 fails checks 5, 6, 14, and 18, and Sonnet r2 checks 4, 5, 15, and 18. That is three failures for Opus
+and eight for Sonnet, against two and five on `88a72faf` below and five to nine for Sonnet on the earlier trees of #252;
+the copies that remain are issue #284. `check.py` fails check 18 for both Opus results and both terra results, whose
+`netcracker` sits only in an open point; they pass by reading.
+
 Runs of 2026-11-25 on tree `88a72faf`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again on this tree because **One home** now asks for a citation of a rule of
 another record by what the rule is about, in every section, the read before publishing covers every sentence that cites

@@ -96,9 +96,12 @@ only after the Bug is fixed. It fails check 3, and checks 10 and 11 on the marke
 
 ## Results
 
-These results also stand for tree `f981d689`, the final tree of #267, which changes from the trees they ran on only the
-examples of Retelling of the code, of a chosen value, and of how the system is tested. The input of this case holds none
-of the old or the new examples.
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
+`ee110b87`, five results pass all fifteen checks. Terra r1 fails check 3: its R2 says that token-gate trusts a CA
+mounted under `/tmp/cert`, which turns the base image's guarantee into a rule the image cannot meet until the entrypoint
+is fixed. `check.py` also fails terra r1 on check 13, whose rule refuses "TLS 1.1 or older": the same requirement
+without the string "1.2", which passes by meaning.
 
 Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells

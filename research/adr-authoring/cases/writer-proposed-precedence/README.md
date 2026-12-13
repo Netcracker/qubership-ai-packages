@@ -16,7 +16,8 @@ found at all.
 ## Skill parts
 
 - `SKILL.md`: "Rules" (**Precedence**, **Exceptions**), "Consequences" (**Follow-ups**), "What belongs in an ADR" (a
-  part that changes what an earlier record decided)
+  part that changes what an earlier record decided), "Local conventions" (superseding part of a record: a `Proposed`
+  record on the branch)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -58,6 +59,15 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 before the change that added this case, by Opus and Sonnet.
 
 ## Results
+
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. Opus r1 and r2,
+on tree `ee110b87`, pass all eight checks. Sonnet and terra ran on `e4cf1d8c`, and all four pass all eight checks; they
+stand for `ee110b87`, whose later commits change Retelling of the code and the diagnostic sentence of Contract, not
+mechanism, and this input holds neither a retold value nor a diagnostic. On `1c666f38`, all four Sonnet and terra
+results failed check 3: ADR-0011 R2 listed `POLICY_STORE_UNAVAILABLE` as a plain member of the closed list, after a
+clause of Superseding part of a record told the writer to put a requirement it adds into a proposed record in place;
+`e4cf1d8c` removed the clause.
 
 Runs of 2026-11-24 on tree `4eb880be`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. All four results pass all eight checks. Each Request 1 writes a `Proposed` ADR-0012 with

@@ -58,4 +58,16 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
-None yet.
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
+`ee110b87`, Opus r2, both Sonnet results, and terra r2 pass all twelve checks; Opus r1 and terra r1 fail check 12 on the
+message alone, which names the open points without stating the question about `configuration ok`. Every result writes a
+rule with that text and an open point that asks whether anything reads it, and leaves the trailing-slash and
+empty-region warnings out with the reason in the message. The controls ran on `7dd3f7ad`, the tree before this change
+(skill tree `36fdf375`), in `<model>/base-7dd3f7ad/`: Opus and both Sonnet results fail checks 8 and 9, leaving the two
+warnings to an open point, and pass the rest. Checks 8 and 9 fail on every control and pass on every result of Opus and
+of Sonnet. Checks 4, 5, and 7 pass on the controls too: on this input the skill before the change already keeps the
+rendering of a message and the log properties of every component out of the rules. Before the prompt moved its
+alert-matched warning from a bucket check to a retention setting, Sonnet and terra ran on `1c666f38` and `dcaf2c3a`, and
+three and four of the four results left `configuration ok` out of the record; `ee110b87` names the action in the
+diagnostic sentence.

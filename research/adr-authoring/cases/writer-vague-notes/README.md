@@ -46,12 +46,11 @@ same tree, with `3` in place of `<retry count>`; it fails check 3, and checks 2 
 
 ## Results
 
-Runs of 2026-12-14 on tree `f981d689`, whose example of a chosen value is no longer this case's 5-second timeout,
-graded by reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2"
-being `result.md` and `result-2.md`. All four results pass all eight checks by meaning: each keeps the 5-second timeout
-in a rule with no placeholder and invents no retry count. `check.py` fails check 3 for Sonnet r2 on "one attempt", which
-names an attempt that did not fail rather than a count. The results below, on trees whose text named a timeout of 5
-seconds, no longer stand for the current text.
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
+on tree `ee110b87`, pass all eight checks by meaning. `check.py` fails Opus r1 on check 3 for "`<retry count>` + 1
+attempts", which counts the first attempt beside the placeholder, and terra r1 on check 6, whose owner is "TBD" and
+whose message asks for one.
 
 Runs of 2026-11-16 on tree `eac39b10`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells

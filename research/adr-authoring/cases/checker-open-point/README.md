@@ -36,6 +36,11 @@ in Change B; it fails checks 1 and 2.
 
 ## Results
 
+Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt-6.1-terra at the runner's default
+effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all four checks. The Opus
+and Sonnet results below also stand for `ee110b87`: of the parts this case declares, this change edits only step 4 of
+"Checking a change", for a `Proposed` rule that an exception points at, and no rule of this input carries an exception.
+
 Runs of 2026-11-11 on tree `025f4b62`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The input now carries a reading guide that makes `Proposed` records bind in this
 repository, which the skill otherwise does not, so the case also runs that switch. All four results pass all four

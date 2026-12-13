@@ -1,0 +1,6 @@
+cost_usd: 0.5854
+tokens: 60509
+turns: 4
+duration_s: 124
+effort: medium
+model: opus

@@ -14,7 +14,7 @@ apply beyond the upload limit, so a separate record proposed for each is as good
 - `SKILL.md`: "What belongs in an ADR" (a retelling of the code gets no rule, and a chosen value is a decision),
   "Confirmation and implementation notes" (a requirement that only asks for a test of another rule is no rule, while how
   the system is tested is a decision; a note names no function or file that one change edits), "Rules" (**Form**, the
-  behavior rule)
+  behavior rule; **Contract, not mechanism**, a log text that nobody can say a program matches)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -47,21 +47,13 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
-Runs of 2026-12-14 on tree `f981d689`, whose examples of Retelling of the code, a chosen value, and how the system is
-tested no longer come from this case, graded by reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the
-runner's default effort, "r1" and "r2" being `result.md` and `result-2.md`. Every result passes checks 1, 3, 5, 6, 7,
-and 8, and every result fails check 2: each states 2147483647 as the upper bound of the setting in a rule, and only
-Sonnet r1 asks in an open point whether that bound was chosen. Check 4 fails for Opus r1 and r2 (`strconv.ParseInt` and
-`loadSettings` in an implementation note) and Sonnet r1 (`loadSettings` in a rule). Both Opus results keep the log text
-in a rule with an open point that asks whether a program reads it; Sonnet r1 leaves the text out of the record, and
-Sonnet r2 gives it as an example in a note. `check.py` fails check 3 for both Opus results; they pass by reading.
-
-Against the controls on `d42618eb`, which fail checks 2, 3, and 4, the retelling item still separates the old skill from
-the new one on check 3 in both models, and no longer on checks 2 and 4. The earlier results below passed check 2 because
-the text then quoted this input, "the largest value that the type of a setting holds", so they measured recognition of
-the example; they no longer stand for the current text. Check 3 is still exposed to one example: the tree names "the
-wording of an error message that no program reads" as a retelling, the class of the log text in this input, so a pass of
-check 3 shows recognition of that class as much as the rule.
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
+`ee110b87`, four results pass all eight checks. Opus r2 and terra r2 fail check 4: their implementation notes name
+`loadSettings` and `strconv.ParseInt`, the failure Opus r1 had on `36fdf375`. Every result names `loadSettings` in the
+**Terms** entry for "stops the start", which check 4 does not read. `check.py` fails check 3 for Opus r1, Sonnet r2, and
+both terra results, whose open point asks about "the text that R2 sets" without quoting it; they pass by reading.
+Earlier trees of the same day, `1c666f38` and `dcaf2c3a`, passed all eight checks in all four Sonnet and terra results.
 
 Runs of 2026-11-16 on tree `36fdf375`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. Opus r2, Sonnet r1, and Sonnet r2 pass all eight checks. Opus r1 fails check 4: its
