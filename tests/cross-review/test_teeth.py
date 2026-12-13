@@ -341,5 +341,5 @@ Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcas
         self.assertEqual(["--quiet", "test", "--no-watch-fs", "--console=plain", "--rerun"],
                          self.arguments_seen("gradle", ["gradle", "--quiet", "test"]))
 
-    def test_a_command_that_only_names_a_gradle_file_is_left_as_it_is(self):
-        self.assertEqual(["build.gradle"], self.arguments_seen("lint-build", ["lint-build", "build.gradle"]))
+    def test_a_command_that_only_passes_a_gradle_path_is_left_as_it_is(self):
+        self.assertEqual(["tests/gradle"], self.arguments_seen("lint-build", ["lint-build", "tests/gradle"]))

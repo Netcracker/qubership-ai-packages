@@ -16,11 +16,14 @@ the end of your file, not a verdict.
    a call does — a predicate the new code calls, the helper it was factored out of, the assertion a
    test helper actually makes.
 
-Do not read the findings, do not re-run the build, and do not go looking beyond the files the diff
-touches. Where you cannot settle an item from those three inputs, its verdict is `unsettled`, and the block names the
-evidence you lack (a declaration, a configuration, an external contract) and the question it leaves open.
+Do not read the findings, do not re-run the build, and do not go looking beyond the files the diff touches and the
+declarations of input 3. Where you cannot settle an item from those three inputs, its verdict is `unsettled`, and the
+block names the evidence you lack (a declaration, a configuration, an external contract) and the question it leaves
+open.
 
 ## What to check, in order
+
+An item the plan marks paused has no implementation and no tests yet; skip it in every check below.
 
 1. **The set the fix selects.** Where the fix selects a set (declarations, rows, requests, files), does it select
    exactly the set the plan names? If not, name one member wrongly included or excluded, such as a sibling under the
@@ -29,7 +32,7 @@ evidence you lack (a declaration, a configuration, an external contract) and the
    applied, a condition inverted, a guard in the arm rather than around it. State which input takes
    the wrong path.
 3. **Silent scope.** Mark unplanned changes and missing planned fixes as `drifts`; a hunk that only reformats is not
-   one. A rejection, and an item the plan marks paused, call for no implementation.
+   one. A rejection calls for no implementation.
 4. **The tests against the `Axes`.** Each axis the plan listed should be sampled by something in the
    diff. An axis with no case is `undercovered` — name the axis, not a general wish for more tests.
    A fixture limited to the reported input is `undercovered` if the invariant has other instances.

@@ -1255,7 +1255,8 @@ class ReviewRunTest(ReviewRunCase):
         self.started_round_status()
         open(self.round_file(1, "codex.jsonl"), "w").close()
         self.run_script("register-agent", "--role", "reviewer", "--name", "rvw-r1", "--agent-id", "a1")
-        self.assertEqual("run codex-extract once codex exits; waiting on the Claude reviewer",
+        self.assertEqual("run codex-extract once codex exits; wait for the registered Claude reviewer; where it ended "
+                         "without writing its report, run merge-prep, which counts the round degraded",
                          self.emitted("status")["next"])
 
 

@@ -1781,9 +1781,10 @@ def check_family(state: Dict[str, Any], item: Dict[str, Any], dec: Dict[str, Any
     if dec["kind"] == "deferred" and item["blocking"]:
         if dec.get("origin") not in DEFER_ORIGINS:
             die("%s is blocking and deferred with origin %r. Defer only a defect the change did not "
-                "introduce (origin: preexisting or beyond_task) or a docs or style preference "
-                "(origin: prose); narrow the change for a defect it introduced, and record that as "
-                "fixed with fix_shape narrows." % (fid, dec.get("origin")))
+                "introduce (origin: preexisting or beyond_task), a text the change leaves false and "
+                "cannot edit (origin: beyond_task), or a docs or style preference (origin: prose); "
+                "narrow the change for any other defect it introduced, and record that as fixed with "
+                "fix_shape narrows." % (fid, dec.get("origin")))
         if dec.get("origin") != "prose" and not dec.get("follow_up"):
             die("%s is blocking and deferred without a follow_up: name the draft issue or the "
                 "change that will fix it." % fid)
@@ -1913,7 +1914,8 @@ def cmd_status(args: argparse.Namespace) -> None:
             steps.append("run codex-extract once codex exits" if (rd / "codex.jsonl").exists()
                          else "codex has not started: run what review_run.py codex-cmd prints")
         if "claude" in missing:
-            steps.append("waiting on the Claude reviewer" if registered
+            steps.append("wait for the registered Claude reviewer; where it ended without writing its report, "
+                         "run merge-prep, which counts the round degraded" if registered
                          else "no Claude reviewer is registered for round %d: spawn one and run register-agent" % n)
         nxt = "; ".join(steps)
     elif phase == "merge-prep":

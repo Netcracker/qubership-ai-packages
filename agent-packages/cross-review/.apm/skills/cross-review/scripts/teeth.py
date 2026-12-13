@@ -124,10 +124,10 @@ def read_reports(work, results_glob, newer_than):
 
 
 def with_gradle_freshness(command):
-    """Return the command with GRADLE_FRESHNESS_ARGS added where one of its arguments runs Gradle, as a wrapper
-    script or as the installed executable."""
+    """Return the command with GRADLE_FRESHNESS_ARGS added where it starts with a Gradle launcher, the wrapper
+    script or the installed executable."""
     command = list(command)
-    if any(re.fullmatch(r"gradlew?(\.bat)?", os.path.basename(part)) for part in command):
+    if command and re.fullmatch(r"gradlew?(\.bat)?", os.path.basename(command[0])):
         command += [a for a in GRADLE_FRESHNESS_ARGS if a not in command]
     return command
 

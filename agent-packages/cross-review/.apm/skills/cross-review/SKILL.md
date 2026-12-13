@@ -79,8 +79,9 @@ only for a run you abandoned.
 Before `snapshot`, run the checks that apply to the version under review: for code, build it and run the tests that
 cover what changed; for a document, only the checks that apply to it, such as a linter. A §5b result whose inputs have
 not changed since still counts. Fix a failure the change introduced and rerun what it affects; in a findings-only run,
-report it instead. Record in the run's `checks.md`, by round and target, each command, its result, each check skipped
-and why, and diff coverage where the build reports it, with failures that predate the change kept apart.
+and in round 1 of a `commit:` scope, whose snapshot is the commit itself, report it instead. Record in the run's
+`checks.md`, by round and target, each command, its result, each check skipped and why, and diff coverage where the
+build reports it, with failures that predate the change kept apart.
 
 The review verdict and readiness are separate. Until every required check passes, the run gives early feedback only,
 and what you report says the change is not ready and which checks failed, are pending, or could not run.
@@ -342,8 +343,9 @@ Only a test that ran and passed at baseline can demonstrate the regression. Inve
 do not establish the named expectation, and `NO TEETH` when the revert exposes no new failure. Treat `NO RESULT`
 as missing evidence. Resolve the build or report problem and rerun before claiming verification.
 
-The runner passes Gradle `--rerun` to force the named tasks to write fresh reports and `--no-watch-fs` to
-avoid missed file changes. For other persistent build tools, check how to disable stale file tracking.
+Where the command starts with `gradle` or `gradlew`, the runner passes `--rerun` to force the named tasks to write fresh
+reports and `--no-watch-fs` to avoid missed file changes. For other persistent build tools, check how to disable stale
+file tracking.
 
 ### Mutation testing on the changed lines, where the build has it
 
@@ -596,8 +598,8 @@ What changes against the steps above:
 - **Step 6** runs unchanged. `report` also calls the run `incomplete` when the document was edited after the last
   round copied it. **Skip 6a and 6b** for this run. They belong to the implementation review.
 
-Implement a plan only when authorized and the run has converged with a `clean` report for its current text
-and passed the handoff check (§6).
+Implement a plan only when authorized, when the run's report is `clean` for the plan's current text, and when it
+passed the handoff check (§6).
 Give the code its own diff review with the task statement and the converged plan together as `--task`.
 
 ## Adjudicating a rejection with Codex
@@ -618,6 +620,6 @@ cat "$(git rev-parse --git-dir)/cross-review-current"
 python3 $S status
 ```
 
-`status` prints the round, what is missing, and the literal next command, and refreshes `RESUME.md`
+`status` prints the round, what is missing, and the next step, and refreshes `RESUME.md`
 in the run directory. Read `state.json` and `checks.md`, and bring the record up to date (§2) before the handoff
 check (§6).
