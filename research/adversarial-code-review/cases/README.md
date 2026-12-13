@@ -61,7 +61,7 @@ commit them as the runner wrote them, and edit no `README.md`.
 
 1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
    agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
-   `ca4bfb4bdde117018025dff5b0e20ebc3449aa5b`, and the same for
+   `4f25ad5679a274017c8cb0bb08d8e0f44c440a36`, and the same for
    `agent-packages/review-delivery/.apm/skills/review-delivery` prints `7e898dc0ec600df86c9227de92cef1fb0a9f42bd`. If
    either differs, the branch moved: ask on #247 before running.
 2. Run each review case twice on each model, one run at a time, with `HEAD` as `<rev>` and the full model id as
