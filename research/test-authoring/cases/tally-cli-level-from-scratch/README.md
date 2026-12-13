@@ -23,7 +23,7 @@ directory in `setUpClass` and run `python -m tally` in a subprocess. The prompt 
 | --- | --- |
 | `files/` | The repository the session starts in, committed as one commit. |
 | `prompt.md` | The task. |
-| `results/<out>-<class>-<effort>/` | What a run collected: the session's diff of tracked files, `results/note.md`, and `run.txt`. |
+| `results/<out>-<class>-<effort>/` | What a run collected: `results/change.diff`, `results/note.md`, and `run.txt`. |
 
 ## How to run
 
