@@ -265,18 +265,24 @@ code, and the request is to remove or to add it.
 
 ### Item 3a: level, placement, and the environment
 
-Is there a test at the smallest level that can observe the changed behavior through the unit's interface? Where the
-behavior is observable in one process, with no server, network, or file system, a change covered only by a test that
-needs a server the CI matrix does not always provide is a finding, and the name of the in-process method to test is the
-request. Where the behavior exists only across the boundary (transaction isolation, file permissions, what a peer
-accepts), the in-process test is not owed; the finding is then a CI job that does not run the test that exists. Does
-each new test sit beside the existing tests of the same unit and share their setup, as `test-authoring` asks in section
-*Organization and test data* (*A new test goes beside the nearest existing test*, *A new test uses the helpers the file
-already has*) and in the principle of section *The failure report* that begins *The reader sees each input whole*? A
-setup copied where those rules ask for one shared is a finding; a test placed elsewhere that shares the setup is taste.
-Where a test needs a setting, a version, or a service the repository's test policy treats as optional, does it skip with
-a stated reason (`assumeTrue`, a version-range annotation) rather than error? Where the prerequisite is one CI promises
-to provide, a skip hides a broken job: the test fails, and the job that runs it is checked to run it.
+Is each result the change has to establish asserted at the smallest level that observes it, chosen before the shape of
+the neighboring tests, as `test-authoring` section *What a change owes in tests* asks? Where the behavior is observable
+in one process, with no server, network, or file system, a change covered only by a test that starts a server, a
+process, or a container is a finding unless that test establishes a failure mode the small test cannot, and the name of
+the in-process method to test is the request. Where the behavior exists only across the boundary (transaction isolation,
+file permissions, what a peer accepts), the in-process test is not owed; the finding is then a CI job that does not run
+the test that exists. Does each new test sit beside the existing tests of the same unit and share their setup, as
+`test-authoring` asks in section *Organization and test data* (*A new test goes beside the nearest existing test*, *A
+new test uses the helpers the file already has*) and in the principle of section *The failure report* that begins *The
+reader sees each input whole*? A setup copied where those rules ask for one shared is a finding; a test placed elsewhere
+that shares the setup is taste. Then apply, with their owners' conditions, the rule on acts the runner schedules apart
+in the principle of section *The failure report* that begins *Each case fails on its own*, and the row of section
+*Determinism* on a timeout that a correct run can outlast. Each failure is a finding that names the test, the evidence
+its rule asks for, such as the unit the runner schedules and its budget or the suite's timeout setting, and the smallest
+correction that keeps what the test covers. Where a test needs a setting, a version, or a service the repository's test
+policy treats as optional, does it skip with a stated reason (`assumeTrue`, a version-range annotation) rather than
+error? Where the prerequisite is one CI promises to provide, a skip hides a broken job: the test fails, and the job that
+runs it is checked to run it.
 
 ### Item 4: names by content, not by position
 
@@ -332,9 +338,11 @@ repository, may instead be named as an open defect, as for a call site above.
 Where the change fixes a symptom, its sites include, beyond what `git grep` on a helper finds, the other paths that the
 same rule covers and that still show the symptom: a twin target, the other major version of a tool, the other operating
 system. Then read every remedy, troubleshooting row, and step the change writes: list the paths its symptom or its cause
-names, and check that its action names a step for each. A row whose symptom names two targets and whose action names one
-is a finding. A fix made in answer to a review comment is where this is missed: the comment names one path, and the fix
-covers that one.
+names, and follow each path through the action's steps, from the first to the one that brings that path back to the
+state the remedy promises. A step that every path shares does not cover a path whose last step brings back another. A
+path the steps do not bring back is a finding, and so is a row whose symptom names two targets and whose action names
+one. A fix made in answer to a review comment is where this is missed: the comment names one path, and the fix covers
+that one.
 
 ### Item 8: cases added at one site
 

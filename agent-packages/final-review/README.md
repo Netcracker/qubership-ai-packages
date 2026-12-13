@@ -35,16 +35,19 @@ demands an answer to every item can, and the form is short enough that the items
    consumer, what each value users already pass does there. Where the change replaces a mechanism, how long the old and
    the new take to fail on the common fault and, for a loop, on the fault where one attempt waits longest, and what each
    prints. For a bug fix, the rule the bug broke, tested along each of its axes rather than on the reported input alone.
-   Then the level: a test that runs in every job, beside the existing tests of the unit, that skips with a reason where
-   the test policy treats a prerequisite as optional and fails where CI promises it.
+   Then the level: each result at the smallest level that observes it, chosen before the neighbors' level, a test that
+   runs in every job, beside the existing tests of the unit, that skips with a reason where the test policy treats a
+   prerequisite as optional and fails where CI promises it, split into units the runner schedules apart where its budget
+   calls for it, and with a timeout a correct run on a slower host cannot outlast.
 4. Names and comments that refer by position or ordinal where a content name exists.
 5. Assertions that hide the operands, messages that repeat the name, case ids that are indexes.
 6. Whether the evidence that the tests can fail is stated.
 7. The siblings of the change: other callers of the helper the fix touched, other builders of the same literal, found
    with `git grep` (or `sb callers` where that code-search command is installed), each judged for the same defect; every
-   list and count of a set the change adds a member to; every parallel path a fix has to cover; every text outside the
-   diff that still states the old behavior as current. A sibling is fixed in the same change or named as an open defect;
-   a text outside the diff is named so only where it cannot change in this change.
+   list and count of a set the change adds a member to; every parallel path a fix has to cover, and every path a remedy
+   names brought back by its own last step; every text outside the diff that still states the old behavior as current. A
+   sibling is fixed in the same change or named as an open defect; a text outside the diff is named so only where it
+   cannot change in this change.
 8. Cases added at one site: over the branch from the pull request's merge base where the caller hands one over, a
    member, or a rule of a skill, with three or more changes, counting its commits (`comment-drift.py --history` for the
    JVM languages, `git log` for other files), the uncommitted change, and each fix the previous report asked for there
