@@ -259,10 +259,11 @@ A rule is one requirement that a checker can turn into a test with a definite re
   on the same case, by the result, the setting, or the subject they decide. The winning rule stays in the record whose
   decision it follows from. Where the losing rule belongs to another record and decides that case in another way, such
   as by requiring another result there or by forbidding the winner's, a checker reading that record alone enforces it.
-  Judge this with every rule that this change replaces, in any record, taken as gone, because an exception that points
-  at one of them stops applying when it stops binding. The losing rule then gives way in that case alone: by an
-  exception that points at the winning rule by number, or by a replacement where its record is accepted. The exception,
-  not the losing rule, holds only while the winning rule binds the change, and the exception's own sentence says so.
+  To decide whether the losing rule conflicts with the winner in that case, disregard every rule this change replaces
+  in any record. An exception that points at one of those rules no longer applies once that rule stops binding. The
+  losing rule then gives way in that case alone: by an exception that points at the winning rule by number, or by a
+  replacement where its record is accepted. The exception, not the losing rule, holds only while the winning rule binds
+  the change, and the exception's own sentence says so.
   What this change does depends on where the losing rule is; take the first item that fits:
   - a rule outside this branch, such as one in another repository or in a record that only another open change adds:
     tell the user which rule needs which exception, or which replacement where its record is accepted, and that the two
