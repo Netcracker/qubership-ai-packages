@@ -31,18 +31,18 @@ two other characters. `quote` there writes quote characters into the file.
 | a string | `{{ .Values.serviceName \| quote }}` |
 | a string built from values | `{{ printf "%v:%v" (.Values.image).repository ((.Values.image).tag \| default .Chart.AppVersion) \| quote }}` |
 | an integer the chart needs to build the manifest, such as a container port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
-| such an integer, in a string field such as an annotation | `{{ .Values.maxBatch \| int64 \| quote }}` |
+| such an integer, in a string field such as an annotation | `{{ .Values.shardCount \| int64 \| quote }}` |
 | an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.x) }}`, its value `{{ .Values.x \| int64 \| quote }}` in an `env` entry or `{{ .Values.x \| int }}` in an integer field |
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |
 | a map or a list, except a map whose entries an operator removes with null (§4) | `{{- toYaml .Values.resources \| nindent 12 }}` |
-| a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.providers \| toJson \| quote }}` |
-| a string with no usable default | `{{ required "auth.issuerURL must be set" (.Values.auth).issuerURL \| quote }}` |
+| a JSON document in a string, such as a value under ConfigMap `data` | `{{ .Values.palette \| toJson \| quote }}` |
+| a string with no usable default | `{{ required "blog.baseURL must be set" (.Values.blog).baseURL \| quote }}` |
 
 Where a template tests whether a nested key is set, with `required`, `kindIs`, `default`, or an `if` or `with` on the
 key, it reads the key through each map above it that `values.schema.json` does not both list in `required` and type as
 `object` alone, and through every map where the schema does not check the values the template reads (below), in
-parentheses: `(.Values.auth).issuerURL`, `((.Values.a).b).c`. That gives nil where `auth` is missing, so the test sees
-an unset key; the plain `.Values.auth.issuerURL` fails first with `nil pointer evaluating interface {}.issuerURL`, and
+parentheses: `(.Values.blog).baseURL`, `((.Values.a).b).c`. That gives nil where `blog` is missing, so the test sees
+an unset key; the plain `.Values.blog.baseURL` fails first with `nil pointer evaluating interface {}.baseURL`, and
 the test never runs. A key that only one mode needs is required inside the `if` of that mode.
 
 Why the other forms fail:
@@ -82,8 +82,8 @@ as `["integer", "null"]` does, and in its `enum` where it has one, so an operato
 `kindIs "invalid"` (a plain `if` also drops `0` and `false`, and `hasKey` passes a key set to null, which the cast then
 renders as `0`) or a helper that prints nothing for a null value, so the consumer falls back to its default (§5). A key
 for which the template computes a fallback, such as a Service port that defaults to the container port, admits null the
-same way and renders the fallback. A value the schema cannot type, such as a duration that has to parse, is checked in a
-helper that `fail`s with the key's name. Where the schema does not check the values a template reads, as where the
+same way and renders the fallback. A value the schema cannot type, such as a cron schedule that has to parse, is checked
+in a helper that `fail`s with the key's name. Where the schema does not check the values a template reads, as where the
 chart's own deployments render with `--skip-schema-validation`, or in a library chart's helper, which reads the values
 of the chart that includes it while the library's schema checks only its own, what the chart needs from the schema, such
 as a `required` key, a closed object, or a type a cast relies on, also has a template guard.
@@ -112,7 +112,7 @@ cannot read or a `.helmignore` rule on which Helm fails to load the chart.
 
 Review still has to catch what the script skips: its YAML rules read no line of a block scalar (`|` or `>`), whose
 content is another format; the lines of a helper that build a string outside any YAML field; a URL in a value whose name
-holds none of the words `url`, `uri`, and `endpoint`, such as `issuer`; a path that a nested call builds, such as
+holds none of the words `url`, `uri`, and `endpoint`, such as `homepage`; a path that a nested call builds, such as
 `(printf "/%v" .Values.p)`; YAML text that a `{{-` joins to an open scalar from a line written at or left of that
 scalar's node (its key, or the dash of a list entry with no key), where the script assumes the helper's output starts
 with a line break; an action inside text on the line below a key that ends its line, such as `args:` followed by an
@@ -152,7 +152,7 @@ the two, and call it from every place that builds such a URL:
 ```
 
 ```yaml
-url: {{ include "mychart.joinURL" (list (required "auth.issuerURL must be set" (.Values.auth).issuerURL) "/token") | quote }}
+url: {{ include "mychart.joinURL" (list (required "blog.baseURL must be set" (.Values.blog).baseURL) "/feed") | quote }}
 ```
 
 `printf "%s/path"` at each call site doubles the slash when the operator's value ends in one, and two call sites drift
@@ -237,17 +237,17 @@ a=$(helm template . --set metrics.enabled=true) &&
 ```
 
 **A removed or renamed key fails the render.** A values file that still sets the old key otherwise renders with the
-chart's default in its place, and an upgrade silently changes what that install gets, such as a memory limit that drops
-to the default. `additionalProperties: false` rejects an unknown key only on the object that declares it, so close the
-object that held the key, whether that is the root or an object below it. Helm validates the root after it merges the
-dependencies into it, so a closed root declares every key Helm puts there: `global` (`{"type": "object"}`), which Helm
-passes to every chart; the name, or the alias, of each dependency, under which Helm validates the subchart's values;
-`tags`, where a dependency lists tags; each key an `import-values` entry copies into the parent; and, in a chart that is
-itself a dependency, the key its parent's `condition` names, such as `enabled`. A render with the default values fails
-on a dependency name or an imported key the root leaves out. Where the object cannot be closed, such as a map passed
-through `toYaml` or a root that a platform adds keys to, or where the chart's deployments skip the schema (§1), add a
-helper that lists the removed keys by their full path and `fail`s naming each one that is set and the key that replaced
-it. Include it from a template that every render evaluates and that renders no manifest, such as
+chart's default in its place, and an upgrade silently changes what that install gets, such as a retention period that
+falls back to the default. `additionalProperties: false` rejects an unknown key only on the object that declares it, so
+close the object that held the key, whether that is the root or an object below it. Helm validates the root after it
+merges the dependencies into it, so a closed root declares every key Helm puts there: `global` (`{"type": "object"}`),
+which Helm passes to every chart; the name, or the alias, of each dependency, under which Helm validates the subchart's
+values; `tags`, where a dependency lists tags; each key an `import-values` entry copies into the parent; and, in a chart
+that is itself a dependency, the key its parent's `condition` names, such as `enabled`. A render with the default values
+fails on a dependency name or an imported key the root leaves out. Where the object cannot be closed, such as a map
+passed through `toYaml` or a root that a platform adds keys to, or where the chart's deployments skip the schema (§1),
+add a helper that lists the removed keys by their full path and `fail`s naming each one that is set and the key that
+replaced it. Include it from a template that every render evaluates and that renders no manifest, such as
 `templates/validate-values.yaml` holding only the include. A library chart renders no file of its own, only the named
 templates other charts include, so there the guard is a named template that each of the library's entry-point helpers
 includes.
@@ -261,7 +261,7 @@ old chart's defaults in place of the new `values.yaml`, so a removed key that th
 the render for every install, including the ones that never set the key, and a new key has no default.
 
 **Shape a new value that the operator overrides in parts as a map keyed by name, not as a list,** where the order of the
-entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
+entries does not matter. Helm merges maps key by key across `-f common.yaml -f region.yaml` and `--set`, and a list in a
 later values file replaces the earlier one whole, so an operator who changes one entry of a list has to repeat every
 other entry, and a later values file drops what an earlier one added. An operator removes a default entry of such a map
 with `name: null`. A null on an entry that an earlier values file added reaches the schema and the template, so the
@@ -306,7 +306,7 @@ passes to the application is outside this rule.
 
 - **Every requirement a `fail` or `required` guard enforces has a render test that expects the failure,** one for the
   guards of one key that one render reaches at several call sites, and every values file the repository ships for an
-  install (resource profiles, examples) has a test that it still renders, an overlay together with the files it is
+  install (presets, examples) has a test that it still renders, an overlay together with the files it is
   layered on; a values file written to fail a guard is that guard's test. A guard's test starts from a render that
   succeeds, changes only the input that triggers the guard, such as a key or `--api-versions`, and asserts text of the
   guard's own message, so that the test fails when the guard is deleted and another guard or the schema still rejects

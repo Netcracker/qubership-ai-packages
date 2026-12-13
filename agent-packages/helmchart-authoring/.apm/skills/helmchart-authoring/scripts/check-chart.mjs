@@ -254,7 +254,7 @@ function unescapeGo(s, quote) {
 }
 
 // Splits an action into tokens: string literals, character literals, parenthesized groups, fields read from a group's
-// result such as (.Values.auth).issuerURL, pipes, and words. `broken`
+// result such as (.Values.blog).baseURL, pipes, and words. `broken`
 // is set where a quote or a parenthesis is not closed, a ) has no matching (, a literal holds an escape Go rejects, a
 // character literal holds other than one character, or a group's own text is broken.
 function tokenize(src) {
@@ -455,7 +455,7 @@ function writesFirst(w, path, args) {
 }
 
 // The last name a token refers to: the last segment of a field or variable, or the last key an index call reads.
-// `.Values.auth.issuerURL` and `(index .Values "issuerURL")` both give issuerURL.
+// `.Values.blog.baseURL` and `(index .Values "baseURL")` both give baseURL.
 function lastName(src) {
   let name = "";
   for (const cmd of commands(tokenize(src).tokens)) {
@@ -471,7 +471,7 @@ function lastName(src) {
   return name;
 }
 
-// Whether a name holds the word url, uri, or endpoint: issuerURL, apiURLPrefix, and server_endpoint all do.
+// Whether a name holds the word url, uri, or endpoint: baseURL, apiURLPrefix, and server_endpoint all do.
 function isUrlName(name) {
   return name
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
