@@ -108,9 +108,9 @@ const RULES = {
     "the quote, succeeds and drops the rest of the value. Drop the quotes and end the action with | quote; for text " +
     'around the value, build the whole scalar in one action, such as {{ printf "prefix-%v" .Values.x | quote }} ' +
     '(helmchart-authoring §1). The quotes rendered "" for an unset key, and quote renders nothing, which YAML reads ' +
-    'as null: where an install may leave unset a key the schema types as string, write {{ .Values.x | default "" | ' +
-    "quote }}. Mark the line only where values.schema.json admits only strings that render unchanged between the " +
-    "quotes, such as with the pattern ^[A-Za-z0-9._/:-]*$.",
+    "as null: where an install may leave the key unset, keep the empty text or leave the entry out as " +
+    "helmchart-authoring §1 says for the key. Mark the line only where values.schema.json admits only strings " +
+    "that render unchanged between the quotes, such as with the pattern ^[A-Za-z0-9._/:-]*$.",
   "bare-value":
     "The action is the whole YAML value, and its last function does not fix the type YAML reads: \": \" in the value " +
     'fails the render, " #" cuts it short, and text such as 0123 or 1e3 turns into a number. End it with | quote for ' +
@@ -156,8 +156,8 @@ const RULES = {
   "url-printf":
     "The format appends a path to a value whose name holds the word url, uri, or endpoint, so a value that ends in a " +
     "slash renders a double slash. Join the two in the one helper of helmchart-authoring §2, which trims the slashes, " +
-    "and keep required on the base URL. Mark the line only where the value is not a URL, or where values.schema.json " +
-    "gives it a pattern that rejects a trailing slash.",
+    "and keep required on a base URL the application needs (helmchart-authoring §2). Mark the line only where " +
+    "the value is not a URL, or where values.schema.json gives it a pattern that rejects a trailing slash.",
   "unparsed-action":
     "check-chart cannot parse the action: a parenthesis or a quote is not closed, a ) has no matching (, a " +
     "string or character literal holds an escape Go rejects, a character literal holds other than one character, " +

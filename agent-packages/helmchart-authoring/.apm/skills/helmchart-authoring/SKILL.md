@@ -157,9 +157,9 @@ url: {{ include "mychart.joinURL" (list (required "auth.issuerURL must be set" (
 
 `printf "%s/path"` at each call site doubles the slash when the operator's value ends in one, and two call sites drift
 apart as soon as one of them trims it. Keep `required` at each call site on a base the application needs, and leave the
-entry out for an unset base the application can run without (§1): an unset base renders `<nil>/path` and an empty one
-`/path`, both renders succeed, and the application fails at start. A path cannot follow a query or a fragment, so give
-the base URL's key `"pattern": "^[^?#]*$"` in the schema.
+entry out for an unset or empty base the application can run without (§1): an unset base renders `<nil>/path` and an
+empty one `/path`, both renders succeed, and the application fails at start. A path cannot follow a query or a fragment,
+so give the base URL's key `"pattern": "^[^?#]*$"` in the schema.
 
 ## 3. Mounts
 
@@ -263,11 +263,12 @@ the render for every install, including the ones that never set the key, and a n
 entries does not matter. Helm merges maps key by key across `-f base.yaml -f site.yaml` and `--set`, and a list in a
 later values file replaces the earlier one whole, so an operator who changes one entry of a list has to repeat every
 other entry, and a later values file drops what an earlier one added. An operator removes a default entry of such a map
-with `name: null`, and a `range` over the map skips an entry whose value is null (`kindIs "invalid"`), since a null on
-an entry an earlier values file added reaches the template; an empty map `{}` keeps every default, where an empty list
-cleared them, so the key's comment and schema description say how to remove an entry. `range` over a map visits the keys
-in sorted order, so an ordered chain stays a list: `args`, a list of filters, and `env` where a value refers to another
-entry of the list through `$(NAME)`, which Kubernetes resolves only against the entries before it.
+with `name: null`, and the schema of an entry admits null, a `range` over the map skips an entry whose value is null
+(`kindIs "invalid"`), since a null on an entry an earlier values file added reaches the template; an empty map `{}`
+keeps every default, where an empty list cleared them, so the key's comment and schema description say how to remove an
+entry. `range` over a map visits the keys in sorted order, so an ordered chain stays a list: `args`, a list of filters,
+and `env` where a value refers to another entry of the list through `$(NAME)`, which Kubernetes resolves only against
+the entries before it.
 
 **The comment and the schema description of a values key change in the same commit as the template** that changes what
 the key does. They are what the operator reads, and a parameter UI that renders the schema shows only the description.

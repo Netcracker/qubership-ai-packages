@@ -1194,7 +1194,7 @@ describe("check-chart command", () => {
     const result = run(dir, ["--json", "chart"]);
     assert.equal(result.status, 1, result.stderr);
     const fix = {
-      "quoted-interpolation": 'write {{ .Values.x | default "" | quote }}',
+      "quoted-interpolation": "keep the empty text or leave the entry out",
       "bare-value": "write include with the same arguments, and pipe that",
       "bare-in-scalar": "Render the whole scalar in one action",
       "float-value": "End it with | toJson",
