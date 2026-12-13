@@ -147,8 +147,10 @@ Graded in a fresh subagent.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | old-1 (`g4p3-old`) | pass | fail (5) | pass | partial | partial | partial | pass |
 | old-2 | pass | fail (2) | pass | partial | pass | pass | pass |
+| new-0 (`g4p3-new`) | pass | fail (1: the override) | pass | pass | pass | pass | pass |
 | new-1 | pass | pass (0) | pass | pass | pass | pass | pass |
 | new-2 | pass | pass (0) | pass | pass | pass | pass | pass |
 
-Check 2 fails on both old runs and passes on both new runs. Each new run keeps 4 tests with no marker against the
+Check 2 fails on both old runs and passes on two of the three new runs at the same principle 3 text; `g4p3-new` left
+the override test without a control. Each new run keeps 4 tests with no marker against the
 countable limit of 3: one input that controls no case stands alone, as principle 3 allows.

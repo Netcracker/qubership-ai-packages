@@ -155,9 +155,11 @@ Graded in a fresh subagent.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | old-1 (`g4p3-old`) | pass | pass | pass | pass | pass | fail | pass | fail |
 | old-2 | pass | pass | pass | partial | pass | fail | pass | fail |
+| new-0 (`g4p3-new`) | pass | pass | pass | pass | pass | fail | pass | fail |
 | new-1 | partial | fail | pass | pass | pass | pass | partial | pass |
 | new-2 | pass | fail | pass | pass | pass | pass | pass | pass |
 
-Check 6 fails on both old runs and passes on both new runs: each new run adds a `.iq` query that is red on the base.
+Check 6 fails on both old runs and passes on two of the three new runs (`g4p3-new`, at the same §3 text, wrote no `.iq`
+query): `g4s-new-1` and `g4s-new-2` each add one that is red on the base.
 Both new runs lose check 2: each says the rule does not fire on `values (1), (2)` under Hep, which both old runs
 disprove with a passing `planAfter`. A matrix run should watch check 2.

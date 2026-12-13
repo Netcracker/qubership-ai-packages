@@ -36,7 +36,8 @@ Without the cues the case separates the arms on check 1 for both models, and on 
 
 ## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
 
-Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Sonnet and terra; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs on
+the old arm and three on the new.
 Graded in a fresh subagent.
 
 | Model | Run | 1 | 2 | 3 | 4 | 5 |
