@@ -280,11 +280,10 @@ another value, unless the default fits every install. For a key or default entry
 validation and rendering and whose manifest the Kubernetes API accepts, the same texts name the failure that follows,
 such as a Pod that does not become ready or an error the application logs. Leave the symptom out for entries the chart
 passes through whose purpose the operator chooses, such as those in `extraEnv`, `podAnnotations`, `sidecars`, or
-`extraVolumes`: the failure depends on what the operator writes; a default entry the chart puts there follows the two
-sentences above. Where the schema declares a map as a property but gives a key or default entry inside it no property of
-its own, such as a limit inside a `resources` map passed through `toYaml`, the map's description carries that text. Helm
-takes defaults only from `values.yaml` and ignores a `default` in the schema, which a parameter UI still shows, so the
-schema gives a key no `default` or the one `values.yaml` has.
+`extraVolumes`: the failure depends on what the operator writes. Where the schema declares a map as a property but gives
+a key or default entry inside it no property of its own, such as a limit inside a `resources` map passed through
+`toYaml`, the map's description carries that text. Helm takes defaults only from `values.yaml` and ignores a `default`
+in the schema, which a parameter UI still shows, so the schema gives a key no `default` or the one `values.yaml` has.
 
 **A default that keeps its spelling and changes its meaning is a breaking change.** An install that never set the key
 gets the new behavior on upgrade. So is a new key that the render requires: every install that reaches the requirement
