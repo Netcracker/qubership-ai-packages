@@ -30,7 +30,7 @@ two other characters. `quote` there writes quote characters into the file.
 | --- | --- |
 | a string | `{{ .Values.serviceName \| quote }}` |
 | a string built from values | `{{ printf "%v:%v" (.Values.image).repository ((.Values.image).tag \| default .Chart.AppVersion) \| quote }}` |
-| an integer the chart needs to build the manifest, such as a container port, that the schema types as `integer` and lists in `required` | `{{ .Values.port \| int }}` |
+| an integer the chart needs to build the manifest, such as a container port, that the schema types as `integer` and lists in `required` | `{{ .Values.httpPort \| int }}` |
 | such an integer, in a string field such as an annotation | `{{ .Values.shardCount \| int64 \| quote }}` |
 | an integer that only reaches a consumer with its own default, a program's environment or an optional Kubernetes field such as `replicas`, typed `["integer", "null"]` and not `required` | the entry inside `{{- if not (kindIs "invalid" .Values.x) }}`, its value `{{ .Values.x \| int64 \| quote }}` in an `env` entry or `{{ .Values.x \| int }}` in an integer field |
 | an int or a string, such as `maxSurge` or `targetPort`, a boolean, or a fractional number | `{{ .Values.maxSurge \| toJson }}` |

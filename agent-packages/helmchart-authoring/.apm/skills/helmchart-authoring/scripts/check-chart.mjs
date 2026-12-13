@@ -126,7 +126,6 @@ const RULES = {
     "The action is part of a longer plain scalar, which YAML reads as a whole: \": \" in a value fails the render, " +
     '" #" cuts it short, and the whole scalar can read as a number. A | quote on this action alone writes quote ' +
     "characters into the middle of the value. Render the whole scalar in one action, such as " +
-    '{{ printf "%v:%v" .Values.image.repository .Values.image.tag | quote }} or ' +
     '{{ printf "--log-level=%v" .Values.logLevel | quote }} (helmchart-authoring §1). Mark the line only where ' +
     "values.schema.json gives every key in the scalar an enum and each combination renders the scalar unchanged.",
   "bare-key":
