@@ -233,18 +233,17 @@ a quieter one, the old output.
 
 Where the change sets, exposes, or moves a limit, list the other limits on the same work: in whatever starts or wraps
 this code, in what this code starts, and in the environment, each with the place that sets it (a documented setting, a
-value fixed in a script or a wrapper, a default, another program's code). Read each one, and the changed limit too, in
-the code that enforces it, as `test-authoring` §4 asks under *A limit set elsewhere on the same work*: what starts its
-clock, what its expiry ends, and whether a wrapper replaces how the change applies its value. A limit counts where the
-work it bounds contains this work or lies inside it as a whole; one on a single operation inside the work, after which
-the work goes on, or on work that only overlaps it, does not, and it is left out of the list rather than filed as a
-pair. An enclosing limit that starts earlier still counts, with the time spent before this work starts taken from its
-budget. Then raise each documented setting just past each of the other limits, not only at its default: where a limit
-fixed elsewhere fires first, so that the raised value has no effect, that is a finding. So is an inner limit that does
-not fire first at the defaults. The request names the two limits, which one fires first at the defaults and just past
-the other, and what the user sees, and asks for the code or the default that lets the changed limit take effect, such as
-one limit derived from the other. Where the other limit is in a program the repository does not contain, the request is
-the line that sets it or a run that reaches it.
+value fixed in a script or a wrapper, a default, another program's code). Read each one, and the changed limit too, as
+`test-authoring` §4 asks under *A limit set elsewhere on the same work*. A limit counts where the work it bounds
+contains this work or lies inside it as a whole; one on a single operation inside the work, after which the work goes
+on, or on work that only overlaps it, does not, and it is left out of the list rather than filed as a pair. An enclosing
+limit that starts earlier still counts, with the time spent before this work starts taken from its budget. Then raise
+each documented setting just past each of the other limits, not only at its default: where a limit fixed elsewhere fires
+first, so that the raised value has no effect, that is a finding. So is an inner limit that does not fire first at the
+defaults. The request names the two limits, which one fires first at the defaults and just past the other, and what the
+user sees, and asks for the code or the default that lets the changed limit take effect, such as one limit derived from
+the other. Where the other limit is in a program the repository does not contain, the request is the line that sets it
+or a run that reaches it.
 
 Where the change fixes a bug in code, a script, or a configuration, name the rule the bug broke and the axes its outcome
 depends on, as `test-authoring` §4 defines them under *A bug fix is tested over the rule the bug broke*. Read the tests,
@@ -260,29 +259,28 @@ Where the change decides when a stored result is reused or work is skipped (a ca
 up-to-date check), list the cases `test-authoring` §4 owes under *The inputs of a decision to reuse a result*, over the
 scope of reuse the change promises, and the test, existing ones included, that holds each. A case with no test is a
 finding, and the request names the input to vary and the effect to assert. An input that enters the decision although
-the result does not depend on it, or an input the result depends on that the decision leaves out, is a finding in the
-code, and the request is to remove or to add it.
+the result does not depend on it and the contract does not use it to forbid reuse within the scope, or an input the
+result depends on that the decision leaves out, is a finding in the code, and the request is to remove or to add it.
 
 ### Item 3a: level, placement, and the environment
 
 Is each result the change has to establish asserted at the smallest level that observes it, chosen before the shape of
 the neighboring tests, as `test-authoring` section *What a change owes in tests* asks? Where the behavior is observable
 in one process, with no server, network, or file system, a change covered only by a test that starts a server, a
-process, or a container is a finding unless that test establishes a failure mode the small test cannot, and the name of
-the in-process method to test is the request. Where the behavior exists only across the boundary (transaction isolation,
-file permissions, what a peer accepts), the in-process test is not owed; the finding is then a CI job that does not run
-the test that exists. Does each new test sit beside the existing tests of the same unit and share their setup, as
-`test-authoring` asks in section *Organization and test data* (*A new test goes beside the nearest existing test*, *A
-new test uses the helpers the file already has*) and in the principle of section *The failure report* that begins *The
-reader sees each input whole*? A setup copied where those rules ask for one shared is a finding; a test placed elsewhere
-that shares the setup is taste. Then apply, with their owners' conditions, the rule on acts the runner schedules apart
-in the principle of section *The failure report* that begins *Each case fails on its own*, and the row of section
-*Determinism* on a timeout that a correct run can outlast. Each failure is a finding that names the test, the evidence
-its rule asks for, such as the unit the runner schedules and its budget or the suite's timeout setting, and the smallest
-correction that keeps what the test covers. Where a test needs a setting, a version, or a service the repository's test
-policy treats as optional, does it skip with a stated reason (`assumeTrue`, a version-range annotation) rather than
-error? Where the prerequisite is one CI promises to provide, a skip hides a broken job: the test fails, and the job that
-runs it is checked to run it.
+process, or a container is a finding, and the name of the in-process method to test is the request. Where the behavior
+exists only across the boundary (transaction isolation, file permissions, what a peer accepts), the in-process test is
+not owed; the finding is then a CI job that does not run the test that exists. Does each new test sit beside the
+existing tests of the same unit and share their setup, as `test-authoring` asks in section *Organization and test data*
+(*A new test goes beside the nearest existing test*, *A new test uses the helpers the file already has*) and in the
+principle of section *The failure report* that begins *The reader sees each input whole*? A setup copied where those
+rules ask for one shared is a finding; a test placed elsewhere that shares the setup is taste. Then apply, with their
+owners' conditions, the rule on acts the runner schedules apart in the principle of section *The failure report* that
+begins *Each case fails on its own*, and the row of section *Determinism* on a timeout that a correct run can outlast.
+Each failure is a finding that names the test, the evidence its rule asks for, such as the unit the runner schedules and
+its budget or the suite's timeout setting, and the smallest correction that keeps what the test covers. Where a test
+needs a setting, a version, or a service the repository's test policy treats as optional, does it skip with a stated
+reason (`assumeTrue`, a version-range annotation) rather than error? Where the prerequisite is one CI promises to
+provide, a skip hides a broken job: the test fails, and the job that runs it is checked to run it.
 
 ### Item 4: names by content, not by position
 
@@ -339,10 +337,9 @@ Where the change fixes a symptom, its sites include, beyond what `git grep` on a
 same rule covers and that still show the symptom: a twin target, the other major version of a tool, the other operating
 system. Then read every remedy, troubleshooting row, and step the change writes: list the paths its symptom or its cause
 names, and follow each path through the action's steps, from the first to the one that brings that path back to the
-state the remedy promises. A step that every path shares does not cover a path whose last step brings back another. A
-path the steps do not bring back is a finding, and so is a row whose symptom names two targets and whose action names
-one. A fix made in answer to a review comment is where this is missed: the comment names one path, and the fix covers
-that one.
+state the remedy promises. A step that all paths share brings back only the paths it returns to the promised state; each
+other path still needs a step that brings it back. A path the steps do not bring back is a finding. A fix made in answer
+to a review comment is where this is missed: the comment names one path, and the fix covers that one.
 
 ### Item 8: cases added at one site
 

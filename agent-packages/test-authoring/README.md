@@ -24,12 +24,12 @@ rule can be satisfied by a test worth nothing.
 - Which inputs the test set uses: one case per equivalence partition, each invalid partition alone, the boundaries and
   their neighbors, a bug fix tested over the rule the bug broke rather than on the reported input alone, the value just
   past another limit set at another layer on the same work, each read in the code that enforces it, and the order those
-  limits fire in at the defaults, a case that keeps and a case that discards a stored result for each input a decision
-  to reuse it reads, within the scope over which reuse is promised, a decision table for combinations, a
-  state-transition test for history, a property-based test for an invariant over a large domain, a metamorphic relation
-  or two paths that must agree where no expected value can be stated for each input, a test that enumerates an open set
-  from the code, not from a count written by hand, when the change adds a member to one, and a fresh install and the
-  inherited state as two partitions of the state the system starts from.
+  limits fire in at the defaults, each reuse and invalidation partition of a decision to reuse a stored result, within
+  the scope its contract promises, a decision table for combinations, a state-transition test for history, a
+  property-based test for an invariant over a large domain, a metamorphic relation or two paths that must agree where no
+  expected value can be stated for each input, a test that enumerates an open set from the code, not from a count
+  written by hand, when the change adds a member to one, and a fresh install and the inherited state as two partitions
+  of the state the system starts from.
 - The shapes of a test that cannot fail, each visible in the diff: no assertion, an expected value computed by the code
   under test, outside a relation the specification gives, an assertion on a value the test supplied, the unit replaced
   by a mock, an assertion on the mock, a test that passes because nothing threw, a change detector, an assertion
@@ -43,14 +43,14 @@ rule can be satisfied by a test worth nothing.
 - The failure report and its four parts, container, name, assertion, message, with what each carries and what it may not
   repeat; the assertion that prints the operands; the framework's operand order; parameterized case names; grouped
   assertions; error semantics over message strings; what a failed wait reports; related cases under four principles:
-  each case fails on its own under its own name, in a unit the runner schedules on its own where separate acts together
-  run past its budget or leave workers idle, so cases share one act only where the harness reports every mismatch and
-  names each by content, a fact learned once per harness and proposed for the repository's instructions, which may
-  accept a form ahead of the harness; the reader sees each input whole and the difference between cases on one line,
-  through a helper that takes the varying value or one act's input, never a helper that assembles the input from pieces;
-  a case stands with its nearest control, whichever of the two reports; and the form follows the assertions; why an
-  expected value a reader would correct is what it is, carried in the assertion message; and the comment above a test,
-  which most tests do without.
+  each case fails on its own under its own name, in a unit the runner schedules on its own where a run shows the acts of
+  one unit overrunning its budget or holding up idle workers, so cases share one act only where the harness reports
+  every mismatch and names each by content, a fact learned once per harness and proposed for the repository's
+  instructions, which may accept a form ahead of the harness; the reader sees each input whole and the difference
+  between cases on one line, through a helper that takes the varying value or one act's input, never a helper that
+  assembles the input from pieces; a case whose outcome is a report or its absence stands with its nearest control,
+  whichever of the two reports; and the form follows the assertions; why an expected value a reader would correct is
+  what it is, carried in the assertion message; and the comment above a test, which most tests do without.
 - Determinism as a checklist keyed by cause, a timeout on an operation expected to succeed among them, each with its one
   fix, and the random-order run for the cause the file does not show.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one

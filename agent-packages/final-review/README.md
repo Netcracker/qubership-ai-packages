@@ -30,8 +30,8 @@ demands an answer to every item can, and the form is short enough that the items
 3. Boundaries, invalid partitions, the empty value, the negative control that stays green on the base commit, and, where
    the change reads or replaces state an earlier version left behind, a test or run that starts from it. Where the
    change sets or exposes a limit, the other limits on the same work, each read in the code that enforces it: none caps
-   a documented setting, and the inner one fires first. Where the change decides when a stored result is reused, a case
-   that keeps it and a case that discards it for each input the decision reads. Where an existing setting reaches a new
+   a documented setting, and the inner one fires first. Where the change decides when a stored result is reused, each
+   reuse and invalidation partition within the scope its contract promises. Where an existing setting reaches a new
    consumer, what each value users already pass does there. Where the change replaces a mechanism, how long the old and
    the new take to fail on the common fault and, for a loop, on the fault where one attempt waits longest, and what each
    prints. For a bug fix, the rule the bug broke, tested along each of its axes rather than on the reported input alone.
@@ -45,9 +45,9 @@ demands an answer to every item can, and the form is short enough that the items
 7. The siblings of the change: other callers of the helper the fix touched, other builders of the same literal, found
    with `git grep` (or `sb callers` where that code-search command is installed), each judged for the same defect; every
    list and count of a set the change adds a member to; every parallel path a fix has to cover, and every path a remedy
-   names brought back by its own last step; every text outside the diff that still states the old behavior as current. A
-   sibling is fixed in the same change or named as an open defect; a text outside the diff is named so only where it
-   cannot change in this change.
+   names brought back to the state the remedy promises; every text outside the diff that still states the old behavior
+   as current. A sibling is fixed in the same change or named as an open defect; a text outside the diff is named so
+   only where it cannot change in this change.
 8. Cases added at one site: over the branch from the pull request's merge base where the caller hands one over, a
    member, or a rule of a skill, with three or more changes, counting its commits (`comment-drift.py --history` for the
    JVM languages, `git log` for other files), the uncommitted change, and each fix the previous report asked for there
