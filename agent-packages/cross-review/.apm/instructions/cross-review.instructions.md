@@ -15,6 +15,7 @@ Use `--scope uncommitted` for work you have not committed or `--scope base:<bran
 Pass the task statement in `--task`. Follow `cross-review` §§1–2 for prerequisites and verification, §6 for the
 handoff check, §6b for the final review, and its section on reviewing a document for when a plan may be implemented.
 
-A plan for such a block gets its own run before the code is written: `--scope file:<path>`, run from the repository the
-plan is about, with the task statement in `--task`. The file may be a plan-mode plan outside the repository, a design
-doc, or an ADR. Write a conversational plan to a file first.
+A plan for such a block, other than the fix plan of a cross-review run already under way, gets its own run before the
+code is written: `--scope file:<path>`, run from the repository the plan is about, with the task statement in `--task`.
+The file may be a plan-mode plan outside the repository, a design doc, or an ADR. Write a conversational plan to a file
+first.

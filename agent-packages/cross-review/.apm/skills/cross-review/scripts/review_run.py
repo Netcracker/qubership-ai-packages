@@ -1934,7 +1934,8 @@ def cmd_status(args: argparse.Namespace) -> None:
     elif phase == "merge":
         nxt = merge_command(rd, n, declared)
     elif phase == "ledger-apply":
-        nxt = "fix what you accept, then review_run.py ledger-apply %d --fix-report <file>" % n
+        nxt = ("fix what you accept, then review_run.py ledger-apply %d --fix-report <file>; where the user asked for "
+               "findings only, review_run.py stop --findings-only instead" % n)
     elif state["status"] in ("stopped", "converged") or n >= state["max_rounds"]:
         nxt = "review_run.py report"
     else:
@@ -1943,8 +1944,8 @@ def cmd_status(args: argparse.Namespace) -> None:
             and prose_review_pending(rd):
         # codex-extract found no structured review, but codex wrote one as prose; merging before it is transcribed
         # counts a review that ran as a failed one.
-        nxt = "transcribe the review in %s into %s with status ok (§4); then %s" % (
-            rd / "codex.last.md", rd / "codex.findings.json", nxt)
+        nxt = ("read %s; where it holds a completed review, transcribe it into %s with status ok (§4); then %s"
+               % (rd / "codex.last.md", rd / "codex.findings.json", nxt))
 
     summary = {
         "review_dir": str(d), "run_id": state["run_id"], "repo_root": state["repo_root"],

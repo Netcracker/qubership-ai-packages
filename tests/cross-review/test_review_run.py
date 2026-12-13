@@ -558,7 +558,7 @@ class ReviewRunTest(ReviewRunCase):
             f.write("The change looks correct.\n")
         self.run_script("codex-extract")
         self.file_report(n, [])
-        self.assertTrue(self.emitted("status")["next"].startswith("transcribe the review in "),
+        self.assertTrue(self.emitted("status")["next"].startswith("read "),
                         self.emitted("status")["next"])
 
     def test_status_with_a_prose_only_codex_review_and_no_claude_report_says_to_transcribe_it(self):
@@ -568,7 +568,7 @@ class ReviewRunTest(ReviewRunCase):
             f.write("The change looks correct.\n")
         self.run_script("codex-extract")
         self.run_script("register-agent", "--role", "reviewer", "--name", "rvw-r1", "--agent-id", "a1")
-        self.assertTrue(self.emitted("status")["next"].startswith("transcribe the review in "),
+        self.assertTrue(self.emitted("status")["next"].startswith("read "),
                         self.emitted("status")["next"])
 
     def test_status_after_both_reviews_say_to_merge(self):
@@ -625,6 +625,14 @@ class ReviewRunTest(ReviewRunCase):
         self.run_script("merge-auto")
         self.run_script("stop", "--reason", "assessment only", *stop_args)
         return self.emitted("status")["next"]
+
+    def test_status_after_a_merge_offers_the_findings_only_stop_beside_the_fixes(self):
+        self.start_run(2)
+        self.write("app.py", SOURCE.replace("line 10", "changed 10"))
+        self.review([finding("c1", 10, "Null input")])
+        self.run_script("merge-auto")
+        nxt = self.emitted("status")["next"]
+        self.assertEqual((True, True), ("ledger-apply 1" in nxt, "stop --findings-only" in nxt), nxt)
 
     def test_a_findings_only_stop_reports_findings_and_no_verdict_on_fixes(self):
         nxt = self.stopped_after_one_merged_round("--findings-only")

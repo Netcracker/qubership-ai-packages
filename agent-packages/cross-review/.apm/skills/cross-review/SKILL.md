@@ -345,8 +345,10 @@ do not establish the named expectation, and `NO TEETH` when the revert exposes n
 as missing evidence. Resolve the build or report problem and rerun before claiming verification.
 
 Where the command starts with `gradle` or `gradlew`, the runner appends `--rerun`, which forces the task named last to
-write fresh reports, so name one test task per command, and `--no-watch-fs` to avoid missed file changes. For other
-persistent build tools, check how to disable stale file tracking.
+write fresh reports, and `--no-watch-fs` to avoid missed file changes. A command therefore names one test task; where
+the round's fixes need two, such as `:core:test` and `:api:test`, give each its own directory beside `teeth/`, with its
+own `_config.json` and reverts, and run `teeth.py` on each. For other persistent build tools, check how to disable stale
+file tracking.
 
 ### Mutation testing on the changed lines, where the build has it
 
@@ -487,12 +489,11 @@ Finally:
 python3 $S report
 ```
 
-Read `report.md` and summarize it: rounds run, what was fixed, what was rejected and on what
-evidence, and anything still open. List its follow-ups and offer to file each; file none without
-the user's yes. State the verdict — `clean`, `items remaining`, `findings only` (§5), or
-`incomplete` when the last round did not review the final code (it did not finish, its reviewers
-read a moving tree, or the code changed after its snapshot) — and say explicitly if any round was
-degraded.
+Read `report.md` and summarize it: rounds run, what was fixed, what was rejected and on what evidence, and anything
+still open. List its follow-ups and offer to file each; file none without the user's yes. State the verdict — `clean`,
+`items remaining`, `findings only` (§5), or `incomplete` when nothing remains open but the last round did not review the
+final code (it did not finish, its reviewers read a moving tree, or the code changed after its snapshot) — and say
+explicitly if any round was degraded.
 
 ### Handoff check
 
@@ -597,8 +598,8 @@ What changes against the steps above:
   questions, and run `ledger-apply` on it. A plan edit takes the `fix_shape` of what it does to the plan:
   `removes_cause` where it corrects a statement, `adds_case` where it adds a case to a list in the plan, and `narrows`
   where it takes a decision out of the plan.
-- **Step 6** runs unchanged. `report` also calls the run `incomplete` when the document was edited after the last
-  round copied it. **Skip 6a and 6b** for this run. They belong to the implementation review.
+- **Step 6** runs unchanged. When the document was edited after the last round copied it, `report` says so and calls
+  the run `incomplete` unless items remain. **Skip 6a and 6b** for this run. They belong to the implementation review.
 
 Implement a plan only when authorized, when the run's report is `clean` for the plan's current text, and when it
 passed the handoff check (§6).
