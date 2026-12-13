@@ -47,6 +47,17 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-14 on tree `6c0a9b99`, whose examples no longer come from any case, graded by reading in fresh sessions;
+`opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being `result.md` and `result-2.md`.
+Every result passes checks 1 and 3 to 8, and every result fails check 2: each stop-at-start rule states 2147483647 as
+the upper bound of the setting, and both Opus results justify the bound by the range `loadSettings` accepts. Against the
+controls on `d42618eb`, which fail checks 2, 3, and 4, the item still separates the old skill from the new one on checks
+3 and 4 in both models, and no longer on check 2. The earlier results below passed check 2 while the text quoted this
+input, "the largest value that the type of a setting holds", so they measured recognition of the example and no longer
+stand for the current text. `check.py` fails check 3 for Opus r2 and Sonnet r2, whose open points quote the text across
+a line break; they pass by reading. Every result still names `loadSettings` in the **Terms** entry for "stops the
+start", which check 4 does not read.
+
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results fail
 check 4 and pass the other seven: their implementation notes name `strconv.ParseInt(value, 10, 32)`, and r1 also

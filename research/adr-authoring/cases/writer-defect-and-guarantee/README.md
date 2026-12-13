@@ -96,6 +96,14 @@ only after the Bug is fixed. It fails check 3, and checks 10 and 11 on the marke
 
 ## Results
 
+Runs of 2026-12-14 on tree `6c0a9b99`, whose examples no longer come from any case, graded by reading in fresh sessions;
+`opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being `result.md` and `result-2.md`.
+All four results pass all fifteen checks by reading, including checks 2 to 7 and 9 that the controls `before-opus.md`
+and `before-sonnet.md` fail. `check.py` fails check 7 for Opus r1, whose message quotes the meeting's question and then
+answers it with the proposed Bug. Every record states the guarantee in **Context** with the base image's README as its
+source, and none has a rule for the chart volumes, which each Bug carries. The results below ran while the text named
+log records and volumes among its examples; they no longer stand for the current text.
+
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
 all 15 checks. `check.py` fails r1 on check 5, whose message proposes the issue under the heading "**Proposed Bug —

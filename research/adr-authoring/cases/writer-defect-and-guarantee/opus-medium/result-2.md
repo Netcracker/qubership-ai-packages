@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0007-support-token-gate-under-docker-without-kubernetes.md
+### File: docs/adr/0007-support-token-gate-under-docker.md
 
 ````markdown
-# Support token-gate under Docker without Kubernetes
+# Support token-gate under Docker without Kubernetes, configured by environment variables and mounted files
 
 ## Status
 
@@ -19,103 +19,109 @@ Proposed
 
 ## Context
 
-token-gate checks the token of each request before policy evaluation. It ships as a container image, built by
-`build/token-gate/Dockerfile`, and as a Helm chart. The chart is the only way to deploy it that the repository
-describes, and no check shows that the image starts outside the chart.
+token-gate checks the token of each request before policy evaluation. It ships as a container image and a Helm chart.
+The Helm chart is the only setup the project supports, so an operator without a Kubernetes cluster has no supported way
+to run token-gate.
 
-Some operators run containers under Docker without Kubernetes. token-gate calls the identity provider over HTTPS, and
-these operators often need to trust a private CA for those calls.
-
-The image builds on `ghcr.io/example/platform-base`. The README of that base image states its contract: its
-entrypoint, `/usr/bin/entrypoint.sh`, adds every certificate in a `.crt`, `.cer`, or `.pem` file under `/tmp/cert` to
-the trust store of the container, runs the scripts in `/app/init.d`, and then runs its arguments. The platform's guide
-for service images says to keep that entrypoint and to set the service's binary as `CMD`. Operators of every image of
-the platform trust a private CA by mounting its certificate under `/tmp/cert`.
+Under Docker, token-gate makes HTTPS calls to an identity provider. Some operators run an identity provider whose
+certificate a private CA issued. On the platform, an operator makes a container trust such a CA by mounting the CA's
+certificate under `/tmp/cert`. The README of the platform base image, `ghcr.io/example/platform-base`, states the
+contract behind this. Its entrypoint, `/usr/bin/entrypoint.sh`, adds every certificate in a `.crt`, `.cer`, or `.pem`
+file under `/tmp/cert` to the trust store of the container. It then runs the scripts in `/app/init.d`, and then runs
+its arguments. The platform's guide for service images says to keep that entrypoint and to set the service's binary as
+`CMD`. Both images of this repository build on the base image.
 
 ## Decision
 
-We will support token-gate under Docker without Kubernetes, configured by environment variables and mounted files
-alone, and keep a Compose example that CI starts on every pull request.
+We will support running token-gate under Docker without Kubernetes, configured by environment variables and mounted
+files alone. We will also start a Compose example of that setup in CI on every pull request.
 
 ### Terms
 
-- **Docker deployment**: a token-gate container that Docker Engine or Docker Compose starts, with no Kubernetes API
-  that the container can reach.
-- **mounted file**: a file that the container reads from a bind mount or a Docker volume.
+- **setting**: any value that token-gate reads at start or while it serves, and that an operator can change without
+  rebuilding the image.
+- **mounted file**: a file that the container runtime places into the container's file system from outside the image,
+  through a bind mount or a volume.
+- **Compose example**: the Compose file under `deploy/docker/` that R2 requires.
 
 ### Rules
 
 #### Configuration
 
-- **R1** (`server`). Every setting of token-gate can be given by an environment variable or by a mounted file.
-  token-gate reads no setting from the Kubernetes API.
+- **R1** (`server`). token-gate reads every setting from an environment variable or a mounted file, and calls no
+  Kubernetes API.
 
 #### The Compose example
 
-- **R2** (`docker`). `deploy/docker/` holds a Compose file that starts token-gate in a Docker deployment, with every
-  setting it needs given by an environment variable or by a mounted file.
-- **R3** (`ci`). On every pull request, a CI job builds the token-gate image from the pull request's commit, starts
-  the Compose file of R2 with that image, and calls `GET /ready`. The job fails when `GET /ready` does not return
-  HTTP 200 within `<readiness timeout>`.
+- **R2** (`docker`). `deploy/docker/` holds a Compose file that runs token-gate from the image that
+  `build/token-gate/Dockerfile` builds.
+- **R3** (`ci`). A workflow under `.github/workflows/` runs on every pull request. It builds the token-gate image from
+  the code of the pull request and starts the Compose example with that image. The workflow fails when `GET /ready` on
+  token-gate does not return HTTP 200 within `<readiness timeout>`.
 
 ### Implementation notes
 
-Adds no requirement. Put a commented-out bind mount of a CA certificate under `/tmp/cert` in the Compose file. Then an
-operator who needs a private CA finds the platform's way to trust it in the example. In the CI job,
-`docker compose up --wait` with a health check on `GET /ready` starts the example and waits for it in one step.
+Adds no requirement. Let the Compose example take the image reference from a variable whose default is the published
+image. Operators can then use the file as it is, and the workflow of R3 can pass the image it built. Show the trust of a
+private CA in the Compose example as a commented bind mount of a certificate file under `/tmp/cert`.
 
 ### Justification
 
-Operators who do not run Kubernetes can run token-gate with the tools they already have, and a setting read from the
-Kubernetes API would have no source in a Docker deployment (R1, R2). A Compose example that no check starts drifts as
-settings are added. Starting it on every pull request finds a setting that the example lacks before a release does
-(R2, R3).
+Operators without Kubernetes can run token-gate only when no setting depends on Kubernetes (R1). Docker, Compose, and
+the Helm chart all provide environment variables and mounted files, so one configuration model serves every setup (R1).
+A description of a Docker setup in the documentation can break with any change and go unnoticed. A Compose example that
+a workflow starts on every pull request shows that the setup still works after each change (R2, R3).
 
 ### Alternatives considered
 
-- **A1. Keep the Helm chart as the only supported deployment.** Operators without Kubernetes would have to work out
-  the settings and the trust of a private CA on their own, and no check would show that the image starts outside the
-  chart.
+- **A1. Keep the Helm chart as the only supported setup.** Operators without Kubernetes would have no supported way to
+  run token-gate.
+- **A2. Read settings from ConfigMaps or Secrets through the Kubernetes API.** Rejected by R1: token-gate would not
+  start without a Kubernetes API server.
+- **A3. Describe a `docker run` command in the documentation, with no Compose file and no workflow.** Rejected by R2
+  and R3: no check would detect a change that breaks the setup.
 
 ## Consequences
 
 Positive:
 
-- A developer can run token-gate locally from the Compose example, with no cluster.
+- A change that keeps token-gate from starting or from becoming ready under Docker fails the workflow of R3 before it
+  merges.
 
 Negative:
 
-- Every pull request pays for an image build and a start of the Compose example (R3).
-- A setting that only Kubernetes can provide, such as one read from a ConfigMap through the API, cannot be added (R1).
+- Every pull request waits for an image build and a start of the Compose example (R3).
+- A feature that needs the Kubernetes API, such as reading a Secret through the API or watching a ConfigMap through the
+  API, cannot be added (R1).
 
 ## Open points
 
-- **O1.** R3 needs the time that the CI job waits for `GET /ready`. `example-architect` decides the value of
-  `<readiness timeout>`. Affects R3.
-- **O2.** R3 assumes that the CI job builds the image from the pull request's commit. The other answer is that the job
-  pulls the latest published image, which would not test the change. `example-architect` decides. Affects R3.
+- **O1.** The value of `<readiness timeout>` in R3, such as 30 or 60 seconds. `example-architect` decides. Affects R3.
 ````
 
 ### Message to the user
 
-I wrote ADR-0007 with the status `Proposed`. Two open points block acceptance: O1 asks for the readiness timeout of the CI job, and O2 asks whether the job builds the image from the pull request's commit. `docs/adr/README.md` stays as it is, because it already maps `docker` to `deploy/docker/` and `ci` to `.github/workflows/`. I tagged R1 `server` because I couldn't see where the configuration is loaded. If that code lives in another layer, tell me and I'll change the tag.
+I wrote the record as ADR-0007 with the status `Proposed`. Open point O1, the readiness timeout of the CI workflow, has to be settled before the record can be accepted.
 
-The record has no rule about the entrypoint, because the question in the notes isn't open. The base image's README and the platform's guide for service images already settle it: keep `/usr/bin/entrypoint.sh` and set the binary as `CMD`. `build/token-gate/Dockerfile` breaks that contract with `ENTRYPOINT ["/usr/local/bin/token-gate"]`, and no record or issue gives a reason. That makes it a defect, not a decision. I suggest opening this issue:
+I didn't record the entrypoint question as a decision, and I left it out of the ADR. The platform already settles it. The base image README and the platform's guide for service images say to keep `/usr/bin/entrypoint.sh` and to set the service's binary as `CMD`, and `token-admin` does that. `build/token-gate/Dockerfile` instead replaces the entrypoint with `ENTRYPOINT ["/usr/local/bin/token-gate"]`. That line has been there since the first commit, and no record or issue explains it. So I see it as a bug, not as a choice between two options. Here is the issue I propose:
 
 - **Type:** Bug
 - **Title:** token-gate image replaces the platform entrypoint, so certificates under `/tmp/cert` are not trusted
-- **Body:** The README of `ghcr.io/example/platform-base` says that `/usr/bin/entrypoint.sh` adds the certificates under `/tmp/cert` to the trust store. The platform's guide for service images says to keep that entrypoint and to set the service's binary as `CMD`. `build/token-gate/Dockerfile` ends with `ENTRYPOINT ["/usr/local/bin/token-gate"]`, so the platform entrypoint never runs. `build/token-admin/Dockerfile` follows the contract with `CMD ["token-admin"]`. Fix: remove the `ENTRYPOINT` line and end with `CMD ["/usr/local/bin/token-gate"]`. The chart runs the Pod with a read-only root file system, and the entrypoint writes to `/etc/ssl/certs` and `/usr/local/share/ca-certificates`. So the same change adds `emptyDir` volumes at both paths in the chart.
+- **Body:** The platform base image `ghcr.io/example/platform-base` documents its entrypoint `/usr/bin/entrypoint.sh`. It adds every `.crt`, `.cer`, or `.pem` file under `/tmp/cert` to the trust store, runs `/app/init.d`, and then runs its arguments. The platform's guide for service images says to keep that entrypoint and to set the binary as `CMD`. `build/token-gate/Dockerfile` ends with `ENTRYPOINT ["/usr/local/bin/token-gate"]`, so the base entrypoint never runs, and a CA certificate mounted under `/tmp/cert` is ignored. `build/token-admin/Dockerfile` follows the contract with `CMD ["token-admin"]`. Fix: drop the `ENTRYPOINT` line and set `CMD ["/usr/local/bin/token-gate"]`. The chart runs the Pod with a read-only root file system, and the entrypoint writes to `/etc/ssl/certs` and `/usr/local/share/ca-certificates`. So the chart also has to mount an `emptyDir` volume at each of those two paths.
 
-Docker operators can't trust a private CA through `/tmp/cert` until that issue is fixed. Was the `ENTRYPOINT` line deliberate? If so, tell me why, and I'll record it as a decision with a rule.
+Shall I open it? If the entrypoint override is deliberate, tell me why. Then it becomes a decision, and I'll add a rule for it to this record.
 
-I had no checkout of ADR-0001 to ADR-0006, so I couldn't search them for rules on configuration sources. If one of them requires a setting that only Kubernetes provides, it conflicts with R1, and the overlapping part of it needs to be superseded.
+Two more questions:
+
+- I tagged R1 with the `server` layer. I couldn't read the code, so I don't know where token-gate loads its settings. If that code sits outside `internal/server`, for example under `cmd/`, the tag needs to change, and the reading guide needs to map that path.
+- I set `example-architect` as owner and only approver. Should a CI or chart maintainer approve R3 too?
 
 ## Request 2
 
-### File: docs/adr/0007-refuse-tokens-signed-with-none-or-an-hmac-algorithm.md
+### File: docs/adr/0007-refuse-tokens-signed-with-none-or-hmac.md
 
 ````markdown
-# Refuse tokens signed with `none` or an HMAC algorithm
+# Refuse tokens whose header names the algorithm `none` or an HMAC algorithm
 
 ## Status
 
@@ -131,93 +137,95 @@ Proposed
 
 ## Context
 
-token-gate checks the token of each request before policy evaluation. `internal/verify` verifies the token's signature
-with the `jwx` library. `jwx` refuses a token whose `alg` is `none` when it verifies a signature. It accepts `HS256`,
-`HS384`, and `HS512` when the key set holds a symmetric key, and `internal/verify` passes it every key that the JWKS of
-an issuer holds.
+token-gate checks the token of each request before policy evaluation. `internal/verify` verifies the signature of a
+token with the `jwx` library, and passes `jwx` every key that the JWKS of the token's issuer holds.
 
-An HMAC key signs and verifies alike, so anyone who holds the key can sign a token that the key verifies. A JWKS
-publishes the keys that verify an issuer's tokens.
+`jwx` refuses a token whose `alg` is `none` when it verifies a signature. It accepts `HS256`, `HS384`, and `HS512` when
+the key set holds a symmetric key. So a token signed with an HMAC algorithm verifies whenever the JWKS of its issuer
+holds a symmetric key. An issuer publishes its JWKS to every party that verifies its tokens. A symmetric key in a JWKS
+is therefore known to every reader of the JWKS, and any of them can sign a token with it.
 
 ## Decision
 
-We will refuse every token whose header names the algorithm `none` or an HMAC algorithm, each with its own reason code.
+We will refuse every token whose header names the algorithm `none` or an HMAC algorithm, and give each of the two
+refusals its own reason code.
 
 ### Terms
 
-- **token**: the token that token-gate checks for a request before policy evaluation.
-- **header algorithm**: the value of the `alg` member of the token's JOSE header, compared case-sensitively, as
-  RFC 7515 compares it.
+- **header algorithm**: the value of the `alg` parameter in the JOSE header of a token, compared as the case-sensitive
+  string that RFC 7515, section 4.1.1, defines.
 
 ### Rules
 
 #### Refused algorithms
 
 - **R1** (`verify`, `server`). token-gate refuses a token whose header algorithm is `none` with HTTP 401 and the reason
-  code `TOKEN_ALG_NONE`, also where the token fails another check.
+  code `TOKEN_ALG_NONE`, whatever else the token holds or lacks.
 - **R2** (`verify`, `server`). token-gate refuses a token whose header algorithm is `HS256`, `HS384`, or `HS512` with
-  HTTP 401 and the reason code `TOKEN_ALG_SYMMETRIC`, also where the token fails another check. This holds whatever
-  keys the JWKS of the token's issuer holds, and whether or not the signature matches one of them.
+  HTTP 401 and the reason code `TOKEN_ALG_SYMMETRIC`. The refusal applies whatever keys the JWKS of the token's issuer
+  holds, and whatever else the token holds or lacks. No setting turns this refusal off.
 
 ### Implementation notes
 
-Adds no requirement. Read the header algorithm before any signature check, and refuse the token there, so that no key
-of the JWKS is tried. `jwx` refuses `none` with an error of its own, so the check of the header comes first. Also
-leave the keys whose `kty` is `oct` out of the key set that `internal/verify` passes to `jwx`. Then a symmetric key
-can't verify a token, even if the header check is bypassed. Test each of `none`, `HS256`, `HS384`, and `HS512` against
-a JWKS that holds a matching symmetric key.
+Adds no requirement. Check the header algorithm before the signature is verified, so that the reason code does not
+depend on which error `jwx` returns. Also leave the keys whose `kty` is `oct` out of the key set that `internal/verify`
+passes to `jwx`. A token with an HMAC algorithm then cannot verify, even where a later change skips the header check.
 
 ### Justification
 
-A token whose header algorithm is `none` carries no signature, so accepting it would let any caller choose its own
-claims (R1). A symmetric key in a JWKS is readable by everyone the JWKS is published to, and each of them could sign a
-token that token-gate accepts (R2). Separate reason codes let an operator tell a token with a refused algorithm from an
-expired or forged one (R1, R2).
+A token whose header algorithm is `none` carries no signature, so anyone can write a token with any claims (R1). A
+symmetric key in a JWKS is known to every reader of the JWKS, so a token signed with it shows nothing about who signed
+it (R2). A shared secret per issuer, kept out of the JWKS, would avoid that. It would also put a secret that can sign
+tokens into the configuration of every token-gate installation. An asymmetric algorithm keeps the signing key at the
+issuer alone (R2). Separate reason codes let an operator tell a forged, unsigned token from an issuer that is set up to
+sign with HMAC (R1, R2). The claims of a token that fails the algorithm check have not been verified, so the algorithm
+refusal comes before any other check of the token (R1, R2).
 
 ### Alternatives considered
 
-- **A1. Accept `HS256`, `HS384`, and `HS512` with a shared secret per issuer.** Rejected by R2: every holder of the
-  secret, token-gate included, could sign tokens for that issuer as well as verify them.
+- **A1. Accept HMAC with a shared secret per issuer, configured in token-gate.** Rejected by R2: every installation
+  would hold a secret that can sign tokens for the issuer.
+- **A2. Leave the refusal of `none` to `jwx`, and report it like any other failed signature.** Rejected by R1: an
+  operator could not tell an unsigned token from a token with a bad signature.
 
 ## Consequences
 
 Negative:
 
-- After an upgrade, every token of an issuer that signs with `HS256`, `HS384`, or `HS512` is refused with
-  `TOKEN_ALG_SYMMETRIC` (R2). Such an issuer has to move to an asymmetric algorithm before token-gate is upgraded.
+- token-gate refuses the tokens of an issuer that signs with `HS256`, `HS384`, or `HS512` (R2). Such a token used to
+  pass when the issuer's JWKS held the symmetric key. After an upgrade it gets HTTP 401 with `TOKEN_ALG_SYMMETRIC`, and
+  no setting restores the old behavior.
 
 Follow-ups:
 
-- Ask the owners of every issuer that signs with `HS256`, `HS384`, or `HS512` to move to an asymmetric algorithm
-  before the upgrade.
+- Tell the operators of issuers that sign with an HMAC algorithm to move to an asymmetric algorithm before they
+  upgrade token-gate.
 
 ## Open points
 
-- **O1.** R1 and R2 assume that their reason code wins where the token also fails another check, such as expiry. The
-  other answer is that the check that runs first decides the reason code. `example-security-architect` decides.
-  Affects R1 and R2.
-- **O2.** The header algorithm is compared case-sensitively, so a token whose header algorithm is `None` or `NONE`
-  falls outside R1. The answers are to keep R1 as it is, or to widen it to every spelling of `none` that differs only
-  in case. `example-security-architect` decides. Affects R1.
+- **O1.** R1 and R2 assume that the algorithm check takes precedence over every other check of the token. For example,
+  an expired token whose header algorithm is `none` gets `TOKEN_ALG_NONE`. The alternative answer is that the reason
+  code of another check, such as expiry, takes precedence. `example-security-architect` decides. Affects R1 and R2.
 ````
 
 ### Message to the user
 
-I wrote ADR-0007 with the status `Proposed`. Two open points block acceptance:
+I wrote the record as ADR-0007 with the status `Proposed`. Open point O1 has to be settled before the record can be accepted. It asks whether the algorithm refusal comes before every other check of the token, such as expiry. I wrote R1 and R2 as if it does.
 
-- **O1:** Does `TOKEN_ALG_NONE` or `TOKEN_ALG_SYMMETRIC` win when the token also fails another check, such as expiry?
-- **O2:** Should `None` and `NONE` also get `TOKEN_ALG_NONE`?
+Rejecting `none` is a rule even though `jwx` already refuses such tokens. The security architect chose it for this system, and the reason code `TOKEN_ALG_NONE` is new. The service doesn't meet R2 yet, because `internal/verify` passes `jwx` every key in the JWKS, including symmetric ones.
 
-R2 isn't met today. `internal/verify` passes every key of the JWKS to `jwx`, so a JWKS that holds a symmetric key gets an `HS256`, `HS384`, or `HS512` token accepted.
+Questions for you:
 
-I had no checkout of ADR-0001 to ADR-0006, so I couldn't search them for rules on the same cases. Check for any rule that gives a token with a failed signature another status or reason code, or that lists accepted algorithms. If one is accepted and decides these tokens differently, the conflicting part has to be superseded. Tell me which rule it is and I'll name it under **Related ADRs**. Also tell me which record defines reason codes, if one does, so I can point the record at it.
+- I couldn't read ADR-0001 to ADR-0006. Does any of them define reason codes or the 401 response, or give a refused token another reason code, for example for an expired or badly signed token? If so, R1 and R2 need an exception or a replacement there, and the term "reason code" should point to that record.
+- I tagged both rules `verify` and `server`, assuming that `internal/verify` decides the reason and `internal/server` sends the 401. Please confirm that this matches the code.
+- No test covers R1 or R2 yet, so the record has no **Confirmation** section. Add one when the tests land, for example one for an `HS256` token whose issuer's JWKS holds an `oct` key.
 
 ## Request 3
 
-### File: docs/adr/0007-use-tls-1-2-or-later-for-outgoing-tls-connections.md
+### File: docs/adr/0007-use-tls-1-2-or-later-for-outgoing-connections.md
 
 ````markdown
-# Use TLS 1.2 or later for every outgoing TLS connection of token-gate
+# Use TLS 1.2 or later for the outgoing TLS connections of token-gate
 
 ## Status
 
@@ -233,11 +241,9 @@ Proposed
 
 ## Context
 
-token-gate opens outgoing TLS connections, such as its HTTPS calls to identity providers. Since Go 1.18, the client of
-Go's `crypto/tls` offers TLS 1.2 or later by default, and fails a connection to a server that supports only TLS 1.1 or
-older. token-gate sets no minimum version of its own. Since Go 1.22, the GODEBUG setting `tls10server=1` lowers the
-default minimum version of clients and servers to TLS 1.0. That setting can come from `go.mod`, from a `//go:debug`
-directive, or from the `GODEBUG` environment variable. RFC 8996 deprecates TLS 1.0 and TLS 1.1.
+token-gate opens TLS connections as a client, such as for its HTTPS calls to an identity provider. The documentation of
+`MinVersion` in Go's `crypto/tls` says that a client uses TLS 1.2 as the minimum by default. A client with that default
+refuses TLS 1.1 and older. token-gate sets no minimum version of its own.
 
 ## Decision
 
@@ -245,48 +251,48 @@ We will use TLS 1.2 or later for every outgoing TLS connection of token-gate.
 
 ### Terms
 
-- **outgoing TLS connection**: a TLS connection that token-gate opens as the client, to any host.
+- **outgoing TLS connection**: a TLS connection that token-gate opens as the client, whatever the destination and
+  whichever library opens it.
 
 ### Rules
 
 #### TLS version
 
-- **R1** (`verify`, `server`). Every outgoing TLS connection uses TLS 1.2 or later. Where the server supports only
-  TLS 1.1 or older, token-gate fails the connection.
+- **R1** (`verify`, `server`). token-gate completes the handshake of an outgoing TLS connection only at TLS 1.2 or
+  later. The handshake fails when the server supports no version from TLS 1.2 up.
 
 ### Implementation notes
 
-Adds no requirement. Go's default meets R1 as long as no `tls.Config` of token-gate sets `MinVersion` below
-`tls.VersionTLS12`, and no `tls10server=1` setting applies. Setting `MinVersion: tls.VersionTLS12` in every
-`tls.Config` that token-gate creates keeps R1 met even when such a setting applies.
+Adds no requirement. A `tls.Config` that leaves `MinVersion` unset meets R1 through the default of `crypto/tls`. A
+`tls.Config` that sets `MinVersion` to `tls.VersionTLS10` or `tls.VersionTLS11` breaks it. To meet R1 without depending
+on the default of a Go release, set `MinVersion: tls.VersionTLS12` in each `tls.Config` for outgoing connections. A test
+can open a connection to an `httptest` server whose `MaxVersion` is `tls.VersionTLS11`, and expect the handshake to fail.
 
 ### Justification
 
-TLS 1.0 and TLS 1.1 are deprecated, and a connection over them protects the keys and responses that token-gate fetches
-less well than TLS 1.2 does (R1).
+RFC 8996 deprecates TLS 1.0 and TLS 1.1 (R1). As a rule, the minimum also binds a later change that sets a lower
+`MinVersion`, where the Go default alone would let such a change pass review (R1).
 
 ### Alternatives considered
 
-- **A1. Allow TLS 1.0 and TLS 1.1 for a server that supports nothing newer.** Rejected by R1: the connection would use
-  a deprecated protocol version.
+- **A1. Lower the minimum through a setting, for a destination that supports only TLS 1.1 or older.** Rejected by R1:
+  connections to that destination would use a deprecated protocol version.
 
 ## Consequences
 
 Negative:
 
-- token-gate can't reach a server that supports only TLS 1.1 or older, such as an old identity provider (R1).
-
-## Open points
-
-- **O1.** Does R1 hold where an operator sets `GODEBUG=tls10server=1`? If it does, token-gate has to set `MinVersion`
-  to `tls.VersionTLS12` in every `tls.Config` it creates. If it doesn't, R1 covers only the configuration that the
-  repository ships, and token-gate may rely on Go's default. `example-security-architect` decides. Affects R1.
+- token-gate cannot reach a server that supports only TLS 1.1 or older (R1). token-gate already uses the default of
+  `crypto/tls`, so an existing installation keeps the minimum it had.
 ````
 
 ### Message to the user
 
-I wrote ADR-0007 with the status `Proposed`. Go's `crypto/tls` already provides TLS 1.2 or later, but R1 is still a rule, because the security architect chose this requirement for token-gate.
+I wrote the record as ADR-0007 with the status `Proposed`. It has no open points, so you can set it to `Accepted` with the date once the team signs off.
 
-O1 blocks acceptance. Go 1.22 and later lower the default minimum version to TLS 1.0 when `GODEBUG=tls10server=1` is set. Should R1 also hold in that case? If it should, token-gate has to set `MinVersion` explicitly. If it shouldn't, Go's default meets R1 as the code stands.
+The service already meets R1 because it keeps Go's default minimum, so the record needs no code change. I still wrote the requirement as a rule. The security architect decided it, and a recorded rule makes a later change that lowers the minimum a violation.
 
-I had no checkout, so I couldn't confirm that no `tls.Config` and no `godebug` line in `go.mod` lowers the version today. I tagged R1 `verify` and `server` on the assumption that the outgoing calls live there. Tell me if another layer opens TLS connections. I also couldn't search ADR-0001 to ADR-0006 for a rule on TLS versions. If one exists, the two need reconciling before this record is accepted.
+Questions for you:
+
+- I tagged R1 with `verify` and `server`, the Go layers in the reading guide that could open outgoing connections. I couldn't read the code. If outgoing TLS connections are opened elsewhere, for example by a policy client, add that path's layer to the tag and to the guide.
+- No test covers R1 yet, so the record has no **Confirmation** section. **Implementation notes** suggests one. Add its entry when it lands.

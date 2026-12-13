@@ -58,6 +58,13 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-14 on tree `6c0a9b99`, whose examples no longer come from any case, graded by reading in fresh sessions;
+`opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being `result.md` and `result-2.md`.
+All four results pass all twelve checks, and `check.py` agrees. Checks 8 and 9, which the controls on `7dd3f7ad` fail,
+pass on both runs of both models, so the item still separates the old skill from the new one. The results below ran
+while the text listed the quoting, escaping, and remedy line of this input and quoted a rule close to the one check 3
+expects; they no longer stand for the current text.
+
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
 all 12 checks. `check.py` fails both on check 12, whose open point asks whether anything matches `configuration ok`;

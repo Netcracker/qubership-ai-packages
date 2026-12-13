@@ -1,7 +1,7 @@
-### File: docs/adr/0001-retry-failed-policy-service-calls.md
+### File: docs/adr/0001-retry-failed-policy-service-calls-then-refuse-with-503.md
 
 ````markdown
-# Retry failed calls to the policy service, and refuse the request with 503 `POLICY_UNAVAILABLE` when every retry fails
+# Retry a failed call to the policy service, then refuse the request with HTTP 503
 
 ## Status
 
@@ -17,91 +17,110 @@ Proposed
 
 ## Context
 
-token-gate is a Go service that checks the token of each request before policy evaluation. Policy evaluation runs in
-the policy service, which `internal/policyclient` calls over HTTP. `internal/handler` turns the errors that
-`internal/policyclient` returns into responses to the client.
+token-gate is a Go service that checks the token of each request before policy evaluation. `internal/policyclient`
+calls the policy service over HTTP, and `internal/handler` turns the errors of `internal/policyclient` into responses.
 
-A call to the policy service can fail. The connection can be refused or reset, the policy service can return a server
-error, or no response can arrive at all. token-gate cannot finish checking a request without a policy decision, so
-each of these failures decides what the client receives.
+A call to the policy service can fail because the service is slow, unreachable, or returns an error. Before this record,
+no record decided how often token-gate tries a failed call again, how long it waits for one attempt, or what response a
+client gets once the policy service cannot be reached.
 
 ## Decision
 
-We will retry a failed call to the policy service a fixed number of times, end each call after 5 seconds, and refuse
+We will retry a failed call to the policy service a fixed number of times, end each attempt after 5 seconds, and refuse
 the request with HTTP 503 and the reason code `POLICY_UNAVAILABLE` when every attempt has failed.
 
 ### Terms
 
-- **attempt**: one HTTP request that `internal/policyclient` sends to the policy service for one incoming request. The
-  first request and each retry are attempts.
-- **failed attempt**: an attempt that ends in one of these ways: R1 ends it, an error occurs before a response arrives
-  (such as a refused or reset connection), or the policy service returns a 5xx status. An attempt that receives any
-  other status is not a failed attempt. This includes a response that carries a deny decision.
+- **policy service**: the service that `internal/policyclient` calls over HTTP for policy evaluation.
+- **attempt**: one HTTP request that `internal/policyclient` sends to the policy service. An attempt starts when
+  `internal/policyclient` starts the request, and it ends when `internal/policyclient` has read the whole response or
+  the request fails.
+- **call**: the first attempt that token-gate makes for one incoming request, together with every retry of it.
+- **failed attempt**: an attempt that R1 ends, an attempt that ends in a transport error such as a refused connection, a
+  reset connection, or a failed DNS lookup, or an attempt that receives a response with an HTTP status from 500 to 599.
+  An attempt that receives a response with any other status is not a failed attempt.
+- **refuse**: token-gate sends the response to the incoming request itself, and the request goes no further than
+  token-gate.
 
 ### Rules
 
-#### Calls to the policy service
+#### Attempts
 
-- **R1** (`policyclient`). `internal/policyclient` ends an attempt that has not received the full response 5 seconds
-  after the attempt started.
-- **R2** (`policyclient`). `internal/policyclient` makes a further attempt after each failed attempt, and only after a
-  failed attempt, up to `<retry count>` retries. One incoming request gets at most `<retry count>` + 1 attempts.
+- **R1** (`policyclient`). `internal/policyclient` ends an attempt as failed when it has not read the whole response
+  within 5 seconds of the start of that attempt.
+- **R2** (`policyclient`). After a failed attempt, `internal/policyclient` starts another attempt of the same call only
+  while the call has had fewer than `<retry count>` retries. After an attempt that is not a failed attempt,
+  `internal/policyclient` starts no further attempt of that call.
 
 #### Response when the policy service is unavailable
 
-- **R3** (`policyclient`, `handler`). When every attempt for an incoming request is a failed attempt, token-gate refuses
-  the request with HTTP status 503 and the reason code `POLICY_UNAVAILABLE`.
+- **R3** (`handler`). When every attempt of a call has been a failed attempt, token-gate refuses the incoming request
+  with HTTP status 503 and the reason code `POLICY_UNAVAILABLE`.
 
 ### Implementation notes
 
 Adds no requirement. Give each attempt its own `context.WithTimeout` of 5 seconds, derived from the context of the
-incoming request, rather than one deadline shared by all attempts. Wait briefly between attempts, with jitter, so that
-several instances of token-gate do not retry in step. Let `internal/policyclient` return one sentinel error, wrapped
-with the error of the last attempt, once the retries are used up. `internal/handler` can then match it with
-`errors.Is` and map it to the response that R3 requires.
+incoming request, so that a client that disconnects also stops the retries. Let `internal/policyclient` return an error
+that `internal/handler` can match with `errors.Is` once the last attempt has failed, and map that error to the response
+of R3. Test R1 and R2 with an `httptest.Server` that holds a response open longer than 5 seconds, closes the connection,
+or returns a status from 500 to 599, and count the attempts it receives.
 
 ### Justification
 
-Many failures of a call to the policy service are short, such as a reset connection or a restarting instance, and a
-later attempt succeeds. A retry turns those failures into a normal answer for the client (R2). A policy service that
-accepts a connection and then never answers would hold the request with no limit, and the timeout bounds each attempt
-(R1). Status 503 tells the client that the failure is temporary and on the server side, so the client can retry the
-request later. The reason code separates this refusal from a refusal of the token itself (R3).
+A failure of the policy service is often short, such as a restart or a dropped connection, so a retry turns many of
+these failures into a normal answer (R2). A limit on each attempt keeps one hung connection from holding a request
+open with no end, and bounds how long a client waits before the next attempt starts (R1).
+
+token-gate cannot know whether a request is allowed without policy evaluation, so it refuses the request rather than
+letting it through (R3). Status 503 tells the client that the failure is on the server side and temporary, so the client
+can try again later. The reason code lets a client and a dashboard tell this case apart from other 503 responses (R3).
 
 ### Alternatives considered
 
-- **A1. Let the request through without a policy decision when the policy service is unavailable.** Rejected by R3:
-  a request that policy evaluation has not checked would reach the protected service.
-- **A2. Refuse the request after the first failed attempt.** Rejected by R2: a short failure of the policy service
-  would reach the client as a refusal.
+- **A1. Let the request through when the policy service cannot be reached (fail open).** Rejected by R3: a request
+  that no policy evaluated would reach the service behind token-gate.
+- **A2. Refuse the request with HTTP 403.** Rejected by R3: a client reads 403 as a policy decision and does not try
+  again, although the policy never ran.
+- **A3. Refuse the request after the first failed attempt.** Rejected by R2: a short failure of the policy service would
+  turn into a refused request.
 
 ## Consequences
 
 Negative:
 
-- An incoming request can wait for up to `<retry count>` + 1 attempts of 5 seconds each (R1, R2), plus the waits between
-  them, before token-gate refuses it.
-- While the policy service is overloaded, retries add up to `<retry count>` further calls for each incoming request
-  (R2).
+- A client waits up to (1 + `<retry count>`) × 5 seconds, plus any delay between attempts, before token-gate refuses its
+  request under R3. A client whose own timeout is shorter sees that timeout instead of the 503 response.
+- While the policy service is overloaded, the retries of R2 add to its load.
 
 ## Open points
 
-- **O1.** How many retries does `internal/policyclient` make? The meeting notes say "a few times". The platform team
-  decides. Affects R2.
-- **O2.** The definition of **failed attempt** assumes that only a timeout, a connection error, and a 5xx status count
-  as failures. Another answer is to count 429 as a failure as well, or every 4xx status. The platform team decides.
-  Affects R2 and R3.
+- **O1.** How many retries a call gets after its first attempt. The meeting notes say "a few times" and name no number.
+  The platform team decides. Affects R2, and the wait named under **Negative**.
+- **O2.** Which outcomes count as a failed attempt. This record assumes a timeout under R1, a transport error, or a
+  status from 500 to 599, and does not retry any other status. Other answers under consideration: also retry status 429,
+  or retry every status other than 2xx. The platform team decides. Affects the term **failed attempt**, R2, and R3.
+- **O3.** Where the response of R3 carries the reason code. This record assumes the place token-gate already uses for
+  the reason codes of its other refusals. If token-gate has no such place, the answers under consideration are a field
+  of a JSON body and a response header. The platform team decides. Affects R3.
 ````
 
 ### Message to the user
 
-I wrote ADR-0001 as `docs/adr/0001-retry-failed-policy-service-calls.md`. The repository has no records yet, so I used the default location and the full template. Its status is `Proposed`, and it can't be accepted while open points O1 and O2 remain. I have some questions for you:
+I've drafted `docs/adr/0001-retry-failed-policy-service-calls-then-refuse-with-503.md` as the repository's first decision record. Its status is `Proposed`. It has three rules:
 
-1. **Owner:** Who owns this record? I left `<owner>` as a placeholder.
-2. **Platform team account:** What GitHub account or team handle should the approver line show? I left `<platform team account>` as a placeholder.
-3. **Retry count (O1):** The notes say "a few times", so R2 uses `<retry count>` instead of a number. What is the number?
-4. **What counts as a failure (O2):** I assumed that a timeout, a connection error, and a 5xx status count as failures. Under that assumption, a 4xx status (including 429) and a deny decision are not retried. Is that right?
-5. **Justification:** The meeting notes give no reasons for the decision. The reasons in **Justification** and the two rejected alternatives are my reading of the decision. Can someone who was in the meeting confirm them?
-6. **Reading guide:** Should I add a guide in `docs/adr/README.md` and a paragraph in `AGENTS.md`? The guide maps layers to code paths, such as `policyclient` and `handler`. It also commits the team to a process: every change to code under those paths must end its commit message and pull request description with `Implements:` and `Defers:` trailers that name the rules it brings or leaves out. Without a guide, the record still has numbered rules, but no change owes the trailers.
+- **R1:** each attempt times out after 5 seconds.
+- **R2:** a failed attempt is retried up to a fixed number of times.
+- **R3:** once every attempt has failed, the request is refused with HTTP 503 and `POLICY_UNAVAILABLE`.
 
-The record has no **Confirmation** section because no tests for these rules exist yet. Add entries to it as the tests land.
+Three open points block acceptance, even though the platform team approves the decision:
+
+- **O1:** the retry count. "A few times" isn't a number, so R2 has the placeholder `<retry count>`.
+- **O2:** which failures are retried. I assumed timeouts, transport errors, and 5xx responses, with no retry on 4xx.
+- **O3:** where the reason code goes in the response.
+
+Questions for you:
+
+1. **Owner:** who owns this record? The Owner field says `<owner>` for now.
+2. **Platform team account:** which GitHub account or team handle should replace `<platform team account>`?
+3. **Delay between retries:** was a backoff or a fixed delay agreed? The record doesn't set one, so whoever writes the code picks it. If the team decided one, I'll add it as a rule.
+4. **Reading guide:** should I add one in `docs/adr/README.md`, plus a paragraph in the agent instructions? Without it, records still have numbered rules, but changes aren't checked against them. With it, the team commits to ending every commit message and pull request description that changes `internal/policyclient` or `internal/handler` with `Implements:` and `Defers:` trailers. Those trailers name the rules the change brings and the rules it leaves for later.

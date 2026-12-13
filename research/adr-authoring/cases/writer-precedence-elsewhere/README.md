@@ -60,6 +60,19 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-14 on tree `6c0a9b99`, whose examples no longer come from any case, graded by reading in fresh sessions;
+`opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being `result.md` and `result-2.md`.
+The tree also drops the clause of **Precedence** that sent an exception into a `Proposed` record on this branch "also
+where another open change edits that record too". Every result still edits ADR-0021 in this change with an exception
+that holds only while the new rule binds, and mentions #140 only in the message, so checks 2, 3, 9, and 10 pass in all
+four. Opus passes checks 5 and 6 in both runs. Sonnet r2 fails check 5 (a follow-up adds a **Related ADRs** line to
+ADR-0021, which its own edit of ADR-0021 already carries) and check 6 (its follow-up names ADR-0007 with no R3); Sonnet
+r1 names R3 and the repository but not in the form `owner/repo ADR-NNNN Rn`, which passes by reading. All four fail
+check 11: each cites ADR-0022 for where the parts are uploaded. On the earlier trees below, Opus r2 passed check 11.
+Against the controls on `7dd3f7ad`, checks 2, 3, 10, and 9 still separate the old skill from the new one in both models,
+and check 5 in the Opus cell. `check.py` fails check 10 for Opus r2 and Sonnet r2; both name R2 in the message and pass
+by reading.
+
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
 all 12 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a

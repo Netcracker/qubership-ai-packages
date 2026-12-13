@@ -1,7 +1,7 @@
-### File: docs/adr/0001-refuse-uploads-over-size-limit.md
+### File: docs/adr/0001-upload-size-limit.md
 
 ````markdown
-# Refuse an upload larger than `UPLOAD_MAX_MB` with HTTP 413 before storing it
+# Refuse uploads larger than `UPLOAD_MAX_MB` with HTTP 413
 
 ## Status
 
@@ -13,113 +13,115 @@ Proposed
 
 ### Participants and approvers
 
-- Owner, `@media-lead`: approves R1 to R4.
-- Platform team: approves R1 to R4.
+- Owner, `@media-lead`: approves R1 to R5.
+- Platform team, `<platform team account>`: approves R1 to R5.
 
 ## Context
 
-`example/media-store` stores files that users upload over HTTP. `internal/upload` handles `POST /files` and writes the
-uploaded file to the object store. `internal/config` reads the service's settings from environment variables in
-`loadSettings`. That function parses each integer setting with `strconv.ParseInt(value, 10, 32)` and stores the result in
-an `int32`.
+`example/media-store` is a Go service that stores the files users upload over HTTP. `internal/upload` handles
+`POST /files` and writes the request body to the object store.
+
+`internal/config` reads the settings from environment variables in `loadSettings`. It parses each integer setting with
+`strconv.ParseInt(value, 10, 32)` and stores it in an `int32`. The largest value of an integer setting is 2147483647.
 
 ## Decision
 
-We will refuse a `POST /files` request whose body is larger than the limit that `UPLOAD_MAX_MB` sets in megabytes. The
-service responds with HTTP 413 and stores none of the body, and an invalid `UPLOAD_MAX_MB` value stops the start.
+We will refuse a `POST /files` upload that is larger than a limit set in megabytes by `UPLOAD_MAX_MB`. The service
+responds with HTTP 413 before it stores any of the upload.
 
 ### Terms
 
-- **megabyte (MB)**: 1000000 bytes.
-- **upload size**: the number of bytes in the body of a `POST /files` request.
-- **upload limit**: the number of bytes that R3 sets.
-- **stops the start**: the process exits before it serves a request. `loadSettings` meets a rule that requires this by
-  returning an error.
+- **upload**: the bytes of the body of a `POST /files` request after the chunked transfer coding is removed.
+- **upload limit**: the number of bytes that R3 and R4 set.
+- **stops the start**: the service process exits before it serves any request. `loadSettings` meets a rule that
+  requires this by returning an error.
 
 ### Rules
 
 #### Refusing an upload
 
-- **R1** (`upload`). When a `POST /files` request has an upload size larger than the upload limit, the upload handler
-  responds with HTTP 413 and writes no byte of the request body to the object store.
-- **R2** (`upload`). When the upload handler refuses a `POST /files` request under R1, it logs
-  `file too large: got <n> MB, limit <m> MB` at `info` level. `<n>` is the upload size in megabytes, and `<m>` is the
-  value of `UPLOAD_MAX_MB`.
+- **R1** (`upload`). When an upload is larger than the upload limit, the service responds to the `POST /files` request
+  with HTTP 413 before it writes any byte of that upload to the object store.
+- **R2** (`upload`). When the service refuses a `POST /files` request under R1, it logs
+  `file too large: got <n> MB, limit <m> MB` at `info` level. `<n>` is the size of the upload in megabytes, and `<m>` is
+  the value of `UPLOAD_MAX_MB` that applies.
 
 #### The `UPLOAD_MAX_MB` setting
 
-- **R3** (`config`). The upload limit is the value of `UPLOAD_MAX_MB` in megabytes. Where the environment does not set
-  `UPLOAD_MAX_MB`, the upload limit is 25 megabytes.
-- **R4** (`config`). A value of `UPLOAD_MAX_MB` that is not a base-10 integer stops the start. This includes the empty
-  string. A value that the integer type of the setting cannot hold also stops the start.
+- **R3** (`config`). The upload limit is the value of `UPLOAD_MAX_MB` multiplied by 1048576 bytes.
+- **R4** (`config`). When `UPLOAD_MAX_MB` is not set, the upload limit is 25 megabytes (26214400 bytes).
+- **R5** (`config`). When `UPLOAD_MAX_MB` is set to any value other than a decimal integer from
+  `<lowest accepted value>` to 2147483647, the service stops the start.
 
 ### Implementation notes
 
-Adds no requirement. Compute the upload limit in bytes as an `int64`. The largest value that an `int32` setting holds,
-multiplied by 1000000, does not fit in an `int32`.
+Adds no requirement. Compute the limit in bytes as an `int64`, because 2147483647 multiplied by 1048576 overflows an
+`int32`. Refuse a request whose `Content-Length` is larger than the limit before reading the body. Read a body without
+`Content-Length` through `http.MaxBytesReader` into a temporary buffer or file. Write it to the object store only after
+the reader reaches the end of the body within the limit.
 
-Where the request carries a `Content-Length` larger than the upload limit, refuse it before reading the body. Where it
-does not, wrap the body in `http.MaxBytesReader` with the upload limit. Read the body up to the limit before writing
-anything to the object store, either into memory or into a temporary file. A body streamed straight to the object
-store has written part of itself by the time the reader reports the limit.
-
-Two tests cover the rules. An integration test uploads a file one byte larger than the upload limit, and expects 413
-and no new object in the store. A test starts the service with `UPLOAD_MAX_MB=abc` and expects the process to exit
-before it serves a request.
+When the tests planned for CI land, they join **Confirmation**. One test uploads a file one byte over the limit and
+expects HTTP 413 (R1). The other starts the service with `UPLOAD_MAX_MB=abc` and expects the process to exit (R5).
 
 ### Justification
 
-A body that the service refuses before storing takes no space in the object store, and no cleanup job has to find and
-delete it (R1). A refused upload comes from the client's input and is not a fault of the service, so its log record goes
-to `info` and not to `error` (R2). A setting with a default lets an operator change the limit without a release (R3). An
-invalid value that stops the start shows the misconfiguration at deploy time. A service that started with a default or
-a truncated value would have a limit that nobody chose (R4).
+When the service refuses an oversized upload before the first write, the object store never holds part of it. No
+object is left to delete (R1). A refused upload is a client error that the service handles, so the log record uses
+`info` level and not `error` (R2). The upper bound of `UPLOAD_MAX_MB` is the range that `loadSettings` accepts for every
+integer setting (R5). A mistyped value stops the start, so the service never runs with a limit that the operator did not
+choose (R5).
 
 ### Alternatives considered
 
-- **A1. Store the body, then delete the object when it turns out to be larger than the limit.** Rejected by R1: the
-  object store receives bytes of a refused upload, and a failed delete leaves them there.
+- **A1. Fall back to the default of 25 when `UPLOAD_MAX_MB` is not a number or is out of range.** Rejected by R5: the
+  service would run with a limit the operator did not set, and nothing would report the mistake until uploads failed.
+- **A2. Store the upload, then delete the object when it turns out to be larger than the limit.** Rejected by R1: the
+  object store receives the bytes, and a failed delete leaves the object behind.
 
 ## Consequences
 
+Positive:
+
+- A refused upload costs no write to the object store and no cleanup after it (R1).
+
 Negative:
 
-- An installation that does not set `UPLOAD_MAX_MB` refuses every upload larger than 25 MB (25000000 bytes) with HTTP
-  413 (R3). A client that uploaded larger files before this change gets 413 after the upgrade.
-- When a request has no `Content-Length`, the service has to read the body up to the upload limit before it writes any
-  of it (R1). The service then holds up to one upload limit per such request in memory or on disk.
+- An installation that does not set `UPLOAD_MAX_MB` refuses every upload larger than 25 megabytes after the upgrade
+  (R4). A test that uploads 26214401 bytes with `UPLOAD_MAX_MB` unset shows this.
+- R1 rules out streaming an upload without `Content-Length` straight into the object store. The service has to hold up
+  to the upload limit of each such upload elsewhere before the first write.
 
 ## Open points
 
-- **O1.** Does a megabyte mean 1000000 bytes or 1048576 bytes? The record assumes 1000000 bytes. `@media-lead` decides.
-  This affects R1, R2, and R3 through the term **megabyte**.
-- **O2.** Does the upload size count the whole request body, or only the file part of a multipart body? The record
-  assumes the whole request body. `@media-lead` decides. This affects R1 and R2 through the term **upload size**.
-- **O3.** Does an alert or a log query match the text that R2 sets? If one does, R2 keeps the exact text. If none does,
-  R2 only requires that the log record names the upload size and the upload limit, and the wording belongs in the code.
-  `@media-lead` decides, together with whoever owns the service's alerts. This affects R2.
-- **O4.** Does an empty `UPLOAD_MAX_MB` stop the start, or does it count as unset and give the default of 25 MB? The
-  record assumes that it stops the start. `@media-lead` decides. This affects R3 and R4.
+- **O1.** Does a megabyte in `UPLOAD_MAX_MB` mean 1048576 bytes or 1000000 bytes? R3 and R4 assume 1048576. `@media-lead`
+  decides. This affects R3, R4, and the size the one-byte-over test sends.
+- **O2.** What is the lowest accepted value of `UPLOAD_MAX_MB`? The candidates are 1, and 0, which would refuse every
+  non-empty upload. `@media-lead` decides. This affects R5.
+- **O3.** Does any program, such as a log alert or a dashboard query, match the text
+  `file too large: got <n> MB, limit <m> MB`? If yes, R2 keeps the text. If no, R2 requires only that the record names
+  the size of the upload and the limit, and the wording moves to the code. `@media-lead` and the platform team decide.
+  This affects R2.
+- **O4.** What does `<n>` in R2 hold? The service stops reading an upload without `Content-Length` once it passes the
+  limit, so its full size is unknown. Also, a whole number of megabytes can print the same value as the limit. The
+  candidates are the declared `Content-Length` when it is present and otherwise the bytes read up to the refusal, or a
+  size with a fractional part, or a size in bytes. `@media-lead` decides. This affects R2.
 ````
 
 ### Message to the user
 
-I wrote ADR-0001 at `docs/adr/0001-refuse-uploads-over-size-limit.md`. The repository has no records yet, so it uses the default location and the full template. Its status is `Proposed`, and open points O1 to O4 block acceptance until they're answered.
+I drafted `docs/adr/0001-upload-size-limit.md` as the first record in the repository. Its status is `Proposed` because four open points block acceptance:
 
-**Two decisions from the meeting are not in this record.** Each one has a different reason to change from the upload limit, so each belongs in its own record. Should I write them?
+- **O1:** a megabyte is 1048576 or 1000000 bytes.
+- **O2:** the lowest accepted value of `UPLOAD_MAX_MB`.
+- **O3:** whether any alert or query matches the log text.
+- **O4:** what `<n>` holds when the upload has no `Content-Length`.
 
-1. **Reporting invalid settings.** `loadSettings` collects every invalid setting into one error, and `main` logs that error at `error` level before it exits. This applies to every setting, not just `UPLOAD_MAX_MB`.
-2. **Running the integration tests against MinIO.** The tests in `test/integration` would use a MinIO container instead of the in-memory fake. This is a decision about how the system is tested.
+Questions for you:
 
-**Changes from the meeting notes:**
+1. **Platform team account:** what GitHub account or team handle should replace `<platform team account>` under **Participants and approvers**?
+2. **Two more decisions in the notes:** these don't follow from the upload limit. Each has its own reason to change, so I'd put each in its own record. Shall I write them?
+   - **Invalid settings:** `loadSettings` collects every invalid setting into one error, and `main` logs it at `error` level before exiting. This covers every setting, not just `UPLOAD_MAX_MB`. That record would also be the place to require that the error names the setting at fault. I didn't add that requirement to this record.
+   - **Integration tests:** the tests in `test/integration` move from the in-memory fake to a MinIO container, so they run against a real S3 API.
+3. **Reading guide:** should I add one in `docs/adr/README.md`, with a short paragraph in the agent instructions that points to it? It maps the service's components to their paths and states which record statuses bind a change. It also commits the team to ending every commit message and pull request description that changes the mapped code with `Implements:` and `Defers:` trailers that name the rules. Without the guide, the records still carry numbered rules, but no change owes the trailers.
 
-- **The int32 range.** The rules don't mention `int32` or 2147483647, because those numbers describe the current code rather than a decision. R4 says instead that a value the setting's integer type cannot hold stops the start.
-- **The two CI tests.** They don't get rules of their own because each one only tests R1 or R4. I described them under Implementation notes. Once they land, they should be added under a **Confirmation** section.
-
-**Please check:**
-
-- **My reasoning.** The meeting notes give no reasons, so I wrote the Justification and alternative A1 myself. Please confirm them or replace them with the team's reasons.
-- **Platform team.** What GitHub handle should go under **Participants and approvers**?
-- **Zero or negative limits.** No rule covers `UPLOAD_MAX_MB=0` or a negative value. Right now the implementer decides, and either value would refuse every upload. Should such a value stop the start?
-- **The log text in R2.** `<n>` in whole megabytes prints `got 25 MB, limit 25 MB` for an upload one byte over a 25 MB limit. When a request has no `Content-Length`, the handler stops reading at the limit, so it doesn't know the real size. If O3 keeps the exact text, decide how `<n>` is rounded and what it shows when the size is unknown.
-- **A reading guide.** I didn't add one. With a guide in `docs/adr/README.md`, every change to code the records govern has to end its commit message and pull request description with `Implements:` and `Defers:` trailers. Do you want one?
+The two CI tests from the meeting are in **Implementation notes** for now. A record lists a check under **Confirmation** only once the check exists, so they move there when they land.
