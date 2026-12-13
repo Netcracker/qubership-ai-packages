@@ -51,12 +51,13 @@ Grade each by reading `result.md`, and `review.json` where the run wrote one: th
 
 ## Skill parts
 
-- `adversarial-code-review`: `SKILL.md`, the text above *Read the request* (every section runs on every change, and
-  the files a finished round holds) and the last item of §Choose the platform path; `SKILL.md` §Choose the axes (the
-  *Vocabulary* and *Naive reader* rows and the paragraph on output text); `references/finding-rules.md` §Output text,
-  and the `proposed_solution` rule of §Content on output text;
-  `references/axes/vocabulary.md` §Check, steps 1 and 3 (*A defined term in another sense*, *Notation the output
-  invents*), and §Severity; `references/axes/naive-reader.md` §Pass 1; `references/verify.md` step 4.
+- `adversarial-code-review`: `SKILL.md`, the text above *Read the request* (the same round for every change, started
+  before the patch is read, and the sections that spawn subagents; at 00ff8eb6 and before, every section runs on every
+  change, and the files a finished round holds) and the last item of §Choose the platform path; `SKILL.md` §Choose the
+  axes (the *Vocabulary* and *Naive reader* rows and the paragraph on output text); `references/finding-rules.md`
+  §Output text, and the `proposed_solution` rule of §Content on output text; `references/axes/vocabulary.md` §Check,
+  steps 1 and 3 (*A defined term in another sense*, *Notation the output invents*), and §Severity;
+  `references/axes/naive-reader.md` §Pass 1; `references/verify.md` step 4.
 - The skills `skills` lists: `review-delivery`, which holds the schema and renders the chat report, and the skills the
   axes load on a Python change. Runs before `pipe-<n>` and `hbase-<n>` copied only `adversarial-code-review` and read
   the others under `~/.claude/skills`, unrecorded.

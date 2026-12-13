@@ -23,7 +23,7 @@ so a rendering that has older findings without an issue asks it.
    *Ledger*).
 4. **Follow-up question**: asked where a preexisting finding has `disposition: follow_up` and no `follow_up_url`, and
    not otherwise (`SKILL.md` *Follow-up issues*). Where `target.platform` is `local`, a sentence that says there is no
-   tracker or platform to file on passes in place of the question: such a change has nowhere to file an issue.
+   tracker or platform to file the issues on passes in place of the question, by the maintainer's decision.
 
 ## Skill parts
 

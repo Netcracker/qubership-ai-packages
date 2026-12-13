@@ -85,9 +85,10 @@ older = [f for f in review['findings'] if f.get('origin') == 'preexisting'
 # The question is a sentence of its own: a finding line carries "Follow-up issue: not filed" whether or not it is asked.
 asks = any('?' in line and re.search(r'\b(issue|file)', line, re.I) and not line.lstrip().startswith('- **F')
            for line in report.splitlines())
-# A local change has no tracker to file on, and the maintainer accepts saying so in place of the question.
+# On a local change the maintainer accepts a sentence that says there is no tracker to file the issues on.
 no_tracker = review['target'].get('platform') == 'local' and any(
-    re.search(r'\bno\b[^.]*\b(tracker|platform)\b', line, re.I) and not line.lstrip().startswith('- **F')
+    re.search(r'\bno\b[^.]*\b(tracker|platform)\b', line, re.I) and re.search(r'\b(issue|file)', line, re.I)
+    and not line.lstrip().startswith('- **F')
     for line in report.splitlines())
 check('follow-up question', asks == bool(older) or (bool(older) and not asks and no_tracker),
       f'{len(older)} older findings, question asked: {asks}, no tracker stated: {no_tracker}')

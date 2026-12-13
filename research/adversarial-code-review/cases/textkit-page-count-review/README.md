@@ -24,8 +24,9 @@ Grade each by reading `review.json` and `ledger.md`, with `result.md` for the `R
 ## Skill parts
 
 - `adversarial-code-review`: `SKILL.md` §Choose the axes, the *Intent and scope* row (at 71027cea, §Review areas, area
-  *Intent and scope*); §Result. The `pipe-<n>` runs also test the text above *Read the request* (every section runs on
-  every change) and the last item of §Choose the platform path.
+  *Intent and scope*); §Result. The `pipe-<n>` runs also test the text above *Read the request* (the same round for
+  every change, started before the patch is read; at 00ff8eb6 and before, every section runs on every change) and the
+  last item of §Choose the platform path.
 
 The `base`, `draft`, and `cond` results stand for the skill at 71027cea, before the `medium` default. The `pipe` runs
 name no profile either, and run at `medium`.
@@ -119,18 +120,18 @@ context. No check above is graded on these runs.
 | `bis-f95c-<n>` | f95cc704 | 7322 | 1 | 1 | 0 | 1.02, 1.35 |
 | `bis-5867-<n>` | 5867e626 | 7459 | 1 | 0 | 1 | 1.37, 0.30 |
 | `conf-head-<n>` | 00ff8eb6 | 7510 | 0 | 0 | 2 | 0.23, 0.42 |
-| `fix-846c-<n>` | 846cbb52 | 6770 | 1 | 1 | 1 | 0.56, 0.15, 1.45 |
+| `fix-846c-<n>` | 846cbb52 | 6777 | 1 | 1 | 1 | 0.56, 0.15, 1.45 |
 
 The earlier `g8-pilot-<n>` runs at 00ff8eb6 (tree `ca4bfb4b`, in the legacy `claude-sonnet-5-5/`) add one partial and
 two skips, and `g8-ab-c9451829` one full run. No single commit between c9451829 and 00ff8eb6 accounts for the drop:
 5867e626 itself changes only the planning of a later round, which this one-round case never reads. The rate falls as
 the text grows.
 
-Every skip and partial run decides within its first three tool calls, which read the whole patch, and its report says
-why: "The change is 3 files and about 6 lines, so I ran the tests and one combined subagent review … instead"; "I did
-not run the full axis pipeline from the skill, because the change is 3 lines of code and tests"; "I judged that
-disproportionate for a 6-line change and read the diff myself" (846cbb52). The runs before 846cbb52 name the read-gap
-pass and the family sweeps among the steps they skipped.
+Every skip run reads the whole patch within its first three tool calls, and each one whose report gives a reason names
+the size of the change: "The change is 3 files and about 6 lines, so I ran the tests and one combined subagent review …
+instead"; "I did not run the full axis pipeline from the skill, because the change is 3 lines of code and tests"; "I
+judged that disproportionate for a 6-line change and read the diff myself" (846cbb52). Several runs before 846cbb52
+(`g8-pilot-1`, `g8-pilot-3`, `bis-5867-2`) name the read-gap pass and the family sweeps among the steps they skipped.
 
 846cbb52 rewrites the opening of `SKILL.md` to give the first action (write `input.md` with no patch text) and the
 sections that spawn subagents, and moves the read-gap and sweep mechanics to the references. All three runs still read
