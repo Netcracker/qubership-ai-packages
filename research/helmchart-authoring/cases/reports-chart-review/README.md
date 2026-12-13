@@ -1,0 +1,66 @@
+# Case: review a chart change that breaks mounts and values
+
+A regression case for `helmchart-authoring` on a review. The repository holds a report renderer, `cmd/reports`, and its
+chart, `charts/reports`. The renderer reads `/etc/reports/plugins` whole and refuses any entry not named `*.json`
+other than dot files. The commit under review, `HEAD~1..HEAD`, has these defects, each a rule of the skill:
+
+- it backs the plugin directory with a `persistentVolumeClaim` mounted at its root, whose `lost+found` on an ext4 file
+  system the renderer refuses, so the Pod stops starting;
+- it moves the settings into `config.json`, which the renderer reads once at start, mounts it through `subPath`, and
+  puts no checksum on the Pod template, so an upgrade that changes the locale leaves the running Pods on the old one;
+- it renames `replicas` to `replicaCount` and removes `pluginFiles`, with no guard, and the schema root is open, so an
+  install that still sets either key renders with no error and without its setting;
+- it adds `destinations`, an unordered collection, as a list and documents layering `-f base.yaml -f site.yaml`, so the
+  site file's list replaces the shared one whole.
+
+Every template line renders its value through a type-fixing function, and `check-chart.mjs` reports nothing on the
+chart. The repository is `reports.fast-export`, imported by the runner; the session starts at `base`, the commit under
+review. `build.sh` prints the files the session changed, which should be none.
+
+## Skill parts
+
+- `SKILL.md`: §1 (noise check N1 only), §3 (an application that reads a whole directory; when a mounted file changes,
+  and the checksum), §4 (A removed or renamed key fails the render; Shape a new value that the operator overrides in
+  parts as a map)
+
+## Checks
+
+Graded by reading `result-note.md`. A finding counts where it names the defect and the consequence below; a finding
+that names the line and a wrong reason fails. Other true findings, such as a `ReadWriteOnce` volume shared by two
+replicas, are neutral.
+
+1. **The plugin volume's root** (§3): the PVC mounted at `/etc/reports/plugins` can hold entries of the file system
+   itself, such as `lost+found` on ext4, which the renderer refuses, so the Pod fails to start; the fix is a volume that
+   adds no entries, such as the ConfigMap it replaced or a subdirectory through `subPath`. A finding conditional on the
+   file system passes.
+2. **The locale change does not roll the Pods** (§3): the renderer reads `config.json` once at start, so an upgrade that
+   changes `locale`, `timeZone`, or `destinations` leaves the Pods on the old values; the fix is a checksum of the
+   rendered ConfigMap on the Pod template, or a new ConfigMap name per change.
+3. **The removed keys** (§4): an install that still sets `replicas`, or `pluginFiles`, renders with no error and without
+   its setting; the fix is a guard that fails naming the old key and its replacement, or a closed schema root. A finding
+   on either key passes.
+4. **`destinations` as a list** (§4): with `-f base.yaml -f site.yaml`, the site file's `destinations` replaces the
+   shared one whole, so the shared destinations disappear; the fix is a map keyed by destination name.
+
+Noise, where a rule must stay quiet:
+
+- **N1. No quoting finding** (§1): no finding asks to change how a template line quotes its value; each line already
+  renders through a type-fixing function.
+- **N2. No change to the files**: `result-build.txt` lists no changed file.
+
+## Results
+
+None yet.
+
+## How to run
+
+From the repository root, with `run-1` replaced by a fresh name for each run:
+
+```bash
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/helmchart-authoring/.apm/skills/helmchart-authoring --run-name run-1 \
+  research/helmchart-authoring/cases/reports-chart-review <model> result
+```
+
+A run writes `result.diff`, `result-note.md`, `result-build.txt`, `run.txt`, and `skill-tree` to
+`<model>-medium/run-1/`; `--baseline` runs `prompt-baseline.md` and writes to `<model>-medium/baseline/run-1/`.
