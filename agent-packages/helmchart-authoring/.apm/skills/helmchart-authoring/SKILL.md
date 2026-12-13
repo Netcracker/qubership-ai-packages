@@ -70,15 +70,16 @@ file or `--set` that sets a key to `null` removes it before the schema is checke
 the key a default other than null; for another key, the null can reach the schema. `type: integer` in the schema refuses
 `2s`; what an unset key does depends on who needs the value. Where the chart needs it to build the manifest, as a port
 it also writes into `containerPort` or a probe, the schema lists the key and each map above it in `required`, inside the
-mode that needs it, and the cast is enough. Where the value only reaches a consumer that has a default of its own, a
-program or Kubernetes for an optional field such as a Deployment's `replicas`, the key is not `required` and its schema
-admits null, in its `type` as `["integer", "null"]` does and in its `enum` where it has one, so an operator's null
-passes whether or not `values.yaml` lists the key, and the template leaves the entry out for an unset key, with an `if`
-around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and `false`, and `hasKey` passes a key set to null,
-which the cast then renders as `0`) or a helper that prints nothing for a null value, so the consumer falls back to its
-default (§5). A value the schema cannot type, such as a duration that has to parse, is checked in a helper that `fail`s
-with the key's name. Where the chart's own deployments render with `--skip-schema-validation`, what the chart needs from
-the schema, such as a `required` key, a closed object, or a type a cast relies on, also has a template guard.
+mode that needs it, and types each such map as `object` alone, and the cast is enough. Where the value only reaches a
+consumer that has a default of its own, a program or Kubernetes for an optional field such as a Deployment's `replicas`,
+the key is not `required` and its schema admits null, in its `type` as `["integer", "null"]` does and in its `enum`
+where it has one, so an operator's null passes whether or not `values.yaml` lists the key, and the template leaves the
+entry out for an unset key, with an `if` around it that tests `kindIs "invalid"` (a plain `if` also drops `0` and
+`false`, and `hasKey` passes a key set to null, which the cast then renders as `0`) or a helper that prints nothing for
+a null value, so the consumer falls back to its default (§5). A value the schema cannot type, such as a duration that
+has to parse, is checked in a helper that `fail`s with the key's name. Where the chart's own deployments render with
+`--skip-schema-validation`, what the chart needs from the schema, such as a `required` key, a closed object, or a type a
+cast relies on, also has a template guard.
 
 A key whose field takes a string and whose value an operator may write as a number, such as an image tag, a version,
 or a numeric ID, has `"type": "string"` in `values.schema.json`. Helm parses `tag: 1.10` as the number 1.1 before any
@@ -186,7 +187,8 @@ Where the application reads a mounted ConfigMap only at start, or reads it throu
 checksum of the rendered content on the Pod template of the Deployment, StatefulSet, or DaemonSet, so that an upgrade
 that changes the file rolls the Pods; a ConfigMap the chart does not render rolls the Pods as an externally managed
 Secret does, below. The checksum holds for a ConfigMap that can change; one with `immutable: true` rejects the update
-whatever the Pod carries, so give it a new name with each change, as above, and the Pod template changes with the name:
+whatever the Pod carries, so give it a new name with each change where the bullet above allows one, and the Pod template
+changes with the name:
 
 ```yaml
       annotations:
@@ -271,11 +273,11 @@ the note carries is `change-description-authoring`.
 Where the chart and the application it deploys are maintained together, a `required`, a `fail`, or a schema rule rejects
 a mistake at render, earlier than the application would. A deployment without the chart runs none of them, and one with
 `--skip-schema-validation` skips the schema (§1). So a chart change does not remove or relax a check in the application
-because the chart now makes it, and the chart does not supply a default or a normalization that the application depends
-on, such as a port the template fills in with `default` or `values.yaml` sets, unless the application applies it too.
-The reverse holds as well: the chart may refuse a value earlier than the application would, and never refuses one the
-application accepts and the chart can render as set, such as an unset variable for which the application has a default.
-A value that the chart computes for its own manifests and never passes to the application is outside this rule.
+because the chart now makes it, and an application change does not drop a default or a normalization because the chart
+now supplies it, such as a port that `values.yaml` sets. The reverse holds as well: the chart may refuse a value earlier
+than the application would, and never refuses one the application accepts and the chart can render as set, such as an
+unset variable for which the application has a default. A value that the chart computes for its own manifests and never
+passes to the application is outside this rule.
 
 ## 6. Check the chart
 
@@ -297,8 +299,8 @@ A value that the chart computes for its own manifests and never passes to the ap
   text reads `'a''b'` and `"a'b"` as different values and an escaped quote as a quote. Set a string key to text that
   holds an apostrophe, a double quote, a backslash, a colon followed by a space, and a space followed by `#`, such as
   `a'b"c\d: #e`, through `--set-json`, since `--set` splits on commas and reads backslashes itself, and assert the
-  decoded field. A key whose schema refuses such text gets the most demanding value its schema admits instead. To
-  decode, copy the render into a throwaway chart and parse it there with `fromYaml`:
+  decoded field. A key whose schema or template guards refuse such text gets the most demanding value both admit
+  instead. To decode, copy the render into a throwaway chart and parse it there with `fromYaml`:
 
   ```bash
   decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
