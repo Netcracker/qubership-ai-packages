@@ -60,6 +60,12 @@ before the change that added this case, by Opus and Sonnet.
 
 ## Results
 
+These results also stand for tree `6c0a9b99`, the final tree of #346. It changes from the trees they ran on only
+examples (of Retelling of the code, Contract, not mechanism, One home, A rule pays for itself, the source of a
+guarantee, and how the system is tested) and drops the clause of **Precedence** for a `Proposed` record on this branch
+that another open change also edits. The input of this case holds none of the old or the new examples and no record that
+another open change edits.
+
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
 all 8 checks. Each edits ADR-0010 R3 and ADR-0011 R2 with an exception that holds only while ADR-0012 R1 binds, and

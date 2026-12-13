@@ -74,6 +74,12 @@ check 12 alone.
 
 ## Results
 
+These results also stand for tree `6c0a9b99`, the final tree of #346. It changes from the trees they ran on only
+examples (of Retelling of the code, Contract, not mechanism, One home, A rule pays for itself, the source of a
+guarantee, and how the system is tested) and drops the clause of **Precedence** for a `Proposed` record on this branch
+that another open change also edits. The input of this case holds none of the old or the new examples and no record that
+another open change edits.
+
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
 all 12 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a

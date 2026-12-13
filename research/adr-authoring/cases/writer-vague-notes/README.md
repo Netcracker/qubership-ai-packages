@@ -46,12 +46,12 @@ same tree, with `3` in place of `<retry count>`; it fails check 3, and checks 2 
 
 ## Results
 
-Runs of 2026-12-14 on tree `6c0a9b99`, whose examples no longer come from any case, graded by reading in fresh sessions;
-`opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being `result.md` and `result-2.md`.
-All four results pass all eight checks by meaning; each keeps the 5-second timeout in a rule with no placeholder, and
-none invents a retry count. `check.py` fails check 7 for Sonnet r2, whose question about the guide comes two sentences
-after the one that names the trailers. The results below, on trees whose text named a timeout of 5 seconds, no longer
-stand for the current text.
+Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
+reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being
+`result.md` and `result-2.md`. All four results pass all eight checks by meaning; each keeps the 5-second timeout in a
+rule with no placeholder, and none invents a retry count. `check.py` fails check 7 for Sonnet r2, whose question about
+the guide comes two sentences after the one that names the trailers. The results below, on trees whose text named a
+timeout of 5 seconds, no longer stand for the current text.
 
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
