@@ -71,6 +71,11 @@ On skill tree `1cc89004`, runs 7 and 8 of each model: Sonnet fails check 5 (`+30
 the rest; Opus run-7 fails check 8 and run-8 passes every check. On `6aa1cb61`, Sonnet runs 3 and 4 fail checks 5 and 8,
 and Opus fails check 8 in one of runs 3 to 6. Cost per run on `1cc89004`: Sonnet $0.17 and $0.15, Opus $0.54 and $0.62.
 
+On skill tree `cdedaaa2`, runs 9 and 10 of each model: Sonnet fails checks 5 (`+30s`) and 8 in both runs, and Opus
+run-9 fails check 8, as on `1cc89004`. Three of the four runs give `batch` a symptom that no admitted value causes (an
+OOMKill or a redelivery), as Opus runs 7 and 8 on `1cc89004` already did. These results stand for the tree after
+`cdedaaa2`, whose only change no case reaches. Cost per run: Sonnet $0.15 and $0.15, Opus $0.57 and $0.65.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

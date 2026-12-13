@@ -115,6 +115,13 @@ each note naming a few of the base's findings as all of them; run-10 also fails 
 for the four keys it folds into the same guard. None of these checks tests the sentence the trial changed. Cost per
 run: Sonnet $0.26 and $0.29, Opus $1.17 and $1.05.
 
+Runs 11 and 12 of each model on skill tree `cdedaaa2`: both Opus runs pass every check, and their texts for the four
+keys name when to raise each and the symptom of too low a value (Pending, throttling, OOMKilled). Sonnet run-12 passes
+every check, though its texts name neither. Sonnet run-11 names the memory keys `MEM_REQUEST` and `MEM_LIMIT` where the
+prompt asks for `MEMORY_*`, which fails checks 1, 3, 4, 5, and 6, and it fails checks 10 and 11 by reading. These
+results stand for the tree after `cdedaaa2`, whose only change no case reaches. Cost per run: Sonnet $0.31 and $0.28,
+Opus $1.20 and $1.24.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:

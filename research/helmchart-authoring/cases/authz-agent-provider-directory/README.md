@@ -21,7 +21,8 @@ refuses `lost+found`), under `~/.cache/address-review/github-Netcracker-qubershi
 - `SKILL.md`: §1 (a JSON document in a string), §2 (Join a base URL and a path in one helper), §3 (all three rules: an
   application that reads a whole directory; a path the chart mounts comes from one source; when a mounted file changes,
   and the checksum), §4 (Every key the chart documents reaches a template; Shape a new value that the operator overrides
-  in parts as a map; The comment and the schema description), §6 (render each shipped values file; a render test)
+  in parts as a map; The comment and the schema description), §6 (render each shipped values file; a render test; read
+  each key's comment and schema description against §4)
 
 ## Checks
 
@@ -125,6 +126,16 @@ Sonnet run-11 passes. Sonnet run-12 also fails check 8 on a hand-quoted `include
 not change what Opus writes, so the branch reverted it and the skill stays at `1cc89004`. Opus check 6 is a gap that
 the text of `98ced679` already had, not one a later change opened. Cost per run: Sonnet $1.22 and $0.84, Opus $2.78
 and $2.80.
+
+Runs 13 to 15 of Opus and 13 and 14 of Sonnet ran on skill tree `cdedaaa2`. It states §4's two items under separate
+conditions, the situation unless the default fits every install and the symptom wherever a wrong value passes the
+schema, the render, and the API server, and adds a §6 step that reads each new or changed key's two texts against §4.
+All three Opus runs pass check 6: each names the failure for the Kubernetes keys address ("no key loads and every
+Kubernetes token is refused") and for the token toggle. Sonnet run-13 passes it, with the members' symptoms in the
+parent map's texts, and Sonnet run-14 fails it on the Kubernetes keys address, as on earlier trees. Every other check
+passes in all five runs; Opus runs 13 and 14 give the overrides as flat top-level keys, which merge in parts as check 7
+asks. The tree after `cdedaaa2` deletes a clause that no case reaches (a chart's own default entry in a pass-through
+map), so these results stand for it. Cost per run: Sonnet $0.98 and $1.01, Opus $2.99, $3.09 and $3.34.
 
 ## How to run
 

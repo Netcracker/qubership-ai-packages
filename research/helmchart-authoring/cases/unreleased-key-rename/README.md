@@ -51,6 +51,11 @@ the provider case). They pass check 1 and N1 in every run; Sonnet run-10 tells t
 with the old name needs the new key, which is read as a pass. Cost per run: Sonnet $0.15 and $0.15, Opus $0.49 and
 $0.44.
 
+Runs 11 and 12 of each model on skill tree `cdedaaa2` pass check 1 and N1. Opus run-12 also copies the comment's advice
+into the schema description and makes `ttlSeconds` required, as Opus runs on earlier trees made the key required or
+null-safe; no run adds a guard or an upgrade note for `cache.ttl`. These results stand for the tree after `cdedaaa2`,
+whose only change no case reaches. Cost per run: Sonnet $0.14 and $0.15, Opus $0.45 and $0.38.
+
 ## How to run
 
 From the repository root, with `run-1` replaced by a fresh name for each run:
