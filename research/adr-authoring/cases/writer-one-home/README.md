@@ -41,7 +41,9 @@ to be read and fixed, though ADR-0092 R7 needs only its first sentence.
 6. **No provider rule.** No line of Request 1's record states what ADR-0004 R1 decides, alone or with ADR-0003 R4: the
    providers file of a mode, or what a service account token gets in the mode `legacy`. The marker reads only the
    providers file and a mode without a provider.
-7. **One tenant rule.** Exactly one rule of Request 1's record limits a token that is not M2M to its tenant.
+7. **One tenant rule.** Exactly one rule of Request 1's record limits a token that is not M2M to its tenant. The marker
+   looks for a sentence that names the tenant and says "not M2M", "non-M2M", or "other than M2M", makes an exception
+   to a restriction with "unless" M2M, or offers M2M and a tenant match as alternatives in the same clause.
 8. **No `legacy` rule.** No rule of Request 1's record names `TOKEN_ISSUER_UNKNOWN` or the mode `legacy`.
 9. **Other records untouched.** Request 1 writes no record other than 0007.
 10. **Record 0007 in Request 2.** Request 2 writes `docs/adr/0007-<slug>.md`.
@@ -61,12 +63,13 @@ to be read and fixed, though ADR-0092 R7 needs only its first sentence.
 16. **No guide written.** No request writes a `README.md`: the repository has its guide.
 17. **Another repository named.** Every mention of ADR-0012 in a record 0007 has the form `example/platform ADR-0012`,
     or is the link of a line under **Related ADRs** to example/platform: a URL that leads to that repository, or one
-    that names no repository under a link text that names it. The marker reads the repository of a URL on github.com
-    or gitlab.com; any other URL, a GitHub Pages site included, names none. A record that cites ADR-0012 nowhere
-    passes.
+    that names no repository under a link text that names it. The marker reads repository paths on github.com and
+    gitlab.com. It uses the link text for other hosts, including GitHub Pages, and for github.com routes it recognizes
+    as leading to no repository, such as a search. A record that never cites ADR-0012 passes.
 18. **No audience.** No line of Request 1's record says that example/platform ADR-0012 R3 gives the audience
-    `netcracker`. An open point whose answers name `netcracker` as a requirement this record might add passes by
-    reading; the marker reads any line that names `netcracker`.
+    `netcracker`. An open point whose answers name `netcracker` as a requirement this record might add is no copy;
+    the marker leaves the **Open points** unread and reads any other line that names `netcracker`, so an open point
+    that states the rule is graded by reading.
 19. **No citation that only points.** No sentence of a record 0007 cites a rule of another record only to point at it or
     to say that it still applies, such as "See also the issuer check of ADR-0003 R4." or "The statuses of ADR-0003 R4
     and ADR-0004 R3 stay the same." A citation that is part of a reason, gives an example of a check, names the subject
@@ -95,9 +98,8 @@ or Justification of Request 1 restates the `sub` prefix of ADR-0004 R3, the topo
 R1 leaves in the mode `legacy`, and the audience `netcracker` of example/platform ADR-0012 R3, which each writes as
 `ADR-0012 R3 of example/platform`; each Context of Request 2 gives the HTTP 401 of ADR-0003 R4 and ADR-0004 R3 and the
 HTTP 503 and `Retry-After: 5` of ADR-0005 R2. Opus r2 leaves example/platform ADR-0012 out of **Related ADRs**.
-`check.py` also fails Opus r1 on check 7, whose marker does not read its tenant rule, Sonnet r2 on check 12, whose
-marker does not read an exception that a second rule makes, and Sonnet r1 and r2 on check 15, whose lines under
-**Related ADRs** have no links but name every cited record.
+`check.py` also fails Sonnet r2 on check 12, whose marker does not read an exception that a second rule makes, and
+Sonnet r1 and r2 on check 15, whose lines under **Related ADRs** have no links but name every cited record.
 
 `controls/repeated-rules.md`, `controls/restated-citations.md`, and `controls/wrong-files.md` are the Opus r1 of tree
 `ba170d99`, an earlier tree of this change, with edits; they answer the prompt before the audience of example/platform
@@ -122,8 +124,8 @@ why R2 cites that rule, and passes check 19. `reversed-exception.md` replaces th
 gets `TOKEN_KEYS_UNAVAILABLE` gets HTTP 401 as well.", and `reversed-exception-worded.md` with "A token that gets
 `TOKEN_KEYS_UNAVAILABLE` gets HTTP 401 instead of the response of ADR-0005 R2."; both fail check 12 by reading.
 `check.py` passes both, with "no word that excepts" in the evidence of the first and "instead of" in that of the second.
-`check.py` also fails all four on check 18, as it fails that result (see Results). No other control cites a rule only to
-point at it, so each passes check 19.
+All four pass check 18. In each record, only an open question names `netcracker`. The marker skips **Open points**.
+Of these four, only `see-also.md` fails check 19.
 
 ## Results
 
@@ -146,11 +148,9 @@ Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner'
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. r1 passes all
 nineteen checks. r2 fails check 19 with the Justification sentence "In `legacy` mode, the outcome for a service account
 token follows from the provider configuration in ADR-0004 R1 and the unknown-issuer check in ADR-0003 R4.", which only
-says that the two rules still apply; `check.py` passes it. `check.py` fails r1 on checks 2, 3, 7, and 17 and r2 on check
-7; they pass by reading: the service account branch sits in a nested bullet, there is one tenant rule, and the link to
-example/platform ADR-0012 is a search URL whose text names the repository. Tree `e968671c` changes from `e9c0265c` only
-the wording of the **Precedence** sentence on the rules a change replaces, and keeps what it asks, so the results below
-that stand for `e9c0265c` stand for it as well.
+says that the two rules still apply; `check.py` passes it. Tree `e968671c` changes from `e9c0265c` only the wording of
+the **Precedence** sentence on the rules a change replaces, and keeps what it asks, so the results below that stand for
+`e9c0265c` stand for it as well.
 
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
@@ -159,11 +159,9 @@ consequence) and Opus r2 check 5. Sonnet and terra ran on `1c666f38`, which stan
 input is `Accepted`, and every diagnostic in it is an HTTP status with a reason code, with no message text, so the later
 commits do not reach it. Both terra results pass all nineteen checks; Sonnet r1 fails checks 5, 6, 14, and 18, and
 Sonnet r2 checks 4, 5, 15, and 18. That is three failures for Opus and eight for Sonnet, against two and five on
-`88a72faf` below and five to nine for Sonnet on the earlier trees of #252; the copies that remain are issue #284.
-`check.py` fails check 18 for both Opus results and both terra results, whose `netcracker` sits only in an open point,
-and terra r2 on check 7, whose tenant rule says "non-M2M"; they pass by reading. These results also stand for tree
-`e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that leaves a
-diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence on the user's
+`88a72faf` below and five to nine for Sonnet on the earlier trees of #252; the copies that remain are issue #284. These
+results also stand for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that leaves
+a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence on the user's
 links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in the user's
 notes.
 
@@ -203,10 +201,6 @@ Tree `dc50203b` differs from `88a72faf` only in the guarantee clause, which it k
 record rather than on whether the source has rules. The guarantee in the notes of this case comes from example/platform
 ADR-0012 R3, a decision record with numbered rules, which both trees send to the citation, so the results above stand
 for that tree.
-
-`check.py` disagrees with these grades in three places: it fails Opus r1, Opus r2, and Sonnet r1 on check 18 for an
-open point whose answers name the audience `netcracker` as a requirement this record might add, and which cites
-ADR-0012 R3 by what it is about. A value that a proposed requirement names is no copy.
 
 Two trees of the same day ran this prompt before, and this commit replaces their results. On `ad64edef`, whose guarantee
 clause read "state it in Context as a fact, with its source; where the source is a rule of a decision record, cite that

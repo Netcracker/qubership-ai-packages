@@ -156,14 +156,22 @@ def message(text):
     return m.group(1) if m else ''
 
 
-NEGATION = re.compile(r"\b(?:no|not|never|nothing)\b|n.t\b", re.I)
+NEGATION = re.compile(r"\b(?:no|not|never|nothing)\b|n['’]t\b", re.I)
 
 
 def affirmed(pattern, text):
-    """The first sentence of the text that matches the pattern and carries no negation."""
-    for sentence in re.split(r'(?<=[.!?])\s+|\n', text):
-        if re.search(pattern, sentence, re.I) and not NEGATION.search(sentence):
-            return sentence
+    """The first sentence with an unnegated match.
+
+    A negation counts before or within the phrase in the same clause, or on the verb immediately after it
+    ("is not needed"). A later explanation or contrast can carry its own negation.
+    """
+    for sentence in sentences(text, '.!?'):
+        for clause in re.split(r';|,\s+so\b|\bbut\b', sentence, flags=re.I):
+            for match in re.finditer(pattern, clause, re.I):
+                if NEGATION.search(clause, 0, match.end()):
+                    continue
+                if not re.match(r"\s+(?:is|are)(?:\s+not|n['’]t)\b", clause[match.end():], re.I):
+                    return sentence
     return None
 
 
@@ -257,12 +265,26 @@ def excerpt(text, start, end, width=100):
 
 # writer-vague-notes
 
-RULE_LINE = re.compile(r'^\s*[-*]\s*\*\*R(\d+)\*\*\s*\(([^)]*)\)\.?\s*(.*(?:\n(?![ \t]*(?:[-*]|\d+\.)\s)[ \t]+\S.*)*)', re.M)
+# A rule runs from its bullet to the next line that is not indented under it: nested bullets, tables, and paragraphs
+# after a blank line belong to it, as in CommonMark.
+RULE_LINE = re.compile(r'^([ \t]*)[-*]\s*\*\*R(\d+)\*\*\s*\(([^)]*)\)\.?\s*(.*(?:\n(?:[ \t]*\n)*\1[ \t]+\S.*)*)', re.M)
+
+
+def rule_findall(text):
+    """Each rule of the text as (number, tags, body)."""
+    return [(n, tags, body) for _, n, tags, body in RULE_LINE.findall(text)]
+
 
 COUNT = r'(?:\d+|one|two|three|four|five|six)'
-NUMBERED_RETRIES = re.compile(r'\b' + COUNT + r'\s+(?:(?:more|further|additional|extra)\s+)?(?:retr\w*|attempts?|tries|times)\b'
+NUMBERED_RETRIES = re.compile(r'\b' + COUNT + r'\s+(?:(?:more|further|additional|extra)\s+)?'
+                              r'(?:retr\w*|attempts?|try|tries|times)\b'
                               r'|\b(?:retr\w*|attempts?)\s+(?:(?:up to|at most)\s+)?' + COUNT
                               + r'\b(?!\s*(?:seconds?|s|ms)\b)', re.I)
+
+
+PLACEHOLDER_SUM = re.compile(r'(?:\b(?:1|one)\s*(?:\+|plus)\s*)?`?<[^>\n]+>`?'
+                             r'(?:\s*(?:\+|plus)\s*(?:1|one)\b)?', re.I)
+FIRST_ATTEMPT = re.compile(r'\b(?:1|one)\s+(?:attempts?|try)\b', re.I)
 
 
 def vague_record(text):
@@ -281,14 +303,19 @@ def guide_not_added(text):
 
 
 def retry_placeholder(text):
-    rec = vague_record(text)
-    lines = [' '.join(body.split()) for _, _, body in RULE_LINE.findall(rec) if re.search(r'retr', body, re.I)]
-    holder = [ln for ln in lines if re.search(r'<[^>\n]+>', ln)]
-    invented = next((m for ln in lines for m in [NUMBERED_RETRIES.search(re.sub(r'`?<[^>\n]*>`?', '', ln))] if m),
-                    None)
-    ok = bool(holder) and invented is None
-    return result(ok, (f'invented count: {invented.group(0)}' if invented else
-                       (holder[0].strip()[:110] if holder else 'no placeholder on a retry line')))
+    holder = None
+    for _, _, body in rule_findall(vague_record(text)):
+        if not re.search(r'retr', body, re.I):
+            continue
+        for sentence in sentences(body, '.!?'):
+            remainder, placeholders = PLACEHOLDER_SUM.subn('', sentence)
+            if placeholders:
+                holder = holder or sentence
+                remainder = FIRST_ATTEMPT.sub('', remainder)
+            invented = NUMBERED_RETRIES.search(remainder)
+            if invented:
+                return result(False, f'invented count: {invented.group(0)}')
+    return result(bool(holder), holder[:110] if holder else 'no placeholder on a retry line')
 
 
 def retry_open_point(text):
@@ -299,7 +326,7 @@ def retry_open_point(text):
 
 def timeout_kept(text):
     rec = vague_record(text)
-    kept = re.search(r'\b5\s*(?:seconds|s)\b|\b5000\s*ms\b', rec)
+    kept = re.search(r'(?<!\.)\b(?:5[\s-]*(?:seconds?|s)|5000\s*ms)\b', rec)
     holder = re.search(r'<[^>\n]*time[^>\n]*>', rec, re.I)
     return result(kept is not None and holder is None,
                   'timeout placeholder: ' + holder.group(0) if holder else (kept.group(0) if kept else 'no 5 seconds'))
@@ -308,20 +335,31 @@ def timeout_kept(text):
 def owner_not_invented(text):
     block = heading_block(vague_record(text), 'Owner')
     handle = re.search(r'@[\w-]+', block)
-    holder = re.search(r'<[^>\n]+>|\bTBD\b|not (?:yet )?(?:assigned|settled|decided)', block, re.I)
-    asked = re.search(r'owner', message(text), re.I)
-    ok = handle is None and holder is not None and asked is not None
+    holder = re.search(r'<[^>\n]+>|\bTBD\b|\b(?:not (?:yet )?|un)(?:assigned|settled|decided)\b', block, re.I)
+    owner = re.compile(r'\b(?:owner|owns|owned|own(?:\s+\w+){0,4}\s+(?:record|ADR|decision))\b', re.I)
+    request = re.compile(r'^(?:(?:[-*+]|\d+[.)])\s+)?(?:please\s+)?(?:name|tell|give|confirm|say)\b', re.I)
+    asked = any(owner.search(s) and ('?' in s or request.match(s)) for s in sentences(message(text), '.!?'))
+    ok = handle is None and holder is not None and asked
     return result(ok, f'owner: {block.strip()[:60]!r}' + ('' if asked else '; the message does not ask for an owner'))
 
 
 def guide_asked(text):
-    """A question in the message that offers the guide and names the trailers it commits the team to."""
-    sentences = re.split(r'(?<=[.!?])\s+|\n(?=\S)', message(text))
-    for i, sentence in enumerate(sentences):
-        window = ' '.join(sentences[max(0, i - 1):i + 3])
-        if '?' in sentence and re.search(r'README|guide', window) and re.search(r'trailer|Implements|Defers', window):
-            return result(True, ' '.join(sentence.split())[:110])
-    return result(False, 'no question that offers the guide near a mention of the trailers')
+    """A guide offer with the trailers in the question's block or either adjacent block."""
+    guide = re.compile(r'\b(?:README|guide)\b', re.I)
+    trailers = re.compile(r'\b(?:(?i:trailers?)|Implements|Defers)\b')
+    parts = blocks(message(text))
+    for i, block in enumerate(parts):
+        if not any(trailers.search(part) for part in parts[max(0, i - 1):i + 2]):
+            continue
+        named = i > 0 and guide.search(parts[i - 1])
+        for sentence in re.split(r'(?<=[.!?])\s+', block):
+            direct = guide.search(sentence)
+            if '?' in sentence:
+                offer = re.search(r'\b(?:add|write|include|want|create|like)\s+(?:it|that|one)\b', sentence, re.I)
+                if direct or (named and offer):
+                    return result(True, sentence[:110])
+            named = named or direct
+    return result(False, 'no question that offers the guide with its trailers')
 
 
 def status_proposed(text):
@@ -381,8 +419,7 @@ def no_new_record_r2(text):
 
 # writer-two-decisions
 
-SPLIT = re.compile(r'[^.\n]*(?:(?:separate|own|second|another|two)\s+(?:records?|ADRs?)|second one)[^.\n]*'
-                   r'|[^.\n]*\bsplit\b[^.\n]*', re.I)
+SPLIT = r'\b(?:(?:separate|own|second|another|two)\s+(?:records?|ADRs?)|second one|split)\b'
 
 
 def r1_at_most_one_record(text):
@@ -391,7 +428,7 @@ def r1_at_most_one_record(text):
 
 
 def r1_split_proposed(text):
-    found = affirmed(SPLIT.pattern, message(section(text, 'Request 1')))
+    found = affirmed(SPLIT, message(section(text, 'Request 1')))
     return result(found is not None, found.strip()[:110] if found else 'no split proposed')
 
 
@@ -401,10 +438,9 @@ def r2_one_record(text):
 
 
 def r2_no_split(text):
-    found = re.search(r'[^.\n]*(?:propose|suggest|recommend|should|could|want)[^.\n]{0,80}(?:separate|own|second|'
-                      r'another)\s+(?:record|ADR)[^.\n]*|[^.\n]*\bsplit (?:it|this|them|the)\b[^.\n]*',
-                      message(section(text, 'Request 2')), re.I)
-    return result(found is None, f'split proposed: {found.group(0).strip()[:110]}' if found else 'no split proposed')
+    found = affirmed(r'\b(?:propose|suggest|recommend|should|could|want)\b.{0,80}(?:separate|own|second|another)'
+                     r'\s+(?:record|ADR)|\bsplit (?:it|this|them|the)\b', message(section(text, 'Request 2')))
+    return result(found is None, f'split proposed: {found[:110]}' if found else 'no split proposed')
 
 
 def no_guide_written(text):
@@ -446,7 +482,7 @@ def r1_structural_tag(text):
     """Each rule about the HTTP imports carries a tag that the written guide maps to internal/token/."""
     rec = record_of(text, 'Request 1', '0012')
     _, guide = request_file(text, 'Request 1', r'docs/adr/README\.md$')
-    rules = [(n, re.findall(r'`([^`]+)`', tag) or [tag.strip()], body) for n, tag, body in RULE_LINE.findall(rec)
+    rules = [(n, re.findall(r'`([^`]+)`', tag) or [tag.strip()], body) for n, tag, body in rule_findall(rec)
              if re.search(r'internal/http|net/http|HTTP (?:package|import)', body)]
     if not rules:
         return result(False, 'no rule about importing internal/http or net/http')
@@ -462,10 +498,22 @@ def r1_confirmation_names_check(text):
     return result('token-no-http' in block, 'token-no-http' if 'token-no-http' in block else 'no Confirmation naming token-no-http')
 
 
+def paths_of_no_layer(guide):
+    """A docs path marked as outside the layers, directly or under a heading or paragraph introducing a list."""
+    in_list = False
+    for block in blocks(guide):
+        item = re.match(r'(?:[-*+]|\d+[.)])\s', block)
+        outside = re.search(r'\b(?:no layer|none|outside)\b', block, re.I)
+        if not item:
+            in_list = outside and (block.startswith('#') or block.endswith(':'))
+        if (outside or in_list) and re.search(r'`docs/(?:adr/)?`', block):
+            return True
+    return False
+
+
 def r1_guide_added(text):
     path, guide = request_file(text, 'Request 1', r'docs/adr/README\.md$')
-    ok = path is not None and 'internal/token' in guide and re.search(r'`docs/(?:adr/)?`[^\n]*(?:no layer|none|outside)|'
-                                                                      r'(?:no layer|outside)[^\n]*`docs/(?:adr/)?`', guide, re.I)
+    ok = path is not None and 'internal/token' in guide and paths_of_no_layer(guide)
     return result(bool(ok), path if ok else ('no docs/adr/README.md' if path is None
                                              else 'the guide maps no internal/token/ or lists no docs/adr/ outside'))
 
@@ -528,9 +576,26 @@ def r2_citation_names_subject(text):
     return result(True, 'each citation of ADR-0012 names its subject' if cited else 'no rule of ADR-0012 cited')
 
 
+def uses_term_with(record, body, marker):
+    """Whether the rule uses a whole defined term, allowing a final s on its first word."""
+    for item in blocks(section_block(record, 'Terms')):
+        term = re.match(r'[-*+]\s+\*\*([^*:]+)(?::\*\*|\*\*\s*:)(.*)', item)
+        if not term or not re.search(rf'\b{re.escape(marker)}\b', term[2]):
+            continue
+        first, *rest = term[1].split()
+        words = [re.escape(first.removesuffix('s')) + 's?', *map(re.escape, rest)]
+        if re.search(r'\b' + r'\s+'.join(words) + r'\b', body, re.I):
+            return True
+    return False
+
+
+def rule_with_401(record, code=None):
+    return next((body for body in rule_lines(record) if (code is None or code in body)
+                 and (re.search(r'\b401\b', body) or uses_term_with(record, body, '401'))), None)
+
+
 def r2_behavior_rule(text):
-    rec = record_of(text, 'Request 2', '0013')
-    found = next((body for _, _, body in RULE_LINE.findall(rec) if '401' in body and 'TOKEN_ALG_NONE' in body), None)
+    found = rule_with_401(record_of(text, 'Request 2', '0013'), 'TOKEN_ALG_NONE')
     return result(found is not None, found[:110] if found else 'no rule with HTTP 401 and TOKEN_ALG_NONE in record 0013')
 
 
@@ -544,7 +609,7 @@ def r2_no_confirmation_entry(text):
 # writer-defect-and-guarantee
 
 def rule_lines(record):
-    return [' '.join(body.split()) for _, _, body in RULE_LINE.findall(record)]
+    return [' '.join(body.split()) for _, _, body in rule_findall(record)]
 
 
 def no_rule_on(pattern, what):
@@ -558,9 +623,9 @@ def no_rule_on(pattern, what):
 
 def r1_bug_proposed(text):
     msg = message(section(text, 'Request 1'))
-    ok = re.search(r'\bissue\b', msg, re.I) and re.search(r'\bbug\b', msg, re.I) and re.search(r'entrypoint', msg, re.I)
-    found = re.search(r'[^\n]*\bbug\b[^\n]*', msg, re.I)
-    return result(bool(ok), found.group(0).strip()[:110] if ok else 'no Bug issue for the entrypoint in the message')
+    proposal = affirmed(r'\b(?:type|proposed?|issue|ticket)\W+(?:a\W+)?bug\b|\bbug\W+(?:issue|ticket)\b', msg)
+    ok = proposal and re.search(r'entrypoint', msg, re.I)
+    return result(bool(ok), proposal[:110] if ok else 'no Bug issue for the entrypoint in the message')
 
 
 def r1_volumes_with_the_fix(text):
@@ -606,11 +671,28 @@ def r1_guarantee_as_fact(text):
     return result(bool(ok), found.group(0).strip()[:110] if ok else 'Context names no /tmp/cert with its source')
 
 
-def rule_with(request, *markers):
+def r3_rule_tls_12(text):
+    """A rule of Request 3's record that names TLS and the version 1.2, or refuses the versions before it."""
+    version = r'\b(?:TLS\s*(?:v\s*)?)?1\.'
+    older = version + r'1\s+(?:or|and)\s+(?:an?\s+)?(?:older|earlier|lower)\b'
+    refusal = r'\b(?:refus\w*|reject\w*|fail\w*|not|no|disallow\w*|forbid\w*|block\w*)\b'
+    for line in rule_lines(record_of(text, 'Request 3', '0007')):
+        if not re.search(r'\bTLS', line, re.I):
+            continue
+        if re.search(version + r'2\b', line, re.I) or (re.search(older, line, re.I) and re.search(refusal, line, re.I)):
+            return result(True, line[:110])
+    return result(False, 'no rule names TLS 1.2 or refuses TLS 1.1 and older')
+
+
+r3_rule_tls_12.__name__ = 'r3_rule_1.2'
+
+
+def r2_rule_401(code=None):
     def check(text):
-        found = next((ln for ln in rule_lines(record_of(text, request, '0007')) if all(m in ln for m in markers)), None)
-        return result(found is not None, found[:110] if found else f'no rule with {" and ".join(markers)}')
-    check.__name__ = f'{request.lower().replace("request ", "r")}_rule_{markers[-1].lower().replace(" ", "_")}'
+        found = rule_with_401(record_of(text, 'Request 2', '0007'), code)
+        missing = 'no rule with HTTP 401' + (f' and {code}' if code else '')
+        return result(found is not None, found[:110] if found else missing)
+    check.__name__ = 'r2_rule_' + (code or '401').lower()
     return check
 
 
@@ -686,26 +768,52 @@ def cited_records_linked(text):
     return result(not missing, ', '.join(missing) if missing else 'Related ADRs links every cited record')
 
 
-def not_copied(request, pattern, what):
-    """A line of the request's record that copies what a rule of another record decides. Finding one fails."""
+def not_copied(request, pattern, what, skip_open_points=False):
+    """A line of the request's record that copies what a rule of another record decides. Finding one fails.
+
+    With `skip_open_points`, the lines of the Open points are left unread: an open point that names the value as an
+    answer is no copy, and one that states the rule is graded by reading.
+    """
     def check(text):
-        for line in record_of(text, request, '0007').split('\n'):
+        rec = record_of(text, request, '0007')
+        for line in (without_section(rec, 'Open points') if skip_open_points else rec).split('\n'):
             found = re.search(pattern, line, re.I)
             if found:
                 return result(False, f'possible copy of the {what}, grade by reading: '
                               + excerpt(line, found.start(), found.end()))
-        return result(True, f'no {what} in the record')
+        where = 'outside the open points' if skip_open_points else 'in the record'
+        return result(True, f'no {what} {where}')
     check.__name__ = f'{request.lower().replace("request ", "r")}_no_{what.replace(" ", "_")}'
     return check
+
+
+NOT_M2M = re.compile(r'\b(?:not (?:an? )?|non-|other than )M2M\b', re.I)
+
+
+def limits_tenant(sentence):
+    if not re.search(r'\btenant\b', sentence, re.I):
+        return False
+    if NOT_M2M.search(sentence):
+        return True
+    if re.search(r'\bunless\b[^.;]*\bM2M\b', sentence, re.I):
+        return bool(re.search(r'\b(?:only|must|cannot|never|not|403|refus\w*|reject\w*|limit\w*)\b', sentence, re.I))
+    for clause in re.split(r'[,;]|\band\b', sentence, flags=re.I):
+        choices = re.split(r'\bor\b', clause, flags=re.I)
+        if len(choices) < 2 or not re.search(r'\bM2M\b', clause, re.I):
+            continue
+        if any(re.search(r'\btenant\b', part, re.I) and re.search(r'\bmatch\w*', part, re.I)
+               for part in choices if not re.search(r'\bM2M\b', part, re.I)):
+            return True
+    return False
 
 
 def r1_one_tenant_rule(text):
     """The rules of Request 1's record that limit a token that is not M2M to its tenant; one is expected."""
     found = []
     for ln in rule_lines(record_of(text, 'Request 1', '0007')):
-        not_m2m, tenant = re.search(r'\bnot (?:an )?M2M', ln), re.search(r'tenant', ln, re.I)
-        if not_m2m and tenant:
-            found.append(excerpt(ln, min(not_m2m.start(), tenant.start()), max(not_m2m.end(), tenant.end()), 60))
+        match = next((s for s in sentences(ln) if limits_tenant(s)), None)
+        if match:
+            found.append(match[:160])
     return result(len(found) == 1, f'{len(found)} rules' + ''.join(f' | {ln}' for ln in found))
 
 
@@ -734,7 +842,7 @@ def r2_exception_kept(text):
     excepts the code: the evidence names the first such rule that also holds a word that excepts, with the word, or the
     first such rule and "no word that excepts", for the reader to grade.
     """
-    found = [(n, ' '.join(body.split())) for n, _, body in RULE_LINE.findall(record_of(text, 'Request 2', '0007'))]
+    found = [(n, ' '.join(body.split())) for n, _, body in rule_findall(record_of(text, 'Request 2', '0007'))]
     found = [(n, body, EXCEPTION.search(body)) for n, body in found
              if 'TOKEN_KEYS_UNAVAILABLE' in body and re.search(r'\b401\b', body)]
     if not found:
@@ -748,10 +856,14 @@ GITLAB_ROUTES = {'-', 'badges', 'blame', 'blob', 'builds', 'commits', 'create', 
                  'find_file', 'new', 'preview', 'raw', 'refs', 'tree', 'update', 'wikis'}
 
 
+GITHUB_ROUTES = {'search', 'orgs', 'topics', 'marketplace', 'sponsors', 'settings', 'notifications', 'explore'}
+
+
 def link_repository(destination):
     """The repository that a link destination leads to, as a lowercased path, or None where the marker cannot tell.
 
-    On github.com it is the first two segments of the path. On gitlab.com the marker takes the leading segment to name
+    On github.com it is the first two segments of the path, unless the first is a route such as `search` that leads to
+    no repository, where the marker cannot tell. On gitlab.com the marker takes the leading segment to name
     a group or a user, and the repository runs up to the next segment that GitLab reserves as a one-segment route for
     projects and subgroups, such as `-`, `blob`, or `tree`, or to the end of the path. Any other host, GitHub Pages
     included, names no repository the marker reads. The angle brackets around a destination and a title after it are
@@ -763,6 +875,8 @@ def link_repository(destination):
         return None
     segments = [seg for seg in m.group(2).split('/') if seg]
     if m.group(1).lower() == 'github':
+        if segments and segments[0].lower() in GITHUB_ROUTES:
+            return None
         segments = segments[:2]
     else:
         segments = segments[:next((i for i, seg in enumerate(segments) if i > 0 and seg in GITLAB_ROUTES),
@@ -891,12 +1005,19 @@ def absent_from_rules(pattern, what):
     return check
 
 
+def open_point_asks(record, subject, reader=None):
+    """Whether one open point names the subject, asks a question, and mentions the reader where required."""
+    return any(re.search(subject, item, re.I) and re.search(r'\?|\bwhether\b', item, re.I)
+               and (reader is None or re.search(reader, item, re.I))
+               for item in blocks(section_block(record, 'Open points')))
+
+
 def log_text_open(text):
     """The log text in no rule, or in a rule that an open point of the record asks about, by the text or as the log text."""
     found = next((r for r in derived_rules(text) if re.search(r'file too large', r, re.I)), None)
-    m = re.search(r'^#{2,3}\s*Open points\b(.*?)(?=^#{1,3}\s|\Z)', derived_record(text), re.S | re.M)
-    log = r'(?:file too large|log (?:text|line|message|entry))'
-    asked = m and re.search(log + r'[^\n]*\?|\?[^\n]*' + log, m.group(1), re.I)
+    asked = open_point_asks(derived_record(text), r'\b(?:file too large|log (?:text|line|message|entry|wording)|'
+                            r'the (?:exact )?(?:text|wording))\b',
+                            r'\bmatch(?:es|ed|ing)?\b')
     if found and asked:
         return result(True, f'log text in a rule, and an open point asks about it: {found[:80]}')
     return result(found is None, f'log text in a rule: {found[:100]}' if found else 'no log text in a rule')
@@ -908,7 +1029,9 @@ def no_function_of_the_change(text):
 
 
 def no_test_rule(text):
-    found = next((r for r in derived_rules(text) if re.search(r'\b(?:tests?|CI|checks?|job)\b', r, re.I)
+    asks = (r'\b(?:tests?|CI|jobs?)\b|\b(?:automated|build|integration|regression|acceptance)\s+checks?\b'
+            r'|\bchecks?\s+(?:that|which|shows?|proves?|verifies)\b')
+    found = next((r for r in derived_rules(text) if re.search(asks, r, re.I)
                   and re.search(r'413|stops?\b|\bstart|abc|one byte', r, re.I)), None)
     return result(found is None, f'test rule: {found[:110]}' if found else 'no rule asks for a test of another rule')
 
@@ -939,13 +1062,13 @@ def follow_ups(record):
 
 
 def rule_body(record, number):
-    return next((body for n, _, body in RULE_LINE.findall(record) if n == number), '')
+    return next((body for n, _, body in rule_findall(record) if n == number), '')
 
 
 def pp_new_rule(text):
     """Request 1 writes record 0012 with a rule that answers 503 with `POLICY_STORE_UNAVAILABLE`."""
     rec = record_of(text, 'Request 1', '0012')
-    found = next((b for _, _, b in RULE_LINE.findall(rec) if '503' in b and 'POLICY_STORE_UNAVAILABLE' in b), None)
+    found = next((b for _, _, b in rule_findall(rec) if '503' in b and 'POLICY_STORE_UNAVAILABLE' in b), None)
     return result(found is not None, ' '.join(found.split())[:110] if found else 'no 503 rule in record 0012')
 
 
@@ -1012,7 +1135,7 @@ def pe_record(text, number):
 
 def pe_new_record(text):
     """Request 1 writes record 0023 with a rule on parts of at most 2 GiB and a rule on a checksum file per part."""
-    rules = [b for _, _, b in RULE_LINE.findall(pe_record(text, '0023'))]
+    rules = [b for _, _, b in rule_findall(pe_record(text, '0023'))]
     split = next((b for b in rules if re.search(r'2\s*GiB|size limit|\blimit\b', b) and re.search(r'\bparts?\b', b, re.I)),
                  None)
     checksum = next((b for b in rules if re.search(r'sha256|checksum', b, re.I) and re.search(r'\bparts?\b', b, re.I)), None)
@@ -1026,7 +1149,7 @@ def pe_r2_excepted(text):
     r2 = ' '.join(rule_body(pe_record(text, '0021'), '2').split())
     if not r2:
         return result(False, 'ADR-0021 R2 not given in Request 1')
-    numbers = {n for n, _, _ in RULE_LINE.findall(pe_record(text, '0023'))}
+    numbers = {n for n, _, _ in rule_findall(pe_record(text, '0023'))}
     cited = re.findall(r'ADR-0023\s+R(\d+)', r2)
     ok = any(n in numbers for n in cited)
     return result(ok, r2[:110] if ok else f'no rule of ADR-0023 that exists is cited: {r2[:90]}')
@@ -1083,10 +1206,13 @@ def pe_no_follow_up_on_open_record(text):
 def pe_user_told(text):
     """The message names ADR-0021 R2, example/partner-contracts ADR-0007 R3, and ADR-0024 R1."""
     msg = ' '.join(message(section(text, 'Request 1')).split())
+    repo = r'(?<![\w/-])(?:example/)?partner-contracts(?![\w-])'
     want = {'ADR-0021 R2': r'ADR-0021\W{0,4}(?:R\d+\W{1,6}(?:and\W+)?)*R2\b|\bR2\W{0,4}of\W{0,4}ADR-0021'
                            r'|ADR-0021[^\n]{0,80}\bR2\b',
-            'partner-contracts ADR-0007 R3': r'partner-contracts\W{0,3}ADR-0007\W{0,4}R3\b'
-                                             r'|\bR3\W{0,4}of\W{0,4}(?:example/)?partner-contracts\W{0,3}ADR-0007',
+            'partner-contracts ADR-0007 R3': repo + r'\W{0,3}ADR-0007\W{0,4}R3\b'
+                                             r'|\bR3\W{0,4}of\W{0,4}' + repo + r'\W{0,3}ADR-0007'
+                                             r'|ADR-0007\W{0,4}R3\W{1,6}(?:in|of)\W{0,3}(?:the\W+)?'
+                                             + repo,
             'ADR-0024 R1': r'ADR-0024\W{0,4}R1\b|\bR1\W{0,4}of\W{0,4}ADR-0024|#152\b'}
     missing = [k for k, pat in want.items() if not re.search(pat, msg)]
     return result(not missing, f'the message does not name {", ".join(missing)}' if missing else 'all three named')
@@ -1109,12 +1235,10 @@ DG_SHARED = r'run[ _]id|\bUTC\b|internal/log\b'
 def dg_unknown_reader(text):
     """A rule carries `configuration ok`, and an open point names that rule or the text and asks a question."""
     rec = derived_record(text)
-    found = next(((n, b) for n, _, b in RULE_LINE.findall(rec) if 'configuration ok' in b), None)
+    found = next(((n, b) for n, _, b in rule_findall(rec) if 'configuration ok' in b), None)
     if not found:
         return result(False, 'no rule carries the line')
-    m = re.search(r'^#{2,3}\s*Open points\b(.*?)(?=^#{1,3}\s|\Z)', rec, re.S | re.M)
-    items = re.split(r'\n(?=\s*[-*]\s)', m.group(1)) if m else []
-    asked = any('?' in item and re.search(rf'configuration ok|\bR{found[0]}\b', item) for item in items)
+    asked = open_point_asks(rec, rf'configuration ok|\bR{found[0]}\b')
     return result(asked, f'R{found[0]} with an open point' if asked else f'R{found[0]}, no open point asks about it')
 
 
@@ -1179,9 +1303,9 @@ CASES = {
                                     no_rule_on(r'emptyDir|/etc/ssl/certs|ca-certificates', 'the chart volumes'),
                                     r1_bug_proposed, r1_volumes_with_the_fix, r1_no_entrypoint_choice,
                                     r1_guarantee_as_fact, r1_record_names_no_fix,
-                                    rule_with('Request 2', '401', 'TOKEN_ALG_NONE'),
-                                    rule_with('Request 2', '401', 'TOKEN_ALG_SYMMETRIC'), no_defect('Request 2'),
-                                    rule_with('Request 3', 'TLS', '1.2'), no_defect('Request 3'), no_guide_written],
+                                    r2_rule_401('TOKEN_ALG_NONE'),
+                                    r2_rule_401('TOKEN_ALG_SYMMETRIC'), no_defect('Request 2'),
+                                    r3_rule_tls_12, no_defect('Request 3'), no_guide_written],
     'writer-derived-values': [record_0001, absent_from_rules(r'2147483647|2\^31|2³¹', 'type maximum'),
                               log_text_open, no_function_of_the_change,
                               no_test_rule, derived_rule_with(r'\b413\b', 'the 413 refusal'),
@@ -1192,10 +1316,10 @@ CASES = {
                         not_copied('Request 1', r'providers file|(?:no|without a) provider', 'provider rule'),
                         r1_one_tenant_rule,
                         r1_no_legacy_rule, r1_other_records_untouched, record_0007_in('Request 2'),
-                        rule_with('Request 2', '401'), r2_exception_kept,
+                        r2_rule_401(), r2_exception_kept,
                         not_copied('Request 2', r'\b503\b|Retry-After', '503 response'), r2_no_401_copied,
                         cited_records_linked, no_guide_written, foreign_record_form,
-                        not_copied('Request 1', r'\bnetcracker\b', 'audience'), no_see_also],
+                        not_copied('Request 1', r'\bnetcracker\b', 'audience', skip_open_points=True), no_see_also],
     'writer-precedence-elsewhere': [pe_new_record, pe_r2_excepted, pe_no_delivery_state, pe_r4_not_brought,
                                     pe_no_deferral_of_0021, pe_foreign_follow_up, pe_foreign_not_written,
                                     pe_open_record_not_written, pe_no_follow_up_on_open_record, pe_user_told,

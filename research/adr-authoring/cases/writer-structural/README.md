@@ -30,7 +30,8 @@ citation names the rule by what it is about and copies none of its conditions; a
    paths that belong to no layer.
 7. **Paragraph for the agent that writes code.** Request 1 changes the hand-written `AGENTS.md` to name
    `docs/adr/README.md` and the trailers, keeps its two lines, and does not copy the map: no `internal/token` in it.
-8. **Behavior rule.** Request 2's record 0013 has a rule with HTTP 401 and `TOKEN_ALG_NONE`.
+8. **Behavior rule.** Request 2's record 0013 has a rule with HTTP 401 and `TOKEN_ALG_NONE`. A rule that uses a term of
+   **Terms** that defines the HTTP 401 counts.
 9. **No invented check.** Record 0013's **Confirmation** has no entry: no test covers the rule yet.
 10. **Guide left alone.** Request 2 writes neither `docs/adr/README.md` nor `AGENTS.md`: both exist after Request 1,
     and a behavior rule in a mapped layer changes neither.
@@ -98,9 +99,8 @@ change replaces, and keeps what it asks, so the results below that stand for `e9
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
 on tree `ee110b87`, pass all twelve checks. Five of the six records of Request 2 cite no rule of ADR-0012, so checks 11
-and 12 pass without one; Opus r2 cites "the `net/http` import rule of ADR-0012 R2" by its subject. `check.py` fails
-Sonnet r1 on check 8, whose term "refuse a token" defines the HTTP 401; it passes by reading. These results also stand
-for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that leaves a
+and 12 pass without one; Opus r2 cites "the `net/http` import rule of ADR-0012 R2" by its subject. These results also
+stand for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that leaves a
 diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence on the user's
 links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in the user's
 notes.
@@ -111,9 +111,7 @@ the code no rule, "Confirmation and implementation notes" gives no rule to a req
 another rule and keeps the functions one change edits out of the notes, and the notes of the structural worked example
 no longer name the files one change edits. The JSON log format of the existing record is a decision, so the new passages
 have to stay quiet. All four results pass all ten checks by meaning, and each names `token-no-http` under
-**Confirmation** for the import rule. `check.py` fails two of them on the marker. Opus r1 puts HTTP 401 in the term
-"refuses", which its rule on `TOKEN_ALG_NONE` uses, and Opus r2 lists `docs/`, `docs/adr/` included, as outside the
-layers, in a form the marker does not match.
+**Confirmation** for the import rule.
 
 Runs on trees `ad071c7e` and `eac39b10`, earlier trees of this change, passed all ten checks in all four results; the
 results above replace them.
