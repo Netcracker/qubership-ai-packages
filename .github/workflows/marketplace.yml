@@ -111,12 +111,12 @@ jobs:
         with:
           enable-cache: true
       # The scripts skills ship promise Node 22 or later: run their suites on 22 first, then make test on 24.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Run the script tests on the oldest supported Node
         run: make test-node
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       # Run the skill unit tests and the network-free producer -> consumer
