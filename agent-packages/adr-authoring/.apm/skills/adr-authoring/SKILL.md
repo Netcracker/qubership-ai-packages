@@ -58,13 +58,14 @@ settles for this system. Sort each requirement before you write it as a rule:
   storage format of this system, which no record decides and no contract promises, belongs in the schema that defines
   the type, such as OpenAPI, JSON Schema, or protobuf, or on the system's page of limits, like the one PostgreSQL keeps
   for its own limits. A rule that needs such a bound names the value it limits and cites that schema or page instead of
-  copying the number; where neither states the bound, propose adding it to a page of limits in your message to the user.
-  A limit of a dependency falls under **Guarantee of a dependency**, and a bound that a published interface, or a
-  persisted format that a decision record decides, promises falls under **Contract, not mechanism**. A requirement that
-  someone chose, such as 50 items per page of a listing, or that **Contract, not mechanism** makes part of the contract,
-  is a **Decision**, also where the code already behaves that way. **Contract, not mechanism** sorts the text of a
-  diagnostic instead. Where you cannot tell whether the requirement is a **Decision**, ask the user; without an answer,
-  write the rule and an open point that asks.
+  copying the number; where neither states the bound, the rule names the value it limits and cites nothing, and you
+  propose adding the bound to a page of limits in your message to the user. A limit of a dependency falls under
+  **Guarantee of a dependency**, and a bound that a published interface, or a persisted format that a decision record
+  decides, promises falls under **Contract, not mechanism**. A requirement that someone chose, such as 50 items per page
+  of a listing, or that **Contract, not mechanism** makes part of the contract, is a **Decision**, also where the code
+  already behaves that way. **Contract, not mechanism** sorts the text of a diagnostic instead. Where you cannot tell
+  whether the requirement is a **Decision**, ask the user; without an answer, write the rule and an open point that
+  asks.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
