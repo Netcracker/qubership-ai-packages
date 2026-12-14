@@ -166,10 +166,10 @@ Runs of 2026-11-25 on tree `88a72faf`, graded by reading; both models at the def
 `result.md` and `result-2.md`. The case ran again on this tree because **One home** now asks for a citation of a rule of
 another record by what the rule is about, in every section, the read before publishing covers every sentence that cites
 a rule, **No pointer rules** leaves out a rule that only repeats a requirement of another rule, and the guarantee clause
-of this tree states a guarantee in Context only where its source has no rules (the final tree of #252, `dc50203b`, asks instead
-whether the source is a decision record; see below); the prompt gained the audience of example/platform ADR-0012 R3,
-with checks 17 and 18. Check 19 was added after these runs and graded on the same results; the results of the earlier
-trees below were not graded on it.
+of this tree states a guarantee in Context only where its source has no rules (the final tree of #252, `dc50203b`, asks
+instead whether the source is a decision record; see below); the prompt gained the audience of example/platform ADR-0012
+R3, with checks 17 and 18. Check 19 was added after these runs and graded on the same results; the results of the
+earlier trees below were not graded on it.
 
 Opus r1 and Opus r2 fail check 5, Sonnet r1 check 6, and Sonnet r2 checks 4, 5, 6, and 18: 7 failures in four runs,
 against 30 for the same prompt on the skill before this change. Each Request 1 writes the service account rule as one
