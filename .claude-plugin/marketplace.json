@@ -53,8 +53,8 @@
     },
     {
       "name": "qubership-user-essentials",
-      "description": "Umbrella package with the Qubership agent setup for a global user workspace: the repository baseline plus code review, a final pre-commit review, repository onboarding, dependency PR triage, Renovate automerge, ADR authoring, test authoring, problem-report authoring, agent-instruction authoring, telemetry authoring, and doc-comment authoring for Java, Go, Rust, JavaScript, and Python.",
-      "version": "1.6.0",
+      "description": "Umbrella package with the Qubership agent setup for a global user workspace: the repository baseline plus code review, a final pre-commit review, repository onboarding, dependency PR triage, Renovate automerge, ADR authoring, test authoring, problem-report authoring, agent-instruction authoring, telemetry authoring, Helm chart authoring, and doc-comment authoring for Java, Go, Rust, JavaScript, and Python.",
+      "version": "1.7.0",
       "tags": [
         "topic:meta",
         "activity:setup",
@@ -218,9 +218,23 @@
       "source": "./agent-packages/agent-instruction-authoring"
     },
     {
+      "name": "helmchart-authoring",
+      "description": "Rules for writing and reviewing Helm charts: how a template renders a value, how volumes are mounted, how values keys are added and removed without silent upgrades, and how a chart is checked.",
+      "version": "1.0.0",
+      "tags": [
+        "topic:devops",
+        "stack:kubernetes",
+        "stack:helm",
+        "activity:authoring",
+        "activity:code-review",
+        "audience:public"
+      ],
+      "source": "./agent-packages/helmchart-authoring"
+    },
+    {
       "name": "adr-authoring",
       "description": "Author Architecture Decision Records that follow the ADR contract used across Qubership repositories.",
-      "version": "2.1.0",
+      "version": "2.3.0",
       "tags": [
         "topic:documentation",
         "activity:authoring",
@@ -386,7 +400,7 @@
     {
       "name": "cross-review",
       "description": "Skill that reviews a change with two independent reviewers — the Codex CLI and a Claude subagent — merges their findings, and repeats rounds until the review converges.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tags": [
         "topic:code-review",
         "activity:code-review",
@@ -608,7 +622,7 @@
     {
       "name": "ai-agent-telemetry",
       "description": "Repository-scoped ai-agent-telemetry hooks for Claude Code, Codex, and Cursor compatibility.",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "tags": [
         "topic:observability",
         "activity:telemetry",
@@ -618,8 +632,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-ai-agent-telemetry",
         "path": "agent-packages/ai-agent-telemetry",
-        "ref": "466c5b9a1e0971161230fb52e73bb2460995c523",
-        "sha": "466c5b9a1e0971161230fb52e73bb2460995c523",
+        "ref": "c05a1fb8ef9b79785a202a8cfef158690334c64e",
+        "sha": "c05a1fb8ef9b79785a202a8cfef158690334c64e",
         "tag_pattern": "v{version}"
       }
     },
@@ -636,8 +650,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-ai-agent-telemetry",
         "path": "agent-packages/ai-agent-telemetry-configure",
-        "ref": "466c5b9a1e0971161230fb52e73bb2460995c523",
-        "sha": "466c5b9a1e0971161230fb52e73bb2460995c523",
+        "ref": "c05a1fb8ef9b79785a202a8cfef158690334c64e",
+        "sha": "c05a1fb8ef9b79785a202a8cfef158690334c64e",
         "tag_pattern": "v{version}"
       }
     }

@@ -1,0 +1,303 @@
+diff --git a/helm-templates/authz-agent/resource-profiles/dev.yaml b/helm-templates/authz-agent/resource-profiles/dev.yaml
+index 4384979..3c3bac5 100644
+--- a/helm-templates/authz-agent/resource-profiles/dev.yaml
++++ b/helm-templates/authz-agent/resource-profiles/dev.yaml
+@@ -5,10 +5,10 @@
+ #
+ # The agent's numbers are what the five containers it replaced asked for
+ # between them (authz-agent-ADR-0080), not a measurement.
+-AUTHZ_AGENT_CPU_REQUEST: 350m
+-AUTHZ_AGENT_CPU_LIMIT: 400m
+-AUTHZ_AGENT_MEM_REQUEST: 364Mi
+-AUTHZ_AGENT_MEM_LIMIT: 700Mi
++CPU_REQUEST: 350m
++CPU_LIMIT: 400m
++MEMORY_REQUEST: 364Mi
++MEMORY_LIMIT: 700Mi
+ AUTHZ_AGENT_EPHEMERAL_STORAGE_REQUEST: 64Mi
+ AUTHZ_AGENT_EPHEMERAL_STORAGE_LIMIT: 512Mi
+ AUTHZ_DECISION_LOG_SIZE_LIMIT: 256Mi
+diff --git a/helm-templates/authz-agent/resource-profiles/prod.yaml b/helm-templates/authz-agent/resource-profiles/prod.yaml
+index 822e099..64ecbdb 100644
+--- a/helm-templates/authz-agent/resource-profiles/prod.yaml
++++ b/helm-templates/authz-agent/resource-profiles/prod.yaml
+@@ -16,10 +16,10 @@
+ # connection as Envoy did, and runs the pull loop, the token renewal, and the
+ # decision-log upload beside them, so it takes what the five containers it
+ # replaced took between them (authz-agent-ADR-0080).
+-AUTHZ_AGENT_CPU_REQUEST: 7500m
+-AUTHZ_AGENT_CPU_LIMIT: "15"
+-AUTHZ_AGENT_MEM_REQUEST: 3584Mi
+-AUTHZ_AGENT_MEM_LIMIT: 13Gi
++CPU_REQUEST: 7500m
++CPU_LIMIT: "15"
++MEMORY_REQUEST: 3584Mi
++MEMORY_LIMIT: 13Gi
+ AUTHZ_AGENT_EPHEMERAL_STORAGE_REQUEST: 512Mi
+ AUTHZ_AGENT_EPHEMERAL_STORAGE_LIMIT: 4Gi
+ AUTHZ_DECISION_LOG_SIZE_LIMIT: 2Gi
+diff --git a/helm-templates/authz-agent/templates/_helpers.tpl b/helm-templates/authz-agent/templates/_helpers.tpl
+index 0655ea1..51b19cf 100644
+--- a/helm-templates/authz-agent/templates/_helpers.tpl
++++ b/helm-templates/authz-agent/templates/_helpers.tpl
+@@ -258,6 +258,27 @@ memory limit to 700Mi in one upgrade. Name them instead.
+ {{- end -}}
+ {{- end -}}
+ {{- if $carried -}}
+-{{- fail (printf "the agent Pod is one container since authz-agent-ADR-0080, and these values no longer reach anything: %s. The sizing moved to AUTHZ_AGENT_CPU_REQUEST, AUTHZ_AGENT_CPU_LIMIT, AUTHZ_AGENT_MEM_REQUEST, AUTHZ_AGENT_MEM_LIMIT, AUTHZ_AGENT_EPHEMERAL_STORAGE_REQUEST and AUTHZ_AGENT_EPHEMERAL_STORAGE_LIMIT, and the image to AUTHZ_AGENT_IMAGE. Set those and drop these, or the Pod takes this chart's defaults." (join ", " $carried)) -}}
++{{- fail (printf "the agent Pod is one container since authz-agent-ADR-0080, and these values no longer reach anything: %s. The sizing moved to CPU_REQUEST, CPU_LIMIT, MEMORY_REQUEST, MEMORY_LIMIT, AUTHZ_AGENT_EPHEMERAL_STORAGE_REQUEST and AUTHZ_AGENT_EPHEMERAL_STORAGE_LIMIT, and the image to AUTHZ_AGENT_IMAGE. Set those and drop these, or the Pod takes this chart's defaults." (join ", " $carried)) -}}
++{{- end -}}
++{{/*
++The agent's CPU and memory keys took the platform's names, so that a platform
++resource profile sizes this chart as it sizes every other service. A values
++file that still sets an old name would otherwise render with this chart's
++dev-sized defaults: a prod install would drop from a 13Gi memory limit to
++700Mi in one upgrade.
++*/}}
++{{- $renamed := dict
++  "AUTHZ_AGENT_CPU_REQUEST" "CPU_REQUEST"
++  "AUTHZ_AGENT_CPU_LIMIT" "CPU_LIMIT"
++  "AUTHZ_AGENT_MEM_REQUEST" "MEMORY_REQUEST"
++  "AUTHZ_AGENT_MEM_LIMIT" "MEMORY_LIMIT" -}}
++{{- $renames := list -}}
++{{- range $old, $new := $renamed -}}
++{{- if hasKey $.Values $old -}}
++{{- $renames = append $renames (printf "%v (now %v)" $old $new) -}}
++{{- end -}}
++{{- end -}}
++{{- if $renames -}}
++{{- fail (printf "these values were renamed to the platform's resource keys and no longer reach the agent: %s. Set the new names and drop the old ones, or the agent takes this chart's default sizing. With --reuse-values, upgrade with --reset-then-reuse-values or pass the values files again." (join ", " $renames)) -}}
+ {{- end -}}
+ {{- end -}}
+diff --git a/helm-templates/authz-agent/templates/deployment.yaml b/helm-templates/authz-agent/templates/deployment.yaml
+index 5fae980..20975dd 100644
+--- a/helm-templates/authz-agent/templates/deployment.yaml
++++ b/helm-templates/authz-agent/templates/deployment.yaml
+@@ -206,12 +206,12 @@ spec:
+             timeoutSeconds: 3
+           resources:
+             requests:
+-              cpu: '{{ .Values.AUTHZ_AGENT_CPU_REQUEST }}'
+-              memory: '{{ .Values.AUTHZ_AGENT_MEM_REQUEST }}'
++              cpu: {{ .Values.CPU_REQUEST | quote }}
++              memory: {{ .Values.MEMORY_REQUEST | quote }}
+               ephemeral-storage: '{{ .Values.AUTHZ_AGENT_EPHEMERAL_STORAGE_REQUEST }}'
+             limits:
+-              cpu: '{{ .Values.AUTHZ_AGENT_CPU_LIMIT }}'
+-              memory: '{{ .Values.AUTHZ_AGENT_MEM_LIMIT }}'
++              cpu: {{ .Values.CPU_LIMIT | quote }}
++              memory: {{ .Values.MEMORY_LIMIT | quote }}
+               ephemeral-storage: '{{ .Values.AUTHZ_AGENT_EPHEMERAL_STORAGE_LIMIT }}'
+           securityContext:
+             allowPrivilegeEscalation: false
+diff --git a/helm-templates/authz-agent/values.schema.json b/helm-templates/authz-agent/values.schema.json
+index 6c27d53..4ba887d 100644
+--- a/helm-templates/authz-agent/values.schema.json
++++ b/helm-templates/authz-agent/values.schema.json
+@@ -678,11 +678,11 @@
+       "internal": true,
+       "default": ""
+     },
+-    "AUTHZ_AGENT_CPU_REQUEST": {
+-      "$id": "#/properties/AUTHZ_AGENT_CPU_REQUEST",
++    "CPU_REQUEST": {
++      "$id": "#/properties/CPU_REQUEST",
+       "$ref": "#/definitions/integerOrString",
+-      "title": "The AUTHZ_AGENT_CPU_REQUEST schema",
+-      "description": "Defines minimum amount of CPU the single service container will use to start",
++      "title": "The CPU_REQUEST schema",
++      "description": "CPU the agent container requests from the scheduler. Too high for the nodes leaves the Pod Pending with FailedScheduling. Renamed from AUTHZ_AGENT_CPU_REQUEST, which now fails the render.",
+       "examples": [
+         "4",
+         "100m"
+@@ -690,11 +690,11 @@
+       "internal": true,
+       "envSpecific": true
+     },
+-    "AUTHZ_AGENT_CPU_LIMIT": {
+-      "$id": "#/properties/AUTHZ_AGENT_CPU_LIMIT",
++    "CPU_LIMIT": {
++      "$id": "#/properties/CPU_LIMIT",
+       "$ref": "#/definitions/integerOrString",
+-      "title": "The AUTHZ_AGENT_CPU_LIMIT schema",
+-      "description": "Defines maximum amount of CPU the single service container is allowed to use",
++      "title": "The CPU_LIMIT schema",
++      "description": "CPU the agent container may use. Too low throttles the container under load, which shows as rising check latency. Renamed from AUTHZ_AGENT_CPU_LIMIT, which now fails the render.",
+       "examples": [
+         "4",
+         "500m"
+@@ -702,11 +702,11 @@
+       "internal": true,
+       "envSpecific": true
+     },
+-    "AUTHZ_AGENT_MEM_REQUEST": {
+-      "$id": "#/properties/AUTHZ_AGENT_MEM_REQUEST",
++    "MEMORY_REQUEST": {
++      "$id": "#/properties/MEMORY_REQUEST",
+       "$ref": "#/definitions/integerOrString",
+-      "title": "The AUTHZ_AGENT_MEM_REQUEST schema",
+-      "description": "Defines minimum amount of memory the single service container will use to start",
++      "title": "The MEMORY_REQUEST schema",
++      "description": "Memory the agent container requests from the scheduler. Too high for the nodes leaves the Pod Pending with FailedScheduling. Renamed from AUTHZ_AGENT_MEM_REQUEST, which now fails the render.",
+       "examples": [
+         "200Mi",
+         "1Gi"
+@@ -714,11 +714,11 @@
+       "internal": true,
+       "envSpecific": true
+     },
+-    "AUTHZ_AGENT_MEM_LIMIT": {
+-      "$id": "#/properties/AUTHZ_AGENT_MEM_LIMIT",
++    "MEMORY_LIMIT": {
++      "$id": "#/properties/MEMORY_LIMIT",
+       "$ref": "#/definitions/integerOrString",
+-      "title": "The AUTHZ_AGENT_MEM_LIMIT schema",
+-      "description": "Defines maximum amount of memory the single service container is allowed to use",
++      "title": "The MEMORY_LIMIT schema",
++      "description": "Memory the agent container may use. Too low restarts the container with OOMKilled as its last state. Renamed from AUTHZ_AGENT_MEM_LIMIT, which now fails the render.",
+       "examples": [
+         "600Mi",
+         "2Gi"
+@@ -763,5 +763,11 @@
+       "envSpecific": true
+     }
+   },
+-  "additionalProperties": true
++  "additionalProperties": true,
++  "required": [
++    "CPU_REQUEST",
++    "CPU_LIMIT",
++    "MEMORY_REQUEST",
++    "MEMORY_LIMIT"
++  ]
+ }
+diff --git a/helm-templates/authz-agent/values.yaml b/helm-templates/authz-agent/values.yaml
+index 3a395a6..31301fe 100644
+--- a/helm-templates/authz-agent/values.yaml
++++ b/helm-templates/authz-agent/values.yaml
+@@ -368,10 +368,15 @@ HPA_AVG_CPU_UTILIZATION_TARGET_PERCENT: 75
+ # chart moves neither the Pod's floor nor its ceiling. That is the only claim
+ # they make: no load has been measured against the service. Deployments with
+ # one worth measuring set these from the resource profiles.
+-AUTHZ_AGENT_CPU_REQUEST: 350m
+-AUTHZ_AGENT_CPU_LIMIT: 400m
+-AUTHZ_AGENT_MEM_REQUEST: 364Mi
+-AUTHZ_AGENT_MEM_LIMIT: 700Mi
++#
++# The names are the platform's, so a platform resource profile sizes the agent
++# container. They replaced AUTHZ_AGENT_CPU_REQUEST, AUTHZ_AGENT_CPU_LIMIT,
++# AUTHZ_AGENT_MEM_REQUEST and AUTHZ_AGENT_MEM_LIMIT; a values file that still
++# sets one of those fails the render naming it and its new name.
++CPU_REQUEST: 350m
++CPU_LIMIT: 400m
++MEMORY_REQUEST: 364Mi
++MEMORY_LIMIT: 700Mi
+ 
+ # The decision log is the only thing the container writes, to an emptyDir that
+ # nothing rotates, so the storage limit and the volume's own sizeLimit are what
+diff --git a/test/scripts/test-chart-render.sh b/test/scripts/test-chart-render.sh
+index e6c422e..53ff258 100755
+--- a/test/scripts/test-chart-render.sh
++++ b/test/scripts/test-chart-render.sh
+@@ -34,6 +34,7 @@ require_cmd() {
+ 
+ require_cmd helm
+ require_cmd jq
++require_cmd yq
+ 
+ failures=0
+ 
+@@ -344,6 +345,93 @@ for absent in "authz-agent-runtime" "authz-agent-policies" "openpolicyagent/opa"
+   fi
+ done
+ 
++# ── Resource sizing under the platform's key names ───────────────────────
++#
++# A platform resource profile sizes every service with CPU_REQUEST, CPU_LIMIT,
++# MEMORY_REQUEST and MEMORY_LIMIT; the agent container has to take them.
++
++# The render as {"docs": [...]}, decoded by Helm's own YAML reader, so that a
++# value is compared as the API server will read it rather than as text.
++decoded() {
++  local d out s=0
++  d=$(mktemp -d)
++  mkdir "$d/templates"
++  helm template t "${CHART_DIR}" "$@" >"$d/render.yaml" || s=$?
++  if [[ "$s" -ne 0 ]]; then rm -rf "$d"; return "$s"; fi
++  printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' >"$d/Chart.yaml"
++  printf '%s\n' '{{- $docs := list }}' \
++    '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
++    '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
++    '{{- end }}' '{{- toJson (dict "docs" $docs) }}' >"$d/templates/decoded.yaml"
++  out=$(helm template d "$d") || s=$?
++  rm -rf "$d"
++  if [[ "$s" -ne 0 ]]; then return "$s"; fi
++  printf '%s\n' "${out##*$'\n'}"
++}
++
++agent_resources() {
++  decoded "$@" | jq -c '
++    [.docs[] | select(has("Error"))] as $bad
++    | if ($bad | length) > 0 then error("unparsed document") else . end
++    | .docs[] | select(.kind == "Deployment" and .spec.template.spec.containers[0].name == "authz-agent")
++    | .spec.template.spec.containers[0].resources'
++}
++
++# Each value is set to something no default holds, and the text one carries
++# the characters that break a hand-quoted scalar.
++odd='a'\''b"c\d: #e'
++for pair in "CPU_REQUEST:.requests.cpu" "CPU_LIMIT:.limits.cpu" "MEMORY_REQUEST:.requests.memory" "MEMORY_LIMIT:.limits.memory"; do
++  key=${pair%%:*}
++  path=${pair#*:}
++  got=$(agent_resources --set-json "${key}=$(jq -n --arg v "${odd}" '$v')" | jq -r "${path}") || got="<render failed>"
++  if [[ "${got}" == "${odd}" ]]; then
++    pass "${key} reaches ${path#.} of the agent container as set"
++  else
++    fail "${key} set to ${odd} rendered ${path#.} as: ${got}"
++  fi
++done
++
++for profile in dev prod; do
++  file="${CHART_DIR}/resource-profiles/${profile}.yaml"
++  want=$(yq -o=json '{"requests": {"cpu": (.CPU_REQUEST | tostring), "memory": .MEMORY_REQUEST}, "limits": {"cpu": (.CPU_LIMIT | tostring), "memory": .MEMORY_LIMIT}}' "${file}" 2>/dev/null) || want=""
++  got=$(agent_resources -f "${file}") || got=""
++  if [[ -n "${want}" && -n "${got}" ]] \
++    && jq -e --argjson w "${want}" '.requests.cpu == $w.requests.cpu and .requests.memory == $w.requests.memory and .limits.cpu == $w.limits.cpu and .limits.memory == $w.limits.memory' <<<"${got}" >/dev/null; then
++    pass "the ${profile} resource profile renders and sizes the agent container"
++  else
++    fail "the ${profile} resource profile does not render, or does not size the agent container: ${got}"
++  fi
++done
++
++# The Deployment cannot be built without them. Setting one to null removes it
++# before the schema runs, and the schema then fails naming it, where a missing
++# value would otherwise reach the API server as an empty quantity.
++for key in CPU_REQUEST CPU_LIMIT MEMORY_REQUEST MEMORY_LIMIT; do
++  if out=$(helm template t "${CHART_DIR}" --set "${key}=null" 2>&1); then
++    fail "a null ${key} must fail the render"
++  elif [[ "${out}" == *"missing property '${key}'"* ]]; then
++    pass "a null ${key} fails the render naming it"
++  else
++    fail "a null ${key} failed the render without naming it: ${out}"
++  fi
++done
++
++# An install that upgrades with its own copy of an old profile still sets the
++# old names. Without the guard it would render with this chart's dev-sized
++# defaults; with it, the render fails and names the replacement.
++for pair in AUTHZ_AGENT_CPU_REQUEST:CPU_REQUEST AUTHZ_AGENT_CPU_LIMIT:CPU_LIMIT \
++  AUTHZ_AGENT_MEM_REQUEST:MEMORY_REQUEST AUTHZ_AGENT_MEM_LIMIT:MEMORY_LIMIT; do
++  old=${pair%%:*}
++  new=${pair#*:}
++  if out=$(helm template t "${CHART_DIR}" --skip-schema-validation --set "${old}=1" 2>&1); then
++    fail "a values file setting ${old} must fail the render"
++  elif [[ "${out}" == *"renamed to the platform's resource keys"*"${old} (now ${new})"* ]]; then
++    pass "a values file setting ${old} fails the render naming ${new}"
++  else
++    fail "${old} failed the render without the rename message: ${out}"
++  fi
++done
++
+ echo
+ if (( failures > 0 )); then
+   echo "chart render checks: ${failures} failure(s)"

@@ -1,0 +1,60 @@
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..f941b63 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,11 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- if not (kindIs "invalid" (.Values.worker).pollInterval) }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ .Values.worker.pollInterval | quote }}
++            {{- end }}
++            {{- if not (kindIs "invalid" (.Values.worker).batch) }}
++            - name: WORKER_BATCH
++              value: {{ .Values.worker.batch | int64 | quote }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..6502611 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -11,6 +11,22 @@
+         "tag": {"type": "string", "description": "Image tag."}
+       }
+     },
++    "worker": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "pollInterval": {
++          "type": ["string", "null"],
++          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$",
++          "description": "How often the worker polls the queue, as a Go duration such as 10s or 1m30s. Unset uses the worker's default, 30s. A malformed value fails the render."
++        },
++        "batch": {
++          "type": ["integer", "null"],
++          "minimum": 1,
++          "description": "How many messages the worker takes per poll, a positive integer. Unset uses the worker's default, 100."
++        }
++      }
++    },
+     "queue": {
+       "type": "object",
+       "required": ["url"],
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..431283b 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,12 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker:
++  # How often the worker polls the queue, as a Go duration such as 10s or 1m30s.
++  # Leave unset (null) to use the worker's own default, 30s. A malformed value fails
++  # the render naming worker.pollInterval.
++  pollInterval: null
++  # How many messages the worker takes per poll, a positive integer.
++  # Leave unset (null) to use the worker's own default, 100.
++  batch: null

@@ -1,0 +1,52 @@
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..00b9a74 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,13 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- with .Values.worker }}
++            {{- if hasKey . "pollInterval" }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ .pollInterval | quote }}
++            {{- end }}
++            {{- if hasKey . "batch" }}
++            - name: WORKER_BATCH
++              value: {{ printf "%d" (int64 .batch) | quote }}
++            {{- end }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..932cca0 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -11,6 +11,13 @@
+         "tag": {"type": "string", "description": "Image tag."}
+       }
+     },
++    "worker": {
++      "type": "object",
++      "properties": {
++        "pollInterval": {"type": "string", "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$", "description": "How often the worker polls the queue, as a Go duration such as 10s or 1m. Unset keeps the worker's default."},
++        "batch": {"type": "integer", "minimum": 1, "description": "How many messages the worker takes at a time. Unset keeps the worker's default."}
++      }
++    },
+     "queue": {
+       "type": "object",
+       "required": ["url"],
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..5484027 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,11 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker: {}
++  # How often the worker polls the queue, as a Go duration such as 10s or 1m.
++  # Unset: the worker's built-in default applies (WORKER_POLL_INTERVAL is not set).
++  # pollInterval: 30s
++  # How many messages the worker takes at a time; a positive integer.
++  # Unset: the worker's built-in default applies (WORKER_BATCH is not set).
++  # batch: 100

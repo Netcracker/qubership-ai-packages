@@ -1,0 +1,756 @@
+diff --git a/helm-templates/authz-agent/templates/_helpers.tpl b/helm-templates/authz-agent/templates/_helpers.tpl
+index 56b0ba7..4e1cf14 100644
+--- a/helm-templates/authz-agent/templates/_helpers.tpl
++++ b/helm-templates/authz-agent/templates/_helpers.tpl
+@@ -136,3 +136,91 @@ template: `350m` gives 350, `15` gives 15000.
+     {{ mulf $value 1000 }}
+   {{- end -}}
+ {{- end -}}
++
++{{/*
++Joins a base URL and a path with exactly one slash between them, whatever
++slashes the base ends with or the path starts with. Takes (list base path).
++*/}}
++{{- define "authz-agent.joinURL" -}}
++{{- $base := regexReplaceAll "/+$" (index . 0 | toString) "" -}}
++{{- $path := regexReplaceAll "^/+" (index . 1 | toString) "" -}}
++{{- printf "%v/%v" $base $path -}}
++{{- end -}}
++
++{{/*
++The directory the projected tokens are mounted at, the platform's layout with
++one directory per audience, and the file under it that holds the Pod's token
++for the API server. The volume, its mount, and the jwksBearerTokenFile of the
++provider kubernetes are all built from these two.
++*/}}
++{{- define "authz-agent.tokensDir" -}}
++/var/run/secrets/tokens
++{{- end -}}
++{{- define "authz-agent.kubernetesTokenPath" -}}
++kubernetes/token
++{{- end -}}
++
++{{/*
++The values of AUTHZ_PROVIDERS.kubernetes, with the members the chart cannot
++do without checked: a deployment that skips the schema reaches here with a
++removed or mistyped key, and the provider would otherwise be written without
++an issuer, or with the token silently off.
++*/}}
++{{- define "authz-agent.kubernetesValues" -}}
++{{- $k := index (.Values.AUTHZ_PROVIDERS | default dict) "kubernetes" | default dict -}}
++{{- if not (kindIs "bool" $k.jwksBearerToken) -}}
++{{- fail (printf "AUTHZ_PROVIDERS.kubernetes.jwksBearerToken must be true or false, and is %v" (toJson $k.jwksBearerToken)) -}}
++{{- end -}}
++{{- toJson $k -}}
++{{- end -}}
++
++{{/*
++Whether the Pod gets a token for the API server, which the agent sends with
++each request for the keys of the provider kubernetes: "true" or "".
++*/}}
++{{- define "authz-agent.kubernetesToken" -}}
++{{- if (include "authz-agent.kubernetesValues" . | fromJson).jwksBearerToken -}}
++true
++{{- end -}}
++{{- end -}}
++
++{{/*
++The provider files, as the data of the ConfigMap that the Deployment projects
++into /etc/authz/providers, the directory keys.ReadDir reads once at start
++(api/provider-file.v1.schema.json). One file per provider, both in every
++installation: no value leaves either out.
++
++identity-provider is a realms provider whose issuerTemplate and jwksUri are
++derived from IDENTITY_PROVIDER_URL, the Keycloak layout that serves each realm
++under /auth/realms/, unless AUTHZ_PROVIDERS.identity-provider sets them. Each
++member is derived on its own, so a values file that sets one keeps the other
++derived. The audience is not checked.
++
++The Deployment carries a checksum of this output, not of the ConfigMap, so
++that an upgrade that changes a file rolls the Pods, and one that only changes
++a label, such as the deployer's session id, does not.
++*/}}
++{{- define "authz-agent.providerFiles" -}}
++{{- $schema := "https://raw.githubusercontent.com/Netcracker/qubership-authz-agent/main/api/provider-file.v1.schema.json" -}}
++{{- $ip := index (.Values.AUTHZ_PROVIDERS | default dict) "identity-provider" | default dict -}}
++{{- $issuerTemplate := $ip.issuerTemplate -}}
++{{- $jwksUri := $ip.jwksUri -}}
++{{- if or (not $issuerTemplate) (not $jwksUri) -}}
++{{- $realm := include "authz-agent.joinURL" (list (required "IDENTITY_PROVIDER_URL must be set, or AUTHZ_PROVIDERS.identity-provider must set both issuerTemplate and jwksUri" .Values.IDENTITY_PROVIDER_URL) "auth/realms/{realm}") -}}
++{{- $issuerTemplate = $issuerTemplate | default $realm -}}
++{{- $jwksUri = $jwksUri | default (include "authz-agent.joinURL" (list $realm "protocol/openid-connect/certs")) -}}
++{{- end -}}
++{{- $identityProvider := dict "type" "realms" "issuerTemplate" $issuerTemplate "jwksUri" $jwksUri "audience" (dict "mode" "ignore") -}}
++{{- if not (kindIs "invalid" $ip.readinessRealms) -}}
++{{- $_ := set $identityProvider "readinessRealms" $ip.readinessRealms -}}
++{{- end -}}
++{{- $k := include "authz-agent.kubernetesValues" . | fromJson -}}
++{{- $kubernetes := dict "type" "single" "issuer" (required "AUTHZ_PROVIDERS.kubernetes.issuer must be set" $k.issuer) "jwksUri" (required "AUTHZ_PROVIDERS.kubernetes.jwksUri must be set" $k.jwksUri) -}}
++{{- if $k.jwksBearerToken -}}
++{{- $_ := set $kubernetes "jwksBearerTokenFile" (include "authz-agent.joinURL" (list (include "authz-agent.tokensDir" .) (include "authz-agent.kubernetesTokenPath" .))) -}}
++{{- end -}}
++{{- toYaml (dict
++  "identity-provider.json" (dict "$schema" $schema "providers" (dict "identity-provider" $identityProvider) | toPrettyJson)
++  "kubernetes.json" (dict "$schema" $schema "providers" (dict "kubernetes" $kubernetes) | toPrettyJson)
++) -}}
++{{- end -}}
+diff --git a/helm-templates/authz-agent/templates/deployment.yaml b/helm-templates/authz-agent/templates/deployment.yaml
+index e3c7067..04c3337 100644
+--- a/helm-templates/authz-agent/templates/deployment.yaml
++++ b/helm-templates/authz-agent/templates/deployment.yaml
+@@ -59,11 +59,16 @@ spec:
+         app.kubernetes.io/component: 'backend'
+         app.kubernetes.io/part-of: '{{ .Values.APPLICATION_NAME }}'
+         app.kubernetes.io/technology: 'go'
++      # The agent reads the provider files only at start, so a change to them
++      # has to start new Pods. The digest covers the files alone, not the
++      # labels of their ConfigMap, which change with every deployer session.
++      annotations:
++        checksum/providers: {{ include "authz-agent.providerFiles" . | sha256sum | quote }}
+     spec:
+       serviceAccountName: '{{ .Values.SERVICE_NAME }}'
+-      # The service calls no Kubernetes API. The projected token below, where
+-      # the platform provisions the M2M identity that way, is a volume of its
+-      # own and is unaffected.
++      # The agent calls the API server only for the keys of the provider
++      # kubernetes, with the token projected below for that alone; the
++      # projected tokens are a volume of their own and are unaffected.
+       automountServiceAccountToken: false
+       # No runAsUser: on OpenShift the restricted SCC assigns the Pod a uid from
+       # the namespace range and rejects a pinned one; on Kubernetes the
+@@ -99,23 +104,50 @@ spec:
+         # `..data` symlink and never into a subPath'd file, and the service
+         # re-reads this file to reload the providers without a restart
+         # (authz-agent-ADR-0070).
++        #
++        # The provider files are projected into its subdirectory providers,
++        # the directory keys.ReadDir reads. A volume of their own mounted at
++        # /etc/authz/providers would need that directory created inside the
++        # read-only trusted-providers volume, which fails the container's
++        # start. In the projected volume, providers is a symlink to a
++        # directory that holds only the two files.
+         - name: trusted-providers
+-          configMap:
+-            name: '{{ .Values.SERVICE_NAME }}-trusted-providers'
+-        {{- if .Values.KUBERNETES_M2M_ENABLED }}
++          projected:
++            sources:
++              - configMap:
++                  name: {{ printf "%v-trusted-providers" .Values.SERVICE_NAME | quote }}
++              - configMap:
++                  name: {{ printf "%v-providers" .Values.SERVICE_NAME | quote }}
++                  items:
++                    {{- range $file, $_ := include "authz-agent.providerFiles" . | fromYaml }}
++                    - key: {{ $file | quote }}
++                      path: {{ printf "providers/%v" $file | quote }}
++                    {{- end }}
++        {{- if or .Values.KUBERNETES_M2M_ENABLED (include "authz-agent.kubernetesToken" .) }}
+         # The platform's layout for projected tokens, which its charts mount
+         # at /var/run/secrets/tokens with one directory per audience and its
+         # Go library reads from there; netcracker is the audience for M2M
+-        # calls between the services of a namespace.
++        # calls between the services of a namespace. The token under
++        # kubernetes has no audience of its own, so it gets the API server's,
++        # and goes only with the requests for the keys of the provider
++        # kubernetes.
+         - name: projected-tokens
+           projected:
+             sources:
++              {{- if .Values.KUBERNETES_M2M_ENABLED }}
+               - serviceAccountToken:
+                   path: netcracker/token
+                   audience: netcracker
+                   expirationSeconds: 600
++              {{- end }}
++              {{- if include "authz-agent.kubernetesToken" . }}
++              - serviceAccountToken:
++                  path: {{ include "authz-agent.kubernetesTokenPath" . | quote }}
++                  expirationSeconds: 600
++              {{- end }}
+             defaultMode: 292
+-        {{- else }}
++        {{- end }}
++        {{- if not .Values.KUBERNETES_M2M_ENABLED }}
+         - name: client-credentials
+           secret:
+             secretName: '{{ .Values.SERVICE_NAME }}-client-credentials'
+@@ -179,11 +211,12 @@ spec:
+             - name: trusted-providers
+               mountPath: /etc/authz
+               readOnly: true
+-            {{- if .Values.KUBERNETES_M2M_ENABLED }}
++            {{- if or .Values.KUBERNETES_M2M_ENABLED (include "authz-agent.kubernetesToken" .) }}
+             - name: projected-tokens
+-              mountPath: /var/run/secrets/tokens
++              mountPath: {{ include "authz-agent.tokensDir" . | quote }}
+               readOnly: true
+-            {{- else }}
++            {{- end }}
++            {{- if not .Values.KUBERNETES_M2M_ENABLED }}
+             - name: client-credentials
+               mountPath: /etc/secret
+               readOnly: true
+diff --git a/helm-templates/authz-agent/templates/providers-configmap.yaml b/helm-templates/authz-agent/templates/providers-configmap.yaml
+new file mode 100644
+index 0000000..86afd4f
+--- /dev/null
++++ b/helm-templates/authz-agent/templates/providers-configmap.yaml
+@@ -0,0 +1,18 @@
++# The provider files (api/provider-file.v1.schema.json), which the agent reads
++# from /etc/authz/providers once at start (keys.ReadDir). The Deployment
++# projects them there, next to trusted-providers.json, and carries a checksum of
++# their content, so an upgrade that changes a file restarts the Pods; an edit
++# on a live installation reaches the mounted files but not the running agent.
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: {{ printf "%v-providers" .Values.SERVICE_NAME | quote }}
++  labels:
++    app.kubernetes.io/name: {{ .Values.SERVICE_NAME | quote }}
++    app.kubernetes.io/part-of: {{ .Values.APPLICATION_NAME | quote }}
++    app.kubernetes.io/managed-by: {{ .Values.MANAGED_BY | quote }}
++    {{- if .Values.DEPLOYMENT_SESSION_ID }}
++    deployment.netcracker.com/sessionId: {{ .Values.DEPLOYMENT_SESSION_ID | quote }}
++    {{- end }}
++data:
++  {{- include "authz-agent.providerFiles" . | nindent 2 }}
+diff --git a/helm-templates/authz-agent/values.schema.json b/helm-templates/authz-agent/values.schema.json
+index af87f07..7b9e60c 100644
+--- a/helm-templates/authz-agent/values.schema.json
++++ b/helm-templates/authz-agent/values.schema.json
+@@ -14,6 +14,22 @@
+           "type": "string"
+         }
+       ]
++    },
++    "url": {
++      "description": "An absolute URL of printable ASCII characters, without a space, a fragment, {, or }, as api/provider-file.v1.schema.json defines it.",
++      "type": "string",
++      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*://[^/?#{}]+([/?][^#{}]*)?$",
++      "not": {
++        "pattern": "[^\\x21-\\x7e]"
++      }
++    },
++    "realmTemplateUrl": {
++      "description": "Like url, except that it holds {realm} once, as one whole path segment.",
++      "type": "string",
++      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*://[^/?#{}]+(/[^/?#{}]*)*/\\{realm\\}(/[^/?#{}]*)*(\\?[^#{}]*)?$",
++      "not": {
++        "pattern": "[^\\x21-\\x7e]"
++      }
+     }
+   },
+   "properties": {
+@@ -272,12 +288,13 @@
+       "$id": "#/properties/IDENTITY_PROVIDER_URL",
+       "type": "string",
+       "title": "The IDENTITY_PROVIDER_URL schema",
+-      "description": "Base URL of the platform identity provider, without a realm. Used to generate the trusted providers when AUTHZ_TRUSTED_PROVIDERS is empty",
++      "description": "Base URL of the platform identity provider, without a realm. Used to generate the trusted providers when AUTHZ_TRUSTED_PROVIDERS is empty, and to derive the issuerTemplate and jwksUri of the provider file identity-provider that AUTHZ_PROVIDERS leaves unset",
+       "default": "http://identity-provider:8080",
+       "examples": [
+         "http://identity-provider:8080",
+         "https://identity-provider:8443"
+-      ]
++      ],
++      "pattern": "^[^?#]*$"
+     },
+     "AUTHZ_IDP_REALMS": {
+       "$id": "#/properties/AUTHZ_IDP_REALMS",
+@@ -377,6 +394,112 @@
+         ]
+       }
+     },
++    "AUTHZ_PROVIDERS": {
++      "$id": "#/properties/AUTHZ_PROVIDERS",
++      "type": "object",
++      "title": "The AUTHZ_PROVIDERS schema",
++      "description": "The provider files the chart writes into /etc/authz/providers, one per provider (api/provider-file.v1.schema.json). Both providers are written in every install. A change rolls the Pods. The agent does not read these files yet.",
++      "required": [
++        "identity-provider",
++        "kubernetes"
++      ],
++      "additionalProperties": false,
++      "properties": {
++        "identity-provider": {
++          "type": "object",
++          "description": "The platform's identity provider, a realms provider whose audience is not checked.",
++          "additionalProperties": false,
++          "properties": {
++            "issuerTemplate": {
++              "description": "The iss of its tokens, with {realm} in place of the realm. Unset: <IDENTITY_PROVIDER_URL>/auth/realms/{realm}. Set it where tokens carry another iss, such as an external host; one that does not match refuses every token of the identity provider.",
++              "anyOf": [
++                {
++                  "type": "null"
++                },
++                {
++                  "$ref": "#/definitions/realmTemplateUrl"
++                }
++              ]
++            },
++            "jwksUri": {
++              "description": "The address of the keys of a realm, with {realm} in place of the realm, over http or https. Unset: <IDENTITY_PROVIDER_URL>/auth/realms/{realm}/protocol/openid-connect/certs.",
++              "anyOf": [
++                {
++                  "type": "null"
++                },
++                {
++                  "allOf": [
++                    {
++                      "$ref": "#/definitions/realmTemplateUrl"
++                    },
++                    {
++                      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://"
++                    }
++                  ]
++                }
++              ]
++            },
++            "readinessRealms": {
++              "description": "Realms whose keys have to load before the Pod is ready; a realm the identity provider does not serve keeps it not ready. Replaces the whole list; [] or null waits for no realm.",
++              "type": [
++                "array",
++                "null"
++              ],
++              "items": {
++                "type": "string",
++                "minLength": 1
++              },
++              "examples": [
++                [
++                  "cloud-common"
++                ]
++              ]
++            }
++          }
++        },
++        "kubernetes": {
++          "type": "object",
++          "description": "The API server of the cluster, the issuer of service account tokens.",
++          "required": [
++            "issuer",
++            "jwksUri",
++            "jwksBearerToken"
++          ],
++          "additionalProperties": false,
++          "properties": {
++            "issuer": {
++              "description": "The iss of service account tokens, the API server's --service-account-issuer, which the agent compares with the iss of the Pod's token at start. OpenShift issues https://kubernetes.default.svc by default.",
++              "allOf": [
++                {
++                  "$ref": "#/definitions/url"
++                }
++              ],
++              "examples": [
++                "https://kubernetes.default.svc.cluster.local"
++              ]
++            },
++            "jwksUri": {
++              "description": "The address of the keys, over https only.",
++              "allOf": [
++                {
++                  "$ref": "#/definitions/url"
++                },
++                {
++                  "pattern": "^[Hh][Tt][Tt][Pp][Ss]://"
++                }
++              ],
++              "examples": [
++                "https://kubernetes.default.svc/openid/v1/jwks"
++              ]
++            },
++            "jwksBearerToken": {
++              "description": "true: the Pod gets its token for the API server and the agent sends it with each request for the keys. false: the keys are read without a token, which the API server answers with 401 unless anonymous requests may read them.",
++              "type": "boolean"
++            }
++          }
++        }
++      }
++    },
+     "AUTHZ_TENANT_MANAGER_URL": {
+       "$id": "#/properties/AUTHZ_TENANT_MANAGER_URL",
+       "type": "string",
+@@ -773,7 +896,8 @@
+     "CPU_REQUEST",
+     "CPU_LIMIT",
+     "MEMORY_REQUEST",
+-    "MEMORY_LIMIT"
++    "MEMORY_LIMIT",
++    "AUTHZ_PROVIDERS"
+   ],
+   "additionalProperties": true
+ }
+diff --git a/helm-templates/authz-agent/values.yaml b/helm-templates/authz-agent/values.yaml
+index 76d15f1..5c1e797 100644
+--- a/helm-templates/authz-agent/values.yaml
++++ b/helm-templates/authz-agent/values.yaml
+@@ -160,6 +160,58 @@ AUTHZ_IDP_REALMS:
+ # Pod restart (authz-agent-ADR-0070).
+ AUTHZ_TRUSTED_PROVIDERS: []
+ 
++# The provider files (api/provider-file.v1.schema.json), which the chart
++# projects into /etc/authz/providers, the directory the agent reads its trusted
++# providers from at start. Every install writes both providers below, and no
++# value leaves either out. A change here rolls the Pods. Values files merge key
++# by key, so a file that sets one member keeps the others as they are.
++#
++# The agent does not read these files yet: until it does, the providers it
++# trusts are AUTHZ_TRUSTED_PROVIDERS above, or the list generated from
++# IDENTITY_PROVIDER_URL and AUTHZ_IDP_REALMS.
++AUTHZ_PROVIDERS:
++  # The platform's identity provider, one issuer per realm. Its audience is
++  # never checked.
++  identity-provider:
++    # issuerTemplate is the iss of its tokens with {realm} in place of the
++    # realm, and jwksUri the address of the keys of a realm, with {realm} as
++    # well, over http or https. Each is derived from IDENTITY_PROVIDER_URL
++    # when left unset:
++    #
++    #   issuerTemplate: <IDENTITY_PROVIDER_URL>/auth/realms/{realm}
++    #   jwksUri: <IDENTITY_PROVIDER_URL>/auth/realms/{realm}/protocol/openid-connect/certs
++    #
++    # Set issuerTemplate where tokens carry another iss than that address,
++    # such as the identity provider's external host behind a gateway, and
++    # jwksUri where the keys are served elsewhere; an unset one is still
++    # derived. With an issuerTemplate that does not match the iss of the
++    # tokens, every token of the identity provider is refused as one from no
++    # trusted provider, and the agent names its iss.
++    #
++    #   issuerTemplate: https://idp.example.com/auth/realms/{realm}
++    #
++    # Realms whose keys have to load before the Pod is ready. A realm the
++    # identity provider does not serve keeps the Pod not ready. Setting this
++    # replaces the whole list; [] or null waits for no realm.
++    readinessRealms:
++      - cloud-common
++  # The API server of the cluster, the issuer of service account tokens.
++  kubernetes:
++    # The iss of the service account tokens, the API server's
++    # --service-account-issuer. The agent compares it with the iss of the
++    # Pod's token at start. On a cluster that issues another one, set it here,
++    # as on OpenShift, which issues https://kubernetes.default.svc by default.
++    issuer: https://kubernetes.default.svc.cluster.local
++    # The address of the keys, over https only.
++    jwksUri: https://kubernetes.default.svc/openid/v1/jwks
++    # true: the Pod gets its token for the API server, at
++    # /var/run/secrets/tokens/kubernetes/token, and the agent sends it with
++    # each request for the keys. false: no token, and the keys are read
++    # without one, which the API server allows only where anonymous requests
++    # may read /openid/v1/jwks; elsewhere it answers 401 and no Kubernetes
++    # token is accepted.
++    jwksBearerToken: true
++
+ # Address of tenant-manager, used to resolve a realm named by its tenant DISPLAY
+ # name. A tenant realm is created by identity-provider with a generated UUID as
+ # its name and keeps the readable name only in Keycloak's `displayName`, so
+diff --git a/test/scripts/test-chart-render.sh b/test/scripts/test-chart-render.sh
+index 62bd08e..ba03d34 100755
+--- a/test/scripts/test-chart-render.sh
++++ b/test/scripts/test-chart-render.sh
+@@ -469,13 +469,16 @@ else
+ fi
+ # The token lands where the platform's charts put the netcracker-audience
+ # token, and the service is pointed at that file.
+-token_summary="path=$(field "${k8s_m2m}" path:) audience=$(field "${k8s_m2m}" audience:) mount=$(field "$(grep -A1 'name: projected-tokens' <<<"${k8s_m2m}" | tail -1)" mountPath:) file=$(env_value AUTHZ_PAP_CLIENT_TOKEN_FILE --set KUBERNETES_M2M_ENABLED=true)"
++token_summary="path=$(field "$(grep -A1 'serviceAccountToken:' <<<"${k8s_m2m}")" path:) audience=$(field "${k8s_m2m}" audience:) mount=$(field "$(grep -A1 'name: projected-tokens' <<<"${k8s_m2m}" | tail -1)" mountPath: | tr -d '"') file=$(env_value AUTHZ_PAP_CLIENT_TOKEN_FILE --set KUBERNETES_M2M_ENABLED=true)"
+ if [[ "${token_summary}" == "path=netcracker/token audience=netcracker mount=/var/run/secrets/tokens file=/var/run/secrets/tokens/netcracker/token" ]]; then
+   pass "the projected token is mounted at the platform's path and the agent reads it from there"
+ else
+   fail "the projected token renders ${token_summary}, expected path=netcracker/token audience=netcracker mount=/var/run/secrets/tokens file=/var/run/secrets/tokens/netcracker/token"
+ fi
+-if [[ "${all_manifests}" == *"client-credentials"* && "${all_manifests}" != *"serviceAccountToken"* ]]; then
++# The default render projects a token too, the one for the API server that
++# goes with the requests for the keys of the provider kubernetes, so the M2M
++# token is told apart by its audience.
++if [[ "${all_manifests}" == *"client-credentials"* && "${all_manifests}" != *"audience: netcracker"* ]]; then
+   pass "the agent Pod takes the client-credentials Secret without KUBERNETES_M2M_ENABLED"
+ else
+   fail "the agent Pod does not take the client-credentials Secret without KUBERNETES_M2M_ENABLED"
+@@ -493,7 +496,7 @@ for env_name in AUTHZ_PUBLIC_ADDR AUTHZ_HTTP_ADDR \
+   fi
+ done
+ 
+-for volume in "authz-agent-trusted-providers" "authz-agent-client-credentials"; do
++for volume in "authz-agent-trusted-providers" "authz-agent-providers" "authz-agent-client-credentials"; do
+   if [[ "${all_manifests}" == *"${volume}"* ]]; then
+     pass "the agent Pod mounts ${volume}"
+   else
+@@ -552,6 +555,248 @@ for absent in "authz-agent-runtime" "authz-agent-policies" "openpolicyagent/opa"
+   fi
+ done
+ 
++# ── The provider files (api/provider-file.v1.schema.json) ───────────────
++#
++# The agent reads /etc/authz/providers once at start (keys.ReadDir). The chart
++# writes the files identity-provider.json and kubernetes.json into the
++# ConfigMap <name>-providers in every install, and the Deployment projects them
++# into the providers subdirectory of the volume at /etc/authz.
++
++# The render as {"docs": [...]}, parsed by Helm's YAML reader, so that a check
++# compares values and not their spelling in the rendered text. Prints Helm's
++# error and returns its status when the render fails.
++decoded() {
++  local d out s=0
++  d="$(mktemp -d)"
++  mkdir "${d}/templates"
++  helm template t "${CHART_DIR}" -f "${SIZING}" "$@" >"${d}/render.yaml" 2>&1 || s=$?
++  if [[ "${s}" -ne 0 ]]; then
++    cat "${d}/render.yaml"
++    rm -rf "${d}"
++    return "${s}"
++  fi
++  printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' >"${d}/Chart.yaml"
++  # shellcheck disable=SC2016 # the $ of the template is Helm's, not the shell's
++  printf '%s\n' '{{- $docs := list }}' \
++    '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
++    '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
++    '{{- end }}' '{{- toJson (dict "docs" $docs) }}' >"${d}/templates/decoded.yaml"
++  out="$(helm template d "${d}")" || s=$?
++  rm -rf "${d}"
++  [[ "${s}" -eq 0 ]] || return "${s}"
++  printf '%s\n' "${out##*$'\n'}"
++}
++
++# The two provider files of a render, parsed, as {"<file>": {...}}, or the
++# render's error.
++provider_files() {
++  local render
++  render="$(decoded "$@")" || { echo "${render}"; return 0; }
++  jq -c '.docs[] | select(.kind == "ConfigMap" and .metadata.name == "authz-agent-providers") | .data | map_values(fromjson)' <<<"${render}"
++}
++
++# Compares the provider files of a render with a JSON document, as values.
++expect_provider_files() {
++  local label="$1" want="$2"
++  shift 2
++  local got
++  got="$(provider_files "$@")"
++  if jq -e --argjson want "${want}" '. == $want' <<<"${got}" >/dev/null 2>&1; then
++    pass "${label}"
++  else
++    fail "${label}: got ${got}"
++  fi
++}
++
++schema_url='https://raw.githubusercontent.com/Netcracker/qubership-authz-agent/main/api/provider-file.v1.schema.json'
++# The files with the identity provider's issuerTemplate, its jwksUri, and the
++# kubernetes provider's issuer, jwksUri and jwksBearerTokenFile ("" for none),
++# readinessRealms ["cloud-common"].
++provider_doc() {
++  jq -nc --arg schema "${schema_url}" --arg it "$1" --arg ij "$2" --arg ki "$3" --arg kj "$4" --arg kt "$5" '{
++    "identity-provider.json": {"$schema": $schema, "providers": {"identity-provider": {
++      "type": "realms", "issuerTemplate": $it, "jwksUri": $ij,
++      "readinessRealms": ["cloud-common"], "audience": {"mode": "ignore"}}}},
++    "kubernetes.json": {"$schema": $schema, "providers": {"kubernetes": ({
++      "type": "single", "issuer": $ki, "jwksUri": $kj}
++      + (if $kt == "" then {} else {"jwksBearerTokenFile": $kt} end))}}
++  }'
++}
++idp_it='http://identity-provider:8080/auth/realms/{realm}'
++idp_jwks='http://identity-provider:8080/auth/realms/{realm}/protocol/openid-connect/certs'
++k8s_iss='https://kubernetes.default.svc.cluster.local'
++k8s_jwks='https://kubernetes.default.svc/openid/v1/jwks'
++k8s_token='/var/run/secrets/tokens/kubernetes/token'
++
++# The default install is the one of api/examples/provider-file/valid: the
++# Keycloak layout under IDENTITY_PROVIDER_URL, and the in-cluster API server
++# with the Pod's token.
++expect_provider_files "a default install writes both provider files, derived from IDENTITY_PROVIDER_URL" \
++  "$(provider_doc "${idp_it}" "${idp_jwks}" "${k8s_iss}" "${k8s_jwks}" "${k8s_token}")"
++
++# Each member of identity-provider is derived unless a value sets it, from a
++# values file of its own; the other one is still derived from the base, with
++# one slash after it whatever slashes it ends with.
++pf_dir="$(mktemp -d)"
++trap 'rm -f "${SIZING}" "${sentinel}"; rm -rf "${pf_dir}"' EXIT
++printf 'AUTHZ_PROVIDERS:\n  identity-provider:\n    issuerTemplate: https://idp.example.com/auth/realms/{realm}\n' >"${pf_dir}/issuer.yaml"
++printf 'AUTHZ_PROVIDERS:\n  identity-provider:\n    jwksUri: http://keys:8080/realms/{realm}/certs\n' >"${pf_dir}/jwks.yaml"
++printf 'AUTHZ_PROVIDERS:\n  kubernetes:\n    issuer: https://kubernetes.default.svc\n' >"${pf_dir}/k8s-issuer.yaml"
++printf 'AUTHZ_PROVIDERS:\n  kubernetes:\n    jwksUri: https://api.example.com:6443/openid/v1/jwks\n' >"${pf_dir}/k8s-jwks.yaml"
++expect_provider_files "a values file that sets issuerTemplate keeps jwksUri derived" \
++  "$(provider_doc 'https://idp.example.com/auth/realms/{realm}' 'https://idp:8443/auth/realms/{realm}/protocol/openid-connect/certs' "${k8s_iss}" "${k8s_jwks}" "${k8s_token}")" \
++  -f "${pf_dir}/issuer.yaml" --set IDENTITY_PROVIDER_URL=https://idp:8443//
++expect_provider_files "a values file that sets jwksUri keeps issuerTemplate derived" \
++  "$(provider_doc 'https://idp:8443/auth/realms/{realm}' 'http://keys:8080/realms/{realm}/certs' "${k8s_iss}" "${k8s_jwks}" "${k8s_token}")" \
++  -f "${pf_dir}/jwks.yaml" --set IDENTITY_PROVIDER_URL=https://idp:8443
++expect_provider_files "two values files set both members of identity-provider, and neither is derived" \
++  "$(provider_doc 'https://idp.example.com/auth/realms/{realm}' 'http://keys:8080/realms/{realm}/certs' "${k8s_iss}" "${k8s_jwks}" "${k8s_token}")" \
++  -f "${pf_dir}/issuer.yaml" -f "${pf_dir}/jwks.yaml" --set IDENTITY_PROVIDER_URL=https://unused:8443
++expect_provider_files "two values files set the issuer and the jwksUri of kubernetes, each keeping the rest" \
++  "$(provider_doc "${idp_it}" "${idp_jwks}" 'https://kubernetes.default.svc' 'https://api.example.com:6443/openid/v1/jwks' "${k8s_token}")" \
++  -f "${pf_dir}/k8s-issuer.yaml" -f "${pf_dir}/k8s-jwks.yaml"
++# null on a derived member derives it, as unset does.
++expect_provider_files "issuerTemplate and jwksUri set to null are derived" \
++  "$(provider_doc "${idp_it}" "${idp_jwks}" "${k8s_iss}" "${k8s_jwks}" "${k8s_token}")" \
++  --set AUTHZ_PROVIDERS.identity-provider.issuerTemplate=null --set AUTHZ_PROVIDERS.identity-provider.jwksUri=null
++
++# A value reaches the file as written: the most demanding text the schema's
++# URL rules admit, with an apostrophe, a double quote, a backslash and a colon.
++odd_it='https://idp/a'\''b"c\d:e/{realm}'
++expect_provider_files "issuerTemplate reaches the file as written" \
++  "$(provider_doc "${odd_it}" "${idp_jwks}" "${k8s_iss}" "${k8s_jwks}" "${k8s_token}")" \
++  --set-json "AUTHZ_PROVIDERS.identity-provider.issuerTemplate=$(jq -nc --arg v "${odd_it}" '$v')"
++
++# The readiness realms: the list is replaced whole, and [] or null waits for
++# no realm.
++realms_of() { provider_files "$@" | jq -c '.["identity-provider.json"].providers["identity-provider"].readinessRealms' 2>/dev/null || true; }
++for row in '["cpq","tenant-a"]|["cpq","tenant-a"]' '[]|[]'; do
++  IFS='|' read -r set_to want <<<"${row}"
++  got="$(realms_of --set-json "AUTHZ_PROVIDERS.identity-provider.readinessRealms=${set_to}")"
++  if [[ "${got}" == "${want}" ]]; then
++    pass "readinessRealms set to ${set_to} renders ${want}"
++  else
++    fail "readinessRealms set to ${set_to} renders ${got}, expected ${want}"
++  fi
++done
++got="$(realms_of --set AUTHZ_PROVIDERS.identity-provider.readinessRealms=null)"
++if [[ "${got}" == "null" ]]; then
++  pass "readinessRealms set to null leaves the member out"
++else
++  fail "readinessRealms set to null renders ${got}, expected the member left out"
++fi
++
++# The token for the API server: by default a source of its own in the
++# projected tokens, mounted where jwksBearerTokenFile points, with the API
++# server's audience, beside the M2M token where KUBERNETES_M2M_ENABLED adds it.
++# Turned off, the file names no token and the Pod gets none.
++token_sources() {
++  local render
++  render="$(decoded --show-only templates/deployment.yaml "$@")" || { echo "${render}"; return 0; }
++  jq -c '.docs[0].spec.template.spec as $s | {
++    sources: [$s.volumes[] | select(.name == "projected-tokens") | .projected.sources[].serviceAccountToken],
++    mounts: [$s.containers[0].volumeMounts[] | select(.name == "projected-tokens") | .mountPath]}' <<<"${render}"
++}
++for row in \
++  "default|{\"sources\":[{\"path\":\"kubernetes/token\",\"expirationSeconds\":600}],\"mounts\":[\"/var/run/secrets/tokens\"]}|" \
++  "M2M|{\"sources\":[{\"path\":\"netcracker/token\",\"audience\":\"netcracker\",\"expirationSeconds\":600},{\"path\":\"kubernetes/token\",\"expirationSeconds\":600}],\"mounts\":[\"/var/run/secrets/tokens\"]}|--set KUBERNETES_M2M_ENABLED=true" \
++  "token off|{\"sources\":[],\"mounts\":[]}|--set AUTHZ_PROVIDERS.kubernetes.jwksBearerToken=false" \
++  "M2M, token off|{\"sources\":[{\"path\":\"netcracker/token\",\"audience\":\"netcracker\",\"expirationSeconds\":600}],\"mounts\":[\"/var/run/secrets/tokens\"]}|--set KUBERNETES_M2M_ENABLED=true --set AUTHZ_PROVIDERS.kubernetes.jwksBearerToken=false"; do
++  IFS='|' read -r label want args <<<"${row}"
++  # shellcheck disable=SC2086 # args holds whole --set options
++  got="$(token_sources ${args})"
++  if jq -e --argjson want "${want}" '. == $want' <<<"${got}" >/dev/null 2>&1; then
++    pass "projected tokens (${label}): ${got}"
++  else
++    fail "projected tokens (${label}): got ${got}, expected ${want}"
++  fi
++done
++expect_provider_files "jwksBearerToken false leaves jwksBearerTokenFile out of kubernetes.json" \
++  "$(provider_doc "${idp_it}" "${idp_jwks}" "${k8s_iss}" "${k8s_jwks}" "")" \
++  --set AUTHZ_PROVIDERS.kubernetes.jwksBearerToken=false
++
++# The volume at /etc/authz keeps trusted-providers.json at its top, which the
++# agent still reloads, and projects every provider file, and nothing else, into
++# providers/.
++volume_render="$(decoded --show-only templates/deployment.yaml)" || true
++volume="$(jq -c '.docs[0].spec.template.spec as $s | {
++  mount: [$s.containers[0].volumeMounts[] | select(.name == "trusted-providers") | .mountPath],
++  sources: [$s.volumes[] | select(.name == "trusted-providers") | .projected.sources[].configMap]}' <<<"${volume_render}" 2>/dev/null || echo "${volume_render}")"
++want_volume='{"mount":["/etc/authz"],"sources":[{"name":"authz-agent-trusted-providers"},{"name":"authz-agent-providers","items":[{"key":"identity-provider.json","path":"providers/identity-provider.json"},{"key":"kubernetes.json","path":"providers/kubernetes.json"}]}]}'
++if jq -e --argjson want "${want_volume}" '. == $want' <<<"${volume}" >/dev/null 2>&1; then
++  pass "the volume at /etc/authz holds trusted-providers.json and the provider files under providers/"
++else
++  fail "the volume at /etc/authz renders ${volume}, expected ${want_volume}"
++fi
++if [[ "$(provider_files | jq -c 'keys')" == '["identity-provider.json","kubernetes.json"]' ]]; then
++  pass "the providers ConfigMap holds the two files the volume projects"
++else
++  fail "the providers ConfigMap holds $(provider_files | jq -c 'keys' 2>/dev/null || true)"
++fi
++
++# An upgrade that changes a provider file changes the Pod template, so the
++# Pods restart; one that changes only a label of the ConfigMap does not.
++checksum_of() { decoded --show-only templates/deployment.yaml "$@" | jq -r '.docs[0].spec.template.metadata.annotations["checksum/providers"]' 2>/dev/null || true; }
++base_sum="$(checksum_of)"
++for change in "AUTHZ_PROVIDERS.kubernetes.issuer=https://kubernetes.default.svc" "IDENTITY_PROVIDER_URL=https://idp:8443" \
++  "AUTHZ_PROVIDERS.identity-provider.readinessRealms[0]=cpq" "AUTHZ_PROVIDERS.kubernetes.jwksBearerToken=false"; do
++  changed_sum="$(checksum_of --set "${change}")"
++  if [[ "${base_sum}" =~ ^[0-9a-f]{64}$ && "${changed_sum}" =~ ^[0-9a-f]{64}$ && "${changed_sum}" != "${base_sum}" ]]; then
++    pass "${change} changes the checksum of the provider files on the Pod template"
++  else
++    fail "${change} leaves the Pod template's checksum at '${changed_sum}' (default '${base_sum}')"
++  fi
++done
++if [[ "$(checksum_of --set DEPLOYMENT_SESSION_ID=s-42 --set MANAGED_BY=argocd)" == "${base_sum}" ]]; then
++  pass "a new deployer session leaves the checksum of the provider files as it is"
++else
++  fail "a new deployer session changes the checksum of the provider files, which restarts the Pods on every deploy"
++fi
++
++# What fails, and names the key. A guard's check runs with the schema skipped,
++# where the guard is the only check.
++expect_refusal() {
++  local label="$1" want="$2"
++  shift 2
++  local out
++  if out="$(helm template t "${CHART_DIR}" -f "${SIZING}" "$@" 2>&1)"; then
++    fail "${label}: the render succeeded"
++  elif [[ "${out}" == *"${want}"* ]]; then
++    pass "${label}"
++  else
++    fail "${label}: the render failed without '${want}': $(head -4 <<<"${out}")"
++  fi
++}
++expect_refusal "an empty IDENTITY_PROVIDER_URL with a derived member fails naming it" \
++  "IDENTITY_PROVIDER_URL must be set, or AUTHZ_PROVIDERS.identity-provider must set both issuerTemplate and jwksUri" \
++  --set IDENTITY_PROVIDER_URL= -f "${pf_dir}/issuer.yaml" --skip-schema-validation
++expect_refusal "the guard refuses kubernetes.issuer set to null" "AUTHZ_PROVIDERS.kubernetes.issuer must be set" \
++  --set AUTHZ_PROVIDERS.kubernetes.issuer=null --skip-schema-validation
++expect_refusal "the guard refuses kubernetes.jwksUri set to null" "AUTHZ_PROVIDERS.kubernetes.jwksUri must be set" \
++  --set AUTHZ_PROVIDERS.kubernetes.jwksUri=null --skip-schema-validation
++expect_refusal "the guard refuses jwksBearerToken set to null" "AUTHZ_PROVIDERS.kubernetes.jwksBearerToken must be true or false" \
++  --set AUTHZ_PROVIDERS.kubernetes.jwksBearerToken=null --skip-schema-validation
++expect_refusal "the guard refuses jwksBearerToken set to a string" "AUTHZ_PROVIDERS.kubernetes.jwksBearerToken must be true or false" \
++  --set-json 'AUTHZ_PROVIDERS.kubernetes.jwksBearerToken="false"' --skip-schema-validation
++expect_refusal "the schema refuses removing the provider kubernetes" "missing property 'kubernetes'" \
++  --set AUTHZ_PROVIDERS.kubernetes=null
++expect_refusal "the schema refuses removing the provider identity-provider" "missing property 'identity-provider'" \
++  --set AUTHZ_PROVIDERS.identity-provider=null
++expect_refusal "the schema refuses kubernetes.issuer set to null" "/AUTHZ_PROVIDERS/kubernetes" \
++  --set AUTHZ_PROVIDERS.kubernetes.issuer=null
++expect_refusal "the schema refuses jwksBearerToken set to a string" "/AUTHZ_PROVIDERS/kubernetes/jwksBearerToken" \
++  --set-json 'AUTHZ_PROVIDERS.kubernetes.jwksBearerToken="false"'
++expect_refusal "the schema refuses an audience for identity-provider, which is always ignore" "/AUTHZ_PROVIDERS/identity-provider" \
++  --set-json 'AUTHZ_PROVIDERS.identity-provider.audience={"mode":"matchAny","values":["x"]}'
++expect_refusal "the schema refuses an issuerTemplate without {realm}" "/AUTHZ_PROVIDERS/identity-provider/issuerTemplate" \
++  --set AUTHZ_PROVIDERS.identity-provider.issuerTemplate=https://idp/auth/realms/x
++expect_refusal "the schema refuses a jwksUri of kubernetes over http" "/AUTHZ_PROVIDERS/kubernetes/jwksUri" \
++  --set AUTHZ_PROVIDERS.kubernetes.jwksUri=http://kubernetes.default.svc/openid/v1/jwks
++expect_refusal "the schema refuses a readiness realm that is not a string" "/AUTHZ_PROVIDERS/identity-provider/readinessRealms" \
++  --set-json 'AUTHZ_PROVIDERS.identity-provider.readinessRealms=[1]'
++expect_refusal "the schema refuses an IDENTITY_PROVIDER_URL with a query, since the chart appends a path" "/IDENTITY_PROVIDER_URL" \
++  --set 'IDENTITY_PROVIDER_URL=http://idp:8080?x=1'
++
+ # ── Sizing and the resource profiles ─────────────────────────────────────
+ #
+ # The agent container is sized by the platform's own keys, so a resource
+@@ -772,7 +1017,8 @@ fi
+ for chart in "${CHART_DIR}" "${STUB_CHART_DIR}"; do
+   name="$(basename "${chart}")"
+   with_session="$(helm template t "${chart}" -f "${SIZING}" --set MESH_ROUTES_ENABLED=true --set DEPLOYMENT_SESSION_ID=s-42 2>&1 || true)"
+-  on_objects=$(grep -c "deployment.netcracker.com/sessionId: 's-42'" <<<"${with_session}" || true)
++  # Single quotes on the older templates, quote's double quotes on the newer.
++  on_objects=$(grep -cE "deployment.netcracker.com/sessionId: ['\"]s-42['\"]" <<<"${with_session}" || true)
+   objects=$(object_count "${with_session}")
+   in_pod_template=$(sed -n '/^  template:/,/^    spec:/p' <<<"$(helm template t "${chart}" -f "${SIZING}" --set DEPLOYMENT_SESSION_ID=s-42 --show-only templates/deployment.yaml 2>&1 || true)" | grep -c sessionId || true)
+   if [[ "${on_objects}" -eq "${objects}" && "${in_pod_template}" -eq 0 ]]; then
+@@ -787,7 +1033,7 @@ for chart in "${CHART_DIR}" "${STUB_CHART_DIR}"; do
+   fi
+ 
+   managed="$(helm template t "${chart}" -f "${SIZING}" --set MESH_ROUTES_ENABLED=true --set MANAGED_BY=mb-x 2>&1 || true)"
+-  managed_objects=$(grep -c "app.kubernetes.io/managed-by: 'mb-x'" <<<"${managed}" || true)
++  managed_objects=$(grep -cE "app.kubernetes.io/managed-by: ['\"]mb-x['\"]" <<<"${managed}" || true)
+   objects=$(object_count "${managed}")
+   managed_in_pod_template=$(sed -n '/^  template:/,/^    spec:/p' <<<"$(helm template t "${chart}" -f "${SIZING}" --set MANAGED_BY=mb-x --show-only templates/deployment.yaml 2>&1 || true)" | grep -c 'app.kubernetes.io/managed-by:' || true)
+   if [[ "${managed_objects}" -eq "${objects}" && "${managed_in_pod_template}" -eq 0 ]]; then
+@@ -854,7 +1100,9 @@ metadata_labels() {
+ }
+ pod_template_labels() {
+   local render="$1"
+-  label_block "${render}" '      ' '^    spec:'
++  # The block ends at the next key of the Pod template's metadata, such as
++  # annotations, or at its spec.
++  label_block "${render}" '      ' '^ \{4,6\}[a-z]'
+ }
+ expect_labels() {
+   local label="$1" expected="$2" got="$3"

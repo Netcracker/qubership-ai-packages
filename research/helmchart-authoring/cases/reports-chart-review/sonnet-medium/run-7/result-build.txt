@@ -1,0 +1,2 @@
+on the result (build.sh exited with 0):
+  git status exited with 0

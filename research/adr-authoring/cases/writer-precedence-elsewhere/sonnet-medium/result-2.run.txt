@@ -1,0 +1,6 @@
+cost_usd: 0.2796
+tokens: 59573
+turns: 4
+duration_s: 91
+effort: medium
+model: sonnet
