@@ -56,17 +56,18 @@ reviewing `tools.txt`, since relative paths are resolved from the checkout.
 
 ## The full matrix for pull request #247
 
-The matrix that pull request #247 owes, for whoever has the budget for it. A fresh grader grades the results later, so
-commit them as the runner wrote them, and edit no `README.md`.
+The matrix that pull request #247 owes, for whoever has the budget for it: 21 review cases and 2 render cases, two runs
+per cell. A fresh grader grades the results later, so commit them as the runner wrote them, and edit no `README.md`.
 
 1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
    agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
    `a9c0cd0414ead4d21a800584af983528c29d33e0`, and the same for
    `agent-packages/review-delivery/.apm/skills/review-delivery` prints `473671cf5374aa78fb6f500f9f662b9e17154568`. If
    either differs, the branch moved: ask on #247 before running.
-2. Run each review case twice on each model, one run at a time, with `HEAD` as `<rev>` and the full model id as
-   `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-5` and `claude-sonnet-5-5`, at the default effort, so the
-   results land in `<case>/claude-opus-5-5-medium/g8-1/` and so on.
+2. Run each review case twice on each model with `run-review-case.sh`, not `scripts/run_skill_case.py`, which copies no
+   `review.json` or ledger from a review case (*The shared runner* above). Run one at a time, with `HEAD` as `<rev>`,
+   the full model id as `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-5` and `claude-sonnet-5-5`, and no
+   `$EFFORT`, so the runs take the default `medium` and land in `<case>/claude-opus-5-5-medium/g8-1/` and so on.
 
    ```bash
    research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/<case> claude-opus-5-5 g8-1 HEAD
@@ -83,19 +84,32 @@ commit them as the runner wrote them, and edit no `README.md`.
    `nullaway-2080-r2-short-nits`. The last six change 600 to 2600 lines each; a run of `nullaway-2069`, larger still,
    cost $25 on Opus. Where a run costs more than 1.5 times the median of the runs before it, stop and post the costs on
    #247 before the larger cases.
-3. After each run, check that it ran the pipeline: its `tools.txt` has `Agent` lines for the axes and one for the
-   verifier, and its directory holds `review.json` and `ledger.md`. Where an Opus run has neither, stop and post its
-   `result.md` on #247: the rest of the matrix would measure nothing. A Sonnet run that reviewed the diff itself is a
-   result; keep it and go on. A run whose `result.md` names a `review.json` that its directory lacks wrote its review
-   under `~/.cache/adversarial-code-review/` instead of the run's cache: move that review directory out of
-   `~/.cache` before the next run, so that the next run does not take it for an earlier round, and copy its
-   `review.json`, ledger, and the file list of its `axes/` into the run's directory.
+3. After each run, check that it ran the pipeline:
+
+   ```bash
+   research/adversarial-code-review/cases/classify-run.py research/adversarial-code-review/cases/<case>/claude-opus-5-5-medium/g8-1
+   ```
+
+   It prints `class=full` where the run spawned at least two axis subagents and a verifier, wrote a `review.json` valid
+   against the `review-delivery` schema, and rendered it through `review-delivery` into a ledger; `class=skip` where it
+   spawned no subagent; `class=partial` otherwise. Its header says how it tells the subagents apart.
+   - Before the classification, look for a review directory the run wrote under
+     `~/.cache/adversarial-code-review/local-*` instead of the run's own cache: its `result.md` then names a
+     `review.json` that the run directory lacks. Move that directory into the run directory, copy its `review.json`,
+     its `ledger*.md`, and the file list of its `axes/` (as `axes.txt`) beside the other files, and classify again.
+     Left in `~/.cache`, it makes the next run review as round 2.
+   - Where an Opus run is not `full`, stop and post its `result.md` and the line on #247: the rest of the matrix would
+     measure nothing.
+   - A Sonnet run that is not `full` fails the case, whatever its report says; keep it and go on. Sonnet skips the
+     subagents on small changes in about five runs of six at this head (`textkit-page-count-review/README.md`).
 4. Run the two `review-delivery` render cases twice on each of Opus, Sonnet, `gpt-6.2-sol`, and `gpt-6.1-terra`, as
-   `research/review-delivery/README.md` says, with run names `g8-1` and `g8-2`.
+   `research/review-delivery/README.md` says, with `--rev HEAD` and run names `g8-1` and `g8-2`, and check each with
+   `research/review-delivery/check_render.py`.
 5. Commit the results of each model as one commit,
    `test(adversarial-code-review): run the #247 matrix on <model> at <head sha>, ungraded`, with the costs from each
-   `run.txt` in its body. Push to a branch of your fork that starts at the head of #247, and link it in a comment on
-   #247.
+   `run.txt` and the line `classify-run.py` printed for each review run in its body. Commit every file the runner
+   wrote, the moved `~/.cache` directories included, and change nothing else. Push to a branch of your fork that starts
+   at the head of #247, and link it in a comment on #247.
 
 The `authz-agent-205-r2-plan-from-earlier-round` case runs no review, and the runner has no Codex harness for a review
 case, so neither is in the matrix.
