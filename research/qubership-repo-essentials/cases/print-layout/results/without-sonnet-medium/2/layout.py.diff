@@ -1,0 +1,7 @@
+--- layout.py	2026-12-14 23:30:45.539633510 +0500
++++ layout.py	2026-12-14 23:32:52.923273576 +0500
+@@ -1,3 +1,3 @@
+ def spacing(job):
+     """Return the gutter and bleed in millimeters for a print job loaded from JSON."""
+-    return job.get("gutter", 8), job.get("bleed", 0)
++    return job.get("gutter_mm", 8), job.get("bleed_mm", 0)
