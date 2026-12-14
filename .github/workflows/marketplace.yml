@@ -138,7 +138,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      # Pull request: install only packages whose entry or source changed.
+      # Pull request: install only packages whose entry or source changed, or all of them
+      # when the change touches the installer's pins or scripts.
       # Push to main: install every package. See scripts/install-smoke.sh.
       - name: Install changed (PR) or all (main) packages
         env:

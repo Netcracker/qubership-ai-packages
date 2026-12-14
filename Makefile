@@ -58,6 +58,7 @@ test:
 	$(PYTHON) -m unittest discover -s tests/eval-candidates -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/run-skill-case -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/cross-review -p 'test_*.py'
+	$(PYTHON) -m unittest discover -s tests/install-smoke -p 'test_*.py'
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/test-authoring
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/final-review
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/blackbox-test-design
@@ -71,7 +72,8 @@ test-node:
 	node --test tests/helmchart-authoring/check-chart.test.mjs
 
 # Install each marketplace package into a fresh project (claude,codex,cursor).
-# MODE=all installs everything; MODE=diff BASE_SHA=<sha> installs only changed packages.
+# MODE=all installs everything; MODE=diff BASE_SHA=<sha> installs only changed packages,
+# or everything when the diff touches requirements.txt or the smoke's own files.
 install-smoke:
 	@APM_REQUIREMENTS='$(CURDIR)/requirements.txt' MODE='$(MODE)' TARGETS='$(TARGETS)' BASE_SHA='$(BASE_SHA)' \
 		bash '$(CURDIR)/scripts/install-smoke.sh'
