@@ -11,10 +11,9 @@ agent-run Codex reviews.
 
 ## What it includes
 
-The package carries two rules for repositories. Keep released contracts backward compatible: a contract that consumers
-can rely on in a published or deployed version keeps working, and a removal needs a new major version after at least
-3 years of deprecation. For commands users run, see
-[Tool versions](.apm/instructions/qubership-tool-versions.instructions.md). Neither rule is part of
+The package carries two rules for repositories. Keep contracts backward compatible once consumers can rely on them in
+a published or deployed version. Removal requires at least 3 years of deprecation and a new major version. For commands
+users run, see [Tool versions](.apm/instructions/qubership-tool-versions.instructions.md). Neither rule is part of
 `qubership-user-essentials`, which a developer installs for every repository on the machine.
 
 Everything else comes from [`qubership-common-essentials`](../qubership-common-essentials/), the base shared with
