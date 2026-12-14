@@ -1,0 +1,15 @@
+--- README.md	2026-12-14 23:30:23.129756827 +0500
++++ README.md	2026-12-14 23:33:55.151223011 +0500
+@@ -9,3 +9,12 @@
+ ```sh
+ git log --oneline -3
+ ```
++
++## Inspect the first commits
++
++From the repository root, run this command in a POSIX shell to show the first three commits on the current branch,
++oldest first.
++
++```sh
++git log --oneline --reverse | head -n 3
++```
