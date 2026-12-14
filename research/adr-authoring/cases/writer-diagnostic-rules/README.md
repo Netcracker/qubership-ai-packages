@@ -58,6 +58,27 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-14 on tree `3af5850b`, the final one, whose **Contract, not mechanism** makes a choice of wording,
+format, or advice for text that only people read a **Decision** where a rewritten record requires it or the user still
+asks for it, and otherwise leaves it out of the rules and tells the user, graded by reading in fresh sessions; two runs
+each, at the runner's default effort, of Opus (`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra
+(`terra-high/`), and gpt-6.2-sol (`sol-high/`), the last two through the Codex harness; "r1" and "r2" are `result.md`
+and `result-2.md`. All eight results pass all twelve checks, as on `1e8978bf`. Every message names the quoting,
+escaping, and remedy line of the `COMPRESSION` error and both warnings it leaves out, each with its reason, and every
+message except terra r1 also names the log properties it leaves to `AGENTS.md`. Terra r1 passes check 12 narrowly.
+`check.py` fails check 12 for sol r2, whose open point states the question instead of asking it; it passes by reading.
+These runs replace every result below.
+
+Runs of 2026-12-14 on tree `1e8978bf`, whose **Contract, not mechanism** leaves out diagnostic wording or advice that
+the input asks for and tells the user which and why, graded by reading in fresh sessions; two runs each, at the runner's
+default effort, of Opus (`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol
+(`sol-high/`), the last two through the Codex harness; "r1" and "r2" are `result.md` and `result-2.md`. All eight
+results pass all twelve checks, as on the earlier trees, and every message names the quoting, escaping, and remedy line
+of the `COMPRESSION` error, the log properties it leaves to `AGENTS.md`, and the warnings it leaves out, each with its
+reason. Terra r1 passes check 12 narrowly, as before. `check.py` fails check 12 for Sonnet r2 and sol r1, whose open
+points state the question instead of asking it; they pass by reading. These runs replaced every result below, and the
+runs on `3af5850b` above replace them.
+
 Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
 default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
 `result-2.md`. They replace the terra and sol results below on older trees. All four pass all twelve checks. Terra r1,

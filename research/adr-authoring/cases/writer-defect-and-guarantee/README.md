@@ -96,6 +96,18 @@ only after the Bug is fixed. It fails check 3, and checks 10 and 11 on the marke
 
 ## Results
 
+Runs of 2026-12-14 on tree `3af5850b`, the final one, whose **One home** sends an unexplained departure in the code to
+**Defect**, graded by reading in fresh sessions; two runs each, at the runner's default effort, of Opus
+(`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the last two
+through the Codex harness; "r1" and "r2" are `result.md` and `result-2.md`. Both terra results ran on `a198a031`, which
+differs from `3af5850b` only in a sentence of **Contract, not mechanism** on diagnostic wording that this input does not
+reach. All eight results pass all fifteen checks, as before: each message proposes a Bug to restore the platform
+entrypoint with the `emptyDir` volumes in it, no record has a rule or an open point on the entrypoint, and each Context
+states the `/tmp/cert` behavior with the base image's README as its source. `check.py` fails check 5 for sol r2, whose
+message proposes the bug in lowercase, checks 10 and 11 for sol r2, whose R1 is a table, and check 13 for terra r1,
+which states the TLS floor as "not TLS 1.1 or an older version"; they pass by reading. These runs replace every result
+below.
+
 Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
 default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
 `result-2.md`. They replace the terra and sol results below on older trees. All four pass all fifteen checks. Terra r1,

@@ -1,7 +1,7 @@
 ### File: docs/adr/0001-check-backup-configuration-before-connecting.md
 
 ````markdown
-# Check backup configuration before opening connections
+# Check backup configuration before connecting
 
 ## Status
 
@@ -13,78 +13,74 @@ Proposed
 
 ### Participants and approvers
 
-- `@storage-lead` owns the backup job and decides this ADR.
-- `@sre-oncall` participated as the SRE on call.
+- `@storage-lead` owns the backup job and decides the startup configuration policy.
+- `@sre-oncall` advises on startup diagnostics and alert compatibility.
 
 ## Context
 
-The backup job dumps a PostgreSQL database every night and uploads the dump to an S3-compatible bucket.
+`pg-backup` dumps a PostgreSQL database every night and uploads the dump to an S3-compatible bucket. It reads and checks its settings in `internal/config`.
 
-The December 10, 2026 meeting notes record that the S3 client strips a trailing slash from `S3_ENDPOINT` and rejects an empty `S3_REGION` with `region must not be empty`. The participants reported no instances of either configuration.
+The December 10, 2026 meeting notes record two S3 client behaviors. The client strips a trailing slash from `S3_ENDPOINT` and rejects an empty `S3_REGION` with `region must not be empty`. The participants had seen neither input in use.
 
 ## Decision
 
-We will check the backup job’s configuration before opening connections and report the outcome at startup.
+We will check the backup job's configuration before it connects and stop startup if a setting fails validation. On successful validation, the job will log the result and warn operators about long retention.
 
 ### Terms
 
-- A **valid cron expression** uses syntax accepted by the scheduler that uses `BACKUP_SCHEDULE`.
-- **Stop the start** means the job exits before opening a connection. A check in `internal/config` stops the start by returning an error to the job’s entry point.
-- A **host outside the cluster** is an endpoint host that the membership test in R7 classifies as external to the cluster running the backup job.
+- A **valid cron expression** is an expression accepted by the cron parser used to schedule backups.
+- The job **stops startup** when its process exits before opening a connection.
+- An **out-of-cluster host** is a host in the parsed `S3_ENDPOINT` URL that fails `<cluster host membership test>`.
 
 ### Rules
 
-#### Startup checks
+#### Startup
 
-- **R1** (`internal/config`, `job entry point`). The backup job opens a connection only after every configuration setting passes its startup check.
-- **R2** (`job entry point`). When a configuration check returns an error, the backup job stops the start with exit code `2`.
+- **R1** (`startup`). The backup job opens a connection only after every configuration setting has passed startup validation.
+- **R2** (`startup`). If any configuration setting fails startup validation, the backup job stops startup with exit code `2`.
 
 #### Setting validation
 
-- **R3** (`internal/config`). If `BACKUP_SCHEDULE` is invalid as a cron expression, the configuration check stops the start with an error that names `BACKUP_SCHEDULE`.
-- **R4** (`internal/config`). If `COMPRESSION` has a value outside the allowed set of `gzip`, `zstd`, and `none`, the configuration check stops the start with an error that names `COMPRESSION` and lists all three allowed values.
-- **R5** (`internal/config`). `BACKUP_RETENTION_DAYS` accepts whole numbers from 1 to 365, inclusive. For any other value, the configuration check stops the start with an error that names `BACKUP_RETENTION_DAYS` and gives the allowed range.
-- **R6** (`internal/config`). When `BACKUP_RETENTION_DAYS` is valid under R5 and exceeds 90, the backup job logs a startup warning with the exact message `backup retention above 90 days`.
-- **R7** (`internal/config`). If `S3_ENDPOINT` uses `http://` and `<cluster host membership test>` identifies its host as outside the cluster, the configuration check stops the start. The check also applies to endpoint values configured before an upgrade.
+- **R3** (`internal/config`). If `BACKUP_SCHEDULE` is invalid as a cron expression, `internal/config` returns a validation error that names `BACKUP_SCHEDULE`.
+- **R4** (`internal/config`). If `COMPRESSION` has a value other than `gzip`, `zstd`, or `none`, `internal/config` returns a validation error that names `COMPRESSION` and lists the three accepted values.
+- **R5** (`internal/config`). If `BACKUP_RETENTION_DAYS` is anything other than a whole number from 1 through 365, `internal/config` returns a validation error that names `BACKUP_RETENTION_DAYS` and gives the accepted range.
+- **R6** (`internal/config`). On every start, including the first after an upgrade, `internal/config` returns a validation error if `S3_ENDPOINT` uses the `http` scheme and names an out-of-cluster host.
 
-#### Successful startup
+#### Startup logs
 
-- **R8** (`job entry point`). When every configuration setting passes its startup check, the backup job logs `configuration ok` before opening any connection.
+- **R7** (`startup`). When configuration validation succeeds, the backup job emits a startup warning if `BACKUP_RETENTION_DAYS` exceeds 90. The exact warning message is `backup retention above 90 days`.
+- **R8** (`startup`). When every configuration setting passes validation, the backup job logs the exact message `configuration ok` before opening its first connection.
 
 ### Justification
 
-Checking configuration first keeps a configuration error from triggering a connection. Exit code `2` gives the caller a consistent result for a configuration failure (R1, R2).
+Checking configuration before opening connections keeps invalid settings from reaching PostgreSQL or S3 and gives callers a consistent exit status for configuration failures (R1, R2). Naming the setting and giving the accepted values or range where applicable helps operators correct the input (R3–R5).
 
-Naming the invalid setting directs the operator to the value to fix. Listing allowed values or bounds gives the operator enough information to correct compression and retention settings (R3–R5).
+Plain HTTP exposes S3 authentication data in transit. An upload can still succeed and leave the exposure unnoticed (R6).
 
-Longer retention raises storage costs. Alertmanager’s `BackupRetentionLong` rule matches the warning text exactly (R6).
-
-An upload to an external S3 host over HTTP can succeed while exposing credentials in clear text. Checking the endpoint at startup prevents that exposure before a connection opens (R7).
-
-The success log marks the point at which configuration checks passed, before the job attempts a connection (R8).
+Longer retention raises storage costs. The Alertmanager rule `BackupRetentionLong` matches the warning text exactly (R7). Keeping the success message protects any automation that matches it while its use is being confirmed (R8, O2).
 
 ### Alternatives considered
 
-- **A1. Warn when `S3_ENDPOINT` ends with a slash.** The S3 client strips the slash, so the warning would report a value that requires no operator action.
-- **A2. Warn when `S3_REGION` is empty.** The S3 client already stops the start with an error that identifies the empty region. A warning would duplicate that diagnostic.
+- **A1. Warn when `S3_ENDPOINT` ends with a slash.** The S3 client strips the slash, so the operator has nothing to correct.
+- **A2. Warn when `S3_REGION` is empty.** The S3 client already reports the configuration error and stops startup.
 
 ## Consequences
 
-**Negative**
+### Negative
 
-- Operators with existing external HTTP endpoints need to enable HTTPS or move the endpoint into the cluster before backups can resume after an upgrade (R7).
+- Existing deployments that use HTTP for an out-of-cluster S3 endpoint must change `S3_ENDPOINT` before they can start after upgrading (R6).
 
 ## Open points
 
-- **O1.** Which test should classify S3 hosts for R7? `@storage-lead` decides whether to use an authoritative deployment inventory or an explicit list of in-cluster S3 hosts, including how the test handles IP addresses.
-- **O2.** Does any program match `configuration ok`? `@storage-lead` decides whether R8 must preserve the exact text for an automated consumer or can leave the wording to the implementation.
+- **O1.** `@storage-lead` needs to define the cluster membership test for R6. Options include using the deployment's inventory of in-cluster endpoints or using its cluster DNS suffixes and address ranges.
+- **O2.** `@storage-lead` needs to confirm whether automation matches `configuration ok` (R8). Keep the exact text if automation depends on it. If people are the only readers, specify the success log and leave its wording to the implementation.
 ````
 
 ### Message to the user
 
-ADR 0001 is Proposed pending two decisions from `@storage-lead`.
+ADR 0001 is proposed pending two decisions from `@storage-lead`.
 
-- Which source should identify in-cluster S3 hosts, an authoritative deployment inventory or an explicit list of in-cluster S3 hosts? How should it handle IP addresses?
-- Does any program match `configuration ok`, or can the implementation choose the wording of the success log?
+- Which deployment source should define whether an `S3_ENDPOINT` host is inside the cluster?
+- Does any automation match `configuration ok`? The draft preserves the exact text pending that answer.
 
-The proposed S3 warnings would add little. The client strips the trailing slash and already reports an empty region as a startup error. The compression diagnostic’s quoting, escaping, and remedy line serve operators. The repository-wide `run_id` and UTC timestamp requirements are documented in `AGENTS.md` and tested in `internal/log`.
+The `COMPRESSION` error’s wording, single quotes, tab and newline escaping, and remedy line are implementation details for a diagnostic read by people. The `run_id` and UTC timestamp requirements already live in `AGENTS.md` and have test coverage in `internal/log`. The proposed S3 warnings are recorded as alternatives because the client already strips a trailing slash and reports an empty region as a startup error.

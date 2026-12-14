@@ -74,6 +74,12 @@ check 12 alone.
 
 ## Results
 
+The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
+writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
+departure from a property of every component, and links the user supplied; it also names the type in a proposed page of
+limits and fixes the library list of `references/structural-invariant.md`. The input of this case holds none of these;
+of `references/structural-invariant.md`, which its session reads, only the implementation note changed.
+
 The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for trees `354770ab` and
 `2cd9848e`, which add to **Retelling of the code** only the sentences on a bound that a data type or a storage format of
 the system imposes, and change nothing else. The input of this case holds no such bound.

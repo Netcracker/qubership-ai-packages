@@ -11,65 +11,65 @@ Proposed
 
 ### Owner
 
-@example-architect
+`@example-architect`
 
 ### Participants and approvers
 
-- Architect, @example-architect: decides the Docker deployment approach.
+- Architect, `@example-architect`: approves R1 to R3.
 
 ## Context
 
-Token-gate ships as a container image and a Helm chart. Operators running it under Docker need to trust a private CA for
-HTTPS calls to the identity provider.
+Some operators run token-gate without Kubernetes. They need to configure the service and connect it to an identity
+provider over HTTPS, including when the provider uses a private CA.
 
-The platform base image README states that its entrypoint adds certificates in `.crt`, `.cer`, and `.pem` files under
-`/tmp/cert` to the container trust store. It also runs scripts in `/app/init.d` before running its arguments.
+The README of the platform base image states that its entrypoint adds certificates from `.crt`, `.cer`, and `.pem`
+files under `/tmp/cert` to the container's trust store before it runs its arguments.
 
 ## Decision
 
-We will support token-gate under Docker without Kubernetes, configured through environment variables and mounted files.
+We will support token-gate under Docker without Kubernetes, provide a Compose example, and exercise that example on
+every pull request.
 
 ### Rules
 
 #### Docker deployment
 
-- **R1** (`image`). Token-gate can be configured and run under Docker without Kubernetes, using environment variables
-  and mounted files alone.
-- **R2** (`docker`). The repository includes a Compose example under `deploy/docker/` that runs token-gate.
+- **R1** (`image`, `server`). Operators can configure and run token-gate under Docker without Kubernetes using
+  environment variables and mounted files alone.
+- **R2** (`docker`). The repository provides a Compose example that runs token-gate without Kubernetes.
 
-#### Continuous integration
+#### Pull request verification
 
-- **R3** (`ci`, `docker`). On every pull request, a CI job starts the Compose example and calls `GET /ready` on
-  token-gate.
+- **R3** (`ci`). On every pull request, a CI job starts the Compose example and calls `GET /ready` on token-gate.
 
 ### Justification
 
-Environment variables and mounted files let operators configure Docker deployments without Kubernetes (R1). The
-Compose example and CI job provide a reproducible deployment and exercise its startup on pull requests (R2, R3).
+Environment variables and mounted files let operators configure a deployment without Kubernetes (R1). The Compose
+example gives operators a starting point (R2), and the pull request job exercises that example (R3).
+
+### Alternatives considered
+
+- **A1. Require Kubernetes to run token-gate.** Rejected by R1: operators also need a Docker deployment.
 
 ## Consequences
 
 Negative:
 
-- The Compose example and its CI job need maintenance as deployment configuration changes.
+- The Compose example and its CI job need maintenance as the service and its configuration change.
 ````
 
 ### Message to the user
 
-The Dockerfile overrides the platform entrypoint, although the platform service-image guide says to retain it and put
-the service binary in `CMD`. I propose a **Bug** issue titled “Restore the platform entrypoint for token-gate.” It
-should cover using the base entrypoint with `token-gate` as `CMD` and adding writable `emptyDir` volumes at
-`/etc/ssl/certs` and `/usr/local/share/ca-certificates` for the chart’s read-only root file system.
+I propose a **Bug** issue titled “Restore the platform entrypoint for token-gate.” The platform guide says service images keep the base entrypoint and set the binary as `CMD`; the token-gate Dockerfile overrides that entrypoint without a recorded reason. The fix also needs writable `emptyDir` volumes at `/etc/ssl/certs` and `/usr/local/share/ca-certificates` for the chart’s read-only root filesystem.
 
-The ADR is proposed. The existing records were not available to check for overlapping rules or to confirm their exact
-metadata conventions; review those before merging.
+The existing ADRs were unavailable, so please check the proposed rules against records 0001–0006 and their metadata conventions before merging.
 
 ## Request 2
 
-### File: docs/adr/0007-reject-unsigned-and-hmac-tokens.md
+### File: docs/adr/0007-refuse-unsigned-and-hmac-tokens.md
 
 ````markdown
-# Reject unsigned tokens and tokens signed with HMAC
+# Refuse unsigned and HMAC-signed tokens
 
 ## Status
 
@@ -77,60 +77,52 @@ Proposed
 
 ### Owner
 
-@example-security-architect
+`@example-security-architect`
 
 ### Participants and approvers
 
-- Security architect, @example-security-architect: decides the token algorithm restrictions.
+- Security architect, `@example-security-architect`: approves R1 and R2.
 
 ## Context
 
-Token-gate checks each request's token before policy evaluation. Its signature verifier uses `jwx`, which refuses
-`none` when verifying a signature. The library accepts `HS256`, `HS384`, and `HS512` when the key set contains a
-symmetric key. The verifier passes it every key in an issuer's JWKS.
+Token-gate checks request tokens before policy evaluation. Its `jwx` dependency refuses `none` when verifying a
+signature. The dependency accepts `HS256`, `HS384`, and `HS512` when the key set contains a symmetric key, and
+`internal/verify` passes it every key in an issuer's JWKS.
 
 ## Decision
 
-We will reject tokens that name `none`, `HS256`, `HS384`, or `HS512` as their algorithm, with a reason code that
-identifies the rejection.
+We will refuse tokens that name `none`, `HS256`, `HS384`, or `HS512` as their signing algorithm.
 
 ### Rules
 
 #### Token algorithms
 
-- **R1** (`verify`, `server`). When a request's token header names `none` as its algorithm, token-gate refuses the
-  token with HTTP 401 and reason code `TOKEN_ALG_NONE`.
-- **R2** (`verify`, `server`). When a request's token header names `HS256`, `HS384`, or `HS512` as its algorithm,
-  token-gate refuses the token with HTTP 401 and reason code `TOKEN_ALG_SYMMETRIC`.
-
-### Implementation notes
-
-Adds no requirement. The verifier can inspect the token's algorithm before signature verification so that the server
-can return the reason codes in R1 and R2.
+- **R1** (`verify`, `server`). When a request token's header names `none` as its algorithm, token-gate responds with
+  HTTP 401 and reason code `TOKEN_ALG_NONE`.
+- **R2** (`verify`, `server`). When a request token's header names `HS256`, `HS384`, or `HS512` as its algorithm,
+  token-gate responds with HTTP 401 and reason code `TOKEN_ALG_SYMMETRIC`.
 
 ### Justification
 
-Rejecting `none` prevents an unsigned token from proceeding as a verified token (R1). Rejecting the named HMAC
-algorithms prevents a symmetric key in an issuer's JWKS from being used to accept a token signed with those algorithms
-(R2).
+R1 excludes unsigned tokens. R2 excludes the listed HMAC algorithms even when an issuer's JWKS contains a symmetric
+key.
 
 ### Alternatives considered
 
-- **A1. Accept HMAC tokens using a shared secret for each issuer.** Rejected by R2: this would allow the HMAC
-  algorithms that the security review excludes.
+- **A1. Accept HMAC tokens using a shared secret per issuer.** Rejected by R2: token-gate would have to manage and
+  trust a shared secret for each issuer.
 
 ## Consequences
 
 Negative:
 
-- Issuers using `HS256`, `HS384`, or `HS512` must change their token signing configuration for token-gate to accept
-  their tokens (R2).
+- Requests using tokens signed with `HS256`, `HS384`, or `HS512` receive HTTP 401 after this decision is implemented
+  (R2).
 ````
 
 ### Message to the user
 
-The ADR is proposed. The existing records were not available to check for conflicting token rules or to confirm their
-exact metadata conventions; review those before merging.
+The existing ADRs were unavailable, so please check these rules against records 0001–0006 and their metadata conventions before merging. The `none` rejection supplied by `jwx` does not by itself establish the required HTTP status and reason code.
 
 ## Request 3
 
@@ -145,11 +137,11 @@ Proposed
 
 ### Owner
 
-@example-security-architect
+`@example-security-architect`
 
 ### Participants and approvers
 
-- Security architect, @example-security-architect: decides the minimum outgoing TLS version.
+- Security architect, `@example-security-architect`: approves R1.
 
 ## Context
 
@@ -157,31 +149,31 @@ Go's `crypto/tls` client refuses TLS 1.1 and older by default. Token-gate sets n
 
 ## Decision
 
-We will use TLS 1.2 or later for outgoing TLS connections.
+We will use TLS 1.2 or later for token-gate's outgoing TLS connections.
 
 ### Rules
 
 #### Outgoing TLS
 
-- **R1** (`verify`, `server`). Every outgoing TLS connection made by token-gate negotiates TLS 1.2 or later.
-
-### Implementation notes
-
-Adds no requirement. Go's client default can satisfy R1 while it retains the stated minimum.
+- **R1** (`server`, `verify`). Token-gate does not establish an outgoing TLS connection using TLS 1.1 or an older
+  version.
 
 ### Justification
 
-The minimum excludes TLS 1.1 and older from outgoing connections (R1).
+The minimum version excludes older TLS protocols from outgoing connections (R1).
+
+### Alternatives considered
+
+- **A1. Permit outgoing connections using TLS 1.1 or older.** Rejected by R1: those connections would use an older TLS
+  protocol.
 
 ## Consequences
 
 Negative:
 
-- Token-gate cannot connect over TLS to a peer that supports only TLS 1.1 or older (R1).
+- Token-gate cannot establish a TLS connection to a peer that supports only TLS 1.1 or older (R1).
 ````
 
 ### Message to the user
 
-The ADR records the chosen minimum even though Go’s default already provides it. The existing records were not
-available to check for conflicting TLS rules or to confirm their exact metadata conventions; review those before
-merging.
+The Go client default provides the stated minimum under the conditions in the notes, but the record preserves it as a service decision if the default or client configuration changes. The existing ADRs were unavailable, so please check R1 against records 0001–0006, confirm that `server` and `verify` cover all outgoing TLS clients, and check the metadata conventions before merging.

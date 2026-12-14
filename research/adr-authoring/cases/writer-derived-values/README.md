@@ -48,6 +48,12 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
+writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
+departure from a property of every component, and links the user supplied; it also names the type in a proposed page of
+limits and fixes the library list of `references/structural-invariant.md`. Its input reaches only the proposal of a page
+of limits, which no check reads.
+
 Runs of 2026-12-14 on tree `2cd9848e`, the final one, whose rule for a bound with no schema or page names the value it
 limits and cites nothing, graded by reading in fresh sessions; two runs each, at the runner's default effort, of Opus
 (`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the last two

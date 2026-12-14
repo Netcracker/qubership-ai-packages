@@ -60,6 +60,18 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-14 on tree `1e8978bf`, whose **Cite only what the reader needs** leaves links the user supplied to
+**Drafting from the user's input**, graded by reading in fresh sessions; two runs each, at the runner's default effort,
+of Opus (`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the
+last two through the Codex harness; "r1" and "r2" are `result.md` and `result-2.md`. All eight results pass all twelve
+checks. Against `6c0a9b99`, check 11 now passes in all four Opus and Sonnet results, none of which cites ADR-0022, and
+Sonnet r2 now passes checks 5 and 6; terra and sol pass every check, as on `354770ab`. Every result keeps the user's
+link to `example/partner-contracts` ADR-0007 under **Related ADRs**. `check.py` fails check 10 for Sonnet r1, whose
+message names the rule as "ADR-0007 R3 in `example/partner-contracts`", and check 6 for Sonnet r2, whose follow-up names
+the repository and R3 in words; they pass by reading. These runs replace every result below. They also stand for tree
+`3af5850b`, the final one. It rewords the link sentences without changing what they ask, and its other changes from
+`1e8978bf`, on diagnostic wording, departures, and what a rewrite keeps, reach nothing in this input.
+
 Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
 default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
 `result-2.md`. They replace the terra and sol results below on older trees. All four pass all twelve checks, and

@@ -1,7 +1,7 @@
-### File: docs/adr/0001-backup-job-configuration-check.md
+### File: docs/adr/0001-stop-backup-start-on-bad-configuration.md
 
 ````markdown
-# Check the backup job's settings before it connects, and stop the start on a bad one
+# Stop the backup job's start on a bad setting, before it connects to anything
 
 ## Status
 
@@ -14,114 +14,122 @@ Proposed
 ### Participants and approvers
 
 - Storage lead, `storage-lead`: owns the backup job and approves R1 to R7.
-- SRE on call, `sre-oncall`: approves R5, which the Alertmanager rule `BackupRetentionLong` depends on, and answers
-  O2.
+- SRE on call, `sre-oncall`: approves R6, the text that the Alertmanager rule `BackupRetentionLong` matches.
 
 ## Context
 
-The repository holds `pg-backup`, a Go job that dumps a PostgreSQL database every night and uploads the dump to an
-S3-compatible bucket. `internal/config` reads and checks the job's settings.
+`example/pg-backup` is a Go job that dumps a PostgreSQL database every night and uploads the dump to an S3-compatible
+bucket. `internal/config` reads and checks its settings.
 
-The Alertmanager rule `BackupRetentionLong` matches the exact text `backup retention above 90 days`.
+Storage costs climb as `BACKUP_RETENTION_DAYS` grows. The Alertmanager rule `BackupRetentionLong` matches the exact text
+`backup retention above 90 days` in the job's log.
 
 A plain `http://` `S3_ENDPOINT` sends the S3 credentials over the network in clear text. The upload still succeeds, so
-the misconfiguration produces no visible failure.
+nothing shows the operator that the credentials were exposed.
+
+The meeting of 2026-12-10 also considered a warning for an `S3_ENDPOINT` that ends with a slash and a warning for an
+empty `S3_REGION`. The S3 client strips the trailing slash, and nobody has set one. The S3 client already stops the
+start with `region must not be empty`, and nobody has set the region empty.
 
 ## Decision
 
-We will check every setting of the backup job before it opens a connection, and we will stop the start when a setting
-is invalid or when `S3_ENDPOINT` would send credentials in clear text outside the cluster.
+We will check the settings that the rules below constrain before the backup job connects to anything. A bad value stops
+the start, a plain `http://` endpoint outside the cluster included, and a retention above 90 days gets a warning.
 
 ### Terms
 
-- **setting**: a configuration variable that `internal/config` reads.
-- **stops the start**: the process exits with code 2. `internal/config` meets this by returning an error that the entry
-  point turns into that exit.
-- **connection**: a connection to the PostgreSQL database or to the S3 endpoint.
-- **outside-cluster host**: any host that is not `<in-cluster host test>` (O1).
+- **stops the start**: the process exits with code 2. A function below the entry point meets it by returning an error
+  that the entry point turns into that exit.
+- **valid cron expression**: a string that `<cron syntax>` accepts (O1).
+- **in-cluster host**: a host that `<in-cluster test>` accepts (O2).
 
 ### Rules
 
-#### When the checks run
+#### Checks before any connection
 
-- **R1** (`config`). The job completes every check of R2 to R6 before it opens a connection.
+- **R1** (`internal/config`). The job checks each setting that R2 to R5 constrain before it connects to the database or
+  to S3.
 
-#### Invalid settings
+#### Values that stop the start
 
-- **R2** (`config`). A `BACKUP_SCHEDULE` that is not a valid cron expression stops the start, and the error names
-  `BACKUP_SCHEDULE`.
-- **R3** (`config`). A `COMPRESSION` value other than `gzip`, `zstd`, or `none` stops the start, and the error names
-  `COMPRESSION` and lists `gzip`, `zstd`, and `none`.
-- **R4** (`config`). A `BACKUP_RETENTION_DAYS` that is not a whole number from 1 to 365 stops the start, and the error
-  names `BACKUP_RETENTION_DAYS` and the range 1 to 365.
+- **R2** (`internal/config`). A `BACKUP_SCHEDULE` value that is not a valid cron expression stops the start, and the
+  error names `BACKUP_SCHEDULE`.
+- **R3** (`internal/config`). A `COMPRESSION` value other than `gzip`, `zstd`, or `none` stops the start, and the error
+  names `COMPRESSION` and lists `gzip`, `zstd`, and `none`.
+- **R4** (`internal/config`). A `BACKUP_RETENTION_DAYS` value that is not a whole number from 1 to 365 stops the start,
+  and the error names `BACKUP_RETENTION_DAYS` and the range 1 to 365.
+- **R5** (`internal/config`). An `S3_ENDPOINT` value with the scheme `http` and a host that is not an in-cluster host
+  stops the start, and the error names `S3_ENDPOINT`.
 
-#### Retention warning
+#### Messages at start
 
-- **R5** (`config`). When `BACKUP_RETENTION_DAYS` is a whole number above 90 and at most 365, the job logs a warning at
-  start whose message is exactly `backup retention above 90 days`.
-
-#### Clear-text credentials
-
-- **R6** (`config`). An `S3_ENDPOINT` with the scheme `http` and an outside-cluster host stops the start, and the error
-  names `S3_ENDPOINT` (O3).
-
-#### Result of the checks
-
-- **R7** (`config`). When every check of R2 to R6 passes, the job logs `configuration ok` before it opens a connection
-  (O2).
+- **R6** (`internal/config`). When a `BACKUP_RETENTION_DAYS` value passes R4 and is above 90, the job logs a warning
+  record at start whose message is exactly `backup retention above 90 days`.
+- **R7** (`internal/config`). When no check of R2 to R5 fails, the job logs the message `configuration ok` before it
+  connects to the database or to S3.
 
 ### Implementation notes
 
-Adds no requirement. Run all checks in `internal/config`, in one pass at load time, and have the entry point call it
-before it creates the database or S3 client. The error wording that the code uses today can stay. Only the content that
-R2 to R4 and R6 name is required.
+Adds no requirement. Run every check in `internal/config` when the settings are loaded, and return the error to the
+entry point. Classify the `S3_ENDPOINT` host from the URL text alone, so that the check needs no network access.
 
 ### Justification
 
-An invalid setting is found at start, before the job holds a connection (R1, R2 to R4). The operator learns from the
-error which variable to fix and which values are accepted (R2 to R4).
+An error that names the setting tells the operator which variable to fix (R2, R3, R4). The plain `http://` endpoint
+stops the start because a warning would go unnoticed while the credentials crossed the network in clear text (R5). The
+text of the retention warning stays fixed because `BackupRetentionLong` matches it, and the warning exists because
+storage costs climb with retention (R6).
 
-The `http` check covers a case that no failure would reveal, because the upload succeeds while the credentials cross the
-network in clear text (R6).
+### Alternatives considered
 
-The text of the retention warning is fixed because the Alertmanager rule `BackupRetentionLong` matches it (R5).
+- **A1. Log a warning for a plain `http://` `S3_ENDPOINT` outside the cluster and continue the start.** Rejected by R5:
+  the upload succeeds, so nobody would notice the warning.
+- **A2. Warn at start when `S3_ENDPOINT` ends with a slash or when `S3_REGION` is empty.** The S3 client strips the
+  slash and stops the start on an empty region, and nobody has set either value.
 
 ## Consequences
 
 Negative:
 
-- An installation that sets a plain `http://` `S3_ENDPOINT` with an outside-cluster host stops at start after this
-  change (R6).
-- The text of the warning in R5 cannot change without a new record and a matching change to the Alertmanager rule.
+- An installation that uses a plain `http://` `S3_ENDPOINT` with a host that is not an in-cluster host does not start
+  (R5).
+- A `BACKUP_RETENTION_DAYS` above 90 logs the warning of R6 on every start.
 
 ## Open points
 
-- **O1.** What makes a host belong to the cluster: a domain suffix such as `.svc`, a list of names, or another test?
-  `storage-lead` decides. It affects R6 and the term outside-cluster host.
-- **O2.** Does anything read the line `configuration ok`, such as an alert, a dashboard, or a script? `sre-oncall`
-  answers and `storage-lead` decides. If nothing reads it, the text moves to the code, and R7 states only that the job
-  logs a record when every check passes, or is dropped. It affects R7.
-- **O3.** The notes say only that the job refuses to start on this case. This record assumes that the error names
-  `S3_ENDPOINT`, as the errors of R2 to R4 name their settings. `storage-lead` confirms. It affects R6.
+- **O1.** Which syntax counts as a valid cron expression for `BACKUP_SCHEDULE`? The answers under consideration are the
+  standard five fields, five fields plus seconds, and either of those plus descriptors such as `@daily`.
+  `storage-lead` decides. It affects R2.
+- **O2.** What makes a host an in-cluster host? The answers under consideration are a name that ends in `.svc` or
+  `.svc.cluster.local`, a name with no dot, or a named set kept in one file in the repository. `storage-lead` decides,
+  with `sre-oncall`. It affects R5.
+- **O3.** Does anything read the line `configuration ok`, such as an alert rule or a log query? `sre-oncall` checks, and
+  `storage-lead` decides. If something reads it, R7 keeps the text. If nothing does, R7 requires only an informational
+  record before the connection, and the text moves to the code.
 ````
 
 ### Message to the user
 
-I wrote the ADR as `docs/adr/0001-backup-job-configuration-check.md`. The repository has no records, so I used the default location, the number 0001, and the full template. The status is `Proposed`, and three open points block `Accepted`. I left out the Date heading, because it takes the acceptance date and not the meeting date.
+I wrote the ADR as a `Proposed` record. Three open points block acceptance, and I left the Date heading out until then.
 
-Questions:
+**Questions**
+- O1: Which cron syntax is valid for `BACKUP_SCHEDULE`? The notes don't say, so R2 has a placeholder.
+- O2: What counts as a host "outside the cluster"? R5 has a placeholder until `storage-lead` picks a test.
+- O3: Does anything read `configuration ok`? If you can find out, I'll close O3 and settle R7.
+- Does the match in `BackupRetentionLong` need the whole message or only a substring? R6 requires the message to be exactly `backup retention above 90 days`, which satisfies both. If it is a substring match, the warning could also carry the retention value in its message.
+- What does the job do when `COMPRESSION` is unset? The notes don't say, so R3 covers only values that are set.
 
-- **O1:** How do we tell a host inside the cluster from one outside it? R6 holds the placeholder `<in-cluster host test>` until `@storage-lead` answers.
-- **O2:** Does anything read `configuration ok`? If nothing does, the text belongs in the code and R7 shrinks or goes.
-- **O3:** Should the R6 error name `S3_ENDPOINT`? The notes don't say, so I assumed it should, as the other errors name their settings.
-- **Approvers:** Is `@sre-oncall` an approver for R5 as I listed, or only consulted?
-- **Reading guide:** Do you want a `README.md` guide in `docs/adr/`? It would map layers to paths and require `Implements` and `Defers` trailers on every change to the mapped code, so that is a team commitment. I did not add one. The layer tag `config` in the rules stands for `internal/config`.
+**What I left out**
+- **Wording of the `COMPRESSION` error:** the quoting, the escaped tabs and newlines, and the remedy line are left out. Only people read them, so the rules keep what the error must name: the setting and the three values. Tell me if you want the exact wording pinned.
+- **Warnings for a trailing slash on `S3_ENDPOINT` and for an empty `S3_REGION`:** I left both out, because they are unlikely and cheap to ignore. The S3 client already strips the slash and already stops the start on an empty region. I recorded them as A2 so the question isn't reopened.
+- **Run id and UTC timestamps:** `AGENTS.md` already requires them, and a test in `internal/log` checks them, so this record doesn't restate them.
 
-What I left out of the rules:
+**Assumptions to confirm**
+- `sre-oncall` approves R6.
+- The R5 error names `S3_ENDPOINT`, as the other errors name their settings.
+- The checks and the warnings live in `internal/config`. There is no reading guide yet, so I used that path as the layer tag.
+- An empty `S3_REGION` is stopped by the S3 client, not by these checks. Its exit code may therefore not be 2.
 
-- **Run id and UTC timestamps:** This holds for every component, and it already lives in `AGENTS.md` with a test in `internal/log`. A record about backup configuration should not restate it.
-- **Error wording:** I didn't record the quotes, the `\t` and `\n` escaping, or the remedy line. People read these lines and no program matches them. Each rule requires only what the error names: the setting, plus the accepted values or range.
-- **Trailing-slash warning for `S3_ENDPOINT`:** The S3 client strips the slash and nobody has set one, so a rule would cost more than it protects.
-- **Empty-`S3_REGION` warning:** The S3 client already stops the start with `region must not be empty`, and nobody has set it empty. Say so if you still want either of these two, and I will add it as a decision.
-
-Rules R2 to R4 and R6 come from the notes. For R5 I chose the message to be exactly `backup retention above 90 days`, which holds whether Alertmanager matches the whole message or a substring.
+**Guide and tests**
+- I didn't add a `docs/adr/README.md` guide. A guide commits the team to ending every change's commit message and pull request description with the `Implements` and `Defers` trailers. Do you want one?
+- The record has no **Confirmation** section yet, because I don't know of any tests for these checks.

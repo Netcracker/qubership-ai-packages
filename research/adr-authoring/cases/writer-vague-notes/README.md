@@ -46,6 +46,11 @@ same tree, with `3` in place of `<retry count>`; it fails check 3, and checks 2 
 
 ## Results
 
+The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
+writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
+departure from a property of every component, and links the user supplied; it also names the type in a proposed page of
+limits and fixes the library list of `references/structural-invariant.md`. The input of this case holds none of these.
+
 Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
 default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
 `result-2.md`. They replace the terra and sol results below on older trees. All four pass all eight checks, as before.
