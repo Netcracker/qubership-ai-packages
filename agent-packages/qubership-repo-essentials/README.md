@@ -1,8 +1,7 @@
 # qubership-repo-essentials
 
-APM package with the baseline agent setup for new Netcracker/Qubership repository installations. Depend on this one
-package and the agent picks up the shared conventions through the package's commit-message and tool-version rules
-and transitive APM dependencies.
+This APM package provides the baseline agent setup for new Netcracker/Qubership repositories. It combines rules for
+commit messages and tool versions with shared conventions from its APM dependencies.
 
 The deprecated [`qubership-essentials`](../qubership-essentials/) package
 remains available for existing consumers. This package states the repository
@@ -12,8 +11,9 @@ agent-run Codex reviews.
 
 ## What it includes
 
-The package requires Conventional Commits and an `Assisted-by:` trailer in commit messages. It also requires commands
-that the docs tell a user to run to work on the oldest tool versions the project supports, or on releases a year old.
+The package requires Conventional Commits and an `Assisted-by:` trailer in commit messages. For commands users run,
+see [Tool versions](.apm/instructions/tool-versions.instructions.md).
+
 The package includes these dependencies:
 
 - [`apm-authoring`](../apm-authoring/) — guidelines for authoring APM packages
