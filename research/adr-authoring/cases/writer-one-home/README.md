@@ -127,6 +127,10 @@ point at it, so each passes check 19.
 
 ## Results
 
+The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for tree `354770ab`, which
+adds to **Retelling of the code** only the sentences on a bound that a data type or a storage format of the system
+imposes, and changes nothing else. The input of this case holds no such bound.
+
 These results also stand for tree `6c0a9b99`, the final tree of #346. It changes from the trees they ran on only
 examples (of Retelling of the code, Contract, not mechanism, One home, A rule pays for itself, the source of a
 guarantee, and how the system is tested) and drops the clause of **Precedence** for a `Proposed` record on this branch

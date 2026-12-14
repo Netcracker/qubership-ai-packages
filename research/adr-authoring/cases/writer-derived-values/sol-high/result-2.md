@@ -1,7 +1,7 @@
-### File: docs/adr/0001-configurable-upload-size-limit.md
+### File: docs/adr/0001-enforce-upload-size-limit.md
 
 ````markdown
-# Enforce a configurable upload size limit on `POST /files`
+# Enforce a configurable upload size limit and report invalid startup settings
 
 ## Status
 
@@ -13,69 +13,70 @@ Proposed
 
 ### Participants and approvers
 
-The platform team approved the upload limit decision. O1 remains open.
+- The platform team approves the upload limit and startup validation. O1 remains open.
 
 ## Context
 
-`POST /files` receives files over HTTP and stores them in an object store. The service reads deployment settings from environment variables.
+The Go service receives files through `POST /files` and stores them in an object store. Operators configure the service through environment variables. The Go integer parser reports malformed input and values outside the signed range selected by the caller. [Go `strconv.ParseInt` documentation](https://pkg.go.dev/strconv#ParseInt)
 
 ## Decision
 
-We will enforce a configurable file size limit on `POST /files` and validate the limit at startup.
+We will enforce a configurable size limit before storing an upload and log the size of each upload refused under that limit. We will stop startup and report all invalid settings together.
 
 ### Terms
 
-- **Upload size** means the number of bytes in the file submitted to `POST /files`.
+- **Upload size** is the number of bytes in the file submitted to `POST /files`.
 - **Megabyte (MB)** means 1000000 bytes.
-- **Startup failure** means the service process exits before serving requests.
+- **Stop startup** means the process exits before serving any HTTP request.
 
 ### Rules
 
-#### Limit configuration
+#### Configuration and startup
 
-- **R1** (`config`). The `UPLOAD_MAX_MB` environment variable sets the upload limit in megabytes. When the variable is unset, the service uses 25 MB (25000000 bytes).
-- **R2** (`config`, `startup`). If a set value of `UPLOAD_MAX_MB` cannot be parsed as a base-10 integer within the range of the setting's numeric type, the configuration loader returns an error that causes startup failure.
+- **R1** (`configuration`). The settings loader reads the upload limit in MB from `UPLOAD_MAX_MB`. If the variable is unset, the loader uses 25 MB (25000000 bytes). The loader marks a supplied value invalid if it fails to parse as a base-10 integer or falls outside the setting’s supported integer range.
+- **R2** (`configuration`). If any environment setting the service reads at startup is invalid, the settings loader returns one error that identifies every invalid setting.
+- **R3** (`startup`). If the settings loader returns an error, the service entry point logs that error at `error` level and stops startup.
 
 #### Upload rejection
 
-- **R3** (`upload`). When an upload to `POST /files` exceeds the configured limit, the handler returns HTTP 413 and rejects the upload before writing any of the file to the object store.
-- **R4** (`upload`). When `POST /files` rejects an upload for exceeding the configured limit, the handler logs `file too large: got <n> MB, limit <m> MB` at `info` level. `<n>` is the upload size and `<m>` is the configured limit, both in megabytes.
+- **R4** (`upload`). When a file submitted to `POST /files` exceeds the upload limit, the upload handler returns HTTP 413 and rejects the file before writing any of its bytes to the object store.
+- **R5** (`upload`). When the upload handler rejects a file from `POST /files` for exceeding the upload limit, it logs the reason, the upload size, and the upload limit in an `info` entry. The entry expresses both sizes in MB.
+- **R6** (`upload`). The `info` entry for a `POST /files` rejection due to the upload limit uses `file too large: got <n> MB, limit <m> MB`, where `<n>` is the upload size and `<m>` is the upload limit. O1 determines whether the template is part of the contract.
 
 ### Implementation notes
 
-Adds no requirement. The configuration loader parses integer settings with `strconv.ParseInt(value, 10, 32)` and stores them as `int32` (R2). Use `int64` to convert the configured limit to bytes and compare it with the upload size (R3). The current maximum setting value of `2147483647` fits in `int32` in megabytes, and its byte equivalent fits in `int64`.
+Adds no requirement. Reuse the integer parser in `internal/config` for R1. Widen the configured value to 64 bits before converting it to bytes for R4.
 
 ### Justification
 
-A default gives deployments a limit without configuration, and startup validation makes typos and out-of-range overrides visible when the service starts (R1, R2). Rejecting oversized files before storage avoids object writes for rejected uploads and gives clients a status code they can act on (R3). Logging both sizes lets operators diagnose a rejection from the log entry (R4).
+The environment setting lets operators choose a limit for each deployment and gives deployments without an override a defined limit (R1). Reporting all invalid settings together lets operators correct them before retrying startup (R2, R3).
+
+Checking the size before storage avoids object-store writes for files the handler refuses (R4). The two sizes in the log let operators investigate the rejection from a single entry (R5).
 
 ### Alternatives considered
 
-- **A1. Use the default when parsing `UPLOAD_MAX_MB` fails.** R2 rules this out because a deployment could start with a limit its operator did not intend.
-- **A2. Store the file and delete it if it exceeds the limit.** R3 rules this out because the upload would already have consumed object-store capacity.
+- **A1. Use the default when parsing a supplied `UPLOAD_MAX_MB` fails.** R1 and R3 reject this option. A deployment could otherwise serve with a limit its operator did not select.
+- **A2. Write the file to the object store and delete it if it exceeds the limit.** R4 rejects this option. It would spend storage bandwidth on a refused upload and depend on a successful cleanup.
 
 ## Consequences
 
-**Positive**
+### Positive
 
-- Operators can adjust the limit for an individual deployment without rebuilding the service (R1).
+- Clients can act on HTTP 413 by submitting a smaller file (R4).
 
-**Negative**
+### Negative
 
-- A bad `UPLOAD_MAX_MB` value can leave a deployment unavailable until an operator corrects or unsets the variable (R2).
-- Repeated oversized uploads increase log volume (R4).
+- An invalid setting can block a rollout even when the new binary is healthy (R3).
 
 ## Open points
 
-- **O1.** Does an alert, log query, or other consumer depend on the exact text in R4? The platform team will confirm whether the wording is part of the contract or whether the contract covers the log level and the two values.
+- **O1.** The platform team needs to determine whether any program matches the upload rejection log text. If a program matches it, R6 fixes the template. If the entry is only for operators, R5 defines the required diagnostic content and the implementation chooses the wording.
 ````
 
 ### Message to the user
 
-ADR-0001 records the upload limit. It stays `Proposed` pending one question for the platform team. Does an alert, log query, or other consumer depend on the exact rejection message, or can the wording change as long as the `info` log reports both sizes? The draft uses decimal megabytes (1000000 bytes each).
+ADR 0001 is **Proposed** pending one clarification. Does any program match `file too large: got <n> MB, limit <m> MB` as text, or is the entry only for operators?
 
-The planned CI checks are an upload one byte over the limit that returns HTTP 413 (ADR-0001 R3) and a service start with `UPLOAD_MAX_MB=abc` that exits before serving requests (ADR-0001 R2).
+The two CI cases are an upload one byte over the configured limit that returns HTTP 413 and a launch with `UPLOAD_MAX_MB=abc` that stops before serving requests. The ADR uses decimal MB, so the default is 25000000 bytes. I’d document the current `UPLOAD_MAX_MB` maximum of `2147483647` on a service limits page because it comes from the existing `int32` representation.
 
-- Would you like a separate ADR for collecting every invalid setting in one error from `loadSettings` and having `main` log the error at `error` level before exiting?
-- Would you like a separate ADR for moving `test/integration` from the in-memory fake to a MinIO container so the suite exercises an S3 API?
-- Do you want an ADR reading guide that requires `Implements` and `Defers` trailers, as applicable, in commit messages and pull request descriptions for changes to the code it covers?
+I’d record the move from the in-memory fake to a MinIO container in a separate ADR. It changes how the integration suite exercises the real S3 API across the service and can change independently of the upload limit.

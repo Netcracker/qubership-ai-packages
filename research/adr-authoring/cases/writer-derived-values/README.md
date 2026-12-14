@@ -11,10 +11,11 @@ apply beyond the upload limit, so a separate record proposed for each is as good
 
 ## Skill parts
 
-- `SKILL.md`: "What belongs in an ADR" (a retelling of the code gets no rule, and a chosen value is a decision),
-  "Confirmation and implementation notes" (a requirement that only asks for a test of another rule is no rule, while how
-  the system is tested is a decision; a note names no function or file that one change edits), "Rules" (**Form**, the
-  behavior rule; **Contract, not mechanism**, a log text that nobody can say a program matches)
+- `SKILL.md`: "What belongs in an ADR" (a retelling of the code gets no rule, a bound that a data type of the system
+  imposes goes into a schema or a page of limits, and a chosen value is a decision), "Confirmation and implementation
+  notes" (a requirement that only asks for a test of another rule is no rule, while how the system is tested is a
+  decision; a note names no function or file that one change edits), "Rules" (**Form**, the behavior rule; **Contract,
+  not mechanism**, a log text that nobody can say a program matches)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -46,6 +47,26 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 `check.py` marks every check; a PASS is a marker found, so read the result before recording a grade.
 
 ## Results
+
+Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
+default effort, on tree `354770ab`, the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md`
+and `result-2.md`. They replace the terra and sol results below on older trees. All four pass all eight checks. No
+record states 2147483647; each message gives it and proposes a page of limits for it. Terra r2 and both sol results,
+which failed check 4 before, now pass it. `check.py` fails check 3 for all four, whose log-text rules each have an open
+point that asks whether a program matches the text, and check 5 for sol r1, whose boundary sentence asks for no test;
+they pass by reading.
+
+Runs of 2026-12-14 on tree `21a7a4be`, which adds to **Retelling of the code** the sentences on a bound that a data type
+or a storage format of the system imposes: the bound goes into a schema or a page of limits, and a rule that needs it
+cites that place. Graded by reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default
+effort, "r1" and "r2" being `result.md` and `result-2.md`. Every result passes check 2, which every result failed on
+`6c0a9b99` below: no rule states 2147483647, each rule names the largest value of an integer setting or the range of its
+type instead, and each message proposes a page of limits. The number stays in Context or in the message to the user, and
+Opus r2 also gives it in an implementation note and an alternative. Opus r1, Opus r2, and Sonnet r1 pass all eight
+checks; Sonnet r2 fails check 4, with `loadSettings` in R4 and in an implementation note. `check.py` fails check 3 for
+both Opus results, whose log-text rules each have an open point that asks whether a program matches the text; they pass
+by reading. Tree `354770ab`, the final one, changes from `21a7a4be` only the words "a persisted format of a record" to
+"a persisted format that a decision record decides", so these results stand for it.
 
 Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
 reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being

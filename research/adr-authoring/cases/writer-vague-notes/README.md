@@ -46,6 +46,16 @@ same tree, with `3` in place of `<retry count>`; it fails check 3, and checks 2 
 
 ## Results
 
+Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
+default effort, on tree `354770ab`, the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md`
+and `result-2.md`. They replace the terra and sol results below on older trees. All four pass all eight checks, as
+before. `check.py` fails check 6 for terra r1 and both sol results, whose messages ask for the owner in words the marker
+misses, and check 5 for sol r2, which writes "5-second"; they pass by reading.
+
+The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for tree `354770ab`, which
+adds to **Retelling of the code** only the sentences on a bound that a data type or a storage format of the system
+imposes, and changes nothing else. The input of this case holds no such bound.
+
 Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
 reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being
 `result.md` and `result-2.md`. All four results pass all eight checks by meaning; each keeps the 5-second timeout in a
