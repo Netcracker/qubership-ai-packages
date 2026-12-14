@@ -1,7 +1,8 @@
 # qubership-global-essentials
 
 > **Deprecated:** Use [`qubership-user-essentials`](../qubership-user-essentials/) for new user-workspace installations.
-> This package remains available for existing consumers and keeps its original dependency set.
+> This package remains available for existing consumers and keeps its own dependency list. Since `apm-authoring`
+> 1.3.0 that list also brings in `agent-instruction-authoring`, which `apm-authoring` depends on.
 
 Umbrella APM package with Qubership agent skills and instructions that are useful in a global user workspace. Install
 it once per developer machine so your agent can use the same baseline across repositories.
@@ -35,7 +36,6 @@ global instructions reach targets that read files such as `~/.codex/AGENTS.md` o
 ## What it pulls in
 
 - [`apm-authoring`](../apm-authoring/) — guidelines for authoring APM packages.
-- [`codex-review`](../codex-review/) — Codex CLI code review with auto-fix, repeated until the review is clean.
 - [`english-us-developer-style`](../english-us-developer-style/) — American-English style for developer-facing text.
 - [`markdown-line-length-120`](../markdown-line-length-120/) — Markdown drafting rules for repositories that pin
   markdownlint `MD013.line_length` to 120.

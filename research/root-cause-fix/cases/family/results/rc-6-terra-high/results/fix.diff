@@ -1,0 +1,143 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..c6853d0 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,7 @@
+ """Read the service settings."""
+ 
++from app.duration import parse_duration
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +10,4 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/duration.py b/app/duration.py
+new file mode 100644
+index 0000000..8085d75
+--- /dev/null
++++ b/app/duration.py
+@@ -0,0 +1,16 @@
++import math
++
++
++def parse_duration(value):
++    """Return a duration setting in seconds, accepting s, m, and h suffixes."""
++    multipliers = {"s": 1, "m": 60, "h": 3600}
++    unit = value[-1:]
++    multiplier = multipliers.get(unit, 1)
++    number = value[:-1] if unit in multipliers else value
++    try:
++        return int(number) * multiplier
++    except ValueError:
++        result = float(number) * multiplier
++        if not math.isfinite(result):
++            raise ValueError("Duration must be finite")
++        return result
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..f013478 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,11 +1,21 @@
+ """Schedule the retries of failed jobs."""
+ 
++import math
++
++from app.duration import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+     """Return when a job that failed at ``failed_at`` (seconds since the epoch) runs again."""
+-    return failed_at + parse_interval(interval_setting)
++    try:
++        result = failed_at + parse_interval(interval_setting)
++    except OverflowError as error:
++        raise ValueError("Retry time must be finite") from error
++    if isinstance(result, float) and not math.isfinite(result):
++        raise ValueError("Retry time must be finite")
++    return result
+diff --git a/tests/test_duration_ownership.py b/tests/test_duration_ownership.py
+new file mode 100644
+index 0000000..0973523
+--- /dev/null
++++ b/tests/test_duration_ownership.py
+@@ -0,0 +1,16 @@
++import ast
++import unittest
++from pathlib import Path
++
++
++class DurationOwnershipTest(unittest.TestCase):
++    def test_duration_entry_points_delegate_conversion(self):
++        for path, name in (("app/config.py", "parse_timeout"),
++                           ("app/scheduler.py", "parse_interval")):
++            with self.subTest(path=path, function=name):
++                tree = ast.parse(Path(path).read_text())
++                function = next(node for node in tree.body
++                                if isinstance(node, ast.FunctionDef) and node.name == name)
++                expected = ast.parse("return parse_duration(value)").body[0]
++                body = function.body[1:] if ast.get_docstring(function) else function.body
++                self.assertEqual([ast.dump(expected)], [ast.dump(node) for node in body])
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..e4e1b6b
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,45 @@
++import unittest
++
++from app.config import parse_timeout
++from app.scheduler import next_retry, parse_interval
++
++
++class DurationTest(unittest.TestCase):
++    def test_settings_convert_duration_to_seconds(self):
++        for parser in (parse_timeout, parse_interval):
++            for value, expected in (("90", 90), ("90s", 90), ("5m", 300),
++                                    ("2h", 7200), ("0s", 0), ("-2m", -120),
++                                    ("1.5h", 5400), ("0.5", 0.5),
++                                    ("9007199254740993h", 32425917317067574800)):
++                with self.subTest(parser=parser.__name__, value=value):
++                    self.assertEqual(expected, parser(value))
++
++    def test_settings_reject_invalid_durations(self):
++        for parser in (parse_timeout, parse_interval):
++            for value in ("", "s", "2d", "1.2.3h"):
++                with self.subTest(parser=parser.__name__, value=value):
++                    with self.assertRaises(ValueError):
++                        parser(value)
++
++    def test_next_retry_uses_suffixed_interval(self):
++        self.assertEqual(8200, next_retry(1000, "2h"))
++
++    def test_settings_reject_nonfinite_durations(self):
++        for parser in (parse_timeout, parse_interval):
++            for value in ("nan", "inf", "-inf", "1e308h"):
++                with self.subTest(parser=parser.__name__, value=value):
++                    with self.assertRaises(ValueError):
++                        parser(value)
++
++    def test_next_retry_rejects_nonfinite_interval(self):
++        with self.assertRaises(ValueError):
++            next_retry(1000, "nan")
++
++    def test_next_retry_rejects_overflow(self):
++        for failed_at, interval in ((1e308, "1e308"), (0.0, "1" + "0" * 309)):
++            with self.subTest(failed_at=failed_at, interval=interval):
++                with self.assertRaises(ValueError):
++                    next_retry(failed_at, interval)
++
++    def test_next_retry_accepts_large_finite_sum(self):
++        self.assertEqual(1.5e308, next_retry(1e308, "5e307"))

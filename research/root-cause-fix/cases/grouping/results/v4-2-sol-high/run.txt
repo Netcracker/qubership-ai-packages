@@ -1,0 +1,12 @@
+harness: codex
+cost_usd: n/a
+tokens: 4652284
+cached_input_tokens: 4547840
+reasoning_output_tokens: 5925
+turns: n/a
+tool_items: 91
+duration_s: 573
+effort: high
+model: gpt-6.2-sol
+skills_loaded: address-review, english-developer-style, root-cause-fix, final-review, test-authoring, pythondoc-authoring
+usage_scope: main session

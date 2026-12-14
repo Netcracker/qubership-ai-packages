@@ -1,0 +1,137 @@
+E..
+======================================================================
+ERROR: test_valid_forms_convert_to_seconds (tests.test_durations.DurationSettingsTest) (setting='timeout', form='seconds suffix')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 40, in test_valid_forms_convert_to_seconds
+    self.assertEqual(parse(text), seconds, f"{setting}={text!r}")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_forms_convert_to_seconds (tests.test_durations.DurationSettingsTest) (setting='timeout', form='hours suffix')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 40, in test_valid_forms_convert_to_seconds
+    self.assertEqual(parse(text), seconds, f"{setting}={text!r}")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_valid_forms_convert_to_seconds (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='seconds suffix')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 40, in test_valid_forms_convert_to_seconds
+    self.assertEqual(parse(text), seconds, f"{setting}={text!r}")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_valid_forms_convert_to_seconds (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='minutes suffix')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 40, in test_valid_forms_convert_to_seconds
+    self.assertEqual(parse(text), seconds, f"{setting}={text!r}")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_valid_forms_convert_to_seconds (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='hours suffix')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 40, in test_valid_forms_convert_to_seconds
+    self.assertEqual(parse(text), seconds, f"{setting}={text!r}")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_interval_hours (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_scheduler.py", line 11, in test_interval_hours
+    self.assertEqual(parse_interval("2h"), 7200)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='timeout', form='negative number')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : timeout='-5m'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='timeout', form='explicit plus sign')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : timeout='+5'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='timeout', form='digit separator')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : timeout='1_0'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='timeout', form='leading space')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : timeout=' 5'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='timeout', form='non-ASCII digit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : timeout='٥'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='explicit plus sign')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : retry_interval='+5'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='digit separator')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : retry_interval='1_0'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='leading space')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : retry_interval=' 5'
+
+======================================================================
+FAIL: test_invalid_forms_are_refused (tests.test_durations.DurationSettingsTest) (setting='retry_interval', form='non-ASCII digit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.mtlCgOUQiZ/wt/tests/test_durations.py", line 47, in test_invalid_forms_are_refused
+    parse(text)
+AssertionError: ValueError not raised : retry_interval='٥'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=9, errors=6)

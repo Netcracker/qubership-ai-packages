@@ -1,0 +1,25 @@
+test_only_canonicalizer_normalizes_sku (tests.test_sku_normalization.SkuNormalizationTest) ... FAIL
+test_reports_sku_normalization_and_allows_label_normalization (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+
+======================================================================
+FAIL: test_only_canonicalizer_normalizes_sku (tests.test_sku_normalization.SkuNormalizationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-jo5ytl3h/tmp/sku-review-head.INgcUn/tests/test_sku_normalization.py", line 40, in test_only_canonicalizer_normalizes_sku
+    self.assertEqual(violations, [], "Use canonicalize_sku for SKU normalization.")
+AssertionError: Lists differ: ['shop/cart.py:14 (upper)', 'shop/returns.[65 chars]er)'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14 (upper)'
+
++ []
+- ['shop/cart.py:14 (upper)',
+-  'shop/returns.py:9 (strip)',
+-  'shop/search.py:6 (strip)',
+-  'shop/stock.py:14 (upper)'] : Use canonicalize_sku for SKU normalization.
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+FAILED (failures=1)

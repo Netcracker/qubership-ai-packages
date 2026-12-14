@@ -49,21 +49,20 @@ Which files, in this order:
 
 1. **The repository's instructions name the stack.** A line such as `Tests: JUnit 5 engine, JUnit 5 assertions; Mockito
    for doubles; jetCheck for property-based tests; ArchUnit for structural tests` selects the files, and nothing else is
-   opened. Where the line is missing, propose it in one sentence: to the user where the session has one, in the review
-   where the task is a review, and in the pull request description otherwise. The proposal edits no file. Write the line
-   into the repository's instructions file (`AGENTS.md`, `CLAUDE.md`) only after the user agrees. A change made with no
-   user to ask, a change to a repository that somebody else maintains, and a review all stop at the proposal. Where the
-   instructions file is generated, as its header or the repository's build shows, the agreed line goes into the source
-   the file is generated from. An edit to the output is lost at the next generation. Where the repository has no
-   instructions file, ask the user whether to add the line in a new `AGENTS.md`, and create no instructions file
-   unasked. A change that finds the line present adds to it only a fact about the harness that the change had to
-   establish (§7), under the same condition. The line names the major version where the reference files split by it
-   (`junit4.md`, `junit5.md`). Besides the libraries, it may carry a rule that decides how a new test is written, such
-   as a library new tests do not use. For a harness that has no reference file here, the project's own or a library's,
-   it also says whether one call of the harness reports every mismatch and how it names each case (§7). Maintainers may
-   write their tests as if a harness reported every mismatch, or named each case by content, before it does, and accept
-   a harder diagnosis until the harness does; the line then says so (§7). It may name the follow-up that asks a harness
-   for what it lacks, such as a label (§7). It carries no more: no rationale, and nothing about one test.
+   opened. Where the line is missing, step 2 finds the stack. A line, or a fact added to an existing one, is proposed
+   only where the session had to establish a fact about a harness that neither a reference file here nor the existing
+   line records, by a run or by reading its source: whether one call reports every mismatch and how it names each case
+   (§7). Propose it in one sentence to the user of the session, apart from any text written for others: a pull request
+   description, a review, and a message to another author carry no stack line, and a session with no user to ask
+   proposes nothing. Write the line into the repository's instructions file (`AGENTS.md`, `CLAUDE.md`) only after the
+   user agrees, and where the file is generated, as its header or the repository's build shows, into the source it is
+   generated from; an edit to the output is lost at the next generation. Create no instructions file unasked. The line
+   names the major version where the reference files split by it (`junit4.md`, `junit5.md`). Besides the libraries, it
+   may carry a rule that decides how a new test is written, such as a library new tests do not use. For a harness that
+   has no reference file here, the project's own or a library's, it also says whether one call of the harness reports
+   every mismatch and how it names each case (§7). Maintainers may write their tests as if a harness reported every
+   mismatch, or named each case by content, before it does, and accept a harder diagnosis until the harness does; the
+   line then says so (§7). It carries no more: no rationale, and nothing about one test.
 2. **Otherwise the imports of the nearest existing test of the same unit decide** (`org.junit.jupiter` against
    `org.junit.Test`, `org.assertj` against `org.junit.jupiter.api.Assertions`), then the build file. §9 already
    requires reading that test. In a repository with more than one test stack, the stack is the module's, not the
@@ -137,24 +136,24 @@ not mention them; T4 learns where the next case goes.
 ## 3. What a change owes in tests
 
 **A change owes no test when it cannot change behavior.** A rename, a move, a formatting pass, a comment, and a
-regenerated file whose output is unchanged owe nothing; the pull request says so in one line. A dependency bump, a
-regeneration whose output moved, and a build or configuration change are the other case: they can change behavior,
-and an unchanged green suite is evidence only over the surface that suite already covers. Name that surface, or test
-the behavior the bump was made for. A test written for a change that cannot alter behavior asserts the decision
-rather than the behavior, which is §5's change detector.
+regenerated file whose output is unchanged owe nothing. A dependency bump, a regeneration whose output moved, and a
+build or configuration change are the other case: they can change behavior, and an unchanged green suite is evidence
+only over the surface that suite already covers. Name that surface, or test the behavior the bump was made for. A test
+written for a change that cannot alter behavior asserts the decision rather than the behavior, which is §5's change
+detector.
 
-**Otherwise, choose the smallest level at which the changed behavior is observable through the unit's interface, and
-state the choice.** Levels are defined by what a test may touch, not by how much code it covers: a small test runs in
-one process with no network, database, file system, sleep, or system property; a medium test may use the local
-machine; a large test spans machines. These three names are this skill's. Where the repository says unit,
-integration, and end to end, unit maps to small, integration to medium or to a small test with a real in-process
-dependency, and end to end to large; choose by the definitions above, and write the repository's own name in the pull
-request and in the directory the test lands in. A change owes its first test at the smallest level that can observe
-it. It owes a second, larger test where that test establishes a failure mode the smaller one cannot: the wiring
-between components, the behavior of a real dependency a fake cannot reproduce, persistence, or a contract that
-crosses a process boundary (bytes on a socket, a schema, a message format, a value read from the deployment
-environment). The process boundary is the usual case, not the definition. Where a larger test that exercises the
-path already exists, name it in the pull request instead of adding one.
+**Otherwise, choose the smallest level at which the changed behavior is observable through the unit's interface.**
+Levels are defined by what a test may touch, not by how much code it covers: a small test runs in one process with no
+network, database, file system, sleep, or system property; a medium test may use the local machine; a large test spans
+machines. These three names are this skill's. Where the repository says unit, integration, and end to end, unit maps to
+small, integration to medium or to a small test with a real in-process dependency, and end to end to large; choose by
+the definitions above, and put the test where the repository puts tests of that level. A change owes its first test at
+the smallest level that can observe it. It owes a second, larger test where that test establishes a failure mode the
+smaller one cannot: the wiring between components, the behavior of a real dependency a fake cannot reproduce,
+persistence, or a contract that crosses a process boundary (bytes on a socket, a schema, a message format, a value read
+from the deployment environment). The process boundary is the usual case, not the definition. Where a larger test is
+owed and the change adds none, the pull request names the existing test that exercises the path, or the reason there is
+none. Elsewhere, it names the level only where the level differs from that of the unit's neighboring tests.
 
 **A change made for speed or memory owes a test of the behavior it preserves and a measurement of the improvement.**
 Assert that the result and the observable state are what they were, on the inputs the optimization special-cases and
@@ -164,11 +163,12 @@ under a tracking allocator). Where none exists, the measurement is a before-and-
 the conditions it was taken under. A wall-clock bound in an ordinary functional test is §8's assertion range that
 excludes valid outputs, and it fails on a loaded CI runner rather than on a regression.
 
-**A deliberate behavior change updates the tests that encode the old behavior, and names them.** Find them before
-writing the new test: they are the ones that fail on the change. Each is either updated, because the behavior it
-asserted is the behavior that moved, or kept, because it caught a defect in the change. The pull request names every
-test whose expectation moved and the behavior that moved with it. A test edited until the suite is green, with no such
-sentence, is §5 arriving through the diff of the tests.
+**A deliberate behavior change updates the tests that encode the old behavior.** Find them before writing the new test:
+they are the ones that fail on the change. Each is either updated, because the behavior it asserted is the behavior that
+moved, or kept, because it caught a defect in the change. Every edited expectation is the behavior that moved, and the
+reviewer checks each hunk of the tests against the change. The pull request names a test only where its hunk does not
+show which behavior moved with it. A test edited until the suite is green, its new expectation matching no behavior the
+change set out to move, is §5 arriving through the diff of the tests.
 
 **A change to how the system reads or replaces what an earlier version left behind owes a test or a run that starts
 from that state, not only from a fresh install.** The state is whatever the earlier version created and the new one
@@ -189,15 +189,15 @@ change, not in the test. A fix that keeps the value from the new consumer makes 
 control of §7: a value of the new consumer's own setting, where it has one, still reaches it.
 
 **A change that replaces a mechanism owes a run of its failures, not only of its success.** A mechanism here is what
-brings the system to a state and reports when it cannot: a build target, a wait loop, a client, a deployment step. Two
-faults are owed: the one the old mechanism met most often, which its error handling or the CI history shows, and, where
-the new one waits in a loop, the fault on which one attempt waits longest. On the second fault, count each attempt at
-its call's own timeout, the default where nothing sets one, and a call with no timeout as never returning. Count a
-deadline checked before each attempt as overrun by up to one attempt and one sleep. For each fault, name from the old
-code how long the old mechanism took to fail and what it printed, run the new one on the same fault, and state both
-durations and both outputs in the pull request. Where the new one fails later than the old, it gets a deadline that
-bounds the whole wait, last attempt included, at the old one's time to fail; where it prints less, it prints what the
-old one printed; either may instead give its reason in the pull request.
+waits for a state or retries until it holds, and reports when it cannot reach it: a wait loop, a build target or a
+deployment step that polls, a client that retries. Two faults are owed: the one the old mechanism met most often, which
+its error handling or the CI history shows, and, where the new one waits in a loop, the fault on which one attempt waits
+longest. On the second fault, count each attempt at its call's own timeout, the default where nothing sets one, and a
+call with no timeout as never returning. Count a deadline checked before each attempt as overrun by up to one attempt
+and one sleep. For each fault, name from the old code how long the old mechanism took to fail and what it printed, run
+the new one on the same fault, and state both durations and both outputs in the pull request. Where the new one fails
+later than the old, it gets a deadline that bounds the whole wait, last attempt included, at the old one's time to fail;
+where it prints less, it prints what the old one printed; either may instead give its reason in the pull request.
 
 The rows below are examples, not a list to match a change against. Write the row a change needs from the rule: name
 what the changed behavior is observable through, then ask what a larger test would establish that the small one
@@ -205,31 +205,56 @@ cannot.
 
 | Change | First test | Second test | What the reviewer checks |
 | --- | --- | --- | --- |
-| A bug fix in a private helper | Small, through the caller that reaches the helper, on the input that triggered the bug | None, unless a larger test would establish wiring, a real dependency, or persistence the small test cannot | The test reaches the helper through its caller, not by reflection or widened visibility; the red run on the base commit is in the pull request |
+| A bug fix in a private helper | Small, through the caller that reaches the helper, over the rule the bug broke (§4) | None, unless a larger test would establish wiring, a real dependency, or persistence the small test cannot | The cases cover the rule the bug broke as §4 asks; the test reaches the helper through its caller, not by reflection or widened visibility; the explicit case that shows the reported symptom was seen red on the base commit (§1) |
 | A new method on a unit's interface | Small, one case per partition and boundary of its inputs (§4), through the method itself | Medium only where the outcome depends on a real dependency a fake cannot reproduce | The partition list against the specification; no mock of a collaborator where a fake exists |
-| A change to an error or failure path | Small, on the input that triggers it, asserting the type or the sentinel and the state left behind | None, unless the error crosses a boundary in a form a peer reads | The assertion is on error semantics, not on the message string (§7); the state after the failure is asserted, not only the throw |
+| A change to an error or failure path | Small, one case per partition of the rule the change moved (§4): the rule that decides whether the operation fails, or the one that decides what a failure leaves behind. Each case asserts its specified outcome; a case where the operation fails asserts the type or the sentinel and the state left behind | None, unless the error crosses a boundary in a form a peer reads | The assertion is on error semantics, not on the message string (§7); the state after the failure is asserted, not only the throw |
 | A change to what crosses a process boundary: bytes on a wire, a schema, a message format, a serialized value | Small, feeding recorded or hand-built bytes or records to the reader with no socket or file | Medium, against the real peer or its wire-level fake, because the contract crossed a process boundary | The expected bytes are literals or captures, not produced by the writer under test; the medium test exists or is named |
 | A change in a configuration default | Small, asserting the behavior the code shows when nothing is set, through the accessor the rest of the code reads | Medium or large, where the default is read at deployment and the change altered the deployment path | The test asserts the behavior that depends on the default, not that the constant equals itself |
 | A change to how state an earlier version created is read or replaced: a file, a key, a schema, a cache, deployed objects | Where code reads the state: small, feeding the reader a copy recorded from the earlier version | Medium or large, installing the earlier version first and the change over it, where the replacement happens at deployment | The copy comes from the earlier version, not from the code under test; the promised outcome is asserted: keeps working, migrates, or fails naming the remedy |
 | A change that lets an existing setting reach another consumer: a pass-through variable, a flag, an environment variable, a property, a values key | Small where the new consumer is code the test calls in one process, such as a parser or a client, with a value users pass for the old ones; medium where it is a tool that reads files, such as a chart under `helm template` with a key both charts read | Medium or large, running the new consumer with that value, where its effect shows only when it runs or is deployed | The names both consumers read are listed; the value comes from what the old consumers read, not only from the documented example; what it does to the new consumer is asserted |
 
-Three questions tell a chosen level from a defaulted one: does the pull request name the level; does the small test
-mock the very boundary the change altered, which establishes nothing about that boundary; does an existing larger
-test already cover the path. `Covered by the integration tests` with no test name is a claim, not an answer.
+Three questions tell a chosen level from a defaulted one: where the level differs from the neighboring tests', or a
+larger test is owed and not added, does the pull request say why; does the small test mock the very boundary the change
+altered, which establishes nothing about that boundary; does an existing larger test already cover the path. `Covered by
+the integration tests` with no test name is a claim, not an answer.
 
 ## 4. Which inputs
 
 Inputs come from the signature and the specification, never from the branches of the implementation: a partition read
 off an `if` in the code tests that the code does what the code does. **Partition the input whose handling the change
-touched, not every input the signature has.** The other arguments keep the value the existing tests already use,
-unless one of them can influence the changed behavior (another encoding, another mode, a prior state), and then it is
-varied too: one case per partition of it that the changed behavior distinguishes, and the reviewer checks that each
-such case would fail with the changed behavior wrong for that value alone. The decision table and the transition list
-below are scoped the same way, to the conditions and the states the change reached.
+touched, and for a bug fix the rule the bug broke, not every input the signature has.** The other arguments keep the
+value the existing tests already use, unless one of them can influence the changed behavior (another encoding, another
+mode, a prior state), and then it is varied too: one case per partition of it that the changed behavior distinguishes,
+and the reviewer checks that each such case would fail with the changed behavior wrong for that value alone. The
+decision table and the transition list below are scoped the same way, to the conditions and the states the change
+reached.
 
 This section counts cases, and §7 decides their form. A case is usually a test of its own. §7 says when cases are the
 rows of one table, and when a case stands beside its controls in one act. The counts of this section hold in every
 form.
+
+**A bug fix is tested over the rule the bug broke, not on the reported input alone.** State the rule as the
+documentation or a specification gave it before the change, or as the task statement gives it, in one sentence a test
+could assert. A result none of them allows on an input they accept, such as a crash, breaks a rule too; a change that
+adds a guarantee none of them gave fixes no bug. "A CSV field is quoted when it contains the delimiter, a quote, or a
+line break" is a rule; "the value `a,b` in the third column is written unquoted" is one input. The axes are the inputs
+the rule's outcome depends on and the paths it has to hold on. One is the input the rule reads: each character that
+forces quoting. Another is an input that changes the outcome, such as the delimiter setting: `a;b` is quoted with `;` as
+the delimiter and not with `,`. A third is another path the specification requires to apply the same rule, such as the
+header row or the streaming writer. An axis is a choice the test makes; an interleaving that only the scheduler picks is
+not one. The stopping rule at the end of this section counts the cases the axes owe, and a combination of axes is owed
+only where the decision-table bullet asks for one. Run a case on each other path the rule covers, and on another input
+of the same path that may show the reported symptom, on the base commit and after the fix. A case whose result after the
+fix breaks the rule in a way the base commit did not is a defect the change caused, and the change fixes it. One that
+shows the reported symptom on both is a second instance of the bug: where the change does not fix it too and the task
+does not ask it to, leave it out and name its path and input as an open defect, in a place the end of this section
+lists. One case is an input that shows the reported symptom on the base commit, kept as an explicit example. It is the
+reported input, reduced where it is large or cannot enter the repository, or one built to show the symptom where none
+reproduces it. Where no hook, latch, or injected scheduler the code offers can order a race, the explicit case repeats
+the racing operations: it fails in a recorded share of runs on the base commit and in none of as many runs on the fix.
+The other cases may pass on the base commit; each still names the production change that would fail it (§1). The
+explicit case alone is the test where no axis of the rule has a second partition or a boundary, or where no oracle gives
+the outcome of any other input: no expected value can be derived for it, and no relation or reference answers it.
 
 - **One case per equivalence partition.** Partition each input into classes the specification treats alike, valid and
   invalid; the classes do not overlap and none is empty. One value stands for its whole class. A second value from
@@ -260,19 +285,36 @@ form.
   prints, or a seed the test pins where the framework prints none. Each shrunk counterexample the tool ever found
   is added as an explicit example, so that the failure can be rerun by name. Ordinary runs explore fresh inputs; a
   pinned seed is for replaying a failure, not for every run.
+- **A relation between two results where no expected value can be stated for each input.** A metamorphic relation
+  transforms the input in a way the specification says changes the output in a known way or not at all, such as
+  reordering the rows or adding a column no rule reads; `blackbox-test-design` §4 lists the relations over the shape of
+  an input. A comparison of two paths runs one input through two paths the specification requires to agree: a batch call
+  over two records and the two single calls it replaces, a streaming decoder and the buffered one, a fast path and the
+  general path it short-cuts. The relation is the oracle, so a defect escapes it where the wrong results still satisfy
+  the relation. Where the specification gives the value for some input, a case with that value as a literal stands
+  beside the relation. The reviewer checks the transformation and the mapping from one output to the other against the
+  specification. The evidence that a violation of the relation fails the test is one of two: the relation was seen red
+  on the base commit (§1), or the code under test has a step where a defect would break the relation, such as a step
+  that only one path takes, or one whose input the transformation changes.
 - **A test on an open set when the change adds a member to one**: a constant to an enum, an implementation to an
   interface, an entry to a registry, a type to a mapping. The test enumerates the set from the code (`values()`, a
-  class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place
-  that enumerates it, so it fails on the next author who adds a member and handles it nowhere. Reading the set from
-  the code is right here: the set is the input, and the property is still stated by hand, as §5's row *Expected value
-  computed by the code under test* asks of the expected value. Where the compiler checks exhaustiveness (`match` on a
-  Rust enum, `switch` on a sealed type, a `never` check in TypeScript), rely on it and write no test.
+  class-path scan) and asserts the property every member has to satisfy, or compares the set with the second place that
+  enumerates it, so it fails on the next author who adds a member and handles it nowhere. Reading the set from the code
+  is right here: the set is the input, and the property is still stated by hand, as §5's row *Expected value computed by
+  the code under test* asks of the expected value. Where the compiler checks exhaustiveness (`match` on a Rust enum,
+  `switch` on a sealed type, a `never` check in TypeScript), rely on it and write no test. Where ordinary changes add
+  members, such as test files, migrations, or route handlers, a count or a list of them written into the test by hand
+  does not replace the enumeration, for the reasons and with the exceptions §9 gives.
 
 The partition set against the specification is a judgment no tool checks. Make it from the specification and the
-existing tests, state it in the pull request, and stop when every partition of the changed input has one case, every
-boundary of it has a case, every partition of a varied argument that the changed behavior distinguishes has one, and
-every feasible column and transition the change reached has one, counting the tests that already exist. Ask about a
-partition only where the specification leaves the expected behavior open.
+existing tests, and stop when every partition of the changed input has one case, every boundary of it has a case, every
+partition of a varied argument that the changed behavior distinguishes has one, and every feasible column and transition
+the change reached has one, counting the tests that already exist, and a run the change records where the repository's
+existing test harness cannot express the case. For a bug fix, each axis of the rule the bug broke counts as a changed
+input, except where the bug-fix paragraph of this section lets the explicit case alone be the test or names a case as an
+open defect. Name a partition in the commit message, the pull request description, or the ledger or fix record a review
+of the change is handed, only where the change leaves it untested, with the reason, or where the specification leaves
+its expected behavior open; ask about the second where the session has a user to ask.
 
 ## 5. A test that cannot fail
 
@@ -282,7 +324,7 @@ them first; a mutation run confirms most of them.
 | Shape | How it shows in the diff | Repair |
 | --- | --- | --- |
 | No assertion, or a print of the result in its place | No `assert`, `expect`, or `verify` after the act; a `print` or `console.log` of the value | Assert the value the behavior defines |
-| Expected value computed by the code under test, or by a helper that repeats its arithmetic | The expected operand calls production code; a loop builds both sides | A literal or a hand-derived fixture, checked against the specification, not pasted from the code's output |
+| Expected value computed by the code under test, or by a helper that repeats its arithmetic | The expected operand calls production code; a loop builds both sides | A literal or a hand-derived fixture, checked against the specification, not pasted from the code's output. A relation of §4's relation bullet is not this shape |
 | Assertion on a value the test itself supplied | The operand is a test-local object also used in setup, with no call on the unit between | Read the value back through the unit's interface |
 | The unit under test, or the collaborator the test names, replaced by a mock | The mock target is the symbol the test name or the diff changed; a spy on the unit; a partial mock | Remove the double, or move it below the side effect the test depends on |
 | An assertion on the mock | The operand is a configured return value; a `was called` check is the only assertion | Assert the unit's output; delete the assertion on the double. Where the call is the behavior (a notification sent, a row written), verify the recipient and the payload, as §6 allows |
@@ -292,6 +334,7 @@ them first; a mutation run confirms most of them.
 | A snapshot accepted unread | The snapshot file updated in the same commit as the behavior, with no note on what changed | Read it, name what changed and why, and narrow it to the output the behavior defines |
 | A regression test never seen red | No failing run on the base commit, by the author or by a test-first commit | The red run on the base commit (§1) |
 | An assertion that is never executed | The assert is not on the test's straight-line path: behind a condition that is false, in a loop over an empty collection, after an early return, inside a callback nothing invokes, or after a line in the same `try` block that throws first, with a `catch` that swallows it | Move the assertion to the top level of the test, or assert the condition that was supposed to hold before it (the collection is not empty, the callback ran); delete the swallowing `catch`, or assert on the exception |
+| A check over every member of a set the test selects by a glob, a path, or a package name, which also passes when the selection misses a member | A rule, a parser, or an assertion run over the files or classes a pattern selects, with no errors as its only expectation, or with the selection tied to the tree by a count written into the test | Compare the selection, as a set, with the same set enumerated another way (a directory walk, the version-control index, the registry the code reads), and report the members missing from either side. The second enumeration does not reuse the first one's pattern or matching code; if it does, both miss the same members, which is the row *Expected value computed by the code under test* applied to the selection. A selection that is the set's own definition, as `values()` or the registry itself, and an unfiltered scan of a directory owe only the check that the selection is not empty |
 
 Each repair can be gamed in turn, and the reviewer checks the second step too: an assertion added to satisfy the row
 *No assertion, or a print of the result in its place* can be a sanity check (*An assertion weakened until it passes*);
@@ -333,11 +376,12 @@ change detectors of §5 show themselves, so flag every test it touches and exami
 - **Assert the fields the behavior defines.** Compare a whole value only where the whole value is the behavior, such as
   a pure function's result, and keep at most one whole-equality test per common case. Whole-object equality on an
   entity fails the day an unrelated field is added.
-- **No logic on the path to an assertion.** No condition that decides whether an assertion runs, no loop or computed
-  string that produces the expected value. A condition that *is* the comparison (`if got != want { t.Errorf(…) }`) is
-  the assertion, and stays. A test with logic can be wrong in the same way as the code: an expected URL built by
-  concatenation hides the double slash the literal would show. A loop that feeds a table of cases to `t.Run` or a
-  parameterized runner is the runner, not logic: each row still carries its expected value as a literal.
+- **No logic on the path to an assertion that a reviewer cannot check against the specification.** No condition decides
+  whether an assertion runs, and no loop or concatenation computes the expected value: a test with such logic can be
+  wrong in the same way as the code, as an expected URL built by concatenation hides the double slash the literal would
+  show. What stays is code a reviewer checks at a glance or against the specification: the comparison (`if got != want {
+  t.Errorf(…) }`), a loop that feeds a table of literal cases to `t.Run` or to a parameterized runner, and the
+  transformation and the mapping of a relation of §4.
 - **Test the contract your code makes at its boundary, not the framework's mechanics.** That a router invoked a
   registered handler is the framework's test. A constructor, a getter, or a forwarding method earns a test only where
   it validates, defaults, derives, or causes a side effect.
@@ -347,17 +391,39 @@ change detectors of §5 show themselves, so flag every test it touches and exami
 ## 7. The failure report
 
 A failing test is read as a bug report by someone holding only the runner's output. Four things write that report,
-and each fact belongs in exactly one of them. Decide what each carries before writing the next.
+and each fact belongs in exactly one of them; the comment above the test is not part of it. Decide what each carries
+before writing the next.
 
 | Part | Carries | Not |
 | --- | --- | --- |
 | **The container** (class, module path, `describe` block, parent test) | The unit under test and the condition every test in it shares | A file name; a fact true of one test |
 | **The test name** (method, subtest, `it` string, parameterized case id) | The scenario and the expected outcome, so the failure line reads as a sentence: `a negative count is refused`. A test that holds a case with its controls states the rule they establish, and the case's partition where the rule has several tests: `a type variable is rejected only when its declared bound admits null` | A location (`testEnsureBytes`), an ordinal (`case 3`), an issue number, `and` or `but` joining the outcomes of two inputs or two scenarios (`rejects a negative count and accepts zero`) |
 | **The assertion** | The values: got and want, printed by an assertion built to print them, in the operand order the framework labels | A boolean wrapped around a comparison, which prints `true` and `false` or the expression text |
-| **The message** | The function and the input where the assertion cannot print them: `ensureBytes(-2147483648)` | The scenario the name states; the values the assertion prints; `failed` |
+| **The comment above the test**, read only by someone who opened the file | Usually nothing. Otherwise one or two sentences on why a test that looks as if it cannot fail exists, or where a part of the expected value comes from when the arguments do not show it | The name or the rows retold, headings between the rows of a table included; the role of an input (`the case`, `a control`); what the code did before the change; why the expected value is that value, which the message carries |
+| **The message** | The function and the input where the assertion cannot print them: `ensureBytes(-2147483648)`. Where the expected value would look wrong to a reader who knows the specification, also why it is that value, naming the specification it departs from or the release that returns it too, not the mechanism that produces it: `size() after clear(); 2.4 returns the size before clear as well, where Collection asks for 0` | The scenario the name states; the values the assertion prints; `failed` |
 
-The name is printed in the report; the comment above the test is read only once someone opens the file. So the
-comment may repeat the rule the message states, and the message may not repeat the name.
+The name, the values, and the message are printed in the report; the comment above the test is read only by someone
+who opened the file. So a fact the red-build reader needs goes in one of the four parts, never in the comment alone, and
+the message may not repeat the name.
+
+**Most tests need no comment.** Write one only for a question that someone who opened the file would still ask after
+reading the name, the rows, and the assertions: why a test that looks as if it cannot fail exists, or where a part of
+the expected value comes from when the arguments do not show it. One or two sentences. The comment does not:
+
+- restate the name or the rule the rows already show. A comment the reader could rebuild from the method name and the
+  case names carries nothing, and §3 of the doc-comment skill of the language (`javadoc-authoring` for Java) says the
+  same of any doc comment. A heading comment between the rows of a table or a method source (`// requests that are
+  retried`) restates the rows below it: name each row instead;
+- use this skill's working words. *Case*, *control*, *partition*, *act*, and *base commit* help the writer and the
+  reviewer choose the form of a test, and mean nothing to its reader. No comment, test name, case name, or message
+  labels an input as the case or a control: name what the input is (`an empty list`, `a trailing comment`), not its role;
+- narrate the change. That an input passed before the fix, that a guard was already right, or what the code used to
+  do belongs to the commit message. The comment on a regression test may carry one past-tense sentence of the defect,
+  where §1 of the doc-comment skill allows it;
+- explain why an expected value is what it is. That reason goes in the message (the table above), where the reader of
+  a failed build sees it before deciding which side to fix. Where a part of the expected value comes from the test's
+  own arguments or setup, such as a suffix an argument adds, is construction and may stay in the comment; why the
+  unit returns that value is the message's.
 
 - **Use the assertion that prints the operands.** `assertEquals(expected, actual)` prints both; `assertTrue(expected
   == actual)` prints `expected: <true> but was: <false>`, with or without a message, and leaves the reader to
@@ -374,6 +440,12 @@ comment may repeat the rule the message states, and the message may not repeat t
 - **Several assertions on one behavior report together.** `assertAll`, `expect.soft`, `t.Error`, and `EXPECT_*` show
   every failed assertion in one run; a hard abort (`t.Fatal`, `require`, `ASSERT_*`) is for the point after which
   continuing is meaningless, such as a nil result the next line dereferences.
+- **An expected value a reader would correct carries its reason in the message.** The signal is in the task or the
+  commit message: the value departs from the specification or the method's documentation, it stays as an earlier
+  release had it (`still`, `unchanged`, `as before`), or it is pinned rather than required. Write the reason into that
+  assertion's message, naming the specification or the release, and leave the comment above the test without it. A
+  reader of the failed build who knows the specification otherwise changes the expected value to what the
+  specification says and makes the test green against the behavior it keeps.
 - **Compare error semantics, not message strings.** Assert the exception type, the sentinel, or the code; match a
   message only on the part the behavior defines. A pinned message is a change detector for wording.
 - **A wait that fails reports what it waited for and the last state it saw.** `Timed out after 60 s waiting for the
@@ -404,8 +476,7 @@ them for a library this skill covers; the stack line of the repository's instruc
 documentation says them for any other. Where none says, break two cases on purpose and read what the report names, or
 cite the harness's source by file and line, and propose the answer for the stack line under §0's condition. The
 instructions may accept a form ahead of the harness, tests written as if it reported every mismatch or named each case,
-and every principle below then takes the line's answer. The change then proposes nothing about the harness for what the
-line accepts: no issue, no change, and no new stack line. A writer's preference for fewer tests is not such a line, and
+and every principle below then takes the line's answer. A writer's preference for fewer tests is not such a line, and
 neither is the shape of the neighboring tests. A test that asserts on the result of one act itself has no such fact to
 learn: it uses the grouped form that reports every failure (*Several assertions on one behavior report together*), each
 with a message that names its case where the assertion cannot, or, where the library has none, one comparison of the
@@ -424,14 +495,12 @@ of each entry open (§8). The reference file names the runner option that prints
      a second test whose name adds the case's partition. A case and its controls count as one case: a control that fails
      shows the case's setup wrong, so one hiding the other loses nothing. Where the act names a case only by position
      for some kind of mismatch, give each case a label where the harness offers one. Where it offers none, the test's
-     name is the only label, and the pull request names the label as a follow-up: a change to the harness where its
-     source is in the repository, an issue against the library otherwise, checked against its tracker. Recording that
-     the harness offers no label is not that proposal. Where the stack line already names the follow-up, or accepts the
-     tests as if the harness named each case, the pull request proposes nothing. A name that joins the outcomes of two
-     inputs with `and` or `but` names two tests. The reviewer checks: with two cases of the test broken, the report
-     names both, or the test holds one case; the two facts of the harness are cited from the reference, the stack line,
-     a run, or the harness's source; a form ahead of the harness is backed by the instructions and not by the writer or
-     the neighbors; every case a report names only by position carries a label or is proposed one.
+     name is the only label; where the harness's source is in the repository being changed, propose the label to the
+     user as a change to the harness, unless the stack line records that it offers none. A name that joins the outcomes
+     of two inputs with `and` or `but` names two tests. The reviewer checks: with two cases of the test broken, the
+     report names both, or the test holds one case; the two facts of the harness are cited from the reference, the stack
+     line, a run, or the harness's source; a form ahead of the harness is backed by the instructions and not by the
+     writer or the neighbors; every case a report names only by position carries a label where the harness offers one.
   2. **The reader sees each input whole, and the difference between two cases on one line.** Write what related cases
      share once: in one act's input where principle 3 puts the cases there; in a helper beside the tests that takes the
      varying value; as the rows of one table; or in the engine's per-test fixture, for the part no expectation depends
@@ -451,37 +520,39 @@ of each entry open (§8). The reference file names the runner option that prints
      run. Cases that differ in the structure of the input each write it out whole, or stand side by side in one act's
      input under principle 3; the copy is the price of an input the reader sees whole. An example-based case carries its
      input and its outcome as literals; a property-based test shows its generator and its property, and its failure
-     carries the reproducer (§4). The reviewer checks: no two cases have to be compared line by line to find what
-     differs; every line the expectation depends on is in the test body in one piece; every argument of a helper that
-     builds an input is a value, one key of a record, or the one whole fragment the helper wraps; no two helpers in the
-     file build the same thing with a few lines different.
+     carries the reproducer (§4). A relation test shows its input, the two results it compares, and the relation (§4).
+     The reviewer checks: no two cases have to be compared line by line to find what differs; every line the expectation
+     depends on is in the test body in one piece; every argument of a helper that builds an input is a value, one key of
+     a record, or the one whole fragment the helper wraps; no two helpers in the file build the same thing with a few
+     lines different.
   3. **A case that expects nothing stands with a control that expects something.** Silence establishes nothing on its
-     own, since it may come from the setup rather than from the rule. A silent case (nothing rejected, nothing
-     reported) has a nearest control that reports, and the two share one act's input where the unit evaluates several
-     inputs in one act and each on its own; otherwise they reach their setup through one helper. An act evaluates its
-     inputs on their own where each has the outcome it would have alone: an atomic batch that rolls back the valid
-     record with the rejected one does not, and neither does a compilation where one declaration changes what the
-     compiler infers for the next; there the inputs are separate cases. Where the unit takes one input per act (a
-     parser, a statement sent to a database), the case and its control are separate acts, and principle 1 places
-     them. A control is not a redundant case: §4's rule on a second value from one class does not reach an input whose
-     expectation holds on the base commit, and a rewrite keeps every such input. A new case joins an existing test
-     only where every input of that test is a control of the new case, with the existing expectations unchanged; a
-     test that already holds a case of its own takes no second case under an act that stops at the first mismatch
-     (principle 1), and the new test carries controls of its own. The reviewer checks: every control differs from its
-     case in one respect and its expectation holds on the base commit; with the other inputs removed from the act,
-     each expectation still holds; no input whose expectation held on the base was dropped by a rewrite.
+     own, since it may come from the setup rather than from the rule. A silent case (nothing rejected, nothing reported)
+     has a nearest control that reports, and the two share one act's input where the unit evaluates several inputs in
+     one act and each on its own; otherwise they reach their setup through one helper. An act evaluates its inputs on
+     their own where each has the outcome it would have alone: an atomic batch that rolls back the valid record with the
+     rejected one does not, and neither does a compilation where one declaration changes what the compiler infers for
+     the next; there the inputs are separate cases. Where the unit takes one input per act (a parser, a statement sent
+     to a database), the case and its control are separate acts, and principle 1 places them. A control is not a
+     redundant case: §4's rule on a second value from one class does not reach an input whose expectation holds on the
+     base commit. A rewrite keeps every input of the tests as it found them, a second value from one class included, and
+     each outcome asserted on that input unless the change alters it. A new case joins an existing test only where every
+     input of that test is a control of the new case, with the existing expectations unchanged; a test that already
+     holds a case of its own takes no second case under an act that stops at the first mismatch (principle 1), and the
+     new test carries controls of its own. The reviewer checks: every control differs from its case in one respect and
+     its expectation holds on the base commit; with the other inputs removed from the act, each expectation still holds;
+     a rewrite dropped no input of the tests as it found them, and no outcome asserted on that input that the change
+     does not alter.
   4. **The form follows the assertions.** Cases that run the same assertions are the rows of one table, the arguments
      of one parameterized test, or separate tests on one helper, and the file's neighbors choose among these (§9).
      Cases that need different assertions, one expecting a throw and one a returned value, are separate tests or
      subtests on one helper, or one table for each kind: a row field that selects the assertion is the condition that
      decides whether an assertion runs (§6). A table whose column can state only a weaker expectation than the case
      has, such as a boolean that means some error was returned, does not take that case; the case goes beside the
-     table, and the table keeps its rows and its assertions (§9). The reviewer checks: no row field or flag selects
-     which assertion a case runs; no case joined a table that asserts less than the case needs.
-
-  Where a form the harness already offers reports cases apart (a subtest or a parameterized case for separate acts, a
-  grouped assertion over the result of one act), use it and propose nothing; only a limitation no offered form removes
-  earns the follow-up of principle 1. The task files nothing.
+     table, and the table keeps its rows and its assertions (§9). A test whose act and assertions are those of a
+     parameterized test in the same change is a row of that test, even where its input was written to hold a case
+     beside its control (principle 3); the row's name says how its input differs. The reviewer checks: no row field or
+     flag selects which assertion a case runs; no case joined a table that asserts less than the case needs; no test
+     of the change repeats the act and assertions of a parameterized test of the change with another input.
 
 ## 8. Determinism
 
@@ -504,7 +575,7 @@ before the test is. Each cause below has one fix, and every cause but the last i
 
 - **DAMP over DRY.** The values an assertion depends on, the input that varies between cases and the expected value,
   appear in the test body, where the reader can check the test by inspection, since tests have no tests of their own. A
-  property-based test shows its generator and its property there instead (§7). A value hidden in `setUp`, in a loop, or
+  property-based test and a relation test show instead what §7 lists for them. A value hidden in `setUp`, in a loop, or
   in a file the test reads without showing is a mystery guest. Helpers and per-test fixtures construct value objects and
   infrastructure, and the part that related cases share (a request skeleton, a fixture record, a document with one
   varying value) is infrastructure. Where it is too long to repeat, it is written once, in one of the forms §7 lists:
@@ -516,16 +587,15 @@ before the test is. Each cause below has one fix, and every cause but the last i
   name, `accountWithBalance(5)`. A validation helper asserts one conceptual fact.
 - **A new test takes the shape of its neighbors.** Where the file writes one case per method, several cases in one
   source, or rows of a table, the new test does the same, since a file with two shapes is read twice. Where the
-  neighbors' shape breaks §7, the skill wins: the new test takes the form §7 asks for, and the pull request names the
-  principle. The usual such shapes are several cases in one act that stops at the first mismatch, a loop whose
-  assertion stops at the first failing row or whose report does not name the row, a long setup copied into every test,
-  and a silent case kept apart from its control. The neighbors' shape is not a stack line that accepts a form ahead of
-  the harness (§7). The neighbors stay as they are unless the task is to rewrite them, with one exception: the existing
-  test of the same rule. The new case joins it where §7's principle 3 lets the two share an act, or through a helper
-  both now call, with the existing expectations unchanged and the name restated for the rule; otherwise the new test
-  stands beside it and shares its setup through that helper. A reference file may name the ecosystem's idiom for a
-  table and say which new cases join it; any other case goes beside the table in the smallest form that asserts what
-  §5 to §7 ask, and the table keeps its rows.
+  neighbors' shape breaks §7, the skill wins: the new test takes the form §7 asks for. The usual such shapes are several
+  cases in one act that stops at the first mismatch, a loop whose assertion stops at the first failing row or whose
+  report does not name the row, a long setup copied into every test, and a silent case kept apart from its control. The
+  neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). The neighbors stay as they are
+  unless the task is to rewrite them, with one exception: the existing test of the same rule. The new case joins it
+  where §7's principle 3 lets the two share an act, or through a helper both now call, with the existing expectations
+  unchanged and the name restated for the rule; otherwise the new test stands beside it and shares its setup through
+  that helper. A reference file may name the ecosystem's idiom for a table and say which new cases join it; any other
+  case goes beside the table in the smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
@@ -533,11 +603,27 @@ before the test is. Each cause below has one fix, and every cause but the last i
   depends on (§7). Two helpers that build the same thing with a few lines different are the copied setup of §7 one level
   up, however many lines differ: the reader compares the bodies to learn which one a test needs. This holds for a helper
   the change itself added beside an existing one. A helper that assembles an input from pieces of syntax (§7) is neither
-  called by the new test nor copied: the new test writes its input out whole, leaves that helper and its callers as they
-  are, and the pull request says so.
+  called by the new test nor copied: the new test writes its input out whole, and leaves that helper and its callers as
+  they are.
 - **A new test goes beside the nearest existing test of the unit it exercises**, in the file or directory named for
   the code under test, not in a file named for the ticket or the author. A test class splits when its fixture no
   longer serves every test in it; a fixture with fields only some tests use is the signal.
+- **A test, or another member that ordinary changes add, is added or removed by a change to its own files.** Ordinary
+  changes add tests, cases, and fixture files, and in many repositories migrations or route handlers. A place that lists
+  or counts members kept in other files breaks this. Such places include a count asserted in a test, as in
+  `assert len(list(FIXTURES.glob("*.json"))) == 12`, and a suite's hand-written list of test classes. Others are an
+  index file that imports every test, a manifest of the cases, and the next free number of a test case. Two changes in
+  flight that each add a member conflict there, and a count that no longer matches names no member. Where the list is
+  how the tests run, a test left out of it stops running, and no failure names it. The table of a parameterized test
+  holds its cases rather than pointing at them, so it is not such a place. Let the harness find the tests by its naming
+  convention or a directory scan. Where a test has to know the set, it enumerates the set as §4's rule on an open set
+  asks. Where a count guarded a selection by a pattern, the test checks the selection as §5's row *A check over every
+  member of a set the test selects by a glob, a path, or a package name* asks. A count of members is not a value the
+  behavior defines, so that check replaces it without weakening the assertion. Two kinds of list stay. The first is the
+  registration that a harness, a build tool, or a framework requires because its configuration discovers nothing. The
+  build file shows this: no glob, `autotests = false` in `Cargo.toml`, or `add_test` without `gtest_discover_tests`. The
+  second is a list that the specification fixes or that records a reviewed interface, such as the codes a protocol
+  defines or an API snapshot. It changes only when the specification or the interface changes.
 - **Arrange, act, assert**, in that order, once. The act is the call on the unit, or the sequence of calls whose
   relation is the behavior (§7); §7's one-behavior rule follows from it.
 
@@ -547,10 +633,10 @@ The rules above fall into four buckets, and a review says which bucket each find
 
 | Bucket | Rules | What it takes |
 | --- | --- | --- |
-| **From the diff** | The shapes of §5; the robustness rules of §6; the report rules of §7; the file-visible causes of §8; placement and DAMP of §9; the boundary cases of §4 | Reading the test file and the diff |
+| **From the diff** | The shapes of §5; the robustness rules of §6; the report rules of §7; the file-visible causes of §8; placement and DAMP of §9; the shared places that §9's rule on adding a test names; the boundary cases of §4 | Reading the test file and the diff, and the build file for §9's shared places |
 | **A run of the suite, or a citation of the harness** | Red on the base commit; the random-order run; the run that starts from the state an earlier version left behind, or the run of the documented remedy on it, where no test starts from it (§3); the runs of a replaced mechanism's failures on its replacement, with both durations and outputs (§3); for a setting that now reaches another consumer, the names that consumer shares with the old ones, each cited by the file and line that reads it, and its run with a value users pass for the old ones, where no test calls, renders, or parses it with that value (§3); the other limits on the work a changed limit bounds, each cited by the file and line that sets it (§4); the uniqueness of parameterized names; a property test's reproducer; which inputs of a test are cases and which are controls, settled on the base commit (§7); whether one act reports every mismatch and names each case by content, for each kind of mismatch, where no reference, stack line, or documentation of the harness records it: the run with two cases broken, or the harness's source cited by file and line | A run you make and whose output you paste, or the file and line you cite |
 | **A tool's verdict** | The mutation verdict, read as the tool defines it; coverage as the non-signal it is | The tool's own report, scoped to the diff |
-| **A judgment** | The partition set against the specification; the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases of one test belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
+| **A judgment** | The partition set against the specification; the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step where a defect would break it (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases of one test belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
 
 ## 11. Review checklist
 
@@ -558,49 +644,63 @@ Run this over a test you wrote or one you are reviewing.
 
 - Which production change would make this test fail, and is it a bug rather than a decision (§1)?
 - For a regression test: was it seen red on the base commit (§1)?
-- Can the change alter behavior at all? If not, does the pull request say so; if it is a dependency bump, a
+- Is a bug fix tested over the rule the bug broke (§4)?
+- Does every relation that stands in for an expected value carry what §4's relation bullet asks of it (§4)?
+- Can the change alter behavior at all? If not, is no test written for it; if it is a dependency bump, a
   regeneration, or a build change, does the pull request name the surface the green suite covers (§3)?
 - For a change made for speed or memory, is the behavior preserved asserted, is the improvement measured where the
   repository measures or reported with its conditions, and is no wall-clock bound in a functional test (§3)?
-- Is the level named, and is it the smallest at which the behavior is observable through the unit's interface (§3)?
-- Is every existing test whose expectation moved named, with the behavior that moved with it (§3)?
+- Is the level the smallest at which the behavior is observable through the unit's interface, and where it differs
+  from the neighboring tests' or a larger owed test is not added, does the pull request say why (§3)?
+- Does every existing test whose expectation moved assert the behavior that moved, and where its hunk does not show
+  which, does the pull request name it (§3)?
 - Does a small test mock the boundary the change altered (§3)?
 - Where the change reads or replaces state an earlier version left behind, does a test or a run start from a copy
   taken from that version, with the outcome named: keeps working, migrates, or fails naming the remedy? Where the
   project does not automate the transition, is the documented remedy shown run on that state (§3, §4)?
-- Where the change replaces a mechanism, are the fault the old one met most often and, for a loop, the fault on which
-  one attempt waits longest run on the new one, each attempt counted at its call's own timeout and a deadline with its
-  overrun (§3)?
+- Where the change replaces a mechanism that waits or retries, are the fault the old one met most often and, for a loop,
+  the fault on which one attempt waits longest run on the new one, each attempt counted at its call's own timeout and a
+  deadline with its overrun (§3)?
 - Does the pull request state both durations and both outputs, and does a later failure get a deadline that holds at
   the old time to fail, last attempt included, and a quieter one the old output back, or a reason (§3)?
 - Where an existing setting now reaches another consumer, are the names it shares with the old consumers listed, and
   does a test or a run give it a value meant for the old ones, not only the documented example, with the effect
   asserted and, where the fix keeps that value out, the §7 control (§3)?
-- Is there one case per partition, as a test of its own or in a form §7 allows, each invalid partition alone, and a
-  case at each boundary and its neighbors (§4)?
+- Is there one case per partition the stopping rule of §4 counts, as a test of its own or in a form §7 allows, each
+  invalid partition alone, and a case at each boundary and its neighbors (§4)?
 - Where the change sets or moves a limit, is there a case just past each other limit on the same work, and one showing
   that the inner limit fires first at the defaults (§4)?
 - Where another argument can influence the changed behavior, is it varied, one case per partition the behavior
   distinguishes, and would each fail with the changed behavior wrong for that value alone (§4)?
-- Does the change add a member to an open set, and does a test enumerate the set from the code (§4)?
-- Do the partitions come from the specification, or from the branches of the code (§4)?
-- Any expected value computed by the code under test, or pasted from its output (§5)?
+- Does the change add a member to an open set, and does a test enumerate the set from the code, rather than compare
+  it with a count or a list written by hand, where ordinary changes add members (§4, §9)?
+- Do the partitions come from the specification, or from the branches of the code, and is a partition named only where
+  it is left untested or the specification leaves it open, in a place §4 lists?
+- Any expected value computed by the code under test, other than a relation of §4, or pasted from its output (§5)?
 - Any assertion on a value the test supplied, or on the mock where the call is not the behavior (§5)?
 - Is the unit under test, or the collaborator the test names, replaced by a double (§5)?
 - Any test whose only failure is an exception, where the contract defines a result, or whose assertion was weakened
   to pass (§5)?
+- Where a test checks every member of a set it selects by a glob, a path, or a package name, does it fail when the
+  selection misses a member, by comparing it with a second enumeration that does not reuse its pattern (§5)?
 - Any verification of a query, of call order, or of `no more interactions` that the contract does not define (§6)?
 - Any private name reached by reflection, a test-only export, or widened visibility (§6)?
 - Any mock of a type the repository does not own (§6)?
-- Any loop or concatenation that produces the expected value, or condition that decides whether an assertion runs (§6)?
+- Any logic on the path to an assertion that §6 does not keep?
 - Does the test name state the scenario and the outcome, or a location, or the outcomes of two inputs or scenarios
   joined by `and` or `but` (§7)?
 - Does the assertion print the operands, in the framework's order (§7)?
 - Do the grouping, error, and message forms come from the assertion library's reference, not the engine's (§0)?
-- Where the repository's instructions carry no stack line, was the line proposed in one sentence, to the user, in the
-  review, or in the pull request (§0)? Was an instructions file edited only after the user agreed, in its source where
-  the file is generated, and was none created unasked (§0)?
+- Was a stack line proposed only where the session established a fact about a harness that neither a reference nor the
+  existing line records, and then to the user alone, never in a pull request or a review (§0)? Was an instructions file
+  edited only after the user agreed, in its source where the file is generated, and was none created unasked (§0)?
 - Does the message repeat the name or the values, or say only `failed` (§7)?
+- Where an expected value would look wrong to a reader who knows the specification, does the message say why it is
+  that value, rather than a comment (§7)?
+- Does any comment above a test restate its name or rows, call an input a case or a control, or narrate the change;
+  and does every remaining comment answer a question the name, the rows, and the report leave open (§7)?
+- Does a test of the change share its act and assertions with a parameterized test of the change and differ only in
+  its input, where a row of that test would do (§7)?
 - Is there an act after an assert that starts an unrelated scenario (§7)?
 - Does each case fail on its own, under its own name: is every case that is a separate act a test, a row, or a subtest,
   or under a continuing assertion that names the row; do cases share one act only where it reports every mismatch and
@@ -611,21 +711,24 @@ Run this over a test you wrote or one you are reviewing.
 - Does a silent case share an act, or a helper, with a control that reports, and does each expectation of a shared act
   hold with the other inputs removed (§7)?
 - Does the reader see each input whole and the difference on one line: no two cases compared line by line; every line
-  the expectation depends on in the body in one piece; every argument of a helper that builds an input a value, one
-  key of a record, or the one whole fragment it wraps; input and outcome as literals in an example-based case, and the
-  generator and the property in a property-based one (§7)?
+  the expectation depends on in the body in one piece; every argument of a helper that builds an input a value, one key
+  of a record, or the one whole fragment it wraps; input and outcome as literals in an example-based case, the generator
+  and the property in a property-based one, and the two results and the relation in a relation test (§7)?
 - Does a row field or a flag select which assertion runs, or did a case join a table that asserts less than it needs
   (§7)?
-- Where the act names a case only by position, does each case carry a label the harness prints, or does the pull
-  request propose the label as the follow-up, unless the stack line already names it (§7)?
-- Did a rewrite drop an input whose expectation held on the base commit (§7)?
+- Where the act names a case only by position, does each case carry a label where the harness offers one (§7)?
+- Did a rewrite drop an input of the tests as it found them, or an outcome asserted on that input that the change does
+  not alter (§7)?
 - Any sleep, wall-clock read, unseeded random, real host, or unordered collection compared as a sequence (§8)?
 - Any expected value hidden in a fixture, a helper, or a file (§9)?
 - Is the new test beside the existing tests of the same unit, in the shape of its neighbors unless that shape breaks
   §7, joined to the existing test of the same rule where §7 lets them share an act or a helper, and on the file's
   helpers rather than on a new one that builds what an existing one builds with a few lines different (§9)?
+- Does adding or removing a test, or another member that ordinary changes add, edit a place that lists or counts
+  members kept in other files, such as a count, a suite list, an index, or a manifest? If so, is it a registration a
+  harness, a build tool, or a framework requires, or a list the specification or a reviewed interface fixes (§9)?
 - For each finding: which of the four buckets, and what settles it there: the diff, a run or a citation of the
-  harness, the tool's report, or a judgment stated in a sentence (§10)?
+  harness, the tool's report, or a judgment, stated where a reviewer would decide otherwise (§10)?
 
 ## 12. Worked examples
 
@@ -761,9 +864,8 @@ report still names each case.
 
 The harness lints one source and matches each `// expect:` marker against a finding on the next line. A finding on a
 line with no marker fails the test too, so a line without a marker expects no finding. The harness stops at the first
-marker without a finding and names it by line number, and it names an unexpected finding by line number too. It offers
-no label for a marker, so the report carries the test's name and a line. The repository's stack line records these facts
-and names the issue that asks the harness for a label, so the pull request does not propose the label again (§7).
+mismatch, and its report quotes the source line of that mismatch: the line under a marker that got no finding, or a
+line with a finding no marker expects.
 
 **Before**: the case and its control are two tests, and each carries its own copy of the class. The silent test
 establishes the rule only while the reporting one fires on the same source, and nothing keeps the two sources the same.
@@ -817,8 +919,44 @@ void aLocalIsReportedOnlyWhenNothingReadsIt() {
 }
 ```
 
-A helper `lintLocal(declaration, marker)` would also remove the copy, and it would hide the program behind a template:
-it assembles the source from two pieces of syntax, and the reader never sees the program whole.
+### A comment the report needed
+
+**Before**: the first sentence of the comment restates the name, the last labels a row for the reviewer, the row
+headings restate the rows, and the middle sentence, the only fact the red-build reader lacks, is not in the report.
+
+```java
+/**
+ * The size after clear is the size before it. This keeps the 2.4 behavior, not the
+ * Collection contract, which asks for 0. The empty cache is the control.
+ */
+@ParameterizedTest
+@CsvSource({
+    // an empty cache
+    "0, 0",
+    // a cache with entries keeps its size
+    "3, 3"})
+void sizeAfterClearIsTheSizeBeforeIt(int entries, int expected) {
+    LruCache cache = cacheWith(entries);
+    cache.clear();
+    assertEquals(expected, cache.size(), "size() after clear()");
+}
+```
+
+**After**: no comment, and the reason for the value is in the message.
+
+```java
+@ParameterizedTest
+@CsvSource({"0, 0", "3, 3"})
+void sizeAfterClearIsTheSizeBeforeIt(int entries, int expected) {
+    LruCache cache = cacheWith(entries);
+    cache.clear();
+    assertEquals(expected, cache.size(),
+        "size() after clear(); 2.4 returns the size before clear as well, where Collection asks for 0");
+}
+```
+
+A reader of the failed build who knows the contract would otherwise change the expected value to 0 and make the test
+green against the behavior it keeps.
 
 ### A report that says nothing
 

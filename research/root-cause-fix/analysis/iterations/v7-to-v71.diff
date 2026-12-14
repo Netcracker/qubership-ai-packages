@@ -1,0 +1,22 @@
+diff --git a/agent-packages/address-review/.apm/skills/address-review/SKILL.md b/agent-packages/address-review/.apm/skills/address-review/SKILL.md
+index 46383cc1..b969f253 100644
+--- a/agent-packages/address-review/.apm/skills/address-review/SKILL.md
++++ b/agent-packages/address-review/.apm/skills/address-review/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: address-review
+-description: Use when the user asks to address, fix, or work through the review findings of a pull or merge request they own — a review.json or ledger from a review skill, a pasted review report, or the open review threads and review bodies on the request. Assesses each claim, asks the user about intent and about the reviewers' proposals, fixes the wrong results that are there, or the subset the user names when invoking it, by root cause through root-cause-fix (classes, the layer that owns each property, a check that finds the members of a class), commits each class that changes behavior, then has the run's commits reviewed in a fresh context and by a final-review that checks every row of the ledger.
++description: Use when the user asks to address, fix, or work through the review findings of a pull or merge request they own — a review.json or ledger from a review skill, a pasted review report, or the open review threads and review bodies on the request. Assesses each claim, asks the user about intent and about the reviewers' proposals, fixes the wrong results that are there, or the subset the user names when invoking it, by root cause through root-cause-fix (classes, the layer that owns each property, a check that finds the members of a class), commits each class that changes behavior, then has the run's commits reviewed in a fresh context and by a final-review that checks the ledger's evidence.
+ ---
+ 
+ # Address the findings of a review
+@@ -158,7 +158,8 @@ evidence of each row this run wrote or changed supports its status: a row whose
+ a substantive finding. Its substantive findings are findings like any other. After a stop of step 5, no finding of this
+ step is fixed: each gets its row and goes to the hand-back. Otherwise, where a fix they prompt gets a new round by step
+ 5's rule, that round reviews it, within step 5's limit, and this step runs again over the commits since its last run;
+-any other fix gets neither.
++any other fix gets neither. A row that a later fix writes or changes is no reason to run it again: the hand-back names
++the rows written after its last run, with the evidence the fix's tests or runs give them.
+ 
+ ## 7. The hand-back
+ 

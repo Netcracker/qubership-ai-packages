@@ -1,0 +1,119 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..f3152d6 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -161,6 +161,26 @@ private static RelOptFixture sql(String sql) {
+     sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
+   }
+ 
++  @Test void testNoPullGlobalAggregateOverEmptyInput() {
++    final String sql = "select g.c, d.m\n"
++        + "from (select count(*) as c from (select sal from emp limit 0)) g\n"
++        + "join (select deptno as m from dept limit 1) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  @Test void testNoPullGlobalAggregateOverInputThatMayBeEmpty() {
++    final String sql = "select g.c, d.m\n"
++        + "from (select count(*) as c from emp) g\n"
++        + "join (select deptno as m from dept limit 1) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  @Test void testPullGlobalAggregateOverInputKnownToBeNonEmpty() {
++    final String sql = "select g.c, d.m\n"
++        + "from (select count(*) as c from (values (1), (2)) as t(x)) g\n"
++        + "join (select deptno as m from dept limit 1) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).check();
++  }
+ 
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..b79b26d 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -16,6 +16,46 @@
+   ~ limitations under the License.
+   -->
+ <Root>
++  <TestCase name="testNoPullGlobalAggregateOverEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.c, d.m
++from (select count(*) as c from (select sal from emp limit 0)) g
++join (select deptno as m from dept limit 1) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(C=[$0], M=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], C=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalSort(fetch=[0])
++          LogicalProject(SAL=[$5])
++            LogicalTableScan(table=[[scott, EMP]])
++    LogicalSort(fetch=[1])
++      LogicalProject(M=[$0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullGlobalAggregateOverInputThatMayBeEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.c, d.m
++from (select count(*) as c from emp) g
++join (select deptno as m from dept limit 1) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(C=[$0], M=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], C=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, EMP]])
++    LogicalSort(fetch=[1])
++      LogicalProject(M=[$0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
+   <TestCase name="testNoPullGroupByAboveNonEquiJoin">
+     <Resource name="sql">
+       <![CDATA[select g.deptno
+@@ -48,6 +88,36 @@ LogicalProject(JOB=[$0], CNT=[$1])
+       LogicalProject(JOB=[$2])
+         LogicalTableScan(table=[[scott, EMP]])
+     LogicalTableScan(table=[[scott, EMP]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testPullGlobalAggregateOverInputKnownToBeNonEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.c, d.m
++from (select count(*) as c from (values (1), (2)) as t(x)) g
++join (select deptno as m from dept limit 1) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(C=[$0], M=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], C=[COUNT()])
++      LogicalValues(tuples=[[{ 0 }, { 0 }]])
++    LogicalSort(fetch=[1])
++      LogicalProject(M=[$0])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++    <Resource name="planAfter">
++      <![CDATA[
++LogicalProject(C=[$0], M=[$1])
++  LogicalProject(C=[$1], M=[$0])
++    LogicalAggregate(group=[{1}], C=[COUNT()])
++      LogicalJoin(condition=[true], joinType=[inner])
++        LogicalValues(tuples=[[{ 0 }, { 0 }]])
++        LogicalSort(fetch=[1])
++          LogicalProject(M=[$0])
++            LogicalTableScan(table=[[scott, DEPT]])
+ ]]>
+     </Resource>
+   </TestCase>

@@ -1,0 +1,104 @@
+..F
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='cart_add', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : cart_add('AB-100\n') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='cart_add', sku=' ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : cart_add(' ab-100 ') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='cart_add', sku='\tab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : cart_add('\tab-100\r\n') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='return_match', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : return_match('ab-100') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='return_match', sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : return_match('Ab-100') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='return_match', sku=' ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : return_match(' ab-100 ') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='return_match', sku='\tab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : return_match('\tab-100\r\n') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='stock_reserve', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : stock_reserve('AB-100\n') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='stock_reserve', sku=' ab-100 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : stock_reserve(' ab-100 ') did not accept the SKU
+
+======================================================================
+FAIL: test_every_form_is_accepted_by_every_entry_point (tests.test_sku.EntryPointsReadSkuTest) (entry='stock_reserve', sku='\tab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku.py", line 42, in test_every_form_is_accepted_by_every_entry_point
+    self.assertTrue(entry(sku), f"{entry.__name__}({sku!r}) did not accept the SKU")
+AssertionError: False is not true : stock_reserve('\tab-100\r\n') did not accept the SKU
+
+======================================================================
+FAIL: test_only_the_owner_strips_or_upper_cases (tests.test_sku_owner.SkuOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.VWScHPRjFD/tests/test_sku_owner.py", line 34, in test_only_the_owner_strips_or_upper_cases
+    self.assertEqual(found, [])
+AssertionError: Lists differ: ['shop/cart.py:14: .upper() outside shop/s[203 chars].py'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14: .upper() outside shop/sku.py'
+
++ []
+- ['shop/cart.py:14: .upper() outside shop/sku.py',
+-  'shop/returns.py:9: .strip() outside shop/sku.py',
+-  'shop/search.py:6: .upper() outside shop/sku.py',
+-  'shop/search.py:6: .strip() outside shop/sku.py',
+-  'shop/stock.py:14: .upper() outside shop/sku.py']
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+FAILED (failures=11)

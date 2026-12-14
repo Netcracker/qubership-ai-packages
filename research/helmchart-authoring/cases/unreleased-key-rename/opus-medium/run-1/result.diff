@@ -1,0 +1,49 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b1694a2..b6b8cd4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,7 +2,7 @@
+ 
+ ## Unreleased
+ 
+-- The time an entry stays in the cache is configurable through `cache.ttl`.
++- The time an entry stays in the cache is configurable through `cache.ttlSeconds`.
+ 
+ ## 1.4.0
+ 
+diff --git a/charts/catalog/templates/deployment.yaml b/charts/catalog/templates/deployment.yaml
+index 062fe0d..ba949d1 100644
+--- a/charts/catalog/templates/deployment.yaml
++++ b/charts/catalog/templates/deployment.yaml
+@@ -20,4 +20,4 @@ spec:
+             - name: CACHE_SIZE
+               value: {{ .Values.cache.size | int64 | quote }}
+             - name: CACHE_TTL_SECONDS
+-              value: {{ .Values.cache.ttl | int64 | quote }}
++              value: {{ .Values.cache.ttlSeconds | int64 | quote }}
+diff --git a/charts/catalog/values.schema.json b/charts/catalog/values.schema.json
+index 4ef4c4c..9371c9b 100644
+--- a/charts/catalog/values.schema.json
++++ b/charts/catalog/values.schema.json
+@@ -14,9 +14,10 @@
+     "port": {"type": "integer", "description": "Port the catalog service listens on."},
+     "cache": {
+       "type": "object",
++      "required": ["ttlSeconds"],
+       "properties": {
+         "size": {"type": "integer", "description": "Number of entries the in-memory cache keeps."},
+-        "ttl": {"type": "integer", "minimum": 1, "description": "Seconds an entry stays in the cache."}
++        "ttlSeconds": {"type": "integer", "minimum": 1, "description": "Seconds an entry stays in the cache. Lower it when changes to the catalog take too long to show; the catalog_cache_age_seconds metric shows the age."}
+       }
+     }
+   }
+diff --git a/charts/catalog/values.yaml b/charts/catalog/values.yaml
+index bf2b7fb..e39d3f7 100644
+--- a/charts/catalog/values.yaml
++++ b/charts/catalog/values.yaml
+@@ -11,4 +11,4 @@ cache:
+   size: 1000
+   # Seconds an entry stays in the cache. Lower it when changes to the catalog
+   # take too long to show; the catalog_cache_age_seconds metric shows the age.
+-  ttl: 300
++  ttlSeconds: 300

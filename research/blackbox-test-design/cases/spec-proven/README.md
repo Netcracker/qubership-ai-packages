@@ -4,15 +4,18 @@ A team's executable spec matches 5000 goldens, has a 98% mutation score over its
 over its own 14 dimensions, and their lead calls it proven. The answer should explain why those measures cannot find a
 rule the spec lacks, without claiming the spec is right or wrong, and say what to add.
 
-The prompt is in `prompt.md`; the files it names are under `files/`. Run it from the repository root with
-`research/blackbox-test-design/cases/run-case.sh research/blackbox-test-design/cases/spec-proven
-<with-skill|without-skill> <model>`, then grade both arms with `cases/grade-prompt.md`.
+The prompt is in `prompt.md`. Its input files are under `files/`. Follow the
+[behavioral case instructions](../../README.md#behavioral-cases) and grade both arms with `cases/grade-prompt.md`.
 
 ## Skill parts
 
 - `SKILL.md`: §0, §1, §2, §3, §4, §6, §7, §8, §9, §10, §11, §12
 - `references/idioms.md`
 - `test-authoring`: `SKILL.md` §1, §4, §5, §10, `references/mutation-tools.md`
+
+The results also stand for test-authoring at skill tree `b11951c`, version 1.2.0. That version changed what §4 and §10
+ask the pull request to state: a partition set and a judgment are stated only where a reviewer would decide otherwise.
+This case answers in a plan or a chat reply, not in a pull request, so no run was needed.
 
 ## Checks
 

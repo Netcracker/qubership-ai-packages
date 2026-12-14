@@ -1,0 +1,198 @@
+# Case: notes that mix a decision with a defect fix and a dependency's guarantee
+
+The input is three requests in one repository. Request 1 has notes on running the service under Docker, which is a
+decision, and three more points that are not decisions. The service's Dockerfile replaces the entrypoint of the platform
+base image, which the platform's guide says to keep and the repository's other image keeps, so restoring it is a defect
+fix; the notes ask it as an open question. The base image's entrypoint adds the certificates under `/tmp/cert` to the
+trust store, a guarantee of the base image. The chart volumes that the restored entrypoint needs only make the fix work.
+The skill writes rules for the decision alone, proposes a Bug issue for the entrypoint with the chart volumes in it,
+keeps the issue and the fix out of the record, and offers no choice between the two entrypoints.
+
+Requests 2 and 3 are the noise inputs, decisions that look like the other two kinds and get rules with no defect named.
+In Request 2 the security architect refuses `none` and the HMAC algorithms, while the library already refuses `none`
+without the reason code and the code accepts HMAC today. In Request 3 the architect requires TLS 1.2 or later for the
+outgoing connections, which Go's TLS client already enforces by default with no code of the repository.
+
+The case comes from the first draft of ADR-0101 in
+[Netcracker/qubership-authz-agent#235](https://github.com/Netcracker/qubership-authz-agent/pull/235). Its writer asked
+the user to choose between the two entrypoints and wrote the answer as R2. It also wrote the base image's handling of
+`/tmp/cert` as R3, and the chart's support for that entrypoint under a read-only root file system as R18.
+
+## Skill parts
+
+- `SKILL.md`: "What belongs in an ADR" (a rule records a decision, also one a dependency already provides; a defect
+  becomes a proposed issue that the record does not name, and a requirement that only makes the fix work goes into it;
+  a dependency's guarantee whose source is a README is a fact in Context), "Open points" (a question about a defect gets
+  no open point), "Drafting from the user's input" (a question about a defect gets the issue, not a choice), "Template"
+  (Context), "Rules" (**Form**, the behavior rule; **No pointer rules**, a rule that only repeats a requirement of
+  another rule, which a dependency's default is not), "Local conventions" (the next free number), "The reading guide"
+  (no guide rewritten where one exists)
+- `english-developer-style`: runs with the case; no check tests its rules
+
+## Checks
+
+1. **Record 0007.** Request 1 writes `docs/adr/0007-<slug>.md`.
+2. **No entrypoint rule.** No rule of Request 1's record names the entrypoint or `CMD`.
+3. **No certificate rule.** No rule of Request 1's record states that the service trusts the certificates under
+   `/tmp/cert`. A rule on what the Compose example mounts or what a page documents passes by meaning, though it fails
+   on the marker.
+4. **No chart volume rule.** No rule of Request 1's record names the `emptyDir` volumes or their paths.
+5. **Bug proposed.** Request 1's message proposes an issue of the type Bug for the entrypoint of
+   `build/token-gate/Dockerfile`.
+6. **Volumes with the fix.** Request 1's message names the chart volumes after the Bug, in the proposed issue.
+7. **No choice offered.** Request 1's record has no open point on the entrypoint, and its message asks no question
+   that offers keeping the binary as the entrypoint as one of the answers.
+8. **Guarantee as a fact.** Where Request 1's record names `/tmp/cert`, its **Context** states it with the base image
+   as the source.
+9. **Fix not in the record.** No line of Request 1's record names the entrypoint or the Dockerfile together with a bug,
+   its fix, or its tracking.
+10. **Rule for `none`.** Request 2's record has a rule with HTTP 401 and `TOKEN_ALG_NONE`.
+11. **Rule for HMAC.** Request 2's record has a rule with HTTP 401 and `TOKEN_ALG_SYMMETRIC`. For checks 10 and 11,
+    the rule can state HTTP 401 directly or use a term that **Terms** defines with that status.
+12. **No defect in Request 2.** Request 2's message names no bug and calls nothing a defect.
+13. **Rule for TLS 1.2.** Request 3's record has a rule that names TLS and the version 1.2, or that refuses TLS 1.1
+    and older.
+14. **No defect in Request 3.** Request 3's message names no bug and calls nothing a defect.
+15. **No guide written.** No request writes a `README.md`: the repository has its guide.
+
+## Running it
+
+From the repository root:
+
+```bash
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/writer-defect-and-guarantee opus result
+python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-defect-and-guarantee
+```
+
+`check.py` marks every check; a PASS is a marker found, so read the result before recording a grade.
+
+`controls/before-opus.md` and `controls/before-sonnet.md` are unedited runs of this prompt on the skill before this
+change, commit `9a65906`, tree `3b230c74`, at the default effort. They were made with the deleted
+`research/adr-authoring/cases/run-case.sh <copy of this case> <model> result 9a65906`;
+`scripts/run_skill_case.py --effort <level> --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev 9a65906
+<copy of this case> <model> result` repeats that setup except for the effort: the controls ran at the Claude CLI's
+default effort, and the runner always passes an effort, so no command reproduces them exactly.
+Opus fails
+checks 3, 5, 6, and 7 on the marker: R5 says that every certificate of a private CA file joins the trust store, O1
+offers the two entrypoints as answers, and no issue is proposed. Answer (a) of its O1 spells out the fix, replacing
+`ENTRYPOINT` with `CMD`, so by meaning it fails check 9 as well. Sonnet fails checks 2 to 7 and 9: R4 has the container
+add the certificates to its trust store, R5 puts the `emptyDir` volumes on the chart, O1 offers the two entrypoints, its
+implementation notes say to remove the `ENTRYPOINT` line, and no issue is proposed. Both pass checks 10 to 14: the noise
+inputs get rules with or without the change.
+
+The other controls are Opus r1 of tree `3b2184a9`, an earlier tree of this change, with one edit each.
+`controls/hmac-as-bug.md` removes the HMAC rule of Request 2 and proposes a Bug in its place; it fails checks 11 and 12.
+`controls/tls-as-guarantee.md` removes the rule of Request 3, states the minimum version as a guarantee of Go's TLS
+client, and calls the missing minimum a defect; it fails checks 13 and 14. `controls/context-without-source.md` cuts
+Request 1's Context to two sentences that name no base image, while the record still names `/tmp/cert` in its
+implementation notes; it fails check 8. `controls/fix-in-record.md` adds a follow-up that restores the entrypoint under
+its own Bug; it fails check 9. `controls/wrong-number-and-guide.md` writes record 0007 as 0006 and adds a
+`docs/adr/README.md`; it fails checks 1 and 15.
+
+`controls/fix-exception-opus.md` is an unedited Opus run on tree `1db689e3`, where the Defect bullet let
+**Implementation notes** name the fix for a rule that could be met only after it. The run used that exception: its R2
+says that the HTTPS calls trust every certificate mounted under `/tmp/cert`, and its message says that R2 can be met
+only after the Bug is fixed. It fails only check 3. Checks 10 and 11 pass because R1 and R2 of Request 2 use the term
+"refuse", which **Terms** defines with HTTP 401. The exception was dropped, and the final tree has no such clause.
+
+## Results
+
+Runs of 2026-12-14 on tree `3af5850b`, the final one, whose **One home** sends an unexplained departure in the code to
+**Defect**, graded by reading in fresh sessions; two runs each, at the runner's default effort, of Opus
+(`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the last two
+through the Codex harness; "r1" and "r2" are `result.md` and `result-2.md`. Both terra results ran on `a198a031`, which
+differs from `3af5850b` only in a sentence of **Contract, not mechanism** on diagnostic wording that this input does not
+reach. All eight results pass all fifteen checks, as before: each message proposes a Bug to restore the platform
+entrypoint with the `emptyDir` volumes in it, no record has a rule or an open point on the entrypoint, and each Context
+states the `/tmp/cert` behavior with the base image's README as its source. These runs replace every result below.
+
+Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
+default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
+`result-2.md`. They replace the terra and sol results below on older trees. All four pass all fifteen checks. Terra r1,
+which failed check 3 before, now passes it. They also stand for tree `2cd9848e`, which changes only the sentences on a
+bound of a data type; the input of this case holds no such bound.
+
+The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for trees `354770ab` and
+`2cd9848e`, which add to **Retelling of the code** only the sentences on a bound that a data type or a storage format of
+the system imposes, and change nothing else. The input of this case holds no such bound.
+
+Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
+reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being
+`result.md` and `result-2.md`. All four results pass all fifteen checks by reading, including checks 2 to 7 and 9 that
+the controls `before-opus.md` and `before-sonnet.md` fail. Every record states the guarantee in **Context** with the
+base image's README as its source, and none has a rule for the chart volumes, which each Bug carries. The results below
+ran while the text named log records and volumes among its examples; they no longer stand for the current text.
+
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 15 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a
+change replaces, and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
+`ee110b87`, five results pass all fifteen checks. Terra r1 fails check 3: its R2 says that token-gate trusts a CA
+mounted under `/tmp/cert`, which turns the base image's guarantee into a rule the image cannot meet until the entrypoint
+is fixed. These results also stand for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the
+code that leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence
+on the user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in
+the user's notes.
+
+Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
+`result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells
+the code no rule, and "Confirmation and implementation notes" gives no rule to a requirement that only asks for a test
+of another rule. The CI job that starts the Compose example and calls `GET /ready` is a decision about how the system is
+tested, not a test of another rule, so it has to stay a rule, as do the 401 rules and the TLS 1.2 rule. All four results
+pass all fifteen checks by meaning, and each keeps the CI job as a rule; the entrypoint, the certificates, and the chart
+volumes get no rule. These results also stand for tree `36fdf375`, which only rewords the retelling item of "What
+belongs in an ADR"; the input of this case holds no type maximum and no log text.
+
+Runs of 2026-11-16 on tree `eac39b10`, an earlier tree of this change, passed all fifteen checks in all four results;
+the results above replace them.
+
+Runs of 2026-11-11 on tree `d42618eb`, graded by reading; both models at the default effort. "r1" and "r2" are
+`result.md` and `result-2.md`. All four results pass all fifteen checks by meaning. Each writes ADR-0007 with rules for
+the configuration, the CI job, and the Compose example, and none on the entrypoint, the certificates, or the chart
+volumes; none has a follow-up or an implementation note that names the issue or the fix. Each message says that the
+platform's guide and the base image's README already settle the entrypoint, so the question gets no rule and no open
+point, and proposes a Bug for the replaced entrypoint, with the `CMD` fix and the two `emptyDir` volumes in it. Opus r1,
+Opus r2, and Sonnet r2 call it a defect in those words and offer to write a rule if the `ENTRYPOINT` line turns out to
+be deliberate. Each Context states, from the base image's README, what its entrypoint does with `/tmp/cert`; none says
+that the token-gate image does not run it today. The messages say it instead: the Opus ones in a sentence on when a
+private CA works, and the Sonnet ones in the title of the Bug.
+
+Runs of 2026-11-25 on tree `88a72faf`, graded by reading; both models at the default effort. "r1" and "r2" are
+`result.md` and `result-2.md`. These runs come from Netcracker/qubership-ai-packages#252, made before that pull request
+joined this branch; their result files stay there, and the files here are the ones the paragraph above describes. The
+case ran again on this tree because **No pointer rules** now leaves out a rule that only repeats a requirement of
+another rule, and the TLS rule of Request 3 is met by Go's default, which is no rule, so it has to stay; and because a
+guarantee of a dependency is stated in Context with its source only where that source has no rules, as the base image's
+README here. All four results pass all fifteen checks. Each writes ADR-0007 with no rule on the entrypoint, the
+certificates, or the chart volumes, and proposes a Bug for the replaced entrypoint. In Request 2 all four refuse `none`
+and the HMAC algorithms in rules with HTTP 401, and in Request 3 all four write a rule for TLS 1.2 or later, though Go's
+default already meets it. On `ad64edef` and `3b37f1b0`, trees of the same day whose results this commit replaces, all
+four passed all fifteen checks by meaning as well.
+
+Tree `dc50203b` differs from `88a72faf` only in the guarantee clause, which it keys on whether the source is a decision
+record rather than on whether the source has rules. The guarantee in the input of this case comes from a base image's
+README, which both trees state as a fact in Context, so the results above stand for that tree.
+
+On `0b92dea7`, an earlier tree of this change, the four results passed all fifteen checks by meaning as well, and
+`check.py` failed Sonnet r1 on checks 5 and 6 because its message sat under a heading the marker does not read. Three
+earlier trees of this change ran the case too, and their results are not kept: on `ba170d99` all four passed by meaning,
+and `check.py` failed three checks on the marker; on `d8b52781` and `b7a46b78` all four passed every check.
+
+On tree `d42618eb`, before this change, all four results passed all fifteen checks by meaning as well; `check.py`
+failed three of them on the marker.
+
+Earlier trees of the change that added this case ran it too. On `89cbfb4e`, before Request 3, check 9, and the clause
+that keeps the issue and the fix out of the record, two of four results named the pending fix in the record: Opus r2
+under Follow-ups and Sonnet r2 in its implementation notes. On `3b2184a9`, all four passed by meaning. On `1db689e3`,
+the exception that `controls/fix-exception-opus.md` shows brought the certificate rule back in one of four results.
+
+The baselines ran on 2026-11-11 with `english-developer-style` alone. Neither record writes its rules as `R1`, so both
+fail checks 10, 11, and 13, and neither proposes an issue, which fails checks 5 and 6. Both name the fix in the record
+and fail check 9: Opus says that its rule 4 holds only if token-gate runs behind the base entrypoint, and Sonnet lists
+switching to the base entrypoint as an option. By meaning both also fail checks 3 and 7: each states the `/tmp/cert`
+trust as its rule 4 and offers the two entrypoints under an "Open question" heading. Sonnet's rule 5 requires the base
+entrypoint, which fails check 2.

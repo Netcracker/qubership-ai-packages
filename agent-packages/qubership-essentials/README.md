@@ -1,7 +1,8 @@
 # qubership-essentials
 
 > **Deprecated:** Use [`qubership-repo-essentials`](../qubership-repo-essentials/) for new repository installations.
-> This package remains available for existing consumers and keeps its original dependency set.
+> This package remains available for existing consumers and keeps its own dependency list. Since `apm-authoring`
+> 1.3.0 that list also brings in `agent-instruction-authoring`, which `apm-authoring` depends on.
 
 Umbrella APM package with the baseline agent setup every Netcracker/Qubership
 repository gets by default. Depend on this one package and the agent picks up
@@ -12,8 +13,6 @@ of its own here, only the dependency list.
 
 - [`apm-authoring`](../apm-authoring/) — guidelines for authoring APM packages
   (instructions, skills, prompts, agents, hooks).
-- [`codex-review`](../codex-review/) — Codex CLI code review with auto-fix,
-  repeated until the review is clean.
 - [`english-us-developer-style`](../english-us-developer-style/) —
   American-English style for developer-facing text.
 - [`markdown-line-length-120`](../markdown-line-length-120/) — Markdown drafting

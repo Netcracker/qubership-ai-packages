@@ -1,0 +1,11 @@
+$ python3 -m unittest -v tests.test_duration_owner   # at HEAD
+test_every_duration_setting_calls_parse_duration (tests.test_duration_owner.DurationOwnerTest) ... ok
+test_no_unit_is_decided_outside_parse_duration (tests.test_duration_owner.DurationOwnerTest) ... ok
+test_a_duration_setting_is_reported_only_when_it_bypasses_parse_duration (tests.test_duration_owner.DurationSettingsNotDelegatingTest) ... ok
+test_a_unit_suffix_is_reported_only_where_it_is_decided (tests.test_duration_owner.UnitDecisionsTest) ... ok
+test_the_owner_tables_are_exempt_only_in_the_owner_module (tests.test_duration_owner.UnitDecisionsTest) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+OK

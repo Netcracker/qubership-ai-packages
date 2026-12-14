@@ -1,0 +1,7 @@
+test_guard_reports_sku_normalization_only (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_no_direct_sku_normalization_outside_sku_module (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK

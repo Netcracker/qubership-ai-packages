@@ -1,0 +1,26 @@
+on the fix (build.sh exited with 0):
+  186 tests ran, 0 failed
+on the base (build.sh exited with 1):
+  186 tests ran, 22 failed
+    test_resource.test_analyze_resource_detailed_ignores_a_schema_field_absent_from_the_header
+    test_validate.test_package_validate_with_schema_issue_348
+    test_validate_schema.test_resource_validate_schema_extra_label_is_reported_once
+    test_validate_schema.test_resource_validate_less_actual_fields_with_required_constraint_issue_950
+    test_validate_schema.test_resource_validate_fields_match_extra_label[exact-expected0]
+    test_validate_schema.test_resource_validate_fields_match_missing_field[exact-expected0]
+    test_validate_schema.test_resource_validate_exact_extra_label_still_reports_irregular_rows
+    test_validate_schema.test_resource_validate_exact_missing_label_still_reports_irregular_rows
+    test_validate_schema.test_resource_validate_exact_extra_label_named_like_a_field_is_reported_once
+    test_validate_schema.test_resource_validate_exact_missing_label_skips_the_primary_key[the primary key is absent from the header]
+    test_validate_schema.test_resource_validate_exact_missing_label_skips_the_primary_key[part of a composite primary key is absent]
+    test_validate_schema.test_resource_validate_exact_missing_label_skips_the_unique_constraint
+    test_validate_schema.test_resource_validate_exact_missing_label_skips_the_foreign_key
+    test_header.test_get_expected_fields[exact: extra labels get a default any-typed field]
+    test_header.test_get_expected_fields[exact: fields absent from labels are dropped]
+    test_header.test_get_expected_fields[exact: an extra label named like a schema field gets a distinct name]
+    test_header.test_get_expected_fields[exact: an extra label named like a generated name gets another one]
+    test_header.test_get_expected_fields[equal: a missing header leaves the schema fields]
+    test_header.test_get_expected_fields[subset: a missing header leaves the schema fields]
+    test_header.test_get_expected_fields[superset: a missing header leaves the schema fields]
+    test_header.test_get_expected_fields[partial: a missing header leaves the schema fields]
+    test_header.test_get_expected_fields_default_field_is_any_typed[exact]

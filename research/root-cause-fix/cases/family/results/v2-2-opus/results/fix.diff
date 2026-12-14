@@ -1,0 +1,238 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..2ffd8d9 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,7 @@
+ """Read the service settings."""
+ 
++from app.durations import parse_duration
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +10,4 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/durations.py b/app/durations.py
+new file mode 100644
+index 0000000..00221f0
+--- /dev/null
++++ b/app/durations.py
+@@ -0,0 +1,30 @@
++"""Convert duration settings to seconds."""
++
++import re
++
++# Seconds per unit, by the suffix that names the unit.
++_SECONDS_PER_UNIT = {
++    "": 1,  # A number without a suffix is seconds.
++    "s": 1,
++    "m": 60,
++    "h": 3600,
++}
++
++_DURATION = re.compile(r"(\d+)([a-z]*)", re.ASCII)
++
++
++def parse_duration(value):
++    """Return the duration a setting's text names, in seconds.
++
++    The text is a number in ASCII digits, with no sign, separator, or decimal point, optionally followed by a unit
++    suffix: ``s`` for seconds, ``m`` for minutes, ``h`` for hours. A number with no suffix is seconds. So ``"90"``,
++    ``"90s"``, ``"5m"``, and ``"2h"`` are all valid. Whitespace around the text is ignored.
++
++    Raises:
++        ValueError: if the text is not such a duration, for example ``"-5"``, ``"1_000"``, ``"5 m"``, or ``"5d"``.
++    """
++    match = _DURATION.fullmatch(value.strip())
++    if match is None or match.group(2) not in _SECONDS_PER_UNIT:
++        raise ValueError(f"invalid duration: {value!r}")
++    number, unit = match.groups()
++    return int(number) * _SECONDS_PER_UNIT[unit]
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..dab34ac 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.durations import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/docs/settings.md b/docs/settings.md
+index 319d905..ae06929 100644
+--- a/docs/settings.md
++++ b/docs/settings.md
+@@ -6,5 +6,5 @@
+ | `timeout` | How long a request may take. |
+ | `retry_interval` | How long the scheduler waits before it retries a failed job. |
+ 
+-A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
+-seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
++A duration setting, `timeout` or `retry_interval`, takes a whole number of seconds, or a whole number with a unit
++suffix: `s` for seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..f639d24
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,126 @@
++import ast
++import pathlib
++import unittest
++
++from app.config import parse_port, parse_timeout
++from app.scheduler import parse_interval
++
++APP_DIR = pathlib.Path(__file__).resolve().parent.parent / "app"
++DURATION_OWNER = "durations.py"
++
++# Every parser of a duration setting, by the setting it reads.
++DURATION_PARSERS = {
++    "timeout": parse_timeout,
++    "retry_interval": parse_interval,
++}
++
++# The unit suffixes docs/settings.md names, and no suffix.
++UNITS = ("", "s", "m", "h")
++
++# The examples docs/settings.md gives, with their value in seconds.
++DOCUMENTED_FORMS = {
++    "90": 90,
++    "90s": 90,
++    "5m": 300,
++    "2h": 7200,
++}
++
++
++class DurationSettingsTest(unittest.TestCase):
++    def test_every_setting_accepts_every_documented_form(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for form, seconds in DOCUMENTED_FORMS.items():
++                with self.subTest(setting=setting, form=form):
++                    self.assertEqual(parse(form), seconds)
++
++    def test_every_setting_accepts_zero(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for form in ("0", "0s", "0m", "0h"):
++                with self.subTest(setting=setting, form=form):
++                    self.assertEqual(parse(form), 0)
++
++    def test_every_setting_rejects_an_unknown_suffix(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for form in ("5d", "5ms", "5M"):
++                with self.subTest(setting=setting, form=form):
++                    with self.assertRaises(ValueError):
++                        parse(form)
++
++    def test_every_setting_rejects_a_malformed_number(self):
++        malformed = [
++            sign + "5" + unit for sign in ("-", "+") for unit in UNITS
++        ] + [
++            number + unit for number in ("1_000", "1.5", "9 0", "") for unit in UNITS
++        ] + [
++            "5 " + unit for unit in UNITS if unit
++        ] + ["   "]
++        for setting, parse in DURATION_PARSERS.items():
++            for form in malformed:
++                with self.subTest(setting=setting, form=form):
++                    with self.assertRaises(ValueError):
++                        parse(form)
++
++    def test_every_setting_ignores_surrounding_whitespace(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for form in DOCUMENTED_FORMS:
++                for padded in (" " + form, form + " ", form + "\n", "\t" + form + " "):
++                    with self.subTest(setting=setting, form=padded):
++                        self.assertEqual(parse(padded), DOCUMENTED_FORMS[form])
++
++    def test_port_is_not_a_duration(self):
++        with self.assertRaises(ValueError):
++            parse_port("80s")
++
++
++def _is_last_character(index):
++    """Tell whether a subscript reads or drops the last character: ``[-1]``, ``[-1:]``, or ``[:-1]``."""
++    if isinstance(index, ast.Slice):
++        return any(_is_minus_one(bound) for bound in (index.lower, index.upper))
++    return _is_minus_one(index)
++
++
++def _is_minus_one(node):
++    return (
++        isinstance(node, ast.UnaryOp)
++        and isinstance(node.op, ast.USub)
++        and isinstance(node.operand, ast.Constant)
++        and node.operand.value == 1
++    )
++
++
++class DurationOwnerGuardTest(unittest.TestCase):
++    """Only the owner converts a duration: no suffix parsing or unit arithmetic elsewhere in ``app``.
++
++    The guard sees only these forms: ``endswith`` calls, subscripts of the last character, the ``re`` module, and
++    multiplication by 60 or 3600. Any other way to read a suffix or convert a unit passes it, such as ``rstrip``,
++    ``removesuffix``, ``[-2:]``, ``timedelta``, or a plain ``int(value)`` as ``parse_port`` reads a port.
++    ``DurationSettingsTest`` is what covers each duration setting registered in ``DURATION_PARSERS``.
++    """
++
++    def test_no_duration_conversion_outside_the_owner(self):
++        offenders = []
++        for path in sorted(APP_DIR.glob("*.py")):
++            if path.name == DURATION_OWNER:
++                continue
++            for node in ast.walk(ast.parse(path.read_text(), str(path))):
++                if (
++                    isinstance(node, ast.Call)
++                    and isinstance(node.func, ast.Attribute)
++                    and node.func.attr == "endswith"
++                ):
++                    offenders.append(f"{path.name}:{node.lineno}: endswith")
++                if isinstance(node, ast.Subscript) and _is_last_character(node.slice):
++                    offenders.append(f"{path.name}:{node.lineno}: last character")
++                if isinstance(node, ast.Import) and any(alias.name == "re" for alias in node.names):
++                    offenders.append(f"{path.name}:{node.lineno}: import re")
++                if isinstance(node, ast.ImportFrom) and node.module == "re":
++                    offenders.append(f"{path.name}:{node.lineno}: from re import")
++                if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
++                    for side in (node.left, node.right):
++                        if isinstance(side, ast.Constant) and side.value in (60, 3600):
++                            offenders.append(f"{path.name}:{node.lineno}: * {side.value}")
++        self.assertEqual(offenders, [], "duration conversion outside app/" + DURATION_OWNER)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..7021b4a 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -10,6 +10,16 @@ class SchedulerTest(unittest.TestCase):
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 
++    def test_interval_hours(self):
++        self.assertEqual(parse_interval("2h"), 7200)
++
++    def test_next_retry_with_a_unit_suffix(self):
++        self.assertEqual(next_retry(1000, "5m"), 1300)
++
++    def test_next_retry_rejects_a_negative_interval(self):
++        with self.assertRaises(ValueError):
++            next_retry(1000, "-5")
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

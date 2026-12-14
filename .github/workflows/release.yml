@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
       - name: Check tag matches marketplace version
@@ -31,6 +31,11 @@ jobs:
             echo "Push $expected_tag, or update apm.yml before tagging."
             exit 1
           fi
+      # Since APM 0.38.1, pack fails when an apm.yml dependency is not installed under apm_modules/.
+      - name: Install the locked APM dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uvx --python 3.15 --from apm-cli --with-requirements requirements.txt apm install --frozen --only apm
       - name: Validate the index
         run: uvx --python 3.15 --from apm-cli --with-requirements requirements.txt apm pack --check-versions --check-clean --dry-run
       - name: Publish the GitHub Release

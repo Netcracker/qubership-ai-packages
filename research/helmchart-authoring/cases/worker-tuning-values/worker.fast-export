@@ -1,0 +1,148 @@
+blob
+mark :1
+data 112
+apiVersion: v2
+name: worker
+description: The queue worker.
+type: application
+version: 2.3.0
+appVersion: "2.3.0"
+
+blob
+mark :2
+data 573
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ printf "%v-worker" .Release.Name | quote }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ printf "%v-worker" .Release.Name | quote }}
+  template:
+    metadata:
+      labels:
+        app: {{ printf "%v-worker" .Release.Name | quote }}
+    spec:
+      containers:
+        - name: worker
+          image: {{ printf "%v:%v" .Values.image.repository .Values.image.tag | quote }}
+          env:
+            - name: WORKER_QUEUE_URL
+              value: {{ required "queue.url must be set" .Values.queue.url | quote }}
+
+blob
+mark :3
+data 610
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["image", "queue"],
+  "properties": {
+    "global": {"type": "object"},
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": {"type": "string", "description": "Image repository."},
+        "tag": {"type": "string", "description": "Image tag."}
+      }
+    },
+    "queue": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": {"type": "string", "description": "Address of the queue the worker polls. The render fails without it."}
+      }
+    }
+  }
+}
+
+blob
+mark :4
+data 200
+image:
+  repository: registry.example.com/worker
+  tag: "2.3.0"
+
+queue:
+  # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+  # Required: the render fails without it.
+  url: ""
+
+blob
+mark :5
+data 1289
+// Command worker polls a queue and processes its messages in batches.
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"strconv"
+	"time"
+)
+
+type config struct {
+	queueURL     string
+	pollInterval time.Duration
+	batch        int
+}
+
+// loadConfig reads the worker's settings from the environment. WORKER_QUEUE_URL is required;
+// WORKER_POLL_INTERVAL (a Go duration, default 30s) and WORKER_BATCH (default 100) are optional.
+func loadConfig() (config, error) {
+	c := config{pollInterval: 30 * time.Second, batch: 100}
+	c.queueURL = os.Getenv("WORKER_QUEUE_URL")
+	if c.queueURL == "" {
+		return c, fmt.Errorf("WORKER_QUEUE_URL must be set")
+	}
+	if v, ok := os.LookupEnv("WORKER_POLL_INTERVAL"); ok {
+		d, err := time.ParseDuration(v)
+		if err != nil || d <= 0 {
+			return c, fmt.Errorf("WORKER_POLL_INTERVAL=%q is not a positive duration", v)
+		}
+		c.pollInterval = d
+	}
+	if v, ok := os.LookupEnv("WORKER_BATCH"); ok {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return c, fmt.Errorf("WORKER_BATCH=%q is not a positive integer", v)
+		}
+		c.batch = n
+	}
+	return c, nil
+}
+
+func main() {
+	c, err := loadConfig()
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("polling %s every %s, %d messages at a time", c.queueURL, c.pollInterval, c.batch)
+	for {
+		time.Sleep(c.pollInterval)
+	}
+}
+
+blob
+mark :6
+data 35
+module example.com/worker
+
+go 1.23
+
+reset refs/heads/main
+commit refs/heads/main
+mark :7
+author Fixture <fixture@example.invalid> 1795168800 +0000
+committer Fixture <fixture@example.invalid> 1795168800 +0000
+data 14
+Release 2.3.0
+M 100644 :1 charts/worker/Chart.yaml
+M 100644 :2 charts/worker/templates/deployment.yaml
+M 100644 :3 charts/worker/values.schema.json
+M 100644 :4 charts/worker/values.yaml
+M 100644 :5 cmd/worker/main.go
+M 100644 :6 go.mod
+

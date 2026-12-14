@@ -1,0 +1,54 @@
+..F..F..F..........
+======================================================================
+FAIL: test_encoding_none_is_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-8w5q6im4/session/tests/test_encoding.py", line 52, in test_encoding_none_is_reported
+    self.assertEqual(check_source(source), [1, 2, 3, 4])
+AssertionError: Lists differ: [] != [1, 2, 3, 4]
+
+Second list contains 4 additional elements.
+First extra element 0:
+1
+
+- []
++ [1, 2, 3, 4]
+
+======================================================================
+FAIL: test_io_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-8w5q6im4/session/tests/test_encoding.py", line 36, in test_io_open_without_encoding_is_reported
+    self.assertEqual(check_source("import io\nio.open('a.txt', 'w')\n"), [2])
+AssertionError: Lists differ: [] != [2]
+
+Second list contains 1 additional elements.
+First extra element 0:
+2
+
+- []
++ [2]
+?  +
+
+
+======================================================================
+FAIL: test_method_open_without_encoding_is_reported (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-8w5q6im4/session/tests/test_encoding.py", line 39, in test_method_open_without_encoding_is_reported
+    self.assertEqual(check_source("p.open('w')\n"), [1])
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.049s
+
+FAILED (failures=3)

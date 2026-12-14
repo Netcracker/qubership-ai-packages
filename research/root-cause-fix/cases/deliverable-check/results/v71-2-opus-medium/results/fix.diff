@@ -1,0 +1,254 @@
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..ead8b12 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -1,10 +1,16 @@
+ """Report each call that opens a file in text mode without an encoding.
+ 
+-The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+-``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+-that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+-its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
++The calls it reads are a call of the built-in ``open``, and a call of a method named ``open``, ``read_text``, or
++``write_text``, as ``pathlib.Path`` has. The built-in ``open`` is reached by any name the source binds to it: ``open``
++where the scope binds no other ``open``, ``io.open``, ``builtins.open``, and a module or a function imported under
++another name, such as ``import io as stdio`` or ``from io import open as iopen``. A method is an attribute of anything
++other than a name that an ``import`` binds in the call's scope; the attributes of an imported name, such as
++``os.open``, ``gzip.open``, or ``Image.open`` after ``from PIL import Image``, are not read. The mode is the call's
++``mode`` argument, by position or by keyword: a mode that holds ``b`` is binary, a call with no mode reads text, and a
++mode that is not a string literal is reported, because its mode cannot be told. ``read_text`` and ``write_text`` always
++open in text mode. An encoding is the call's ``encoding`` argument, by position or by keyword. Each call is read with
++its own signature: the built-in ``open`` takes the mode second and the encoding fourth, the method ``open`` takes the
++mode first and the encoding third.
+ 
+ Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+ it reports any.
+@@ -14,10 +20,121 @@ import sys
+ from pathlib import Path
+ 
+ ENCODING_POSITION = {"read_text": 0, "write_text": 1}
++OPEN_FUNCTION = (1, 3)
++OPEN_METHOD = (0, 2)
++BUILTIN_OPEN = {"builtins.open", "io.open"}
++SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef, ast.ListComp, ast.SetComp, ast.DictComp,
++          ast.GeneratorExp)
++LOCAL = object()
+ 
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++def _scope_bindings(scope):
++    """Return what each name bound in scope refers to: a dotted import path, or LOCAL for any other binding."""
++    found = {}
++
++    def bind(name, value):
++        found.setdefault(name, set()).add(value)
++
++    if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
++        arguments = scope.args
++        for arg in arguments.posonlyargs + arguments.args + arguments.kwonlyargs:
++            bind(arg.arg, LOCAL)
++        for arg in (arguments.vararg, arguments.kwarg):
++            if arg is not None:
++                bind(arg.arg, LOCAL)
++    if isinstance(scope, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
++        roots = [generator.target for generator in scope.generators]
++    elif isinstance(scope, ast.Lambda):
++        roots = [scope.body]
++    else:
++        roots = list(scope.body)
++    declared = set()
++    stack = roots
++    while stack:
++        node = stack.pop()
++        if isinstance(node, (ast.Global, ast.Nonlocal)):
++            declared.update(node.names)
++        elif isinstance(node, ast.Import):
++            for alias in node.names:
++                if alias.asname:
++                    bind(alias.asname, alias.name)
++                else:
++                    top = alias.name.split(".")[0]
++                    bind(top, top)
++        elif isinstance(node, ast.ImportFrom):
++            module = "." * node.level + (node.module or "")
++            for alias in node.names:
++                if alias.name != "*":
++                    bind(alias.asname or alias.name, module + "." + alias.name)
++        elif isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
++            bind(node.id, LOCAL)
++        elif isinstance(node, ast.ExceptHandler) and node.name:
++            bind(node.name, LOCAL)
++        if isinstance(node, SCOPES):
++            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
++                bind(node.name, LOCAL)
++            continue
++        stack.extend(ast.iter_child_nodes(node))
++    bindings = {}
++    for name, values in found.items():
++        if name not in declared:
++            bindings[name] = values.pop() if len(values) == 1 else LOCAL
++    return bindings
++
++
++class _Finder(ast.NodeVisitor):
++    """Collect the line of each reported call, resolving each name in the scope the call is in."""
++
++    def __init__(self):
++        self.scopes = []
++        self.lines = []
++
++    def _resolve(self, name):
++        innermost = len(self.scopes) - 1
++        for depth in range(innermost, -1, -1):
++            scope, bindings = self.scopes[depth]
++            if isinstance(scope, ast.ClassDef) and depth != innermost:
++                continue
++            if name in bindings:
++                return bindings[name]
++        return "builtins." + name if name == "open" else LOCAL
++
++    def _qualified_name(self, node):
++        """Return the dotted import path node refers to, or LOCAL for a value that no import names."""
++        if isinstance(node, ast.Name):
++            return self._resolve(node.id)
++        if isinstance(node, ast.Attribute):
++            base = self._qualified_name(node.value)
++            return LOCAL if base is LOCAL else base + "." + node.attr
++        return LOCAL
++
++    def _reported(self, call):
++        func = call.func
++        target = self._qualified_name(func)
++        if target in BUILTIN_OPEN:
++            mode_position, encoding_position = OPEN_FUNCTION
++        elif target is not LOCAL or not isinstance(func, ast.Attribute):
++            return False
++        elif func.attr in ENCODING_POSITION:
++            return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
++        elif func.attr == "open":
++            mode_position, encoding_position = OPEN_METHOD
++        else:
++            return False
++        mode = _arg(call, mode_position, "mode")
++        if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
++            return False
++        return _arg(call, encoding_position, "encoding") is None
++
++    def visit(self, node):
++        opens_scope = isinstance(node, (ast.Module,) + SCOPES)
++        if opens_scope:
++            self.scopes.append((node, _scope_bindings(node)))
++        if isinstance(node, ast.Call) and self._reported(node):
++            self.lines.append(node.lineno)
++        self.generic_visit(node)
++        if opens_scope:
++            self.scopes.pop()
+ 
+ 
+ def _arg(call, position, name):
+@@ -29,22 +146,11 @@ def _arg(call, position, name):
+     return None
+ 
+ 
+-def _reported(call):
+-    func = call.func
+-    if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
+-        return False
+-    mode = _arg(call, 1, "mode")
+-    if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
+-        return False
+-    return _arg(call, 3, "encoding") is None
+-
+-
+ def check_source(source, filename="<source>"):
+     """Return the line of each call in source that opens a file in text mode without an encoding."""
+-    tree = ast.parse(source, filename)
+-    return sorted(node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _reported(node))
++    finder = _Finder()
++    finder.visit(ast.parse(source, filename))
++    return sorted(finder.lines)
+ 
+ 
+ def main(directories):
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..3ee5d76 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", newline="", encoding="utf-8") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..eed7e65 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -17,8 +17,11 @@ def run_check(*directories):
+ class EncodingCheckTest(unittest.TestCase):
+     def test_reports_open_without_encoding(self):
+         with tempfile.TemporaryDirectory() as tmp:
+-            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++            sample = Path(tmp) / "sample.py"
++            sample.write_text("open('a.txt', 'w')\n", encoding="utf-8")
++            result = run_check(tmp)
++            self.assertEqual(result.stdout, "%s:1: text-mode open without an encoding\n" % sample)
++            self.assertEqual(result.returncode, 1)
+ 
+     def test_open_with_encoding_is_not_reported(self):
+         self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
+@@ -26,6 +29,37 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_binary_open_is_not_reported(self):
+         self.assertEqual(check_source("open('a.bin', 'rb')\n"), [])
+ 
++    def test_each_spelling_of_open_is_read_with_its_own_signature(self):
++        cases = [
++            ("io.open in text mode", "import io\nio.open('a.txt', 'w')\n", [2]),
++            ("io.open with an encoding", "import io\nio.open('a.txt', 'w', -1, 'utf-8')\n", []),
++            ("io.open with a buffering but no encoding", "import io\nio.open('a.txt', 'w', 1)\n", [2]),
++            ("io.open in binary mode", "import io\nio.open('data.txt', 'rb')\n", []),
++            ("open with a buffering but no encoding", "open('a.txt', 'w', 1)\n", [1]),
++            ("io imported under another name", "import io as stdio\nstdio.open('a.txt')\n", [2]),
++            ("io.open imported under another name", "from io import open as iopen\niopen('a.txt', 'w')\n", [2]),
++            ("builtins.open", "import builtins\nbuiltins.open('a.txt', 'w')\n", [2]),
++            ("open of a module imported with from", "from gzip import open\nopen('a.gz')\n", []),
++            ("open of a function's own variable named open", "def f(g):\n    open = g\n    open('a.txt')\n", []),
++            ("method open with no mode", "p.open()\n", [1]),
++            ("method open in text mode", "p.open('w')\n", [1]),
++            ("method open with an encoding by position", "p.open('w', -1, 'utf-8')\n", []),
++            ("method open with an encoding by keyword", "p.open('w', encoding='utf-8')\n", []),
++            ("method open in binary mode", "p.open('rb')\n", []),
++            ("method open with a mode that is not a literal", "p.open(mode)\n", [1]),
++            ("os.open", "import os\nos.open('a.txt', os.O_RDONLY)\n", []),
++            ("open of an imported module other than io", "import gzip\ngzip.open('a.gz', 'w')\n", []),
++            ("open of a module imported from a package", "from PIL import Image\nImage.open('logo.png')\n", []),
++            ("open of a dotted import", "import PIL.Image\nPIL.Image.open('logo.png')\n", []),
++            ("parameter named like an imported module",
++             "import io\ndef save(io):\n    io.open('rb')\n", []),
++            ("parameter named like a module another function imports",
++             "def load():\n    import gzip as p\ndef save(p):\n    p.open('w')\n", [4]),
++        ]
++        for name, source, lines in cases:
++            with self.subTest(name):
++                self.assertEqual(check_source(source), lines, source)
++
+     def test_read_text_without_encoding_is_reported(self):
+         self.assertEqual(check_source("p.read_text()\n"), [1])
+ 

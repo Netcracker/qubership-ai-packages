@@ -1,0 +1,12 @@
+task: retrykit
+arm: trigger
+harness: claude
+model: sonnet
+effort: medium
+exit: 0
+cost_usd: 0.74
+turns: 2
+duration_s: 13
+tool_calls: 15
+loads: english-developer-style@2, pythondoc-authoring@3, test-authoring@4, telemetry-authoring@5, change-description-authoring@12, final-review@13 (sub)
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-retrykit-sz5q14he

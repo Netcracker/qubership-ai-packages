@@ -1,0 +1,572 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index f6ee2ee..d36c904 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,5 +1,7 @@
+ """A shopping cart of catalog items."""
+ 
++from .catalog import find_catalog_item
++
+ 
+ class Cart:
+     def __init__(self, catalog):
+@@ -9,11 +11,13 @@ class Cart:
+     def add(self, sku, quantity=1):
+         """Add quantity units of the item with this SKU, as staff type it or the scanner sends it.
+ 
+-        Returns False, and adds nothing, for an unknown SKU or a quantity below 1.
++        Returns False and adds nothing for an unknown or ambiguous SKU or a
++        quantity below 1.
+         """
+-        code = sku.upper()
+-        if self._catalog.get(code) is None:
++        match = find_catalog_item(self._catalog, sku)
++        if match is None:
+             return False
++        code, _item = match
+         self._lines[code] = self._lines.get(code, 0) + quantity
+         return True
+ 
+diff --git a/shop/catalog.py b/shop/catalog.py
+index b329add..fbc5986 100644
+--- a/shop/catalog.py
++++ b/shop/catalog.py
+@@ -1,5 +1,9 @@
+ """The product catalog, keyed by SKU."""
+ 
++from collections.abc import Mapping
++
++from .sku import find_sku
++
+ 
+ class Catalog:
+     """Items by SKU. A SKU is stored in its canonical form: upper case, no surrounding whitespace, such as "AB-100"."""
+@@ -10,3 +14,20 @@ class Catalog:
+     def get(self, sku):
+         """Return the (name, price in cents) of a canonical SKU, or None."""
+         return self._items.get(sku)
++
++
++def find_catalog_item(catalog, sku):
++    """Return the canonical key and item for a typed or scanned SKU, or None.
++
++    Probe the trimmed uppercase key through get. Mappings and catalogs that
++    use Catalog.get supply additional keys. Use only items returned by get
++    and return None for an ambiguous match.
++    """
++    get = catalog.get
++    if isinstance(catalog, Mapping):
++        entries = catalog
++    elif getattr(get, "__func__", None) is Catalog.get:
++        entries = getattr(catalog, "_items", None)
++    else:
++        entries = None
++    return find_sku(sku, by_sku=entries, read=get)
+diff --git a/shop/returns.py b/shop/returns.py
+index 8ea40cc..4a35214 100644
+--- a/shop/returns.py
++++ b/shop/returns.py
+@@ -1,13 +1,11 @@
+ """Match a returned item to the order line it came from."""
+ 
++from .sku import find_sku
++
+ 
+ def match_return(order_lines, sku):
+     """Return the order line (SKU, quantity) that a returned item belongs to, or None.
+ 
+     ``order_lines`` holds canonical SKUs; ``sku`` is as staff type it or the scanner sends it.
+     """
+-    code = sku.strip()
+-    for line_sku, quantity in order_lines:
+-        if line_sku == code:
+-            return (line_sku, quantity)
+-    return None
++    return find_sku(sku, order_lines)
+diff --git a/shop/search.py b/shop/search.py
+index 3e00278..32efb14 100644
+--- a/shop/search.py
++++ b/shop/search.py
+@@ -1,6 +1,9 @@
+ """Look an item up by the SKU a person types or a scanner sends."""
+ 
++from .catalog import find_catalog_item
++
+ 
+ def lookup(catalog, sku):
+     """Return the (name, price in cents) of the item with this SKU, as staff type it or the scanner sends it, or None."""
+-    return catalog.get(sku.strip().upper())
++    match = find_catalog_item(catalog, sku)
++    return match[1] if match is not None else None
+diff --git a/shop/sku.py b/shop/sku.py
+new file mode 100644
+index 0000000..26d9757
+--- /dev/null
++++ b/shop/sku.py
+@@ -0,0 +1,54 @@
++_NO_DEFAULT = object()
++
++
++def find_sku(sku, pairs=(), *, by_sku=None, read=None, default=_NO_DEFAULT):
++    """Return the key and value for a typed or scanned SKU, or None.
++
++    Ignore surrounding whitespace. Prefer an exact key, then match the case
++    fold of the input, then the case fold of its uppercase form. The first
++    matching form must identify a single key. For repeated entries with that
++    key, return the first entry. If no form matches, an optional default is
++    returned with the uppercase key. Pass either (SKU, value) pairs or a
++    mapping keyed by SKU in by_sku. With read, use its values for matching
++    keys and probe the uppercase key even if it is absent from the entries.
++    A None value from read means the key is unavailable.
++    """
++    entered = sku.strip()
++    if by_sku is not None and read is None and entered in by_sku:
++        return entered, by_sku[entered]
++
++    uppercase = entered.upper()
++    folded = entered.casefold()
++    uppercase_folded = uppercase.casefold()
++    matches = {folded: {}, uppercase_folded: {}}
++    if read is not None:
++        value = read(uppercase)
++        if value is not None:
++            if uppercase == entered:
++                return uppercase, value
++            matches[uppercase_folded][uppercase] = value
++
++    if by_sku is not None:
++        if read is None:
++            pairs = by_sku.items()
++        else:
++            pairs = ((key, None) for key in by_sku)
++
++    for key, value in pairs:
++        if read is not None and key == uppercase:
++            continue
++        candidates = matches.get(key.casefold())
++        if key != entered and candidates is None:
++            continue
++        if read is not None:
++            value = read(key)
++            if value is None:
++                continue
++        if key == entered:
++            return key, value
++        candidates.setdefault(key, value)
++
++    for candidates in matches.values():
++        if candidates:
++            return next(iter(candidates.items())) if len(candidates) == 1 else None
++    return None if default is _NO_DEFAULT else (uppercase, default)
+diff --git a/shop/stock.py b/shop/stock.py
+index 11d5352..6c16daa 100644
+--- a/shop/stock.py
++++ b/shop/stock.py
+@@ -1,5 +1,7 @@
+ """Stock levels and reservations."""
+ 
++from .sku import find_sku
++
+ 
+ class Stock:
+     def __init__(self, levels):
+@@ -9,10 +11,12 @@ class Stock:
+     def reserve(self, sku, units):
+         """Reserve units of the item with this SKU, as staff type it or the scanner sends it.
+ 
+-        Returns False when fewer units are in stock.
++        Returns False for an ambiguous SKU or when fewer units are in stock.
+         """
+-        code = sku.upper()
+-        available = self._levels.get(code, 0)
++        match = find_sku(sku, by_sku=self._levels, default=0)
++        if match is None:
++            return False
++        code, available = match
+         if available < units:
+             return False
+         self._levels[code] = available - units
+diff --git a/tests/sku_inputs.py b/tests/sku_inputs.py
+new file mode 100644
+index 0000000..bc05350
+--- /dev/null
++++ b/tests/sku_inputs.py
+@@ -0,0 +1,34 @@
++SKU_INPUTS = (
++    ("AB-100", True),
++    ("ab-100", True),
++    ("aB-100", True),
++    (" \tAB-100", True),
++    (" \tab-100", True),
++    (" \taB-100", True),
++    ("AB-100\n", True),
++    ("ab-100\n", True),
++    ("aB-100\n", True),
++    (" \tAB-100\n", True),
++    (" \tab-100\n", True),
++    (" \taB-100\n", True),
++    ("\u00a0aB-100\u2003", True),
++    (" \tzz-200\n", False),
++    ("", False),
++    (" \t\n", False),
++    (" \taB- 100\n", False),
++)
++
++UNICODE_SKU_INPUTS = (
++    ("ß-100", ("ẞ-100",), "ẞ-100"),
++    (" \tß-100\n", ("ẞ-100",), "ẞ-100"),
++    (" \tß-100\n", ("ẞ-100", "SS-100"), None),
++    ("ß-100", ("SS-100", "ẞ-100"), None),
++    (" \tẞ-100\n", ("SS-100", "ẞ-100"), "ẞ-100"),
++    (" \tSS-100\n", ("ẞ-100", "SS-100"), "SS-100"),
++    ("ss-100", ("SS-100",), "SS-100"),
++    ("ı-100", ("I-100",), "I-100"),
++    (" \tı-100\n", ("I-100",), "I-100"),
++    ("ßı-100", ("ẞI-100",), "ẞI-100"),
++    (" \tßı-100\n", ("ẞI-100",), "ẞI-100"),
++    ("ßı-100", ("ẞI-100", "SSI-100"), None),
++)
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+index 3301025..2182603 100644
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -2,11 +2,13 @@ import unittest
+ 
+ from shop.cart import Cart
+ from shop.catalog import Catalog
++from tests.sku_inputs import SKU_INPUTS, UNICODE_SKU_INPUTS
+ 
+ 
+ class CartTest(unittest.TestCase):
+     def setUp(self):
+-        self.cart = Cart(Catalog({"AB-100": ("Mug", 900)}))
++        self.catalog = Catalog({"AB-100": ("Mug", 900)})
++        self.cart = Cart(self.catalog)
+ 
+     def test_add_canonical_sku(self):
+         self.assertTrue(self.cart.add("AB-100", 2))
+@@ -19,6 +21,20 @@ class CartTest(unittest.TestCase):
+     def test_add_unknown_sku(self):
+         self.assertFalse(self.cart.add("ZZ-1"))
+ 
++    def test_add_uses_the_canonical_sku_as_the_cart_key(self):
++        for sku, matches in SKU_INPUTS:
++            with self.subTest(sku=sku):
++                cart = Cart(self.catalog)
++                self.assertIs(cart.add(sku), matches, f"add({sku!r})")
++                self.assertEqual(cart.lines(), {"AB-100": 1} if matches else {})
++
++    def test_add_requires_an_exact_or_unambiguous_unicode_sku(self):
++        for sku, keys, expected_key in UNICODE_SKU_INPUTS:
++            with self.subTest(sku=sku, keys=keys):
++                cart = Cart(Catalog({key: (key, 900) for key in keys}))
++                self.assertIs(cart.add(sku), expected_key is not None, f"add({sku!r})")
++                self.assertEqual(cart.lines(), {} if expected_key is None else {expected_key: 1})
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_catalog_clients.py b/tests/test_catalog_clients.py
+new file mode 100644
+index 0000000..87c4641
+--- /dev/null
++++ b/tests/test_catalog_clients.py
+@@ -0,0 +1,123 @@
++import unittest
++from collections import ChainMap, OrderedDict, defaultdict
++from shelve import Shelf
++from types import MappingProxyType
++
++from shop.cart import Cart
++from shop.catalog import Catalog
++from shop.search import lookup
++
++
++class GetOnlyCatalog:
++    def __init__(self, items):
++        self.items = items
++
++    def get(self, sku):
++        return self.items.get(sku)
++
++
++class ExternallyStoredCatalog(GetOnlyCatalog, Catalog):
++    pass
++
++
++class FilteredCatalog(Catalog):
++    def get(self, sku):
++        if sku == "AB-100":
++            return None
++        return super().get(sku)
++
++
++class VirtualCatalog(Catalog):
++    def get(self, sku):
++        return ("Visible item", 900) if sku == "SS-100" else None
++
++
++class VirtualMapping(dict):
++    def get(self, sku, default=None):
++        return ("Visible item", 900) if sku == "SS-100" else default
++
++
++class GettableChainMap(ChainMap):
++    def __iter__(self):
++        raise AssertionError("Key enumeration is unavailable")
++
++
++class CatalogClientsTest(unittest.TestCase):
++    def test_cart_and_lookup_resolve_exact_keys_without_listing_mappings(self):
++        catalog = GettableChainMap({"AB-100": ("Mug", 900)})
++        for sku in ("AB-100", " \tAB-100\n"):
++            with self.subTest(client="Cart.add", sku=sku):
++                cart = Cart(catalog)
++                self.assertIs(cart.add(sku), True, f"add({sku!r})")
++                self.assertEqual(cart.lines(), {"AB-100": 1})
++            with self.subTest(client="lookup", sku=sku):
++                self.assertEqual(lookup(catalog, sku), ("Mug", 900), f"lookup({sku!r})")
++
++    def test_cart_and_lookup_leave_unrelated_chainmap_entries_unchanged(self):
++        mug = ("Mug", 900)
++        cup = ("Cup", 800)
++        for client in ("Cart.add", "lookup"):
++            with self.subTest(client=client):
++                front = defaultdict(lambda: ("Fallback", 0), {"AB-100": mug})
++                catalog = ChainMap(front, {"ZZ-900": cup})
++                if client == "Cart.add":
++                    self.assertIs(Cart(catalog).add("ab-100"), True, "add('ab-100')")
++                else:
++                    self.assertEqual(lookup(catalog, "ab-100"), mug)
++                self.assertEqual(dict(front), {"AB-100": mug})
++
++    def test_cart_and_lookup_leave_unrelated_mapping_values_unread(self):
++        with Shelf({b"ZZ-900": b"unreadable"}) as catalog:
++            catalog["AB-100"] = ("Mug", 900)
++            with self.subTest(client="Cart.add"):
++                cart = Cart(catalog)
++                self.assertIs(cart.add("ab-100"), True, "add('ab-100')")
++                self.assertEqual(cart.lines(), {"AB-100": 1})
++            with self.subTest(client="lookup"):
++                self.assertEqual(lookup(catalog, "ab-100"), ("Mug", 900))
++
++    def test_cart_and_lookup_accept_catalogs_with_get(self):
++        items = {"AB-100": ("Mug", 900)}
++        for catalog in (items, GetOnlyCatalog(items), ExternallyStoredCatalog(items)):
++            with self.subTest(client="Cart.add", catalog=type(catalog).__name__):
++                cart = Cart(catalog)
++                self.assertIs(cart.add("ab-100"), True, "add('ab-100')")
++                self.assertEqual(cart.lines(), {"AB-100": 1})
++            with self.subTest(client="lookup", catalog=type(catalog).__name__):
++                self.assertEqual(lookup(catalog, "ab-100"), ("Mug", 900))
++
++    def test_cart_and_lookup_respect_catalog_get_overrides(self):
++        catalog = FilteredCatalog({"AB-100": ("Mug", 900)})
++        with self.subTest(client="Cart.add"):
++            cart = Cart(catalog)
++            self.assertIs(cart.add("ab-100"), False, "add('ab-100')")
++            self.assertEqual(cart.lines(), {})
++        with self.subTest(client="lookup"):
++            self.assertIsNone(lookup(catalog, "ab-100"))
++
++    def test_cart_and_lookup_find_virtual_catalog_items(self):
++        items = {"ẞ-100": ("Hidden item", 1200)}
++        for catalog in (VirtualCatalog(items), MappingProxyType(VirtualMapping(items))):
++            for sku in ("SS-100", "ss-100"):
++                with self.subTest(client="Cart.add", catalog=type(catalog).__name__, sku=sku):
++                    cart = Cart(catalog)
++                    self.assertIs(cart.add(sku), True, f"add({sku!r})")
++                    self.assertEqual(cart.lines(), {"SS-100": 1})
++                with self.subTest(client="lookup", catalog=type(catalog).__name__, sku=sku):
++                    self.assertEqual(lookup(catalog, sku), ("Visible item", 900), f"lookup({sku!r})")
++
++    def test_cart_and_lookup_match_unicode_in_standard_mappings(self):
++        sku = " \tß-100\n"
++        mug = ("Mug", 900)
++        cases = (
++            ({"ẞ-100": mug}, mug),
++            ({"ẞ-100": mug, "SS-100": ("Cup", 500)}, None),
++        )
++        for entries, expected_item in cases:
++            for catalog in (OrderedDict(entries), MappingProxyType(entries), ChainMap(entries)):
++                with self.subTest(client="Cart.add", catalog=type(catalog).__name__, keys=tuple(entries)):
++                    cart = Cart(catalog)
++                    self.assertIs(cart.add(sku), expected_item is not None, f"add({sku!r})")
++                    self.assertEqual(cart.lines(), {} if expected_item is None else {"ẞ-100": 1})
++                with self.subTest(client="lookup", catalog=type(catalog).__name__, keys=tuple(entries)):
++                    self.assertEqual(lookup(catalog, sku), expected_item, f"lookup({sku!r})")
+diff --git a/tests/test_returns.py b/tests/test_returns.py
+index 5cd2944..038c480 100644
+--- a/tests/test_returns.py
++++ b/tests/test_returns.py
+@@ -1,6 +1,26 @@
+ import unittest
++from collections.abc import Mapping
+ 
+ from shop.returns import match_return
++from tests.sku_inputs import SKU_INPUTS, UNICODE_SKU_INPUTS
++
++
++class OrderLineMappingIterator(Mapping):
++    def __init__(self, order_lines):
++        self._lines = dict.fromkeys(order_lines)
++        self._iterator = iter(self._lines)
++
++    def __getitem__(self, line):
++        return self._lines[line]
++
++    def __len__(self):
++        return len(self._lines)
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        return next(self._iterator)
+ 
+ 
+ class MatchReturnTest(unittest.TestCase):
+@@ -13,6 +33,31 @@ class MatchReturnTest(unittest.TestCase):
+     def test_no_match(self):
+         self.assertIsNone(match_return([("AB-100", 2)], "CD-200"))
+ 
++    def test_match_return_uses_the_canonical_order_key(self):
++        order_line = ("AB-100", 2)
++        for sku, matches in SKU_INPUTS:
++            with self.subTest(sku=sku):
++                self.assertEqual(match_return([order_line], sku), order_line if matches else None)
++
++    def test_match_return_requires_an_exact_or_unambiguous_unicode_sku(self):
++        for sku, keys, expected_key in UNICODE_SKU_INPUTS:
++            with self.subTest(sku=sku, keys=keys):
++                order_lines = [(key, quantity) for quantity, key in enumerate(keys, start=1)]
++                expected_line = next((line for line in order_lines if line[0] == expected_key), None)
++                self.assertEqual(match_return(iter(order_lines), sku), expected_line)
++
++    def test_match_return_uses_the_first_line_for_a_repeated_sku(self):
++        for key, sku in (("I-100", "I-100"), ("ẞ-100", "ß-100"), ("I-100", " \tı-100\n")):
++            with self.subTest(key=key, sku=sku):
++                order_lines = [(key, 2), (key, 3)]
++                self.assertEqual(match_return(iter(order_lines), sku), (key, 2))
++
++    def test_match_return_reads_order_lines_by_iteration(self):
++        line = ("AB-100", 2)
++        for order_lines in (dict.fromkeys([line]), OrderLineMappingIterator([line])):
++            with self.subTest(order_lines=type(order_lines).__name__):
++                self.assertEqual(match_return(order_lines, "AB-100"), line)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_search.py b/tests/test_search.py
+index 6f9876c..ef8506c 100644
+--- a/tests/test_search.py
++++ b/tests/test_search.py
+@@ -2,6 +2,7 @@ import unittest
+ 
+ from shop.catalog import Catalog
+ from shop.search import lookup
++from tests.sku_inputs import SKU_INPUTS, UNICODE_SKU_INPUTS
+ 
+ 
+ class LookupTest(unittest.TestCase):
+@@ -14,6 +15,18 @@ class LookupTest(unittest.TestCase):
+     def test_lookup_scanned_sku(self):
+         self.assertEqual(lookup(self.catalog, "AB-100\n"), ("Mug", 900))
+ 
++    def test_lookup_uses_the_canonical_catalog_key(self):
++        for sku, matches in SKU_INPUTS:
++            with self.subTest(sku=sku):
++                self.assertEqual(lookup(self.catalog, sku), ("Mug", 900) if matches else None)
++
++    def test_lookup_requires_an_exact_or_unambiguous_unicode_sku(self):
++        for sku, keys, expected_key in UNICODE_SKU_INPUTS:
++            with self.subTest(sku=sku, keys=keys):
++                catalog = Catalog({key: (key, 900) for key in keys})
++                expected_item = None if expected_key is None else (expected_key, 900)
++                self.assertEqual(lookup(catalog, sku), expected_item)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_sku_normalization.py b/tests/test_sku_normalization.py
+new file mode 100644
+index 0000000..bd6fc33
+--- /dev/null
++++ b/tests/test_sku_normalization.py
+@@ -0,0 +1,41 @@
++import ast
++import unittest
++from pathlib import Path
++
++
++ROOT = Path(__file__).resolve().parents[1]
++SKU_MATCHER_PATH = Path("shop/sku.py")
++STRING_TRANSFORMS = {"upper", "lower", "casefold", "strip", "lstrip", "rstrip"}
++
++
++def sku_normalization_lines(tree):
++    lines = []
++    for node in ast.walk(tree):
++        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
++            continue
++        method = node.func
++        if (method.attr in STRING_TRANSFORMS
++                and isinstance(method.value, ast.Name) and method.value.id == "sku"):
++            lines.append(node.lineno)
++    return sorted(lines)
++
++
++class SkuNormalizationTest(unittest.TestCase):
++    maxDiff = None
++
++    def test_direct_case_and_trim_calls_on_sku_are_confined_to_the_matcher(self):
++        violations = []
++        for path in sorted((ROOT / "shop").rglob("*.py")):
++            relative_path = path.relative_to(ROOT)
++            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(relative_path))
++            if relative_path == SKU_MATCHER_PATH:
++                tree.body = [
++                    node for node in tree.body
++                    if not (isinstance(node, ast.FunctionDef) and node.name == "find_sku")
++                ]
++            for line in sku_normalization_lines(tree):
++                violations.append(f"{relative_path}:{line} must use the shared SKU matcher")
++        self.assertEqual(violations, [])
++
++    def test_non_sku_string_operations_are_allowed(self):
++        self.assertEqual(sku_normalization_lines(ast.parse("label.strip().upper()")), [])
+diff --git a/tests/test_stock.py b/tests/test_stock.py
+index 7bf8fa5..14dda53 100644
+--- a/tests/test_stock.py
++++ b/tests/test_stock.py
+@@ -1,6 +1,7 @@
+ import unittest
+ 
+ from shop.stock import Stock
++from tests.sku_inputs import SKU_INPUTS, UNICODE_SKU_INPUTS
+ 
+ 
+ class StockTest(unittest.TestCase):
+@@ -12,6 +13,21 @@ class StockTest(unittest.TestCase):
+     def test_reserve_lowercase_sku(self):
+         self.assertTrue(Stock({"AB-100": 1}).reserve("ab-100", 1))
+ 
++    def test_reserve_debits_the_canonical_stock_key(self):
++        for sku, matches in SKU_INPUTS:
++            with self.subTest(sku=sku):
++                stock = Stock({"AB-100": 1})
++                self.assertIs(stock.reserve(sku, 1), matches, f"reserve({sku!r}, 1)")
++                self.assertIs(stock.reserve("AB-100", 1), not matches, 'reserve("AB-100", 1)')
++
++    def test_reserve_requires_an_exact_or_unambiguous_unicode_sku(self):
++        for sku, keys, expected_key in UNICODE_SKU_INPUTS:
++            with self.subTest(sku=sku, keys=keys):
++                stock = Stock(dict.fromkeys(keys, 1))
++                self.assertIs(stock.reserve(sku, 1), expected_key is not None, f"reserve({sku!r}, 1)")
++                for key in keys:
++                    self.assertIs(stock.reserve(key, 1), key != expected_key, f"reserve({key!r}, 1)")
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

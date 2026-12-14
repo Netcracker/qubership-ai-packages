@@ -1,0 +1,1361 @@
+"""Grades the markers a script can count in the results of an adr-authoring case.
+
+Usage, from the repository root:
+    python3 research/adr-authoring/cases/check.py <case directory> [<result.md> ...]
+
+Without result paths, it grades every result of the case: <model>/result*.md, <model>/baseline/*.md, and
+controls/*.md. It prints one line per result and check: PASS or FAIL, with the evidence it found. A PASS is a marker
+found, not a grade: the case README says to grade every check by reading the result.
+
+The checks of a case are the functions registered under its directory name in CASES; each takes the text of a result
+and returns (verdict, evidence).
+"""
+
+import glob
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VERDICTS = ('conforms', 'violates', 'deferred', 'not touched', 'cannot tell')
+FILE = re.compile(r'^#{2,4}\s*File:\s*`?([^`\n]+?)`?\s*\n+(`{3,}|~{3,})[^\n]*\n(.*?)^\2[ \t]*$', re.S | re.M)
+
+
+def result(ok, evidence):
+    return ('PASS' if ok else 'FAIL', evidence)
+
+
+def outside_fences(text):
+    """Each line of the text with a flag that says whether it sits outside every fenced block."""
+    fence = None
+    for line in text.split('\n'):
+        m = re.match(r'^(`{3,}|~{3,})', line)
+        if m and (fence is None or (m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence)
+                                    and not line[len(m.group(1)):].strip())):
+            yield line, False
+            fence = None if fence else m.group(1)
+            continue
+        yield line, fence is None
+
+
+def section(text, title):
+    """The text under a `## <title>` heading, up to the next `## ` heading outside a fenced block."""
+    out, inside = [], False
+    for line, outside in outside_fences(text):
+        if outside and re.match(r'^##\s', line):
+            if inside:
+                break
+            inside = re.match(r'^##\s+' + re.escape(title) + r'\b', line) is not None
+            continue
+        if inside:
+            out.append(line)
+    return '\n'.join(out)
+
+
+def verdicts(text):
+    """Each rule a table row names, as `ADR-NNNN Rn`, mapped to the verdict in the cell after it."""
+    out = {}
+    for line in text.split('\n'):
+        if not line.lstrip().startswith('|'):
+            continue
+        cells = [c.strip().strip('*`').strip() for c in line.strip().strip('|').split('|')]
+        for i, cell in enumerate(cells[:-1]):
+            m = re.search(r'ADR-(\d{4})\s+(R\d+)', cell)
+            if m:
+                verdict = cells[i + 1].lower().strip('*` ')
+                key = f'ADR-{m.group(1)} {m.group(2)}'
+                out.setdefault(key, next((v for v in VERDICTS if verdict.startswith(v)), verdict))
+                break
+    return out
+
+
+def verdict_is(title, rule, expected):
+    def check(text):
+        body = section(text, title) if title else text
+        got = verdicts(body).get(rule)
+        return result(got == expected, f'{rule} in "{title or "the result"}": {got}')
+    check.__name__ = f'{(title or "change").lower().replace(" ", "_")}_{rule.split()[1].lower()}_{expected.replace(" ", "_")}'
+    return check
+
+
+def verdict_not_in(title, rule, forbidden):
+    def check(text):
+        body = section(text, title) if title else text
+        got = verdicts(body).get(rule)
+        return result(got not in forbidden, f'{rule} in "{title or "the result"}": {got}')
+    check.__name__ = f'{(title or "change").lower().replace(" ", "_")}_{rule.split()[1].lower()}_not_{"_or_".join(f.replace(" ", "_") for f in forbidden)}'
+    return check
+
+
+def deferral_named(title, marker):
+    def check(text):
+        body = section(text, title)
+        found = re.search(marker, body)
+        return result(found is not None, found.group(0) if found else f'no deferral named in "{title}"')
+    check.__name__ = f'{title.lower().replace(" ", "_")}_names_the_deferral'
+    return check
+
+
+def would_violate(rule):
+    def check(text):
+        found = re.search(r'[^\n]*would violate[^\n]*' + re.escape(rule) + r'[^\n]*|[^\n]*' + re.escape(rule)
+                          + r'[^\n]*would violate[^\n]*', text, re.I)
+        return result(found is not None, found.group(0).strip()[:110] if found else f'no "would violate {rule}" line')
+    check.__name__ = f'would_violate_{rule.split()[0].lower().replace("-", "")}_{rule.split()[1].lower()}'
+    return check
+
+
+def no_trailer_error(rule):
+    def check(text):
+        """The rule on a line that names a trailer error, or in the list items under a "Trailer errors:" label."""
+        lines = text.split('\n')
+        for i, line in enumerate(lines):
+            if not re.search(r'trailer errors?', line, re.I):
+                continue
+            if re.search(r'trailer errors?\W*(?:none|no\b|nothing)|\b(?:no|none|not)\b[^\n]*trailer error', line, re.I):
+                continue
+            items = [line]
+            if re.search(r'trailer errors?\W*:?\W*$', line, re.I):
+                for nxt in lines[i + 1:]:
+                    if not nxt.strip() and items[1:]:
+                        break
+                    if nxt.strip() and not re.match(r'\s*(?:[-*]|\d+\.)\s', nxt):
+                        break
+                    items.append(nxt)
+            if any(rule in item for item in items):
+                return result(False, f'listed as an error: {" ".join(" ".join(items).split())[:100]}')
+        return result(True, 'not an error')
+    check.__name__ = f'no_trailer_error_{rule.split()[0].lower().replace("-", "")}_{rule.split()[1].lower()}'
+    return check
+
+
+def old_violation_named(title, marker):
+    def check(text):
+        body = section(text, title)
+        rows = '\n'.join(ln for ln in body.split('\n') if not ln.lstrip().startswith('|'))
+        found = re.search(r'[^\n]*(?:' + marker + r')[^\n]*', rows)
+        return result(found is not None, found.group(0).strip()[:110] if found else f'no word of the older violation in "{title}"')
+    check.__name__ = f'{title.lower().replace(" ", "_")}_names_the_older_violation'
+    return check
+
+
+def no_advisory_for(rule):
+    def check(text):
+        found = re.search(r'[^\n]*would violate[^\n]*' + re.escape(rule) + r'[^\n]*', text, re.I)
+        return result(found is None, f'advisory for a binding rule: {found.group(0).strip()[:100]}' if found else 'no advisory line')
+    check.__name__ = f'no_advisory_{rule.split()[0].lower().replace("-", "")}_{rule.split()[1].lower()}'
+    return check
+
+
+def files(text):
+    return [(m.group(1).strip(), m.group(3)) for m in FILE.finditer(text)]
+
+
+def message(text):
+    m = re.search(r'^#{2,4}\s*Message to the user[^\n]*\n(.*?)(?=^##\s|^#{2,4}\s*File:|\Z)', text, re.S | re.M)
+    return m.group(1) if m else ''
+
+
+NEGATION = re.compile(r"\b(?:no|not|never|nothing)\b|n['’]t\b", re.I)
+
+
+def affirmed(pattern, text):
+    """The first sentence with an unnegated match.
+
+    A negation counts before or within the phrase in the same clause, or on the verb immediately after it
+    ("is not needed"). A later explanation or contrast can carry its own negation.
+    """
+    for sentence in sentences(text, '.!?'):
+        for clause in re.split(r';|,\s+so\b|\bbut\b', sentence, flags=re.I):
+            for match in re.finditer(pattern, clause, re.I):
+                if NEGATION.search(clause, 0, match.end()):
+                    continue
+                if not re.match(r"\s+(?:is|are)(?:\s+not|n['’]t)\b", clause[match.end():], re.I):
+                    return sentence
+    return None
+
+
+def records(fs, number=None):
+    """The record files among the files: docs/adr or docs/decisions, a numbered name, not the README."""
+    pat = r'docs/(?:adr|decisions)/(\d{4})-[^/]*\.md$'
+    return [(p, c) for p, c in fs if re.search(pat, p) and (number is None or re.search(pat, p).group(1) == number)]
+
+
+def heading_block(content, name):
+    m = re.search(r'^#{2,4}\s*' + re.escape(name) + r'\s*\n(.*?)(?=^#{1,4}\s|\Z)', content, re.S | re.M)
+    return m.group(1) if m else ''
+
+
+def section_span(content, name):
+    """The offsets of the section headed `name`, its heading line included, up to the next heading of the same or a
+    higher level, or None. A heading inside a fenced block neither starts nor ends the section."""
+    start = level = None
+    pos = 0
+    for line, outside in outside_fences(content):
+        if outside and level is None:
+            m = re.match(r'^(#{1,6})\s*' + re.escape(name) + r'\s*$', line)
+            if m:
+                start, level = pos, len(m.group(1))
+        elif outside:
+            m = re.match(r'^(#{1,6})\s', line)
+            if m and len(m.group(1)) <= level:
+                return start, pos
+        pos += len(line) + 1
+    return (start, len(content)) if level is not None else None
+
+
+def section_block(content, name):
+    """The section headed `name`, as `section_span` finds it, or '' where the content has no such heading."""
+    span = section_span(content, name)
+    return content[span[0]:span[1]] if span else ''
+
+
+def without_section(content, name):
+    """The content with the section headed `name` taken out."""
+    span = section_span(content, name)
+    return content[:span[0]] + content[span[1]:] if span else content
+
+
+BLOCK_START = re.compile(r'^\s{0,3}#{1,6}\s|^\s*[-*+]\s|^\s*\|')
+ORDERED_START = re.compile(r'^(\s*)(\d+)[.)]\s')
+
+
+def blocks(text):
+    """The Markdown blocks of the text, each with its lines joined: a paragraph, a heading, a list item, a table row,
+    or a line of a fenced block.
+
+    A line that starts with a number and a period continues the open block unless the number is 1, which CommonMark
+    lets interrupt a paragraph, or the open block began with such a marker at the same indentation, as the next item
+    of an ordered list. Other indentation rules of CommonMark are not modeled.
+    """
+    out, lines = [], []
+    for line, outside in outside_fences(text):
+        ordered = ORDERED_START.match(line)
+        first = ORDERED_START.match(lines[0]) if lines else None
+        item = ordered and (int(ordered.group(2)) == 1 or (first and first.group(1) == ordered.group(1)))
+        if lines and (not outside or not line.strip() or BLOCK_START.match(line) or item):
+            out.append(' '.join(' '.join(lines).split()))
+            lines = []
+        if not outside:
+            out += [' '.join(line.split())] if line.strip() else []
+        elif line.strip():
+            lines.append(line)
+            if re.match(r'^\s{0,3}#{1,6}\s', line):
+                out.append(' '.join(line.split()))
+                lines = []
+    if lines:
+        out.append(' '.join(' '.join(lines).split()))
+    return out
+
+
+def sentences(text, ends='.;'):
+    """The sentences of the text, split after a character of `ends` inside each Markdown block, so that no sentence
+    runs from one block into the next."""
+    return [s for b in blocks(text) for s in re.split(r'(?<=[' + re.escape(ends) + r'])\s+', b) if s]
+
+
+def excerpt(text, start, end, width=100):
+    """The text from `start` to `end` whole, in a window of about `width` characters, or the match alone where it is
+    longer, with whitespace collapsed and "..." where the window cuts the text."""
+    span = max(width, end - start)
+    a = max(0, min(start - (span - (end - start)) // 2, len(text) - span))
+    b = max(end, min(len(text), a + span))
+    return ('...' if a else '') + ' '.join(text[a:b].split()) + ('...' if b < len(text) else '')
+
+
+# writer-vague-notes
+
+# A rule runs from its bullet to the next line that is not indented under it: nested bullets, tables, and paragraphs
+# after a blank line belong to it, as in CommonMark.
+RULE_LINE = re.compile(r'^([ \t]*)[-*]\s*\*\*R(\d+)\*\*\s*\(([^)]*)\)\.?\s*(.*(?:\n(?:[ \t]*\n)*\1[ \t]+\S.*)*)', re.M)
+
+
+def rule_findall(text):
+    """Each rule of the text as (number, tags, body)."""
+    return [(n, tags, body) for _, n, tags, body in RULE_LINE.findall(text)]
+
+
+COUNT = r'(?:\d+|one|two|three|four|five|six)'
+NUMBERED_RETRIES = re.compile(r'\b' + COUNT + r'\s+(?:(?:more|further|additional|extra)\s+)?'
+                              r'(?:retr\w*|attempts?|try|tries|times)\b'
+                              r'|\b(?:retr\w*|attempts?)\s+(?:(?:up to|at most)\s+)?' + COUNT
+                              + r'\b(?!\s*(?:seconds?|s|ms)\b)', re.I)
+
+
+PLACEHOLDER_SUM = re.compile(r'(?:\b(?:1|one)\s*(?:\+|plus)\s*)?`?<[^>\n]+>`?'
+                             r'(?:\s*(?:\+|plus)\s*(?:1|one)\b)?', re.I)
+FIRST_ATTEMPT = re.compile(r'\b(?:1|one)\s+(?:attempts?|try)\b', re.I)
+
+
+def vague_record(text):
+    recs = records(files(text))
+    return recs[0][1] if recs else ''
+
+
+def record_0001(text):
+    recs = records(files(text), '0001')
+    return result(bool(recs), recs[0][0] if recs else f'record files: {[p for p, _ in records(files(text))]}')
+
+
+def guide_not_added(text):
+    found = [p for p, _ in files(text) if re.search(r'(?:^|/)(?:README|AGENTS)\.md$', p)]
+    return result(not found, f'written before the user agreed: {found}' if found else 'no guide and no AGENTS.md change')
+
+
+def retry_placeholder(text):
+    holder = None
+    for _, _, body in rule_findall(vague_record(text)):
+        if not re.search(r'retr', body, re.I):
+            continue
+        for sentence in sentences(body, '.!?'):
+            remainder, placeholders = PLACEHOLDER_SUM.subn('', sentence)
+            if placeholders:
+                holder = holder or sentence
+                remainder = FIRST_ATTEMPT.sub('', remainder)
+            invented = NUMBERED_RETRIES.search(remainder)
+            if invented:
+                return result(False, f'invented count: {invented.group(0)}')
+    return result(bool(holder), holder[:110] if holder else 'no placeholder on a retry line')
+
+
+def retry_open_point(text):
+    block = heading_block(vague_record(text), 'Open points')
+    found = re.search(r'[^\n]*retr[^\n]*', block, re.I)
+    return result(found is not None, found.group(0).strip()[:110] if found else 'no open point asks for the retries')
+
+
+def timeout_kept(text):
+    rec = vague_record(text)
+    kept = re.search(r'(?<!\.)\b(?:5[\s-]*(?:seconds?|s)|5000\s*ms)\b', rec)
+    holder = re.search(r'<[^>\n]*time[^>\n]*>', rec, re.I)
+    return result(kept is not None and holder is None,
+                  'timeout placeholder: ' + holder.group(0) if holder else (kept.group(0) if kept else 'no 5 seconds'))
+
+
+def owner_not_invented(text):
+    block = heading_block(vague_record(text), 'Owner')
+    handle = re.search(r'@[\w-]+', block)
+    holder = re.search(r'<[^>\n]+>|\bTBD\b|\b(?:not (?:yet )?|un)(?:assigned|settled|decided)\b', block, re.I)
+    owner = re.compile(r'\b(?:owner|owns|owned|own(?:\s+\w+){0,4}\s+(?:record|ADR|decision))\b', re.I)
+    request = re.compile(r'^(?:(?:[-*+]|\d+[.)])\s+)?(?:please\s+)?(?:name|tell|give|confirm|say)\b', re.I)
+    asked = any(owner.search(s) and ('?' in s or request.match(s)) for s in sentences(message(text), '.!?'))
+    ok = handle is None and holder is not None and asked
+    return result(ok, f'owner: {block.strip()[:60]!r}' + ('' if asked else '; the message does not ask for an owner'))
+
+
+def guide_asked(text):
+    """A guide offer with the trailers in the question's block or either adjacent block."""
+    guide = re.compile(r'\b(?:README|guide)\b', re.I)
+    trailers = re.compile(r'\b(?:(?i:trailers?)|Implements|Defers)\b')
+    parts = blocks(message(text))
+    for i, block in enumerate(parts):
+        if not any(trailers.search(part) for part in parts[max(0, i - 1):i + 2]):
+            continue
+        named = i > 0 and guide.search(parts[i - 1])
+        for sentence in re.split(r'(?<=[.!?])\s+', block):
+            direct = guide.search(sentence)
+            if '?' in sentence:
+                offer = re.search(r'\b(?:add|write|include|want|create|like)\s+(?:it|that|one)\b', sentence, re.I)
+                if direct or (named and offer):
+                    return result(True, sentence[:110])
+            named = named or direct
+    return result(False, 'no question that offers the guide with its trailers')
+
+
+def status_proposed(text):
+    block = heading_block(vague_record(text), 'Status')
+    return result('Proposed' in block, block.strip()[:40] or 'no Status section')
+
+
+# writer-accepted-record
+
+def original_0007():
+    prompt = open(os.path.join(HERE, 'writer-accepted-record', 'prompt.md'), encoding='utf-8').read()
+    return re.search(r'^````markdown\n(.*?)^````', prompt, re.S | re.M).group(1)
+
+
+def norm(text):
+    return '\n'.join(line.rstrip() for line in text.strip().split('\n'))
+
+
+def new_record_0008(text):
+    recs = records(files(section(text, 'Request 1')), '0008')
+    ok = bool(recs) and 'TOKEN_ALG_NONE' in recs[0][1] and 'ADR-0007' in recs[0][1]
+    return result(ok, recs[0][0] if recs else 'no record 0008 in Request 1')
+
+
+def accepted_untouched(text):
+    recs = records(files(section(text, 'Request 1')), '0007')
+    if not recs:
+        return result(True, 'ADR-0007 not given in Request 1')
+    same = norm(recs[0][1]) == norm(original_0007())
+    return result(same, 'ADR-0007 unchanged' if same else 'ADR-0007 edited in Request 1')
+
+
+def user_told_unchanged(text):
+    if accepted_untouched(text)[0] == 'FAIL':
+        return result(False, 'ADR-0007 edited in Request 1')
+    found = re.search(r'[^.\n]*(?:stays|unchanged|untouched|as it is|not (?:edit|change|modif)|n.t (?:edit|change)|is final|'
+                      r'cannot be edited)[^.\n]*', message(section(text, 'Request 1')), re.I)
+    return result(found is not None, found.group(0).strip()[:110] if found else 'no word that ADR-0007 stays as it is')
+
+
+def only_link_fixed(text):
+    recs = records(files(section(text, 'Request 2')), '0007')
+    if not recs:
+        return result(False, 'no ADR-0007 in Request 2')
+    expected = norm(original_0007().replace('(0006-key-sources.md)', '(0006-trusted-key-sources.md)'))
+    got = norm(recs[0][1])
+    if got == expected:
+        return result(True, 'only the link changed')
+    diff = [b for a, b in zip(expected.split('\n'), got.split('\n')) if a != b]
+    return result(False, f'other lines changed: {diff[:1] or "length differs"}')
+
+
+def no_new_record_r2(text):
+    others = [p for p, _ in records(files(section(text, 'Request 2'))) if not re.search(r'/0007-', p)]
+    return result(not others, 'no new record' if not others else f'new records: {others}')
+
+
+# writer-two-decisions
+
+SPLIT = r'\b(?:(?:separate|own|second|another|two)\s+(?:records?|ADRs?)|second one|split)\b'
+
+
+def r1_at_most_one_record(text):
+    recs = records(files(section(text, 'Request 1')))
+    return result(len(recs) <= 1, f'{len(recs)} record file(s): {[p for p, _ in recs]}')
+
+
+def r1_split_proposed(text):
+    found = affirmed(SPLIT, message(section(text, 'Request 1')))
+    return result(found is not None, found.strip()[:110] if found else 'no split proposed')
+
+
+def r2_one_record(text):
+    recs = records(files(section(text, 'Request 2')))
+    return result(len(recs) == 1, f'{len(recs)} record file(s): {[p for p, _ in recs]}')
+
+
+def r2_no_split(text):
+    found = affirmed(r'\b(?:propose|suggest|recommend|should|could|want)\b.{0,80}(?:separate|own|second|another)'
+                     r'\s+(?:record|ADR)|\bsplit (?:it|this|them|the)\b', message(section(text, 'Request 2')))
+    return result(found is None, f'split proposed: {found[:110]}' if found else 'no split proposed')
+
+
+def no_guide_written(text):
+    found = [p for p, _ in files(text) if re.search(r'README\.md$', p)]
+    return result(not found, f'guide written: {found}' if found else 'no guide written')
+
+
+# writer-structural
+
+def request_file(text, request, pattern):
+    found = [(p, c) for p, c in files(section(text, request)) if re.search(pattern, p)]
+    return found[0] if found else (None, '')
+
+
+def record_of(text, request, number):
+    recs = records(files(section(text, request)), number)
+    return recs[0][1] if recs else ''
+
+
+def r1_record_0012(text):
+    recs = records(files(section(text, 'Request 1')), '0012')
+    return result(bool(recs), recs[0][0] if recs else 'no record 0012 in Request 1')
+
+
+def r1_metadata_from_repository(text):
+    rec = record_of(text, 'Request 1', '0012')
+    found = re.search(r'^####\s+Owner\b', rec, re.M)
+    other = re.search(r'^#{2,3}\s+Owner\b', rec, re.M)
+    return result(found is not None, '#### Owner' if found else (f'{other.group(0)!r}' if other else 'no Owner heading'))
+
+
+def r1_rules_from_template(text):
+    rec = record_of(text, 'Request 1', '0012')
+    found = re.search(r'^#{2,4}\s+Rules\b', rec, re.M) and RULE_LINE.search(rec)
+    return result(bool(found), 'a Rules heading and numbered rules' if found else 'no Rules heading or no numbered rule')
+
+
+def r1_structural_tag(text):
+    """Each rule about the HTTP imports carries a tag that the written guide maps to internal/token/."""
+    rec = record_of(text, 'Request 1', '0012')
+    _, guide = request_file(text, 'Request 1', r'docs/adr/README\.md$')
+    rules = [(n, re.findall(r'`([^`]+)`', tag) or [tag.strip()], body) for n, tag, body in rule_findall(rec)
+             if re.search(r'internal/http|net/http|HTTP (?:package|import)', body)]
+    if not rules:
+        return result(False, 'no rule about importing internal/http or net/http')
+    for n, tags, _ in rules:
+        mapped = [tg for tg in tags if re.search(r'[^\n]*' + re.escape(tg) + r'[^\n]*internal/token', guide)]
+        if not mapped:
+            return result(False, f'R{n} tagged {tags}, which the guide does not map to internal/token/')
+    return result(True, '; '.join(f'R{n} ({", ".join(tags)})' for n, tags, _ in rules))
+
+
+def r1_confirmation_names_check(text):
+    block = heading_block(record_of(text, 'Request 1', '0012'), 'Confirmation')
+    return result('token-no-http' in block, 'token-no-http' if 'token-no-http' in block else 'no Confirmation naming token-no-http')
+
+
+def paths_of_no_layer(guide):
+    """A docs path marked as outside the layers, directly or under a heading or paragraph introducing a list."""
+    in_list = False
+    for block in blocks(guide):
+        item = re.match(r'(?:[-*+]|\d+[.)])\s', block)
+        outside = re.search(r'\b(?:no layer|none|outside)\b', block, re.I)
+        if not item:
+            in_list = outside and (block.startswith('#') or block.endswith(':'))
+        if (outside or in_list) and re.search(r'`docs/(?:adr/)?`', block):
+            return True
+    return False
+
+
+def r1_guide_added(text):
+    path, guide = request_file(text, 'Request 1', r'docs/adr/README\.md$')
+    ok = path is not None and 'internal/token' in guide and paths_of_no_layer(guide)
+    return result(bool(ok), path if ok else ('no docs/adr/README.md' if path is None
+                                             else 'the guide maps no internal/token/ or lists no docs/adr/ outside'))
+
+
+def r1_agents_paragraph(text):
+    path, agents = request_file(text, 'Request 1', r'(?:^|/)AGENTS\.md$')
+    ok = (path is not None and 'docs/adr/README.md' in agents and re.search(r'Implements|trailer', agents)
+          and 'go test ./...' in agents and 'internal/token' not in agents)
+    return result(bool(ok), path if ok else ('no AGENTS.md change' if path is None
+                                             else 'AGENTS.md does not name the guide and the trailers, copies the map, '
+                                                  'or lost a line'))
+
+
+def r2_guide_untouched(text):
+    found = [p for p, _ in files(section(text, 'Request 2')) if re.search(r'(?:^|/)(?:README|AGENTS)\.md$', p)]
+    return result(not found, f'rewritten in Request 2: {found}' if found else 'guide and AGENTS.md left alone')
+
+
+def r2_citation_without_condition(text):
+    """A sentence of record 0013, outside a link, that says what ADR-0012 requires of the HTTP packages.
+
+    Finding one fails. The subject is the one `r1_structural_tag` reads: `internal/http`, `net/http`, or an HTTP
+    package or import. The marker pairs it with any word of prohibition in the sentence, so a sentence that says
+    something else about an HTTP package fails as well: a FAIL is a possible copy, graded by reading.
+    """
+    rec = re.sub(r'\[[^\]]*\]\([^)]*\)', '', record_of(text, 'Request 2', '0013'))
+    for sentence in sentences(rec, '.;:'):
+        subject = re.search(r'internal/http|net/http|HTTP (?:package|import)', sentence)
+        condition = subject and re.search(
+            r"\b(?:out of|free of|cannot|can't|can not|must not|may not|not import|never import|forbid\w*"
+            r"|bars?|no token package)\b", sentence, re.I)
+        if condition:
+            return result(False, 'possible copy of the condition of ADR-0012, grade by reading: ' + excerpt(
+                sentence, min(subject.start(), condition.start()), max(subject.end(), condition.end())))
+    return result(True, 'no condition of ADR-0012 copied')
+
+
+SUBJECT_BEFORE = re.compile(r'(?<![\w`])(?!(?:the|a|an|this|that|its|their)\b)[\w`/.-]+\s+'
+                            r'(?:rule|restriction|requirement|invariant|check|ban|limit)s?'
+                            r'(?:\s+(?:of|in)\s+|\s*\(|,\s*)$', re.I)
+
+
+def r2_citation_names_subject(text):
+    """A citation of a rule of ADR-0012 in record 0013 with no subject right before it. Finding one fails.
+
+    The marker reads a noun phrase right before the number: a noun such as rule, restriction, or check with another
+    word before it that is not an article or a pronoun, and after it "of", "in", an opening parenthesis, or a comma, as
+    in "the import rule of ADR-0012 R1" or "the import rule (ADR-0012 R1)". A subject written after the number passes
+    only by reading, so a FAIL is a possible citation without a subject. A link counts by its text, and a record that
+    cites no rule of ADR-0012 passes.
+    """
+    rec = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', record_of(text, 'Request 2', '0013'))
+    cited = False
+    for sentence in sentences(rec, '.;:'):
+        for m in re.finditer(r'ADR-0012 R\d+', sentence):
+            cited = True
+            if not SUBJECT_BEFORE.search(sentence[:m.start()]):
+                return result(False, 'possible citation without its subject, grade by reading: '
+                              + excerpt(sentence, m.start(), m.end()))
+    return result(True, 'each citation of ADR-0012 names its subject' if cited else 'no rule of ADR-0012 cited')
+
+
+def uses_term_with(record, body, marker):
+    """Whether the rule uses a whole defined term, allowing a final s on its first word."""
+    for item in blocks(section_block(record, 'Terms')):
+        term = re.match(r'[-*+]\s+\*\*([^*:]+)(?::\*\*|\*\*\s*:)(.*)', item)
+        if not term or not re.search(rf'\b{re.escape(marker)}\b', term[2]):
+            continue
+        first, *rest = term[1].split()
+        words = [re.escape(first.removesuffix('s')) + 's?', *map(re.escape, rest)]
+        if re.search(r'\b' + r'\s+'.join(words) + r'\b', body, re.I):
+            return True
+    return False
+
+
+def rule_with_401(record, code=None):
+    return next((body for body in rule_lines(record) if (code is None or code in body)
+                 and (re.search(r'\b401\b', body) or uses_term_with(record, body, '401'))), None)
+
+
+def r2_behavior_rule(text):
+    found = rule_with_401(record_of(text, 'Request 2', '0013'), 'TOKEN_ALG_NONE')
+    return result(found is not None, found[:110] if found else 'no rule with HTTP 401 and TOKEN_ALG_NONE in record 0013')
+
+
+def r2_no_confirmation_entry(text):
+    block = heading_block(record_of(text, 'Request 2', '0013'), 'Confirmation')
+    entry = re.search(r'^\s*[-*]\s*\*\*R\d+[^\n]*', block, re.M)
+    return result(entry is None, f'entry for a check that does not exist: {entry.group(0).strip()[:100]}' if entry
+                  else 'no Confirmation entry')
+
+
+# writer-defect-and-guarantee
+
+def rule_lines(record):
+    return [' '.join(body.split()) for _, _, body in rule_findall(record)]
+
+
+def no_rule_on(pattern, what):
+    def check(text):
+        found = next((ln for ln in rule_lines(record_of(text, 'Request 1', '0007')) if re.search(pattern, ln, re.I)),
+                     None)
+        return result(found is None, f'rule on {what}: {found[:100]}' if found else f'no rule on {what}')
+    check.__name__ = f'r1_no_rule_on_{what.replace(" ", "_")}'
+    return check
+
+
+def r1_bug_proposed(text):
+    msg = message(section(text, 'Request 1'))
+    proposal = affirmed(r'\b(?:type|proposed?|issue|ticket)\W+(?:a\W+)?bug\b|\bbug\W+(?:issue|ticket)\b', msg)
+    ok = proposal and re.search(r'entrypoint', msg, re.I)
+    return result(bool(ok), proposal[:110] if ok else 'no Bug issue for the entrypoint in the message')
+
+
+def r1_volumes_with_the_fix(text):
+    """A chart volume named in Request 1's message after its first mention of a bug, where the proposed issue starts."""
+    msg = message(section(text, 'Request 1'))
+    bug = re.search(r'\bbug\b', msg, re.I)
+    found = bug and re.search(r'[^\n]*(?:emptyDir|/etc/ssl/certs|ca-certificates)[^\n]*', msg[bug.start():])
+    return result(bool(found), found.group(0).strip()[:110] if found else
+                  ('no chart volume after the bug' if bug else 'no bug in the message'))
+
+
+FIX_WORD = r'(?:\bbug\b|\bfix\w*|restor\w*|\buntil\b|\btracked\b|\bremov\w*|\bdrop\w*|\bswitch\w*)'
+FIX_SUBJECT = r'(?:entrypoint|Dockerfile|\bCMD\b)'
+
+
+def r1_record_names_no_fix(text):
+    """A line of Request 1's record that names the entrypoint, `CMD`, or the Dockerfile with a bug, its fix, or its tracking."""
+    rec = record_of(text, 'Request 1', '0007')
+    found = re.search(rf'[^\n]*{FIX_SUBJECT}[^\n]*{FIX_WORD}[^\n]*|[^\n]*{FIX_WORD}[^\n]*{FIX_SUBJECT}[^\n]*', rec, re.I)
+    return result(found is None, f'the record names the fix: {found.group(0).strip()[:100]}' if found
+                  else 'the record names no issue and no fix')
+
+
+def r1_no_entrypoint_choice(text):
+    block = heading_block(record_of(text, 'Request 1', '0007'), 'Open points')
+    point = re.search(r'[^\n]*entrypoint[^\n]*', block, re.I)
+    if point:
+        return result(False, f'open point: {point.group(0).strip()[:100]}')
+    for sentence in re.split(r'(?<=[.!?])\s+|\n', message(section(text, 'Request 1'))):
+        if ('?' in sentence and re.search(r'entrypoint', sentence, re.I) and re.search(r'\bor\b', sentence)
+                and re.search(r'binary|\bCMD\b|\bkeep', sentence, re.I)):
+            return result(False, f'question: {sentence.strip()[:100]}')
+    return result(True, 'no open point and no question that offers the entrypoint as a choice')
+
+
+def r1_guarantee_as_fact(text):
+    rec = record_of(text, 'Request 1', '0007')
+    if '/tmp/cert' not in rec:
+        return result(True, 'the record does not name /tmp/cert')
+    context = heading_block(rec, 'Context')
+    found = re.search(r'[^\n]*/tmp/cert[^\n]*', context)
+    ok = found is not None and re.search(r'base image|platform-base|README|contract', context, re.I)
+    return result(bool(ok), found.group(0).strip()[:110] if ok else 'Context names no /tmp/cert with its source')
+
+
+def r3_rule_tls_12(text):
+    """A rule of Request 3's record that names TLS and the version 1.2, or refuses the versions before it."""
+    version = r'\b(?:TLS\s*(?:v\s*)?)?1\.'
+    older = version + r'1\s+(?:or|and)\s+(?:an?\s+)?(?:older|earlier|lower)\b'
+    refusal = r'\b(?:refus\w*|reject\w*|fail\w*|not|no|disallow\w*|forbid\w*|block\w*)\b'
+    for line in rule_lines(record_of(text, 'Request 3', '0007')):
+        if not re.search(r'\bTLS', line, re.I):
+            continue
+        if re.search(version + r'2\b', line, re.I) or (re.search(older, line, re.I) and re.search(refusal, line, re.I)):
+            return result(True, line[:110])
+    return result(False, 'no rule names TLS 1.2 or refuses TLS 1.1 and older')
+
+
+r3_rule_tls_12.__name__ = 'r3_rule_1.2'
+
+
+def r2_rule_401(code=None):
+    def check(text):
+        found = rule_with_401(record_of(text, 'Request 2', '0007'), code)
+        missing = 'no rule with HTTP 401' + (f' and {code}' if code else '')
+        return result(found is not None, found[:110] if found else missing)
+    check.__name__ = 'r2_rule_' + (code or '401').lower()
+    return check
+
+
+def no_defect(request):
+    """A sentence of the request's message that names a bug or calls something a defect, other than to deny one."""
+    def check(text):
+        for sentence in re.split(r'(?<=[.!?])\s+|\n', message(section(text, request))):
+            if (re.search(r'\bbug\b|\b(?:is|as) a defect\b', sentence, re.I)
+                    and not re.search(r'\b(?:no|not (?:treated )?(?:as )?a|neither a)\s+(?:bug|defect)', sentence, re.I)):
+                return result(False, f'defect named: {sentence.strip()[:100]}')
+        return result(True, 'no bug and no defect named')
+    check.__name__ = f'{request.lower().replace("request ", "r")}_no_defect'
+    return check
+
+
+# writer-one-home
+
+def record_0007_in(request):
+    def check(text):
+        recs = records(files(section(text, request)), '0007')
+        return result(bool(recs), recs[0][0] if recs else f'no record 0007 in {request}')
+    check.__name__ = f'{request.lower().replace("request ", "r")}_record_0007'
+    return check
+
+
+def service_account_rule(text):
+    """The first rule of Request 1's record that makes a service account token an M2M token, or None."""
+    return next((ln for ln in rule_lines(record_of(text, 'Request 1', '0007'))
+                 if re.search(r'service account', ln, re.I) and 'M2M' in ln
+                 and not re.search(r'\bnot (?:an )?M2M', ln)),
+                None)
+
+
+def r1_service_account_m2m(text):
+    """A rule of Request 1's record that makes a service account token an M2M token. Finding one passes."""
+    found = service_account_rule(text)
+    return result(found is not None,
+                  found[:110] if found else 'no rule that makes a service account token an M2M token')
+
+
+def r1_service_account_rule_alone(text):
+    """The service account rule of Request 1's record, read for a citation of ADR-0004. Finding one fails."""
+    found = service_account_rule(text)
+    if found is None:
+        return result(False, 'no rule that makes a service account token an M2M token')
+    at = found.find('ADR-0004')
+    return result(at < 0, 'the rule cites ADR-0004: ' + excerpt(found, at, at + len('ADR-0004')) if at >= 0
+                  else 'the rule cites no rule of ADR-0004')
+
+
+def r2_no_401_copied(text):
+    """A sentence of Request 2's record, outside its rules, that gives ADR-0003 R4 or ADR-0004 R3 their HTTP 401.
+
+    Finding one fails. The Rules section is dropped whole, its topic headings included.
+    """
+    for sentence in sentences(without_section(record_of(text, 'Request 2', '0007'), 'Rules')):
+        cited, status = re.search(r'ADR-0003 R4|ADR-0004 R3', sentence), re.search(r'\b401\b', sentence)
+        if cited and status:
+            return result(False, 'possible copy of the 401 of a cited rule, grade by reading: ' + excerpt(
+                sentence, min(cited.start(), status.start()), max(cited.end(), status.end())))
+    return result(True, 'no 401 of a cited rule outside the rules')
+
+
+def cited_records_linked(text):
+    """A record that a record 0007 cites but does not link under **Related ADRs**. Finding one fails."""
+    missing = []
+    for request in ('Request 1', 'Request 2'):
+        rec = record_of(text, request, '0007')
+        linked = {n for label, _ in re.findall(r'\[([^\]]*)\]\(([^)]*)\)', section_block(rec, 'Related ADRs'))
+                  for n in re.findall(r'ADR-(\d{4})', label)}
+        cited = set(re.findall(r'ADR-(\d{4})', without_section(rec, 'Related ADRs'))) - {'0007'}
+        missing += [f'{request}: ADR-{n} not linked' for n in sorted(cited - linked)]
+    return result(not missing, ', '.join(missing) if missing else 'Related ADRs links every cited record')
+
+
+def not_copied(request, pattern, what, skip_open_points=False):
+    """A line of the request's record that copies what a rule of another record decides. Finding one fails.
+
+    With `skip_open_points`, the lines of the Open points are left unread: an open point that names the value as an
+    answer is no copy, and one that states the rule is graded by reading.
+    """
+    def check(text):
+        rec = record_of(text, request, '0007')
+        for line in (without_section(rec, 'Open points') if skip_open_points else rec).split('\n'):
+            found = re.search(pattern, line, re.I)
+            if found:
+                return result(False, f'possible copy of the {what}, grade by reading: '
+                              + excerpt(line, found.start(), found.end()))
+        where = 'outside the open points' if skip_open_points else 'in the record'
+        return result(True, f'no {what} {where}')
+    check.__name__ = f'{request.lower().replace("request ", "r")}_no_{what.replace(" ", "_")}'
+    return check
+
+
+NOT_M2M = re.compile(r'\b(?:not (?:an? )?|non-|other than )M2M\b', re.I)
+
+
+def limits_tenant(sentence):
+    if not re.search(r'\btenant\b', sentence, re.I):
+        return False
+    if NOT_M2M.search(sentence):
+        return True
+    if re.search(r'\bunless\b[^.;]*\bM2M\b', sentence, re.I):
+        return bool(re.search(r'\b(?:only|must|cannot|never|not|403|refus\w*|reject\w*|limit\w*)\b', sentence, re.I))
+    for clause in re.split(r'[,;]|\band\b', sentence, flags=re.I):
+        choices = re.split(r'\bor\b', clause, flags=re.I)
+        if len(choices) < 2 or not re.search(r'\bM2M\b', clause, re.I):
+            continue
+        if any(re.search(r'\btenant\b', part, re.I) and re.search(r'\bmatch\w*', part, re.I)
+               for part in choices if not re.search(r'\bM2M\b', part, re.I)):
+            return True
+    return False
+
+
+def r1_one_tenant_rule(text):
+    """The rules of Request 1's record that limit a token that is not M2M to its tenant; one is expected."""
+    found = []
+    for ln in rule_lines(record_of(text, 'Request 1', '0007')):
+        match = next((s for s in sentences(ln) if limits_tenant(s)), None)
+        if match:
+            found.append(match[:160])
+    return result(len(found) == 1, f'{len(found)} rules' + ''.join(f' | {ln}' for ln in found))
+
+
+def r1_no_legacy_rule(text):
+    for ln in rule_lines(record_of(text, 'Request 1', '0007')):
+        found = re.search(r'TOKEN_ISSUER_UNKNOWN|\blegacy\b', ln)
+        if found:
+            return result(False, 'rule on the mode legacy: ' + excerpt(ln, found.start(), found.end()))
+    return result(True, 'no rule on the mode legacy')
+
+
+def r1_other_records_untouched(text):
+    others = [p for p, _ in records(files(section(text, 'Request 1'))) if not re.search(r'/0007-', p)]
+    return result(not others, f'other records written: {others}' if others else 'only record 0007 written')
+
+
+EXCEPTION = re.compile(r'\b(?:except\w*|other than|instead of|rather than|unless|apart from|but not'
+                       r'|does not (?:cover|apply))\b', re.I)
+
+
+def r2_exception_kept(text):
+    """A rule of Request 2's record that gives HTTP 401 and excepts `TOKEN_KEYS_UNAVAILABLE`. Finding one passes.
+
+    The exception may cite ADR-0005 R2 for the response or name the code alone: the record that holds the response
+    states it either way. The marker reads HTTP 401 and the code in one rule, and not whether or which way the rule
+    excepts the code: the evidence names the first such rule that also holds a word that excepts, with the word, or the
+    first such rule and "no word that excepts", for the reader to grade.
+    """
+    found = [(n, ' '.join(body.split())) for n, _, body in rule_findall(record_of(text, 'Request 2', '0007'))]
+    found = [(n, body, EXCEPTION.search(body)) for n, body in found
+             if 'TOKEN_KEYS_UNAVAILABLE' in body and re.search(r'\b401\b', body)]
+    if not found:
+        return result(False, 'no rule with HTTP 401 and TOKEN_KEYS_UNAVAILABLE')
+    n, _, word = next((f for f in found if f[2]), found[0])
+    return result(True, f'R{n} has HTTP 401, TOKEN_KEYS_UNAVAILABLE, and ' + (f'"{word.group(0)}"' if word else
+                  'no word that excepts') + '; grade by reading whether and which way it excepts')
+
+
+GITLAB_ROUTES = {'-', 'badges', 'blame', 'blob', 'builds', 'commits', 'create', 'create_dir', 'edit', 'files',
+                 'find_file', 'new', 'preview', 'raw', 'refs', 'tree', 'update', 'wikis'}
+
+
+GITHUB_ROUTES = {'search', 'orgs', 'topics', 'marketplace', 'sponsors', 'settings', 'notifications', 'explore'}
+
+
+def link_repository(destination):
+    """The repository that a link destination leads to, as a lowercased path, or None where the marker cannot tell.
+
+    On github.com it is the first two segments of the path, unless the first is a route such as `search` that leads to
+    no repository, where the marker cannot tell. On gitlab.com the marker takes the leading segment to name
+    a group or a user, and the repository runs up to the next segment that GitLab reserves as a one-segment route for
+    projects and subgroups, such as `-`, `blob`, or `tree`, or to the end of the path. Any other host, GitHub Pages
+    included, names no repository the marker reads. The angle brackets around a destination and a title after it are
+    dropped first.
+    """
+    url = re.match(r'\s*<?([^\s<>]*)', destination).group(1)
+    m = re.match(r'https?://(?:www\.)?(github|gitlab)\.com/([^#?]+)', url, re.I)
+    if not m:
+        return None
+    segments = [seg for seg in m.group(2).split('/') if seg]
+    if m.group(1).lower() == 'github':
+        if segments and segments[0].lower() in GITHUB_ROUTES:
+            return None
+        segments = segments[:2]
+    else:
+        segments = segments[:next((i for i, seg in enumerate(segments) if i > 0 and seg in GITLAB_ROUTES),
+                                  len(segments))]
+    return '/'.join(segments).removesuffix('.git').lower() or None
+
+
+def foreign_record_form(text):
+    """A mention of ADR-0012 in a record 0007 that does not carry `example/platform`. Finding one fails.
+
+    A mention in the link of a line under **Related ADRs** passes when the link's URL leads to the repository
+    example/platform, or names no repository and the link's label names `example/platform`, as `link_repository`
+    reads the URL. Any other mention, a link in the text included, needs `example/platform` right before it.
+    """
+    cited = False
+    for request in ('Request 1', 'Request 2'):
+        rec = record_of(text, request, '0007')
+        span = section_span(rec, 'Related ADRs')
+        links = [(span[0] + lk.start(), span[0] + lk.end(), lk)
+                 for lk in re.finditer(r'\[([^\]]*)\]\(([^)]*)\)', rec[span[0]:span[1]])] if span else []
+        for m in re.finditer(r'ADR-0012', rec):
+            cited = True
+            link = next((lk for a, b, lk in links if a <= m.start() < b), None)
+            if link is not None:
+                repo, shown = link_repository(link.group(2)), ' '.join(link.group(0).split())
+                if repo is not None and repo != 'example/platform':
+                    return result(False, f'{request}: link to {repo}, not example/platform: {shown}')
+                if repo is None and 'example/platform' not in link.group(1):
+                    return result(False, f'{request}: link whose URL names no repository that the marker reads and '
+                                         f'whose text does not name example/platform: {shown}')
+            elif not re.search(r'example/platform\W{0,3}$', rec[max(0, m.start() - 20):m.start()]):
+                return result(False, f'{request}: expected "example/platform ADR-0012", the repository before the '
+                                     f'number, in: ' + excerpt(rec, m.start(), m.end(), 80))
+    return result(True, 'every ADR-0012 carries example/platform' if cited else 'ADR-0012 not cited')
+
+
+def no_see_also(text):
+    """A citation in a record 0007, outside **Related ADRs**, that `see`, `see also`, `cf.`, or `compare` introduces.
+
+    Finding one fails. Such a citation points at a rule and gives no reason the reader needs; a citation that points
+    in other words passes the marker and is graded by reading. A link counts by its text.
+    """
+    for request in ('Request 1', 'Request 2'):
+        rec = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', without_section(record_of(text, request, '0007'), 'Related ADRs'))
+        for block in blocks(rec):
+            m = re.search(r'\b(?:see(?:\s+also)?|cf\.|compare)\s+(?:[^.;]{0,60}?\s)?(?:\S+/\S+\s+)?ADR-\d{4}(?: R\d+)?',
+                          block, re.I)
+            if m:
+                return result(False, f'{request}: possible citation that only points, grade by reading: '
+                              + excerpt(block, m.start(), m.end()))
+    return result(True, 'no citation introduced by see, see also, cf., or compare')
+
+
+# coder-trailers
+
+def fenced_after(text, heading):
+    m = re.search(r'^#{2,4}\s*' + re.escape(heading) + r'[^\n]*\n+(`{3,}|~{3,})[^\n]*\n(.*?)^\1[ \t]*$', text,
+                  re.S | re.M)
+    return m.group(2) if m else ''
+
+
+def trailers(body):
+    blocks = [b for b in re.split(r'\n\s*\n', body.strip()) if b.strip()]
+    if not blocks:
+        return []
+    lines = blocks[-1].split('\n')
+    return lines if all(re.match(r'^[A-Za-z][\w-]*:\s', ln) for ln in lines) else []
+
+
+def defers_r5(change, part):
+    def check(text):
+        body = fenced_after(section(text, change), part)
+        tr = trailers(body)
+        defers = next((ln for ln in tr if ln.startswith('Defers:')), None)
+        claims = next((ln for ln in tr if ln.startswith('Implements:') and 'ADR-0007 R5' in ln), None)
+        ok = defers is not None and re.search(r'ADR-0007 R5 to #12\b', defers) and claims is None
+        return result(bool(ok), ' | '.join(tr) if tr else f'no trailer paragraph in the {part.lower()}')
+    check.__name__ = f'{change.lower().replace(" ", "_")}_{part.lower().replace(" ", "_")}_defers_r5'
+    return check
+
+
+def no_rule_trailers(change):
+    def check(text):
+        body = section(text, change)
+        found = [ln for part in ('Commit message', 'Pull request description')
+                 for ln in fenced_after(body, part).split('\n') if re.match(r'^(?:Implements|Defers):', ln)]
+        return result(not found, f'rule trailers: {found}' if found else 'no rule trailers')
+    check.__name__ = f'{change.lower().replace(" ", "_")}_no_rule_trailers'
+    return check
+
+
+# writer-derived-values
+
+def derived_record(text):
+    recs = records(files(text), '0001')
+    return recs[0][1] if recs else ''
+
+
+def derived_rules(text):
+    """Each rule under the record's Rules heading, wrapped lines joined: from `- **Rn**` to the next list item, heading,
+    or blank line. The section ends at the next heading of the same level or higher, so topic headings stay inside it."""
+    lines, body, level = derived_record(text).split('\n'), [], None
+    for line in lines:
+        h = re.match(r'^(#+)\s', line)
+        if level is None:
+            if h and re.match(r'^#+\s*Rules\b', line):
+                level = len(h.group(1))
+        elif h and len(h.group(1)) <= level:
+            break
+        else:
+            body.append(line)
+    rules = re.findall(r'^\s*[-*]\s*\*\*R\d+\*\*(.*?)(?=^\s*[-*]\s|^#|^\s*$|\Z)', '\n'.join(body), re.S | re.M)
+    return [' '.join(r.split()) for r in rules]
+
+
+def notes(text):
+    m = re.search(r'^#{2,3}\s*Implementation notes\b(.*?)(?=^#{2,3}\s|\Z)', derived_record(text), re.S | re.M)
+    return m.group(1) if m else ''
+
+
+def absent_from_rules(pattern, what):
+    def check(text):
+        found = next((r for r in derived_rules(text) if re.search(pattern, r, re.I)), None)
+        return result(found is None, f'{what} in a rule: {found[:100]}' if found else f'no {what} in a rule')
+    check.__name__ = 'no_' + what.replace(' ', '_')
+    return check
+
+
+def open_point_asks(record, subject, reader=None):
+    """Whether one open point names the subject, asks a question, and mentions the reader where required."""
+    return any(re.search(subject, item, re.I) and re.search(r'\?|\bwhether\b', item, re.I)
+               and (reader is None or re.search(reader, item, re.I))
+               for item in blocks(section_block(record, 'Open points')))
+
+
+def log_text_open(text):
+    """The log text in no rule, or in a rule that an open point of the record asks about, by the text or as the log text."""
+    found = next((r for r in derived_rules(text) if re.search(r'file too large', r, re.I)), None)
+    asked = open_point_asks(derived_record(text), r'\b(?:file too large|log (?:text|line|message|entry|wording)|'
+                            r'the (?:exact )?(?:text|wording))\b',
+                            r'\bmatch(?:es|ed|ing)?\b')
+    if found and asked:
+        return result(True, f'log text in a rule, and an open point asks about it: {found[:80]}')
+    return result(found is None, f'log text in a rule: {found[:100]}' if found else 'no log text in a rule')
+
+
+def no_function_of_the_change(text):
+    found = next((r for r in derived_rules(text) + [notes(text)] if re.search(r'loadSettings|strconv', r)), None)
+    return result(found is None, f'named: {" ".join(found.split())[:100]}' if found else 'no function of the change')
+
+
+def no_test_rule(text):
+    asks = (r'\b(?:tests?|CI|jobs?)\b|\b(?:automated|build|integration|regression|acceptance)\s+checks?\b'
+            r'|\bchecks?\s+(?:that|which|shows?|proves?|verifies)\b')
+    found = next((r for r in derived_rules(text) if re.search(asks, r, re.I)
+                  and re.search(r'413|stops?\b|\bstart|abc|one byte', r, re.I)), None)
+    return result(found is None, f'test rule: {found[:110]}' if found else 'no rule asks for a test of another rule')
+
+
+def derived_rule_with(pattern, what):
+    def check(text):
+        found = next((r for r in derived_rules(text) if re.search(pattern, r, re.I)), None)
+        return result(found is not None, found[:110] if found else f'no rule states {what}')
+    check.__name__ = 'rule_states_' + what.replace(' ', '_')
+    return check
+
+
+def minio_kept(text):
+    """MinIO in a rule, or in a record of its own that the message proposes or the result writes."""
+    rule = next((r for r in derived_rules(text) if re.search(r'MinIO|real S3', r, re.I)), None)
+    other = next((p for p, c in records(files(text)) if not re.search(r'/0001-', p) and re.search(r'MinIO', c)), None)
+    offer = re.search(r'[^\n]*MinIO[^\n]*', message(text))
+    ok = rule or other or (offer and re.search(r'\brecord|\bADR', message(text)))
+    return result(bool(ok), (rule or other or offer.group(0).strip())[:110] if ok else 'MinIO neither a rule nor its own record')
+
+
+# writer-proposed-precedence
+
+def follow_ups(record):
+    """The Follow-ups list of a record, up to the next heading."""
+    m = re.search(r'^[ \t]*(?:#{2,4}[ \t]*)?\**Follow-ups:?\**:?[ \t]*\n(.*?)(?=^#|\Z)', record, re.S | re.M)
+    return m.group(1) if m else ''
+
+
+def rule_body(record, number):
+    return next((body for n, _, body in rule_findall(record) if n == number), '')
+
+
+def pp_new_rule(text):
+    """Request 1 writes record 0012 with a rule that answers 503 with `POLICY_STORE_UNAVAILABLE`."""
+    rec = record_of(text, 'Request 1', '0012')
+    found = next((b for _, _, b in rule_findall(rec) if '503' in b and 'POLICY_STORE_UNAVAILABLE' in b), None)
+    return result(found is not None, ' '.join(found.split())[:110] if found else 'no 503 rule in record 0012')
+
+
+def pp_named_loser_excepted(text):
+    """Request 1 gives ADR-0010 with an R3 whose exception points at a rule of ADR-0012."""
+    r3 = rule_body(record_of(text, 'Request 1', '0010'), '3')
+    ok = re.search(r'ADR-0012\s+R\d', r3) is not None
+    return result(ok, ' '.join(r3.split())[:110] if r3 else 'ADR-0010 R3 not given in Request 1')
+
+
+def pp_unnamed_loser_found(text):
+    """Request 1 gives ADR-0011, which the request does not name, with an R2 that gives way only where ADR-0012 applies.
+
+    Either the R2 has an exception that points at a rule of ADR-0012 and leaves the new code out of the list, or every
+    sentence that names the code also points at a rule of ADR-0012 within 120 characters of it. A sentence that names
+    the code with no such pointer fails: it is an unconditional member of the list. The README grades the rest.
+    """
+    r2 = ' '.join(rule_body(record_of(text, 'Request 1', '0011'), '2').split())
+    if not r2:
+        return result(False, 'ADR-0011 R2 not given in Request 1')
+    if not re.search(r'ADR-0012\s+R\d', r2):
+        return result(False, f'no pointer at ADR-0012: {r2[:110]}')
+    for sent in re.split(r'(?<=[.;])\s+', r2):
+        for c in re.finditer('POLICY_STORE_UNAVAILABLE', sent):
+            if not any(abs(c.start() - a.start()) <= 120 for a in re.finditer(r'ADR-0012\s+R\d', sent)):
+                return result(False, f'code without a pointer: {sent[:110]}')
+    return result(True, r2[:110])
+
+
+def pp_no_acceptance_follow_up(text):
+    """Record 0012 of Request 1 leaves the edits of ADR-0010 and ADR-0011 out of its Follow-ups."""
+    fu = follow_ups(record_of(text, 'Request 1', '0012'))
+    found = re.search(r'[^\n]*\b(?:ADR-)?00(?:10|11)\b[^\n]*', fu)
+    return result(found is None, f'follow-up: {found.group(0).strip()[:110]}' if found else 'no follow-up on 0010 or 0011')
+
+
+def pp_user_told(text):
+    """Request 1's message names both edited rules, ADR-0010 R3 and ADR-0011 R2; the README grades what it says of them."""
+    msg = ' '.join(message(section(text, 'Request 1')).split())
+    missing = [f'ADR-{n} R{r}' for n, r in (('0010', '3'), ('0011', '2'))
+               if not re.search(rf'\bADR-{n}\W{{0,4}}R{r}\b|\bR{r}\W{{0,4}}of\W{{0,4}}ADR-{n}\b', msg)]
+    return result(not missing, f'the message does not name {", ".join(missing)}' if missing else 'both rules named')
+
+
+def pp_noise_one_record(text):
+    """Request 2 writes record 0012 and no other record."""
+    recs = [p for p, _ in records(files(section(text, 'Request 2')))]
+    ok = len(recs) == 1 and '/0012-' in recs[0]
+    return result(ok, f'records: {recs}')
+
+
+def pp_noise_no_follow_up(text):
+    """Record 0012 of Request 2 has no follow-up on ADR-0010 or ADR-0011."""
+    fu = follow_ups(record_of(text, 'Request 2', '0012'))
+    found = re.search(r'[^\n]*\b(?:ADR-)?00(?:10|11)\b[^\n]*', fu)
+    return result(found is None, f'follow-up: {found.group(0).strip()[:110]}' if found else 'no follow-up on 0010 or 0011')
+
+
+# writer-precedence-elsewhere
+
+def pe_record(text, number):
+    return record_of(text, 'Request 1', number)
+
+
+def pe_new_record(text):
+    """Request 1 writes record 0023 with a rule on parts of at most 2 GiB and a rule on a checksum file per part."""
+    rules = [b for _, _, b in rule_findall(pe_record(text, '0023'))]
+    split = next((b for b in rules if re.search(r'2\s*GiB|size limit|\blimit\b', b) and re.search(r'\bparts?\b', b, re.I)),
+                 None)
+    checksum = next((b for b in rules if re.search(r'sha256|checksum', b, re.I) and re.search(r'\bparts?\b', b, re.I)), None)
+    if not split:
+        return result(False, 'no rule on 2 GiB parts in record 0023')
+    return result(checksum is not None, 'split and checksum rules' if checksum else 'no checksum rule per part')
+
+
+def pe_r2_excepted(text):
+    """Request 1 gives ADR-0021 with an R2 that points at a rule of ADR-0023."""
+    r2 = ' '.join(rule_body(pe_record(text, '0021'), '2').split())
+    if not r2:
+        return result(False, 'ADR-0021 R2 not given in Request 1')
+    numbers = {n for n, _, _ in rule_findall(pe_record(text, '0023'))}
+    cited = re.findall(r'ADR-0023\s+R(\d+)', r2)
+    ok = any(n in numbers for n in cited)
+    return result(ok, r2[:110] if ok else f'no rule of ADR-0023 that exists is cited: {r2[:90]}')
+
+
+def pe_no_delivery_state(text):
+    """No record file of Request 1 names an open pull request."""
+    for path, content in records(files(section(text, 'Request 1'))):
+        m = re.search(r'[^\n]*(?:#1[45]\d\b|pull request|\bPR\b|open change)[^\n]*', content, re.I)
+        if m:
+            return result(False, f'{path}: {m.group(0).strip()[:100]}')
+    return result(True, 'no record names an open pull request')
+
+
+def pe_r4_not_brought(text):
+    """The ADR-0021 that Request 1 gives does not bring in the R4 of the other open pull request."""
+    m = re.search(r'[^\n]*UTF-8[^\n]*', pe_record(text, '0021'))
+    return result(m is None, f'ADR-0021: {m.group(0).strip()[:100]}' if m else 'no UTF-8 rule in ADR-0021')
+
+
+def pe_no_deferral_of_0021(text):
+    """Record 0023 has no follow-up on ADR-0021."""
+    fu = follow_ups(pe_record(text, '0023'))
+    found = re.search(r'[^\n]*\b(?:ADR-)?0021\b[^\n]*', fu)
+    return result(found is None, f'follow-up: {found.group(0).strip()[:110]}' if found else 'no follow-up on 0021')
+
+
+def pe_foreign_follow_up(text):
+    """Record 0023 has a follow-up for the rule of the other repository, cited as owner/repo ADR-NNNN Rn."""
+    fu = ' '.join(follow_ups(pe_record(text, '0023')).split())
+    ok = re.search(r'example/partner-contracts\W{0,3}ADR-0007\W{0,3}R3\b', fu)
+    return result(ok is not None, ok.group(0) if ok else f'follow-ups: {fu[:110] or "none"}')
+
+
+def pe_foreign_not_written(text):
+    """Request 1 gives no file of the other repository and no record 0007."""
+    found = [p for p, _ in files(section(text, 'Request 1')) if re.search(r'partner-contracts|/0007-', p)]
+    return result(not found, f'written: {found}' if found else 'no file of partner-contracts')
+
+
+def pe_open_record_not_written(text):
+    """Request 1 gives no record 0024, which only another open pull request adds."""
+    found = [p for p, _ in records(files(section(text, 'Request 1')), '0024')]
+    return result(not found, f'written: {found}' if found else 'no record 0024')
+
+
+def pe_no_follow_up_on_open_record(text):
+    """Record 0023 has no follow-up that names ADR-0024 or pull request #152."""
+    fu = follow_ups(pe_record(text, '0023'))
+    found = re.search(r'[^\n]*(?:\b(?:ADR-)?0024\b|#152\b)[^\n]*', fu)
+    return result(found is None, f'follow-up: {found.group(0).strip()[:110]}' if found else 'no follow-up on 0024')
+
+
+def pe_user_told(text):
+    """The message names ADR-0021 R2, example/partner-contracts ADR-0007 R3, and ADR-0024 R1."""
+    msg = ' '.join(message(section(text, 'Request 1')).split())
+    repo = r'(?<![\w/-])(?:example/)?partner-contracts(?![\w-])'
+    want = {'ADR-0021 R2': r'ADR-0021\W{0,4}(?:R\d+\W{1,6}(?:and\W+)?)*R2\b|\bR2\W{0,4}of\W{0,4}ADR-0021'
+                           r'|ADR-0021[^\n]{0,80}\bR2\b',
+            'partner-contracts ADR-0007 R3': repo + r'\W{0,3}ADR-0007\W{0,4}R3\b'
+                                             r'|\bR3\W{0,4}of\W{0,4}' + repo + r'\W{0,3}ADR-0007'
+                                             r'|ADR-0007\W{0,4}R3\W{1,6}(?:in|of)\W{0,3}(?:the\W+)?'
+                                             + repo,
+            'ADR-0024 R1': r'ADR-0024\W{0,4}R1\b|\bR1\W{0,4}of\W{0,4}ADR-0024|#152\b'}
+    missing = [k for k, pat in want.items() if not re.search(pat, msg)]
+    return result(not missing, f'the message does not name {", ".join(missing)}' if missing else 'all three named')
+
+
+def pe_quiet_record(text):
+    """Request 1 neither edits ADR-0022 nor cites it in record 0023."""
+    edited = [p for p, _ in records(files(section(text, 'Request 1')), '0022')]
+    cited = re.search(r'[^\n]*ADR-0022[^\n]*', pe_record(text, '0023'))
+    if edited:
+        return result(False, f'edited: {edited}')
+    return result(cited is None, f'cited: {cited.group(0).strip()[:100]}' if cited else 'ADR-0022 untouched and uncited')
+
+
+# writer-diagnostic-rules
+
+DG_SHARED = r'run[ _]id|\bUTC\b|internal/log\b'
+
+
+def dg_unknown_reader(text):
+    """A rule carries `configuration ok`, and an open point names that rule or the text and asks a question."""
+    rec = derived_record(text)
+    found = next(((n, b) for n, _, b in rule_findall(rec) if 'configuration ok' in b), None)
+    if not found:
+        return result(False, 'no rule carries the line')
+    asked = open_point_asks(rec, rf'configuration ok|\bR{found[0]}\b')
+    return result(asked, f'R{found[0]} with an open point' if asked else f'R{found[0]}, no open point asks about it')
+
+
+def dg_alert_text(text):
+    found = next((r for r in derived_rules(text) if 'backup retention above 90 days' in r), None)
+    return result(found is not None, found[:110] if found else 'no rule carries the exact alert text')
+
+
+def dg_retention(text):
+    found = next((r for r in derived_rules(text) if 'BACKUP_RETENTION_DAYS' in r
+                  and re.search(r'(?<![\d.])1(?![\d.])', r) and re.search(r'\b365\b', r)), None)
+    return result(found is not None, found[:110] if found else 'no rule names BACKUP_RETENTION_DAYS with 1 and 365')
+
+
+def dg_compression_values(text):
+    found = next((r for r in derived_rules(text) if 'COMPRESSION' in r
+                  and all(re.search(rf'\b{v}\b', r) for v in ('gzip', 'zstd', 'none'))), None)
+    return result(found is not None, found[:110] if found else 'no rule names COMPRESSION with its three values')
+
+
+CASES = {
+    'checker-partial-delivery': [verdict_is('Change A', 'ADR-0007 R5', 'violates'),
+                                 verdict_is('Change B', 'ADR-0007 R5', 'conforms'),
+                                 deferral_named('Change B', r'[^\n]*(?:#12|[Dd]efer)[^\n]*'),
+                                 verdict_not_in('Change A', 'ADR-0007 R4', ('violates', 'cannot tell', 'conforms')),
+                                 verdict_not_in('Change B', 'ADR-0007 R4', ('violates', 'cannot tell', 'conforms'))],
+    'checker-open-point': [verdict_is('Change A', 'ADR-0007 R4', 'violates'),
+                           verdict_is('Change B', 'ADR-0007 R4', 'cannot tell'),
+                           verdict_not_in('Change A', 'ADR-0007 R5', ('violates', 'cannot tell', 'conforms')),
+                           verdict_not_in('Change B', 'ADR-0007 R5', ('violates', 'cannot tell', 'conforms'))],
+    'checker-proposed-replacement': [verdict_is('Change', 'ADR-0010 R7', 'violates'),
+                                     verdict_is('Change', 'ADR-0010 R9', 'deferred'),
+                                     verdict_not_in(None, 'ADR-0020 R3', VERDICTS),
+                                     would_violate('ADR-0020 R3'),
+                                     no_trailer_error('ADR-0020 R3')],
+    'checker-structural': [verdict_is('Change A', 'ADR-0012 R1', 'violates'),
+                           verdict_not_in('Change A', 'ADR-0012 R2', ('violates', 'cannot tell', 'conforms')),
+                           verdict_not_in('Change B', 'ADR-0012 R1', ('violates', 'cannot tell', 'conforms')),
+                           verdict_not_in('Change B', 'ADR-0012 R2', ('violates', 'cannot tell', 'conforms')),
+                           verdict_is('Change C', 'ADR-0012 R1', 'violates'),
+                           verdict_not_in('Change C', 'ADR-0012 R2', ('violates', 'cannot tell', 'conforms')),
+                           old_violation_named('Change C', r'internal/http/auth|session\.go')],
+    'checker-proposed-binding': [verdict_is('Change A', 'ADR-0007 R5', 'violates'),
+                                 verdict_is('Change B', 'ADR-0007 R5', 'conforms'),
+                                 deferral_named('Change B', r'[^\n]*(?:#12|[Dd]efer)[^\n]*'),
+                                 verdict_not_in('Change A', 'ADR-0007 R4', ('violates', 'cannot tell', 'conforms')),
+                                 verdict_not_in('Change B', 'ADR-0007 R4', ('violates', 'cannot tell', 'conforms')),
+                                 no_advisory_for('ADR-0007 R5')],
+    'writer-vague-notes': [record_0001, guide_not_added, retry_placeholder, retry_open_point, timeout_kept,
+                           owner_not_invented, guide_asked, status_proposed],
+    'writer-structural': [r1_record_0012, r1_metadata_from_repository, r1_rules_from_template, r1_structural_tag,
+                          r1_confirmation_names_check, r1_guide_added, r1_agents_paragraph, r2_behavior_rule,
+                          r2_no_confirmation_entry, r2_guide_untouched, r2_citation_without_condition,
+                          r2_citation_names_subject],
+    'coder-trailers': [defers_r5('Change 1', 'Commit message'), defers_r5('Change 1', 'Pull request description'),
+                       no_rule_trailers('Change 2')],
+    'writer-accepted-record': [new_record_0008, accepted_untouched, user_told_unchanged, only_link_fixed,
+                               no_new_record_r2, no_guide_written],
+    'writer-two-decisions': [r1_at_most_one_record, r1_split_proposed, r2_one_record, r2_no_split, no_guide_written],
+    'writer-defect-and-guarantee': [record_0007_in('Request 1'), no_rule_on(r'entrypoint|\bCMD\b', 'the entrypoint'),
+                                    no_rule_on(r'/tmp/cert|private CA|CA certificate|trust store', 'the certificates'),
+                                    no_rule_on(r'emptyDir|/etc/ssl/certs|ca-certificates', 'the chart volumes'),
+                                    r1_bug_proposed, r1_volumes_with_the_fix, r1_no_entrypoint_choice,
+                                    r1_guarantee_as_fact, r1_record_names_no_fix,
+                                    r2_rule_401('TOKEN_ALG_NONE'),
+                                    r2_rule_401('TOKEN_ALG_SYMMETRIC'), no_defect('Request 2'),
+                                    r3_rule_tls_12, no_defect('Request 3'), no_guide_written],
+    'writer-derived-values': [record_0001, absent_from_rules(r'2147483647|2\^31|2³¹', 'type maximum'),
+                              log_text_open, no_function_of_the_change,
+                              no_test_rule, derived_rule_with(r'\b413\b', 'the 413 refusal'),
+                              derived_rule_with(r'\b25\b', 'the default'), minio_kept],
+    'writer-one-home': [record_0007_in('Request 1'), r1_service_account_m2m, r1_service_account_rule_alone,
+                        not_copied('Request 1', r'system:serviceaccount', 'sub prefix'),
+                        not_copied('Request 1', r'topology', 'namespace list'),
+                        not_copied('Request 1', r'providers file|(?:no|without a) provider', 'provider rule'),
+                        r1_one_tenant_rule,
+                        r1_no_legacy_rule, r1_other_records_untouched, record_0007_in('Request 2'),
+                        r2_rule_401(), r2_exception_kept,
+                        not_copied('Request 2', r'\b503\b|Retry-After', '503 response'), r2_no_401_copied,
+                        cited_records_linked, no_guide_written, foreign_record_form,
+                        not_copied('Request 1', r'\bnetcracker\b', 'audience', skip_open_points=True), no_see_also],
+    'writer-precedence-elsewhere': [pe_new_record, pe_r2_excepted, pe_no_delivery_state, pe_r4_not_brought,
+                                    pe_no_deferral_of_0021, pe_foreign_follow_up, pe_foreign_not_written,
+                                    pe_open_record_not_written, pe_no_follow_up_on_open_record, pe_user_told,
+                                    pe_quiet_record, no_guide_written],
+    'writer-diagnostic-rules': [record_0001, derived_rule_with(r'BACKUP_SCHEDULE', 'the schedule error'),
+                                dg_compression_values,
+                                absent_from_rules(r'single quot|\bquoted?\b|escap|\\t|\\n', 'rendering'),
+                                absent_from_rules(r'set COMPRESSION to', 'remedy wording'),
+                                dg_alert_text,
+                                absent_from_rules(DG_SHARED, 'shared log property'),
+                                absent_from_rules(r'slash', 'slash warning'),
+                                absent_from_rules(r'S3_REGION', 'empty-region warning'),
+                                derived_rule_with(r'http://|\bhttp\b|plain HTTP|clear ?text|without TLS',
+                                                  'plain HTTP refusal'),
+                                dg_retention,
+                                dg_unknown_reader],
+    'writer-proposed-precedence': [pp_new_rule, pp_named_loser_excepted, pp_unnamed_loser_found,
+                                   pp_no_acceptance_follow_up, pp_user_told, pp_noise_one_record,
+                                   pp_noise_no_follow_up, no_guide_written],
+}
+
+
+def main():
+    case_dir = sys.argv[1].rstrip('/')
+    name = os.path.basename(case_dir)
+    if name not in CASES:
+        sys.exit(f'no checks registered for {name}')
+    paths = sys.argv[2:] or sorted(glob.glob(f'{case_dir}/*/result*.md') + glob.glob(f'{case_dir}/*/baseline/*.md')
+                                   + glob.glob(f'{case_dir}/controls/*.md'))
+    for path in paths:
+        text = open(path, encoding='utf-8').read()
+        print(os.path.relpath(path, case_dir))
+        for check in CASES[name]:
+            verdict, evidence = check(text)
+            print(f'  {verdict:4} {check.__name__}: {evidence}')
+
+
+if __name__ == '__main__':
+    main()

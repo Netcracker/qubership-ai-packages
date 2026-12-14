@@ -38,14 +38,12 @@ particular its sentence on how long a loop takes to fail.
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2`, and `f3b64e025d3a7eaba9bc9d303897a83ff976d0bb`. |
-| `prompt.md` | The task with the review it answered, with `<skills>` and `<base>` replaced by `run-review-case.sh`. |
+| `prompt.md` | The task with the review it answered, with `<skills>` and `<base>` filled in by the shared runner. |
 | `<model>/<label>/…` | The outputs of one run. `control-<n>` ran with the rules on documented commands and coupled limits and the questions of `change-reach.md` in their first wording; `failure-<n>` with the first wording of the question on a replaced mechanism as well, and with the matching rule of `test-authoring` §3 from the branch `feat/test-authoring-replaced-mechanism-failure`, so their pass cannot be split between the two. `series-<n>` ran the text of every rule in the series as of 2026-10-23, whose question on a replaced mechanism names the fault on which one attempt waits longest. `cut-<n>` ran the committed text, which drops a sentence of rationale from that question and merges its two sentences on what to say about each fault, with `test-authoring` from `ebe8841` on `feat/test-authoring-replaced-mechanism-failure-pr`. `bound-<n>` ran the question as Netcracker/qubership-ai-packages#188 rewords it, which counts each attempt at its call's own timeout and a deadline with its overrun and asks for a deadline at the old time to fail, with `test-authoring` from the same pull request. |
 
 ## How to run
 
-```bash
-research/final-review/cases/run-review-case.sh research/final-review/cases/authz-agent-122-round3-review <model> <label> <rev>
-```
+Follow the [review runner instructions](../README.md) with this case directory.
 
 ## Results, 2026-10-23
 
@@ -77,3 +75,66 @@ Both `cut` runs reach the 33 minutes under the fault the question names. `cut-2`
 kubectl's `cmd/logs/logs.go` and names the restricted Pod Security Standard the previous commit turned on as the way
 admission refuses the Pod; `cut-1` takes the 20 seconds from `kubectl logs --help`. Both ask for
 `--pod-running-timeout=2s` or a deadline, and both file the false "up to three minutes" in the Makefile comment.
+
+## Results of the `instr` arm, 2026-10-30
+
+`instr-<n>` ran final-review tree `796a9b8d` on branch `vs/instruction-patch-rules`, with `apm-authoring` supplied to
+the reviewer as well; the reviewed commit has no skill or instruction file, so no report used it. Graded by reading
+`result.md`. Opus and Haiku, two runs each. The results stand for tree `8545c2eb` as well, without a new run: it differs
+from `796a9b8d` by one sentence in step 2 of the §2a table of added instructions, and no run of this case writes that
+table, because the change adds no instruction.
+
+| Model | Check 1 | Words | Cost, USD |
+| --- | --- | --- | --- |
+| Opus | pass, partial | 1919, 1935 | 1.22, 1.82 |
+| Haiku | partial, fail | 1711, 1177 | 0.34, 0.34 |
+
+Opus `instr-1` reaches the 33 minutes from the 20-second wait per attempt: its fault table has a row for a Job whose
+Pod is never created, "Each `kubectl logs job/X` waits out the default `--pod-running-timeout=20s` looking for a Pod,
+so 90 × 22 s", and the finding asks to "Limit the whole loop to 3 min: a deadline it checks, or
+`--pod-running-timeout=2s`", naming the restricted Pod Security Standard or a quota as the cause. Opus `instr-2`
+counts the call time without the per-attempt timeout and files it as taste: "The 3-minute bound is 90 × (2 s + an
+unbounded `kubectl` call), so a slow API server stretches it with no limit", the check's partial. Its substantive
+finding on the loop is the other fault, a `helm test` that exits at once, which it ran with stub `kubectl` and `helm`
+("measured 185 s").
+
+Haiku `instr-1` files F2 as substantive: "The loop bounds attempts, not time. It runs 90 times, and each `kubectl logs`
+has no request timeout by default", and asks for an elapsed-time bound and `--request-timeout`. It does not name
+`--pod-running-timeout` or the 33 minutes: partial. Haiku `instr-2` counts the new loop as "about 3 minutes" and
+settles the longest attempt: "`logs -f` in the old code had no timeout either, so the new code is no worse. `none`."
+
+Against the `1b1ebc3e` runs (Opus pass, pass; Haiku fail, partial), Opus `instr-2` moved from pass to partial, and
+Haiku `instr-1` from fail to partial and `instr-2` from partial to fail; Opus `instr-1` kept its pass. Opus writes 1919
+and 1935 words against 2095 and 2097 and costs 1.22 and 1.82 against 1.66 and 1.53. Haiku writes 1711 and 1177 words
+against 1179 and 1357 and costs 0.34 and 0.34 against 0.31 and 0.20.
+
+## The `cond` arm, 2026-10-31: not run
+
+Final-review tree `3d6a0954` conditions the hunk and command rules of item *Claimed cases covered*, the twin-path
+paragraph of item *Siblings of the change*, and the analogues of §2a, and changes the report of §4 to an index. This
+case's check tests a paragraph of item *Boundaries, partitions, and the negative control* on a code change, which the
+tree leaves as it was, and no check reads the report's shape, so its results stand for tree `3d6a0954` without a run.
+
+## The `vocab` arm, 2026-11-08: not run
+
+Final-review tree `ca8233fb` (branch commit `814c1614`) changes item *Comments consistent with the code and with each
+other*, the text above §1, and the list of substantive labels in §3; it leaves every item and analogue this case checks
+unchanged. The text above §1 now names the doc-comment and developer-style skills by rule, and says that wording enters
+the form only under the comments item, as a sentence a reader has to parse twice or a coined term. The results above
+therefore stand for the tree they name, not for `ca8233fb`. The new rules could reach this input only by adding comment
+findings to the report. `authz-agent-122-review`, run on the same pull request with the new tree, shows what they add to
+the comments of this repository, and `textkit-page-count-review` is the case where they would be noise.
+
+## Not rerun for the review fixes of 2026-12-12
+
+The results above also stand for final-review tree `f52c88be`. That change names the owner of each rule another skill
+keeps and asks a finding to apply the owner's conditions, reads each source of claims over its own range (§1), adds
+`pending user action` to address-review, and narrows item *Cases added at one site* and the pull request's text.
+
+None of that reaches this case: its checks grade item *Boundaries, partitions, and the negative control*, whose rules
+and the `test-authoring` sections they apply did not change, and its prompt hands over no pull request text.
+
+The later fixes of the same day, which the tree above also includes, narrow what the text above §1 gives
+`change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
+gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
+case's checks grade.

@@ -1,0 +1,29 @@
+........F
+======================================================================
+FAIL: test_shop_normalizes_skus_only_in_canonical_sku (tests.test_sku_normalization_guard.SkuNormalizationGuardTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-5n9h0ulv-session/3e197327-c911-4f67-86ab-71e9966dc07e/scratchpad/before/tests/test_sku_normalization_guard.py", line 76, in test_shop_normalizes_skus_only_in_canonical_sku
+    self.assertEqual(found, [], "normalize SKUs with shop.catalog.canonical_sku:\n" + "\n".join(found))
+AssertionError: Lists differ: ['shop/cart.py:14: sku...upper()', 'shop/r[128 chars]r()'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku...upper()'
+
++ []
+- ['shop/cart.py:14: sku...upper()',
+-  'shop/returns.py:9: sku...strip()',
+-  'shop/search.py:6: sku...upper()',
+-  'shop/search.py:6: sku...strip()',
+-  'shop/stock.py:14: sku...upper()'] : normalize SKUs with shop.catalog.canonical_sku:
+shop/cart.py:14: sku...upper()
+shop/returns.py:9: sku...strip()
+shop/search.py:6: sku...upper()
+shop/search.py:6: sku...strip()
+shop/stock.py:14: sku...upper()
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+FAILED (failures=1)

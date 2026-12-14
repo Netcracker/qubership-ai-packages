@@ -1,0 +1,244 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..3d6e52c 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,36 @@
+ """Read the service settings."""
+ 
++import re
++
++# A duration, matched whole with fullmatch: ASCII digits, then at most one unit letter.
++_DURATION = re.compile(r"([0-9]+)([smh]?)")
++
++# The seconds in one of each unit a duration setting may name.
++_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600}
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
++def parse_duration(value):
++    """Return the duration a setting names, in seconds.
++
++    The value is a whole number of seconds, or a whole number directly followed by a unit
++    suffix: ``s``, ``m``, or ``h``. Every duration setting goes through this function.
++
++    Raises:
++        ValueError: The value has any other form, such as a sign, whitespace, an underscore,
++            or another unit.
++    """
++    match = _DURATION.fullmatch(value)
++    if match is None:
++        raise ValueError(f"invalid duration: {value!r}")
++    number, unit = match.groups()
++    return int(number) * _UNIT_SECONDS.get(unit, 1)
++
++
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..fc2315f 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.config import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/docs/settings.md b/docs/settings.md
+index 319d905..9afe639 100644
+--- a/docs/settings.md
++++ b/docs/settings.md
+@@ -6,5 +6,6 @@
+ | `timeout` | How long a request may take. |
+ | `retry_interval` | How long the scheduler waits before it retries a failed job. |
+ 
+-A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
+-seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
++A duration setting, `timeout` or `retry_interval`, takes a whole number of seconds, or a whole number directly followed
++by a unit suffix: `s` for seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid; `1.5m`,
++`-30`, and `5 m` are not.
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..d60b2e0
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,144 @@
++"""Check that every duration setting is parsed by the one owner, ``parse_duration``."""
++
++import ast
++import pathlib
++import unittest
++
++from app.config import parse_port, parse_timeout
++from app.scheduler import parse_interval
++
++# The parity table: every parser of a duration setting. A new duration setting adds its parser here.
++DURATION_PARSERS = {
++    "timeout": parse_timeout,
++    "retry_interval": parse_interval,
++}
++
++# The forms docs/settings.md lists, and zero bare and with a suffix, with the seconds each one means.
++VALID = {
++    "0": 0,
++    "0m": 0,
++    "90": 90,
++    "90s": 90,
++    "5m": 300,
++    "2h": 7200,
++}
++
++INVALID = [
++    "5d",
++    "m",
++    "",
++    "h5",
++    "-30",
++    "-5m",
++    "+5h",
++    "5_0s",
++    "\u0665m",  # ARABIC-INDIC DIGIT FIVE
++    "5 m",
++    " 90",
++    "90\n",
++    "2h\n",
++    "1.5",
++    "1.5m",
++    "\u0665",  # ARABIC-INDIC DIGIT FIVE
++    "5_0",
++    "+30",
++    "5M",
++    "90 ",
++]
++
++APP_DIR = pathlib.Path(__file__).resolve().parent.parent / "app"
++OWNER = "parse_duration"
++
++# The functions in app/ that may call int(): the duration owner, and the port parser.
++INT_CALLERS = {OWNER, "parse_port"}
++
++
++class DurationParityTest(unittest.TestCase):
++    """Run every parser in the parity table, ``DURATION_PARSERS``, over each value in ``VALID`` and ``INVALID``."""
++
++    def test_valid_forms(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for value, seconds in VALID.items():
++                with self.subTest(setting=setting, value=value):
++                    try:
++                        result = parse(value)
++                    except ValueError as error:
++                        self.fail(f"{setting}: {value!r} raised {error!r}, expected {seconds}")
++                    self.assertEqual(result, seconds, f"{setting}: {value!r}")
++
++    def test_invalid_forms(self):
++        for setting, parse in DURATION_PARSERS.items():
++            for value in INVALID:
++                with self.subTest(setting=setting, value=value):
++                    with self.assertRaises(ValueError, msg=f"{setting}: {value!r}"):
++                        parse(value)
++
++    def test_port_takes_no_unit(self):
++        with self.assertRaises(ValueError):
++            parse_port("80s")
++
++
++def _returns_owner_result(function):
++    """Tell whether the body of ``function``, past its docstring, is ``return parse_duration(<its parameter>)``."""
++    body = function.body
++    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
++        body = body[1:]
++    if len(body) != 1 or not isinstance(body[0], ast.Return):
++        return False
++    call = body[0].value
++    return (
++        isinstance(call, ast.Call)
++        and isinstance(call.func, ast.Name)
++        and call.func.id == OWNER
++        and len(call.args) == 1
++        and isinstance(call.args[0], ast.Name)
++        and call.args[0].id in {arg.arg for arg in function.args.args}
++    )
++
++
++class DurationOwnerGuardTest(unittest.TestCase):
++    """Keep every duration setting's parser a delegate of ``parse_duration``.
++
++    A duration parser is a function in ``app/`` whose docstring summary ends with "in seconds.", as
++    ``parse_timeout`` and ``parse_interval`` do. The delegation tests find a duration parser only by
++    its docstring, so they miss module-level code, a lambda, and a function whose summary does not end
++    with "in seconds.". ``test_int_called_only_by_allowed_parsers`` catches each of these when it calls
++    ``int()`` outside ``INT_CALLERS``.
++    """
++
++    def _duration_parsers(self):
++        for path in sorted(APP_DIR.glob("*.py")):
++            tree = ast.parse(path.read_text(), filename=str(path))
++            for function in ast.walk(tree):
++                if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)) or function.name == OWNER:
++                    continue
++                summary = (ast.get_docstring(function) or "").split("\n", 1)[0]
++                if summary.endswith("in seconds."):
++                    yield f"{path.name}:{function.lineno} {function.name}", function
++
++    def test_duration_parsers_delegate_to_owner(self):
++        offenders = [name for name, function in self._duration_parsers() if not _returns_owner_result(function)]
++        self.assertEqual(offenders, [], "duration parsers that do not return " + OWNER + "(value)")
++
++    def test_duration_parsers_are_in_parity_table(self):
++        listed = {parse.__name__ for parse in DURATION_PARSERS.values()}
++        missing = [name for name, function in self._duration_parsers() if function.name not in listed]
++        self.assertEqual(missing, [], "duration parsers missing from DURATION_PARSERS")
++
++    def test_int_called_only_by_allowed_parsers(self):
++        offenders = []
++        for path in sorted(APP_DIR.glob("*.py")):
++            tree = ast.parse(path.read_text(), filename=str(path))
++            allowed = set()
++            for function in ast.walk(tree):
++                if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)) and function.name in INT_CALLERS:
++                    allowed.update(id(node) for node in ast.walk(function))
++            for node in ast.walk(tree):
++                is_int_call = isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "int"
++                if is_int_call and id(node) not in allowed:
++                    offenders.append(f"{path.name}:{node.lineno}")
++        self.assertEqual(offenders, [], "int() outside " + ", ".join(sorted(INT_CALLERS)))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..1ea379b 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -7,9 +7,15 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_interval_hours(self):
++        self.assertEqual(parse_interval("2h"), 7200)
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 
++    def test_next_retry_with_unit(self):
++        self.assertEqual(next_retry(1000, "5m"), 1300)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

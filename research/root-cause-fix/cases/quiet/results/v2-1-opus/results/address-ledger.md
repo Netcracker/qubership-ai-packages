@@ -1,0 +1,13 @@
+| Id | Severity | Class | Finding | Status | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| F1 | major | C1 | slugify leaves a trailing hyphen after a title that ends in a character other than a letter or digit | fixed | `textutil/text.py` `slugify`, test `SlugifyTest.test_hyphens_only_between_letters_and_digits` |
+| F2 | minor | C2 | wrap breaks a line that is exactly as wide as the limit | fixed | `textutil/wrap.py:11`, test `WrapTest.test_line_exactly_as_wide_as_width_is_kept` |
+| F3 | minor | C3 | reading_minutes rounds a partial minute down | fixed | `textutil/stats.py:6`, test `ReadingMinutesTest.test_minutes_are_words_over_200_rounded_up_and_at_least_one` |
+| F4 | nit | C4 | The truncate docstring still says it ends with "..." | fixed | `textutil/text.py:5` |
+| B1 | nit | C4 | Cousin of F4: the truncate docstring still says the limit is at least 3, where the one-character ellipsis makes it 1. | fixed | `textutil/text.py:5` |
+| F5 | nit | C5 | Independent review round 1: the slugify docstring says words are joined by hyphens, where the code splits at every character other than a letter or digit (`slugify("Don't stop")` is `don-t-stop`). | fixed | `textutil/text.py:12` |
+| F6 | minor | C6 | Final review run 1, S1: truncate has no test at the limit boundary (length equal to the limit, one longer), at `limit=1`, or for empty text. | fixed | `tests/test_text.py` `TruncateTest`: `test_text_as_long_as_limit_unchanged`, `test_text_one_longer_than_limit_cut`, `test_limit_of_one_leaves_only_the_ellipsis`, `test_empty_text_unchanged` |
+| F7 | minor | C1 | Final review run 1, S2: slugify has no test with a digit, and neither `slugify("")` nor `wrap("", ...)` is tested. | fixed | rows `Top 10 tips` and `""` in `SlugifyTest.test_hyphens_only_between_letters_and_digits`; `WrapTest.test_empty_text_has_no_lines` |
+| T1 | taste | — | Final review run 1, T1: the wrap docstring does not say that line and paragraph breaks are dropped. | disputed | A taste finding, not a request (final-review sorts only substantive ones as requests); "Split text into lines ... breaking only between words" already says the output lines come from the words alone. |
+| T2 | taste | — | Final review run 3, T-a: the slugify docstring says "an ASCII title", where the code keeps any Unicode letter or digit. | disputed | "ASCII title" states the input the function is for (a precondition), which the reviewer agrees is a correct reading; taste findings are not requests. |
+| T3 | taste | — | Final review run 3, T-b: the message of commit `f40280b` does not mention the change from "..." to "…". | disputed | `f40280b` is the reviewed commit and no finding asks to reword it (no `gate: code_settled`); the fix commit's message states the ellipsis docstring. |

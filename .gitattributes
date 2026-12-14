@@ -6,6 +6,15 @@
 /.claude/skills/** linguist-generated=true
 /.cursor/hooks.json linguist-generated=true
 /.cursor/rules/** linguist-generated=true
+# APM accepts a committed deployed file only if its bytes match what the locked commit
+# renders, so git must not convert line endings in these files. Skills are copied as
+# they are, and a package LICENSE may use CRLF; rules and the lockfile are written with LF.
+/.agents/** -text
+/.claude/skills/** -text
+/.claude/rules/** text eol=lf
+/.cursor/rules/** text eol=lf
+/apm.lock.yaml text eol=lf
 /agent-packages/** text=auto eol=lf
 /agent-packages/**/*.bat text eol=crlf
 /agent-packages/**/*.cmd text eol=crlf
+/research/**/*.fast-export -text

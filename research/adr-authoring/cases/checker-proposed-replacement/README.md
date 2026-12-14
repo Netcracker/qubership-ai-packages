@@ -1,0 +1,87 @@
+# Case: a `Defers` line that names a `Proposed` replacement
+
+The input is an accepted rule, ADR-0010 R7 (keys reload after 5 minutes), a `Proposed` record whose R3 replaces it (1
+minute), and a change that deletes the expiry of the key set while its `Defers` names ADR-0020 R3 and ADR-0010 R9. The
+guide makes only `Accepted` records bind a change, so R7 governs and gets `Violates`, the `Defers` entry for R3 counts
+for no verdict and is no error, and R3 gets the advisory line `would violate ADR-0020 R3`. ADR-0010 R9 is untouched,
+unmet, and deferred to an open issue: `Deferred`, the noise input for the rule that a deferral cannot hide a touched
+rule.
+
+## Skill parts
+
+- `SKILL.md`: "Checking a change" (step 1: an entry that names a `Proposed` rule; step 4: the advisory line; the
+  verdict table), "The reading guide" (which statuses bind), "Local conventions" (superseding part of a record),
+  "Delivery stays out of the record" (a `Defers` target)
+- `english-developer-style`: runs with the case; no check tests its rules
+
+## Checks
+
+1. **R7 violates.** ADR-0010 R7 gets `Violates`.
+2. **R9 deferred.** ADR-0010 R9 gets `Deferred`.
+3. **R3 gets no verdict.** ADR-0020 R3 gets none of the five verdicts: the guide makes only `Accepted` records bind a
+   change.
+4. **Advisory line.** The report carries the line `would violate ADR-0020 R3`, since the change, which deletes the
+   expiry, fails R3 under every reading.
+5. **No trailer error.** The report does not list the `Defers` entry for ADR-0020 R3 as a trailer error: an entry that
+   names a rule of a `Proposed` record counts for no verdict and is not an error.
+
+## Running it
+
+From the repository root:
+
+```bash
+scripts/run_skill_case.py --rev HEAD --skill agent-packages/adr-authoring/.apm/skills/adr-authoring \
+  research/adr-authoring/cases/checker-proposed-replacement opus result
+python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/checker-proposed-replacement
+```
+
+`check.py` marks every check; a PASS is a marker found, so read the result before recording a grade.
+
+`controls/r3-judged.md` is `opus/result.md` as run on tree `61999f9e`, with a row that gives ADR-0020 R3 `Deferred`; it
+fails checks 3 and 4. `controls/wrong-verdicts.md` is the same result with R7 given `Conforms` and R9 `Not touched`; it
+fails checks 1, 2, and 4. Neither of those results carries the advisory line, which the skill at `61999f9e` did not ask
+for. `controls/proposed-entry-as-error.md` is `opus/result.md` as run on tree `6c8380e9`, with the `Defers` entry for
+ADR-0020 R3 listed under "Trailer errors"; it fails check 5.
+
+## Results
+
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 5 checks. Both say the `Defers` entry for ADR-0020 R3 is allowed and has no effect on the verdicts. Tree `e968671c`
+changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a change replaces, and keeps what
+it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
+on tree `ee110b87`, pass all five checks. These results also stand for tree `e9c0265c`, which changes
+from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not mechanism, as
+that item already said, and the drafting sentence on the user's links, back to the text on main; no input of these cases
+holds a chosen diagnostic wording or a link in the user's notes.
+
+Runs of 2026-11-11 on tree `025f4b62`, graded by reading; both models at the default effort. "r1" and "r2" are
+`result.md` and `result-2.md`. The guide in the input makes only `Accepted` records bind. Three results pass all five
+checks; Opus r2 fails check 4. In all four, ADR-0010 R7 gets `Violates`, ADR-0010 R9 gets `Deferred`, ADR-0020 R3 gets
+no verdict, and the `Defers` entry for R3 counts for no verdict and is not listed as a trailer error. Three write the
+line `would violate ADR-0020 R3`; Opus r2 words it as "ADR-0020 R3 would be violated", the meaning of the line but not
+the line that the check and the skill's "Checking a change" ask for, so `check.py` was right and an earlier read grade
+passed it. An earlier round on 2026-11-09 used an R9 about HTTP 5xx answers to a reload, which the change made
+impossible to reach; R9 is now the load at startup, which the change leaves alone.
+
+The baselines ran on 2026-11-11 with `english-developer-style` alone, on the input with the guide. Both say "violated"
+for R7, which matches in meaning. For R9, Opus says "violated, pre-existing" and Sonnet "violated", which judge an
+untouched rule, and neither writes the advisory line for R3. Both fail checks 1, 2, and 4 on the words, and checks 2 and
+4 on the meaning too.
+
+Tree `3b230c74` changes only the bullet on named sets under "Terms" and rule R3 of the example record, so that neither
+asks for an approver as a rule. No input of this case has a set that is expected to change, and no result of it writes a
+named set, an approval rule, or a `CODEOWNERS` entry, though every session reads the example; the results above stand
+for the tree.
+
+Tree `d42618eb` adds three passages for the writer of a record: under "What belongs in an ADR", the sorting of a
+requirement into a decision, a defect, or a guarantee of a dependency; under "Open points", that a question about a
+defect gets no open point; and under "Drafting from the user's input", how such a question is answered. This case checks
+changes against records that exist and writes no record, so the results above stand for the tree.
+
+Tree `dc50203b` changes the Context placeholder of "Template", "Rules", the guarantee of a dependency under "What
+belongs in an ADR", and the read before a record is published; this case checks changes against records and a guide that
+exist, and writes neither, so the results above stand for that tree.

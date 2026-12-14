@@ -1,0 +1,7 @@
+test_direct_normalization_calls_on_sku_stay_in_the_owner (tests.test_sku_architecture.SkuArchitectureTest) ... ok
+test_reports_case_and_whitespace_calls_only_on_sku (tests.test_sku_architecture.SkuArchitectureTest) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK

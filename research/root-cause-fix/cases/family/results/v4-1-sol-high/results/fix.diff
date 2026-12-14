@@ -1,0 +1,337 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..bcfb5c9 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,13 +1,43 @@
+ """Read the service settings."""
+ 
+ 
++_SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
++
++
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
+ 
+ 
+-def parse_timeout(value):
+-    """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
++def parse_duration(value, *, fallback_on_invalid_suffix=False):
++    """Return a duration setting in seconds.
++
++    If a string ends in ``s``, ``m``, or ``h``, interpret the preceding
++    integer in that unit. Use ``int(value)`` for other values.
++
++    With ``fallback_on_invalid_suffix``, a recognized suffix with an invalid
++    amount also uses ``int(value)``.
++    """
++    # A value can advertise str through __class__ without storing string text.
++    if issubclass(type(value), str):
++        # Read the stored text without calling subclass overrides.
++        text = str.__str__(value)
++        unit = text[-1:]
++        if unit in _SECONDS_PER_UNIT:
++            try:
++                return int(text[:-1]) * _SECONDS_PER_UNIT[unit]
++            except ValueError:
++                if not fallback_on_invalid_suffix:
++                    raise
+     return int(value)
++
++
++def parse_timeout(value):
++    """Return the request timeout in seconds.
++
++    Pass an integer or a string containing an integer with an optional unit
++    suffix. Boolean values and other unsupported types raise TypeError.
++    """
++    if type(value) is bool or not issubclass(type(value), (int, str)):
++        raise TypeError("Timeout must be an integer or a duration string")
++    return parse_duration(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..6426013 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app import config
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return config.parse_duration(value, fallback_on_invalid_suffix=True)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/docs/settings.md b/docs/settings.md
+index 319d905..8edd0a8 100644
+--- a/docs/settings.md
++++ b/docs/settings.md
+@@ -6,5 +6,5 @@
+ | `timeout` | How long a request may take. |
+ | `retry_interval` | How long the scheduler waits before it retries a failed job. |
+ 
+-A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
+-seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
++The `timeout` and `retry_interval` settings take an integer in seconds or an integer with a unit suffix. Use `s` for
++seconds, `m` for minutes, or `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 3864fa9..8d89f43 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -7,14 +7,57 @@ class ParsePortTest(unittest.TestCase):
+     def test_port(self):
+         self.assertEqual(parse_port("8080"), 8080)
+ 
++    def test_rejects_duration_suffix(self):
++        with self.assertRaises(ValueError):
++            parse_port("90s")
++
+ 
+ class ParseTimeoutTest(unittest.TestCase):
+     def test_seconds(self):
+         self.assertEqual(parse_timeout("90"), 90)
+ 
++    def test_integer_seconds(self):
++        self.assertEqual(parse_timeout(90), 90)
++
+     def test_minutes(self):
+         self.assertEqual(parse_timeout("5m"), 300)
+ 
++    def test_timeout_with_unit_suffix(self):
++        for value, seconds in (("90s", 90), ("2h", 7200)):
++            with self.subTest(value=value):
++                self.assertEqual(parse_timeout(value), seconds)
++
++    def test_rejects_unsupported_value_types(self):
++        for value in (1.9, True, b"90"):
++            with self.subTest(value=value):
++                with self.assertRaises(TypeError):
++                    parse_timeout(value)
++
++    def test_rejects_unsupported_value_before_conversion(self):
++        class InvalidTimeout:
++            def __int__(self):
++                raise ValueError("Cannot convert the timeout to an integer")
++
++        with self.assertRaises(TypeError):
++            parse_timeout(InvalidTimeout())
++
++    def test_rejects_values_with_a_reported_type(self):
++        class DurationProxy:
++            def __init__(self, reported_type):
++                self.reported_type = reported_type
++
++            @property
++            def __class__(self):
++                return self.reported_type
++
++            def __int__(self):
++                return 30
++
++        for reported_type in (int, str):
++            with self.subTest(reported_type=reported_type.__name__):
++                with self.assertRaises(TypeError):
++                    parse_timeout(DurationProxy(reported_type))
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_duration_settings.py b/tests/test_duration_settings.py
+new file mode 100644
+index 0000000..7bd8d98
+--- /dev/null
++++ b/tests/test_duration_settings.py
+@@ -0,0 +1,138 @@
++import ast
++import inspect
++import unittest
++from unittest.mock import patch
++
++from app import config
++from app.scheduler import next_retry, parse_interval
++
++
++class _LegacyIntegerSetting(str):
++    def __int__(self):
++        return 30
++
++
++class DurationSettingsTest(unittest.TestCase):
++    def test_rejects_invalid_durations(self):
++        for parse in (config.parse_timeout, parse_interval):
++            for value in ("", "s", "invalid", "2d", "2H", "2ms", "1.5h"):
++                with self.subTest(parser=parse.__name__, value=value):
++                    with self.assertRaises(ValueError):
++                        parse(value)
++
++    def test_signed_and_zero_durations(self):
++        for parse in (config.parse_timeout, parse_interval):
++            for value, seconds in ((-1, -1), ("-1m", -60), ("0m", 0)):
++                with self.subTest(parser=parse.__name__, value=value):
++                    self.assertEqual(parse(value), seconds)
++
++    def test_duration_uses_stored_string_text(self):
++        class UnsliceableSetting(str):
++            def __getitem__(self, index):
++                raise TypeError("Setting text cannot be sliced")
++
++            def __str__(self):
++                return "1h"
++
++        for value, seconds in (("30", 30), ("90s", 90), ("5m", 300), ("2h", 7200)):
++            setting = UnsliceableSetting(value)
++            for parse in (config.parse_timeout, parse_interval):
++                with self.subTest(entry_point=parse.__name__, value=value):
++                    self.assertEqual(parse(setting), seconds)
++            with self.subTest(entry_point="next_retry", value=value):
++                self.assertEqual(next_retry(1000, setting), 1000 + seconds)
++
++    def test_bare_duration_uses_legacy_integer_conversion(self):
++        setting = _LegacyIntegerSetting("45")
++        for parse in (config.parse_timeout, parse_interval):
++            with self.subTest(entry_point=parse.__name__):
++                self.assertEqual(parse(setting), 30)
++        with self.subTest(entry_point="next_retry"):
++            self.assertEqual(next_retry(1000, setting), 1030)
++
++    def test_retry_uses_legacy_conversion_for_invalid_suffixed_text(self):
++        setting = _LegacyIntegerSetting("custom")
++        with self.subTest(entry_point="parse_interval"):
++            self.assertEqual(parse_interval(setting), 30)
++        with self.subTest(entry_point="next_retry"):
++            self.assertEqual(next_retry(1000, setting), 1030)
++
++    def test_retry_uses_valid_suffix_before_legacy_conversion(self):
++        setting = _LegacyIntegerSetting("2h")
++        with self.subTest(entry_point="parse_interval"):
++            self.assertEqual(parse_interval(setting), 7200)
++        with self.subTest(entry_point="next_retry"):
++            self.assertEqual(next_retry(1000, setting), 8200)
++
++    def test_timeout_rejects_invalid_suffixed_text(self):
++        with self.assertRaises(ValueError):
++            config.parse_timeout(_LegacyIntegerSetting("custom"))
++
++
++class DurationOwnershipTest(unittest.TestCase):
++    def test_duration_entry_points_forward_to_shared_conversion(self):
++        entry_points = (
++            (
++                config.parse_timeout,
++                "return parse_duration(value)",
++                "parse_duration",
++                getattr(config, "parse_duration", None),
++            ),
++            (
++                parse_interval,
++                "return config.parse_duration(value, fallback_on_invalid_suffix=True)",
++                "config",
++                config,
++            ),
++            (
++                next_retry,
++                "return failed_at + parse_interval(interval_setting)",
++                "parse_interval",
++                parse_interval,
++            ),
++        )
++        type_check = ast.parse(
++            "type(value) is bool or not issubclass(type(value), (int, str))", mode="eval"
++        ).body
++        reject_value = ast.parse('raise TypeError("")').body
++        for entry_point, forwarding, name, binding in entry_points:
++            with self.subTest(entry_point=entry_point.__name__):
++                source = inspect.getsource(entry_point)
++                (definition,) = ast.parse(source).body
++                bindings = inspect.getclosurevars(entry_point)
++                body = definition.body
++                if ast.get_docstring(definition) is not None:
++                    body = body[1:]
++                if entry_point is config.parse_timeout and body and isinstance(body[0], ast.If):
++                    guard = body[0]
++                    self.assertEqual(ast.dump(guard.test), ast.dump(type_check), source)
++                    # Changes to the exception message do not change validation.
++                    for node in ast.walk(guard):
++                        if isinstance(node, ast.Constant) and isinstance(node.value, str):
++                            node.value = ""
++                    self.assertEqual(
++                        [ast.dump(statement) for statement in guard.body],
++                        [ast.dump(statement) for statement in reject_value],
++                        source,
++                    )
++                    self.assertEqual(guard.orelse, [], source)
++                    for builtin in (type, bool, issubclass, int, str, TypeError):
++                        builtin_name = builtin.__name__
++                        resolved = bindings.globals.get(
++                            builtin_name, bindings.builtins.get(builtin_name)
++                        )
++                        self.assertIs(resolved, builtin, source)
++                    body = body[1:]
++
++                self.assertEqual(
++                    [ast.dump(statement) for statement in body],
++                    [ast.dump(statement) for statement in ast.parse(forwarding).body],
++                    source,
++                )
++                self.assertIs(bindings.globals.get(name), binding, source)
++
++    def test_port_uses_its_own_conversion(self):
++        with patch.object(config, "parse_duration", create=True) as convert:
++            self.assertEqual(config.parse_port("90"), 90)
++
++        convert.assert_not_called()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..aa0dc39 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -1,4 +1,5 @@
+ import unittest
++from collections import UserString
+ 
+ from app.scheduler import next_retry, parse_interval
+ 
+@@ -7,9 +8,39 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_interval_integer_seconds(self):
++        self.assertEqual(parse_interval(30), 30)
++
++    def test_interval_legacy_value_types(self):
++        for value, seconds in ((30.5, 30), (True, 1), (b"90", 90)):
++            with self.subTest(value=value):
++                self.assertEqual(parse_interval(value), seconds)
++
++    def test_retry_accepts_int_convertible_string_proxy(self):
++        class StringSettingProxy(UserString):
++            @property
++            def __class__(self):
++                return str
++
++        value = StringSettingProxy("30")
++        with self.subTest(entry_point="parse_interval"):
++            self.assertEqual(parse_interval(value), 30)
++        with self.subTest(entry_point="next_retry"):
++            self.assertEqual(next_retry(1000, value), 1030)
++
++    def test_interval_with_unit_suffix(self):
++        for value, seconds in (("90s", 90), ("5m", 300), ("2h", 7200)):
++            with self.subTest(value=value):
++                self.assertEqual(parse_interval(value), seconds)
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 
++    def test_next_retry_with_unit_suffix(self):
++        for value, retry_at in (("90s", 1090), ("5m", 1300), ("2h", 8200)):
++            with self.subTest(value=value):
++                self.assertEqual(next_retry(1000, value), retry_at)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

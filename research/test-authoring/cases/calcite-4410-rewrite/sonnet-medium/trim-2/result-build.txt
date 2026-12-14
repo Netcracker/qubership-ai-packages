@@ -1,0 +1,213 @@
+on the fix: 554 tests ran, 0 failed
+on the base: 554 tests ran, 6 failed
+  Gradle exited with 1.
+  SqlValidatorTest.naturalJoinColumnSelectedInLowerCaseExpandsToCoalesce()
+  SqlValidatorTest.naturalJoinColumnExpandsToCoalesceWhenNamesAreCaseSensitive()
+  SqlValidatorTest.usingColumnSelectedInLowerCaseExpandsWhenUsingListIsUpperCase()
+  SqlValidatorTest.usingColumnSelectedInUpperCaseExpandsWhenUsingListIsLowerCase()
+  SqlValidatorTest.naturalJoinColumnSelectedAsDeclaredExpandsToCoalesce()
+  SqlValidatorTest.usingColumnWrittenInLowerCaseExpandsToCoalesce()
+  Building Apache Calcite 1.41.0-SNAPSHOT
+  [0;31;1mFAILURE[0m   0,0sec, org.apache.calcite.test.[0;1mSqlValidatorTest[0m > [0;1mnaturalJoinColumnSelectedInLowerCaseExpandsToCoalesce()[0m
+      org.apache.calcite.runtime.CalciteContextException: From line 1, column 8 to line 1, column 13: Column 'deptno' is ambiguous
+          at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:960)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:945)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.newValidationError(SqlValidatorImpl.java:6032)
+          at app//org.apache.calcite.sql.validate.DelegatingScope.fullyQualify(DelegatingScope.java:300)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.visit(SqlValidatorImpl.java:7270)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7477)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7428)
+          at app//org.apache.calcite.sql.SqlIdentifier.accept(SqlIdentifier.java:324)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.go(SqlValidatorImpl.java:7235)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.go(SqlValidatorImpl.java:7467)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectExpr(SqlValidatorImpl.java:6798)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectItem(SqlValidatorImpl.java:489)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelectList(SqlValidatorImpl.java:5148)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelect(SqlValidatorImpl.java:4140)
+          at app//org.apache.calcite.sql.validate.SelectNamespace.validateImpl(SelectNamespace.java:62)
+          at app//org.apache.calcite.sql.validate.AbstractNamespace.validate(AbstractNamespace.java:96)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateNamespace(SqlValidatorImpl.java:1214)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateQuery(SqlValidatorImpl.java:1185)
+          at app//org.apache.calcite.sql.SqlSelect.validate(SqlSelect.java:282)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateScopedExpression(SqlValidatorImpl.java:1151)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validate(SqlValidatorImpl.java:857)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.parseAndValidate(AbstractSqlTester.java:161)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.validateAndThen(AbstractSqlTester.java:249)
+          at app//org.apache.calcite.test.SqlValidatorFixture.rewritesTo(SqlValidatorFixture.java:411)
+          [0;1mat app//org.apache.calcite.test.SqlValidatorTest.naturalJoinColumnSelectedInLowerCaseExpandsToCoalesce(SqlValidatorTest.java:5555)
+  [0m        Caused by: org.apache.calcite.sql.validate.SqlValidatorException: Column 'deptno' is ambiguous
+              at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+              at app//org.apache.calcite.runtime.Resources$ExInst.ex(Resources.java:605)
+  [0;0;90m            ... 25 more
+  [0m
+  [0;31;1mFAILURE[0m   0,0sec, org.apache.calcite.test.[0;1mSqlValidatorTest[0m > [0;1mnaturalJoinColumnExpandsToCoalesceWhenNamesAreCaseSensitive()[0m
+      org.apache.calcite.runtime.CalciteContextException: From line 1, column 8 to line 1, column 13: Column 'DEPTNO' is ambiguous
+          at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:960)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:945)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.newValidationError(SqlValidatorImpl.java:6032)
+          at app//org.apache.calcite.sql.validate.DelegatingScope.fullyQualify(DelegatingScope.java:300)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.visit(SqlValidatorImpl.java:7270)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7477)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7428)
+          at app//org.apache.calcite.sql.SqlIdentifier.accept(SqlIdentifier.java:324)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.go(SqlValidatorImpl.java:7235)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.go(SqlValidatorImpl.java:7467)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectExpr(SqlValidatorImpl.java:6798)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectItem(SqlValidatorImpl.java:489)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelectList(SqlValidatorImpl.java:5148)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelect(SqlValidatorImpl.java:4140)
+          at app//org.apache.calcite.sql.validate.SelectNamespace.validateImpl(SelectNamespace.java:62)
+          at app//org.apache.calcite.sql.validate.AbstractNamespace.validate(AbstractNamespace.java:96)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateNamespace(SqlValidatorImpl.java:1214)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateQuery(SqlValidatorImpl.java:1185)
+          at app//org.apache.calcite.sql.SqlSelect.validate(SqlSelect.java:282)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateScopedExpression(SqlValidatorImpl.java:1151)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validate(SqlValidatorImpl.java:857)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.parseAndValidate(AbstractSqlTester.java:161)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.validateAndThen(AbstractSqlTester.java:249)
+          at app//org.apache.calcite.test.SqlValidatorFixture.rewritesTo(SqlValidatorFixture.java:411)
+          [0;1mat app//org.apache.calcite.test.SqlValidatorTest.naturalJoinColumnExpandsToCoalesceWhenNamesAreCaseSensitive(SqlValidatorTest.java:5579)
+  [0m        Caused by: org.apache.calcite.sql.validate.SqlValidatorException: Column 'DEPTNO' is ambiguous
+              at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+              at app//org.apache.calcite.runtime.Resources$ExInst.ex(Resources.java:605)
+  [0;0;90m            ... 25 more
+  [0m
+  [0;31;1mFAILURE[0m   0,0sec, org.apache.calcite.test.[0;1mSqlValidatorTest[0m > [0;1musingColumnSelectedInLowerCaseExpandsWhenUsingListIsUpperCase()[0m
+      org.apache.calcite.runtime.CalciteContextException: From line 1, column 8 to line 1, column 13: Column 'deptno' is ambiguous
+          at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:960)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:945)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.newValidationError(SqlValidatorImpl.java:6032)
+          at app//org.apache.calcite.sql.validate.DelegatingScope.fullyQualify(DelegatingScope.java:300)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.visit(SqlValidatorImpl.java:7270)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7477)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7428)
+          at app//org.apache.calcite.sql.SqlIdentifier.accept(SqlIdentifier.java:324)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.go(SqlValidatorImpl.java:7235)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.go(SqlValidatorImpl.java:7467)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectExpr(SqlValidatorImpl.java:6798)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectItem(SqlValidatorImpl.java:489)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelectList(SqlValidatorImpl.java:5148)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelect(SqlValidatorImpl.java:4140)
+          at app//org.apache.calcite.sql.validate.SelectNamespace.validateImpl(SelectNamespace.java:62)
+          at app//org.apache.calcite.sql.validate.AbstractNamespace.validate(AbstractNamespace.java:96)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateNamespace(SqlValidatorImpl.java:1214)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateQuery(SqlValidatorImpl.java:1185)
+          at app//org.apache.calcite.sql.SqlSelect.validate(SqlSelect.java:282)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateScopedExpression(SqlValidatorImpl.java:1151)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validate(SqlValidatorImpl.java:857)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.parseAndValidate(AbstractSqlTester.java:161)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.validateAndThen(AbstractSqlTester.java:249)
+          at app//org.apache.calcite.test.SqlValidatorFixture.rewritesTo(SqlValidatorFixture.java:411)
+          [0;1mat app//org.apache.calcite.test.SqlValidatorTest.usingColumnSelectedInLowerCaseExpandsWhenUsingListIsUpperCase(SqlValidatorTest.java:5535)
+  [0m        Caused by: org.apache.calcite.sql.validate.SqlValidatorException: Column 'deptno' is ambiguous
+              at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+              at app//org.apache.calcite.runtime.Resources$ExInst.ex(Resources.java:605)
+  [0;0;90m            ... 25 more
+  [0m
+  [0;31;1mFAILURE[0m   0,0sec, org.apache.calcite.test.[0;1mSqlValidatorTest[0m > [0;1musingColumnSelectedInUpperCaseExpandsWhenUsingListIsLowerCase()[0m
+      org.apache.calcite.runtime.CalciteContextException: From line 1, column 8 to line 1, column 13: Column 'DEPTNO' is ambiguous
+          at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:960)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:945)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.newValidationError(SqlValidatorImpl.java:6032)
+          at app//org.apache.calcite.sql.validate.DelegatingScope.fullyQualify(DelegatingScope.java:300)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.visit(SqlValidatorImpl.java:7270)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7477)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7428)
+          at app//org.apache.calcite.sql.SqlIdentifier.accept(SqlIdentifier.java:324)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.go(SqlValidatorImpl.java:7235)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.go(SqlValidatorImpl.java:7467)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectExpr(SqlValidatorImpl.java:6798)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectItem(SqlValidatorImpl.java:489)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelectList(SqlValidatorImpl.java:5148)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelect(SqlValidatorImpl.java:4140)
+          at app//org.apache.calcite.sql.validate.SelectNamespace.validateImpl(SelectNamespace.java:62)
+          at app//org.apache.calcite.sql.validate.AbstractNamespace.validate(AbstractNamespace.java:96)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateNamespace(SqlValidatorImpl.java:1214)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateQuery(SqlValidatorImpl.java:1185)
+          at app//org.apache.calcite.sql.SqlSelect.validate(SqlSelect.java:282)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateScopedExpression(SqlValidatorImpl.java:1151)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validate(SqlValidatorImpl.java:857)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.parseAndValidate(AbstractSqlTester.java:161)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.validateAndThen(AbstractSqlTester.java:249)
+          at app//org.apache.calcite.test.SqlValidatorFixture.rewritesTo(SqlValidatorFixture.java:411)
+          [0;1mat app//org.apache.calcite.test.SqlValidatorTest.usingColumnSelectedInUpperCaseExpandsWhenUsingListIsLowerCase(SqlValidatorTest.java:5525)
+  [0m        Caused by: org.apache.calcite.sql.validate.SqlValidatorException: Column 'DEPTNO' is ambiguous
+              at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+              at app//org.apache.calcite.runtime.Resources$ExInst.ex(Resources.java:605)
+  [0;0;90m            ... 25 more
+  [0m
+  [0;31;1mFAILURE[0m   0,0sec, org.apache.calcite.test.[0;1mSqlValidatorTest[0m > [0;1mnaturalJoinColumnSelectedAsDeclaredExpandsToCoalesce()[0m
+      org.apache.calcite.runtime.CalciteContextException: From line 1, column 8 to line 1, column 13: Column 'DEPTNO' is ambiguous
+          at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:960)
+          at app//org.apache.calcite.sql.SqlUtil.newContextException(SqlUtil.java:945)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.newValidationError(SqlValidatorImpl.java:6032)
+          at app//org.apache.calcite.sql.validate.DelegatingScope.fullyQualify(DelegatingScope.java:300)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.visit(SqlValidatorImpl.java:7270)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7477)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7428)
+          at app//org.apache.calcite.sql.SqlIdentifier.accept(SqlIdentifier.java:324)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.go(SqlValidatorImpl.java:7235)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.go(SqlValidatorImpl.java:7467)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectExpr(SqlValidatorImpl.java:6798)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectItem(SqlValidatorImpl.java:489)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelectList(SqlValidatorImpl.java:5148)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelect(SqlValidatorImpl.java:4140)
+          at app//org.apache.calcite.sql.validate.SelectNamespace.validateImpl(SelectNamespace.java:62)
+          at app//org.apache.calcite.sql.validate.AbstractNamespace.validate(AbstractNamespace.java:96)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateNamespace(SqlValidatorImpl.java:1214)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateQuery(SqlValidatorImpl.java:1185)
+          at app//org.apache.calcite.sql.SqlSelect.validate(SqlSelect.java:282)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validateScopedExpression(SqlValidatorImpl.java:1151)
+          at app//org.apache.calcite.sql.validate.SqlValidatorImpl.validate(SqlValidatorImpl.java:857)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.parseAndValidate(AbstractSqlTester.java:161)
+          at app//org.apache.calcite.sql.test.AbstractSqlTester.validateAndThen(AbstractSqlTester.java:249)
+          at app//org.apache.calcite.test.SqlValidatorFixture.rewritesTo(SqlValidatorFixture.java:411)
+          [0;1mat app//org.apache.calcite.test.SqlValidatorTest.naturalJoinColumnSelectedAsDeclaredExpandsToCoalesce(SqlValidatorTest.java:5545)
+  [0m        Caused by: org.apache.calcite.sql.validate.SqlValidatorException: Column 'DEPTNO' is ambiguous
+              at app//org.apache.calcite.runtime.Resources$ExInstWithCause.ex(Resources.java:511)
+              at app//org.apache.calcite.runtime.Resources$ExInst.ex(Resources.java:605)
+  [0;0;90m            ... 25 more
+  [0m
+  [0;31;1mFAILURE[0m   0,0sec, org.apache.calcite.test.[0;1mSqlValidatorTest[0m > [0;1musingColumnWrittenInLowerCaseExpandsToCoalesce()[0m
+      java.lang.AssertionError
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.expandExprFromJoin(SqlValidatorImpl.java:551)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.expandCommonColumn(SqlValidatorImpl.java:645)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.access$500(SqlValidatorImpl.java:188)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7472)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.visit(SqlValidatorImpl.java:7428)
+          at org.apache.calcite.sql.SqlIdentifier.accept(SqlIdentifier.java:324)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl$Expander.go(SqlValidatorImpl.java:7235)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl$SelectExpander.go(SqlValidatorImpl.java:7467)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectExpr(SqlValidatorImpl.java:6798)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.expandSelectItem(SqlValidatorImpl.java:489)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelectList(SqlValidatorImpl.java:5148)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.validateSelect(SqlValidatorImpl.java:4140)
+          at org.apache.calcite.sql.validate.SelectNamespace.validateImpl(SelectNamespace.java:62)
+          at org.apache.calcite.sql.validate.AbstractNamespace.validate(AbstractNamespace.java:96)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.validateNamespace(SqlValidatorImpl.java:1214)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.validateQuery(SqlValidatorImpl.java:1185)
+          at org.apache.calcite.sql.SqlSelect.validate(SqlSelect.java:282)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.validateScopedExpression(SqlValidatorImpl.java:1151)
+          at org.apache.calcite.sql.validate.SqlValidatorImpl.validate(SqlValidatorImpl.java:857)
+          at org.apache.calcite.sql.test.AbstractSqlTester.parseAndValidate(AbstractSqlTester.java:161)
+          at org.apache.calcite.sql.test.AbstractSqlTester.validateAndThen(AbstractSqlTester.java:249)
+          at org.apache.calcite.test.SqlValidatorFixture.rewritesTo(SqlValidatorFixture.java:411)
+          [0;1mat org.apache.calcite.test.SqlValidatorTest.usingColumnWrittenInLowerCaseExpandsToCoalesce(SqlValidatorTest.java:5515)
+  [0m
+  [0;31;1mFAILURE[0m   1,9sec,  554 completed, [0;31;1m  6[0m failed, [0;34;1m  7[0m skipped, org.apache.calcite.test.[0;31;1mSqlValidatorTest[0m
+  [0;31;1mFAILURE[0m   2,4sec,  554 completed, [0;31;1m  6[0m failed, [0;34;1m  7[0m skipped, [0;31;1mGradle Test Run :core:test[0m
+  
+  554 tests completed, 6 failed, 7 skipped
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':core:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-41e3f5gj/session/core/build/reports/tests/test/index.html
+  
+  BUILD FAILED in 5s

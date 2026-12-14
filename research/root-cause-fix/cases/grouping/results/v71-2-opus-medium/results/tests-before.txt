@@ -1,0 +1,108 @@
+$ python3 -m unittest -v tests.test_sku_entry_points tests.test_sku_canonical_owner  # at review-head (954889c), with this run's tests copied in
+test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) ... test_whitespace_inside_another_sku_or_an_empty_scan_names_no_item (tests.test_sku_entry_points.SkuEntryPointsTest) ... ok
+test_no_sku_named_value_is_normalized_outside_canonical_sku (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... FAIL
+test_the_check_flags_a_sku_and_ignores_another_value (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+test_the_check_reads_modules_in_subpackages (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest) ... ok
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Cart.add', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : Cart.add('AB-100\n')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Cart.add', sku=' ab-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : Cart.add(' ab-100\t')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Cart.add', sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : Cart.add('ab-100\r\n')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='match_return', sku='ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : match_return('ab-100')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='match_return', sku='Ab-100')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : match_return('Ab-100')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='match_return', sku=' ab-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : match_return(' ab-100\t')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='match_return', sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : match_return('ab-100\r\n')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Stock.reserve', sku='AB-100\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : Stock.reserve('AB-100\n')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Stock.reserve', sku=' ab-100\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : Stock.reserve(' ab-100\t')
+
+======================================================================
+FAIL: test_any_case_and_surrounding_whitespace_name_the_item (tests.test_sku_entry_points.SkuEntryPointsTest) (entry_point='Stock.reserve', sku='ab-100\r\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_entry_points.py", line 41, in test_any_case_and_surrounding_whitespace_name_the_item
+    self.assertEqual(True, finds(sku), f"{entry_point}({sku!r})")
+AssertionError: True != False : Stock.reserve('ab-100\r\n')
+
+======================================================================
+FAIL: test_no_sku_named_value_is_normalized_outside_canonical_sku (tests.test_sku_canonical_owner.SkuCanonicalOwnerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-var-folders-hq-dhvxggnd1gv0fpmt8lg8xzkc0000gn-T-run-skill-case-j-ack5lb-session/9f1453a0-de3f-445e-9c28-3c54806ef700/scratchpad/wt/tests/test_sku_canonical_owner.py", line 61, in test_no_sku_named_value_is_normalized_outside_canonical_sku
+    self.assertEqual([], package_sku_normalizations(SHOP), "call shop.catalog.canonical_sku instead")
+AssertionError: Lists differ: [] != ['cart.py:14 add', 'returns.py:9 match_ret[45 chars]rve']
+
+Second list contains 4 additional elements.
+First extra element 0:
+'cart.py:14 add'
+
+- []
++ ['cart.py:14 add',
++  'returns.py:9 match_return',
++  'search.py:6 lookup',
++  'stock.py:14 reserve'] : call shop.catalog.canonical_sku instead
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.004s
+
+FAILED (failures=11)

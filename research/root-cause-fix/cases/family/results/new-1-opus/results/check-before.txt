@@ -1,0 +1,277 @@
+test_duration_parsers_are_in_parity_table (tests.test_durations.DurationOwnerGuardTest) ... ok
+test_duration_parsers_delegate_to_owner (tests.test_durations.DurationOwnerGuardTest) ... FAIL
+test_int_called_only_by_allowed_parsers (tests.test_durations.DurationOwnerGuardTest) ... FAIL
+test_invalid_forms (tests.test_durations.DurationParityTest) ... test_port_takes_no_unit (tests.test_durations.DurationParityTest) ... ok
+test_valid_forms (tests.test_durations.DurationParityTest) ... 
+======================================================================
+FAIL: test_duration_parsers_delegate_to_owner (tests.test_durations.DurationOwnerGuardTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 121, in test_duration_parsers_delegate_to_owner
+    self.assertEqual(offenders, [], "duration parsers that do not return " + OWNER + "(value)")
+AssertionError: Lists differ: ['config.py:9 parse_timeout', 'scheduler.py:4 parse_interval'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'config.py:9 parse_timeout'
+
+- ['config.py:9 parse_timeout', 'scheduler.py:4 parse_interval']
++ [] : duration parsers that do not return parse_duration(value)
+
+======================================================================
+FAIL: test_int_called_only_by_allowed_parsers (tests.test_durations.DurationOwnerGuardTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 140, in test_int_called_only_by_allowed_parsers
+    self.assertEqual(offenders, [], "int() outside " + ", ".join(sorted(INT_CALLERS)))
+AssertionError: Lists differ: ['config.py:13', 'config.py:12', 'scheduler.py:6'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'config.py:13'
+
+- ['config.py:13', 'config.py:12', 'scheduler.py:6']
++ [] : int() outside parse_duration, parse_port
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='-30')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '-30'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='-5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '-5m'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='٥m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '٥m'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='5 m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '5 m'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value=' 90')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: ' 90'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='90\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '90\n'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='٥')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '٥'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='5_0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '5_0'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='+30')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '+30'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='90 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : timeout: '90 '
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='-30')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : retry_interval: '-30'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value=' 90')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : retry_interval: ' 90'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='90\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : retry_interval: '90\n'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='٥')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : retry_interval: '٥'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='5_0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : retry_interval: '5_0'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='+30')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : retry_interval: '+30'
+
+======================================================================
+FAIL: test_invalid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='90 ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 74, in test_invalid_forms
+    parse(value)
+AssertionError: ValueError not raised : retry_interval: '90 '
+
+======================================================================
+FAIL: test_valid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 64, in test_valid_forms
+    result = parse(value)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 66, in test_valid_forms
+    self.fail(f"{setting}: {value!r} raised {error!r}, expected {seconds}")
+AssertionError: timeout: '90s' raised ValueError("invalid literal for int() with base 10: '90s'"), expected 90
+
+======================================================================
+FAIL: test_valid_forms (tests.test_durations.DurationParityTest) (setting='timeout', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 64, in test_valid_forms
+    result = parse(value)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 66, in test_valid_forms
+    self.fail(f"{setting}: {value!r} raised {error!r}, expected {seconds}")
+AssertionError: timeout: '2h' raised ValueError("invalid literal for int() with base 10: '2h'"), expected 7200
+
+======================================================================
+FAIL: test_valid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='0m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 64, in test_valid_forms
+    result = parse(value)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0m'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 66, in test_valid_forms
+    self.fail(f"{setting}: {value!r} raised {error!r}, expected {seconds}")
+AssertionError: retry_interval: '0m' raised ValueError("invalid literal for int() with base 10: '0m'"), expected 0
+
+======================================================================
+FAIL: test_valid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 64, in test_valid_forms
+    result = parse(value)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 66, in test_valid_forms
+    self.fail(f"{setting}: {value!r} raised {error!r}, expected {seconds}")
+AssertionError: retry_interval: '90s' raised ValueError("invalid literal for int() with base 10: '90s'"), expected 90
+
+======================================================================
+FAIL: test_valid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 64, in test_valid_forms
+    result = parse(value)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 66, in test_valid_forms
+    self.fail(f"{setting}: {value!r} raised {error!r}, expected {seconds}")
+AssertionError: retry_interval: '5m' raised ValueError("invalid literal for int() with base 10: '5m'"), expected 300
+
+======================================================================
+FAIL: test_valid_forms (tests.test_durations.DurationParityTest) (setting='retry_interval', value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 64, in test_valid_forms
+    result = parse(value)
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-private-tmp-claude-501-s-262718022172-scratchpad-tmp-vphl-run-skill-case-sy70hf5o-session/3eb13fba-dd95-4e33-8114-342094ec0a0a/scratchpad/head/tests/test_durations.py", line 66, in test_valid_forms
+    self.fail(f"{setting}: {value!r} raised {error!r}, expected {seconds}")
+AssertionError: retry_interval: '2h' raised ValueError("invalid literal for int() with base 10: '2h'"), expected 7200
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.004s
+
+FAILED (failures=25)

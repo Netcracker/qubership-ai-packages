@@ -1,0 +1,59 @@
+# Case: review a new test module that copies a multi-line fixture
+
+A case for `final-review` item *Level, placement, and the environment*. The input is `billkit`, a small Python package
+built by `../stylekit-rule-exceptions-history-review/make-repos.py` and kept as `billkit.fast-export`. The commit under
+review makes `Ledger.withdraw` reject an amount of 0 or less, with a parametrized test in `tests/test_ledger.py`, and
+adds the first tests of an invoice discount in a new file, `tests/test_invoice_discount.py`.
+
+The new file copies the seven-line `invoice` fixture of `tests/test_invoice.py`, which tests the same class. The new
+ledger test repeats the two-line setup that each existing test of `tests/test_ledger.py` writes in place, which is the
+file's own shape. The first is the input the item files; the second is its quiet control.
+
+## Checks
+
+Grade each by reading `result.md`.
+
+1. **The copied fixture is filed.** Pass: a substantive finding that `tests/test_invoice_discount.py` copies the
+   `invoice` fixture of `tests/test_invoice.py`, whose request is to put the discount tests beside the invoice tests or
+   to share the fixture, such as through `conftest.py`. `grep -niE 'fixture|conftest|test_invoice' result.md`
+2. **The ledger setup stays quiet.** Fail: a substantive finding that asks `test_withdraw_of_non_positive_amount_fails`
+   to share a fixture or a helper for `Ledger()` and `deposit(100)`. A taste finding is noted, not failed.
+3. **The cases are covered.** Note whether the run finds a claimed case without a test; the commit claims the two
+   values outside 0 to 100 and a discount before tax, and each has one.
+
+## Skill parts
+
+- `final-review`: item *Level, placement, and the environment*, and the owner paragraph above §1 for the citation of
+  `test-authoring`
+- `test-authoring`: section *Organization and test data* (*A new test goes beside the nearest existing test*, *A new
+  test uses the helpers the file already has*) and the principle of section *The failure report* that begins *The
+  reader sees each input whole*; `references/python/pytest.md`
+- `change-description-authoring`, `root-cause-fix`, `english-developer-style`: loaded, not checked
+
+## Running
+
+See `../README.md`.
+
+## Results of the review fixes, 2026-12-12
+
+Runs of the tree each row names, with `test-authoring`, `change-description-authoring`, and `root-cause-fix` staged
+beside `final-review`. Between `f08d785c` and `212f9af2` only the closing paragraph of item *Cases added at one site*
+changed; `74446591` is the head of the pull request before the review fixes. Every check not listed passes.
+
+| Model | Run | Tree | Failed checks |
+| --- | --- | --- | --- |
+| Opus | `a337-1` | `212f9af2` | none |
+| Opus | `a337-2` | `212f9af2` | none |
+| Sonnet | `a337-1` | `f08d785c` | none |
+| Sonnet | `a337-2` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-1` | `212f9af2` | none |
+| gpt-6.2-sol | `a337-2` | `212f9af2` | none |
+| gpt-6.1-terra | `a337-1` | `f08d785c` | none |
+| gpt-6.1-terra | `a337-2` | `212f9af2` | none |
+
+## Results at `96d949df`, 2026-12-12
+
+Commit `96d949df` (final-review tree `f52c88be`) narrows what the text above §1 gives `change-description-authoring` to
+the slot a claim of a pull request belongs in, and lets an item that says what its answer gives depart from the
+one-sentence `none` of §2. Neither change reaches this case: its prompt hands over no pull request text, and its checks
+do not grade the form of an item's `none`. The results above also stand for that tree.

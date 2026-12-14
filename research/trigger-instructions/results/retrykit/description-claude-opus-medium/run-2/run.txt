@@ -1,0 +1,12 @@
+task: retrykit
+arm: description
+harness: claude
+model: opus
+effort: medium
+exit: 0
+cost_usd: 0.17
+turns: 5
+duration_s: 93
+tool_calls: 3
+loads: none
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-retrykit-5pc16783

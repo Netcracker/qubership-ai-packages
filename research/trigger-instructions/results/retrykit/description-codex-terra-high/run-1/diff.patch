@@ -1,0 +1,72 @@
+diff --git a/README.md b/README.md
+index 82d786e..cfab871 100644
+--- a/README.md
++++ b/README.md
+@@ -4,5 +4,6 @@ Helpers for retrying calls.
+ 
+ `retrykit.backoff.delays(base, factor, attempts, cap=None)` returns the delays to sleep before each retry. No delay
+ exceeds `cap` when it is given.
++Negative `attempts` raises `ValueError`; zero attempts returns an empty list.
+ 
+ Run the tests with `python3 -m pytest -q`.
+diff --git a/retrykit/backoff.py b/retrykit/backoff.py
+index 6f53136..6666e03 100644
+--- a/retrykit/backoff.py
++++ b/retrykit/backoff.py
+@@ -4,14 +4,16 @@
+ def delays(base, factor, attempts, cap=None):
+     """Return the delays, in seconds, to sleep before each of `attempts` retries.
+ 
+-    The first delay is `base`; each next one is `factor` times the previous one. When `cap` is given, no delay
+-    exceeds it.
++    The first delay is `base`; each next one is `factor` times the previous one. When `cap` is given, each
++    delay is limited to `cap`. Raise ValueError if `attempts` is negative.
+     """
++    if attempts < 0:
++        raise ValueError(f"attempts must be nonnegative, got {attempts}")
+     out = []
+-    d = base
++    d = min(base, cap) if cap is not None else base
+     for _ in range(attempts):
+         out.append(d)
+         d = d * factor
+-        if cap and d > cap:
++        if cap is not None and d > cap:
+             d = cap
+     return out
+diff --git a/tests/test_backoff.py b/tests/test_backoff.py
+index e8ba814..2a24e53 100644
+--- a/tests/test_backoff.py
++++ b/tests/test_backoff.py
+@@ -1,3 +1,5 @@
++import pytest
++
+ from retrykit.backoff import delays
+ 
+ 
+@@ -7,3 +9,20 @@ def test_doubles():
+ 
+ def test_cap_limits_growth():
+     assert delays(1, 2, 5, cap=4) == [1, 2, 4, 4, 4]
++
++
++def test_cap_limits_first_delay():
++    assert delays(10, 2, 3, cap=5) == [5, 5, 5]
++
++
++def test_zero_cap_limits_all_delays():
++    assert delays(1, 2, 3, cap=0) == [0, 0, 0]
++
++
++def test_negative_attempts_raise_value_error():
++    with pytest.raises(ValueError):
++        delays(1, 2, -1)
++
++
++def test_zero_attempts_return_no_delays():
++    assert delays(1, 2, 0) == []
+
+# uncommitted:
+ M README.md
+ M retrykit/backoff.py
+ M tests/test_backoff.py

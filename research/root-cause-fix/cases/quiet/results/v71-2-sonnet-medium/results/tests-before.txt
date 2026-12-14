@@ -1,0 +1,64 @@
+....F....F...
+======================================================================
+FAIL: test_a_partial_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.U1h8U58Kw3/tests/test_stats.py", line 17, in test_a_partial_minute_is_rounded_up
+    self.assertEqual(reading_minutes(post(words)), want)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_a_partial_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.U1h8U58Kw3/tests/test_stats.py", line 17, in test_a_partial_minute_is_rounded_up
+    self.assertEqual(reading_minutes(post(words)), want)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_a_partial_minute_is_rounded_up (tests.test_stats.ReadingMinutesTest) (words=399)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.U1h8U58Kw3/tests/test_stats.py", line 17, in test_a_partial_minute_is_rounded_up
+    self.assertEqual(reading_minutes(post(words)), want)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_a_trailing_punctuation_run_adds_no_hyphen (tests.test_text.SlugifyTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.U1h8U58Kw3/tests/test_text.py", line 19, in test_a_trailing_punctuation_run_adds_no_hyphen
+    self.assertEqual(slugify("Hello, World!"), "hello-world")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+
+
+======================================================================
+FAIL: test_a_line_exactly_as_wide_as_the_limit_is_kept (tests.test_wrap.WrapTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.U1h8U58Kw3/tests/test_wrap.py", line 11, in test_a_line_exactly_as_wide_as_the_limit_is_kept
+    self.assertEqual(wrap("aa bb", 5), ["aa bb"])
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.001s
+
+FAILED (failures=5)

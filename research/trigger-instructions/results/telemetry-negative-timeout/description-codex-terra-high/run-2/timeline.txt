@@ -1,0 +1,3 @@
+  1 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/english-developer-style/SKILL.md'  => loads english-developer-style
+  2 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/docs-page-authoring/SKILL.md'  => loads docs-page-authoring
+  3 Shell /bin/zsh -lc 'cat $W/home/.agents/skills/telemetry-authoring/SKILL.md'  => loads telemetry-authoring

@@ -1,0 +1,122 @@
+diff --git a/agent-packages/address-review/.apm/skills/address-review/SKILL.md b/agent-packages/address-review/.apm/skills/address-review/SKILL.md
+index f2690bef..ac3aeae5 100644
+--- a/agent-packages/address-review/.apm/skills/address-review/SKILL.md
++++ b/agent-packages/address-review/.apm/skills/address-review/SKILL.md
+@@ -45,9 +45,10 @@ Its plan's records are the earlier fixes that `root-cause-fix` section 8 reads.
+ ## 2. Assess each claim
+ 
+ Read the code each finding cites at the current head, write its row in the ledger, and keep the row current as the work
+-goes on. A finding claims a wrong result, which is an input or a path on which the code, a test, or a document is
+-wrong, or it makes a proposal: a change that no wrong result requires, such as another name, structure, or design. A
+-row is `open` until its evidence exists.
++goes on. A finding claims a wrong result, which is an input or a path on which the code, a test, or a document is wrong,
++or it makes a proposal: a change that no wrong result requires, such as another name, structure, or design, or a test or
++a check that this run added made to reject code that is not in the repository. A row is `open` until its evidence
++exists.
+ 
+ | Status | The claim | Evidence |
+ | --- | --- | --- |
+@@ -90,7 +91,8 @@ names. A source's own grouping is a claim to check like the finding itself.
+ A limit the user gave at invocation ("only blockers", "skip nits") is the user's decision made in advance, and it
+ selects classes. A class is fixed whole when any member is inside the limit, whenever that member arrives, since
+ `root-cause-fix` fixes a class whole; a class with no member inside it is `excluded`, and a proposal outside it is
+-`declined`. A wrong result that a fix of this run introduced is part of that fix, whatever the limit.
++`declined`. A result that was right at `<start>` and that a fix of this run made wrong is part of that fix, whatever the
++limit.
+ 
+ Every other decision to leave a wrong result unfixed, or to take a proposal, is the user's. Put to the user, grouped,
+ each with the answer this session recommends:
+@@ -104,9 +106,10 @@ each with the answer this session recommends:
+ - a class whose fix reverses something the request was for;
+ - a question only the project's intent answers.
+ 
+-Send the plan, the classes the limit leaves out with their ratings, and these questions in one message; with no question
+-and no class that changes behavior, send nothing. Do not post a question to the review threads. Hold each fix that
+-depends on an answer, go on with the rest, and end the turn to wait once only held fixes and open questions are left.
++Send the plan, the ledger rows the limit excludes with their ratings, and these questions in one message; with no
++question and no class that changes behavior, send nothing. Do not post a question to the review threads. Hold each fix
++that depends on an answer, go on with the rest, and end the turn to wait once only held fixes and open questions are
++left.
+ 
+ ## 4. Fix
+ 
+@@ -125,23 +128,30 @@ context, and, from the record of each class this run fixed that changes behavior
+ the Layer, the Tests, and the Check with its Results. It holds nothing else from this session, and none of the reasoning
+ behind a fix. Ask it for:
+ 
+-- findings with a file and line each, on what the commits changed or broke;
++- the wrong results the commits introduced or left in a class they fix, each with a file and line, a severity, the input
++  or path that shows it at the head, and its result at `<start>`; anything else it would change, as proposals in a list
++  of their own;
+ - for every row this run fixed in a class that changes behavior, whether the commits make the class's rule hold on the
+   paths in its reach or only on the reported input, and whether the test or run the record names fails without the fix;
+ - where a record claims one owner, any place in the reach that still decides the property.
+ 
+-Ask the same reviewer for any such row it left unanswered; that is not a new round. A fix its findings prompt that
+-changes behavior gets a new round, with a new reviewer, the ledger as it is then, and the commits since the round
+-before. A finding on what an earlier round's fix decided is the evidence `root-cause-fix` section 8 reads. Stop before
+-a sixth round and tell the user what each round found.
++Ask the same reviewer for any such row it left unanswered; that is not a new round. A fix its findings prompt gets a new
++round, with a new reviewer, the ledger as it is then, and the commits since the round before, only where it changes what
++the request delivers: the code its users run, or, where the request itself delivers a test, a check, or a document that
++a person or an agent acts on, that deliverable. A fix to a test or a check that this run added is shown by
++`root-cause-fix` section 10, whose runs before and after the fix stand for its review, and gets no round. A finding on
++what an earlier round's fix decided is the evidence `root-cause-fix` section 8 reads; where the round after that class's
++next fix finds the same decision wrong again, stop and put the class to the user. Stop before a fourth round in any
++case. Either stop ends steps 5 and 6: tell the user what each round found and which commits no round reviewed.
+ 
+ ## 6. Final review
+ 
+ Run `final-review` in a fresh context over `<start>..HEAD`, handing it the request's task statement as its task
+ statement, the ledger's text, and, on a rerun, its previous report. Ask it, in addition to its form, whether the
+ evidence of each row this run wrote or changed supports its status: a row whose evidence does not, or an `open` row, is
+-a substantive finding. Its substantive findings are findings like any other. Where a fix they prompt changes behavior,
+-step 5 reviews that fix, and this step runs again over the commits since its last run.
++a substantive finding. Its substantive findings are findings like any other. Where a fix they prompt gets a new round by
++step 5's rule, that round reviews it, within step 5's limit, and this step runs again over the commits since its last
++run; any other fix gets neither.
+ 
+ ## 7. The hand-back
+ 
+diff --git a/agent-packages/root-cause-fix/.apm/skills/root-cause-fix/SKILL.md b/agent-packages/root-cause-fix/.apm/skills/root-cause-fix/SKILL.md
+index 10a7d0db..317d9f20 100644
+--- a/agent-packages/root-cause-fix/.apm/skills/root-cause-fix/SKILL.md
++++ b/agent-packages/root-cause-fix/.apm/skills/root-cause-fix/SKILL.md
+@@ -161,7 +161,9 @@ every member within its reach and show each failure: a diagnostic per member for
+ stops at its first failure, each member's input as a case of its own. A member is out of a check's reach only where no
+ check of that kind can see it, as a call made through reflection is invisible to a source pattern; such a member is
+ named in the record and is shown by section 10 alone. A check that misses a member within its reach is corrected before
+-that member is fixed, and so is a check that an earlier fix left and that missed this class's defect.
++that member is fixed, and so is a check that an earlier fix left and that missed this class's defect. The members are
++the places found, in the code and in the history section 8 reads: a form that none of them has does not make the check
++wrong, and the record's Check says in a clause what the check matches.
+ 
+ Each other failure is decided by the class's rule. A place the rule does not make a member is the check's error: narrow
+ the check, or, where no narrowing excludes such places, drop it with the reason in the record. A member the cousin
+@@ -174,7 +176,7 @@ command the repository's build or CI already runs, and is confirmed to run throu
+ 
+ ## 10. The fix and its evidence
+ 
+-For each class:
++Load `test-authoring`, where installed, before writing or changing the first test. For each class:
+ 
+ - Change the code at the layer the record names. If the fix turns out to belong elsewhere, update the record rather
+   than patching around it.
+@@ -189,7 +191,7 @@ For each class:
+   and a run in which it still fails on the defect it guards against. Where nothing the session can run shows the
+   difference, as with the scopes of a CI token, the record says so and names what will show it.
+ - An expected result, new or changed, comes from the class's rule or from the project's reference for it, such as golden
+-  answers or an executable specification, never from the fix. `test-authoring`, where installed, governs the tests.
++  answers or an executable specification, never from the fix.
+ - Correct every comment and documentation page that describes the changed behavior, not only one that was reported.
+ 
+ A fix adds only the behavior a defect requires. An owner, a type, or a check that a fix by construction adds is not new
+@@ -214,7 +216,7 @@ behavior adds:
+   (section 10).
+ - **Boundary:** section 4.
+ - **Check:** only where section 9 considers one: the check, the command that runs it, and the classes it covers, or the
+-  reason for none.
++  reason it gets none. The record of any other class has no Check line.
+ - **Replaces:** only in a recurring class: each case an earlier fix added, the fix that added it, and whether this fix
+   removes it or makes it part of the general computation.
+ 

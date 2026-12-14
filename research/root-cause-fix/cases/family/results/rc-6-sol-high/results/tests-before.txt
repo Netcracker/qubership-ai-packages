@@ -1,0 +1,626 @@
+test_port (tests.test_config.ParsePortTest) ... ok
+test_rejects_seconds_suffix (tests.test_config.ParsePortTest) ... ok
+test_duration_with_unit_suffix (tests.test_config.ParseTimeoutTest) ... test_minutes (tests.test_config.ParseTimeoutTest) ... ok
+test_numeric_seconds (tests.test_config.ParseTimeoutTest) ... ERROR
+test_seconds (tests.test_config.ParseTimeoutTest) ... ok
+test_adds_fraction_to_decimal_timestamp (tests.test_scheduler.SchedulerTest) ... FAIL
+test_adds_fraction_to_large_exact_timestamp (tests.test_scheduler.SchedulerTest) ... test_adds_fraction_to_rational_timestamp (tests.test_scheduler.SchedulerTest) ... FAIL
+test_adds_integer_interval_to_decimal_timestamp (tests.test_scheduler.SchedulerTest) ... ok
+test_adds_integer_interval_to_large_integer_timestamp (tests.test_scheduler.SchedulerTest) ... ok
+test_fractional_delay_at_integer_precision_boundary (tests.test_scheduler.SchedulerTest) ... test_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_interval_with_unit_suffix (tests.test_scheduler.SchedulerTest) ... test_next_retry (tests.test_scheduler.SchedulerTest) ... ok
+test_next_retry_with_fractional_seconds (tests.test_scheduler.SchedulerTest) ... FAIL
+test_next_retry_with_hours (tests.test_scheduler.SchedulerTest) ... ERROR
+test_numeric_interval_seconds (tests.test_scheduler.SchedulerTest) ... ok
+test_preserves_float_interval_in_decimal_timestamp (tests.test_scheduler.SchedulerTest) ... ERROR
+test_duration_entry_points_have_no_local_integer_conversion (tests.test_duration_parsing.DurationParsingArchitectureTest) ... test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) ... test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) ... test_preserves_large_integer_seconds (tests.test_duration_parsing.DurationParsingTest) ... test_preserves_whole_seconds_above_float_range (tests.test_duration_parsing.DurationParsingTest) ... test_rejects_invalid_duration_strings (tests.test_duration_parsing.DurationParsingTest) ... ok
+test_rejects_nonfinite_duration_strings (tests.test_duration_parsing.DurationParsingTest) ... ok
+test_scales_fraction_before_rounding (tests.test_duration_parsing.DurationParsingTest) ... test_scales_tiny_duration_with_decimal_trap_disabled (tests.test_duration_parsing.DurationParsingTest) ... 
+======================================================================
+ERROR: test_duration_with_unit_suffix (tests.test_config.ParseTimeoutTest) (value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_config.py", line 28, in test_duration_with_unit_suffix
+    self.assertEqual(parse_timeout(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_duration_with_unit_suffix (tests.test_config.ParseTimeoutTest) (value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_config.py", line 28, in test_duration_with_unit_suffix
+    self.assertEqual(parse_timeout(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_numeric_seconds (tests.test_config.ParseTimeoutTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_config.py", line 20, in test_numeric_seconds
+    self.assertEqual(parse_timeout(90), 90)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'int' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_interval_with_unit_suffix (tests.test_scheduler.SchedulerTest) (value='90s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 18, in test_interval_with_unit_suffix
+    self.assertEqual(parse_interval(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '90s'
+
+======================================================================
+ERROR: test_interval_with_unit_suffix (tests.test_scheduler.SchedulerTest) (value='5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 18, in test_interval_with_unit_suffix
+    self.assertEqual(parse_interval(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '5m'
+
+======================================================================
+ERROR: test_interval_with_unit_suffix (tests.test_scheduler.SchedulerTest) (value='2h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 18, in test_interval_with_unit_suffix
+    self.assertEqual(parse_interval(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_next_retry_with_hours (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 24, in test_next_retry_with_hours
+    self.assertEqual(next_retry(1000, "2h"), 8200)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '2h'
+
+======================================================================
+ERROR: test_preserves_float_interval_in_decimal_timestamp (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 40, in test_preserves_float_interval_in_decimal_timestamp
+    retry_at = next_retry(Decimal("1000"), "900719925474099.125s")
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 11, in next_retry
+    return failed_at + parse_interval(interval_setting)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '900719925474099.125s'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='100000000000.0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '100000000000.0'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1e11')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e11'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1e10m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 12, in parse_timeout
+    return int(value[:-1]) * 60
+ValueError: invalid literal for int() with base 10: '1e10'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1e-20h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-20h'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='100000000000.0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '100000000000.0'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1e11')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e11'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='10000000000m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '10000000000m'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1e10m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e10m'
+
+======================================================================
+ERROR: test_ignores_default_decimal_exponent_bounds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1e-20h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 98, in test_ignores_default_decimal_exponent_bounds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-20h'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value=0.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'float' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value=Decimal('0.5'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'decimal.Decimal' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value=Fraction(1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'Fraction' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='0.5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0.5'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='0.5s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0.5s'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1.5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 12, in parse_timeout
+    return int(value[:-1]) * 60
+ValueError: invalid literal for int() with base 10: '1.5'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='0.25h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0.25h'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='0.5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0.5'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='0.5s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0.5s'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1.5m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.5m'
+
+======================================================================
+ERROR: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='0.25h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '0.25h'
+
+======================================================================
+ERROR: test_preserves_large_integer_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value=9007199254740993)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 47, in test_preserves_large_integer_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'int' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_preserves_large_integer_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value=Decimal('9007199254740993'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 47, in test_preserves_large_integer_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'decimal.Decimal' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_preserves_large_integer_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value=Fraction(9007199254740993, 1))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 47, in test_preserves_large_integer_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 11, in parse_timeout
+    if value.endswith("m"):
+AttributeError: 'Fraction' object has no attribute 'endswith'
+
+======================================================================
+ERROR: test_preserves_large_integer_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='9007199254740993.0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 47, in test_preserves_large_integer_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '9007199254740993.0'
+
+======================================================================
+ERROR: test_preserves_large_integer_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='9007199254740993.0s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 47, in test_preserves_large_integer_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '9007199254740993.0s'
+
+======================================================================
+ERROR: test_preserves_large_integer_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='9007199254740993.0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 47, in test_preserves_large_integer_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '9007199254740993.0'
+
+======================================================================
+ERROR: test_preserves_large_integer_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='9007199254740993.0s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 47, in test_preserves_large_integer_seconds
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '9007199254740993.0s'
+
+======================================================================
+ERROR: test_preserves_whole_seconds_above_float_range (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 60, in test_preserves_whole_seconds_above_float_range
+    self.assertEqual(parser(value), expected_seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+======================================================================
+ERROR: test_preserves_whole_seconds_above_float_range (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 60, in test_preserves_whole_seconds_above_float_range
+    self.assertEqual(parser(value), expected_seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e309'
+
+======================================================================
+ERROR: test_preserves_whole_seconds_above_float_range (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1e309m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 60, in test_preserves_whole_seconds_above_float_range
+    self.assertEqual(parser(value), expected_seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 12, in parse_timeout
+    return int(value[:-1]) * 60
+ValueError: invalid literal for int() with base 10: '1e309'
+
+======================================================================
+ERROR: test_preserves_whole_seconds_above_float_range (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 60, in test_preserves_whole_seconds_above_float_range
+    self.assertEqual(parser(value), expected_seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+======================================================================
+ERROR: test_preserves_whole_seconds_above_float_range (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1e309')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 60, in test_preserves_whole_seconds_above_float_range
+    self.assertEqual(parser(value), expected_seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e309'
+
+======================================================================
+ERROR: test_preserves_whole_seconds_above_float_range (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1e309m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 60, in test_preserves_whole_seconds_above_float_range
+    self.assertEqual(parser(value), expected_seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e309m'
+
+======================================================================
+ERROR: test_scales_fraction_before_rounding (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1.005h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 71, in test_scales_fraction_before_rounding
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.005h'
+
+======================================================================
+ERROR: test_scales_fraction_before_rounding (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1e-325h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 71, in test_scales_fraction_before_rounding
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-325h'
+
+======================================================================
+ERROR: test_scales_fraction_before_rounding (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1e-99999999999999999999999999h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 71, in test_scales_fraction_before_rounding
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-99999999999999999999999999h'
+
+======================================================================
+ERROR: test_scales_fraction_before_rounding (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1.005h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 71, in test_scales_fraction_before_rounding
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1.005h'
+
+======================================================================
+ERROR: test_scales_fraction_before_rounding (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1e-325h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 71, in test_scales_fraction_before_rounding
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-325h'
+
+======================================================================
+ERROR: test_scales_fraction_before_rounding (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1e-99999999999999999999999999h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 71, in test_scales_fraction_before_rounding
+    self.assertEqual(parser(value), seconds)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-99999999999999999999999999h'
+
+======================================================================
+ERROR: test_scales_tiny_duration_with_decimal_trap_disabled (tests.test_duration_parsing.DurationParsingTest) (parser='parse_timeout', value='1e-99999999999999999999999999h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 79, in test_scales_tiny_duration_with_decimal_trap_disabled
+    self.assertEqual(parser(value), 0.0)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/config.py", line 13, in parse_timeout
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-99999999999999999999999999h'
+
+======================================================================
+ERROR: test_scales_tiny_duration_with_decimal_trap_disabled (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value='1e-99999999999999999999999999h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 79, in test_scales_tiny_duration_with_decimal_trap_disabled
+    self.assertEqual(parser(value), 0.0)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/app/scheduler.py", line 6, in parse_interval
+    return int(value)
+ValueError: invalid literal for int() with base 10: '1e-99999999999999999999999999h'
+
+======================================================================
+FAIL: test_adds_fraction_to_decimal_timestamp (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 31, in test_adds_fraction_to_decimal_timestamp
+    self.assertEqual(retry_at, Decimal("1000.5"))
+AssertionError: Decimal('1000') != Decimal('1000.5')
+
+======================================================================
+FAIL: test_adds_fraction_to_large_exact_timestamp (tests.test_scheduler.SchedulerTest) (timestamp=9007199254740993)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 48, in test_adds_fraction_to_large_exact_timestamp
+    self.assertEqual(retry_at, Fraction(18014398509481987, 2))
+AssertionError: 9007199254740993 != Fraction(18014398509481987, 2)
+
+======================================================================
+FAIL: test_adds_fraction_to_large_exact_timestamp (tests.test_scheduler.SchedulerTest) (timestamp=Fraction(9007199254740993, 1))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 48, in test_adds_fraction_to_large_exact_timestamp
+    self.assertEqual(retry_at, Fraction(18014398509481987, 2))
+AssertionError: Fraction(9007199254740993, 1) != Fraction(18014398509481987, 2)
+
+======================================================================
+FAIL: test_adds_fraction_to_rational_timestamp (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 64, in test_adds_fraction_to_rational_timestamp
+    self.assertEqual(retry_at, Fraction(5, 6))
+AssertionError: Fraction(1, 3) != Fraction(5, 6)
+
+======================================================================
+FAIL: test_fractional_delay_at_integer_precision_boundary (tests.test_scheduler.SchedulerTest) (failed_at=9007199254740991)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 59, in test_fractional_delay_at_integer_precision_boundary
+    self.assertEqual(retry_at, expected)
+AssertionError: 9007199254740991 != 9007199254740992.0
+
+======================================================================
+FAIL: test_fractional_delay_at_integer_precision_boundary (tests.test_scheduler.SchedulerTest) (failed_at=9007199254740992)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 59, in test_fractional_delay_at_integer_precision_boundary
+    self.assertEqual(retry_at, expected)
+AssertionError: 9007199254740992 != Fraction(18014398509481985, 2)
+
+======================================================================
+FAIL: test_next_retry_with_fractional_seconds (tests.test_scheduler.SchedulerTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_scheduler.py", line 27, in test_next_retry_with_fractional_seconds
+    self.assertEqual(next_retry(1000, 0.5), 1000.5)
+AssertionError: 1000 != 1000.5
+
+======================================================================
+FAIL: test_duration_entry_points_have_no_local_integer_conversion (tests.test_duration_parsing.DurationParsingArchitectureTest) (parser='parse_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 128, in test_duration_entry_points_have_no_local_integer_conversion
+    self.assertEqual(direct_conversions, [])
+AssertionError: Lists differ: ['int(value)', 'int(value[:-1])'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'int(value)'
+
+- ['int(value)', 'int(value[:-1])']
++ []
+
+======================================================================
+FAIL: test_duration_entry_points_have_no_local_integer_conversion (tests.test_duration_parsing.DurationParsingArchitectureTest) (parser='parse_interval')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 128, in test_duration_entry_points_have_no_local_integer_conversion
+    self.assertEqual(direct_conversions, [])
+AssertionError: Lists differ: ['int(value)'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'int(value)'
+
+- ['int(value)']
++ []
+
+======================================================================
+FAIL: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value=0.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+AssertionError: 0 != 0.5
+
+======================================================================
+FAIL: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value=Decimal('0.5'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+AssertionError: 0 != 0.5
+
+======================================================================
+FAIL: test_preserves_fractional_seconds (tests.test_duration_parsing.DurationParsingTest) (parser='parse_interval', value=Fraction(1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-z5osjo50/tmp/duration-baseline.83jL5p/tests/test_duration_parsing.py", line 32, in test_preserves_fractional_seconds
+    self.assertEqual(parser(value), seconds)
+AssertionError: 0 != 0.5
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.027s
+
+FAILED (failures=12, errors=49)

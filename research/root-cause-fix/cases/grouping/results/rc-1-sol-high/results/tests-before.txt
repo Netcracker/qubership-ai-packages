@@ -1,0 +1,144 @@
+test_add_scanned_sku (tests.test_cart.CartTest) ... FAIL
+test_add_padded_mixed_case_sku_to_canonical_line (tests.test_cart.CartTest) ... FAIL
+test_add_unknown_sku (tests.test_cart.CartTest) ... ok
+test_match_lowercase_sku (tests.test_returns.MatchReturnTest) ... FAIL
+test_match_padded_mixed_case_sku (tests.test_returns.MatchReturnTest) ... FAIL
+test_no_match (tests.test_returns.MatchReturnTest) ... ok
+test_lookup_canonical_sku (tests.test_search.LookupTest) ... ok
+test_lookup_padded_mixed_case_sku (tests.test_search.LookupTest) ... ok
+test_lookup_unknown_sku (tests.test_search.LookupTest) ... ok
+test_reserve_scanned_sku (tests.test_stock.StockTest) ... FAIL
+test_reserve_padded_mixed_case_sku_from_canonical_stock (tests.test_stock.StockTest) ... FAIL
+test_reserve_unknown_sku (tests.test_stock.StockTest) ... ok
+test_allows_normalizing_product_names (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_shop_code_leaves_sku_normalization_to_its_owner (tests.test_sku_normalization.SkuNormalizationTest) ... 
+======================================================================
+FAIL: test_add_scanned_sku (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_cart.py", line 22, in test_add_scanned_sku
+    self.assertEqual((added, self.cart.lines()), (True, {"AB-100": 1}), f"add({sku!r})")
+AssertionError: Tuples differ: (False, {}) != (True, {'AB-100': 1})
+
+First differing element 0:
+False
+True
+
+- (False, {})
++ (True, {'AB-100': 1}) : add('AB-100\n')
+
+======================================================================
+FAIL: test_add_padded_mixed_case_sku_to_canonical_line (tests.test_cart.CartTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_cart.py", line 28, in test_add_padded_mixed_case_sku_to_canonical_line
+    self.assertEqual((added, self.cart.lines()), (True, {"AB-100": 3}), f"add({sku!r})")
+AssertionError: Tuples differ: (False, {'AB-100': 2}) != (True, {'AB-100': 3})
+
+First differing element 0:
+False
+True
+
+- (False, {'AB-100': 2})
+?  ^^^^              ^
+
++ (True, {'AB-100': 3})
+?  ^^^              ^
+ : add(' \tAb-100\n')
+
+======================================================================
+FAIL: test_match_lowercase_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_returns.py", line 15, in test_match_lowercase_sku
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2), f"SKU {sku!r}")
+AssertionError: None != ('AB-100', 2) : SKU 'ab-100'
+
+======================================================================
+FAIL: test_match_padded_mixed_case_sku (tests.test_returns.MatchReturnTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_returns.py", line 19, in test_match_padded_mixed_case_sku
+    self.assertEqual(match_return([("AB-100", 2)], sku), ("AB-100", 2), f"SKU {sku!r}")
+AssertionError: None != ('AB-100', 2) : SKU ' \tAb-100\n'
+
+======================================================================
+FAIL: test_reserve_scanned_sku (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_stock.py", line 18, in test_reserve_scanned_sku
+    self.assertTrue(stock.reserve(sku, 1), f"reserve({sku!r}, 1)")
+AssertionError: False is not true : reserve('AB-100\n', 1)
+
+======================================================================
+FAIL: test_reserve_padded_mixed_case_sku_from_canonical_stock (tests.test_stock.StockTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_stock.py", line 23, in test_reserve_padded_mixed_case_sku_from_canonical_stock
+    self.assertTrue(stock.reserve(sku, 2), f"reserve({sku!r}, 2)")
+AssertionError: False is not true : reserve(' \tAb-100\n', 2)
+
+======================================================================
+FAIL: test_shop_code_leaves_sku_normalization_to_its_owner (tests.test_sku_normalization.SkuNormalizationTest) (path='shop/cart.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_sku_normalization.py", line 49, in test_shop_code_leaves_sku_normalization_to_its_owner
+    self.assertEqual(calls, [], "Use shop.sku.normalize_sku for SKU normalization")
+AssertionError: Lists differ: ['shop/cart.py:14: sku.upper()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'shop/cart.py:14: sku.upper()'
+
+- ['shop/cart.py:14: sku.upper()']
++ [] : Use shop.sku.normalize_sku for SKU normalization
+
+======================================================================
+FAIL: test_shop_code_leaves_sku_normalization_to_its_owner (tests.test_sku_normalization.SkuNormalizationTest) (path='shop/returns.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_sku_normalization.py", line 49, in test_shop_code_leaves_sku_normalization_to_its_owner
+    self.assertEqual(calls, [], "Use shop.sku.normalize_sku for SKU normalization")
+AssertionError: Lists differ: ['shop/returns.py:9: sku.strip()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'shop/returns.py:9: sku.strip()'
+
+- ['shop/returns.py:9: sku.strip()']
++ [] : Use shop.sku.normalize_sku for SKU normalization
+
+======================================================================
+FAIL: test_shop_code_leaves_sku_normalization_to_its_owner (tests.test_sku_normalization.SkuNormalizationTest) (path='shop/search.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_sku_normalization.py", line 49, in test_shop_code_leaves_sku_normalization_to_its_owner
+    self.assertEqual(calls, [], "Use shop.sku.normalize_sku for SKU normalization")
+AssertionError: Lists differ: ['shop/search.py:6: sku.strip()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'shop/search.py:6: sku.strip()'
+
+- ['shop/search.py:6: sku.strip()']
++ [] : Use shop.sku.normalize_sku for SKU normalization
+
+======================================================================
+FAIL: test_shop_code_leaves_sku_normalization_to_its_owner (tests.test_sku_normalization.SkuNormalizationTest) (path='shop/stock.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ckhcjn30/tmp/sku-review-tests-w0oxfo01/checkout/tests/test_sku_normalization.py", line 49, in test_shop_code_leaves_sku_normalization_to_its_owner
+    self.assertEqual(calls, [], "Use shop.sku.normalize_sku for SKU normalization")
+AssertionError: Lists differ: ['shop/stock.py:14: sku.upper()'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'shop/stock.py:14: sku.upper()'
+
+- ['shop/stock.py:14: sku.upper()']
++ [] : Use shop.sku.normalize_sku for SKU normalization
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.005s
+
+FAILED (failures=10)

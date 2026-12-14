@@ -1,0 +1,90 @@
+diff --git a/app/config.py b/app/config.py
+index 17218cc..2270793 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -4,3 +4,8 @@
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+     return int(value)
++
++
++def parse_timeout(value):
++    """Return the request timeout a setting names, in seconds."""
++    return int(value)
+diff --git a/app/scheduler.py b/app/scheduler.py
+new file mode 100644
+index 0000000..8b78a55
+--- /dev/null
++++ b/app/scheduler.py
+@@ -0,0 +1,11 @@
++"""Schedule the retries of failed jobs."""
++
++
++def parse_interval(value):
++    """Return the retry interval a setting names, in seconds."""
++    return int(value)
++
++
++def next_retry(failed_at, interval_setting):
++    """Return when a job that failed at ``failed_at`` (seconds since the epoch) runs again."""
++    return failed_at + parse_interval(interval_setting)
+diff --git a/docs/settings.md b/docs/settings.md
+new file mode 100644
+index 0000000..319d905
+--- /dev/null
++++ b/docs/settings.md
+@@ -0,0 +1,10 @@
++# Settings
++
++| Setting | Meaning |
++| --- | --- |
++| `port` | The TCP port the service listens on. |
++| `timeout` | How long a request may take. |
++| `retry_interval` | How long the scheduler waits before it retries a failed job. |
++
++A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
++seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 7a4a601..c5eb39a 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -1,6 +1,6 @@
+ import unittest
+ 
+-from app.config import parse_port
++from app.config import parse_port, parse_timeout
+ 
+ 
+ class ParsePortTest(unittest.TestCase):
+@@ -8,5 +8,10 @@ class ParsePortTest(unittest.TestCase):
+         self.assertEqual(parse_port("8080"), 8080)
+ 
+ 
++class ParseTimeoutTest(unittest.TestCase):
++    def test_seconds(self):
++        self.assertEqual(parse_timeout("90"), 90)
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+new file mode 100644
+index 0000000..b5964e0
+--- /dev/null
++++ b/tests/test_scheduler.py
+@@ -0,0 +1,15 @@
++import unittest
++
++from app.scheduler import next_retry, parse_interval
++
++
++class SchedulerTest(unittest.TestCase):
++    def test_interval_seconds(self):
++        self.assertEqual(parse_interval("30"), 30)
++
++    def test_next_retry(self):
++        self.assertEqual(next_retry(1000, "30"), 1030)
++
++
++if __name__ == "__main__":
++    unittest.main()

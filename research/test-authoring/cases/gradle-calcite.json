@@ -1,0 +1,7 @@
+{
+  "task": ":core:test",
+  "sources": "core/src/test/java",
+  "reports": "core/build/test-results/test",
+  "source_suffix": "Test.java",
+  "always_run": ["org.apache.calcite.test.SqlValidatorTest"]
+}

@@ -1,0 +1,8 @@
+  1 Bash git ls-files && cat README* retrykit/*.py tests/*.py 2>/dev/null
+  2 Bash cat > retrykit/backoff.py <<'EOF' """Exponential backoff schedules.""" def delays(base, factor, attempts, cap=None): """Return the delays, in seconds, to …  => writes retrykit/backoff.py tests/test_backoff.py
+  3 Agent general-purpose: Final review of backoff fix :: Invoke the `final-review` skill (via the Skill tool) and follow it over the uncommitted change in the git…  => final-review subagent
+  4 [sub] Skill final-review
+  5 [sub] Bash git diff && cat retrykit/backoff.py && cat tests/test_backoff.py && ls -a && cat README* && python3 .claude/skills/final-review/scripts/comment-drif…
+  6 [sub] Bash git grep -n 'delays\|cap' ; python3 .claude/skills/final-review/scripts/comment-drift.py HEAD; echo rc=$?; git stash -q && python3 -m pytest -q 2>&1…
+  7 Bash sed -i '' '2d' tests/test_backoff.py && head -4 tests/test_backoff.py && git stash push retrykit/backoff.py -q && python3 -m pytest -q 2>&1 | grep -E "FAI…  => writes retrykit/backoff.py tests/test_backoff.py
+  8 Bash git add -A && git commit -q -F - <<'EOF' fix(backoff): cap the first delay and reject negative attempts `delays` clamped only the delays computed after th…  => commit

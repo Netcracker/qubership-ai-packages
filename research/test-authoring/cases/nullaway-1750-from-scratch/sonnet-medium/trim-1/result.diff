@@ -1,0 +1,60 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..34664b0 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1888,6 +1888,55 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void springValueFieldIsInitializedWhenSpelUsesNullOnlyInEqualityComparisons() {
++    defaultCompilationHelper
++        .addSourceLines(
++            "Value.java",
++            """
++            package org.springframework.beans.factory.annotation;
++            import java.lang.annotation.ElementType;
++            import java.lang.annotation.Retention;
++            import java.lang.annotation.RetentionPolicy;
++            import java.lang.annotation.Target;
++            @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})
++            @Retention(RetentionPolicy.RUNTIME)
++            public @interface Value {
++              String value();
++            }
++            """)
++        .addSourceLines(
++            "Cases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Cases {
++              @Value("#{someBean != null ? someBean.value : 'default'}")
++              String notEqualsNullOnTheRight;
++              @Value("#{someBean == null ? 'default' : someBean.value}")
++              String equalsNullOnTheRight;
++              @Value("#{null != someBean ? someBean.value : 'default'}")
++              String notEqualsNullOnTheLeft;
++              @Value("#{null == someBean ? 'default' : someBean.value}")
++              String equalsNullOnTheLeft;
++              @Value("#{someBean!=null ? someBean.value : 'default'}")
++              String comparisonWithoutSpaces;
++              @Value("#{someBean == null}")
++              String comparisonAsTheWholeExpression;
++              @Value("#{someBean != null ? null : 'default'}")
++              // BUG: Diagnostic contains: @NonNull field 'nullInThenBranch' not initialized
++              String nullInThenBranch;
++              @Value("#{someBean == null ? 'default' : null}")
++              // BUG: Diagnostic contains: @NonNull field 'nullInElseBranch' not initialized
++              String nullInElseBranch;
++              @Value("#{someBean != null ? someBean.value : null}")
++              // BUG: Diagnostic contains: @NonNull field 'nullInElseBranchAfterComparison' not initialized
++              String nullInElseBranchAfterComparison;
++            }
++            """)
++        .doTest();
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

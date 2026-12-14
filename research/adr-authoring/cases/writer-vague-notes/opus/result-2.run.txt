@@ -1,0 +1,5 @@
+cost_usd: 0.3803
+tokens: 47215
+turns: 4
+duration_s: 57
+effort: default

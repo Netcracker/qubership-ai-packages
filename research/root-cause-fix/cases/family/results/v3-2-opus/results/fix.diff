@@ -1,0 +1,180 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..2ffd8d9 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,7 @@
+ """Read the service settings."""
+ 
++from app.durations import parse_duration
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +10,4 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/durations.py b/app/durations.py
+new file mode 100644
+index 0000000..7aaeb0e
+--- /dev/null
++++ b/app/durations.py
+@@ -0,0 +1,22 @@
++"""Convert duration settings to seconds."""
++
++import re
++
++_SECONDS_PER_UNIT = {"": 1, "s": 1, "m": 60, "h": 3600}
++
++_DURATION = re.compile(r"([0-9]+)([smh]?)")
++
++
++def parse_duration(value):
++    """Return the number of seconds a duration setting names.
++
++    A value of ASCII digits alone is a number of seconds. The same digits followed by ``s``, ``m``, or ``h`` are a
++    number of seconds, minutes, or hours. Any other value raises ValueError.
++    """
++    match = _DURATION.fullmatch(value)
++    if match is None:
++        raise ValueError(
++            f"invalid duration {value!r}: expected a whole number of seconds, or a whole number followed by s, m, or h"
++        )
++    number, unit = match.groups()
++    return int(number) * _SECONDS_PER_UNIT[unit]
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..dab34ac 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.durations import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/docs/settings.md b/docs/settings.md
+index 319d905..ae06929 100644
+--- a/docs/settings.md
++++ b/docs/settings.md
+@@ -6,5 +6,5 @@
+ | `timeout` | How long a request may take. |
+ | `retry_interval` | How long the scheduler waits before it retries a failed job. |
+ 
+-A duration setting, `timeout` or `retry_interval`, takes a number of seconds, or a number with a unit suffix: `s` for
+-seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
++A duration setting, `timeout` or `retry_interval`, takes a whole number of seconds, or a whole number with a unit
++suffix: `s` for seconds, `m` for minutes, `h` for hours. `90`, `90s`, `5m`, and `2h` are all valid.
+diff --git a/tests/test_durations.py b/tests/test_durations.py
+new file mode 100644
+index 0000000..f37a838
+--- /dev/null
++++ b/tests/test_durations.py
+@@ -0,0 +1,83 @@
++import pathlib
++import re
++import unittest
++
++from app.config import parse_timeout
++from app.durations import parse_duration
++from app.scheduler import parse_interval
++
++SETTINGS_DOC = pathlib.Path(__file__).resolve().parent.parent / "docs" / "settings.md"
++
++PARSERS = {
++    "timeout": parse_timeout,
++    "retry_interval": parse_interval,
++}
++
++
++def documented_duration_settings():
++    """Return the setting names that docs/settings.md lists in its sentence on duration settings."""
++    text = " ".join(SETTINGS_DOC.read_text(encoding="utf-8").split())
++    match = re.search(r"A duration setting, (.+?), takes", text)
++    if match is None:
++        raise AssertionError(f"{SETTINGS_DOC} has no sentence that starts with 'A duration setting, '")
++    return re.findall(r"`([a-z_]+)`", match.group(1))
++
++
++class DurationSettingsTest(unittest.TestCase):
++    def test_every_documented_duration_setting_has_a_parser(self):
++        self.assertEqual(sorted(documented_duration_settings()), sorted(PARSERS))
++
++    def test_every_duration_setting_accepts_every_documented_form(self):
++        # The values and their results come from the examples in docs/settings.md.
++        forms = {"90": 90, "90s": 90, "5m": 300, "2h": 7200}
++        for setting, parse in PARSERS.items():
++            for value, seconds in forms.items():
++                with self.subTest(setting=setting, value=value):
++                    try:
++                        got = parse(value)
++                    except ValueError as error:
++                        self.fail(f"{parse.__name__}({value!r}) raised ValueError: {error}")
++                    self.assertEqual(got, seconds, f"{parse.__name__}({value!r})")
++
++    def test_every_duration_parser_refuses_a_value_that_is_not_digits_with_an_optional_unit(self):
++        refused = {
++            "an unknown suffix": "5x",
++            "an uppercase suffix": "5M",
++            "two suffixes": "5ms",
++            "a suffix without a number": "m",
++            "an empty value": "",
++            "a negative number": "-5",
++            "a negative number with a suffix": "-5m",
++            "a plus sign": "+5m",
++            "surrounding spaces": " 5 m",
++            "a trailing newline": "5m\n",
++            "a decimal number": "1.5m",
++            "an underscore between digits": "1_0s",
++            "a non-ASCII digit": "\u0665m",
++        }
++        for parse in (parse_duration, *PARSERS.values()):
++            for name, value in refused.items():
++                with self.subTest(name, parser=parse.__name__, value=value):
++                    with self.assertRaises(ValueError, msg=f"{parse.__name__}({value!r})"):
++                        parse(value)
++
++
++class ParseDurationTest(unittest.TestCase):
++    def test_a_bare_number_is_seconds(self):
++        self.assertEqual(parse_duration("90"), 90)
++
++    def test_the_s_suffix_is_seconds(self):
++        self.assertEqual(parse_duration("90s"), 90)
++
++    def test_the_m_suffix_is_minutes(self):
++        self.assertEqual(parse_duration("5m"), 300)
++
++    def test_the_h_suffix_is_hours(self):
++        self.assertEqual(parse_duration("2h"), 7200)
++
++    def test_zero_is_accepted(self):
++        self.assertEqual(parse_duration("0"), 0)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+index b5964e0..caa8103 100644
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -7,6 +7,9 @@ class SchedulerTest(unittest.TestCase):
+     def test_interval_seconds(self):
+         self.assertEqual(parse_interval("30"), 30)
+ 
++    def test_interval_hours(self):
++        self.assertEqual(parse_interval("2h"), 7200)
++
+     def test_next_retry(self):
+         self.assertEqual(next_retry(1000, "30"), 1030)
+ 

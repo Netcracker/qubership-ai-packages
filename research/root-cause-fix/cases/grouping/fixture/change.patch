@@ -1,0 +1,186 @@
+diff --git a/shop/cart.py b/shop/cart.py
+new file mode 100644
+index 0000000..f6ee2ee
+--- /dev/null
++++ b/shop/cart.py
+@@ -0,0 +1,22 @@
++"""A shopping cart of catalog items."""
++
++
++class Cart:
++    def __init__(self, catalog):
++        self._catalog = catalog
++        self._lines = {}
++
++    def add(self, sku, quantity=1):
++        """Add quantity units of the item with this SKU, as staff type it or the scanner sends it.
++
++        Returns False, and adds nothing, for an unknown SKU or a quantity below 1.
++        """
++        code = sku.upper()
++        if self._catalog.get(code) is None:
++            return False
++        self._lines[code] = self._lines.get(code, 0) + quantity
++        return True
++
++    def lines(self):
++        """Return the cart's lines as {canonical SKU: quantity}."""
++        return dict(self._lines)
+diff --git a/shop/returns.py b/shop/returns.py
+new file mode 100644
+index 0000000..8ea40cc
+--- /dev/null
++++ b/shop/returns.py
+@@ -0,0 +1,13 @@
++"""Match a returned item to the order line it came from."""
++
++
++def match_return(order_lines, sku):
++    """Return the order line (SKU, quantity) that a returned item belongs to, or None.
++
++    ``order_lines`` holds canonical SKUs; ``sku`` is as staff type it or the scanner sends it.
++    """
++    code = sku.strip()
++    for line_sku, quantity in order_lines:
++        if line_sku == code:
++            return (line_sku, quantity)
++    return None
+diff --git a/shop/search.py b/shop/search.py
+new file mode 100644
+index 0000000..3e00278
+--- /dev/null
++++ b/shop/search.py
+@@ -0,0 +1,6 @@
++"""Look an item up by the SKU a person types or a scanner sends."""
++
++
++def lookup(catalog, sku):
++    """Return the (name, price in cents) of the item with this SKU, as staff type it or the scanner sends it, or None."""
++    return catalog.get(sku.strip().upper())
+diff --git a/shop/stock.py b/shop/stock.py
+new file mode 100644
+index 0000000..11d5352
+--- /dev/null
++++ b/shop/stock.py
+@@ -0,0 +1,19 @@
++"""Stock levels and reservations."""
++
++
++class Stock:
++    def __init__(self, levels):
++        """``levels`` maps a canonical SKU to the units in stock."""
++        self._levels = dict(levels)
++
++    def reserve(self, sku, units):
++        """Reserve units of the item with this SKU, as staff type it or the scanner sends it.
++
++        Returns False when fewer units are in stock.
++        """
++        code = sku.upper()
++        available = self._levels.get(code, 0)
++        if available < units:
++            return False
++        self._levels[code] = available - units
++        return True
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+new file mode 100644
+index 0000000..3301025
+--- /dev/null
++++ b/tests/test_cart.py
+@@ -0,0 +1,24 @@
++import unittest
++
++from shop.cart import Cart
++from shop.catalog import Catalog
++
++
++class CartTest(unittest.TestCase):
++    def setUp(self):
++        self.cart = Cart(Catalog({"AB-100": ("Mug", 900)}))
++
++    def test_add_canonical_sku(self):
++        self.assertTrue(self.cart.add("AB-100", 2))
++        self.assertEqual(self.cart.lines(), {"AB-100": 2})
++
++    def test_add_lowercase_sku(self):
++        self.assertTrue(self.cart.add("ab-100"))
++        self.assertEqual(self.cart.lines(), {"AB-100": 1})
++
++    def test_add_unknown_sku(self):
++        self.assertFalse(self.cart.add("ZZ-1"))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_returns.py b/tests/test_returns.py
+new file mode 100644
+index 0000000..5cd2944
+--- /dev/null
++++ b/tests/test_returns.py
+@@ -0,0 +1,18 @@
++import unittest
++
++from shop.returns import match_return
++
++
++class MatchReturnTest(unittest.TestCase):
++    def test_match_canonical_sku(self):
++        self.assertEqual(match_return([("AB-100", 2)], "AB-100"), ("AB-100", 2))
++
++    def test_match_scanned_sku(self):
++        self.assertEqual(match_return([("AB-100", 2)], "AB-100\n"), ("AB-100", 2))
++
++    def test_no_match(self):
++        self.assertIsNone(match_return([("AB-100", 2)], "CD-200"))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_search.py b/tests/test_search.py
+new file mode 100644
+index 0000000..6f9876c
+--- /dev/null
++++ b/tests/test_search.py
+@@ -0,0 +1,19 @@
++import unittest
++
++from shop.catalog import Catalog
++from shop.search import lookup
++
++
++class LookupTest(unittest.TestCase):
++    def setUp(self):
++        self.catalog = Catalog({"AB-100": ("Mug", 900)})
++
++    def test_lookup_lowercase_sku(self):
++        self.assertEqual(lookup(self.catalog, "ab-100"), ("Mug", 900))
++
++    def test_lookup_scanned_sku(self):
++        self.assertEqual(lookup(self.catalog, "AB-100\n"), ("Mug", 900))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_stock.py b/tests/test_stock.py
+new file mode 100644
+index 0000000..7bf8fa5
+--- /dev/null
++++ b/tests/test_stock.py
+@@ -0,0 +1,17 @@
++import unittest
++
++from shop.stock import Stock
++
++
++class StockTest(unittest.TestCase):
++    def test_reserve_within_stock(self):
++        stock = Stock({"AB-100": 3})
++        self.assertTrue(stock.reserve("AB-100", 2))
++        self.assertFalse(stock.reserve("AB-100", 2))
++
++    def test_reserve_lowercase_sku(self):
++        self.assertTrue(Stock({"AB-100": 1}).reserve("ab-100", 1))
++
++
++if __name__ == "__main__":
++    unittest.main()

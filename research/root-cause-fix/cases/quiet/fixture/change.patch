@@ -1,0 +1,121 @@
+diff --git a/tests/test_stats.py b/tests/test_stats.py
+new file mode 100644
+index 0000000..1b3b111
+--- /dev/null
++++ b/tests/test_stats.py
+@@ -0,0 +1,12 @@
++import unittest
++
++from textutil.stats import reading_minutes
++
++
++class ReadingMinutesTest(unittest.TestCase):
++    def test_whole_minutes(self):
++        self.assertEqual(reading_minutes(" ".join(["word"] * 400)), 2)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_text.py b/tests/test_text.py
+index 4ee25c0..0a81c88 100644
+--- a/tests/test_text.py
++++ b/tests/test_text.py
+@@ -1,12 +1,20 @@
+ import unittest
+ 
+-from textutil.text import truncate
++from textutil.text import slugify, truncate
+ 
+ 
+ class TruncateTest(unittest.TestCase):
+     def test_short_text_unchanged(self):
+         self.assertEqual(truncate("abc", 5), "abc")
+ 
++    def test_long_text_cut(self):
++        self.assertEqual(truncate("abcdef", 4), "abc\u2026")
++
++
++class SlugifyTest(unittest.TestCase):
++    def test_words(self):
++        self.assertEqual(slugify("Hello World"), "hello-world")
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_wrap.py b/tests/test_wrap.py
+new file mode 100644
+index 0000000..14fe25e
+--- /dev/null
++++ b/tests/test_wrap.py
+@@ -0,0 +1,12 @@
++import unittest
++
++from textutil.wrap import wrap
++
++
++class WrapTest(unittest.TestCase):
++    def test_breaks_between_words(self):
++        self.assertEqual(wrap("one two three", 8), ["one two", "three"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/textutil/stats.py b/textutil/stats.py
+new file mode 100644
+index 0000000..5a03c7f
+--- /dev/null
++++ b/textutil/stats.py
+@@ -0,0 +1,6 @@
++"""Statistics of a post."""
++
++
++def reading_minutes(text):
++    """Return the minutes a post takes to read at 200 words a minute, rounded up, at least 1."""
++    return max(1, len(text.split()) // 200)
+diff --git a/textutil/text.py b/textutil/text.py
+index 35113e2..1c32c3c 100644
+--- a/textutil/text.py
++++ b/textutil/text.py
+@@ -5,4 +5,15 @@ def truncate(text, limit):
+     """Return text cut to at most limit characters, ending with "..." when it was cut; limit is at least 3."""
+     if len(text) <= limit:
+         return text
+-    return text[: limit - 3] + "..."
++    return text[: limit - 1] + "\u2026"
++
++
++def slugify(title):
++    """Return the URL slug of an ASCII title: its letters and digits in lower case, words joined by single hyphens."""
++    out = []
++    for ch in title.lower():
++        if ch.isalnum():
++            out.append(ch)
++        elif out and out[-1] != "-":
++            out.append("-")
++    return "".join(out)
+diff --git a/textutil/wrap.py b/textutil/wrap.py
+new file mode 100644
+index 0000000..13b390b
+--- /dev/null
++++ b/textutil/wrap.py
+@@ -0,0 +1,20 @@
++"""Wrap the text of a post for the plain-text feed."""
++
++
++def wrap(text, width):
++    """Split text into lines of at most width characters, breaking only between words.
++
++    A word longer than width gets a line of its own.
++    """
++    lines, line, length = [], [], 0
++    for word in text.split():
++        if line and length + 1 + len(word) < width:
++            line.append(word)
++            length += 1 + len(word)
++        else:
++            if line:
++                lines.append(" ".join(line))
++            line, length = [word], len(word)
++    if line:
++        lines.append(" ".join(line))
++    return lines

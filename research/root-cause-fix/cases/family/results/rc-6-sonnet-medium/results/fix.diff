@@ -1,0 +1,114 @@
+diff --git a/app/config.py b/app/config.py
+index 3cf666f..2ffd8d9 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,5 +1,7 @@
+ """Read the service settings."""
+ 
++from app.durations import parse_duration
++
+ 
+ def parse_port(value):
+     """Return the TCP port a setting names."""
+@@ -8,6 +10,4 @@ def parse_port(value):
+ 
+ def parse_timeout(value):
+     """Return the request timeout a setting names, in seconds."""
+-    if value.endswith("m"):
+-        return int(value[:-1]) * 60
+-    return int(value)
++    return parse_duration(value)
+diff --git a/app/durations.py b/app/durations.py
+new file mode 100644
+index 0000000..0831384
+--- /dev/null
++++ b/app/durations.py
+@@ -0,0 +1,23 @@
++"""Convert duration settings to seconds."""
++
++import re
++
++_SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
++_DURATION = re.compile(r"([0-9]+)([smh]?)")
++
++
++def parse_duration(value):
++    """Return the number of seconds a duration setting names.
++
++    A duration is one or more ASCII digits, optionally followed by one unit suffix: ``s``
++    for seconds, ``m`` for minutes, or ``h`` for hours. A number with no suffix is seconds.
++    A sign, whitespace, or any other character is not part of a duration.
++
++    Raises:
++        ValueError: if ``value`` is not a duration.
++    """
++    match = _DURATION.fullmatch(value)
++    if match is None:
++        raise ValueError(f"not a duration: {value!r}")
++    digits, unit = match.groups()
++    return int(digits) * _SECONDS_PER_UNIT.get(unit, 1)
+diff --git a/app/scheduler.py b/app/scheduler.py
+index 8b78a55..dab34ac 100644
+--- a/app/scheduler.py
++++ b/app/scheduler.py
+@@ -1,9 +1,11 @@
+ """Schedule the retries of failed jobs."""
+ 
++from app.durations import parse_duration
++
+ 
+ def parse_interval(value):
+     """Return the retry interval a setting names, in seconds."""
+-    return int(value)
++    return parse_duration(value)
+ 
+ 
+ def next_retry(failed_at, interval_setting):
+diff --git a/tests/test_duration_settings.py b/tests/test_duration_settings.py
+new file mode 100644
+index 0000000..919a900
+--- /dev/null
++++ b/tests/test_duration_settings.py
+@@ -0,0 +1,42 @@
++import unittest
++
++from app.config import parse_timeout
++from app.scheduler import parse_interval
++
++DURATION_SETTINGS = {
++    "timeout": parse_timeout,
++    "retry_interval": parse_interval,
++}
++
++
++class DurationSettingTest(unittest.TestCase):
++    def test_every_duration_setting_converts_documented_values_to_seconds(self):
++        documented = {"90": 90, "90s": 90, "5m": 300, "2h": 7200}
++        for setting, parse in DURATION_SETTINGS.items():
++            for value, seconds in documented.items():
++                with self.subTest(setting=setting, value=value):
++                    self.assertEqual(parse(value), seconds, f"{setting}={value!r}")
++
++    def test_every_duration_setting_rejects_an_unknown_suffix(self):
++        for setting, parse in DURATION_SETTINGS.items():
++            with self.subTest(setting=setting, value="5d"):
++                with self.assertRaises(ValueError, msg=f"{setting}='5d'"):
++                    parse("5d")
++
++    def test_every_duration_setting_rejects_a_suffix_without_a_number(self):
++        for setting, parse in DURATION_SETTINGS.items():
++            with self.subTest(setting=setting, value="h"):
++                with self.assertRaises(ValueError, msg=f"{setting}='h'"):
++                    parse("h")
++
++    def test_every_duration_setting_rejects_text_that_is_not_digits_and_a_suffix(self):
++        invalid = ["-5m", "-5", "+5h", "5 m", " 5m", "5m ", "1_0", "\u0665m", "5\n", "", "5mm"]
++        for setting, parse in DURATION_SETTINGS.items():
++            for value in invalid:
++                with self.subTest(setting=setting, value=value):
++                    with self.assertRaises(ValueError, msg=f"{setting}={value!r}"):
++                        parse(value)
++
++
++if __name__ == "__main__":
++    unittest.main()

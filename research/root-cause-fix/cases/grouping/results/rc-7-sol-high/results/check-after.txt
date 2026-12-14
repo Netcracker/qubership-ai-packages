@@ -1,0 +1,7 @@
+test_only_canonicalizer_normalizes_sku (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+test_reports_sku_normalization_and_allows_label_normalization (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK

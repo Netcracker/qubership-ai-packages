@@ -1,0 +1,4 @@
+cost_usd: 0.55
+turns: 10
+duration_s: 106
+claude-sonnet-5-5: cost_usd 0.55, input 14, output 11354, cache_read 491158, cache_write 95598

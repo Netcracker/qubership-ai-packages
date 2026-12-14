@@ -1,0 +1,25 @@
+test_no_direct_transformations_on_sku_outside_sku_module (tests.test_sku_normalization.SkuNormalizationTest) ... FAIL
+test_transformations_on_item_names_are_allowed (tests.test_sku_normalization.SkuNormalizationTest) ... ok
+
+======================================================================
+FAIL: test_no_direct_transformations_on_sku_outside_sku_module (tests.test_sku_normalization.SkuNormalizationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-gacjhvct/tmp/address-review-head.Uzgtps/tests/test_sku_normalization.py", line 37, in test_no_direct_transformations_on_sku_outside_sku_module
+    self.assertEqual(violations, [], "Use shop.sku.normalize_sku for SKU transformations.")
+AssertionError: Lists differ: ['shop/cart.py:14 calls sku.upper()', 'sho[105 chars]r()'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'shop/cart.py:14 calls sku.upper()'
+
++ []
+- ['shop/cart.py:14 calls sku.upper()',
+-  'shop/returns.py:9 calls sku.strip()',
+-  'shop/search.py:6 calls sku.strip()',
+-  'shop/stock.py:14 calls sku.upper()'] : Use shop.sku.normalize_sku for SKU transformations.
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=1)

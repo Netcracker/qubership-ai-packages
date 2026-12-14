@@ -1,0 +1,107 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+index 31d3188..7caa633 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+@@ -1442,6 +1442,102 @@ public class WildcardTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void typeVariableArgumentIsRejectedForNonNullWildcardOnlyWhenItsBoundAdmitsNull() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              class Box<T extends @Nullable Object> {}
++              void nonNullWildcard(Box<? extends Object> box) {}
++              void nullableWildcard(Box<? extends @Nullable Object> box) {}
++              <T extends @Nullable Object> void nullableBound(Box<T> box) {
++                // BUG: Diagnostic contains: incompatible types: Test.Box<T> cannot be converted to Test.Box<? extends Object>
++                nonNullWildcard(box);
++                nullableWildcard(box);
++              }
++              <T extends @Nullable Object> void nullableBoundWildcardArgument(Box<? extends T> box) {
++                // BUG: Diagnostic contains: incompatible types: Test.Box<? extends T> cannot be converted to Test.Box<? extends Object>
++                nonNullWildcard(box);
++              }
++              <T extends @Nullable Object> void nullableBoundAnnotatedNonNull(Box<@NonNull T> box) {
++                nonNullWildcard(box);
++              }
++              <T extends Object> void nonNullBound(Box<T> box) {
++                nonNullWildcard(box);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void typeVariableRequirementRejectsAnActualOnlyWhenItAdmitsNullAndTheRequirementDoesNot() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              class Box<T extends @Nullable Object> {}
++              static <T extends @Nullable Object> void sink(Box<? extends T> box) {}
++              static <T extends @Nullable Object> void sinkNonNull(Box<? extends @NonNull T> box) {}
++              <T, S extends @Nullable T> void nullableSubtype(Box<S> box) {
++                // BUG: Diagnostic contains: incompatible types: Test.Box<S> cannot be converted to Test.Box<? extends T>
++                Test.<T>sink(box);
++              }
++              <T, S extends T> void nonNullSubtype(Box<S> box) {
++                Test.<T>sink(box);
++              }
++              <T> void sameVariable(Box<T> box) {
++                Test.<T>sink(box);
++              }
++              <T extends @Nullable Object, S extends @Nullable T> void nullableRequirement(Box<S> box) {
++                Test.<T>sink(box);
++              }
++              <T extends @Nullable Object> void nullableBoundIntoNonNullRequirement(Box<T> box) {
++                // BUG: Diagnostic contains: incompatible types: Test.Box<T> cannot be converted to Test.Box<? extends T>
++                Test.<T>sinkNonNull(box);
++              }
++              <T> void nonNullBoundIntoNonNullRequirement(Box<T> box) {
++                Test.<T>sinkNonNull(box);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void overrideReturningTypeVariableArgumentIsRejectedForNonNullWildcardReturn() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import java.util.List;
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Source<V extends @Nullable Object> {
++                List<? extends @NonNull V> get();
++              }
++              static class Impl<V extends @Nullable Object> implements Source<V> {
++                @Override
++                // BUG: Diagnostic contains: mismatched type parameter nullability
++                public List<V> get() { throw new RuntimeException(); }
++              }
++              static class NonNullImpl<V> implements Source<V> {
++                @Override
++                public List<V> get() { throw new RuntimeException(); }
++              }
++            }
++            """)
++        .doTest();
++  }
++
+   private CompilationTestHelper makeHelper() {
+     return makeTestHelperWithArgs(
+         JSpecifyJavacConfig.withJSpecifyModeArgs(

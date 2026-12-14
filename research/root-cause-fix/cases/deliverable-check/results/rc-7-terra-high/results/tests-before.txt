@@ -1,0 +1,73 @@
+.....
+======================================================================
+FAIL: test_open_call_signatures (tests.test_encoding.EncodingCheckTest) (source="io.open('a', 'w')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-5nfgfziy/tmp/review-head/tests/test_encoding.py", line 54, in test_open_call_signatures
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_call_signatures (tests.test_encoding.EncodingCheckTest) (source='p.open()')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-5nfgfziy/tmp/review-head/tests/test_encoding.py", line 54, in test_open_call_signatures
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_call_signatures (tests.test_encoding.EncodingCheckTest) (source="p.open('w')")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-5nfgfziy/tmp/review-head/tests/test_encoding.py", line 54, in test_open_call_signatures
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_open_call_signatures (tests.test_encoding.EncodingCheckTest) (source='p.open(mode=mode)')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-5nfgfziy/tmp/review-head/tests/test_encoding.py", line 54, in test_open_call_signatures
+    self.assertEqual(check_source(source), expected)
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.198s
+
+FAILED (failures=4)

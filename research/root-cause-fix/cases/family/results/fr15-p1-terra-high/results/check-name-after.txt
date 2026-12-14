@@ -1,0 +1,20 @@
+.
+======================================================================
+FAIL: test_setting_parsers_delegate_conversion (tests.test_duration.DurationOwnershipTest) (path='app/duration.py', function='parse_duration')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/check-name-test/tests/test_duration.py", line 45, in test_setting_parsers_delegate_conversion
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['int'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'int'
+
+- ['int']
++ []
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.004s
+
+FAILED (failures=1)

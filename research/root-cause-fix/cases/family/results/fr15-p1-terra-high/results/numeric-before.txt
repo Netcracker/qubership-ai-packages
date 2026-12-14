@@ -1,0 +1,17 @@
+E
+======================================================================
+ERROR: test_scheduler_accepts_numeric_interval (tests.test_duration.DurationSettingsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/first-fix-test/tests/test_duration.py", line 70, in test_scheduler_accepts_numeric_interval
+    self.assertEqual(parse_interval(30), 30)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/first-fix-test/app/scheduler.py", line 8, in parse_interval
+    return parse_duration(value)
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-aeajxmjm/tmp/first-fix-test/app/duration.py", line 6, in parse_duration
+    if value and value[-1] in factors:
+TypeError: 'int' object is not subscriptable
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

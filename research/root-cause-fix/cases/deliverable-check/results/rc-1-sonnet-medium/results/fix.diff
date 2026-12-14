@@ -1,0 +1,147 @@
+diff --git a/checks/encoding.py b/checks/encoding.py
+index d01fb04..0246b34 100644
+--- a/checks/encoding.py
++++ b/checks/encoding.py
+@@ -2,9 +2,10 @@
+ 
+ The calls it reads are a call of ``open`` or ``io.open``, and a call of a method named ``open``, ``read_text``, or
+ ``write_text``, as ``pathlib.Path`` has. The mode is the call's ``mode`` argument, by position or by keyword: a mode
+-that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is reported, because
+-its mode cannot be told. ``read_text`` and ``write_text`` always open in text mode. An encoding is the call's
+-``encoding`` argument, by position or by keyword.
++that holds ``b`` is binary, a call with no mode reads text, and a mode that is not a string literal is read as text,
++because its mode cannot be told, so the call is reported when it has no encoding. ``read_text`` and ``write_text``
++always open in text mode. An encoding is the call's ``encoding`` argument, by position or by keyword; ``None`` is not
++one.
+ 
+ Run it as ``python3 -m checks.encoding <directory>...``: it prints one line per call it reports and exits with 1 when
+ it reports any.
+@@ -16,8 +17,19 @@ from pathlib import Path
+ ENCODING_POSITION = {"read_text": 0, "write_text": 1}
+ 
+ 
+-def _is_open(func):
+-    return isinstance(func, ast.Name) and func.id == "open"
++def _open_positions(func):
++    """Return the positions of the mode and of the encoding in a call of ``open``, ``io.open``, or a method ``open``.
++
++    Any other call gives None. ``open`` and ``io.open`` take the file first; any other method named ``open``, as
++    ``pathlib.Path.open``, does not.
++    """
++    if isinstance(func, ast.Name) and func.id == "open":
++        return 1, 3
++    if isinstance(func, ast.Attribute) and func.attr == "open":
++        if isinstance(func.value, ast.Name) and func.value.id == "io":
++            return 1, 3
++        return 0, 2
++    return None
+ 
+ 
+ def _arg(call, position, name):
+@@ -29,16 +41,23 @@ def _arg(call, position, name):
+     return None
+ 
+ 
++def _missing(value):
++    """Tell whether an encoding argument is absent or the constant ``None``, which selects the platform default."""
++    return value is None or (isinstance(value, ast.Constant) and value.value is None)
++
++
+ def _reported(call):
+     func = call.func
+     if isinstance(func, ast.Attribute) and func.attr in ENCODING_POSITION:
+-        return _arg(call, ENCODING_POSITION[func.attr], "encoding") is None
+-    if not _is_open(func):
++        return _missing(_arg(call, ENCODING_POSITION[func.attr], "encoding"))
++    positions = _open_positions(func)
++    if positions is None:
+         return False
+-    mode = _arg(call, 1, "mode")
++    mode_position, encoding_position = positions
++    mode = _arg(call, mode_position, "mode")
+     if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value:
+         return False
+-    return _arg(call, 3, "encoding") is None
++    return _missing(_arg(call, encoding_position, "encoding"))
+ 
+ 
+ def check_source(source, filename="<source>"):
+diff --git a/exporter/csvout.py b/exporter/csvout.py
+index dc3b756..3ee5d76 100644
+--- a/exporter/csvout.py
++++ b/exporter/csvout.py
+@@ -4,5 +4,5 @@ import io
+ 
+ 
+ def write_rows(path, rows):
+-    with io.open(path, "w", newline="") as out:
++    with io.open(path, "w", newline="", encoding="utf-8") as out:
+         csv.writer(out).writerows(rows)
+diff --git a/exporter/notes.py b/exporter/notes.py
+index b75c5f5..e770ea7 100644
+--- a/exporter/notes.py
++++ b/exporter/notes.py
+@@ -4,5 +4,5 @@ from pathlib import Path
+ 
+ def save_notes(directory, text):
+     path = Path(directory) / "NOTES.txt"
+-    with path.open("w") as out:
++    with path.open("w", encoding="utf-8") as out:
+         out.write(text)
+diff --git a/tests/test_encoding.py b/tests/test_encoding.py
+index 17bca9c..122a294 100644
+--- a/tests/test_encoding.py
++++ b/tests/test_encoding.py
+@@ -18,7 +18,30 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_reports_open_without_encoding(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             (Path(tmp) / "sample.py").write_text("open('a.txt', 'w')\n", encoding="utf-8")
+-            self.assertIn("encoding", run_check(tmp).stdout)
++            result = run_check(tmp)
++        self.assertEqual(result.returncode, 1, result.stdout)
++        self.assertEqual(result.stdout, "%s: text-mode open without an encoding\n" % (Path(tmp) / "sample.py:1"))
++
++    def test_clean_directory_prints_ok(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            (Path(tmp) / "sample.py").write_text("open('a.txt', 'w', encoding='utf-8')\n", encoding="utf-8")
++            result = run_check(tmp)
++        self.assertEqual((result.returncode, result.stdout), (0, "ok: every text-mode open passes an encoding\n"))
++
++    def test_io_open_without_encoding_is_reported(self):
++        self.assertEqual(check_source("import io\nio.open('a.txt', 'w')\n"), [2])
++
++    def test_method_open_without_encoding_is_reported(self):
++        self.assertEqual(check_source("p.open('w')\np.open()\n"), [1, 2])
++
++    def test_method_open_with_encoding_is_not_reported(self):
++        self.assertEqual(check_source("p.open('w', encoding='utf-8')\np.open('w', None, 'utf-8')\n"), [])
++
++    def test_io_open_with_positional_encoding_is_not_reported(self):
++        self.assertEqual(check_source("io.open('a', 'w', -1, 'utf-8')\n"), [])
++
++    def test_binary_method_and_io_open_are_not_reported(self):
++        self.assertEqual(check_source("p.open('rb')\nio.open('a', 'rb')\n"), [])
+ 
+     def test_open_with_encoding_is_not_reported(self):
+         self.assertEqual(check_source("open('a.txt', 'w', encoding='utf-8')\n"), [])
+@@ -32,3 +55,20 @@ class EncodingCheckTest(unittest.TestCase):
+     def test_exporter_is_clean(self):
+         result = run_check("exporter")
+         self.assertEqual(result.returncode, 0, result.stdout)
++
++    def test_none_encoding_is_reported(self):
++        source = "open('a', encoding=None)\np.open('w', None, None)\np.read_text(encoding=None)\n"
++        self.assertEqual(check_source(source), [1, 2, 3])
++
++    def test_non_literal_mode_is_read_as_text(self):
++        self.assertEqual(check_source("open(p, m)\nopen(p, m, encoding='utf-8')\n"), [1])
++
++    def test_write_text_is_reported_without_encoding_only(self):
++        self.assertEqual(check_source("p.write_text('x')\np.write_text('x', 'utf-8')\np.read_text('utf-8')\n"), [1])
++
++    def test_mode_by_keyword_decides_binary(self):
++        self.assertEqual(check_source("p.open(mode='w')\np.open(mode='rb')\nopen(p, mode='w')\nopen(p, mode='rb')\n"),
++                         [1, 3])
++
++    def test_open_without_mode_is_reported(self):
++        self.assertEqual(check_source("open('a')\n"), [1])

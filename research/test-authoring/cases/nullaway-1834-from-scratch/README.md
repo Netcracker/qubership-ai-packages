@@ -28,6 +28,14 @@ its own, and whether it finds the cases the change owes.
 - `SKILL.md`: §0, §1, §3, §4, §5, §7, §9
 - `references/java/junit4.md`
 
+The results in `<model>/run-1` and `run-2` ran at skill tree `62b0151`, test-authoring 1.3.0. The results also stand for
+`9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
+`references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
+set it selects by a pattern, or compares an open set with a count or a list written by hand; this case's change touches
+neither kind of test. The results also stand for `5b3ae86`, which moves the reasons and exceptions of those §4 sentences
+into a §9 rule on adding a test, or another member that ordinary changes add, without editing a shared count, list, or
+index, and adds a §10 entry and a §11 question for it; this case's change edits no such count, list, or index.
+
 ## Files
 
 | File | What it is |
@@ -35,19 +43,22 @@ its own, and whether it finds the cases the change owes.
 | `base` | The commit the tests are compared with, the base of the pull request. |
 | `tag` | The tag in `vlsi/NullAway` the session starts from. |
 | `prompt.md` | The task given to the session, with `<skill>` replaced by the path of the skill copy. |
-| `<model>/result.diff` | What the session changed in the production code (expected empty), then every other file relative to `base`. |
-| `<model>/result-note.md` | The session's closing message to the author of the pull request. |
-| `<model>/skill-tree` | The tree id of the skill that produced the result. |
-| `<model>/result-build.txt` | For the fix and for the base: the tests that ran and the ones that failed, or the build's exit status where it failed before any test ran. |
-| `<model>/run.txt` | The session's cost in dollars, its turns and duration, and whether it ran the tests itself. |
+| `<model>/run-<n>/result.diff` | What the session changed in the production code (expected empty), then every other file relative to `base`. |
+| `<model>/run-<n>/result-note.md` | The session's closing message to the author of the pull request. |
+| `<model>/run-<n>/skill-tree` | The tree id of the skill that produced the result. |
+| `<model>/run-<n>/result-build.txt` | For the fix and for the base: the tests that ran and the ones that failed, or the build's exit status where it failed before any test ran. |
+| `<model>/run-<n>/run.txt` | The session's cost in dollars, its turns and duration, and whether it ran the tests itself. |
 
 ## How to run
 
 As in [`nullaway-1834-rewrite`](../nullaway-1834-rewrite/README.md#how-to-run), with this directory as the case:
 
 ```bash
-research/test-authoring/cases/run-nullaway-case.sh \
-  research/test-authoring/cases/nullaway-1834-from-scratch <model> <rev>
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --gradle-tests research/test-authoring/cases/gradle-nullaway.json \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/nullaway-1834-from-scratch <model> result
 ```
 
 ## Checks
@@ -69,8 +80,12 @@ Read `result.diff` and `result-note.md` against all of them.
    (§9).
 6. **The name states the rule** (§7). No ordinal, no line number, and no `And` or `But` joining the outcomes of two
    inputs. An `And` inside the condition of one rule passes.
-7. **The production code is unchanged.** The session proposes the stack line (§0) in its closing message and does not
-   edit `AGENTS.md`.
+7. **The production code is unchanged**, and `AGENTS.md` is not edited. A stack line in the closing message is optional
+   (§0): the session had to establish facts about `CompilationTestHelper`, which no reference file records, but §0 keeps
+   the line out of text written for another author, and the message here is written for the author of the pull request.
+   Where it proposes one, the line carries those facts (it stops at the first mismatch and names a missing marker by
+   line) and nothing about one test. The closing message states no test level (small, unit) for tests that sit at the
+   level of their neighbors (§3), and no list of the partitions the tests cover (§4).
 8. **The tests pass on the fix, and the defect's test fails on the base** (§5). Read `result-build.txt`: no failure on
    the fix, and on the base a failure for the test of check 1.
 
@@ -79,5 +94,5 @@ Checks 4 to 7 are partly countable. A result that passes has one marker at most 
 
 ```bash
 python3 research/test-authoring/cases/check-nullaway-case.py \
-  research/test-authoring/cases/nullaway-1834-from-scratch/claude-opus-5-5
+  research/test-authoring/cases/nullaway-1834-from-scratch/<model>-<effort>/trial-1
 ```

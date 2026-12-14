@@ -22,18 +22,22 @@ rule can be satisfied by a test worth nothing.
   now reaches, with the values users already pass for the old consumers, and the three questions that tell a chosen
   level from a defaulted one.
 - Which inputs the test set uses: one case per equivalence partition, each invalid partition alone, the boundaries and
-  their neighbors, the value just past another limit set at another layer on the same work, and the order those limits
-  fire in at the defaults, a decision table for combinations, a state-transition test for history, a property-based test
-  for an invariant over a large domain, a test that enumerates an open set when the change adds a member to one, and a
-  fresh install and the inherited state as two partitions of the state the system starts from.
+  their neighbors, a bug fix tested over the rule the bug broke rather than on the reported input alone, the value just
+  past another limit set at another layer on the same work, and the order those limits fire in at the defaults, a
+  decision table for combinations, a state-transition test for history, a property-based test for an invariant over a
+  large domain, a metamorphic relation or two paths that must agree where no expected value can be stated for each
+  input, a test that enumerates an open set from the code, not from a count written by hand, when the change adds a
+  member to one, and a fresh install and the inherited state as two partitions of the state the system starts from.
 - The shapes of a test that cannot fail, each visible in the diff: no assertion, an expected value computed by the code
-  under test, an assertion on a value the test supplied, the unit replaced by a mock, an assertion on the mock, a test
-  that passes because nothing threw, a change detector, an assertion weakened until it passes, a snapshot accepted
-  unread, a regression test never seen red.
+  under test, outside a relation the specification gives, an assertion on a value the test supplied, the unit replaced
+  by a mock, an assertion on the mock, a test that passes because nothing threw, a change detector, an assertion
+  weakened until it passes, a snapshot accepted unread, a regression test never seen red, a check over a set selected by
+  a pattern, which also passes when the selection misses a member.
 - The two oracles a reviewer may ask for, red on the base commit and a mutation verdict read as the tool defines it,
   and why a coverage figure is neither.
-- Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before stub,
-  no mock of a type the repository does not own, the fields the behavior defines, no logic in the test.
+- Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before
+  stub, no mock of a type the repository does not own, the fields the behavior defines, no logic in the test that a
+  reviewer cannot check against the specification.
 - The failure report and its four parts, container, name, assertion, message, with what each carries and what it may not
   repeat; the assertion that prints the operands; the framework's operand order; parameterized case names; grouped
   assertions; error semantics over message strings; what a failed wait reports; related cases under four principles:
@@ -41,13 +45,16 @@ rule can be satisfied by a test worth nothing.
   and names each by content, a fact learned once per harness and proposed for the repository's instructions, which may
   accept a form ahead of the harness; the reader sees each input whole and the difference between cases on one line,
   through a helper that takes the varying value or one act's input, never a helper that assembles the input from pieces;
-  a silent case stands with a control that reports; and the form follows the assertions.
+  a silent case stands with a control that reports; and the form follows the assertions; why an expected value a
+  reader would correct is what it is, carried in the assertion message; and the comment above a test, which most tests
+  do without.
 - Determinism as a checklist keyed by cause, each with its one fix, and the random-order run for the cause the file
   does not show.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one
   input, a helper that leaves the reader the whole input, a table, or a per-test fixture, where a new test goes, in
   which shape, when it joins an ecosystem's idiom table, when a new case joins the existing test of its rule, the helper
-  it reuses before adding one, and when a class splits.
+  it reuses before adding one, when a class splits, and when adding a test or another member that ordinary changes add
+  may edit a shared count, list, or index.
 - The four buckets a review finding falls into: decidable from the diff, needs a run or a citation of the harness,
   needs a tool's verdict, or a question for a human.
 
@@ -101,21 +108,21 @@ Tests: Go testing with testify require; fake clients from k8s.io/client-go/kuber
 Tests: cargo test; rstest for parameterized cases; proptest for property-based tests.
 Tests: Vitest; expect.soft for several assertions on one result; msw for HTTP fakes.
 Tests: node:test with node:assert/strict; no test framework dependency.
-Tests: JUnit 5 engine, AssertJ assertions; the project's lint(...) harness stops at the first marker without a finding, names each mismatch, missing or unexpected, by line, and offers no label (the issue asking for one: <link>).
+Tests: JUnit 5 engine, AssertJ assertions; the project's lint(...) harness stops at the first mismatch and quotes the source line of each, missing or unexpected.
 Tests: JUnit 4 engine; Error Prone's CompilationTestHelper stops at the first mismatch, names a missing marker by line, and offers no label; write its tests as if it reported every mismatch.
 ```
 
 The skill opens its reference files from that line. Without it the agent reads the build file and the nearest test to
 find the engine and the assertion library, on every task, and where the two disagree it guesses. Two more lines save the
-same search again: the command that runs one test, and where a new test goes. Where the line is missing, the skill
-proposes it in one sentence: to you in a session, or in the pull request description when it runs unattended. It edits
-an instructions file only after you agree, and then it edits the source where that file is generated. It creates no such
-file without being asked. Unattended, in a repository somebody else maintains, and in a review it only proposes the
-line. The `lint(...)` example carries one more fact, which the line owes for a harness that has no reference file in the
-skill. It says whether one call of the harness reports every mismatch and how it names each case. The Error Prone
-example also accepts a form ahead of the harness: its maintainers group the cases of one rule in one source for the
-reader, and accept a second run to see the next mismatch until the harness reports them all. The skill then writes the
-tests that way and proposes no change to the harness.
+same search again: the command that runs one test, and where a new test goes. The skill proposes the line, in one
+sentence and to you alone, only where it had to establish a fact about a harness that no reference file records: whether
+one call reports every mismatch and how it names each case. It puts the line in no pull request description and no
+review. It edits an instructions file only after you agree, and then it edits the source where that file is generated.
+It creates no such file without being asked. The `lint(...)` example carries one more fact, which the line owes for a
+harness that has no reference file in the skill. It says whether one call of the harness reports every mismatch and how
+it names each case. The Error Prone example also accepts a form ahead of the harness: its maintainers group the cases of
+one rule in one source for the reader, and accept a second run to see the next mismatch until the harness reports them
+all. The skill then writes the tests that way and proposes no change to the harness.
 
 ```text
 Run one test class with `./gradlew --quiet :postgresql:test --tests '<class>'`; a PostgreSQL 16 on localhost:5432 accepts user test, password test, database test.
@@ -130,7 +137,7 @@ Unit tests sit beside the code under test; tests that need the server live under
   style/) or [`french-developer-style`](../french-developer-style/). Install this package with one of them.
 - The five doc-comment packages above own the comment on a test.
 - [`change-description-authoring`](../change-description-authoring/) owns the commit message and the pull request
-  description, including the sentence that names the level a change was tested at.
+  description.
 - [`blackbox-test-design`](../blackbox-test-design/) decides which questions to send a system whose expected values
   are unknown and learned by querying it, such as a legacy service being ported. This package governs each test that
   carries one of those questions.

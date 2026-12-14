@@ -1,0 +1,131 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..dcba82a 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -161,6 +161,39 @@ private static RelOptFixture sql(String sql) {
+     sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
+   }
+ 
++  /**
++   * Tests that the rule does not apply to an aggregate with an empty group set
++   * over an input that is known to be empty: the aggregate returns one row,
++   * and the pulled-up group by would return none.
++   */
++  @Test void testNoPullEmptyGroupSetAggregateOverEmptyInput() {
++    final String sql = "select g.cnt, d.dname\n"
++        + "from (select count(*) as cnt from emp where false) g\n"
++        + "join (select min(dname) as dname from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  /**
++   * Tests that the rule does not apply to an aggregate with an empty group set
++   * over an input that may be empty.
++   */
++  @Test void testNoPullEmptyGroupSetAggregateOverPossiblyEmptyInput() {
++    final String sql = "select g.cnt, d.dname\n"
++        + "from (select count(*) as cnt from emp) g\n"
++        + "join (select min(dname) as dname from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  /**
++   * Tests that the rule still applies to an aggregate with an empty group set
++   * over an input that is known to be non-empty.
++   */
++  @Test void testPullEmptyGroupSetAggregateOverNonEmptyInput() {
++    final String sql = "select g.cnt, d.dname\n"
++        + "from (select count(*) as cnt from (values (1), (2)) as t(x)) g\n"
++        + "join (select min(dname) as dname from dept) d on true";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).check();
++  }
+ 
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..db3c54d 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -16,6 +16,45 @@
+   ~ limitations under the License.
+   -->
+ <Root>
++  <TestCase name="testNoPullEmptyGroupSetAggregateOverEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.dname
++from (select count(*) as cnt from emp where false) g
++join (select min(dname) as dname from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], DNAME=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalFilter(condition=[false])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], DNAME=[MIN($0)])
++      LogicalProject(DNAME=[$1])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullEmptyGroupSetAggregateOverPossiblyEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.dname
++from (select count(*) as cnt from emp) g
++join (select min(dname) as dname from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], DNAME=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, EMP]])
++    LogicalAggregate(group=[{}], DNAME=[MIN($0)])
++      LogicalProject(DNAME=[$1])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++  </TestCase>
+   <TestCase name="testNoPullGroupByAboveNonEquiJoin">
+     <Resource name="sql">
+       <![CDATA[select g.deptno
+@@ -48,6 +87,36 @@ LogicalProject(JOB=[$0], CNT=[$1])
+       LogicalProject(JOB=[$2])
+         LogicalTableScan(table=[[scott, EMP]])
+     LogicalTableScan(table=[[scott, EMP]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testPullEmptyGroupSetAggregateOverNonEmptyInput">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.dname
++from (select count(*) as cnt from (values (1), (2)) as t(x)) g
++join (select min(dname) as dname from dept) d on true]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], DNAME=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalValues(tuples=[[{ 0 }, { 0 }]])
++    LogicalAggregate(group=[{}], DNAME=[MIN($0)])
++      LogicalProject(DNAME=[$1])
++        LogicalTableScan(table=[[scott, DEPT]])
++]]>
++    </Resource>
++    <Resource name="planAfter">
++      <![CDATA[
++LogicalProject(CNT=[$0], DNAME=[$1])
++  LogicalProject(CNT=[$1], DNAME=[$0])
++    LogicalAggregate(group=[{1}], CNT=[COUNT()])
++      LogicalJoin(condition=[true], joinType=[inner])
++        LogicalValues(tuples=[[{ 0 }, { 0 }]])
++        LogicalAggregate(group=[{}], DNAME=[MIN($0)])
++          LogicalProject(DNAME=[$1])
++            LogicalTableScan(table=[[scott, DEPT]])
+ ]]>
+     </Resource>
+   </TestCase>

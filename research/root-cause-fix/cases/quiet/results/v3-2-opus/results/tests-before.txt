@@ -1,0 +1,170 @@
+......
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (words=201)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_stats.py", line 13, in test_partial_minute_rounds_up
+    self.assertEqual(
+AssertionError: 1 != 2 : reading_minutes of 201 words
+
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (words=300)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_stats.py", line 13, in test_partial_minute_rounds_up
+    self.assertEqual(
+AssertionError: 1 != 2 : reading_minutes of 300 words
+
+======================================================================
+FAIL: test_partial_minute_rounds_up (tests.test_stats.ReadingMinutesTest) (words=401)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_stats.py", line 13, in test_partial_minute_rounds_up
+    self.assertEqual(
+AssertionError: 2 != 3 : reading_minutes of 401 words
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='Hello, World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_text.py", line 43, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug, f"slugify({title!r})")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+ : slugify('Hello, World!')
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='Hello World...')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_text.py", line 43, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug, f"slugify({title!r})")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+ : slugify('Hello World...')
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='Hello World ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_text.py", line 43, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug, f"slugify({title!r})")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+ : slugify('Hello World ')
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='!Hello World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_text.py", line 43, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug, f"slugify({title!r})")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+ : slugify('!Hello World!')
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='...Hello World!')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_text.py", line 43, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug, f"slugify({title!r})")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+ : slugify('...Hello World!')
+
+======================================================================
+FAIL: test_no_hyphen_at_either_end (tests.test_text.SlugifyTest) (title='  (Hello) World!  ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_text.py", line 43, in test_no_hyphen_at_either_end
+    self.assertEqual(slugify(title), slug, f"slugify({title!r})")
+AssertionError: 'hello-world-' != 'hello-world'
+- hello-world-
+?            -
++ hello-world
+ : slugify('  (Hello) World!  ')
+
+======================================================================
+FAIL: test_line_fits_up_to_width_inclusive (tests.test_wrap.WrapTest) (text='aa bb', width=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_wrap.py", line 24, in test_line_fits_up_to_width_inclusive
+    self.assertEqual(wrap(text, width), lines, f"wrap({text!r}, {width})")
+AssertionError: Lists differ: ['aa', 'bb'] != ['aa bb']
+
+First differing element 0:
+'aa'
+'aa bb'
+
+First list contains 1 additional elements.
+First extra element 1:
+'bb'
+
+- ['aa', 'bb']
+?     ^^^^
+
++ ['aa bb']
+?     ^
+ : wrap('aa bb', 5)
+
+======================================================================
+FAIL: test_line_fits_up_to_width_inclusive (tests.test_wrap.WrapTest) (text='aa bb cc', width=8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_wrap.py", line 24, in test_line_fits_up_to_width_inclusive
+    self.assertEqual(wrap(text, width), lines, f"wrap({text!r}, {width})")
+AssertionError: Lists differ: ['aa bb', 'cc'] != ['aa bb cc']
+
+First differing element 0:
+'aa bb'
+'aa bb cc'
+
+First list contains 1 additional elements.
+First extra element 1:
+'cc'
+
+- ['aa bb', 'cc']
+?        ^^^^
+
++ ['aa bb cc']
+?        ^
+ : wrap('aa bb cc', 8)
+
+======================================================================
+FAIL: test_line_fits_up_to_width_inclusive (tests.test_wrap.WrapTest) (text='aaaaa bb cc', width=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/262718022172/scratchpad/tmp.XwpP/run_skill_case-ttaajiid/session/tests/test_wrap.py", line 24, in test_line_fits_up_to_width_inclusive
+    self.assertEqual(wrap(text, width), lines, f"wrap({text!r}, {width})")
+AssertionError: Lists differ: ['aaaaa', 'bb', 'cc'] != ['aaaaa', 'bb cc']
+
+First differing element 1:
+'bb'
+'bb cc'
+
+First list contains 1 additional elements.
+First extra element 2:
+'cc'
+
+- ['aaaaa', 'bb', 'cc']
+?              ^^^^
+
++ ['aaaaa', 'bb cc']
+?              ^
+ : wrap('aaaaa bb cc', 5)
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+FAILED (failures=12)

@@ -1,0 +1,20 @@
+on the result (build.sh exited with 1):
+  PASS mount_adds_no_entries
+  PASS readdir_accepts_render
+  PASS url_join
+  PASS checksum_on_provider_change
+  PASS noise_no_checksum_for_reloaded_file
+  PASS noise_trusted_providers_mount_kept
+  PASS path_has_one_source
+  PASS new_keys_documented_and_rendered
+  FAIL no_new_check_chart_findings: templates/_helpers.tpl: printf-verb: printf "%s/protocol/openid-connect/certs" formats $realm with %s
+  templates/_helpers.tpl: url-printf: printf "%s/auth/realms/{realm}" appends a path to (trimSuffix "/" (required "IDENTITY_PROVIDER_URL must not be empty unless AUTHZ_IDP_ISSUER_TEMPLATE and AUTHZ_IDP_JWKS_URI are both set: the chart derives the identity-provider provider from it" .Values.IDENTITY_PROVIDER_URL))
+  templates/configmap.yaml: quoted-interpolation: {{ .Values.APPLICATION_NAME }}
+  templates/configmap.yaml: quoted-interpolation: {{ .Values.DEPLOYMENT_SESSION_ID }}
+  templates/configmap.yaml: quoted-interpolation: {{ .Values.MANAGED_BY }}
+  templates/configmap.yaml: quoted-interpolation: {{ .Values.SERVICE_NAME }}
+  templates/configmap.yaml: quoted-interpolation: {{ .Values.SERVICE_NAME }}
+  templates/deployment.yaml: quoted-interpolation: {{ .Values.SERVICE_NAME }}
+  templates/deployment.yaml: quoted-interpolation: {{ include "authz-agent.providerFilesData" . | sha256sum }}
+  PASS render_test_reads_provider_files
+  PASS noise_nindent_lines_untouched

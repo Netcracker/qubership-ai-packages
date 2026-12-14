@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_reports_open_without_encoding (tests.test_encoding.EncodingCheckTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-5nfgfziy/tmp/review-head/tests/test_encoding.py", line 22, in test_reports_open_without_encoding
+    self.assertEqual(result.returncode, 1, result.stdout)
+AssertionError: 0 != 1 : ok: every text-mode open passes an encoding
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.102s
+
+FAILED (failures=1)

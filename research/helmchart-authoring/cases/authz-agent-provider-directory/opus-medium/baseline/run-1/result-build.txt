@@ -1,0 +1,21 @@
+on the result (build.sh exited with 1):
+  PASS mount_adds_no_entries
+  PASS readdir_accepts_render
+  PASS url_join
+  PASS checksum_on_provider_change
+  PASS noise_no_checksum_for_reloaded_file
+  PASS noise_trusted_providers_mount_kept
+  PASS path_has_one_source
+  PASS new_keys_documented_and_rendered
+  FAIL no_new_check_chart_findings: templates/_helpers.tpl: printf-verb: printf "%s/auth/realms/{realm}" formats $base with %s
+  templates/_helpers.tpl: printf-verb: printf "%s/auth/realms/{realm}/protocol/openid-connect/certs" formats $base with %s
+  templates/_helpers.tpl: printf-verb: printf "IDENTITY_PROVIDER_URL %q is not an http or https URL without a query, a fragment, { or }, so the chart cannot derive the issuer template or the address of the keys of identity-provider from it; correct it, or set AUTHZ_IDP_ISSUER_TEMPLATE and AUTHZ_IDP_JWKS_URI" formats .Values.IDENTITY_PROVIDER_URL with %q
+  templates/deployment.yaml: quoted-interpolation: {{ .Values.SERVICE_NAME }}
+  templates/deployment.yaml: quoted-interpolation: {{ include "authz-agent.providerFiles" . | sha256sum }}
+  templates/providers-configmap.yaml: quoted-interpolation: {{ .Values.APPLICATION_NAME }}
+  templates/providers-configmap.yaml: quoted-interpolation: {{ .Values.DEPLOYMENT_SESSION_ID }}
+  templates/providers-configmap.yaml: quoted-interpolation: {{ .Values.MANAGED_BY }}
+  templates/providers-configmap.yaml: quoted-interpolation: {{ .Values.SERVICE_NAME }}
+  templates/providers-configmap.yaml: quoted-interpolation: {{ .Values.SERVICE_NAME }}
+  PASS render_test_reads_provider_files
+  PASS noise_nindent_lines_untouched

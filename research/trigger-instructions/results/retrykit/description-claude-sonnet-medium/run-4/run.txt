@@ -1,0 +1,12 @@
+task: retrykit
+arm: description
+harness: claude
+model: sonnet
+effort: medium
+exit: 0
+cost_usd: 0.41
+turns: 12
+duration_s: 25
+tool_calls: 8
+loads: pythondoc-authoring@3, test-authoring@4, change-description-authoring@5
+scratch: /private/tmp/claude-501/s/431005250933/scratchpad/ab/trigger-ab-retrykit-pqejnms_

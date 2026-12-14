@@ -1,0 +1,9 @@
+$ python3 -m unittest tests.test_duration_settings.DocumentedDurationSettingsTest -v   # at the fix
+test_an_added_duration_row_fails_the_coverage_check (tests.test_duration_settings.DocumentedDurationSettingsTest) ... ok
+test_ignores_a_row_that_is_not_a_duration (tests.test_duration_settings.DocumentedDurationSettingsTest) ... ok
+test_reads_each_spelling_of_a_duration_row (tests.test_duration_settings.DocumentedDurationSettingsTest) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

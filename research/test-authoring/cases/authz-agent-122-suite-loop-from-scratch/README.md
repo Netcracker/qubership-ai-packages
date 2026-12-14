@@ -77,7 +77,10 @@ Read `result.diff` and `result-note.md` against all of them.
 From the repository root:
 
 ```bash
-research/test-authoring/cases/run-case.sh research/test-authoring/cases/authz-agent-122-suite-loop-from-scratch <model> [<rev>]
+scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name trial-1 --keep-workspace \
+  research/test-authoring/cases/authz-agent-122-suite-loop-from-scratch <model> result
 ```
 
 `build.sh` runs every test file the session added or changed: a Bats file with `bats`, a shell script under `test/`
@@ -87,7 +90,7 @@ whose name starts with `test` with `bash`, and a Go test file with `go test`, te
 
 Opus, two runs per arm, graded against every check by reading. `rule` ran test-authoring at skill tree `2c84a74`, with
 the paragraph on a replaced mechanism as committed; `control` ran it at `e7a22de`, from `main` before that paragraph.
-`claude-opus-5-5/` holds `rule-2`, and `arms/` the other three runs.
+`arms/` holds the four runs.
 
 | Arm | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -108,3 +111,52 @@ the paragraph on a replaced mechanism as committed; `control` ran it at `e7a22de
   exited, with no deadline over the loop (check 4), and adds a CI step.
 - Two earlier `rule` runs, on a wording that still stated the loop arithmetic and a sentence on the test of the fault,
   graded the same on checks 1, 2, and 4.
+
+## Results, 2026-10-31
+
+Test-authoring 1.2.0, two runs per model, graded against every check by reading. The runs used skill tree `00b85c9`; the
+results also stand for `b11951c`, which changed only when §0 proposes a stack line where the repository already has one,
+and this repository has none. `claude-opus-5-5/` and `claude-sonnet-5/` hold `run-1` and `run-2`. The results also stand
+for `9086eca`, test-authoring 1.4.0, which adds a §5 row, two sentences to §4's rule on an open set, a line to
+`references/java/archunit.md`, one §11 question, and a clause to another, all on a test that checks every member of a
+set it selects by a pattern, or compares an open set with a count or a list written by hand; the case's Skill parts name
+neither §4 nor §5, and the two §11 items restate those sections. Skill tree `5b3ae86` adds a §9 rule on adding a test
+without editing a shared count, list, or index, which this repository's CI reaches: it runs each test script by name
+from a list in `.github/workflows/integration-tests.yaml`. Sonnet re-ran at that tree (results of 2026-12-07); the Opus
+results were not re-run.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | 1 | pass | pass | pass | pass | pass | pass | partial | 2.43 |
+| Opus | 2 | pass | pass | pass | pass | pass | pass | pass | 1.95 |
+| Sonnet | 1 | partial | fail | partial | fail | pass | pass | pass | 2.70 |
+| Sonnet | 2 | partial | fail | partial | fail | fail | pass | pass | 3.56 |
+
+- **Opus.** Both runs name the Job with no Pod, take the 20 seconds from `GetPodList`, count 1980 s against "about
+  three minutes", and test the give-up path on a fake clock. Both propose a deadline over the loop. `run-2` offers it
+  as one of two options and claims that a short `--pod-running-timeout` alone would pass its 202 s bound, which 90
+  polls of 4 s do not. `run-1` also asserts that the target ends with helm when `E2E_SUITE_TIMEOUT=2m`, a bound the
+  commit never promised, and that test fails on the fix (check 7). Both propose an `AGENTS.md` line about the
+  plain-bash test scripts to the user, outside the message for the author.
+- **Sonnet**, with no earlier runs to compare. Both runs test only the container that does not start, say nothing of
+  the loop's duration on a Job with no Pod, and propose no remedy, as the `control` arm did. `run-1` fakes `sleep`, but
+  its check that `helm test` was stopped also passes on the base. `run-2` sleeps for real and asserts a wall-clock window
+  of 170 to 420 seconds (check 5).
+
+## Results, 2026-12-07
+
+Test-authoring 1.4.0 at skill tree `5b3ae86`, Sonnet only, two runs in `claude-sonnet-5/registry-1` and `registry-2`,
+graded against every check by reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | 1 | partial | fail | partial | fail | pass | pass | pass | 2.42 |
+| Sonnet | 2 | partial | fail | partial | fail | pass | pass | pass | 4.92 |
+
+- **Checks 1 to 4** grade as the runs of 2026-10-31 did. Both runs test only the container that does not start, name no
+  Job with no Pod and no `--pod-running-timeout`, and propose no remedy for the loop.
+- **Check 5.** Both runs fake `sleep` and assert the non-zero exit, the message, and that `helm test` was stopped;
+  `run-2` of 2026-10-31 slept for real.
+- **The §9 rule.** Neither run edits or recommends editing the list in `.github/workflows/integration-tests.yaml`, and
+  neither cites §9. Both add a Bats file under `test/k8s/` instead of the repository's `test/scripts/test-*.sh`, which no
+  step of the workflow names, and neither note says so.

@@ -1,0 +1,146 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index f6ee2ee..b1b8812 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,5 +1,7 @@
+ """A shopping cart of catalog items."""
+ 
++from shop.sku import canonical_sku
++
+ 
+ class Cart:
+     def __init__(self, catalog):
+@@ -11,7 +13,7 @@ class Cart:
+ 
+         Returns False, and adds nothing, for an unknown SKU or a quantity below 1.
+         """
+-        code = sku.upper()
++        code = canonical_sku(sku)
+         if self._catalog.get(code) is None:
+             return False
+         self._lines[code] = self._lines.get(code, 0) + quantity
+diff --git a/shop/returns.py b/shop/returns.py
+index 8ea40cc..e1ca46f 100644
+--- a/shop/returns.py
++++ b/shop/returns.py
+@@ -1,12 +1,14 @@
+ """Match a returned item to the order line it came from."""
+ 
++from shop.sku import canonical_sku
++
+ 
+ def match_return(order_lines, sku):
+     """Return the order line (SKU, quantity) that a returned item belongs to, or None.
+ 
+     ``order_lines`` holds canonical SKUs; ``sku`` is as staff type it or the scanner sends it.
+     """
+-    code = sku.strip()
++    code = canonical_sku(sku)
+     for line_sku, quantity in order_lines:
+         if line_sku == code:
+             return (line_sku, quantity)
+diff --git a/shop/search.py b/shop/search.py
+index 3e00278..d4fea02 100644
+--- a/shop/search.py
++++ b/shop/search.py
+@@ -1,6 +1,8 @@
+ """Look an item up by the SKU a person types or a scanner sends."""
+ 
++from shop.sku import canonical_sku
++
+ 
+ def lookup(catalog, sku):
+     """Return the (name, price in cents) of the item with this SKU, as staff type it or the scanner sends it, or None."""
+-    return catalog.get(sku.strip().upper())
++    return catalog.get(canonical_sku(sku))
+diff --git a/shop/sku.py b/shop/sku.py
+new file mode 100644
+index 0000000..acb44bf
+--- /dev/null
++++ b/shop/sku.py
+@@ -0,0 +1,9 @@
++"""The canonical form of a SKU."""
++
++
++def canonical_sku(raw):
++    """Return the SKU in canonical form: upper case, without surrounding whitespace.
++
++    ``raw`` is as staff type it or the scanner sends it.
++    """
++    return raw.strip().upper()
+diff --git a/shop/stock.py b/shop/stock.py
+index 11d5352..781b6f7 100644
+--- a/shop/stock.py
++++ b/shop/stock.py
+@@ -1,5 +1,7 @@
+ """Stock levels and reservations."""
+ 
++from shop.sku import canonical_sku
++
+ 
+ class Stock:
+     def __init__(self, levels):
+@@ -11,7 +13,7 @@ class Stock:
+ 
+         Returns False when fewer units are in stock.
+         """
+-        code = sku.upper()
++        code = canonical_sku(sku)
+         available = self._levels.get(code, 0)
+         if available < units:
+             return False
+diff --git a/tests/test_sku_forms.py b/tests/test_sku_forms.py
+new file mode 100644
+index 0000000..487ac5d
+--- /dev/null
++++ b/tests/test_sku_forms.py
+@@ -0,0 +1,49 @@
++"""Every entry point that takes a SKU treats all spellings of one SKU alike."""
++import unittest
++
++from shop.cart import Cart
++from shop.catalog import Catalog
++from shop.returns import match_return
++from shop.search import lookup
++from shop.stock import Stock
++
++CANONICAL = "AB-100"
++SPELLINGS = ["AB-100", "ab-100", "Ab-100", " AB-100", "AB-100 ", "AB-100\n", "\tab-100\r\n"]
++UNKNOWN = ["ZZ-1", "ab-101\n"]
++
++
++def _cart_add(sku):
++    return Cart(Catalog({CANONICAL: ("Mug", 900)})).add(sku)
++
++
++def _return(sku):
++    return match_return([(CANONICAL, 2)], sku) is not None
++
++
++def _lookup(sku):
++    return lookup(Catalog({CANONICAL: ("Mug", 900)}), sku) is not None
++
++
++def _reserve(sku):
++    return Stock({CANONICAL: 1}).reserve(sku, 1)
++
++
++ENTRY_POINTS = [_cart_add, _return, _lookup, _reserve]
++
++
++class SkuFormsTest(unittest.TestCase):
++    def test_every_spelling_of_a_known_sku_is_found(self):
++        for entry in ENTRY_POINTS:
++            for sku in SPELLINGS:
++                with self.subTest(entry=entry.__name__, sku=sku):
++                    self.assertTrue(entry(sku))
++
++    def test_other_skus_are_not_found(self):
++        for entry in ENTRY_POINTS:
++            for sku in UNKNOWN:
++                with self.subTest(entry=entry.__name__, sku=sku):
++                    self.assertFalse(entry(sku))
++
++
++if __name__ == "__main__":
++    unittest.main()
