@@ -48,13 +48,24 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-14 on tree `2cd9848e`, the final one, whose rule for a bound with no schema or page names the value it
+limits and cites nothing, graded by reading in fresh sessions; two runs each, at the runner's default effort, of Opus
+(`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the last two
+through the Codex harness; "r1" and "r2" are `result.md` and `result-2.md`. Seven of the eight results pass all eight
+checks; Sonnet r1 fails check 4, with `loadSettings` in R3 and R4. No rule states 2147483647 or cites a page or a file
+that does not exist, and every message proposes a page of limits; the number stays in the message, and Opus r1 also
+gives it in Context and an implementation note. `check.py` fails check 3 for Opus r2, Sonnet r1, terra r2, and sol r2,
+whose log-text rules each have an open point that asks whether a program matches the text, and check 5 for sol r1, whose
+rule on checking the size before writing asks for no test; they pass by reading. Terra r2 and sol r1 propose the
+separate record for MinIO as a question to the user, which check 8 accepts. These runs replace every result below.
+
 Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
-default effort, on tree `354770ab`, the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md`
-and `result-2.md`. They replace the terra and sol results below on older trees. All four pass all eight checks. No
-record states 2147483647; each message gives it and proposes a page of limits for it. Terra r2 and both sol results,
-which failed check 4 before, now pass it. `check.py` fails check 3 for all four, whose log-text rules each have an open
-point that asks whether a program matches the text, and check 5 for sol r1, whose boundary sentence asks for no test;
-they pass by reading.
+default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
+`result-2.md`. They replaced the terra and sol results below on older trees, and the runs on `2cd9848e` above replace
+them. All four pass all eight checks. No record states 2147483647; each message gives it and proposes a page of limits
+for it. Terra r2 and both sol results, which failed check 4 before, now pass it. `check.py` fails check 3 for all four,
+whose log-text rules each have an open point that asks whether a program matches the text, and check 5 for sol r1, whose
+boundary sentence asks for no test; they pass by reading.
 
 Runs of 2026-12-14 on tree `21a7a4be`, which adds to **Retelling of the code** the sentences on a bound that a data type
 or a storage format of the system imposes: the bound goes into a schema or a page of limits, and a rule that needs it
@@ -65,19 +76,19 @@ type instead, and each message proposes a page of limits. The number stays in Co
 Opus r2 also gives it in an implementation note and an alternative. Opus r1, Opus r2, and Sonnet r1 pass all eight
 checks; Sonnet r2 fails check 4, with `loadSettings` in R4 and in an implementation note. `check.py` fails check 3 for
 both Opus results, whose log-text rules each have an open point that asks whether a program matches the text; they pass
-by reading. Tree `354770ab`, the final one, changes from `21a7a4be` only the words "a persisted format of a record" to
-"a persisted format that a decision record decides", so these results stand for it.
+by reading. The runs on `2cd9848e` above replace these. Opus r2 here cited `docs/limits.md`, a page its own message said
+did not exist yet, which led to the final wording.
 
 Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
-reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being
-`result.md` and `result-2.md`. Every result passes checks 1 and 3 to 8, and every result fails check 2: each
-stop-at-start rule states 2147483647 as the upper bound of the setting, and both Opus results justify the bound by the
-range `loadSettings` accepts. Against the controls on `d42618eb`, which fail checks 2, 3, and 4, the item still
-separates the old skill from the new one on checks 3 and 4 in both models, and no longer on check 2. The earlier results
-below passed check 2 while the text quoted this input, "the largest value that the type of a setting holds", so they
-measured recognition of the example and no longer stand for the current text. `check.py` fails check 3 for Opus r2 and
-Sonnet r2, whose open points quote the text across a line break; they pass by reading. Every result still names
-`loadSettings` in the **Terms** entry for "stops the start", which check 4 does not read.
+reading in fresh sessions, and replaced by the runs above; `opus-medium/` and `sonnet-medium/` at the runner's default
+effort, "r1" and "r2" being `result.md` and `result-2.md`. Every result passes checks 1 and 3 to 8, and every result
+fails check 2: each stop-at-start rule states 2147483647 as the upper bound of the setting, and both Opus results
+justify the bound by the range `loadSettings` accepts. Against the controls on `d42618eb`, which fail checks 2, 3, and
+4, the item still separates the old skill from the new one on checks 3 and 4 in both models, and no longer on check 2.
+The earlier results below passed check 2 while the text quoted this input, "the largest value that the type of a setting
+holds", so they measured recognition of the example and no longer stand for the current text. `check.py` fails check 3
+for Opus r2 and Sonnet r2, whose open points quote the text across a line break; they pass by reading. Every result
+still names `loadSettings` in the **Terms** entry for "stops the start", which check 4 does not read.
 
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results fail
