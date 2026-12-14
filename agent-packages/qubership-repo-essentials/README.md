@@ -12,7 +12,7 @@ agent-run Codex reviews.
 ## What it includes
 
 The package requires Conventional Commits and an `Assisted-by:` trailer in commit messages. For commands users run,
-see [Tool versions](.apm/instructions/tool-versions.instructions.md).
+see [Tool versions](.apm/instructions/qubership-tool-versions.instructions.md).
 
 The package includes these dependencies:
 
