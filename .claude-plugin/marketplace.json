@@ -622,7 +622,7 @@
     {
       "name": "ai-agent-telemetry",
       "description": "Repository-scoped ai-agent-telemetry hooks for Claude Code, Codex, and Cursor compatibility.",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "tags": [
         "topic:observability",
         "activity:telemetry",
@@ -632,8 +632,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-ai-agent-telemetry",
         "path": "agent-packages/ai-agent-telemetry",
-        "ref": "466c5b9a1e0971161230fb52e73bb2460995c523",
-        "sha": "466c5b9a1e0971161230fb52e73bb2460995c523",
+        "ref": "c05a1fb8ef9b79785a202a8cfef158690334c64e",
+        "sha": "c05a1fb8ef9b79785a202a8cfef158690334c64e",
         "tag_pattern": "v{version}"
       }
     },
@@ -650,8 +650,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-ai-agent-telemetry",
         "path": "agent-packages/ai-agent-telemetry-configure",
-        "ref": "466c5b9a1e0971161230fb52e73bb2460995c523",
-        "sha": "466c5b9a1e0971161230fb52e73bb2460995c523",
+        "ref": "c05a1fb8ef9b79785a202a8cfef158690334c64e",
+        "sha": "c05a1fb8ef9b79785a202a8cfef158690334c64e",
         "tag_pattern": "v{version}"
       }
     }

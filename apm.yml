@@ -307,11 +307,11 @@ marketplace:
     - name: ai-agent-telemetry
       source: Netcracker/qubership-ai-agent-telemetry
       subdir: agent-packages/ai-agent-telemetry
-      ref: 466c5b9a1e0971161230fb52e73bb2460995c523  # v1.4.0
+      ref: c05a1fb8ef9b79785a202a8cfef158690334c64e  # v1.4.1
       tags: ["topic:observability", "activity:telemetry", "audience:public"]
 
     - name: ai-agent-telemetry-configure
       source: Netcracker/qubership-ai-agent-telemetry
       subdir: agent-packages/ai-agent-telemetry-configure
-      ref: 466c5b9a1e0971161230fb52e73bb2460995c523  # v1.4.0
+      ref: c05a1fb8ef9b79785a202a8cfef158690334c64e  # v1.4.1
       tags: ["topic:observability", "activity:telemetry", "audience:public"]
