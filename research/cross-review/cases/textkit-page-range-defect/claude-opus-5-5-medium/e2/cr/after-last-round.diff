@@ -1,0 +1,20 @@
+diff --git a/src/textkit/paginate.py b/src/textkit/paginate.py
+index 83f185e..1140aec 100644
+--- a/src/textkit/paginate.py
++++ b/src/textkit/paginate.py
+@@ -27,8 +27,13 @@ def page(items, number, per_page):
+ def page_range(total, number, per_page):
+     """Return the 1-based positions of the first and last item on page ``number``.
+ 
+-    The report footer prints them as "items 6-10 of 11". Raises ``ValueError``
+-    if ``number`` is past the last page.
++    The report footer prints them as "items 6-10 of 11". On a partial last page,
++    the last position is ``total``.
++
++    Raises ``ValueError`` if ``number`` is less than 1 or past the last page.
++    With ``total`` 0 there are no pages, so every ``number`` raises. Like
++    ``page_count``, it also raises if ``per_page`` is less than 1 or ``total``
++    is negative.
+     """
+     if number < 1 or number > page_count(total, per_page):
+         raise ValueError(f"page {number} is out of range")
