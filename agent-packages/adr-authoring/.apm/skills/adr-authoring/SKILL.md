@@ -59,13 +59,13 @@ settles for this system. Sort each requirement before you write it as a rule:
   the type, such as OpenAPI, JSON Schema, or protobuf, or on the system's page of limits, like the one PostgreSQL keeps
   for its own limits. A rule that needs such a bound names the value it limits and cites that schema or page instead of
   copying the number; where neither states the bound, the rule names the value it limits and cites nothing, and you
-  propose adding the bound to a page of limits in your message to the user. A limit of a dependency falls under
-  **Guarantee of a dependency**, and a bound that a published interface, or a persisted format that a decision record
-  decides, promises falls under **Contract, not mechanism**. A requirement that someone chose, such as 50 items per page
-  of a listing, or that **Contract, not mechanism** makes part of the contract, is a **Decision**, also where the code
-  already behaves that way. **Contract, not mechanism** sorts the text of a diagnostic instead. Where you cannot tell
-  whether the requirement is a **Decision**, ask the user; without an answer, write the rule and an open point that
-  asks.
+  propose adding the bound, with the type or format that sets it, to a page of limits in your message to the user. A
+  limit of a dependency falls under **Guarantee of a dependency**, and a bound that a published interface, or a
+  persisted format that a decision record decides, promises falls under **Contract, not mechanism**. A requirement that
+  someone chose, such as 50 items per page of a listing, or that **Contract, not mechanism** makes part of the contract,
+  is a **Decision**, also where the code already behaves that way. **Contract, not mechanism** sorts the text of a
+  diagnostic instead. Where you cannot tell whether the requirement is a **Decision**, ask the user; without an answer,
+  write the rule and an open point that asks.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -244,10 +244,12 @@ A rule is one requirement that a checker can turn into a test with a definite re
   the member at fault, and, where the accepted values form a set, those values. How the text is worded, formatted,
   escaped, or truncated, including any advice it gives, belongs in the code, also where someone chose it: "a
   circular-reference error names the spreadsheet cells in the cycle" is a rule, and "the message puts each cell address
-  in parentheses" is not. Where a program matches the text, such as a print queue that pauses when a printer message
-  starts with `Out of paper`, the text is a published interface. Where you cannot tell whether a program matches the
-  text, and no one can answer now, keep the text in a rule with an open point that asks, as **Retelling of the code**
-  does.
+  in parentheses" is not. Such a choice, for text that only people read, is a **Decision** where the record you are
+  rewriting requires it or the user still asks for it after you explain its omission. Otherwise, where the input asks
+  for it, leave it out of the rules and tell the user what you left out and why. Where a program matches the text, such
+  as a print queue that pauses when a printer message starts with `Out of paper`, the text is a published interface.
+  Where you cannot tell whether a program matches the text, and no one can answer now, keep the text in a rule with an
+  open point that asks, as **Retelling of the code** does.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -298,23 +300,25 @@ A rule is one requirement that a checker can turn into a test with a definite re
   **Related ADRs**, except a retired number that Context maps to its replacement (**Record numbers**), which has no
   file to link.
 - **One home**: a requirement is stated once, in one rule. Everywhere else, cite it by number (by section and a short
-  quote where the record has no numbers). Where you cite a rule of another record, in any section, name what the rule
-  is about, not what it decides: "the rounding mode of ADR-0031 R4", not "ADR-0031 R4 rounds half to even". A
-  restatement drifts. In the rule's own record, a section other than **Rules** and Context may say what the rule
-  decides, with its number, as **Negative**, **Open points**, and **Confirmation** do. A table that summarizes rules
-  holds rule numbers.
-  A property that holds for every component of its kind, such as the license header of every source file or the prefix
-  of every metric name, is not a decision about one feature. Its home is a record about that property, the repository's
+  quote where the record has no numbers). Where you cite a rule of another record, in any section, name what the rule is
+  about, not what it decides: "the rounding mode of ADR-0031 R4", not "ADR-0031 R4 rounds half to even". A restatement
+  drifts. In the rule's own record, a section other than **Rules** and Context may say what the rule decides, with its
+  number, as **Negative**, **Open points**, and **Confirmation** do. A table that summarizes rules holds rule numbers. A
+  property that holds for every component of its kind, such as the license header of every source file or the prefix of
+  every metric name, is not a decision about one feature. Its home is a record about that property, the repository's
   agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
-  meets it. A feature that departs from the property is a decision: where a record states the property, apply
-  **Precedence**; where the agent rules or a test state it, tell the user which one the departure conflicts with. Where
-  the property has no home yet, tell the user instead of giving it one in the feature's record.
-- **Cite only what the reader needs**: in any section, a citation earns its place where removing it would change what
-  a checker tests, or would leave an approver without the reason for a rule or the cost of a consequence. Leave out a
+  meets it. A departure is a **Decision** where the user, the input, or a recorded reason makes clear that it is
+  deliberate. For that decision, apply **Precedence** where a record states the property, or tell the user which agent
+  rule or test the departure conflicts with. An unexplained departure in the code falls under **Defect**. Where the
+  input only proposes an unexplained departure, ask the user whether it is deliberate and write the proposed rule with
+  an open point until they answer. Where the property has no home yet, tell the user instead of giving it one in the
+  feature's record.
+- **Cite only what the reader needs**: in any section, a citation earns its place where removing it would change what a
+  checker tests, or would leave an approver without the reason for a rule or the cost of a consequence. Leave out a
   citation that only shows the writer knows the neighboring records: a "see also", a rule that shares a word or a
-  subject with this one, a rule the change must merely not break, a reminder that a rule still applies. A rule in
-  force applies to every change whether or not it is cited. Where a rule reads unclearly without a citation, rewrite
-  the citing rule rather than adding a citation.
+  subject with this one, a rule the change must merely not break, a reminder that a rule still applies. A rule in force
+  applies to every change whether or not it is cited. Where a rule reads unclearly without a citation, rewrite the
+  citing rule rather than adding a citation. For links the user supplied, follow **Drafting from the user's input**.
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Where such a section refers to a requirement, it cites the
   rule that states it (**One home**), not the record.
@@ -530,14 +534,15 @@ settled against the source of the decision, not against the code that happens to
 ## Drafting from the user's input
 
 Turn the user's notes, meeting summary, or free-text description into the template above. Write plain, simple technical
-prose in the language of the repository's records, or in English where there are none. Preserve every link the user
-supplied. Default the status to `Proposed`. Where the user states that the decision is accepted and the record has no
-open point, set `Accepted`; where it has one, keep `Proposed` and tell the user which open points block acceptance.
+prose in the language of the repository's records, or in English where there are none. Preserve each link the user
+supplied in the record or, where **Defect** or **Delivery stays out of the record** excludes it, in your message to the
+user. Default the status to `Proposed`. Where the user states that the decision is accepted and the record has no open
+point, set `Accepted`; where it has one, keep `Proposed` and tell the user which open points block acceptance.
 
-Where the input asks a question about a defect, or you would ask one, answer it as **What belongs in an ADR** says:
-name the contract the code departs from, and propose the issue. Do not ask the user to choose between the contract and
-the departure. Where the user says that the departure is deliberate, or asks for the rule after you name the defect,
-it is a decision, and it gets a rule.
+Where the input asks a question about a defect, or you would ask one, answer it as **What belongs in an ADR** says: name
+the contract the code departs from, and propose the issue. Do not ask the user to choose between the contract and the
+departure. Where the user says that the departure is deliberate, or asks for the rule after you name the defect, it is a
+decision, and it gets a rule.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
 number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, **Every

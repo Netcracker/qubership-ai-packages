@@ -62,7 +62,7 @@ server.
 
 Adds no requirement. Replace the uses of `HttpStatusCode` in `core/billing` with a result type of `core/billing`
 itself, and let `web/api` map that type to a status code. Then remove the dependency of `core/billing` on `web/http`,
-and list the libraries the core projects use today in `gradle/core-allowed-libraries.txt`.
+and list the libraries the core projects still use once that dependency is gone in `gradle/core-allowed-libraries.txt`.
 
 ### Justification
 
