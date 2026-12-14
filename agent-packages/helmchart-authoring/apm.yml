@@ -1,0 +1,3 @@
+name: helmchart-authoring
+version: 1.0.0
+description: "Rules for writing and reviewing Helm charts: how a template renders a value, how volumes are mounted, how values keys are added and removed without silent upgrades, and how a chart is checked."

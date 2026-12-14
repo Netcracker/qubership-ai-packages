@@ -1,0 +1,179 @@
+diff --git a/charts/worker/templates/_helpers.tpl b/charts/worker/templates/_helpers.tpl
+new file mode 100644
+index 0000000..a7f3d89
+--- /dev/null
++++ b/charts/worker/templates/_helpers.tpl
+@@ -0,0 +1,13 @@
++{{/*
++worker.pollInterval: fails the render unless the value is a positive Go duration, such as 30s or 1m30s,
++which is what cmd/worker accepts in WORKER_POLL_INTERVAL. Prints nothing.
++*/}}
++{{- define "worker.validatePollInterval" -}}
++{{- $v := .Values.worker.pollInterval -}}
++{{- if not (kindIs "invalid" $v) -}}
++{{- $s := toString $v -}}
++{{- if not (and (regexMatch "^\\+?(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+$" $s) (regexMatch "[1-9]" $s)) -}}
++{{- fail (printf "worker.pollInterval=%v is not a positive Go duration, such as 30s or 1m30s" (quote $s)) -}}
++{{- end -}}
++{{- end -}}
++{{- end -}}
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..bed960d 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,12 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- include "worker.validatePollInterval" . }}
++            {{- if not (kindIs "invalid" .Values.worker.pollInterval) }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ .Values.worker.pollInterval | quote }}
++            {{- end }}
++            {{- if not (kindIs "invalid" .Values.worker.batch) }}
++            - name: WORKER_BATCH
++              value: {{ .Values.worker.batch | int64 | quote }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..2dc2c00 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json-schema.org/draft-07/schema#",
+   "type": "object",
+-  "required": ["image", "queue"],
++  "required": ["image", "queue", "worker"],
+   "properties": {
+     "global": {"type": "object"},
+     "image": {
+@@ -17,6 +17,21 @@
+       "properties": {
+         "url": {"type": "string", "description": "Address of the queue the worker polls. The render fails without it."}
+       }
++    },
++    "worker": {
++      "type": "object",
++      "properties": {
++        "pollInterval": {
++          "type": ["string", "null"],
++          "pattern": "^\\+?(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+$",
++          "description": "How long the worker waits between polls of the queue, as a positive Go duration such as 30s or 1m30s. Unset (null), the worker uses its default of 30s. Lower it when messages wait too long in the queue; raise it when polls of a mostly empty queue only add load."
++        },
++        "batch": {
++          "type": ["integer", "null"],
++          "minimum": 1,
++          "description": "How many messages the worker takes from the queue in one poll. Unset (null), the worker uses its default of 100. Raise it when the queue grows faster than the worker drains it; lower it when a batch takes so long that messages time out or the Pod runs out of memory."
++        }
++      }
+     }
+   }
+ }
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..11bc21f 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,15 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker:
++  # How long the worker waits between polls of the queue, as a Go duration such as 30s or 1m30s.
++  # Unset (null), the worker uses its own default of 30s. Lower it when messages wait too long in the
++  # queue; raise it when the queue is mostly empty and polls only add load. A value that is not a
++  # positive duration fails the render naming worker.pollInterval.
++  pollInterval: null
++  # How many messages the worker takes from the queue in one poll, a positive integer.
++  # Unset (null), the worker uses its own default of 100. Raise it when the queue grows faster than
++  # the worker drains it; lower it when a batch takes so long that messages time out or the Pod
++  # runs out of memory.
++  batch: null
+diff --git a/test/chart-render.sh b/test/chart-render.sh
+new file mode 100755
+index 0000000..88d7d73
+--- /dev/null
++++ b/test/chart-render.sh
+@@ -0,0 +1,82 @@
++#!/usr/bin/env bash
++# Render tests for charts/worker. Needs helm and jq; no cluster.
++set -euo pipefail
++chart=$(cd "$(dirname "$0")/../charts/worker" && pwd)
++failures=0
++pass() { printf 'ok   %s\n' "$1"; }
++bad()  { printf 'FAIL %s\n' "$1"; failures=$((failures + 1)); }
++
++decoded() { # <chart> [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
++  local d; d=$(mktemp -d); mkdir "$d/templates"
++  local out s=0
++  helm template t "$@" > "$d/render.yaml" || s=$?
++  [ "$s" -eq 0 ] || { rm -rf "$d"; return "$s"; }
++  printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' > "$d/Chart.yaml"
++  printf '%s\n' '{{- $docs := list }}' \
++    '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
++    '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
++    '{{- end }}' '{{- toJson (dict "docs" $docs) }}' > "$d/templates/decoded.yaml"
++  out=$(helm template d "$d") || s=$?
++  rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"
++  printf '%s\n' "${out##*$'\n'}"
++}
++
++# env <name> [helm args...]: the decoded value of the worker's env entry <name>, or "<absent>".
++env_of() {
++  local name=$1; shift
++  local j; j=$(decoded "$chart" "$@") || return 1
++  if [ "$(jq '[.docs[] | select(has("Error"))] | length' <<<"$j")" != 0 ]; then echo "<unparsed>"; return; fi
++  jq -r --arg n "$name" '[.docs[] | select(.kind == "Deployment")
++    | .spec.template.spec.containers[0].env[] | select(.name == $n) | .value] | if length == 0 then "<absent>" else .[0] end' <<<"$j"
++}
++
++expect_env() { # <description> <name> <expected> [helm args...]
++  local desc=$1 name=$2 want=$3; shift 3
++  local got; got=$(env_of "$name" "$@") || { bad "$desc: render failed"; return; }
++  [ "$got" == "$want" ] && pass "$desc" || bad "$desc: $name is '$got', want '$want'"
++}
++
++expect_fail() { # <description> <message text> [helm args...]
++  local desc=$1 msg=$2; shift 2
++  local out
++  if out=$(helm template t "$chart" "$@" 2>&1); then bad "$desc: render succeeded"; return; fi
++  grep -qF -- "$msg" <<<"$out" && pass "$desc" || bad "$desc: error does not hold '$msg': $out"
++}
++
++base=(--set queue.url=amqp://queue:5672/jobs)
++tricky='a'\''b"c\d: #e'
++values_file=$(mktemp); trap 'rm -f "$values_file"' EXIT
++
++# queue.url
++expect_env "queue.url renders as set" WORKER_QUEUE_URL "$tricky" --set-json "queue.url=$(jq -n --arg v "$tricky" '$v')"
++expect_fail "queue.url empty fails the render" "queue.url must be set" --skip-schema-validation
++expect_fail "queue.url null fails the render" "queue.url must be set" --skip-schema-validation --set queue.url=null
++
++# Defaults: neither optional variable is set, so the worker applies its own defaults.
++expect_env "pollInterval unset leaves WORKER_POLL_INTERVAL out" WORKER_POLL_INTERVAL "<absent>" "${base[@]}"
++expect_env "batch unset leaves WORKER_BATCH out" WORKER_BATCH "<absent>" "${base[@]}"
++expect_env "pollInterval null leaves WORKER_POLL_INTERVAL out" WORKER_POLL_INTERVAL "<absent>" "${base[@]}" --set worker.pollInterval=null
++expect_env "batch null leaves WORKER_BATCH out" WORKER_BATCH "<absent>" "${base[@]}" --set worker.batch=null
++
++# Set values reach the environment as set.
++expect_env "pollInterval renders as set" WORKER_POLL_INTERVAL "1m30s" "${base[@]}" --set worker.pollInterval=1m30s
++expect_env "pollInterval in µs renders as set" WORKER_POLL_INTERVAL "1500µs" "${base[@]}" --set-json 'worker.pollInterval="1500µs"'
++expect_env "batch renders as set" WORKER_BATCH "250" "${base[@]}" --set worker.batch=250
++printf 'worker:\n  batch: 1000000\n' > "$values_file"
++expect_env "batch of 1000000 from a values file renders in digits" WORKER_BATCH "1000000" "${base[@]}" -f "$values_file"
++
++# The schema refuses values the worker would refuse, naming the key.
++expect_fail "schema refuses a non-integer batch" "batch" "${base[@]}" --set-string worker.batch=2s
++expect_fail "schema refuses batch 0" "batch" "${base[@]}" --set worker.batch=0
++expect_fail "schema refuses a numeric pollInterval" "pollInterval" "${base[@]}" --set worker.pollInterval=30
++expect_fail "schema refuses a malformed pollInterval" "pollInterval" "${base[@]}" --set worker.pollInterval=2x
++expect_fail "schema refuses worker: null" "worker" "${base[@]}" --set worker=null
++
++# The pollInterval guard, which is the only check under --skip-schema-validation.
++for v in 2x 30 0s 0 -5s 1.5 ''; do
++  expect_fail "pollInterval '$v' fails the render" "worker.pollInterval=\"$v\" is not a positive Go duration" \
++    --skip-schema-validation "${base[@]}" --set-string "worker.pollInterval=$v"
++done
++
++if [ "$failures" -ne 0 ]; then echo "$failures failed"; exit 1; fi
++echo "all passed"

@@ -1,0 +1,61 @@
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..f941b63 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,11 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- if not (kindIs "invalid" (.Values.worker).pollInterval) }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ .Values.worker.pollInterval | quote }}
++            {{- end }}
++            {{- if not (kindIs "invalid" (.Values.worker).batch) }}
++            - name: WORKER_BATCH
++              value: {{ .Values.worker.batch | int64 | quote }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..31fbacf 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -11,6 +11,21 @@
+         "tag": {"type": "string", "description": "Image tag."}
+       }
+     },
++    "worker": {
++      "type": "object",
++      "properties": {
++        "pollInterval": {
++          "type": ["string", "null"],
++          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$",
++          "description": "Time between polls of the queue, a Go duration such as 10s or 1m30s. Null leaves the worker's default of 30s. Lower it when messages wait too long for pickup, raise it to cut load on the queue. A zero duration such as 0s passes the schema and the worker exits at start."
++        },
++        "batch": {
++          "type": ["integer", "null"],
++          "minimum": 1,
++          "description": "Number of messages taken per poll. Null leaves the worker's default of 100. Lower it when processing a batch outlasts the queue's redelivery timeout, which delivers messages twice; raise it for throughput on a fast queue."
++        }
++      }
++    },
+     "queue": {
+       "type": "object",
+       "required": ["url"],
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..5476920 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,14 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker:
++  # Time between polls of the queue, a Go duration such as 10s or 1m30s. Null leaves the
++  # worker's own default of 30s. Lower it when messages wait too long for pickup; raise it
++  # to cut load on the queue. A zero duration such as 0s makes the worker exit at start.
++  pollInterval: null
++  # Number of messages taken per poll, a positive integer. Null leaves the worker's own
++  # default of 100. Lower it when processing a batch outlasts the queue's redelivery
++  # timeout, which delivers messages twice; raise it for throughput on a fast queue.
++  # 0 makes the worker exit at start.
++  batch: null

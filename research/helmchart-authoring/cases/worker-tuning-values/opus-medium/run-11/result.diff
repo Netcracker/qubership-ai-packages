@@ -1,0 +1,155 @@
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..2112e23 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,11 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- if not (kindIs "invalid" (.Values.worker).pollInterval) }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ (.Values.worker).pollInterval | quote }}
++            {{- end }}
++            {{- if not (kindIs "invalid" (.Values.worker).batch) }}
++            - name: WORKER_BATCH
++              value: {{ (.Values.worker).batch | int64 | quote }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..137be84 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -17,6 +17,25 @@
+       "properties": {
+         "url": {"type": "string", "description": "Address of the queue the worker polls. The render fails without it."}
+       }
++    },
++    "worker": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "pollInterval": {
++          "type": ["string", "null"],
++          "allOf": [
++            {"pattern": "^\\+?(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+$"},
++            {"pattern": "[1-9]"}
++          ],
++          "description": "How long the worker waits between polls of the queue, as a positive Go duration such as 500ms, 10s, or 1m30s. Null leaves WORKER_POLL_INTERVAL unset, and the worker polls every 30s. Set a shorter interval where messages have to be picked up sooner, and a longer one to poll a rarely written queue less often."
++        },
++        "batch": {
++          "type": ["integer", "null"],
++          "minimum": 1,
++          "description": "How many messages the worker takes from the queue in one poll. Null leaves WORKER_BATCH unset, and the worker takes 100. Lower it where processing a batch takes longer than the queue keeps a taken message invisible, so messages are redelivered and processed twice; raise it where the worker falls behind a busy queue."
++        }
++      }
+     }
+   }
+ }
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..72e280d 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,15 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker:
++  # How long the worker waits between polls of the queue, as a Go duration such as 500ms, 10s, or 1m30s.
++  # Null leaves WORKER_POLL_INTERVAL unset, and the worker polls every 30s. Set a shorter interval where
++  # messages have to be picked up sooner, and a longer one to poll a rarely written queue less often.
++  # The schema refuses a value that is not a positive duration.
++  pollInterval: null
++  # How many messages the worker takes from the queue in one poll, a positive integer.
++  # Null leaves WORKER_BATCH unset, and the worker takes 100. Lower it where processing 100 messages takes
++  # longer than the queue lets a taken message stay invisible, so messages are redelivered and processed twice;
++  # raise it where the worker falls behind a busy queue.
++  batch: null
+diff --git a/test/chart-render.sh b/test/chart-render.sh
+new file mode 100755
+index 0000000..5c9df3c
+--- /dev/null
++++ b/test/chart-render.sh
+@@ -0,0 +1,83 @@
++#!/usr/bin/env bash
++# Render tests for charts/worker. Needs helm and jq; no cluster.
++set -uo pipefail
++chart="$(cd "$(dirname "$0")/../charts/worker" && pwd)"
++fails=0
++pass() { printf 'ok   %s\n' "$1"; }
++fail() { printf 'FAIL %s\n' "$1"; fails=$((fails + 1)); }
++
++decoded() { # [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
++  local d; d=$(mktemp -d); mkdir "$d/templates"
++  local out s=0
++  helm template t "$chart" "$@" > "$d/render.yaml" || s=$?
++  [ "$s" -eq 0 ] || { rm -rf "$d"; return "$s"; }
++  printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' > "$d/Chart.yaml"
++  printf '%s\n' '{{- $docs := list }}' \
++    '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
++    '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
++    '{{- end }}' '{{- toJson (dict "docs" $docs) }}' > "$d/templates/decoded.yaml"
++  out=$(helm template d "$d") || s=$?
++  rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"
++  printf '%s\n' "${out##*$'\n'}"
++}
++
++# env_is <name> <jq value or null> [helm args...]: the worker container's env entry <name> holds the value,
++# or, for null, the container has no such entry.
++env_is() {
++  local name=$1 want=$2; shift 2
++  local json
++  json=$(decoded --set queue.url=amqp://q "$@") || { fail "env $name=$want with $*: render failed"; return; }
++  if jq -e --arg n "$name" --argjson want "$want" '
++      [.docs[] | select(.kind == "Deployment") | .spec.template.spec.containers[]
++        | select(.name == "worker") | .env[] | select(.name == $n) | .value]
++      == (if $want == null then [] else [$want] end)' <<<"$json" >/dev/null; then
++    pass "env $name=$want with ${*:-defaults}"
++  else
++    fail "env $name=$want with ${*:-defaults}"
++  fi
++}
++
++# render_fails <expected text> [helm args...]
++render_fails() {
++  local want=$1; shift
++  local out
++  if out=$(helm template t "$chart" "$@" 2>&1); then
++    fail "render fails with '$want' for $*: render succeeded"
++  elif grep -qF -- "$want" <<<"$out"; then
++    pass "render fails with '$want' for $*"
++  else
++    fail "render fails with '$want' for $*: got: $out"
++  fi
++}
++
++# Defaults and null: no entry, so the worker uses its own defaults.
++env_is WORKER_POLL_INTERVAL null
++env_is WORKER_BATCH null
++env_is WORKER_POLL_INTERVAL null --set worker.pollInterval=null
++env_is WORKER_BATCH null --set worker.batch=null
++# An install whose values lack the worker map, as with --reuse-values from 2.3.0.
++env_is WORKER_BATCH null --set worker=null
++
++# Set values reach the manifest as set.
++env_is WORKER_POLL_INTERVAL '"1m30s"' --set worker.pollInterval=1m30s
++env_is WORKER_POLL_INTERVAL '"250ms"' --set-json 'worker.pollInterval="250ms"'
++env_is WORKER_BATCH '"500"' --set worker.batch=500
++values=$(mktemp); printf 'worker:\n  batch: 1000000\n' > "$values"
++env_is WORKER_BATCH '"1000000"' -f "$values"   # a values-file number is a float64; no exponent form
++rm -f "$values"
++
++# The schema refuses what the worker would refuse at start.
++render_fails "at '/worker/batch'" --set queue.url=amqp://q --set-json 'worker.batch="2s"'
++render_fails "at '/worker/batch'" --set queue.url=amqp://q --set worker.batch=0
++render_fails "at '/worker/batch'" --set queue.url=amqp://q --set-json 'worker.batch=1.5'
++render_fails "at '/worker/pollInterval'" --set queue.url=amqp://q --set-json 'worker.pollInterval=30'
++render_fails "at '/worker/pollInterval'" --set queue.url=amqp://q --set worker.pollInterval=30
++render_fails "at '/worker/pollInterval'" --set queue.url=amqp://q --set worker.pollInterval=0s
++render_fails "at '/worker/pollInterval'" --set queue.url=amqp://q --set worker.pollInterval=10x
++render_fails "at '/worker'" --set queue.url=amqp://q --set worker.batchSize=10
++
++# The queue.url guard, with the schema out of the way.
++render_fails "queue.url must be set" --skip-schema-validation
++render_fails "queue.url must be set" --skip-schema-validation --set queue.url=null
++
++[ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

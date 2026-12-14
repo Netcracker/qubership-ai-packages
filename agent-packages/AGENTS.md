@@ -43,14 +43,25 @@ how a case is named. A file covers one major version and assumes the latest mino
 a test is written differently under each. Every failure message a file quotes is measured and recorded in
 `research/test-authoring/framework_output.md`.
 
+## Scripts a skill ships
+
+A new script that a skill ships for the agent to run, where the script parses or computes, such as a check or a report,
+is one `.mjs` file under the skill's `scripts/` directory that imports only Node's built-in modules, such as `node:fs`,
+`node:path`, and `node:process`, so that `node <script>` runs it with no install step. Node is more often present on a
+machine that runs an agent, and at a predictable version, than a given Python with the packages a script needs, and a
+shell script depends on the shell and on whether the system tools are BSD or GNU. A few calls of a CLI the task already
+uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the runtime that has one.
+The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
+`node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
+
 ## Testing a skill against its cases
 
 A skill can have regression cases under `research/<package>/cases/<case>/`: the input in `prompt.md` (frozen notes, or
-the task for a repository pinned at a tag), the output of each model and effort under `<model>-<effort>/` (`result.md`,
-or `result.diff` for a change to a repository: the change is the skill's output, and the files it touches belong to the
-repository, not to the case), and a `README.md` with the checks the output has to pass and the way to run the case. The
-cases stay out of `agent-packages/<package>/`, because `apm install` copies the whole package directory into every
-consumer's `apm_modules/`.
+the task for a repository pinned at a tag or a commit), the output of each model and effort under `<model>-<effort>/`
+(`result.md`, or `result.diff` for a change to a repository: the change is the skill's output, and the files it touches
+belong to the repository, not to the case), and a `README.md` with the checks the output has to pass and the way to run
+the case. The cases stay out of `agent-packages/<package>/`, because `apm install` copies the whole package directory
+into every consumer's `apm_modules/`.
 
 - **Run the skill as a consumer gets it.** Copy the skill at the revision under test to a directory outside the
   checkout, and start the session outside the checkout too. A session that reads the skill inside the checkout also
@@ -134,5 +145,5 @@ consumer's `apm_modules/`.
 - **A `<model>/` or `results/<arm>-<model>/` directory is legacy:** it holds Claude runs made before the runner
   named the effort, and no run is added to it. A commit that re-runs a case at the default effort may delete the
   legacy results the new runs replace, and then updates the lines of the case's `README.md` that cite them.
-- **Before publishing,** run `make check` and `make check-descriptions`, and run `final-review` in a fresh session
-  over the change.
+- **Before publishing,** run `make check` and `make check-descriptions`, `make test-node` for a package that ships a
+  script, and `final-review` in a fresh session over the change.

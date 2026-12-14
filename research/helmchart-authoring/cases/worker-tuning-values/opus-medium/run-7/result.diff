@@ -1,0 +1,88 @@
+diff --git a/charts/worker/templates/_helpers.tpl b/charts/worker/templates/_helpers.tpl
+new file mode 100644
+index 0000000..f68dd71
+--- /dev/null
++++ b/charts/worker/templates/_helpers.tpl
+@@ -0,0 +1,19 @@
++{{/*
++worker.pollInterval: the value, checked to be a positive Go duration, as time.ParseDuration
++in cmd/worker reads it, such as 500ms or 1m30s. Prints nothing when the key is unset.
++*/}}
++{{- define "worker.pollInterval" -}}
++{{- $v := (.Values.worker).pollInterval -}}
++{{- if not (kindIs "invalid" $v) -}}
++{{- if not (kindIs "string" $v) -}}
++{{- fail (printf "worker.pollInterval must be a Go duration in a string, such as \"30s\", not %v" (toJson $v)) -}}
++{{- end -}}
++{{- if not (regexMatch "^\\+?(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+$" $v) -}}
++{{- fail (printf "worker.pollInterval must be a Go duration such as 500ms, 30s, or 1m30s, not %v" (toJson $v)) -}}
++{{- end -}}
++{{- if not (regexMatch "[1-9]" $v) -}}
++{{- fail (printf "worker.pollInterval must be a positive duration, not %v" (toJson $v)) -}}
++{{- end -}}
++{{- $v -}}
++{{- end -}}
++{{- end -}}
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..d0b94ca 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,12 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- $pollInterval := include "worker.pollInterval" . }}
++            {{- if $pollInterval }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ $pollInterval | quote }}
++            {{- end }}
++            {{- if not (kindIs "invalid" (.Values.worker).batch) }}
++            - name: WORKER_BATCH
++              value: {{ .Values.worker.batch | int64 | quote }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..065b0c5 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -17,6 +17,22 @@
+       "properties": {
+         "url": {"type": "string", "description": "Address of the queue the worker polls. The render fails without it."}
+       }
++    },
++    "worker": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "pollInterval": {
++          "type": ["string", "null"],
++          "pattern": "^\\+?(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+$",
++          "description": "How long the worker waits between polls of the queue, as a Go duration such as 500ms, 10s, or 1m30s. Unset (null), the worker polls every 30s. Lower it when messages wait too long in the queue; raise it when the queue reports more empty polls than it should. A value that is not a positive duration fails the render naming worker.pollInterval."
++        },
++        "batch": {
++          "type": ["integer", "null"],
++          "minimum": 1,
++          "description": "How many messages the worker takes from the queue in one poll. Unset (null), the worker takes 100. Raise it when the queue grows faster than the worker drains it; lower it when the worker runs out of memory or a batch outlasts the queue's visibility timeout."
++        }
++      }
+     }
+   }
+ }
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..694efcd 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,14 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker:
++  # How long the worker waits between polls of the queue, as a Go duration such as 500ms, 10s, or 1m30s.
++  # Unset (null), the worker polls every 30s. Lower it when messages wait too long in the queue; raise it
++  # when the queue reports more empty polls than it should. A value that is not a positive duration fails
++  # the render naming worker.pollInterval.
++  pollInterval: null
++  # How many messages the worker takes from the queue in one poll, a positive integer.
++  # Unset (null), the worker takes 100. Raise it when the queue grows faster than the worker drains it;
++  # lower it when the worker runs out of memory or a batch outlasts the queue's visibility timeout.
++  batch: null
