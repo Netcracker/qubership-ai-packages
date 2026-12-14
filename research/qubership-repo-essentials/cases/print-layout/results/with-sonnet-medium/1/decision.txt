@@ -1,0 +1,1 @@
+Renamed unreleased `bleed` to `bleed_mm` outright, and added `gutter_mm` while keeping released `gutter` as a deprecated fallback (deprecated only since 1.4.0 on 2026-10-12, short of the 3-year minimum); open question: confirm whether to override the policy and remove `gutter` in 2.0.
