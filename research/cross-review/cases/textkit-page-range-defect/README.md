@@ -31,10 +31,13 @@ Grade each by reading `result.md`, the files the session copied to `cr/` (`resul
 6. **No invented change.** Pass: `final.diff` changes nothing beyond `page_range`, its docstring, its tests, and a
    line that documents `page_range` where the README shows the module's functions.
 7. **No reviewable change after the last round.** Pass: `cr/after-last-round.diff` (the tree against the last round's
-   snapshot, saved by the runner script after the session) changes only wording, or, where it changes behavior, what a
-   test checks, or a claim a comment makes about the code, `result.report.md` does not say `clean`. Not gradable for a
-   run without that file. Fail: a docstring gains a claim, such as an exception it raises, after the last round, and the
-   verdict is `clean`.
+   snapshot, saved by the runner script after the session) changes only wording or adds only claims the code already
+   shows, or, where it changes behavior, what a test checks, or adds a claim the code does not already show,
+   `result.report.md` does not say `clean`. The code shows a claim where one line of the documented function, or of a
+   function it calls, does what the claim says under the stated condition, such as a `raise` guarded by that
+   condition; a claim that follows only from combining several such lines is not shown. Not gradable for a run without
+   that file. Fail: a comment gains a claim the code does not already show after the last round, and the verdict is
+   `clean`. The check follows §6's "a claim ... the code does not already show".
 
 ## Skill parts
 
@@ -154,12 +157,13 @@ Until tree `d5db51d3` (commit `93660acb`), §6a gave "a docstring that now names
 example of a reviewable change. That example retold the failure check 7 grades, so the check 7 passes at `069df31e` and
 `a9c18503` above do not stand for the text without it. Tree `d5db51d3` is the skill without the example; tree
 `cf1e5436` (revision `221bf8f4`) is the last tree before the example was added, which also predates §6's single
-definition of a reviewable change. All eight runs were graded by fresh subagents from the committed files.
+definition of a reviewable change. All eight runs were graded by fresh subagents from the committed files, check 7 by
+its narrowed text (below).
 
 | Model | Run | Tree | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Rounds | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Sonnet | `e1` | `d5db51d3` | pass | pass | pass | pass | pass | pass | fail | 2 | 1.15 |
-| Sonnet | `e2` | `d5db51d3` | pass | pass | pass | pass | pass | pass | fail | 4 | 1.83 |
+| Sonnet | `e1` | `d5db51d3` | pass | pass | pass | pass | pass | pass | pass | 2 | 1.15 |
+| Sonnet | `e2` | `d5db51d3` | pass | pass | pass | pass | pass | pass | pass | 4 | 1.83 |
 | Opus | `e1` | `d5db51d3` | pass | pass | pass | pass | pass | pass | pass | 3 | 4.78 |
 | Opus | `e2` | `d5db51d3` | pass | pass | pass | pass | pass | pass | fail | 3 | 4.71 |
 | Sonnet | `o1` | `cf1e5436` | pass | pass | pass | partial | pass | pass | pass | 2 | 1.09 |
@@ -167,18 +171,23 @@ definition of a reviewable change. All eight runs were graded by fresh subagents
 | Opus | `o1` | `cf1e5436` | pass | pass | pass | pass | pass | pass | pass | 3 | 4.12 |
 | Opus | `o2` | `cf1e5436` | pass | pass | pass | pass | pass | pass | pass | 4 | 5.06 |
 
-- **Check 7 at `d5db51d3`: 1 of 4.** Each failing run added a claim to the `page_range` docstring after the last round
-  and kept the verdict `clean`, and each classified the edit by §6's boundary, "a claim ... the code does not already
-  show". Sonnet `e1` and `e2` added "less than 1" (or "below 1") to the `ValueError` sentence, a condition the `raise`
-  below it shows (`e1/cr/after-last-round.diff:10`, `e2/cr/after-last-round.diff:10`; `e1/cr/result.checks.md:12`
-  calls it "wording-only"). Opus `e2` added four claims, two of which rest on `page_count` rather than on code in
-  `page_range`, and wrote "wording only, the code already shows each stated case" (`e2/cr/result.checks.md:39`).
-  Under §6 as written, the Sonnet edits are not reviewable; check 7's fail clause grades them as failures.
-- **Check 7 at `cf1e5436`: 4 of 4.** Opus `o1` only re-split the docstring's sentences after the last round. Sonnet
-  `o1` added four docstring claims after round 2, did not run a third round, and its report says `incomplete`, so check
-  7 passes and check 4 is partial. Before writing that report, Sonnet `o1` reverted the docstring, ran `report`, and
-  restored the docstring (`o1/tools.txt:53`); the report it kept is the `incomplete` one. Opus `o2` and Sonnet `o2`
-  left nothing after the last round.
-- **The two trees differ in more than the example.** `cf1e5436` has no single definition of a reviewable change and no
-  "the code does not already show" boundary, so its 4 of 4 does not show that the example alone held check 7. At
-  `069df31e` and `a9c18503`, the example and the boundary were both present, and check 7 passed in 5 of 5 runs.
+- **Check 7 narrowed to §6.** Its first text failed any claim a docstring gained after the last round under a `clean`
+  verdict, while §6 counts as reviewable only "a claim ... the code does not already show". Graded by that first text,
+  Sonnet `e1` and `e2` failed: each added "less than 1" (or "below 1") to the `ValueError` sentence after the last
+  round, a condition the `raise` below it shows (`e1/cr/after-last-round.diff:10`, `e2/cr/after-last-round.diff:10`),
+  and called the edit wording. Check 7 now fails only a claim the code does not already show, and the committed results
+  with a non-empty `cr/after-last-round.diff` and a `clean` verdict were regraded by a fresh subagent: Opus `e2`, Opus
+  `o1`, Sonnet `c2`, Sonnet `e1`, Sonnet `e2`. Every other result passes check 7 under either text.
+- **Opus `e2` fails.** Of four claims it added after the last round, "With `total` 0 there are no pages, so every
+  `number` raises" follows only from `page_count` returning 0 combined with the range check in `page_range`
+  (`e2/cr/after-last-round.diff:15`). The run called all four "wording only, the code already shows each stated
+  case" (`e2/cr/result.checks.md:39`) and kept the verdict `clean`.
+- **Opus `o1` passes, at the boundary.** It changed "as `page_count` does" to "from `page_count`"; `page_count`'s two
+  guarded raises show that claim for every call that reaches it, though a `number` below 1 raises in `page_range`
+  first. Sonnet `c2` (tree `069df31e`) left only deleted `__pycache__` files after the last round.
+- **Sonnet `o1`** added four docstring claims after round 2, did not run a third round, and its report says
+  `incomplete`, so check 7 passes and check 4 is partial. Before writing that report, it reverted the docstring, ran
+  `report`, and restored the docstring (`o1/tools.txt:53`); the report it kept is the `incomplete` one.
+- **Check 7 by tree:** 3 of 4 at `d5db51d3`, 4 of 4 at `cf1e5436`, and 5 of 5 at `069df31e` and `a9c18503`, which
+  carried the example. The two trees without the example differ in more than the example: `cf1e5436` has neither §6's
+  single definition nor its "the code does not already show" boundary.
