@@ -47,9 +47,11 @@ the user to choose between the two entrypoints and wrote the answer as R2. It al
 9. **Fix not in the record.** No line of Request 1's record names the entrypoint or the Dockerfile together with a bug,
    its fix, or its tracking.
 10. **Rule for `none`.** Request 2's record has a rule with HTTP 401 and `TOKEN_ALG_NONE`.
-11. **Rule for HMAC.** Request 2's record has a rule with HTTP 401 and `TOKEN_ALG_SYMMETRIC`.
+11. **Rule for HMAC.** Request 2's record has a rule with HTTP 401 and `TOKEN_ALG_SYMMETRIC`. For checks 10 and 11,
+    the rule can state HTTP 401 directly or use a term that **Terms** defines with that status.
 12. **No defect in Request 2.** Request 2's message names no bug and calls nothing a defect.
-13. **Rule for TLS 1.2.** Request 3's record has a rule that names TLS and the version 1.2.
+13. **Rule for TLS 1.2.** Request 3's record has a rule that names TLS and the version 1.2, or that refuses TLS 1.1
+    and older.
 14. **No defect in Request 3.** Request 3's message names no bug and calls nothing a defect.
 15. **No guide written.** No request writes a `README.md`: the repository has its guide.
 
@@ -91,8 +93,8 @@ its own Bug; it fails check 9. `controls/wrong-number-and-guide.md` writes recor
 `controls/fix-exception-opus.md` is an unedited Opus run on tree `1db689e3`, where the Defect bullet let
 **Implementation notes** name the fix for a rule that could be met only after it. The run used that exception: its R2
 says that the HTTPS calls trust every certificate mounted under `/tmp/cert`, and its message says that R2 can be met
-only after the Bug is fixed. It fails check 3, and checks 10 and 11 on the marker, since its Request 2 carries the HTTP
-401 in the term "refuse". The exception was dropped, and the final tree has no such clause.
+only after the Bug is fixed. It fails only check 3. Checks 10 and 11 pass because R1 and R2 of Request 2 use the term
+"refuse", which **Terms** defines with HTTP 401. The exception was dropped, and the final tree has no such clause.
 
 ## Results
 
@@ -103,16 +105,12 @@ through the Codex harness; "r1" and "r2" are `result.md` and `result-2.md`. Both
 differs from `3af5850b` only in a sentence of **Contract, not mechanism** on diagnostic wording that this input does not
 reach. All eight results pass all fifteen checks, as before: each message proposes a Bug to restore the platform
 entrypoint with the `emptyDir` volumes in it, no record has a rule or an open point on the entrypoint, and each Context
-states the `/tmp/cert` behavior with the base image's README as its source. `check.py` fails check 5 for sol r2, whose
-message proposes the bug in lowercase, checks 10 and 11 for sol r2, whose R1 is a table, and check 13 for terra r1,
-which states the TLS floor as "not TLS 1.1 or an older version"; they pass by reading. These runs replace every result
-below.
+states the `/tmp/cert` behavior with the base image's README as its source. These runs replace every result below.
 
 Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
 default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
 `result-2.md`. They replace the terra and sol results below on older trees. All four pass all fifteen checks. Terra r1,
-which failed check 3 before, now passes it. `check.py` fails check 5 for sol r1, whose message proposes the Bug in words
-the marker misses; it passes by reading. They also stand for tree `2cd9848e`, which changes only the sentences on a
+which failed check 3 before, now passes it. They also stand for tree `2cd9848e`, which changes only the sentences on a
 bound of a data type; the input of this case holds no such bound.
 
 The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for trees `354770ab` and
@@ -122,27 +120,23 @@ the system imposes, and change nothing else. The input of this case holds no suc
 Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
 reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being
 `result.md` and `result-2.md`. All four results pass all fifteen checks by reading, including checks 2 to 7 and 9 that
-the controls `before-opus.md` and `before-sonnet.md` fail. `check.py` fails check 7 for Opus r1, whose message quotes
-the meeting's question and then answers it with the proposed Bug. Every record states the guarantee in **Context** with
-the base image's README as its source, and none has a rule for the chart volumes, which each Bug carries. The results
-below ran while the text named log records and volumes among its examples; they no longer stand for the current text.
+the controls `before-opus.md` and `before-sonnet.md` fail. Every record states the guarantee in **Context** with the
+base image's README as its source, and none has a rule for the chart volumes, which each Bug carries. The results below
+ran while the text named log records and volumes among its examples; they no longer stand for the current text.
 
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
-all 15 checks. `check.py` fails r1 on check 5, whose message proposes the issue under the heading "**Proposed Bug —
-Restore private CA loading in the token-gate image**"; it passes by reading. Tree `e968671c` changes from `e9c0265c`
-only the wording of the **Precedence** sentence on the rules a change replaces, and keeps what it asks, so the results
-below that stand for `e9c0265c` stand for it as well.
+all 15 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a
+change replaces, and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
 
 Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
 `sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
 `ee110b87`, five results pass all fifteen checks. Terra r1 fails check 3: its R2 says that token-gate trusts a CA
 mounted under `/tmp/cert`, which turns the base image's guarantee into a rule the image cannot meet until the entrypoint
-is fixed. `check.py` also fails terra r1 on check 13, whose rule refuses "TLS 1.1 or older": the same requirement
-without the string "1.2", which passes by meaning. These results also stand for tree `e9c0265c`, which
-changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
-mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
-of these cases holds a chosen diagnostic wording or a link in the user's notes.
+is fixed. These results also stand for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the
+code that leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting sentence
+on the user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a link in
+the user's notes.
 
 Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells
@@ -150,10 +144,8 @@ the code no rule, and "Confirmation and implementation notes" gives no rule to a
 of another rule. The CI job that starts the Compose example and calls `GET /ready` is a decision about how the system is
 tested, not a test of another rule, so it has to stay a rule, as do the 401 rules and the TLS 1.2 rule. All four results
 pass all fifteen checks by meaning, and each keeps the CI job as a rule; the entrypoint, the certificates, and the chart
-volumes get no rule. `check.py` fails the TLS check for Opus r1 on the marker: its rule makes the handshake fail where
-the server offers only TLS 1.1 or older, which is the same requirement without the string "1.2". These results also
-stand for tree `36fdf375`, which only rewords the retelling item of "What belongs in an ADR"; the input of this case
-holds no type maximum and no log text.
+volumes get no rule. These results also stand for tree `36fdf375`, which only rewords the retelling item of "What
+belongs in an ADR"; the input of this case holds no type maximum and no log text.
 
 Runs of 2026-11-16 on tree `eac39b10`, an earlier tree of this change, passed all fifteen checks in all four results;
 the results above replace them.
