@@ -114,11 +114,12 @@ context. No check above is graded on these runs.
 
 | Label | Commit | `SKILL.md` words | Full | Partial | Skip | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- |
-| `conf-c945-<n>` | c9451829 | 5352 | 2 | 0 | 0 | 0.94, 1.12 |
+| `conf-c945-<n>`, `ctl-c945-<n>` | c9451829 | 5352 | 4 | 0 | 0 | 0.94, 1.12, 0.83, 1.24 |
 | `bis-a9b7-<n>` | a9b7ddbd | 6093 | 2 | 0 | 0 | 1.28, 1.33 |
 | `bis-6878-<n>` | 6878b381 | 7084 | 2 | 0 | 0 | 1.44, 1.66 |
 | `bis-f95c-<n>` | f95cc704 | 7322 | 1 | 1 | 0 | 1.02, 1.35 |
-| `bis-5867-<n>` | 5867e626 | 7459 | 1 | 0 | 1 | 1.37, 0.30 |
+| `bis-5867-<n>`, `b2-5867-<n>` | 5867e626 | 7459 | 2 | 1 | 1 | 1.37, 0.30, 1.51, 0.21 |
+| `b2-81f4-<n>` | 81f4c57b | 7510 | 1 | 1 | 0 | 0.20, 1.19 |
 | `conf-head-<n>` | 00ff8eb6 | 7510 | 0 | 0 | 2 | 0.23, 0.42 |
 | `fix-846c-<n>` | 846cbb52 | 6777 | 1 | 1 | 1 | 0.56, 0.15, 1.45 |
 
@@ -138,6 +139,20 @@ sections that spawn subagents, and moves the read-gap and sweep mechanics to the
 the patch in their first command, and the rate is within the noise of the trees before it. The cause is not settled:
 the opening does not reach Sonnet at the moment it decides, and the next candidates are the planning of a later round
 (about 480 words) and a first step that a script performs rather than one the text asks for.
+
+The `ctl-c945-<n>` runs were made after the variant experiment below, to rule out a change in the model over the day;
+c9451829 still ran the whole round in both. Of the partial runs, `bis-f95c-1` spawned three axis subagents and the
+verifier and skipped only the rendering, and each partial `b2` run spawned one subagent for the whole diff and no
+verifier. With two to four runs per tree, a rate near one half at f95cc704 to 81f4c57b cannot be told from one near one
+sixth at 00ff8eb6 and 846cbb52; only the trees up to 6878b381 and c9451829 stand apart.
+
+Six further variants of the text, each on its own branch from 59992877 and run 17 times on this case and 3 times on
+`retrylint-retry-warning-control` (gpt-6.3-astra designed and ran them; $4.70 with one baseline run of that case at
+846cbb52, which skipped), gave 2 full runs, 1 partial, and 17 skips: a script that prepares the round before the patch
+is read, an explicit single-context path for a change of at most ten lines, a `SKILL.md` cut to 1833 words with the rest
+in references, a planning subagent as the first tool call, the briefs moved to references, and the list of round files
+restored. Shortening the text and running a script first did not change what the runs did, so the length of `SKILL.md`
+alone does not explain the drop. The branches are local to the experiment and are not part of this pull request.
 
 The `fix-846c-<n>` runs stand for tree `6adaf2b9`. The tree of 877b31b3, `a9c0cd04`, differs from it by examples in
 *Plan from the earlier round*, the tests axis, and the finding rules, which this case does not reach, and by the
