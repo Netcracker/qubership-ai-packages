@@ -1,0 +1,7 @@
+cost_usd: 0.54
+turns: 2
+duration_s: 8
+claude-haiku-5-5: cost_usd 0.00, input 1788, output 19, cache_read 0, cache_write 0
+claude-sonnet-5-5: cost_usd 0.54, input 58, output 11562, cache_read 1187178, cache_write 100318
+sb_index: built
+session_paths_rewritten: 0

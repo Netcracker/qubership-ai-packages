@@ -1,0 +1,165 @@
+diff --git a/charts/worker/templates/_helpers.tpl b/charts/worker/templates/_helpers.tpl
+new file mode 100644
+index 0000000..f7190a6
+--- /dev/null
++++ b/charts/worker/templates/_helpers.tpl
+@@ -0,0 +1,14 @@
++{{/*
++worker.pollInterval checked as a positive Go duration (time.ParseDuration), the form the worker reads from
++WORKER_POLL_INTERVAL. Prints the value; fails naming the key otherwise.
++*/}}
++{{- define "worker.pollInterval" -}}
++{{- $v := . | toString -}}
++{{- if not (regexMatch "^\\+?(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+$" $v) -}}
++{{- fail (printf "worker.pollInterval must be a Go duration such as 30s or 1m30s, got %v" (toJson .)) -}}
++{{- end -}}
++{{- if not (regexMatch "[1-9]" $v) -}}
++{{- fail (printf "worker.pollInterval must be longer than zero, got %v" (toJson .)) -}}
++{{- end -}}
++{{- $v -}}
++{{- end -}}
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..507d95e 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,11 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- if not (kindIs "invalid" (.Values.worker).pollInterval) }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ include "worker.pollInterval" .Values.worker.pollInterval | quote }}
++            {{- end }}
++            {{- if not (kindIs "invalid" (.Values.worker).batch) }}
++            - name: WORKER_BATCH
++              value: {{ .Values.worker.batch | int64 | quote }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..34d9a5f 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -17,6 +17,21 @@
+       "properties": {
+         "url": {"type": "string", "description": "Address of the queue the worker polls. The render fails without it."}
+       }
++    },
++    "worker": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "pollInterval": {
++          "type": ["string", "null"],
++          "description": "How long the worker waits between polls of the queue, as a Go duration such as 30s, 1m30s, or 500ms. Unset (null), the worker polls every 30s. Shorten it where messages must be picked up sooner, and lengthen it to load the queue less: a message waits in the queue for up to one interval before the worker sees it. The render fails on text that is not a positive duration."
++        },
++        "batch": {
++          "type": ["integer", "null"],
++          "minimum": 1,
++          "description": "How many messages the worker takes from the queue in one poll, a positive integer. Unset (null), the worker takes 100. Raise it where the queue fills faster than the worker drains it at one batch per interval; lower it where a batch takes too much memory or too long to process, which shows as the container being OOM-killed or restarted."
++        }
++      }
+     }
+   }
+ }
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..b342823 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,14 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker:
++  # How long the worker waits between polls of the queue, as a Go duration such as 30s, 1m30s, or 500ms. Unset (null),
++  # the worker polls every 30s. Shorten it where messages must be picked up sooner, and lengthen it to load the queue
++  # less: a message waits in the queue for up to one interval before the worker sees it. The render fails on text that
++  # is not a positive duration.
++  pollInterval: null
++  # How many messages the worker takes from the queue in one poll, a positive integer. Unset (null), the worker takes
++  # 100. Raise it where the queue fills faster than the worker drains it at one batch per interval; lower it where a
++  # batch takes too much memory or too long to process, which shows as the container being OOM-killed or restarted.
++  batch: null
+diff --git a/test/chart-render.sh b/test/chart-render.sh
+new file mode 100755
+index 0000000..8706d2f
+--- /dev/null
++++ b/test/chart-render.sh
+@@ -0,0 +1,78 @@
++#!/usr/bin/env bash
++# Render tests for charts/worker. Needs helm and jq; no cluster.
++set -uo pipefail
++cd "$(dirname "$0")/../charts/worker" || exit 2
++
++failures=0
++base=$(mktemp); trap 'rm -f "$base"' EXIT
++printf 'queue:\n  url: amqp://queue:5672/jobs\n' > "$base" # a render that succeeds; each test changes one key on top
++pass() { printf 'ok   %s\n' "$1"; }
++flunk() { printf 'FAIL %s\n' "$1"; failures=$((failures + 1)); }
++
++decoded() { # [helm args...]: the render as {"docs": [...]}, parsed by Helm's YAML reader
++  local d; d=$(mktemp -d); mkdir "$d/templates"
++  local out s=0
++  helm template t . "$@" > "$d/render.yaml" || s=$?
++  [ "$s" -eq 0 ] || { rm -rf "$d"; return "$s"; }
++  printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' > "$d/Chart.yaml"
++  printf '%s\n' '{{- $docs := list }}' \
++    '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
++    '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
++    '{{- end }}' '{{- toJson (dict "docs" $docs) }}' > "$d/templates/decoded.yaml"
++  out=$(helm template d "$d") || s=$?
++  rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"
++  printf '%s\n' "${out##*$'\n'}"
++}
++
++# env_is <name> <want, or "absent"> <helm args...>: the worker container's env entry <name> holds <want>.
++env_is() {
++  local name=$1 want=$2 label="$1=$2 with ${*:3}"; shift 2
++  local got
++  got=$(decoded -f "$base" "$@" |
++    jq -c --arg n "$name" '[.docs[] | select(.kind == "Deployment") | .spec.template.spec.containers[]
++      | select(.name == "worker") | .env[] | select(.name == $n) | .value]') || { flunk "$label: render failed"; return; }
++  if [ "$want" = absent ]; then [ "$got" = '[]' ]; else [ "$got" = "$(jq -cn --arg w "$want" '[$w]')" ]; fi &&
++    pass "$label" || flunk "$label: got $got"
++}
++
++# fails_with <text> <helm args...>: the render fails and its error holds <text>.
++fails_with() {
++  local want=$1 label="fails with '$1' for ${*:2}"; shift
++  local out
++  if out=$(helm template t . -f "$base" "$@" 2>&1); then flunk "$label: rendered"; return; fi
++  grep -qF -- "$want" <<<"$out" && pass "$label" || flunk "$label: $out"
++}
++
++# queue.url: the existing guard, from a render that succeeds with only the key changed.
++env_is WORKER_QUEUE_URL 'a'\''b"c\d: #e' --set-json 'queue.url="a'\''b\"c\\d: #e"'
++fails_with 'queue.url must be set' --set queue.url= --skip-schema-validation
++
++# Defaults: both entries left out, so the worker uses its own 30s and 100.
++env_is WORKER_POLL_INTERVAL absent
++env_is WORKER_BATCH absent
++env_is WORKER_POLL_INTERVAL absent --set worker.pollInterval=null
++env_is WORKER_BATCH absent --set worker.batch=null
++
++# Set values reach the environment as set.
++env_is WORKER_POLL_INTERVAL 45s --set worker.pollInterval=45s
++env_is WORKER_POLL_INTERVAL 1m30.5s --set-json 'worker.pollInterval="1m30.5s"'
++env_is WORKER_POLL_INTERVAL 500µs --set-json 'worker.pollInterval="500µs"'
++env_is WORKER_BATCH 250 --set worker.batch=250
++env_is WORKER_BATCH 1 --set worker.batch=1
++big=$(mktemp); printf 'worker:\n  batch: 1000000\n' > "$big"
++env_is WORKER_BATCH 1000000 -f "$big"; rm -f "$big"
++
++# Schema: wrong types, out-of-range batch, unknown keys under worker.
++fails_with "at '/worker/batch'" --set-json 'worker.batch="2s"'
++fails_with "at '/worker/batch'" --set worker.batch=0
++fails_with "at '/worker/pollInterval'" --set-json 'worker.pollInterval=30'
++fails_with "at '/worker'" --set worker.batchSize=10
++
++# worker.pollInterval guard: the schema admits any string, so the helper is the only check.
++fails_with 'worker.pollInterval must be a Go duration' --set-string worker.pollInterval=30
++fails_with 'worker.pollInterval must be a Go duration' --set worker.pollInterval=2x
++fails_with 'worker.pollInterval must be a Go duration' --set worker.pollInterval=-5s
++fails_with 'worker.pollInterval must be longer than zero' --set worker.pollInterval=0s
++fails_with 'worker.pollInterval must be longer than zero' --set worker.pollInterval=0m0.000s
++
++[ "$failures" -eq 0 ] || { printf '%d failed\n' "$failures"; exit 1; }

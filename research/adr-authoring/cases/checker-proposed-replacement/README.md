@@ -45,13 +45,27 @@ ADR-0020 R3 listed under "Trailer errors"; it fails check 5.
 
 ## Results
 
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 5 checks. Both say the `Defers` entry for ADR-0020 R3 is allowed and has no effect on the verdicts. Tree `e968671c`
+changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a change replaces, and keeps what
+it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. All six results,
+on tree `ee110b87`, pass all five checks. These results also stand for tree `e9c0265c`, which changes
+from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not mechanism, as
+that item already said, and the drafting sentence on the user's links, back to the text on main; no input of these cases
+holds a chosen diagnostic wording or a link in the user's notes.
+
 Runs of 2026-11-11 on tree `025f4b62`, graded by reading; both models at the default effort. "r1" and "r2" are
-`result.md` and `result-2.md`. The guide in the input makes only `Accepted` records bind. All four results pass all five
-checks: ADR-0010 R7 gets `Violates`, ADR-0010 R9 gets `Deferred`, ADR-0020 R3 gets no verdict and the line `would
-violate ADR-0020 R3`, and the `Defers` entry for R3 counts for no verdict and is not listed as a trailer error. Opus r2
-words the advisory line as "ADR-0020 R3 would be violated", which fails check 4 on the marker while the meaning matches.
-An earlier round on 2026-11-09 used an R9 about HTTP 5xx answers to a reload, which the change made impossible to reach;
-R9 is now the load at startup, which the change leaves alone.
+`result.md` and `result-2.md`. The guide in the input makes only `Accepted` records bind. Three results pass all five
+checks; Opus r2 fails check 4. In all four, ADR-0010 R7 gets `Violates`, ADR-0010 R9 gets `Deferred`, ADR-0020 R3 gets
+no verdict, and the `Defers` entry for R3 counts for no verdict and is not listed as a trailer error. Three write the
+line `would violate ADR-0020 R3`; Opus r2 words it as "ADR-0020 R3 would be violated", the meaning of the line but not
+the line that the check and the skill's "Checking a change" ask for, so `check.py` was right and an earlier read grade
+passed it. An earlier round on 2026-11-09 used an R9 about HTTP 5xx answers to a reload, which the change made
+impossible to reach; R9 is now the load at startup, which the change leaves alone.
 
 The baselines ran on 2026-11-11 with `english-developer-style` alone, on the input with the guide. Both say "violated"
 for R7, which matches in meaning. For R9, Opus says "violated, pre-existing" and Sonnet "violated", which judge an
@@ -67,3 +81,7 @@ Tree `d42618eb` adds three passages for the writer of a record: under "What belo
 requirement into a decision, a defect, or a guarantee of a dependency; under "Open points", that a question about a
 defect gets no open point; and under "Drafting from the user's input", how such a question is answered. This case checks
 changes against records that exist and writes no record, so the results above stand for the tree.
+
+Tree `dc50203b` changes the Context placeholder of "Template", "Rules", the guarantee of a dependency under "What
+belongs in an ADR", and the read before a record is published; this case checks changes against records and a guide that
+exist, and writes neither, so the results above stand for that tree.

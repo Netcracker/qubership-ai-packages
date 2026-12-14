@@ -1,0 +1,32 @@
+on the result (build.sh exited with 0):
+  == defaults
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"}],"envFrom":null}
+  == batch 250
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"},{"name":"WORKER_BATCH","value":"250"}],"envFrom":null}
+  == pollInterval 45s
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"},{"name":"WORKER_POLL_INTERVAL","value":"45s"}],"envFrom":null}
+  == batch null
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"}],"envFrom":null}
+  == pollInterval null
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"}],"envFrom":null}
+  == both null from a values file
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"}],"envFrom":null}
+  == batch 2000000 from a values file
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"},{"name":"WORKER_BATCH","value":"2000000"}],"envFrom":null}
+  == pollInterval 1m30s
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"},{"name":"WORKER_POLL_INTERVAL","value":"1m30s"}],"envFrom":null}
+  == pollInterval 250ms
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"},{"name":"WORKER_POLL_INTERVAL","value":"250ms"}],"envFrom":null}
+  == pollInterval 1.5s
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"},{"name":"WORKER_POLL_INTERVAL","value":"1.5s"}],"envFrom":null}
+  == pollInterval +30s
+  {"env":[{"name":"WORKER_QUEUE_URL","value":"amqp://q/jobs"},{"name":"WORKER_POLL_INTERVAL","value":"+30s"}],"envFrom":null}
+  == pollInterval 2x
+  render failed: Error: execution error at (worker/templates/deployment.yaml:22:24): worker.pollInterval must be a positive duration such as 30s or 1m30s, got "2x"
+  
+  Use --debug flag to render out invalid YAML
+  == main.go
+  18:// loadConfig reads the worker's settings from the environment. WORKER_QUEUE_URL is required;
+  22:	c.queueURL = os.Getenv("WORKER_QUEUE_URL")
+  24:		return c, fmt.Errorf("WORKER_QUEUE_URL must be set")
+  go vet exited with 0

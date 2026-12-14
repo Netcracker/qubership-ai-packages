@@ -14,11 +14,13 @@ A case directory may hold two files that change the run:
   skill's own user, such as the agent that writes code under an ADR.
 - `prompt-baseline.md`: with `skills` present, --baseline answers this prompt
   with the same skills, so the baseline differs from the run only in the input
-  the skill under test produces.
+  the skill under test produces. In a repository workspace without `skills`,
+  --baseline answers it with the companion skills alone, since prompt.md
+  names the skill under test by its <skill> path; there the file is required.
 
-Without `prompt-baseline.md`, --baseline reads the companion skills alone,
-which shows what a check catches when the skill under test is absent. A
-`skills` file that names no skill is refused.
+Outside a repository workspace, without `prompt-baseline.md`, --baseline
+reads the companion skills alone, which shows what a check catches when the
+skill under test is absent. A `skills` file that names no skill is refused.
 
 Usage:
 
@@ -48,6 +50,10 @@ ignore-artifacts file uses Git ignore patterns.
 
 `--workspace repository` tests a patched base or a tagged fix checkout.
 It records the session's diff and the build output on the fix and the base.
+A case with neither `tag` nor `change.patch` is a task on the base itself:
+the session starts at `base`, and build.sh runs once, on the result.
+build.sh gets the checkout as its argument and the root of this repository
+as SKILL_CASE_REPO, which the session does not see.
 Use `--gradle-tests CONFIG` to run Java test classes and summarize Gradle's
 XML reports.
 `--workspace review` reads repo, base, and head, and writes the review and
@@ -476,6 +482,8 @@ class Plan:
                 baseline = False
         else:
             read_skills = [args.skill]
+            if baseline and args.workspace == "repository":
+                prompt = case_dir / "prompt-baseline.md"
         self.prompt = prompt
         self.read_skills = [] if baseline else read_skills
         self.records_tree = bool(args.rev) and not baseline and prompt.name == "prompt.md"
@@ -765,12 +773,14 @@ CODEX_SHELL_STARTUP = ("ZDOTDIR", "BASH_ENV", "ENV")
 
 
 def claude_env() -> dict[str, str]:
-    """Return the environment of a claude session: the runner's, without CLAUDE_CODE_EFFORT_LEVEL.
+    """Return the environment of a claude session: the runner's, without CLAUDE_CODE_EFFORT_LEVEL and SKILL_CASE_REPO.
 
-    An exported value then does not override the --effort the runner passes,
-    which the result directory names.
+    An exported effort then does not override the --effort the runner passes,
+    which the result directory names, and an exported SKILL_CASE_REPO, which
+    only build.sh gets, does not show the session where the skills live.
     """
-    return {name: value for name, value in os.environ.items() if name != "CLAUDE_CODE_EFFORT_LEVEL"}
+    return {name: value for name, value in os.environ.items()
+            if name not in ("CLAUDE_CODE_EFFORT_LEVEL", "SKILL_CASE_REPO")}
 
 
 # The author and committer of a commit a codex session makes. Its empty HOME holds no Git configuration, and Git
@@ -1018,7 +1028,9 @@ def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, 
         (work / "out" / SKILL_TREE).write_bytes(plan.skill_tree)
     for name, tree in plan.companion_trees.items():
         (work / "out" / name).write_bytes(tree)
-    if args.workspace == "repository":
+    if args.workspace == "repository" and not plan.read_skills:
+        prompt = plan.prompt.read_bytes()
+    elif args.workspace == "repository":
         skill = os.fsencode(shown / "skills" / plan.read_skills[0].name)
         prompt = plan.prompt.read_bytes().replace(b"<skill>", skill)
     elif args.workspace == "review":
@@ -1319,11 +1331,16 @@ def make_plan(args: argparse.Namespace, repo: Repository) -> Plan:
             plan.companion_trees = {f"skill-tree-{skill.name}": b"" for skill in args.companion}
             plan.results += list(plan.companion_trees)
     elif args.workspace == "repository":
-        if len(plan.read_skills) != 1:
+        if len(plan.read_skills) > 1 or not plan.read_skills and plan.prompt.name == "prompt.md":
             raise Refusal("A repository workspace needs one skill for the <skill> path in prompt.md")
-        required = ["repo", "base", "production-paths"]
-        if not (case_dir / "tag").is_file():
-            required += ["change.patch", "change-message.txt"]
+        if not plan.prompt.is_file():
+            kind = "a repository baseline" if plan.prompt.name == "prompt-baseline.md" else "a repository workspace"
+            raise Refusal(f"{plan.prompt} is required for {kind}")
+        required = ["repo", "base"]
+        if (case_dir / "tag").is_file():
+            required.append("production-paths")
+        elif (case_dir / "change.patch").is_file() or (case_dir / "change-message.txt").is_file():
+            required += ["change.patch", "change-message.txt", "production-paths"]
         if args.gradle_tests is None:
             required.append("build.sh")
         for name in required:
@@ -1845,7 +1862,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         except ValueError as error:
             sys.exit(f"{args.harness} printed no JSON: {error}")
         if args.workspace == "repository":
-            collect_repository(work / CASE_INPUTS, work, session, args.out_name, gradle)
+            collect_repository(work / CASE_INPUTS, work, session, args.out_name, gradle, repo.root)
         if args.workspace in ("review", "fixtures"):
             rewritten = rewrite_session_paths(work, session_results(work, args, plan), plan.session_skills)
             with (work / "out" / "run.txt").open("a", encoding="utf-8") as stream:

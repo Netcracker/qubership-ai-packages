@@ -43,14 +43,25 @@ how a case is named. A file covers one major version and assumes the latest mino
 a test is written differently under each. Every failure message a file quotes is measured and recorded in
 `research/test-authoring/framework_output.md`.
 
+## Scripts a skill ships
+
+A new script that a skill ships for the agent to run, where the script parses or computes, such as a check or a report,
+is one `.mjs` file under the skill's `scripts/` directory that imports only Node's built-in modules, such as `node:fs`,
+`node:path`, and `node:process`, so that `node <script>` runs it with no install step. Node is more often present on a
+machine that runs an agent, and at a predictable version, than a given Python with the packages a script needs, and a
+shell script depends on the shell and on whether the system tools are BSD or GNU. A few calls of a CLI the task already
+uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the runtime that has one.
+The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
+`node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
+
 ## Testing a skill against its cases
 
 A skill can have regression cases under `research/<package>/cases/<case>/`: the input in `prompt.md` (frozen notes, or
-the task for a repository pinned at a tag), the output of each model and effort under `<model>-<effort>/` (`result.md`,
-or `result.diff` for a change to a repository: the change is the skill's output, and the files it touches belong to the
-repository, not to the case), and a `README.md` with the checks the output has to pass and the way to run the case. The
-cases stay out of `agent-packages/<package>/`, because `apm install` copies the whole package directory into every
-consumer's `apm_modules/`.
+the task for a repository pinned at a tag or a commit), the output of each model and effort under `<model>-<effort>/`
+(`result.md`, or `result.diff` for a change to a repository: the change is the skill's output, and the files it touches
+belong to the repository, not to the case), and a `README.md` with the checks the output has to pass and the way to run
+the case. The cases stay out of `agent-packages/<package>/`, because `apm install` copies the whole package directory
+into every consumer's `apm_modules/`.
 
 - **Run the skill as a consumer gets it.** Copy the skill at the revision under test to a directory outside the
   checkout, and start the session outside the checkout too. A session that reads the skill inside the checkout also
@@ -72,9 +83,12 @@ consumer's `apm_modules/`.
   for every case; a checklist item, a table row, or a worked example counts as the section whose rule it restates. A
   case whose input never reaches the changed rule needs no run either, such as a case whose change adds no instruction
   when the rule governs the table of added instructions: write in its `README.md` the tree its results now stand for and
-  why the change does not reach it. Commit the results with the change, and say in the pull request which cases ran and
-  why the others did not. A change to a case's checks re-runs its snippet over the committed results; a change to its
-  `prompt.md` re-runs the case.
+  why the change does not reach it. For each instruction the change adds, or alters in what it asks or when it applies,
+  find an input the runner can run and a check that fails on every run before the change and passes on every run after
+  it in at least one target-model cell, at the run counts below. Commit the results with the change, and say in the pull
+  request which cases ran and why the others did not. Where the runner cannot run any input on which an instruction
+  applies, name the instruction in the pull request and say why, instead of supplying that check. A change to a case's
+  checks re-runs its snippet over the committed results; a change to its `prompt.md` re-runs the case.
 - **A version bump alone re-runs nothing.** The cases are there to catch regressions, and the rule above already
   re-runs every case a change can reach. A model with no results yet runs every case its harness runs: a `codex` model,
   every Codex case.
@@ -95,6 +109,14 @@ consumer's `apm_modules/`.
 - **A failed check goes through `agent-instruction-authoring` rule *Name the class before fixing a failed case* before
   the skill text changes,** and the change through its rules *Check a change where it should not fire* and *Review a
   change without the case* before it is committed.
+- **Judge a finding against a skill by the runs the skill gets.** A skill runs on the inputs and in the environments its
+  description and steps name, and otherwise in an ordinary developer environment: a usual repository and build,
+  checked out directly or as a linked worktree, with git and the build tool at their default settings. Reject a review
+  finding whose only failing input is one no such run feeds the skill, such as an unusual git option, a rare repository
+  layout, two unlikely conditions at once, or an interruption inside one narrow window of the session, and give the
+  reason in the pull request description. This holds for any review of skill text, such as a cross-review, a
+  final-review, or an `agent-instruction-authoring` check. A review round whose findings are all of this kind ends that
+  review loop; the steps under *Before publishing* still apply.
 - **Grade every check by reading the result, not by the snippet's count,** and say in the commit message which checks
   each result fails, which cases improved or got worse, and what you ran.
 - **Commit results and draw conclusions from the target models, at least two runs per cell, at the runner's default
@@ -123,5 +145,5 @@ consumer's `apm_modules/`.
 - **A `<model>/` or `results/<arm>-<model>/` directory is legacy:** it holds Claude runs made before the runner
   named the effort, and no run is added to it. A commit that re-runs a case at the default effort may delete the
   legacy results the new runs replace, and then updates the lines of the case's `README.md` that cite them.
-- **Before publishing,** run `make check` and `make check-descriptions`, and run `final-review` in a fresh session
-  over the change.
+- **Before publishing,** run `make check` and `make check-descriptions`, `make test-node` for a package that ships a
+  script, and `final-review` in a fresh session over the change.

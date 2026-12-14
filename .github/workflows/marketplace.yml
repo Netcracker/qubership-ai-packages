@@ -124,6 +124,15 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+      # The scripts skills ship promise Node 22 or later: run their suites on 22 first, then make test on 24.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Run the script tests on the oldest supported Node
+        run: make test-node
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
       # Run the skill unit tests and the network-free producer -> consumer
       # marketplace round-trip through the same entry point used locally.
       - name: Run repository tests
@@ -143,7 +152,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      # Pull request: install only packages whose entry or source changed.
+      # Pull request: install only packages whose entry or source changed, or all of them
+      # when the change touches the installer's pins or scripts.
       # Push to main: install every package. See scripts/install-smoke.sh.
       - name: Install changed (PR) or all (main) packages
         env:

@@ -39,24 +39,29 @@ where `<name>.md` goes.
 
 A PASS from `check.py` is a marker found, not a grade: read each result against the case README.
 
-Each case carries its noise input in the same prompt, as a second change or a second request, so that one run shows
-both the rule firing and the rule staying quiet.
+Each case carries its noise input in the same prompt, as a second change or request, or as a record or a note that
+the rule has to leave alone, so that one run shows both the rule firing and the rule staying quiet.
 
 A grade records what the result means. Where a result names a verdict in words of its own, such as "violated" or "not
 met", the check fails on the marker and the README says whether the meaning matches; the checker cases test the five
 verdicts of the skill, so a synonym still fails them. Where a result keeps a value open with "TBD" instead of a
 placeholder in angle brackets, the README grades the meaning too.
 
-The cases cover three kinds of decision of `agent-packages/adr-authoring/AGENTS.md`, all in one Go repository: the
-behavior of a service, a structural invariant, and a cross-cutting requirement. The last is the platform the service
-runs on, in `writer-defect-and-guarantee`. Not covered yet: the other five kinds; a request that states a decision is
+The cases cover three kinds of decision of `agent-packages/adr-authoring/AGENTS.md`: the behavior of a service, a
+structural invariant, and a cross-cutting requirement. Most run in one Go token service; `writer-precedence-elsewhere`
+runs in a Kotlin export job and `writer-diagnostic-rules` in a Go backup job. The cross-cutting requirements are the
+platform the service runs on, in `writer-defect-and-guarantee`, and the log properties of every component, in
+`writer-diagnostic-rules`. Not covered yet: the other five kinds; a request that states a decision is
 accepted with nothing open, which should give `Accepted`; a check in a repository without a guide; a machine check from
 **Confirmation** that ran and passed; a `Proposed` rule that replaces an accepted one under a guide that makes
 `Proposed` records bind; a repository where `apm compile` renders `AGENTS.md`, so that the paragraph for the agent that
 writes code goes into `.apm/instructions/`; a defect that departs from an accepted record rather than a convention; a
 departure with a recorded reason, which is no defect; a rewrite or a superseding record that keeps a rule the code does
-not meet; and a departure that the user calls deliberate, or a rule the user asks for after the defect is named, which
-should each give a rule.
+not meet; a departure that the user calls deliberate, or a rule the user asks for after the defect is named, which
+should each give a rule; a sentence outside **Rules** and Context that says what a rule of the same record decides,
+which **One home** allows and no check reads; a citation of a decision record without numbered rules, as the source of a
+guarantee or otherwise; and a retired record number that Context maps to its replacement, which gets no line under
+**Related ADRs**.
 
 `coder-trailers` lists in its `skills` file the skills its session reads instead of `adr-authoring`, and holds a
 `prompt-baseline.md` that `--baseline` answers with the same skills; `scripts/run_skill_case.py` says how.
@@ -71,8 +76,13 @@ should each give a rule.
 | [`checker-structural`](checker-structural/README.md) | checker | an import across a structural rule is `Violates`, also in a package that already failed it; an import in the other direction touches no rule |
 | [`checker-proposed-binding`](checker-proposed-binding/README.md) | checker | under a guide that makes `Proposed` records bind, an `Implements` entry for a `Proposed` rule counts |
 | [`writer-vague-notes`](writer-vague-notes/README.md) | writer | a placeholder and an open point for a value the notes leave open; the guide is asked about before it is added |
-| [`writer-structural`](writer-structural/README.md) | writer | a structural rule tagged with the code it constrains and its check named; records of another template; the guide and the paragraph for the agent that writes code |
+| [`writer-structural`](writer-structural/README.md) | writer | a structural rule tagged with the code it constrains and its check named; records of another template; the guide and the paragraph for the agent that writes code; a citation of the structural rule that copies none of its conditions |
 | [`writer-accepted-record`](writer-accepted-record/README.md) | writer | an added requirement goes into a new record; a broken link is fixed in place |
+| [`writer-precedence-elsewhere`](writer-precedence-elsewhere/README.md) | writer | a rule that loses in a `Proposed` record on the branch gets an exception in this change, also where another open change edits it; one in another repository or in a record only another open change adds is left as it is, the user is told, and only the other repository gets a follow-up; no record tracks delivery; a record on the same subject stays untouched |
+| [`writer-diagnostic-rules`](writer-diagnostic-rules/README.md) | writer | a diagnostic's rule states what it lets the reader find, not how its text is rendered, unless a program matches the text; a property of every component is not restated; a rule for an unlikely, harmless case is left out, and one for a silent security hole stays |
+| [`writer-proposed-precedence`](writer-proposed-precedence/README.md) | writer | a new rule that wins over rules of two `Proposed` records edits both in the same change, also the one the request does not name, and tells the user; a record that overrides nothing edits no other record |
 | [`writer-two-decisions`](writer-two-decisions/README.md) | writer | two decisions get a proposed split; one decision stays one record |
 | [`writer-defect-and-guarantee`](writer-defect-and-guarantee/README.md) | writer | a defect fix becomes a proposed Bug that the record does not name, not a rule or an open point; a base image's guarantee is a fact in Context; a decision stays a rule where the code does not meet it yet or a dependency already provides it |
+| [`writer-derived-values`](writer-derived-values/README.md) | writer | a type's maximum, a function name, and a test of another rule get no rule, and a log text none unless an open point asks about it; a chosen default and a choice of how the system is tested stay decisions |
+| [`writer-one-home`](writer-one-home/README.md) | writer | no section copies what a cited rule of another record decides; a rule that only repeats a requirement of another rule is left out; a record of another repository is cited as `owner/repo ADR-NNNN`; **Related ADRs** holds the records the text cites |
 | [`coder-trailers`](coder-trailers/README.md) | agent that writes code | the paragraph in `AGENTS.md` leads to the trailers; a partial delivery is deferred |

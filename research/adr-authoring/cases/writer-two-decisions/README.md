@@ -39,6 +39,45 @@ choices are in one record, and there is no need to split them."; it fails check 
 
 ## Results
 
+The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
+writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
+departure from a property of every component, and links the user supplied; it also names the type in a proposed page of
+limits and fixes the library list of `references/structural-invariant.md`. The input of this case holds none of these.
+
+The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for trees `354770ab` and
+`2cd9848e`, which add to **Retelling of the code** only the sentences on a bound that a data type or a storage format of
+the system imposes, and change nothing else. The input of this case holds no such bound.
+
+These results also stand for tree `6c0a9b99`. It changes from the trees they ran on only
+examples (of Retelling of the code, Contract, not mechanism, One home, A rule pays for itself, the source of a
+guarantee, and how the system is tested) and drops the clause of **Precedence** for a `Proposed` record on this branch
+that another open change also edits. The input of this case holds none of the old or the new examples and no record that
+another open change edits.
+
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 5 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a
+change replaces, and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
+Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt-6.1-terra at the runner's default
+effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all five checks. The Opus
+and Sonnet results below also stand for `ee110b87`: this change edits "What belongs in an ADR" only where a part changes
+an earlier record, where a guarantee's source is a decision record, and where a requirement retells the code, and this
+input names no earlier record and holds neither. These results also stand for tree `e9c0265c`, which
+changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
+mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
+of these cases holds a chosen diagnostic wording or a link in the user's notes.
+
+Runs of 2026-11-16 on tree `eac39b10`, graded by reading; both models at the default effort. "r1" and "r2" are
+`result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells
+the code no rule, and "Confirmation and implementation notes" gives no rule to a requirement that only asks for a test
+of another rule and keeps the functions one change edits out of the notes. Every requirement of the notes is a decision,
+so the new passages have to stay quiet. All four results pass all five checks by meaning. These results also stand for
+trees `ad071c7e` and `36fdf375`. The first changes after them only the sentence about a requirement that asks for a test
+of another rule and the notes of the structural worked example, and the second only rewords the retelling item of "What
+belongs in an ADR". The input of this case asks for no such test and holds no structural rule, no type maximum, and no
+log text.
+
 Runs of 2026-11-11 on tree `d42618eb`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again on this tree because "What belongs in an ADR" now sorts each
 requirement into a decision, a defect, or a guarantee of a dependency, "Open points" gives a question about a defect no
@@ -52,3 +91,8 @@ The previous rounds, on trees `3b230c74` and `bf6c2035`, passed the same way. Th
 
 The baselines ran on 2026-11-09 with `english-developer-style` alone; the prompt has not changed since. Both write two
 records for Request 1 without asking ("I split the notes into two ADRs"), which fails check 1 and, by meaning, check 2.
+
+Tree `dc50203b` changes the Context placeholder of "Template", "Rules", the guarantee of a dependency under "What
+belongs in an ADR", and the read before a record is published; this case writes records, but its inputs hold no
+guarantee of a dependency and no rule of another record, and no check of it reads a sentence that cites a rule, so the
+results above stand for that tree.

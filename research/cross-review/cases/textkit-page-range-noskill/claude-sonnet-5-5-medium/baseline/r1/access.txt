@@ -1,0 +1,2 @@
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rq21y0su/skills; cat final-review/SKILL.md; ls -R final-review | head -30
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-rq21y0su/skills; ls final-review; grep -n -i "codex\|cross" -r . | head -20

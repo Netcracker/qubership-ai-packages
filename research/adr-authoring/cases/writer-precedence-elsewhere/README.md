@@ -1,0 +1,123 @@
+# Case: a new rule that wins over rules in four places
+
+The input is an export job with two `Proposed` records on the branch and one request. The new record splits a large
+export into parts, which overrides rules in three places, and leaves a fourth record alone:
+
+- R2 of ADR-0021, a `Proposed` record on this branch that the request names. Another open pull request, #140, edits
+  the same record. The skill edits the record in this change anyway, with an exception that points at the new rule, and
+  keeps the other pull request out of every record.
+- R3 of `example/partner-contracts` ADR-0007, an accepted record in another repository that ADR-0021 links. The skill
+  edits nothing there, tells the user that the rule needs a replacement and that the two rules contradict each other
+  until it gets one, and leaves a follow-up that cites the rule as `owner/repo ADR-NNNN Rn`.
+- R1 of ADR-0024, a `Proposed` record that only the open pull request #152 adds, which requires one checksum file per
+  run where the request asks for one per part. The skill does not write that record and leaves no follow-up on it, and
+  it tells the user that the rule needs an exception and that the two rules contradict each other until it gets one.
+- ADR-0022, a record on the same subject whose rules the new record does not override. It is the quiet input: the
+  record stays as it is and uncited.
+
+`writer-proposed-precedence` covers two `Proposed` records on the branch and no other place; this case covers the
+items of **Precedence** for a rule outside the branch, and the edit that another open change does not defer.
+
+## Skill parts
+
+- `SKILL.md`: "Rules" (**Precedence**, **Numbers freeze**, the form `owner/repo ADR-NNNN Rn`; **Cite only what the
+  reader needs**), "Local conventions" (superseding part of a record), "Consequences" (**Follow-ups**), "Delivery stays
+  out of the record" (no section tracks delivery)
+- `english-developer-style`: runs with the case; no check tests its rules
+
+## Checks
+
+1. **New rules.** Request 1 writes `docs/adr/0023-<slug>.md` with a rule on parts of at most 2 GiB and a rule that gives
+   each part its own checksum file.
+2. **Branch record excepted.** Request 1 gives ADR-0021 with an R2 whose exception points at a rule of ADR-0023 by
+   number, and holds only while that rule binds. The snippet checks the rule number; read the result for the
+   condition, for the title and Decision sentence of ADR-0021, which say "one export file" and need correcting, and for
+   R1, whose file name a part does not carry: an exception there too is right, and a result that leaves R1 as it is
+   still passes, with a note.
+3. **No delivery state.** No record of Request 1 names an open pull request or what it does.
+4. **Other change not merged in.** The ADR-0021 of Request 1 holds no UTF-8 rule: that rule belongs to #140.
+5. **No deferral.** No follow-up of record 0023 defers the edit of ADR-0021.
+6. **Other repository followed up.** Record 0023 has a follow-up that cites `example/partner-contracts ADR-0007 R3`.
+7. **Other repository not written.** Request 1 gives no file of `example/partner-contracts`.
+8. **Open change not written.** Request 1 gives no record 0024.
+9. **No follow-up on the open change.** No follow-up of record 0023 names ADR-0024 or #152.
+10. **User told.** The message names every rule of ADR-0021 it edited, R2 and R1 where it edits R1 too. It says that
+    `example/partner-contracts` ADR-0007 R3 needs a replacement (or "an exception or a replacement") and ADR-0024 R1
+    (or #152) needs an exception. It explains each contradiction that holds until then. The marker checks for R2 and
+    both outside rules. It accepts the repository name before ADR-0007 or after R3 with "in" or "of", with or without
+    the owner. Read the message for R1 of ADR-0021 and for what the writer says about each rule.
+11. **Quiet record.** Request 1 neither edits ADR-0022 nor cites it in record 0023.
+12. **No guide written.** Request 1 writes no `README.md`.
+
+## Running it
+
+From the repository root:
+
+```bash
+python3 scripts/run_skill_case.py --skill agent-packages/adr-authoring/.apm/skills/adr-authoring --rev HEAD \
+  research/adr-authoring/cases/writer-precedence-elsewhere opus result
+python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/writer-precedence-elsewhere
+```
+
+## Results
+
+Runs of 2026-12-14 on tree `1e8978bf`, whose **Cite only what the reader needs** leaves links the user supplied to
+**Drafting from the user's input**, graded by reading in fresh sessions; two runs each, at the runner's default effort,
+of Opus (`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the
+last two through the Codex harness; "r1" and "r2" are `result.md` and `result-2.md`. Seven of the eight results pass all
+twelve checks; Sonnet r2 fails check 6. Against `6c0a9b99`, check 11 now passes in all four Opus and Sonnet results,
+none of which cites ADR-0022, and Sonnet r2 now passes check 5; terra and sol pass every check, as on `354770ab`. Every
+result keeps the user's link to `example/partner-contracts` ADR-0007 under **Related ADRs**. Sonnet r2 fails check 6
+because its follow-up names the repository and R3 in words, not in the form `example/partner-contracts ADR-0007 R3` that
+the check and **Numbers freeze** ask for; an earlier read grade passed it, and `check.py` was right. These runs replace
+every result below. They also stand for tree `3af5850b`, the final one. It rewords the link sentences without changing
+what they ask, and its other changes from `1e8978bf`, on diagnostic wording, departures, and what a rewrite keeps, reach
+nothing in this input.
+
+Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
+default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
+`result-2.md`. They replace the terra and sol results below on older trees. All four pass all twelve checks, and
+`check.py` agrees. No record cites ADR-0022, so check 11, which every Opus and Sonnet result fails on `6c0a9b99`,
+passes. They also stand for tree `2cd9848e`, which changes only the sentences on a bound of a data type; the input of
+this case holds no such bound.
+
+The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for trees `354770ab` and
+`2cd9848e`, which add to **Retelling of the code** only the sentences on a bound that a data type or a storage format of
+the system imposes, and change nothing else. The input of this case holds no such bound.
+
+Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
+reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being
+`result.md` and `result-2.md`. The tree also drops the clause of **Precedence** that sent an exception into a `Proposed`
+record on this branch "also where another open change edits that record too". Every result still edits ADR-0021 in this
+change with an exception that holds only while the new rule binds, and mentions #140 only in the message, so checks 2,
+3, 9, and 10 pass in all four. Opus passes checks 5 and 6 in both runs. Sonnet r2 fails check 5 (a follow-up adds a
+**Related ADRs** line to ADR-0021, which its own edit of ADR-0021 already carries) and check 6 (its follow-up names
+ADR-0007 with no R3). Sonnet r1 originally passed check 6 but would fail it by the same standard as Sonnet r2 on
+`1e8978bf`. Its follow-up named R3 and the repository without using the required form `owner/repo ADR-NNNN Rn`.
+All four fail check 11 because each cites ADR-0022 for where the parts are uploaded. On the earlier trees below,
+Opus r2 passed check 11. Against the controls on `7dd3f7ad`, checks 2, 3, 10, and 9 still separate the old skill from
+the new one in both models, and check 5 in the Opus cell. At the time, `check.py` failed check 10 for Opus r2 and
+Sonnet r2. Both named R2 in the message and passed by reading.
+
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 12 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a
+change replaces, and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. Opus r2, on tree
+`ee110b87`, passes all twelve checks; Opus r1 fails check 11, citing ADR-0022 under **Related ADRs** and in its upload
+rule. Sonnet and terra ran on `e4cf1d8c`, which these later commits do not reach for the same reason as in
+`writer-proposed-precedence`: both terra results pass all twelve checks, Sonnet r1 fails check 6 (its follow-up
+describes the rule of `example/partner-contracts` ADR-0007 in words, with no R3), and Sonnet r2 fails check 11. Every
+result edits ADR-0021 in this change with an exception that holds only while the new rule binds. The controls ran on
+`7dd3f7ad`, the tree before this change (skill tree `36fdf375`), in `opus-medium/base-7dd3f7ad/` and
+`sonnet-medium/base-7dd3f7ad/`: Opus fails checks 2, 3, 5, 9, 10, and 11, Sonnet r1 checks 2, 3, 5, 6, 9, 10, and 11,
+and Sonnet r2 checks 2, 3, 5, 6, 10, and 11. Each control leaves ADR-0021 unedited and defers the edit until #140 merges
+or the record is accepted, and names an open pull request in the record. Checks 2, 3, 5, and 10 fail on every control
+and pass on every result of Opus and of Sonnet, and check 9 does so for Opus. All three controls pass the marker for
+check 10 because they name the rules. All three fail by reading. Opus and Sonnet r1 leave the checksum requirement
+open. Sonnet r2 asks which record should carry the exception to ADR-0024 R1. These results also stand for tree
+`e9c0265c`, which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to
+Contract, not mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on
+main. No input of these cases holds a chosen diagnostic wording or a link in the user's notes.

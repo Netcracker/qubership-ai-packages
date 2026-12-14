@@ -1,0 +1,3 @@
+cost_usd: 0.98
+turns: 24
+duration_s: 271
