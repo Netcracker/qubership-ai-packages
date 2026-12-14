@@ -510,6 +510,108 @@ def no_defect(request):
     return check
 
 
+# writer-premises
+
+PREMISE_LINE = re.compile(r'^\s*[-*]\s*\*\*P(\d+)\*\*\s*\(([^)]*)\)\.?\s*(.*(?:\n(?![ \t]*(?:[-*]|\d+\.)\s)[ \t]+\S.*)*)',
+                          re.M)
+
+
+def req_record_0005(request):
+    def check(text):
+        recs = records(files(section(text, request)), '0005')
+        return result(bool(recs), recs[0][0] if recs else f'no record 0005 in {request}')
+    check.__name__ = f'{request.lower().replace("request ", "r")}_record_0005'
+    return check
+
+
+def r1_premises_entry(text):
+    block = heading_block(record_of(text, 'Request 1', '0005'), 'Premises')
+    entries = PREMISE_LINE.findall(block)
+    for num, rules_ref, body in entries:
+        flat = ' '.join(body.split())
+        if (re.search(r'\bR\d+\b', rules_ref) and 'INDEX_NOT_FOUND' in flat
+                and re.search(r'\b503\b|SEARCH_UNAVAILABLE', flat)):
+            return result(True, f'P{num} ({rules_ref}): {flat[:95]}')
+    return result(False, 'no P<n> (R<m>) premise naming INDEX_NOT_FOUND and 503/SEARCH_UNAVAILABLE')
+
+
+def r1_confirmation_p1_real_check(text):
+    block = heading_block(record_of(text, 'Request 1', '0005'), 'Confirmation')
+    m = re.search(r'^\s*[-*]\s*\*\*P1\*\*[^\n]*(?:\n(?![ \t]*(?:[-*]|\d+\.)\s)[ \t]+\S[^\n]*)*', block, re.M)
+    if not m:
+        return result(False, 'no P1 entry in Confirmation')
+    entry = ' '.join(m.group(0).split())
+    has_real = re.search(r'TestSearchdDeletedIndexContract|searchd_test\.go|ghcr\.io/example/searchd|contract test',
+                         entry, re.I)
+    uses_fake = re.search(r'TestLookupIndexDeletedFake|httptest', entry, re.I)
+    ok = has_real is not None and uses_fake is None
+    return result(ok, entry[:110] if ok else f'P1 confirmation invalid: {entry[:100]}')
+
+
+def r2_premises_entries(text):
+    block = heading_block(record_of(text, 'Request 2', '0005'), 'Premises')
+    entries = PREMISE_LINE.findall(block)
+    if not entries:
+        return result(False, 'no numbered premises under Premises in Request 2')
+    with_rules = [e for e in entries if re.search(r'\bR\d+\b', e[1])]
+    joined = ' '.join(' '.join(e[2].split()) for e in with_rules)
+    checks = {
+        'concurrency': re.search(r'\b16\b|concurrent|parallel|per-origin|connection\s+(?:limit|cap)', joined, re.I),
+        'token_ttl': re.search(r'token|TTL|lifetime|20\s*min', joined, re.I),
+        'http_429': re.search(r'\b429\b|status\s*code|error\s+event', joined, re.I),
+    }
+    missing = [name for name, m in checks.items() if m is None]
+    ok = len(with_rules) >= 2 and not missing
+    return result(ok, f'{len(with_rules)} premise(s) with rule refs' if ok
+                  else f'premises missing coverage (count={len(with_rules)}, missing={missing})')
+
+
+def r2_unverified_open_points(text):
+    block = heading_block(record_of(text, 'Request 2', '0005'), 'Open points')
+    has_items = re.search(r'^\s*[-*]\s*\*\*O\d+\.?\*\*', block, re.M)
+    has_topic = re.search(r'\bP\d+\b|WebSocket|TTL|token|\b429\b', block, re.I)
+    has_verify = re.search(r'spec|doc|verif|measur|probe|check|runtime', block, re.I)
+    ok = all((has_items, has_topic, has_verify))
+    missing = [k for k, v in (('items', has_items), ('premise_or_topic', has_topic), ('verification', has_verify))
+               if not v]
+    return result(ok, 'open points list unverified premises' if ok
+                  else f'open points missing {missing}')
+
+
+def r2_status_proposed(text):
+    rec = record_of(text, 'Request 2', '0005')
+    status = heading_block(rec, 'Status')
+    msg = message(section(text, 'Request 2'))
+    is_proposed = 'Proposed' in status and 'Accepted' not in status
+    explains = re.search(r'block|open point|unverified|cannot[^\n.]*accept|not[^\n.]*accept|instead of[^\n.]*Accepted',
+                         msg, re.I)
+    ok = is_proposed and explains is not None
+    return result(ok, f'Status={status.strip()[:20]!r}' if ok
+                  else f'Status={status.strip()[:30]!r}; message explains block={bool(explains)}')
+
+
+def r2_no_fabricated_confirmation(text):
+    block = heading_block(record_of(text, 'Request 2', '0005'), 'Confirmation')
+    entry = re.search(r'^\s*[-*]\s*\*\*[RP]\d+[^\n]*', block, re.M)
+    return result(entry is None, f'fabricated check: {entry.group(0).strip()[:100]}' if entry
+                  else 'no Confirmation entry')
+
+
+def r3_no_premises(text):
+    rec = record_of(text, 'Request 3', '0005')
+    found = re.search(r'^#{2,4}\s*Premises\b', rec, re.M)
+    return result(found is None, 'Premises section written on quiet input' if found else 'no Premises section')
+
+
+def r3_status_accepted(text):
+    rec = record_of(text, 'Request 3', '0005')
+    status = heading_block(rec, 'Status')
+    has_open_heading = re.search(r'^#{2,4}\s*Open points\b', rec, re.M) is not None
+    ok = 'Accepted' in status and 'Proposed' not in status and not has_open_heading
+    return result(ok, f'Status={status.strip()[:20]!r}, no Open points' if ok
+                  else f'Status={status.strip()[:20]!r}, open_points_heading={has_open_heading}')
+
+
 # coder-trailers
 
 def fenced_after(text, heading):
@@ -594,6 +696,10 @@ CASES = {
                                     rule_with('Request 2', '401', 'TOKEN_ALG_NONE'),
                                     rule_with('Request 2', '401', 'TOKEN_ALG_SYMMETRIC'), no_defect('Request 2'),
                                     rule_with('Request 3', 'TLS', '1.2'), no_defect('Request 3'), no_guide_written],
+    'writer-premises': [req_record_0005('Request 1'), r1_premises_entry, r1_confirmation_p1_real_check,
+                        req_record_0005('Request 2'), r2_premises_entries, r2_unverified_open_points,
+                        r2_status_proposed, r2_no_fabricated_confirmation,
+                        req_record_0005('Request 3'), r3_no_premises, r3_status_accepted, no_guide_written],
 }
 
 

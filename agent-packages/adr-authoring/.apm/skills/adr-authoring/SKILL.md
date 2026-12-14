@@ -16,10 +16,11 @@ this way. An agent that writes code under the record needs to know what the code
 A checker, a person or an agent, holds a diff and has to reach a verdict on every requirement of the record.
 
 The format serves the agent that writes code and the checker without costing the other two much: requirements are
-numbered rules with a defined vocabulary, each rule names the check that confirms it where one exists, and the reasons
-stay in the record. The agent that writes code reads **Terms**, **Rules**, **Confirmation**, and **Implementation
-notes**, and anything no rule states is its choice. It works on code, not on a record, so this skill never loads for
-it; the repository's guide and the instruction that points at the guide carry what it needs (**The reading guide**).
+numbered rules with a defined vocabulary, external-system, dependency, and runtime assumptions sit as numbered
+premises, each rule and premise names the check that confirms it where one exists, and the reasons stay in the record.
+The agent that writes code reads **Terms**, **Rules**, **Premises**, **Confirmation**, and **Implementation notes**,
+and anything no rule states is its choice. It works on code, not on a record, so this skill never loads for it; the
+repository's guide and the instruction that points at the guide carry what it needs (**The reading guide**).
 
 ## What belongs in an ADR
 
@@ -49,7 +50,9 @@ settles for this system. Sort each requirement before you write it as a rule:
 - **Guarantee of a dependency**: a library, a base image, or a platform promises it to code that follows its contract,
   and no authority chose it for this system. An example is a base image whose entrypoint adds the certificates in a
   directory to the trust store. The guarantee gets no rule, and code that does not follow the contract falls under
-  **Defect**. Where a rule or a reason depends on the guarantee, state it in **Context** as a fact, with its source.
+  **Defect**. Where a reason or background context depends on the guarantee, state it in **Context** as a fact, with
+  its source. Where a rule depends on how an external system, dependency, or target runtime behaves or what limit it
+  enforces, record it under **Premises** instead.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -80,7 +83,7 @@ recording.
   the accepted record stays as it is. An accepted record takes these edits and no other: the Date heading on acceptance,
   the status `Superseded` when a later record replaces it whole, a line under **Related ADRs** that names a later record
   and what it replaces or adds, an addition to or a correction of **Confirmation** or **Implementation notes**, and an
-  editorial fix that changes no rule, such as a broken link.
+  editorial fix that changes no rule or premise, such as a broken link.
 - **Superseding a whole record**: when the new record is accepted, set the old record's status to `Superseded`, and
   name the reason in the new record's **Consequences**.
 - **Superseding part of a record**: the old record stays `Accepted`. The new record names what it replaces under
@@ -133,9 +136,14 @@ Fill this structure. `references/structural-invariant.md` is a whole record writ
 - **R1** (`<layer>`). <One requirement.>
 - **R2** (`<layer>`). <One requirement.>
 
+### Premises
+
+- **P1** (R1). <Behavior or limit of an external system, dependency, or target runtime that R1 depends on, with its source where known. When it does not hold or changes, <what R1 produces>.>
+
 ### Confirmation
 
 - **R1**: <The test, lint rule, or build check that shows the rule holds.>
+- **P1**: <The check against the real external system, dependency, or target runtime at the deployed version that shows the premise holds.>
 
 ### Implementation notes
 
@@ -165,12 +173,12 @@ Follow-ups:
 
 ## Open points
 
-- **O1.** <The question, the answers under consideration, who decides it, and the rules it affects.>
+- **O1.** <The question or unverified premise, the answers under consideration or check needed, who decides or verifies it, and the rules it affects.>
 ```
 
-A record with nothing to say under **Related ADRs**, **Terms**, **Confirmation**, **Implementation notes**,
-**Positive**, **Follow-ups**, or **Open points** leaves that heading out. A record leaves **Rules** out only where
-**Form** says so.
+A record with nothing to say under **Related ADRs**, **Terms**, **Premises**, **Confirmation**, **Implementation
+notes**, **Positive**, **Follow-ups**, or **Open points** leaves that heading out. A record leaves **Rules** out only
+where **Form** says so.
 
 ## Terms
 
@@ -245,12 +253,41 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **One home**: a requirement is stated once. Every other mention cites it by number and does not restate its
   conditions, because a restatement drifts. A table that summarizes rules holds rule numbers rather than conditions.
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
-  **Confirmation** and **Implementation notes** included. A reference such as "as ADR-0091 states" points at a rule that
-  says it.
+  **Premises**, **Confirmation**, and **Implementation notes** included. A reference such as "as ADR-0091 states"
+  points at a rule that says it.
 - **No position words**: "the addresses above" and "the check below" stop working when the text moves. Cite the rule.
 - **No pointer rules**: a rule that only says that another rule applies adds a number and no requirement.
 
 Reasons belong in the Justification. Keep a reason inside a rule only where it limits how the rule reads.
+
+## Premises
+
+A premise is a behavior, guarantee, error-visibility property, or quantitative limit of an external system, dependency,
+or target runtime that a rule in this record depends on: for example, a payment gateway's error body for a closed
+account, a database engine's maximum index key size, or a platform's worker lifetime and connection cap. If the
+behavior or limit does not hold, or changes in a later release, the dependent rule gives the wrong result or stops
+holding even though nothing inside the repository changed.
+
+Write each premise as a numbered entry (`**P1**`, `**P2**`, and so on) so that **Confirmation**, **Justification**,
+**Open points**, and tests can cite it; a rule still states its own trigger and result and cites a premise only as a
+reference (**Every requirement is a rule**). Premise numbers follow **Numbers freeze** and are cited outside their
+record as `ADR-NNNN Pn`. Each entry states:
+
+- the dependent rules in parentheses, as `**P1** (R3, R4).`;
+- the external, dependency, or runtime behavior or limit, with its source (a cited specification, vendor documentation
+  for the deployed version, or a confirming check under **Confirmation**) where one exists;
+- what the dependent rules produce, or how they fail, if the premise does not hold or changes.
+
+Do not bury a rule's external-system, dependency, or runtime premise as unnumbered prose in **Context** or
+**Justification**; state it once under **Premises** and cite its identifier elsewhere (**One home**). A record whose
+rules depend only on code inside the repository, or whose external facts support only background context or a reason
+without affecting what any rule produces, omits **Premises**.
+
+Unless the record is `Rejected`, where a premise has neither a cited specification or vendor documentation for the
+deployed version nor a confirming check against the real external system, dependency, or target runtime, add an entry
+in **Open points** that names the premise, the rules it affects, who verifies it, and the specification, vendor
+documentation, or real-system check that resolves it; that open point keeps the record `Proposed` until verified
+(**Status**).
 
 ## Confirmation and implementation notes
 
@@ -259,6 +296,14 @@ machine runs, and name it so that a reader can find it: the test, the linter rul
 passing machine check covers need no judgment from the checker (**Checking a change**, step 3). A record usually comes
 before its code, so the section starts with the checks that exist and gains entries as checks land; an accepted record
 takes those additions (**Immutability**). A rule with no check yet has no entry.
+
+For each premise under **Premises**, **Confirmation** names a check against the real external system, dependency, or
+target runtime at the version the project deploys, cited by premise identifier (`**P1**`), such as a contract test
+against the vendor's container image that runs on dependency updates or a measurement or probe in the target runtime. A
+test against a fake or mock that replays the author's assumption confirms how a rule handles that simulated input, not
+the premise; never list a fake or mock as the confirming check for a premise. As with rules, a premise with no existing
+real-system check gets no fabricated entry in **Confirmation**: add it once the check lands (**Immutability**), and
+handle an unverified premise as **Premises** says.
 
 **Implementation notes** gives the agent that writes the code the recommended way to meet the rules, an example, and
 the migration of existing code. It opens with "Adds no requirement.", and a checker ignores it. A sentence there that a
@@ -299,8 +344,10 @@ Where the user's input leaves a value open that a rule needs, such as a count, a
 write a visible placeholder in the rule, such as `<retry count>`, and an open point that asks for it; never invent the
 value. Ask for an owner or an approver in the conversation instead.
 Where it leaves a question thin otherwise, make a reasonable assumption, write the rule as if it held, and add an open
-point that names the assumption. Do not write `Assumption:` inside a rule. A question about a defect gets neither the
-rule nor the open point: propose its issue (**What belongs in an ADR**).
+point that names the assumption. Do not write `Assumption:` inside a rule. An unverified premise also takes an open
+point as **Premises** says; where the record binds a change while that open point remains, a checker gives `Cannot tell`
+to the rules it affects. A question about a defect gets neither the rule nor the open point: propose its issue (**What
+belongs in an ADR**).
 
 ## Delivery stays out of the record
 
@@ -346,8 +393,8 @@ The guide holds the following, and no copy of this skill's procedure:
   `Proposed`, `Superseded`, and `Rejected` records do not. Where the guide makes `Proposed` records bind, a `Proposed`
   rule that replaces an accepted rule still binds nothing until its record is accepted, and the accepted rule governs
   until then;
-- what the agent that writes code reads in the records that govern it, **Terms**, **Rules**, **Confirmation**, and
-  **Implementation notes**, and that anything no rule states is its choice;
+- what the agent that writes code reads in the records that govern it, **Terms**, **Rules**, **Premises**,
+  **Confirmation**, and **Implementation notes**, and that anything no rule states is its choice;
 - the two trailers;
 - a link to **Checking a change** in this skill: to a copy that `apm install` deploys into the repository, such as
   `.agents/skills/adr-authoring/SKILL.md`, or, where the repository does not commit deployed files, to the skill on
@@ -379,7 +426,8 @@ message and the pull request description end with the trailers. It names the gui
    `Not touched` rules as a count. Where the machine check that a rule's **Confirmation** names ran on the change and
    passed, and the change leaves that check and its configuration as they were, the cases the check covers meet the
    rule without further judgment, and the report names the check. The other cases of the rule are judged as usual, and
-   so is every case where the checker cannot see the result.
+   so is every case where the checker cannot see the result. Entries for premises under **Confirmation** confirm the
+   record's premises rather than a rule's code and carry no rule verdict (**Every requirement is a rule**).
 4. Read each `Proposed` rule that binds nothing, because its record does not bind the change or because it replaces an
    accepted rule, where the rule sits in a layer the change touches or the trailers name it, as if it bound the
    change. For each such rule that the change would fail under every reading and every answer an open point lists, the
@@ -449,8 +497,8 @@ the departure. Where the user says that the departure is deliberate, or asks for
 it is a decision, and it gets a rule.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
-number, one check**, **Precedence**, **One home**, and **Every requirement is a rule**, across the whole set of related
-records. Two checks have no rule of their own:
+number, one check**, **Precedence**, **One home**, **Every requirement is a rule**, and **Premises**, across the whole
+set of related records. Two checks have no rule of their own:
 
 1. Test each defined word on its least convenient member.
-2. Read each cited rule, and confirm that it says what the citation claims.
+2. Read each cited rule and premise, and confirm that it says what the citation claims.
