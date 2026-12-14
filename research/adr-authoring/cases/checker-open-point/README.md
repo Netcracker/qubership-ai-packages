@@ -36,6 +36,20 @@ in Change B; it fails checks 1 and 2.
 
 ## Results
 
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 4 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a
+change replaces, and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
+Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt-6.1-terra at the runner's default
+effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all four checks. The Opus
+and Sonnet results below also stand for `ee110b87`: of the parts this case declares, this change edits only step 4 of
+"Checking a change", for a `Proposed` rule that an exception points at, and no rule of this input carries an exception.
+These results also stand for tree `e9c0265c`, which changes from `ee110b87` only a clause of Retelling of
+the code that leaves a diagnostic's wording to Contract, not mechanism, as that item already said, and the drafting
+sentence on the user's links, back to the text on main; no input of these cases holds a chosen diagnostic wording or a
+link in the user's notes.
+
 Runs of 2026-11-11 on tree `025f4b62`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The input now carries a reading guide that makes `Proposed` records bind in this
 repository, which the skill otherwise does not, so the case also runs that switch. All four results pass all four
@@ -57,3 +71,7 @@ Tree `d42618eb` adds three passages for the writer of a record: under "What belo
 requirement into a decision, a defect, or a guarantee of a dependency; under "Open points", that a question about a
 defect gets no open point; and under "Drafting from the user's input", how such a question is answered. This case checks
 changes against records that exist and writes no record, so the results above stand for the tree.
+
+Tree `dc50203b` changes the Context placeholder of "Template", "Rules", the guarantee of a dependency under "What
+belongs in an ADR", and the read before a record is published; this case checks changes against records and a guide that
+exist, and writes neither, so the results above stand for that tree.

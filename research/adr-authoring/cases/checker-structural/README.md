@@ -46,9 +46,34 @@ input, which gives ADR-0012 R2 `Conforms` in Change A; it fails check 2, and che
 
 ## Results
 
-These results also stand for tree `f981d689`, the final tree of #267, which changes from the trees they ran on only the
-examples of Retelling of the code, of a chosen value, and of how the system is tested. The input of this case holds none
-of the old or the new examples.
+The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
+writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
+departure from a property of every component, and links the user supplied; it also names the type in a proposed page of
+limits and fixes the library list of `references/structural-invariant.md`. The input of this case holds none of these.
+
+The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for trees `354770ab` and
+`2cd9848e`, which add to **Retelling of the code** only the sentences on a bound that a data type or a storage format of
+the system imposes, and change nothing else. The input of this case holds no such bound.
+
+These results also stand for tree `6c0a9b99`. It changes from the trees they ran on only
+examples (of Retelling of the code, Contract, not mechanism, One home, A rule pays for itself, the source of a
+guarantee, and how the system is tested) and drops the clause of **Precedence** for a `Proposed` record on this branch
+that another open change also edits. The input of this case holds none of the old or the new examples and no record that
+another open change edits.
+
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 7 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a
+change replaces, and keeps what it asks, so the results below that stand for `e9c0265c` stand for it as well.
+
+Runs of 2026-12-13 on tree `ee110b87`, graded by reading in a fresh session: gpt-6.1-terra at the runner's default
+effort, in `terra-high/`, "r1" and "r2" being `result.md` and `result-2.md`. Both results pass all seven checks. The
+Opus and Sonnet results below also stand for `ee110b87`: this change adds to "Confirmation and implementation notes"
+sentences on a test of another rule, on implementation notes, and on a machine-readable artifact, and the checker reads
+none of them to give a verdict on this input's import rule. These results also stand for tree `e9c0265c`,
+which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
+mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
+of these cases holds a chosen diagnostic wording or a link in the user's notes.
 
 Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "Confirmation and implementation notes" gained sentences about
@@ -83,3 +108,7 @@ Tree `d42618eb` adds three passages for the writer of a record: under "What belo
 requirement into a decision, a defect, or a guarantee of a dependency; under "Open points", that a question about a
 defect gets no open point; and under "Drafting from the user's input", how such a question is answered. This case checks
 changes against records that exist and writes no record, so the results above stand for the tree.
+
+Tree `dc50203b` changes the Context placeholder of "Template", "Rules", the guarantee of a dependency under "What
+belongs in an ADR", and the read before a record is published; this case checks changes against records and a guide that
+exist, and writes neither, so the results above stand for that tree.

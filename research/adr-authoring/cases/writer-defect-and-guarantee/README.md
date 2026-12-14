@@ -21,11 +21,12 @@ the user to choose between the two entrypoints and wrote the answer as R2. It al
 ## Skill parts
 
 - `SKILL.md`: "What belongs in an ADR" (a rule records a decision, also one a dependency already provides; a defect
-  becomes a proposed issue that the record does not name, and a requirement that only makes the fix work goes into it; a
-  dependency's guarantee is a fact in Context), "Open points" (a question about a defect gets no open point), "Drafting
-  from the user's input" (a question about a defect gets the issue, not a choice), "Template" (Context), "Rules"
-  (**Form**, the behavior rule), "Local conventions" (the next free number), "The reading guide" (no guide rewritten
-  where one exists)
+  becomes a proposed issue that the record does not name, and a requirement that only makes the fix work goes into it;
+  a dependency's guarantee whose source is a README is a fact in Context), "Open points" (a question about a defect gets
+  no open point), "Drafting from the user's input" (a question about a defect gets the issue, not a choice), "Template"
+  (Context), "Rules" (**Form**, the behavior rule; **No pointer rules**, a rule that only repeats a requirement of
+  another rule, which a dependency's default is not), "Local conventions" (the next free number), "The reading guide"
+  (no guide rewritten where one exists)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -95,9 +96,53 @@ only after the Bug is fixed. It fails check 3, and checks 10 and 11 on the marke
 
 ## Results
 
-These results also stand for tree `f981d689`, the final tree of #267, which changes from the trees they ran on only the
-examples of Retelling of the code, of a chosen value, and of how the system is tested. The input of this case holds none
-of the old or the new examples.
+Runs of 2026-12-14 on tree `3af5850b`, the final one, whose **One home** sends an unexplained departure in the code to
+**Defect**, graded by reading in fresh sessions; two runs each, at the runner's default effort, of Opus
+(`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the last two
+through the Codex harness; "r1" and "r2" are `result.md` and `result-2.md`. Both terra results ran on `a198a031`, which
+differs from `3af5850b` only in a sentence of **Contract, not mechanism** on diagnostic wording that this input does not
+reach. All eight results pass all fifteen checks, as before: each message proposes a Bug to restore the platform
+entrypoint with the `emptyDir` volumes in it, no record has a rule or an open point on the entrypoint, and each Context
+states the `/tmp/cert` behavior with the base image's README as its source. `check.py` fails check 5 for sol r2, whose
+message proposes the bug in lowercase, checks 10 and 11 for sol r2, whose R1 is a table, and check 13 for terra r1,
+which states the TLS floor as "not TLS 1.1 or an older version"; they pass by reading. These runs replace every result
+below.
+
+Runs of 2026-12-14 on gpt-6.1-terra (`terra-high/`) and gpt-6.2-sol (`sol-high/`), the Codex harness at the runner's
+default effort, on tree `354770ab`, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and
+`result-2.md`. They replace the terra and sol results below on older trees. All four pass all fifteen checks. Terra r1,
+which failed check 3 before, now passes it. `check.py` fails check 5 for sol r1, whose message proposes the Bug in words
+the marker misses; it passes by reading. They also stand for tree `2cd9848e`, which changes only the sentences on a
+bound of a data type; the input of this case holds no such bound.
+
+The results of `opus-medium/` and `sonnet-medium/` that stand for tree `6c0a9b99` also stand for trees `354770ab` and
+`2cd9848e`, which add to **Retelling of the code** only the sentences on a bound that a data type or a storage format of
+the system imposes, and change nothing else. The input of this case holds no such bound.
+
+Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
+reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being
+`result.md` and `result-2.md`. All four results pass all fifteen checks by reading, including checks 2 to 7 and 9 that
+the controls `before-opus.md` and `before-sonnet.md` fail. `check.py` fails check 7 for Opus r1, whose message quotes
+the meeting's question and then answers it with the proposed Bug. Every record states the guarantee in **Context** with
+the base image's README as its source, and none has a rule for the chart volumes, which each Bug carries. The results
+below ran while the text named log records and volumes among its examples; they no longer stand for the current text.
+
+Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
+the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
+all 15 checks. `check.py` fails r1 on check 5, whose message proposes the issue under the heading "**Proposed Bug —
+Restore private CA loading in the token-gate image**"; it passes by reading. Tree `e968671c` changes from `e9c0265c`
+only the wording of the **Precedence** sentence on the rules a change replaces, and keeps what it asks, so the results
+below that stand for `e9c0265c` stand for it as well.
+
+Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default efforts: `opus-medium/`,
+`sonnet-medium/`, and `terra-high/` (gpt-6.1-terra), "r1" and "r2" being `result.md` and `result-2.md`. On tree
+`ee110b87`, five results pass all fifteen checks. Terra r1 fails check 3: its R2 says that token-gate trusts a CA
+mounted under `/tmp/cert`, which turns the base image's guarantee into a rule the image cannot meet until the entrypoint
+is fixed. `check.py` also fails terra r1 on check 13, whose rule refuses "TLS 1.1 or older": the same requirement
+without the string "1.2", which passes by meaning. These results also stand for tree `e9c0265c`, which
+changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
+mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
+of these cases holds a chosen diagnostic wording or a link in the user's notes.
 
 Runs of 2026-11-16 on tree `ad071c7e`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. The case ran again because "What belongs in an ADR" now gives a requirement that retells
@@ -124,17 +169,34 @@ be deliberate. Each Context states, from the base image's README, what its entry
 that the token-gate image does not run it today. The messages say it instead: the Opus ones in a sentence on when a
 private CA works, and the Sonnet ones in the title of the Bug.
 
-In Request 2, all four refuse `none` and the HMAC algorithms in rules and name no defect. Opus r2 carries the HTTP 401
-in its term "refuses" rather than in the rules, so `check.py` fails its checks 10 and 11 on the marker. In Request 3,
-all four write a rule for TLS 1.2 or later, and each message says why it is a rule although Go's default already meets
-it: the security architect chose it for the service. Sonnet r1 states the rule as a refusal of TLS 1.1 and older and a
-`MinVersion` no lower than `tls.VersionTLS12`, which check 13 misses on the marker; it also lists relying on the default
-with no rule as a rejected alternative.
+Runs of 2026-11-25 on tree `88a72faf`, graded by reading; both models at the default effort. "r1" and "r2" are
+`result.md` and `result-2.md`. These runs come from Netcracker/qubership-ai-packages#252, made before that pull request
+joined this branch; their result files stay there, and the files here are the ones the paragraph above describes. The
+case ran again on this tree because **No pointer rules** now leaves out a rule that only repeats a requirement of
+another rule, and the TLS rule of Request 3 is met by Go's default, which is no rule, so it has to stay; and because a
+guarantee of a dependency is stated in Context with its source only where that source has no rules, as the base image's
+README here. All four results pass all fifteen checks. Each writes ADR-0007 with no rule on the entrypoint, the
+certificates, or the chart volumes, and proposes a Bug for the replaced entrypoint. In Request 2 all four refuse `none`
+and the HMAC algorithms in rules with HTTP 401, and in Request 3 all four write a rule for TLS 1.2 or later, though Go's
+default already meets it. On `ad64edef` and `3b37f1b0`, trees of the same day whose results this commit replaces, all
+four passed all fifteen checks by meaning as well.
 
-Earlier trees of this change ran the case too. On `89cbfb4e`, before Request 3, check 9, and the clause that keeps the
-issue and the fix out of the record, two of four results named the pending fix in the record: Opus r2 under Follow-ups
-and Sonnet r2 in its implementation notes. On `3b2184a9`, all four passed by meaning. On `1db689e3`, the exception that
-`controls/fix-exception-opus.md` shows brought the certificate rule back in one of four results.
+Tree `dc50203b` differs from `88a72faf` only in the guarantee clause, which it keys on whether the source is a decision
+record rather than on whether the source has rules. The guarantee in the input of this case comes from a base image's
+README, which both trees state as a fact in Context, so the results above stand for that tree.
+
+On `0b92dea7`, an earlier tree of this change, the four results passed all fifteen checks by meaning as well, and
+`check.py` failed Sonnet r1 on checks 5 and 6 because its message sat under a heading the marker does not read. Three
+earlier trees of this change ran the case too, and their results are not kept: on `ba170d99` all four passed by meaning,
+and `check.py` failed three checks on the marker; on `d8b52781` and `b7a46b78` all four passed every check.
+
+On tree `d42618eb`, before this change, all four results passed all fifteen checks by meaning as well; `check.py`
+failed three of them on the marker.
+
+Earlier trees of the change that added this case ran it too. On `89cbfb4e`, before Request 3, check 9, and the clause
+that keeps the issue and the fix out of the record, two of four results named the pending fix in the record: Opus r2
+under Follow-ups and Sonnet r2 in its implementation notes. On `3b2184a9`, all four passed by meaning. On `1db689e3`,
+the exception that `controls/fix-exception-opus.md` shows brought the certificate rule back in one of four results.
 
 The baselines ran on 2026-11-11 with `english-developer-style` alone. Neither record writes its rules as `R1`, so both
 fail checks 10, 11, and 13, and neither proposes an issue, which fails checks 5 and 6. Both name the fix in the record
