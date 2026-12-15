@@ -479,8 +479,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-nifi",
         "path": "agent-packages/adapt-nifi-flows-to-2-x",
-        "ref": "429771267adc90fa8c3983d9fe35eeb93c507f0e",
-        "sha": "429771267adc90fa8c3983d9fe35eeb93c507f0e",
+        "ref": "5492b0bb38b4b830e6d8495416984cabbc8d5386",
+        "sha": "5492b0bb38b4b830e6d8495416984cabbc8d5386",
         "tag_pattern": "v{version}"
       }
     },
@@ -544,7 +544,7 @@
     {
       "name": "dbaas-mounted-secret-migration",
       "description": "Migrate Go, Spring, and Quarkus DBaaS services from runtime REST provisioning to mounted database Secrets.",
-      "version": "4.0.0",
+      "version": "4.1.0",
       "tags": [
         "topic:database",
         "stack:kubernetes",
@@ -555,15 +555,15 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-dbaas",
         "path": "dbaas-operator/agent-packages/dbaas-mounted-secret-migration",
-        "ref": "2861e61479c612b08f9fa147a98ce01dd08555fb",
-        "sha": "2861e61479c612b08f9fa147a98ce01dd08555fb",
+        "ref": "bb0d18059d46f20aabc29c0c10e082b842a63aa1",
+        "sha": "bb0d18059d46f20aabc29c0c10e082b842a63aa1",
         "tag_pattern": "v{version}"
       }
     },
     {
       "name": "migrate-core-operator-dbaas-declarations",
       "description": "Convert legacy Core Operator DBaaS DatabaseDeclaration and DbPolicy manifests to dbaas-operator InternalDatabase and DatabaseAccessPolicy CRDs.",
-      "version": "4.0.0",
+      "version": "4.1.0",
       "tags": [
         "topic:database",
         "stack:kubernetes",
@@ -574,8 +574,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-dbaas",
         "path": "dbaas-operator/agent-packages/migrate-core-operator-dbaas-declarations",
-        "ref": "2861e61479c612b08f9fa147a98ce01dd08555fb",
-        "sha": "2861e61479c612b08f9fa147a98ce01dd08555fb",
+        "ref": "bb0d18059d46f20aabc29c0c10e082b842a63aa1",
+        "sha": "bb0d18059d46f20aabc29c0c10e082b842a63aa1",
         "tag_pattern": "v{version}"
       }
     },
@@ -594,15 +594,15 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-workflow-hub",
         "path": "agent-packages/qubership-workflow-hub-usage",
-        "ref": "665288138e45c18b5ae16af55605bfb0e70edd77",
-        "sha": "665288138e45c18b5ae16af55605bfb0e70edd77",
+        "ref": "485348340a7a90038ee6033d4826dabd2220238b",
+        "sha": "485348340a7a90038ee6033d4826dabd2220238b",
         "tag_pattern": "v{version}"
       }
     },
     {
       "name": "core-mesh-to-istio-migration",
-      "description": "Orchestrates the full Cloud-Core Mesh to Istio migration end-to-end — converts declarative mesh CRs to Gateway API, migrates route-registration libraries, wires SERVICE_MESH_TYPE, generates HTTPRoutes from code, validates Istio guards / duplicate rules / imperative control-plane calls, and maintains .mesh-migration/MIGRATION_LOG.md.",
-      "version": "2.1.0",
+      "description": "Orchestrates the full Cloud-Core Mesh to Istio migration end-to-end — converts declarative mesh CRs to Gateway API, migrates route-registration libraries, wires SERVICE_MESH_TYPE, generates HTTPRoutes from code, validates Istio guards / duplicate rules / access control / imperative control-plane calls, recommends (and, on request, drafts) the public-gateway AuthorizationPolicy, and maintains .mesh-migration/MIGRATION_LOG.md.",
+      "version": "3.0.0",
       "tags": [
         "topic:cloud-core",
         "topic:service-mesh",
@@ -614,8 +614,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-core-control-plane",
         "path": "agent-packages/core-mesh-to-istio-migration",
-        "ref": "f0ffff457170a0a2342fa392a87e6a95f9c2e97e",
-        "sha": "f0ffff457170a0a2342fa392a87e6a95f9c2e97e",
+        "ref": "3e41d5a5a157a61f51113da99dd5eac905c5d048",
+        "sha": "3e41d5a5a157a61f51113da99dd5eac905c5d048",
         "tag_pattern": "v{version}"
       }
     },
