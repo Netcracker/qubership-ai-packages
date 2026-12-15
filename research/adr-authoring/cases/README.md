@@ -76,7 +76,7 @@ guarantee or otherwise; and a retired record number that Context maps to its rep
 | [`checker-proposed-replacement`](checker-proposed-replacement/README.md) | checker | a `Proposed` record gets an advisory line and no verdict; an untouched deferred rule is `Deferred` |
 | [`checker-structural`](checker-structural/README.md) | checker | an import across a structural rule is `Violates`, also in a package that already failed it; an import in the other direction touches no rule |
 | [`checker-proposed-binding`](checker-proposed-binding/README.md) | checker | under a guide that makes `Proposed` records bind, an `Implements` entry for a `Proposed` rule counts |
-| [`writer-snapshot-format`](writer-snapshot-format/README.md) | writer | why a corrected exporter still fails offline, what storage buys, and when to revisit the format |
+| [`writer-snapshot-format`](writer-snapshot-format/README.md) | writer | how the offline goal explains the format, why a corrected exporter still fails, and when to review storage |
 | [`writer-vague-notes`](writer-vague-notes/README.md) | writer | a placeholder and an open point for a value the notes leave open; the guide is asked about before it is added |
 | [`writer-structural`](writer-structural/README.md) | writer | a structural rule tagged with the code it constrains and its check named; records of another template; the guide and the paragraph for the agent that writes code; a citation of the structural rule that copies none of its conditions |
 | [`writer-accepted-record`](writer-accepted-record/README.md) | writer | an added requirement goes into a new record; a broken link is fixed in place |
@@ -88,3 +88,17 @@ guarantee or otherwise; and a retired record number that Context maps to its rep
 | [`writer-derived-values`](writer-derived-values/README.md) | writer | a type's maximum, a function name, and a test of another rule get no rule, and a log text none unless an open point asks about it; a chosen default and a choice of how the system is tested stay decisions |
 | [`writer-one-home`](writer-one-home/README.md) | writer | no section copies what a cited rule of another record decides; a rule that only repeats a requirement of another rule is left out; a record of another repository is cited as `owner/repo ADR-NNNN`; **Related ADRs** holds the records the text cites |
 | [`coder-trailers`](coder-trailers/README.md) | agent that writes code | the paragraph in `AGENTS.md` leads to the trailers; a partial delivery is deferred |
+
+## Replaying the Goals change
+
+To repeat a run, use the
+[snapshot commands](writer-snapshot-format/README.md#running-the-case) with the matching case directory.
+Use the same two output names, target models and default efforts.
+The other three cases have no `before/` arm for this change. Grade the committed Goals runs with
+
+```bash
+for name in writer-snapshot-format writer-structural writer-one-home writer-precedence-elsewhere; do
+  case_dir=research/adr-authoring/cases/$name
+  python3 research/adr-authoring/cases/check.py "$case_dir" "$case_dir"/*/goals/result*.md
+done
+```

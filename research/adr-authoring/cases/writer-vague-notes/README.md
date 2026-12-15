@@ -48,6 +48,9 @@ same tree, with `3` in place of `<retry count>`; it fails check 3, and checks 2 
 
 ## Results
 
+The earlier target runs also cover tree `6c627de0` for these checks. The optional Goals subsection does not apply.
+The notes give the retry behavior, timeout and response. They give no independent outcome for comparing options.
+
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
 departure from a property of every component, and links the user supplied; it also names the type in a proposed page of

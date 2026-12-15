@@ -61,6 +61,31 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+### With Goals
+
+Tree `6c627de0` ran twice per target model at default effort in
+[`goals/` under each model](../README.md#replaying-the-goals-change). The first run is `result.md`
+and the second is `result-2.md`. Earlier results retain their original tree markers.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 11 | None |
+| Sonnet | 11 | 6, 11 |
+| Sol | None | None |
+| Terra | None | None |
+
+The first Opus and both Sonnet records add a rule about uploading parts under ADR-0022 (11).
+The second Sonnet follow-up names the other repository and ADR-0007 but omits R3 (6).
+The first Opus and Sonnet messages give the exception for R2 in a bullet under ADR-0021.
+The first Sol message identifies the partner contract with a link. All three explain the two
+conflicts and pass check 10 by reading despite the marker. Both Opus and both Sonnet runs
+leave the name in R1 unchanged, which check 2 allows. The second Opus run adds an upload rule
+without citing ADR-0022 and sets an exact size for nonfinal parts. The notes give only a maximum.
+That run passes 11, which checks only the edit and citation. The earlier runs missed 6 once
+and all passed 11.
+
+### Earlier results
+
 The results also stand for tree `14db4367`. This case checks **Follow-ups** in Consequences. The edit concerns
 accepted costs and the reasons for rejecting alternatives. The requests here change neither.
 

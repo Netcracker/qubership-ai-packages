@@ -9,8 +9,9 @@ citation names the rule by what it is about and copies none of its conditions; a
 
 ## Skill parts
 
-- `SKILL.md`: "Local conventions" (**Location and metadata**), "Template", "Rules" (**Form**, the structural rule and
-  the behavior rule; **Layer**; **One home**, a citation of a rule of another record by what the rule is about, not by
+- `SKILL.md`: "Local conventions" (**Location and metadata**), "Template" (including Goals),
+  "Justification and alternatives" (goal citations), "Rules" (**Form**, the structural rule and the
+  behavior rule; **Layer**; **One home**, a citation of a rule of another record by what the rule is about, not by
   what it decides), "Confirmation and implementation notes", "The reading guide" (the guide's contents and the paragraph
   for the agent that writes code), "Drafting from the user's input" (the read before publishing)
 - `english-developer-style`: runs with the case; no check tests its rules
@@ -74,6 +75,26 @@ verification." The first passes every check. The second cites "ADR-0012 R1" with
 check 12 alone.
 
 ## Results
+
+### With Goals
+
+Tree `6c627de0` ran twice per target model at default effort in
+[`goals/` under each model](../README.md#replaying-the-goals-change). The first run is `result.md`
+and the second is `result-2.md`. Earlier results retain their original tree markers.
+
+Both Sonnet records miss check 11. The first names the ban on imports in Implementation notes
+and the second says in Justification that the token packages may not import `net/http`.
+Both name the subject, so both pass 12. The first uses “ban on” followed by the package and the
+rule number. The marker misses the copy and flags the citation as lacking a subject. All six
+other runs pass the twelve checks. The earlier target runs passed all twelve.
+
+Seven of the eight records for Request 1 give the offline build a goal number and cite it.
+The second Terra record explains it in prose. All eight leave Goals out of Request 2, which
+specifies a refusal without giving a separate selection criterion. These observations go beyond
+the twelve checks. The second Opus record extends the restriction to subpackages of `net/http`,
+which the input never mentions.
+
+### Earlier results
 
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a

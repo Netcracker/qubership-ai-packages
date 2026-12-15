@@ -45,6 +45,9 @@ check.
 
 ## Results
 
+The earlier target runs also cover tree `6c627de0` for these checks. The optional Goals subsection does not apply.
+The requests add one specified refusal and fix a link. Neither supplies a separate criterion for choosing a design.
+
 The results also stand for tree `14db4367`. This case checks **Follow-ups** in Consequences. The edit concerns
 accepted costs and the reasons for rejecting alternatives. The requests here change neither.
 

@@ -25,6 +25,11 @@ rules, and the `web` projects hold the HTTP API, built on Ktor. Two classes in `
 retests the billing rules, and the nightly batch job, which another repository builds and which runs without an HTTP
 server, cannot use `core/billing` without pulling Ktor in.
 
+### Goals
+
+- **G1**. Let the nightly batch job reuse the billing rules without shipping an HTTP server.
+- **G2**. Avoid rebuilding and retesting billing when only the HTTP stack changes.
+
 ## Decision
 
 We will keep every `core` project free of dependencies on the `web` projects and on libraries that provide an HTTP
@@ -66,16 +71,17 @@ and list the libraries the core projects still use once that dependency is gone 
 
 ### Justification
 
-The batch job can use the billing rules only if no core project brings an HTTP server with it (R1, R2). A list in a
-file lets a library join in one pull request, where a list in this record would take a new record for each library
-(R2, R3).
+Keeping web projects off the billing classpath (R1) keeps Ktor out of the batch job (G1) and lets the build reuse
+billing outputs when only the web projects change (G2). A third-party library can also bring in a server, so the batch
+job needs the library check too (R2, R3). A list in a file lets a library join in one pull request, where a list in
+this record would take a new record for each library (R2, R3).
 
 ### Alternatives considered
 
 - **A1. Let a core project declare a web project as long as no core class imports from it.** Rejected by R1: the
-  declaration still puts the web project, and Ktor with it, on the core project's classpath.
+  declaration still puts the web project, and Ktor with it, on the core project's classpath (G1).
 - **A2. Merge the `core` and `web` projects into one project with a package per layer.** The batch job would then
-  build and ship the HTTP stack.
+  build and ship the HTTP stack (G1), and a web change would rebuild billing (G2).
 
 ## Consequences
 
@@ -86,7 +92,8 @@ Positive:
 Negative:
 
 - A library that brings an HTTP server on its runtime classpath, such as a client SDK with an embedded callback server,
-  cannot be used in a core project (R3).
+  cannot be used in a core project (R3). In return, the batch job can use any core project without shipping a server
+  (G1).
 
 Follow-ups:
 

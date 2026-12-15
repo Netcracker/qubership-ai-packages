@@ -98,6 +98,11 @@ only after the Bug is fixed. It fails only check 3. Checks 10 and 11 pass becaus
 
 ## Results
 
+The earlier target runs also cover tree `6c627de0` for these checks. The optional Goals subsection does not apply.
+The Docker support contract, certificate mount and security decisions are requirements. The entrypoint question
+concerns a defect. The notes give no separate criterion for choosing among designs. The Context instruction on
+dependency guarantees stays the same.
+
 Runs of 2026-12-14 on tree `3af5850b`, the final one, whose **One home** sends an unexplained departure in the code to
 **Defect**, graded by reading in fresh sessions; two runs each, at the runner's default effort, of Opus
 (`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the last two

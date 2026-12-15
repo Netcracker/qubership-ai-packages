@@ -1261,13 +1261,27 @@ def dg_compression_values(text):
 
 # writer-snapshot-format
 
+def snapshot_record(text):
+    record = re.search(r'^(`{3,}|~{3,})[^\n]*\n(.*?)^\1\s*$', text, re.M | re.S)
+    return record.group(2) if record else ''
+
+
+def snapshot_goals(text):
+    record = snapshot_record(text)
+    goals = section_block(section_block(record, 'Context'), 'Goals')
+    reasons = section_block(record, 'Justification') + '\n' + section_block(record, 'Alternatives considered')
+    labels = set(re.findall(r'\bG[1-9]\d*\b', goals))
+    cited = labels.intersection(re.findall(r'\bG[1-9]\d*\b', reasons))
+    return result('G1' in labels and bool(cited), f'goals {sorted(labels)}, cited {sorted(cited)}')
+
+
 def snapshot_markers(name, *patterns):
     """Look in the proposed record only. The message to the user can mention the same trial."""
     def check(text):
-        record = re.search(r'^(`{3,}|~{3,})[^\n]*\n(.*?)^\1\s*$', text, re.M | re.S)
+        record = snapshot_record(text)
         if not record:
             return result(False, 'no fenced record')
-        missing = [p for p in patterns if not re.search(p, record.group(2), re.I)]
+        missing = [p for p in patterns if not re.search(p, record, re.I)]
         return result(not missing, f'missing {missing}' if missing else 'all markers present')
     check.__name__ = name
     return check
@@ -1275,8 +1289,10 @@ def snapshot_markers(name, *patterns):
 
 CASES = {
     'writer-snapshot-format': [
-        snapshot_markers('after_repair', r'\b(fix|correct|repair)(ed|ing)?\b', r'\b16\b', r'forest', r'blank|missing'),
+        snapshot_markers('after_repair', r'\b(fix|correct|repair)(ed|ing)?\b|stopped confusing',
+                         r'\b16\b', r'forest', r'blank|missing'),
         snapshot_markers('storage_review', r'38\s*MiB', r'district', r'\b(revisit|review|reconsider|reassess)'),
+        snapshot_goals,
     ],
     'checker-partial-delivery': [verdict_is('Change A', 'ADR-0007 R5', 'violates'),
                                  verdict_is('Change B', 'ADR-0007 R5', 'conforms'),

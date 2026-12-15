@@ -129,6 +129,35 @@ Of these four, only `see-also.md` fails check 19.
 
 ## Results
 
+### With Goals
+
+Tree `6c627de0` ran twice per target model at default effort in
+[`goals/` under each model](../README.md#replaying-the-goals-change). The first run is `result.md`
+and the second is `result-2.md`. Earlier results retain their original tree markers.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 6 | 5, 18 |
+| Sonnet | 5, 15 | 5, 6, 15, 18 |
+| Sol | 6 | 19 |
+| Terra | 19 | 19 |
+
+Both Sonnet records mention the topology file and omit ADR-0004 from the second list of related records
+despite citing it in an open point. The second also gives the provider outcome and the audience.
+The second Opus record names the topology file and states what audience the other record assigns in O2
+before asking its question. The marker skips open points. The first Opus and Sol records describe the
+refusal in legacy mode (6). The second Sol record and both Terra records merely point to the rules
+that govern verification without explaining a choice (19).
+The marker misses those copies and pointers. Both Sol runs pass 7 by reading. The first restricts
+“any other verified token” and the second permits either M2M or a tenant match in one rule.
+
+The second Sol record for Request 2 cites G1 to explain why the exception lets clients retry. The
+second Terra run for Request 1 turns the tenant permissions into G1 and G2 as well as rules. Those
+extra labels add little. The nineteen checks above concern references to other records and duplication
+of requirements. They do not measure the usefulness of each goal.
+
+### Earlier results
+
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
 departure from a property of every component, and links the user supplied; it also names the type in a proposed page of
