@@ -21,6 +21,11 @@ otherwise be silent or a security hole. A record
 stays in the repository's existing directory, or in `docs/adr/` with a
 `NNNN-kebab-slug.md` filename where there is none.
 
+When an implementation changes, the record explains why the team rejected
+the old approach if the objection survives a bug fix. It distinguishes a
+measured cost from an agreed limit and explains when to revisit the choice
+where the evidence supports it.
+
 ## Contents
 
 - `.apm/instructions/adr-authoring.instructions.md` — the trigger merged into
@@ -43,7 +48,7 @@ Or add it to your `apm.yml`:
 ```yaml
 dependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/adr-authoring@v2.3.0
+    - Netcracker/qubership-ai-packages/agent-packages/adr-authoring@v2.4.0
 ```
 
 Then run `apm install` and `apm compile` to merge the trigger into your local

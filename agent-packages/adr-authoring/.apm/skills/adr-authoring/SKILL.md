@@ -367,11 +367,27 @@ excludes it. The verdict on code that implements the alternative then lands on t
 rule defers the alternative too. An alternative with no such rule only explains the choice, so write it without a rule
 number. Where the record reverses an earlier answer, say so in that alternative.
 
+Where the code and tests leave the reason for a choice unclear, look for it in the supplied notes, earlier records,
+and change history. If the implementation changed but the requirement stayed the same, explain what prompted the
+change where those sources establish it.
+
+Where an implementation error could explain why a rejected alternative failed, determine from the evidence whether
+correcting it would have made the approach acceptable. State in the record any objection that survives the
+correction and the evidence for it, such as a trial with the error corrected. The error is evidence about the
+alternative, not a **Defect**, which concerns code that departs from a requirement today. A replacement alone
+establishes no prohibition.
+
+Where a concrete case explains a rejection, give the smallest setup a reader can reproduce, the result, and why it
+matters. Distinguish observed results from predictions and documented reasons from your own inferences.
+
 ## Consequences
 
 **Positive** and **Negative** list only consequences a reader would not infer from the decision itself: "we chose
 PostgreSQL, so we have somewhere to store data" belongs in neither. Within that limit, Negative carries every cost the
-decision accepts.
+decision accepts. Explain what the cost buys and, where the evidence shows it, why the team accepted it.
+Distinguish a measured cost from an agreed limit. Where the evidence supports revisiting the choice under different
+assumptions, say what would prompt review. Where the sources record a review condition, state it. Otherwise label
+the condition as your proposal, and say nothing about agreement the sources do not record.
 
 - **Negative** keeps a checker from reporting an accepted cost as a defect. Where the decision changes an answer that
   existing callers get, name the case and the test that shows it. Where it changes a default, a required setting, or

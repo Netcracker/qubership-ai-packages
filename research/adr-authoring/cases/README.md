@@ -47,11 +47,12 @@ met", the check fails on the marker and the README says whether the meaning matc
 verdicts of the skill, so a synonym still fails them. Where a result keeps a value open with "TBD" instead of a
 placeholder in angle brackets, the README grades the meaning too.
 
-The cases cover three kinds of decision of `agent-packages/adr-authoring/AGENTS.md`: the behavior of a service, a
-structural invariant, and a cross-cutting requirement. Most run in one Go token service; `writer-precedence-elsewhere`
-runs in a Kotlin export job and `writer-diagnostic-rules` in a Go backup job. The cross-cutting requirements are the
+The cases cover four kinds of decision of `agent-packages/adr-authoring/AGENTS.md`: the behavior of a service, a
+structural invariant, a persisted format, and a cross-cutting requirement. Most run in one Go token service.
+`writer-precedence-elsewhere` runs in a Kotlin export job, `writer-diagnostic-rules` in a Go backup job, and
+`writer-snapshot-format` in a field guide editor. The cross-cutting requirements are the
 platform the service runs on, in `writer-defect-and-guarantee`, and the log properties of every component, in
-`writer-diagnostic-rules`. Not covered yet: the other five kinds; a request that states a decision is
+`writer-diagnostic-rules`. Not covered yet: the other four kinds; a request that states a decision is
 accepted with nothing open, which should give `Accepted`; a check in a repository without a guide; a machine check from
 **Confirmation** that ran and passed; a `Proposed` rule that replaces an accepted one under a guide that makes
 `Proposed` records bind; a repository where `apm compile` renders `AGENTS.md`, so that the paragraph for the agent that
@@ -75,6 +76,7 @@ guarantee or otherwise; and a retired record number that Context maps to its rep
 | [`checker-proposed-replacement`](checker-proposed-replacement/README.md) | checker | a `Proposed` record gets an advisory line and no verdict; an untouched deferred rule is `Deferred` |
 | [`checker-structural`](checker-structural/README.md) | checker | an import across a structural rule is `Violates`, also in a package that already failed it; an import in the other direction touches no rule |
 | [`checker-proposed-binding`](checker-proposed-binding/README.md) | checker | under a guide that makes `Proposed` records bind, an `Implements` entry for a `Proposed` rule counts |
+| [`writer-snapshot-format`](writer-snapshot-format/README.md) | writer | why a corrected exporter still fails offline, what storage buys, and when to revisit the format |
 | [`writer-vague-notes`](writer-vague-notes/README.md) | writer | a placeholder and an open point for a value the notes leave open; the guide is asked about before it is added |
 | [`writer-structural`](writer-structural/README.md) | writer | a structural rule tagged with the code it constrains and its check named; records of another template; the guide and the paragraph for the agent that writes code; a citation of the structural rule that copies none of its conditions |
 | [`writer-accepted-record`](writer-accepted-record/README.md) | writer | an added requirement goes into a new record; a broken link is fixed in place |

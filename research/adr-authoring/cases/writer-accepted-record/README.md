@@ -45,6 +45,9 @@ check.
 
 ## Results
 
+The results also stand for tree `14db4367`. This case checks **Follow-ups** in Consequences. The edit concerns
+accepted costs and the reasons for rejecting alternatives. The requests here change neither.
+
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
 departure from a property of every component, and links the user supplied; it also names the type in a proposed page of

@@ -61,6 +61,9 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+The results also stand for tree `14db4367`. This case checks **Follow-ups** in Consequences. The edit concerns
+accepted costs and the reasons for rejecting alternatives. The requests here change neither.
+
 Runs of 2026-12-14 on tree `1e8978bf`, whose **Cite only what the reader needs** leaves links the user supplied to
 **Drafting from the user's input**, graded by reading in fresh sessions; two runs each, at the runner's default effort,
 of Opus (`opus-medium/`), Sonnet (`sonnet-medium/`), gpt-6.1-terra (`terra-high/`), and gpt-6.2-sol (`sol-high/`), the

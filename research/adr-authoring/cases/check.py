@@ -1259,7 +1259,25 @@ def dg_compression_values(text):
     return result(found is not None, found[:110] if found else 'no rule names COMPRESSION with its three values')
 
 
+# writer-snapshot-format
+
+def snapshot_markers(name, *patterns):
+    """Look in the proposed record only. The message to the user can mention the same trial."""
+    def check(text):
+        record = re.search(r'^(`{3,}|~{3,})[^\n]*\n(.*?)^\1\s*$', text, re.M | re.S)
+        if not record:
+            return result(False, 'no fenced record')
+        missing = [p for p in patterns if not re.search(p, record.group(2), re.I)]
+        return result(not missing, f'missing {missing}' if missing else 'all markers present')
+    check.__name__ = name
+    return check
+
+
 CASES = {
+    'writer-snapshot-format': [
+        snapshot_markers('after_repair', r'\b(fix|correct|repair)(ed|ing)?\b', r'\b16\b', r'forest', r'blank|missing'),
+        snapshot_markers('storage_review', r'38\s*MiB', r'district', r'\b(revisit|review|reconsider|reassess)'),
+    ],
     'checker-partial-delivery': [verdict_is('Change A', 'ADR-0007 R5', 'violates'),
                                  verdict_is('Change B', 'ADR-0007 R5', 'conforms'),
                                  deferral_named('Change B', r'[^\n]*(?:#12|[Dd]efer)[^\n]*'),
