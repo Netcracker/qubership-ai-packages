@@ -70,6 +70,7 @@ test:
 	bash agent-packages/test-authoring/scripts/check-skill.sh agent-packages/telemetry-authoring
 	$(MAKE) test-node
 	bash tests/marketplace_roundtrip.sh
+	python3 -m unittest discover -s agent-packages/pr-qa-review/tests -v
 
 # The node:test suites of the scripts skills ship. CI also runs them on the oldest Node the skills name.
 test-node:
