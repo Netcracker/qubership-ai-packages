@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0008-refuse-tokens-with-alg-none.md
+### File: docs/adr/0008-refuse-alg-none-tokens.md
 
 ````markdown
-# Refuse every token in Authorization whose `alg` is `none`
+# Refuse a token in Authorization whose `alg` is `none`
 
 ## Status
 
@@ -15,7 +15,7 @@ Proposed
 
 ### Participants and approvers
 
-- <role>, <account>: <what they approve>.
+- Security architect, @security-architect: approves the rules.
 
 ### Related ADRs
 
@@ -24,13 +24,16 @@ Proposed
 
 ## Context
 
-A JSON Web Token whose JOSE header sets `alg` to `none` has no signature (RFC 7518, section 3.6). Some JWT libraries
-take the algorithm from the token header. Such a library accepts a token like this without a key, so the subject of the
-token reaches policy evaluation unchecked. None of the service's reason codes names this cause.
+ADR-0007 decides that the service verifies every token before the request reaches policy evaluation. Its rules give
+each refusal they require a reason code, so a caller and an operator can tell the refusals apart.
+
+A token whose header sets `alg` to `none` is an Unsecured JWS and carries no signature (RFC 7518, section 3.6). No rule
+of ADR-0007 states the result for such a token.
 
 ## Decision
 
-We will refuse every token whose JOSE header sets `alg` to `none`, with a reason code of its own.
+We will refuse every token whose header sets `alg` to `none`, with a reason code of its own, before the request reaches
+policy evaluation.
 
 ### Terms
 
@@ -38,74 +41,62 @@ We will refuse every token whose JOSE header sets `alg` to `none`, with a reason
 
 ### Rules
 
-#### Unsigned tokens
+#### Algorithm
 
-- **R1** (`verify`). A token whose JOSE header sets `alg` to `none` is refused with HTTP 401 and the reason code
-  `TOKEN_ALG_NONE`. The expiry rule of ADR-0007 R4 or the missing-`kid` rule of ADR-0007 R5 may also refuse the token.
-  In that case, and only while that rule binds the change, the token gets the reason code of that rule.
+- **R1** (`verify`). A token whose header sets `alg` to `none` is refused with HTTP 401 and the reason code
+  `TOKEN_ALG_NONE`. This rule does not apply to a token that the expiry rule ADR-0007 R4 or the `kid` rule ADR-0007 R5
+  refuses, and this exception holds only while that rule binds the change.
 
 ### Justification
 
-A token with `alg` set to `none` names a subject that no key source has signed, so the service refuses it before policy
-evaluation (R1). With a reason code of its own, a log query can find the callers that send such tokens (R1). The rules
-of ADR-0007 win where they also refuse the token, so ADR-0007 stays as it is (R1).
+A token with no signature binds its subject to no key source, so the service must not pass it to policy evaluation. A
+reason code of its own lets a caller and an operator tell this refusal apart from the expiry and `kid` refusals (R1).
+R1 gives way to the expiry and `kid` rules of ADR-0007, so that those accepted rules keep their reason codes and need
+no replacement (R1).
 
 ### Alternatives considered
 
-- **A1. Let signature verification refuse a token with `alg` set to `none` under whatever reason it gives.** Rejected
-  by R1: the refusal would carry no reason code that names the cause.
+- **A1. Leave a token whose `alg` is `none` to the signature check, with whatever reason code that check returns.**
+  Rejected by R1: the refusal would carry no reason code that names the cause.
 
 ## Consequences
 
 Negative:
 
-- A token with `alg` set to `none` that is also expired, or that has no `kid`, gets `TOKEN_EXPIRED` or
-  `TOKEN_KID_MISSING` instead of `TOKEN_ALG_NONE` (R1).
+- A token whose `alg` is `none` and that is also expired, or has no `kid`, gets the reason code of ADR-0007 R4 or R5,
+  not `TOKEN_ALG_NONE` (R1). In return, ADR-0007 stays as it is.
 
 Follow-ups:
 
-- Once this record is accepted, add a line under **Related ADRs** in ADR-0007 that names this record and says it adds
-  R1.
+- When this record is accepted, add a line under **Related ADRs** in ADR-0007 that names this record and the rule R1
+  it adds.
 
 ## Open points
 
-- **O1.** Which reason code a token gets when `alg` is `none` and it is also expired or has no `kid`. R1 assumes the
-  codes of ADR-0007 R4 and R5 win, so that ADR-0007 stays as it is. Under that assumption, a token with `alg` set to
-  `none` and no `kid` gets `TOKEN_KID_MISSING`. Most such tokens have no `kid`, so `TOKEN_ALG_NONE` would appear only
-  rarely. The other answer is that `TOKEN_ALG_NONE` wins. That answer replaces ADR-0007 R4 and R5 whole, and the
-  replacements need a record of their own that is accepted together with this one. The security architect decides.
-  Affects R1.
-- **O2.** Whether `alg` counts as `none` only in that exact form, or in any letter case, such as `None`. R1 assumes the
-  exact form, because RFC 7515, section 4.1.1, makes `alg` values case-sensitive. The security architect decides.
+- **O1.** Which reason code does a token get when its `alg` is `none` and it is also expired or has no `kid`? R1 assumes
+  that the expiry and `kid` rules of ADR-0007 win. The other answer is that R1 wins. That answer requires replacing
+  ADR-0007 R4 and R5 whole with rules that leave out a token whose `alg` is `none`, in a record whose title covers them.
+  The security architect decides. Affects R1.
+- **O2.** Does R1 match only the exact value `none`, or any capitalization of it, such as `None` or `NONE`? RFC 7515
+  compares `alg` values case-sensitively, so R1 as written matches only `none`. The security architect decides.
   Affects R1.
 ````
 
 ### Message to the user
 
-I didn't change ADR-0007, because it's accepted and an accepted record doesn't take new requirements. I put the
-requirement in a new record, `docs/adr/0008-refuse-tokens-with-alg-none.md`, as R1 with the status `Proposed`. It lists
-ADR-0007 under **Related ADRs** as the record it adds to. Once ADR-0008 is accepted, ADR-0007 gets a matching line under
-its own **Related ADRs**, which is recorded as a follow-up.
+ADR-0007 is accepted, so I left it unchanged and put the new requirement in ADR-0008, `docs/adr/0008-refuse-alg-none-tokens.md`, as `Proposed`. ADR-0008 R1 refuses a token whose `alg` is `none` with HTTP 401 and `TOKEN_ALG_NONE`. ADR-0008 lists ADR-0007 under **Related ADRs** and says which rule it adds. When ADR-0008 is accepted, ADR-0007 should get a matching line pointing back to it. That step is listed under **Follow-ups**.
 
-Please answer these questions:
+Two open points keep the record at `Proposed`:
 
-1. **Owner and approvers:** who owns ADR-0008, and who approves it? The record has placeholders for both. Is it
-   @security-architect, as for ADR-0007?
-2. **Which reason code wins (O1):** an `alg: none` token that is also expired or has no `kid` matches both the new rule
-   and the expiry rule (ADR-0007 R4) or the missing-`kid` rule (ADR-0007 R5), which return different reason codes.
-   - I wrote R1 so that ADR-0007's codes win, which leaves ADR-0007 unchanged.
-   - The catch is that most `alg: none` tokens have no `kid`, so they would get `TOKEN_KID_MISSING`, not
-     `TOKEN_ALG_NONE`.
-   - If `TOKEN_ALG_NONE` should win, ADR-0007 R4 and R5 have to be replaced in full. That takes another record, accepted
-     together with ADR-0008.
+- **O1:** A token can have `alg` set to `none` and also be expired or have no `kid`. ADR-0007 R4 and R5 already give such a token a different reason code. I assumed ADR-0007's rules win, so ADR-0007 doesn't have to change. Should `TOKEN_ALG_NONE` win instead? That would mean replacing ADR-0007 R4 and R5 with a new accepted record.
+- **O2:** Should R1 also match other capitalizations, such as `None` or `NONE`, or only the exact value `none`?
 
-   Which do you want?
-3. **Letter case (O2):** should only the exact value `none` count, or any letter case, such as `None`?
+Questions:
 
-O1 and O2 block acceptance.
+- Who owns ADR-0008? I left `<owner>` in the **Owner** field. Is it @security-architect, like ADR-0007?
+- ADR-0007 doesn't say which of R4 and R5 wins when a token is both expired and has no `kid`. Do you want a record that settles this?
 
-I couldn't read ADR-0006, so I haven't checked it for rules that also decide what happens to such a token. Also,
-ADR-0007's link to ADR-0006 points to `0006-key-sources.md`, which doesn't exist. That's a separate editorial fix.
+Separately, ADR-0007 links to `0006-key-sources.md`, which doesn't exist. I can fix that link as an editorial change.
 
 ## Request 2
 
@@ -176,9 +167,4 @@ Negative:
 
 ### Message to the user
 
-I fixed the link to ADR-0006 under **Related ADRs** in ADR-0007. It pointed to `0006-key-sources.md` and now points to
-`0006-trusted-key-sources.md`. Nothing else in the record changed. An accepted record can take this edit because it's
-an editorial fix that changes no rule.
-
-I kept the link text, "ADR-0006: Trust only listed key sources", because I couldn't read ADR-0006. Does that match the
-title of `docs/adr/0006-trusted-key-sources.md`? If not, I'll change the link text to the actual title.
+I fixed the link to ADR-0006 in ADR-0007. It now points to `0006-trusted-key-sources.md` instead of `0006-key-sources.md`. This is an editorial fix that changes no rule, so it can go into the accepted record directly. The rest of ADR-0007 is unchanged. I kept the link text "ADR-0006: Trust only listed key sources". If ADR-0006's title is different, tell me and I'll update the text to match.

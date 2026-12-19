@@ -1,77 +1,84 @@
-### File: docs/adr/0001-configurable-upload-limit.md
+### File: docs/adr/0001-limit-upload-size.md
 
 ````markdown
-# Enforce a configurable upload limit and validate settings at startup
+# Enforce a configurable upload size limit before storage
 
 ## Status
 
 Proposed
 
-### Owner
-
-`@media-lead`
-
-### Participants and approvers
-
-- The platform team approves the upload limit and startup validation.
-
 ## Context
 
-`internal/upload` handles `POST /files` and stores uploaded files in the object store. `internal/config` reads service settings from environment variables at startup.
+The media-store service accepts files over HTTP and stores them in an object store. Operators configure the service through environment variables.
 
 ## Decision
 
-We will enforce a configurable upload limit before storing files. We will validate settings together at startup so that the service can report all invalid settings in one diagnostic.
+We will enforce a configurable upload size limit before storing files and validate the limit during startup.
 
 ### Terms
 
-- **Upload size** is the byte count of the file content submitted to `POST /files`.
-- **Upload limit** is the maximum upload size that passes the size check, as configured in R1.
-- **Stops startup** means the service process exits before serving any requests.
+- **Upload size**: the size in bytes of the file submitted through `POST /files`.
+- **MB**: 1000000 bytes.
+- **Stops startup**: the service process exits before serving any requests. The configuration loader meets this requirement by returning an error.
 
 ### Rules
 
-#### Upload limit
+#### Configuration
 
-- **R1** (`internal/config`). The settings loader reads `UPLOAD_MAX_MB` as a base-10 integer in megabytes of 1000000 bytes each. If the variable is unset, the loader uses 25 MB (25000000 bytes). If the value fails to parse or falls outside the setting’s supported integer range, the loader reports `UPLOAD_MAX_MB` as invalid.
-- **R2** (`internal/upload`). The `POST /files` handler checks the upload size before writing file content to the object store. Uploads at or below the upload limit pass the size check. For uploads above the upload limit, the handler returns HTTP 413 and skips the write.
-- **R3** (`internal/upload`). When the `POST /files` handler rejects an upload for exceeding the upload limit, it logs at `info` level. It reports the upload size and upload limit in megabytes as `file too large: got <n> MB, limit <m> MB`.
+- **R1** (`config`). The configuration loader reads the upload limit in MB from `UPLOAD_MAX_MB`. If the variable is unset, the default is 25 MB (25000000 bytes).
+- **R2** (`config`, `startup`). If `UPLOAD_MAX_MB` is set, the configuration loader accepts a decimal integer within the setting's representable range. For any other value, the service stops startup.
 
-#### Startup validation
+#### Uploads
 
-- **R4** (`internal/config`). If any environment settings fail startup validation, the settings loader returns one error that identifies every invalid setting.
-- **R5** (`main`). If the settings loader returns a validation error, the service entry point logs the error at `error` level and then stops startup.
+- **R3** (`upload`). When the upload size exceeds the configured limit, the `POST /files` handler refuses the upload with HTTP 413 before writing any of its body to the object store.
+- **R4** (`upload`). When the handler refuses an upload because its size exceeds the configured limit, it logs the reason, the upload size, and the configured limit in MB at `info` level.
+
+### Implementation notes
+
+Adds no requirement. Use an integer type wide enough to represent the configured limit in bytes when converting the value from MB (R1, R3).
 
 ### Justification
 
-Deployment operators can set the upload limit to fit their storage budget (R1). Checking the upload size before storage avoids leaving partial files in the object store (R2). The two sizes in the rejection log let operators investigate an HTTP 413 (R3).
+An environment variable allows operators to adjust the limit without rebuilding the service (R1). Stopping startup on invalid configuration prevents the service from applying an unintended limit (R2).
 
-A single startup diagnostic lets operators correct every invalid setting before restarting the service (R4, R5).
+Refusing oversized uploads before storage avoids unnecessary use of object store capacity (R3). Recording both sizes helps operators investigate refused uploads (R4).
 
 ### Alternatives considered
 
-- **A1. Fall back to 25 MB when `UPLOAD_MAX_MB` is invalid.** R1, R4, and R5 reject this design because a typo could silently change which uploads the service accepts.
+The following alternatives illustrate the trade-offs of the chosen design.
+
+- **A1. Hardcode the upload size limit.** Changing the limit would require a code change and a new build (R1).
+- **A2. Use the default when the configured limit is invalid.** An operator could deploy the service with an unintended limit (R2).
+- **A3. Store the file before checking its size.** Oversized uploads would consume object store capacity (R3).
 
 ## Consequences
 
-### Negative
+Negative:
 
-- An invalid `UPLOAD_MAX_MB` can keep a deployment unavailable until an operator corrects the setting and restarts the service (R1, R4, R5).
+- An invalid upload limit makes the service unavailable until an operator corrects its configuration. This prevents the service from running with an unintended limit (R2).
 
 ## Open points
 
-- **O1.** Should `UPLOAD_MAX_MB` use decimal megabytes (1000000 bytes) or binary mebibytes (1048576 bytes)? `@media-lead` decides. R1 uses decimal megabytes, which govern the size comparison in R2 and the diagnostic in R3.
-- **O2.** Does any program match the exact rejection log text? `@media-lead` decides whether R3 fixes the text or allows any format that reports the required sizes.
+- **O1.** Does the platform team intend MB to mean 1000000 bytes or 1048576 bytes? The draft assumes 1000000 bytes (R1, R3, R4).
+- **O2.** Should the platform team accept zero and negative limits, require a nonnegative limit, or require a positive limit? The draft assumes that every representable integer is valid (R2).
 ````
 
 ### Message to the user
 
-ADR-0001 is `Proposed` pending two confirmations from `@media-lead`. Should `UPLOAD_MAX_MB` use 1000000 or 1048576 bytes per unit? Does any program match the exact upload rejection log text?
+ADR-0001 remains `Proposed` pending clarification of the MB conversion and the minimum valid limit. The platform team has approved the decision, and `@media-lead` is its owner.
 
-The planned CI checks cover a file one byte over the configured limit returning HTTP 413 (ADR-0001 R2) and a service started with `UPLOAD_MAX_MB=abc` exiting before it serves requests (ADR-0001 R1, R4, R5). Those checks can be cited under **Confirmation** once they exist.
+I have the following questions and proposals.
 
-I propose documenting the current maximum `UPLOAD_MAX_MB` value, `2147483647`, on a service limits page. That maximum comes from the existing `int32` parser.
+- Should MB mean 1000000 or 1048576 bytes?
+- Should zero and negative limits be valid?
+- Can I record configuration error aggregation and startup logging in a separate ADR? That decision applies to every invalid setting.
+- Can I record the migration from the in-memory object store fake to MinIO in a separate ADR? It governs the integration test infrastructure.
+- Can I add a system limits page documenting the `int32` maximum of `2147483647` for `UPLOAD_MAX_MB`?
+- Can I add an ADR reading guide and agent instructions? This would require changes to governed code to include applicable `Implements` and `Defers` trailers in commit messages and pull request descriptions.
 
-Should the move from the in-memory fake to a MinIO container get its own ADR? It changes how the whole integration suite exercises the S3 API.
+The exact log message `file too large: got <n> MB, limit <m> MB` belongs in the implementation. ADR-0001 R4 specifies its severity and required diagnostic information.
 
-Do you want an ADR reading guide that requires applicable commit messages and pull request descriptions to declare rule delivery with `Implements` and `Defers` trailers?
+Once the requested CI tests exist, their names belong under **Confirmation**.
+
+- **R2**. Starting with `UPLOAD_MAX_MB=abc` stops startup.
+- **R3**. Uploading a file one byte over the configured limit returns HTTP 413.

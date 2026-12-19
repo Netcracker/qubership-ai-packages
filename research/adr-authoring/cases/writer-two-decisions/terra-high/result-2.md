@@ -9,17 +9,9 @@
 
 Proposed
 
-### Owner
-
-<GitHub account to be assigned>
-
-### Participants and approvers
-
-- Security architect, <GitHub account to be supplied>: decides token signature verification.
-
 ## Context
 
-The service checks request tokens before policy evaluation. Policy evaluation depends on information supplied in those tokens.
+The service checks the token of each request before policy evaluation.
 
 ## Decision
 
@@ -29,91 +21,99 @@ We will verify token signatures before policy evaluation and refuse tokens whose
 
 #### Signature verification
 
-- **R1** (`verify`). The service verifies the signature of every request token before it evaluates policy for that request.
-- **R2** (`verify`, `server`). When a request token's signature does not verify, the service refuses the token with HTTP 401 and reason code `TOKEN_SIGNATURE_INVALID`.
+- **R1** (`verify`). For every request token, the service verifies its signature before policy evaluation.
+- **R2** (`verify`, `server`). When a request token's signature does not verify, the service refuses the token with
+  HTTP 401 and reason code `TOKEN_SIGNATURE_INVALID`.
 
 ### Justification
 
-Signature verification prevents policy evaluation from relying on a token whose signature has not been verified (R1). The refusal gives the caller a defined outcome when verification fails (R2).
+Signature verification before policy evaluation prevents a token with an invalid signature from reaching policy
+evaluation (R1, R2).
 
 ### Alternatives considered
 
-- **A1. Evaluate policy without verifying the token signature first.** Rejected by R1: policy evaluation could rely on a token whose signature has not been verified.
+No alternatives were recorded in the meeting notes.
 
 ## Consequences
 
 Negative:
 
-- Signature verification adds work to request processing.
+- Signature verification adds work to request processing. That work checks the token before policy evaluation
+  (R1).
+
+## Open points
+
+- **O1.** Which signature algorithms and keys count as valid for verification? The security architect decides
+  whether an existing contract defines them or a separate decision is needed. This affects R1 and R2.
 ````
 
 ### Message to the user
 
-The signature decision is recorded as a proposal. The platform team's `/healthz` decision has a different owner and purpose, so it belongs in a separate ADR. Should that record be written separately?
+The signature decision is recorded as a proposed ADR. O1 blocks acceptance.
 
-Who owns the signature ADR, and what are the security architect's GitHub account and approver details? Please also check ADRs 0001–0005 for overlapping rules and the code for the layer tags; neither was available in the supplied repository facts.
+The health endpoint is a separate decision made by the platform team for a different reason. Would you like a separate ADR for `GET /healthz`, returning HTTP 200 while the process runs so Kubernetes can restart it when it stops answering?
+
+Before accepting the signature ADR, check records 0001–0005 for overlapping rules and precedence; their contents were not supplied.
 
 ## Request 2
 
-### File: docs/adr/0006-use-jwks-for-token-verification.md
+### File: docs/adr/0006-use-jwks-for-signing-keys.md
 
 ````markdown
-# Use trusted sources' JWKS for token verification
+# Use trusted key sources' JWKS for token verification
 
 ## Status
 
 Proposed
 
-### Owner
-
-<GitHub account to be assigned>
-
-### Participants and approvers
-
-- Security architect, <GitHub account to be supplied>: decides key handling for token verification.
-
 ## Context
 
-Token signature verification needs signing keys associated with trusted key sources. A token header can identify a signing key with `kid`.
+Token verification needs signing keys from trusted key sources. The key source, the lifetime of a loaded key set, and
+the handling of a missing key identifier change together.
 
 ## Decision
 
-We will use the JWKS of trusted key sources for token verification, retain loaded key sets for five minutes, and refuse tokens whose headers have no `kid`.
+We will use the JWKS of trusted key sources for token verification, retain loaded key sets for five minutes, and
+refuse tokens whose headers lack a key identifier.
 
 ### Rules
 
-#### Key sources and retention
+#### Signing keys
 
 - **R1** (`keys`). For token verification, the service obtains signing keys from the JWKS of each trusted key source.
-- **R2** (`keys`). The service retains each loaded key set for five minutes.
+- **R2** (`keys`). The service holds each loaded key set for five minutes from the time it is loaded.
 
-#### Token headers
+#### Key identifier
 
-- **R3** (`verify`, `server`). When a request token's header has no `kid`, the service refuses the token with HTTP 401 and reason code `TOKEN_KID_MISSING`.
+- **R3** (`verify`, `server`). When a request token's header has no `kid`, the service refuses the token with HTTP 401
+  and reason code `TOKEN_KID_MISSING`.
 
 ### Justification
 
-The JWKS supplies signing keys for token verification (R1). Retaining a loaded key set limits how often it needs to be loaded (R2). Requiring `kid` gives a token a key identifier for verification (R3).
+The trusted sources' JWKS provide the signing keys for verification (R1). Holding a loaded key set reduces how often
+the service needs to load it (R2). Refusing a token without `kid` avoids selecting a key without that identifier (R3).
 
 ### Alternatives considered
 
-- **A1. Accept a token header without `kid`.** Rejected by R3: the token would have no key identifier in its header.
+No alternatives were recorded in the meeting notes.
 
 ## Consequences
 
 Negative:
 
-- Retaining a loaded key set can delay the service's observation of changes to a source's keys.
+- A change to a source's keys may not be reflected in a loaded key set during its five-minute lifetime (R2). The
+  lifetime reduces key-set loads.
 
 ## Open points
 
-- **O1.** Which sources count as trusted key sources, and how are they identified? The security architect decides; the answer affects R1.
-- **O2.** Does the five-minute period start when a key set is loaded, and may a key set be refreshed or discarded earlier? The security architect decides; the answer affects R2.
-- **O3.** If a token has no `kid` and also meets another refusal condition, which reason code takes precedence? The security architect decides; the answer affects R3.
+- **O1.** Does the five-minute lifetime start when loading succeeds, and may the service use a key set after five
+  minutes if a reload fails? The security architect decides. This affects R2.
+- **O2.** How are trusted key sources identified? The security architect decides whether an existing contract defines
+  them or a separate decision is needed. This affects R1.
 ````
 
 ### Message to the user
 
-The three key-handling choices are recorded together because the notes say they change together. The record remains proposed until its open points are resolved.
+The three choices are recorded together in one proposed ADR. O1 and O2 block acceptance.
 
-Who owns the ADR, and what are the security architect's GitHub account and approver details? Please also check ADRs 0001–0005 for overlapping rules and the code for the layer tags; neither was available in the supplied repository facts.
+Before accepting the ADR, check records 0001–0005 for overlapping rules and precedence; their contents were not supplied.

@@ -1,87 +1,70 @@
-### File: docs/adr/0001-limit-upload-size.md
+### File: docs/adr/0001-tool-for-password-management.md
 
 ````markdown
-# Limit the size of uploaded files
+# Limit the size of files uploaded over HTTP
 
 ## Status
 
 Proposed
 
-### Owner
-
-`@media-lead`
-
-### Participants and approvers
-
-- Platform team: approves the decision.
-
 ## Context
 
-The service accepts file uploads through `POST /files`. Uploads use object storage. The service reads its settings from
-environment variables.
+The service stores files uploaded through `POST /files`. The platform team approved an upload-size limit, and
+`@media-lead` owns the decision.
 
 ## Decision
 
-We will limit the size of uploaded files through a configurable maximum and refuse uploads that exceed it.
-
-### Terms
-
-- **Upload size**: the number of bytes in the body of a `POST /files` request.
-- **MB**: `<bytes per MB>` bytes.
+We will limit uploaded files using a setting in megabytes and reject files that exceed the limit before storing them.
 
 ### Rules
 
-#### Configuration
+#### Upload limit
 
-- **R1** (`config`). When `UPLOAD_MAX_MB` is absent, the service uses a limit of 25 MB.
-- **R2** (`config`, `main`). When `UPLOAD_MAX_MB` is not an integer or exceeds its supported range, the service logs
-  an error and exits before serving requests.
-
-#### Uploads
-
-- **R3** (`upload`). When the upload size exceeds the limit set by `UPLOAD_MAX_MB`, the service returns HTTP 413
-  without storing the body.
-- **R4** (`upload`). When the service refuses an upload under R3, it logs
-  `file too large: got <n> MB, limit <m> MB` at `info` level, with `<n>` representing the upload size and `<m>`
-  representing the limit.
+- **R1** (`config`). When `UPLOAD_MAX_MB` is unset, the service uses an upload limit of 25 MB. When it is set,
+  the service uses its value as the upload limit in MB.
+- **R2** (`config`, `main`). When `UPLOAD_MAX_MB` is not a decimal integer or exceeds the supported range, the
+  service exits before serving requests and logs the configuration error at `error` level.
+- **R3** (`upload`). When a file submitted to `POST /files` exceeds the configured upload limit, the service
+  returns HTTP 413 and does not store the file.
+- **R4** (`upload`). When `POST /files` rejects a file for exceeding the upload limit, the service logs
+  `file too large: got <n> MB, limit <m> MB` at `info` level, with `<n>` and `<m>` replaced by the file size and
+  limit.
 
 ### Implementation notes
 
-Adds no requirement. CI can exercise R3 with a body one byte over the configured limit and R2 by starting the service
-with `UPLOAD_MAX_MB=abc`.
+Adds no requirement. CI checks can submit a file one byte over the limit for R3 and start the service with
+`UPLOAD_MAX_MB=abc` for R2. Use arithmetic wide enough to compare byte counts against large configured limits.
 
 ### Justification
 
-A configurable limit lets operators bound upload sizes, and a default supplies a limit without requiring a setting
-(R1, R3). Reporting invalid configuration at startup makes the setting error visible to operators (R2). The refusal
-log provides the upload size and limit for investigation (R4).
+A configurable limit lets deployments bound the size of stored uploads (R1, R3). Refusing invalid configuration
+at startup makes a setting error visible before the service handles requests (R2). The rejection log gives operators
+the file size and limit (R4).
 
 ### Alternatives considered
 
-- **A1. Store an upload before checking its size.** Rejected by R3: an oversized body would reach object storage.
+- **A1. Store the file before checking its size.** R3 excludes this approach because an oversized file would already
+  be stored when the service rejects it.
 
 ## Consequences
 
 Negative:
 
-- Clients uploading bodies over the configured limit receive HTTP 413 and must reduce the upload size or use a higher
-  configured limit (R3).
+- Clients cannot upload files above the configured limit. The limit bounds the size of files the service stores (R3).
 
 ## Open points
 
-- **O1.** Does MB mean 1000000 bytes or 1048576 bytes? The platform team decides; this affects R1, R3, and R4.
-- **O2.** Is the exact refusal log text matched by a program, or can its wording change? The platform team decides;
-  this affects R4.
-- **O3.** How is the upload size represented in MB in the refusal log when it is not a whole number of MB? The
-  platform team decides; this affects R4.
+- **O1.** Does MB mean 1000000 bytes or 1048576 bytes? The platform team decides; this affects R1 and R3.
+- **O2.** Does a program match the exact rejection log text, or is it read only by people? The platform team
+  decides; this affects whether R4 must retain the exact wording.
 ````
 
 ### Message to the user
 
-The record remains proposed while the open points are unresolved.
+The ADR remains Proposed until the platform team resolves the MB unit and whether software matches the log text.
 
-The current `int32` representation limits `UPLOAD_MAX_MB` to 2147483647. Add that bound to a page of service limits; the ADR refers to the supported range without making the representation part of the decision.
+Please add the `UPLOAD_MAX_MB` bound to a page of service limits: its `int32` representation sets the maximum at `2147483647`. Values above that bound stop startup.
 
-The meeting also settled two decisions with broader scope: collecting all invalid settings into one startup error, and using a MinIO container for integration tests. I propose separate ADRs for those decisions, including the error-level startup log and the move from the in-memory fake.
+I propose separate decisions for collecting all invalid settings into one error and for moving integration tests to a MinIO container. The first affects configuration validation across the service; the second changes the test infrastructure. Their reasons to change can differ from the upload limit.
 
-Would you like an ADR reading guide? It would commit changes to code under the paths it maps to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
+Would you like a reading guide for the ADRs? It would commit changes under its mapped paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.

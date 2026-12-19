@@ -60,6 +60,12 @@ before the change that added this case, by Opus and Sonnet.
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
+are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
+approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from
+the user's input" now links a file of the repository with a relative link. The existing records carry both headings, and
+every record of every result keeps them. All eight results pass checks 2 to 5.
+
 The results also stand for tree `14db4367`. This case checks **Follow-ups** in Consequences. The edit concerns
 accepted costs and the reasons for rejecting alternatives. The requests here change neither.
 

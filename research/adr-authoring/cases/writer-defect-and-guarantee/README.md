@@ -98,6 +98,13 @@ only after the Bug is fixed. It fails only check 3. Checks 10 and 11 pass becaus
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
+are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
+approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from
+the user's input" now links a file of the repository with a relative link. The repository's records have no owner
+headings, and no result writes one. All results pass every check, apart from a borderline check 7 in Sonnet r2, whose
+message offers to add a rule "If the `ENTRYPOINT` is deliberate".
+
 The earlier target runs also cover tree `6c627de0` for these checks. The optional Goals subsection does not apply.
 They cover tree `3263cd9e` too. It adds a test that tells a goal from a requirement and reads goals before publishing,
 which apply only to a record with Goals, and placeholders for goal citations and what a cost buys, which no check of

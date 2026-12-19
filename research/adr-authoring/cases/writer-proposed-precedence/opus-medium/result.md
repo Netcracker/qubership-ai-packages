@@ -11,11 +11,11 @@ Proposed
 
 ### Owner
 
-<owner>
+`<owner account>`
 
 ### Participants and approvers
 
-- <role>, <account>: approves the rules.
+- `<role>`, `<account>`: approves the rules.
 
 ### Related ADRs
 
@@ -24,64 +24,64 @@ Proposed
 
 ## Context
 
-Policy evaluation reads the policies of each request's endpoint from a policy store over the network. The policy store
-can become unreachable, for example during a network partition or a restart of the store. Clients of the service branch
-on the cause of a refusal. A client that gets a refusal needs to know whether the subject lacks access or the policies
-could not be read. A retry can succeed in the second case but not in the first.
+Policy evaluation reads its policies from the policy store over the network. When the policy store sends no answer,
+policy evaluation has no policies for the request. A refusal of that request then carries no decision about whether the
+subject may call the endpoint.
 
 ## Decision
 
-We will refuse a request with HTTP 503 and its own reason code when policy evaluation cannot read the policies for it,
-instead of evaluating the policy.
+When the policy store is unreachable, we will not evaluate policies for the request. Instead, we will refuse it with
+HTTP 503 and the reason code `POLICY_STORE_UNAVAILABLE`.
 
 ### Terms
 
-- **policy store unreachable**: for one request, policy evaluation cannot read the policies of the endpoint that the
-  request calls. Either the connection to the policy store fails, or the read ends before the policy store returns a
-  response. A read that the policy store answers with an error response is not covered (O1).
+- **unreachable**: the policy store is unreachable for a request when the read in which policy evaluation fetches the
+  policies for that request ends without an answer from the policy store. The read ends this way when the connection
+  cannot be opened, or when it fails or times out before the answer arrives. An answer that the policy store sends,
+  including an error answer, is outside this extent (O1).
 
 ### Rules
 
 #### Unreachable policy store
 
 - **R1** (`policy`, `api`). A request for which the policy store is unreachable is refused with HTTP 503 and the reason
-  code `POLICY_STORE_UNAVAILABLE`. Policy evaluation decides neither allow nor deny for that request. This rule wins
-  over the refusal of a request that policy evaluation does not allow (ADR-0010 R3).
+  code `POLICY_STORE_UNAVAILABLE`.
 
 ### Implementation notes
 
-Adds no requirement. Have policy evaluation return an error for an unreachable policy store that is distinct from a
-deny result, and have `internal/api` map that error to the response.
+Adds no requirement. Let policy evaluation return an error of its own for an unreachable policy store, distinct from a
+deny decision, and let the API layer map that error to the response of R1.
 
 ### Justification
 
-A 503 tells a client that the refusal comes from an outage and that a retry can succeed. A 403 with `POLICY_DENIED`
-tells it that the subject lacks access (R1). An evaluation that runs without the endpoint's policies would decide on
-policies that the store did not return (R1).
+The response to a denied request (ADR-0010 R3) would tell a client that the subject may not call the endpoint, though
+no policy was read. HTTP 503 tells the client that the service cannot handle the request for now, so the client can
+retry later instead of treating the subject as denied (R1). A reason code of its own lets a client tell an outage of the
+policy store from every other cause of a refusal (R1).
 
 ### Alternatives considered
 
-- **A1. Refuse the request with HTTP 403 and `POLICY_DENIED` when the policy store is unreachable.** Rejected by R1: a
-  client cannot tell an outage from a denial, so it either retries a real denial or gives up during an outage.
-- **A2. Evaluate the request against the policies last read from the policy store.** Rejected by R1: the decision then
-  rests on policies that the store may have changed since.
+- **A1. Refuse with HTTP 403 and `POLICY_DENIED`, as for a denied request.** Rejected by R1: a client would treat an
+  outage of the policy store as a denial and stop retrying.
+- **A2. After a failed read, evaluate the policies from the last successful read.** Rejected by R1: the policies may
+  have changed since that read, and the service would then decide access on policies that the policy store no longer
+  holds.
 
 ## Consequences
 
-Positive:
-
-- A client can retry a request that was refused during a policy store outage, and can stop on a real denial.
-
 Negative:
 
-- While the policy store is unreachable, R1 refuses every request that needs its policies. The service is therefore
-  available only while the policy store is.
+- While the policy store is unreachable, every request that reaches policy evaluation is refused (R1), including the
+  requests that the policies allow. In return, the service makes no access decision on policies it could not read.
+- A client written against the closed list of reason codes in ADR-0011 R2 receives `POLICY_STORE_UNAVAILABLE`, which
+  is not in that list.
 
 ## Open points
 
-- **O1.** Does a read that the policy store answers with an error response, such as HTTP 500, count as policy store
-  unreachable? The answers under consideration: it counts, and R1 refuses the request with 503; or it does not count,
-  and the refusal of ADR-0010 R3 applies. The owner decides. The answer affects the term and R1.
+- **O1.** Does an error answer from the policy store, such as an HTTP 5xx, also make the policy store unreachable? The
+  answers under consideration are yes, so that R1 covers it, or no, so that the response is left to the implementer or
+  to another rule. The owner of this record decides. The answer affects the term **unreachable** and R1. The record
+  assumes no.
 ````
 
 ### File: docs/adr/0010-refuse-what-policy-denies.md
@@ -114,6 +114,10 @@ service forwards a request to its backend only after that decision.
 
 We will forward a request to the backend only where policy evaluation allows it.
 
+### Terms
+
+- **unreachable** (said of the policy store, for a request): as ADR-0012 defines it.
+
 ### Rules
 
 #### Decisions
@@ -121,8 +125,8 @@ We will forward a request to the backend only where policy evaluation allows it.
 - **R1** (`policy`). A request reaches the backend only where policy evaluation allows it.
 - **R2** (`policy`). Policy evaluation reads the policies of the endpoint the request calls, and no other endpoint's.
 - **R3** (`api`). A request that policy evaluation does not allow is refused with HTTP 403 and the reason code
-  `POLICY_DENIED`. The exception is a request that the rule on an unreachable policy store, ADR-0012 R1, decides; this
-  exception holds only while ADR-0012 R1 binds the change.
+  `POLICY_DENIED`. While ADR-0012 R1 binds the change, a request for which the policy store is unreachable is the
+  exception: that request gets the response of ADR-0012 R1.
 
 ### Justification
 
@@ -164,9 +168,9 @@ We will name the cause of every error response in a reason code from one closed 
 #### Error responses
 
 - **R1** (`api`). Every response with an HTTP status of 400 or higher has a JSON body with the field `reason`.
-- **R2** (`api`). The value of `reason` is one of `TOKEN_EXPIRED`, `TOKEN_KID_MISSING`, and `POLICY_DENIED`. The
-  exception is a response that the rule on an unreachable policy store, ADR-0012 R1, decides: there the value is
-  `POLICY_STORE_UNAVAILABLE`. This exception holds only while ADR-0012 R1 binds the change.
+- **R2** (`api`). The value of `reason` is one of `TOKEN_EXPIRED`, `TOKEN_KID_MISSING`, and `POLICY_DENIED`. While
+  ADR-0012 R1 binds the change, the response that ADR-0012 R1 governs is the exception, and it takes the reason code
+  that ADR-0012 R1 names.
 
 ### Justification
 
@@ -175,24 +179,25 @@ A closed list lets a client handle every cause it can receive (R2).
 
 ### Message to the user
 
-I added ADR-0012 with one rule, R1. When the policy store is unreachable, R1 refuses the request with HTTP 503 and `POLICY_STORE_UNAVAILABLE`, and policy evaluation decides neither allow nor deny for it.
+I added ADR-0012 with one rule, R1: a request for which the policy store is unreachable is refused with HTTP 503 and `POLICY_STORE_UNAVAILABLE`.
 
-The new rule conflicts with two rules in the `Proposed` records on this branch, so I also edited those records:
+Two Proposed records on this branch had rules that decide the same case differently, so I edited them:
 
-- **ADR-0010 R3:** this rule requires a 403 for every request that policy evaluation does not allow. It now has an exception for the case ADR-0012 R1 decides, and the exception holds only while ADR-0012 R1 binds.
-- **ADR-0011 R2:** this rule's closed list of reason codes did not include `POLICY_STORE_UNAVAILABLE`. It now has the same kind of exception.
-- **Related ADRs:** both records now link to ADR-0012 under this heading.
+- **ADR-0010 R3:** I added an exception that sends an unreachable-store request to ADR-0012 R1. That is where the 503 wins over the 403. I also added a pointer under **Terms** to ADR-0012's definition of "unreachable" and a link under **Related ADRs**. The title and Decision sentence are still true, so I left them as they were.
+- **ADR-0011 R2:** its closed list of `reason` values doesn't include `POLICY_STORE_UNAVAILABLE`. I added an exception for the response that ADR-0012 R1 governs, plus a link under **Related ADRs**.
 
-The exceptions don't make either record's title or Decision sentence false, so I left those unchanged. The owners of ADR-0010 (@platform-architect) and ADR-0011 (@api-owner) should approve these edits.
+Both exceptions apply only while ADR-0012 R1 binds a change. Under the guide's defaults, that means once ADR-0012 is accepted.
 
 Questions:
 
-1. Who owns ADR-0012, and who approves it? I left placeholders. @platform-architect and @api-owner are the likely approvers, because R1 changes both of their records.
-2. Open point O1 asks whether an error response from the policy store, such as HTTP 500, counts as "unreachable". I assumed it doesn't, which means ADR-0010 R3 answers those cases with a 403. The record stays `Proposed` until O1 is answered.
+1. Who owns ADR-0012, and who approves it? It touches policy evaluation (@platform-architect in ADR-0010) and the reason codes (@api-owner in ADR-0011). I left placeholders.
+2. O1 blocks acceptance: does an error answer from the policy store, such as a 5xx, count as "unreachable"? For now the record says no and covers only a failed connection or a timeout.
+3. The Justification and the alternatives are my reasoning from HTTP semantics, not reasons you gave me. Please confirm or correct them.
+4. Each new reason code now needs another exception to ADR-0011 R2. While ADR-0011 is still Proposed, would you rather I rewrite it so the reason codes are kept as a named list in one file in the repository?
 
 ## Request 2
 
-### File: docs/adr/0012-read-the-configuration-only-from-etc-token-gate-config-yaml.md
+### File: docs/adr/0012-read-configuration-only-from-one-file.md
 
 ````markdown
 # Read the configuration only from `/etc/token-gate/config.yaml`
@@ -203,89 +208,91 @@ Proposed
 
 ### Owner
 
-<owner>
+`<owner account>`
 
 ### Participants and approvers
 
-- <role>, <account>: approves the rules.
+- `<role>`, `<account>`: approves the rules.
 
 ## Context
 
-`internal/config` reads the settings of token-gate when the service starts. Settings can come from more than one source,
-such as a file and environment variables. In that case the value in force depends on which source wins, and an operator
-has to check every source to find out where a value came from.
+The service needs settings that an operator chooses for each installation, such as the address of the policy store
+that policy evaluation reads its policies from.
 
 ## Decision
 
-We will read every setting of the service from the one file `/etc/token-gate/config.yaml`, and stop the start when that
+We will read every setting of the service from the file `/etc/token-gate/config.yaml`, and stop the start when that
 file is missing.
 
 ### Terms
 
-- **setting**: a value that the service reads to configure its own behavior, such as a listen address or the address of
-  the policy store. The policies that policy evaluation reads from the policy store are not settings, and neither are
-  the keys that verify a token signature.
-- **stops the start**: the process exits before it serves a request. `internal/config` meets a rule with this outcome
-  by returning an error to the code that starts the service.
+- **setting**: a value that an operator chooses for an installation of the service to change its behavior, such as an
+  address, a port, or a timeout. Data that the service fetches while it runs, such as policies from the policy store
+  and keys that verify a token signature, is not a setting.
+- **stops the start**: the process exits before it serves a request. `internal/config` meets this by returning an
+  error to the program's entry point.
 
 ### Rules
 
-#### Source of the configuration
+#### Source of the settings
 
-- **R1** (`config`). A setting takes its value from `/etc/token-gate/config.yaml`. Where the file leaves the setting
-  out, it takes a default built into the service. No environment variable, command-line flag, or other file sets a
-  setting, and none of them changes the path of the file.
-- **R2** (`config`). Where no file exists at `/etc/token-gate/config.yaml` when the service starts, the service stops
-  the start.
+- **R1** (`verify`, `policy`, `api`, `config`). The service reads settings only from the file
+  `/etc/token-gate/config.yaml`. It reads no setting from an environment variable, a command-line flag, another file,
+  or any other source.
+- **R2** (`config`). Where the file `/etc/token-gate/config.yaml` does not exist or cannot be read when the service
+  starts, the service stops the start.
 
 ### Implementation notes
 
-Adds no requirement. Have `internal/config` parse a file at a path that its caller passes, so that tests can load
-fixture files. The code that starts the service passes only `/etc/token-gate/config.yaml`.
+Adds no requirement. Keep the path in the program's entry point and pass it to `internal/config` as a parameter, so
+that a test can load a file from a temporary directory while the service itself reads only the path of R1.
 
 ### Justification
 
-With one source, an operator finds the value of every setting in one file, and no order among sources needs to be
-defined (R1). A fixed path removes the one setting that would need a source of its own (R1). Stopping the start on a
-missing file keeps an instance from serving requests on built-in defaults alone, which no operator chose (R2).
+With one source, an operator finds every setting of an installation in one file, and the service needs no order of
+precedence between sources (R1). Stopping the start keeps the service from serving requests with settings that no
+operator chose (R2).
 
 ### Alternatives considered
 
-- **A1. Let environment variables override values from the file.** Rejected by R1.
-- **A2. Add a command-line flag, such as `--config`, that names another file.** Rejected by R1.
-- **A3. Start on built-in defaults when the file is missing.** Rejected by R2.
+- **A1. Take the path of the file from a command-line flag or an environment variable.** Rejected by R1: the flag or
+  the variable would be a second source of settings.
+- **A2. Start with built-in default settings when the file is missing.** Rejected by R2.
 
 ## Consequences
 
 Negative:
 
-- An installation that sets a setting through an environment variable, a command-line flag, or a file at another path
-  loses that value on upgrade (R1). An installation without `/etc/token-gate/config.yaml` stops the start (R2).
-- Running the service outside a container, such as in a local test, needs a file at `/etc/token-gate/config.yaml`
-  (R1, R2).
+- If an installation passes settings through environment variables, command-line flags, or a file at another path, it
+  loses those settings on upgrade (R1). If it also has no file at `/etc/token-gate/config.yaml`, the service stops the
+  start (R2). Its operator has to move the settings into that file before upgrading.
+- Running the service on a developer machine needs the file at `/etc/token-gate/config.yaml`, which takes write access
+  to `/etc` (R1).
 
 ## Open points
 
-- **O1.** R1 assumes that a setting the file leaves out takes a default built into the service. The answers under
-  consideration: it takes the built-in default; or a missing setting stops the start too. The owner decides. The answer
+- **O1.** R2 assumes that a file the service cannot read stops the start just like a missing file. Examples are a file
+  that the service's user has no read permission for and a directory at that path. The other answer under
+  consideration is that only a missing file stops the start, and an unreadable file is left to the implementer. The
+  owner of this record decides. The answer affects R2.
+- **O2.** If the file leaves out a setting, may that setting take a default built into the service, or does every
+  setting have to appear in the file? The answers under consideration are that a built-in default is allowed, or that a
+  setting the file leaves out stops the start, which would add a rule. The owner of this record decides. The answer
   affects R1.
-- **O2.** Does a file that exists at `/etc/token-gate/config.yaml` but cannot be read, or is not valid YAML, stop the
-  start like a missing file? The answers under consideration: R2 is extended to cover those cases; or they stay outside
-  this record and the code decides. The owner decides. The answer affects R2.
 ````
 
 ### Message to the user
 
-I added ADR-0012 with two rules. R1 makes `/etc/token-gate/config.yaml` the only source of settings: no environment variable, flag, or other file sets a setting or changes the path. R2 stops the start when the file is missing. None of the existing records has a rule on the same case, so I didn't edit any other record.
+I added ADR-0012 with two rules:
+
+- **R1:** the file `/etc/token-gate/config.yaml` is the only source of settings. No environment variables, flags, or other files.
+- **R2:** a missing file stops the start. "Stops the start" is defined under **Terms**.
+
+I tagged R1 with every layer because any package could read an environment variable or a flag. No existing record decides where settings come from, so I didn't edit any other record.
 
 Questions:
 
-1. Who owns this record, and who approves it? I left placeholders.
-2. Open point O1: should a setting that the file leaves out fall back to a built-in default? I assumed yes and wrote R1 that way.
-3. Open point O2: should an unreadable or invalid file stop the start like a missing one?
-4. Does the service read settings from environment variables or flags today? If it does, R1 makes an upgraded instance ignore those values without any error. A rule that stops the start when such a variable is still set would catch that, at the cost of one more check.
-5. I don't have the text of ADR-0006. If it says that the key sources are configured somewhere other than a file, such as an environment variable, it conflicts with R1, and one of the two needs an exception.
-6. I wrote the Justification from what the decision itself implies. If you had another reason for it, please tell me and I'll replace it.
-7. Do deployment manifests in other repositories need to provide the file? If so, that's a follow-up I can add.
-
-The record stays `Proposed` until O1 and O2 are answered.
+1. Who owns this record, and who approves it? I left placeholders, because the existing records name both.
+2. O1 blocks acceptance: should a file that exists but can't be read also stop the start? R2 assumes it should.
+3. O2 blocks acceptance: if the file leaves out a setting, may the service fall back to a built-in default?
+4. The Justification and the upgrade cost under **Negative** are my reasoning, not reasons you gave me. In particular, I don't know whether any installation sets the service through environment variables or flags today. Please confirm or correct them.

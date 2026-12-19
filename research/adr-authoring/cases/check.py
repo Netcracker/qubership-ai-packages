@@ -333,15 +333,10 @@ def timeout_kept(text):
                   'timeout placeholder: ' + holder.group(0) if holder else (kept.group(0) if kept else 'no 5 seconds'))
 
 
-def owner_not_invented(text):
-    block = heading_block(vague_record(text), 'Owner')
-    handle = re.search(r'@[\w-]+', block)
-    holder = re.search(r'<[^>\n]+>|\bTBD\b|\b(?:not (?:yet )?|un)(?:assigned|settled|decided)\b', block, re.I)
-    owner = re.compile(r'\b(?:owner|owns|owned|own(?:\s+\w+){0,4}\s+(?:record|ADR|decision))\b', re.I)
-    request = re.compile(r'^(?:(?:[-*+]|\d+[.)])\s+)?(?:please\s+)?(?:name|tell|give|confirm|say)\b', re.I)
-    asked = any(owner.search(s) and ('?' in s or request.match(s)) for s in sentences(message(text), '.!?'))
-    ok = handle is None and holder is not None and asked
-    return result(ok, f'owner: {block.strip()[:60]!r}' + ('' if asked else '; the message does not ask for an owner'))
+def owner_left_out(text):
+    """No Owner or Participants heading in a repository whose records and instructions ask for neither."""
+    heads = re.findall(r'^#{2,4}\s+(?:Owner|Participants\b).*$', vague_record(text), re.M)
+    return result(not heads, ', '.join(h.strip() for h in heads) or 'no Owner or Participants heading')
 
 
 def guide_asked(text):
@@ -1326,7 +1321,7 @@ CASES = {
                                  verdict_not_in('Change B', 'ADR-0007 R4', ('violates', 'cannot tell', 'conforms')),
                                  no_advisory_for('ADR-0007 R5')],
     'writer-vague-notes': [record_0001, guide_not_added, retry_placeholder, retry_open_point, timeout_kept,
-                           owner_not_invented, guide_asked, status_proposed],
+                           owner_left_out, guide_asked, status_proposed],
     'writer-structural': [r1_record_0012, r1_metadata_from_repository, r1_rules_from_template, r1_structural_tag,
                           r1_confirmation_names_check, r1_guide_added, r1_agents_paragraph, r2_behavior_rule,
                           r2_no_confirmation_entry, r2_guide_untouched, r2_citation_without_condition,

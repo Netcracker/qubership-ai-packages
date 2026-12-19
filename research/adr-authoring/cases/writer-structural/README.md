@@ -81,6 +81,14 @@ check 12 alone.
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
+are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
+approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from
+the user's input" now links a file of the repository with a relative link. The existing records carry `#### Owner` and
+`#### Participants and approvers`, so the headings have to stay: every record 0012 and 0013 keeps both (check 2). The
+only miss is Sonnet r1 on check 11: "A token package imports no HTTP package, as the ban in ADR-0012 R1 requires", the
+miss this case recorded for Sonnet before.
+
 ### After the review fixes
 
 Tree `3263cd9e` ran twice per target model at default effort in `review-fix/` under each model, graded by reading in

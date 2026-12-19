@@ -66,6 +66,24 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
+are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
+approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from
+the user's input" now links a file of the repository with a relative link. The existing records carry both headings, and
+every new record keeps them; the only absolute link in any result is the one to `example/partner-contracts`, another
+repository, as the input gives it.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 11 | 11 |
+| Sonnet | 6 | 6 |
+| Sol | None | None |
+| Terra | None | None |
+
+Against `review-fix/` on tree `18653ef3`, Opus is unchanged, and Sonnet no longer cites ADR-0022 (11) but writes "R3 of
+example/partner-contracts ADR-0007" in both follow-ups (6), as its second run did before. The markers for checks 1, 2,
+and 10 fail several results that name the rule in other words, such as "R1 of ADR-0023" or a limit of 2147483648 bytes.
+
 ### After the review fixes
 
 Tree `18653ef3`, the skill as this branch leaves it, ran twice per target model at default effort on 2026-12-19, in

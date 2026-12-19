@@ -9,181 +9,192 @@
 
 Proposed
 
-### Owner
-
-`example-architect`
-
-### Participants and approvers
-
-- Architect, `example-architect`: approves R1 to R3.
-
 ### Related ADRs
 
-- [ADR-0004](0004-<slug>.md)
+- [ADR-0003](0003-<file name>.md)
+- [ADR-0004](0004-<file name>.md)
 - example/platform ADR-0012
 
 ## Context
 
-A request to token-gate carries a token in `Authorization`, and token-gate checks the token before policy evaluation.
-Two kinds of token reach it: a realm token, which Keycloak signs for a realm, and a service account token, which the
-Kubernetes API server signs for a service account. Callers that act for the platform rather than for a user (M2M
-callers) need to reach more than one tenant. Other callers need to reach only their own.
+token-gate checks the token in `Authorization` of each request before policy evaluation. Two kinds of token reach it. A
+realm token is signed by Keycloak for a realm. A service account token is signed by the Kubernetes API server for a
+service account. The setting `M2M_AUTH_MODE` takes `legacy` or `k8s`.
 
-A service account token must have a `sub` that starts with `system:serviceaccount:`, and it is accepted only from a
-namespace that the topology file lists (ADR-0004 R3 and R5). example/platform ADR-0012 requires every service account
-token that a platform service requests to carry the audience `netcracker`.
+Some callers are services that act for many tenants, and the rest act for one. The service needs one answer to which
+tokens belong to the first group and what that group may reach.
+
+Service account tokens come only from a provider that the providers file holds, and the rule of ADR-0004 on that file
+allows such a provider in the mode `k8s` alone. In the mode `legacy`, a service account token therefore gets the
+response that ADR-0003 gives a token of an unknown issuer, before any rule of this record applies to it.
 
 ## Decision
 
-We will treat a realm token with the role `ROLE_M2M` and every service account token as an M2M token. An M2M token may
-name any tenant, and a token that is not an M2M token may reach only the tenant of its own `tenant-id` claim.
+We will treat a realm token that holds the role `ROLE_M2M`, and every service account token, as an M2M token. Only an
+M2M token may name any tenant.
 
 ### Terms
 
 - **realm token**: a token that Keycloak signs for a realm.
 - **service account token**: a token that the Kubernetes API server signs for a service account.
-- **verified token**: a token in `Authorization` that no check of `verify` or `keys` has refused.
-- **M2M token**: a verified token that R1 or R2 makes an M2M token.
-- **requested tenant**: the tenant that a request asks to reach, taken from `<source of the requested tenant>`.
+- **passes verification**: a token in `Authorization` passes verification when no check of the `verify` layer or the
+  `keys` layer refuses it.
+- **M2M token**: a token that R1 or R2 makes an M2M token.
+- **named tenant**: the tenant that a request names in `<where the request names its tenant>` (O2).
 
 ### Rules
 
-#### Which tokens are M2M tokens
+#### M2M tokens
 
-- **R1** (`verify`). A verified realm token is an M2M token where, and only where, its `realm_access.roles` holds
-  `ROLE_M2M`.
-- **R2** (`verify`). A verified service account token is an M2M token.
+- **R1** (`verify`). A realm token in `Authorization` that passes verification is an M2M token where its
+  `realm_access.roles` holds `ROLE_M2M`, and is not an M2M token otherwise.
+- **R2** (`verify`). A service account token in `Authorization` that passes verification is an M2M token.
 
 #### Tenant access
 
-- **R3** (`verify`). A verified token that is not an M2M token gets HTTP 403 with `CALLER_TENANT_MISMATCH` where the
-  requested tenant differs from the tenant of its `tenant-id` claim, or where it has no `tenant-id` claim. A request
-  whose token is an M2M token gets `CALLER_TENANT_MISMATCH` for no requested tenant.
+- **R3** (`verify`). A request whose token in `Authorization` is an M2M token gets no `CALLER_TENANT_MISMATCH`, whatever
+  its named tenant is. A request whose token in `Authorization` is not an M2M token gets HTTP 403 with
+  `CALLER_TENANT_MISMATCH` where its named tenant differs from the `tenant-id` claim of that token, or where that token
+  has no `tenant-id` claim (O3).
 
 ### Justification
 
-A service account token can safely be an M2M token because token-gate refuses one whose subject is not a service
-account and accepts one only from a listed namespace (R2). The platform also fixes the audience of the service account
-tokens that its services request. A realm token needs an explicit `ROLE_M2M` to name any tenant, so a realm token
-without it stays within its own tenant (R1, R3). Because R3 limits every other token to its own tenant, the tokens that
-R1 and R2 name are the only ones that reach another tenant.
-
-## Consequences
-
-Negative:
-
-- Every service account token from a listed namespace may name any tenant (R2, R3). The protection rests on the checks
-  that ADR-0004 R3 and R5 state, and on O3.
-
-## Open points
-
-- **O1.** Where does a request name its tenant (a header, a path segment, or a claim)? `<source of the requested
-  tenant>` in Terms stays open until `@example-architect` answers. It affects R3.
-- **O2.** The rule assumes that a verified token that is not an M2M token and has no `tenant-id` claim reaches no tenant,
-  so it gets `CALLER_TENANT_MISMATCH`. The alternative is that it passes for every tenant. `@example-architect`
-  decides. It affects R3.
-- **O3.** Does token-gate check that a service account token carries the audience `netcracker`? The platform rule binds
-  the services that request tokens, and no rule here binds token-gate to check it. The answers are to rely on the
-  platform, or to add a rule of `verify` that requires the audience. `@example-architect` decides. It affects R2.
-````
-
-### Message to the user
-
-I wrote the record as `Proposed`, owned by `example-architect`. Please confirm the owner and name any other approvers. Three open points block acceptance: where a request names its tenant (O1), what a non-M2M token with no `tenant-id` claim gets (O2), and whether token-gate checks the audience (O3).
-
-- **Placeholders:** `<source of the requested tenant>` in Terms, and the link `0004-<slug>.md` in Related ADRs. I had no record titles or filenames. The platform's ADR-0012 has no link because I had no URL. Please fill these in.
-- **Audience:** the notes call a service account token safe partly because of the audience `netcracker`. As the facts state it, that rule binds the services that request tokens. I found no rule that makes token-gate check the audience, so I asked in O3 and did not claim a check.
-- **Legacy mode:** I left out the sentence that a service account token gets `TOKEN_ISSUER_UNKNOWN` in the mode `legacy`. ADR-0003 R4 and ADR-0004 R1 already decide it, and a second rule would only restate them.
-- **Alternatives considered:** the notes name no rejected design, so I left that section out instead of inventing one.
-- **Layer:** I tagged all three rules `verify`. If the tenant check lives in `server`, R3 needs that tag too.
-- **Conflicts:** I could only see the rules you quoted. Please check ADR-0001 to ADR-0006 for rules on tenant access that R3 would contradict. If a realm token without `ROLE_M2M` could name other tenants before, R3 changes that answer. I can then add a Negative entry and name the test.
-
-## Request 2
-
-### File: docs/adr/0007-verification-failure-response.md
-
-````markdown
-# Answer a token in `Authorization` that fails verification with HTTP 401 and the code of the failed check, before policy evaluation
-
-## Status
-
-Proposed
-
-### Owner
-
-`example-architect`
-
-### Participants and approvers
-
-- Architect, `example-architect`: approves R1 and R2.
-
-### Related ADRs
-
-- [ADR-0003](0003-<slug>.md)
-- [ADR-0005](0005-<slug>.md)
-
-## Context
-
-token-gate checks the token in `Authorization` of each request before policy evaluation. Some records already give a
-specific answer to a specific failed check. A token whose keys are unavailable gets the code `TOKEN_KEYS_UNAVAILABLE`
-(ADR-0003 R9), and its request gets a response that tells the client to retry (ADR-0005 R2). No record states the
-answer for a failed check in general, or says what happens to the request after the check fails.
-
-## Decision
-
-We will answer a token in `Authorization` that fails verification with HTTP 401 and the code of the check that failed,
-and we will not run policy evaluation for its request. A token that gets `TOKEN_KEYS_UNAVAILABLE` gets the response of
-ADR-0005 R2 instead, so that the client retries.
-
-### Terms
-
-- **verification code**: a code that starts with `TOKEN_`, which a check of a token in `Authorization` gives to the
-  token. O1 asks whether this extent is right.
-- **fails verification**: a token in `Authorization` fails verification when a check gives it a verification code.
-
-### Rules
-
-#### Response to a failed check
-
-- **R1** (`verify`). A token in `Authorization` that fails verification gets HTTP 401 with the verification code of
-  the check that failed. A token in `Authorization` that gets `TOKEN_KEYS_UNAVAILABLE` gets the unavailable-keys
-  response of ADR-0005 R2 instead of HTTP 401.
-
-#### Order
-
-- **R2** (`server`). A request whose token in `Authorization` fails verification does not reach policy evaluation.
-
-### Justification
-
-A token that fails a check will fail it again on a retry, so the client gets a 401 with the code of the check (R1). A
-token whose keys are unavailable may pass once the keys load, so the client gets the response that tells it to retry
-(R1). Policy evaluation then only sees requests whose token passed verification (R2).
-
-### Alternatives considered
-
-- **A1. Answer every failed check with HTTP 401, `TOKEN_KEYS_UNAVAILABLE` included.** Rejected by R1: the client would
-  take a failure that may clear for a failure of its token, and would not retry.
+A service that acts for many tenants needs a token that may name any of them, and a role on the realm token marks such a
+service (R1). A service account token can carry the same trust, because three checks bound who holds one. The subject of
+a service account token must have the form of a service account (ADR-0004, rule on the subject). The token is accepted
+only from a namespace that the topology file lists (ADR-0004, rule on namespaces). The platform gives each service
+account token that a platform service requests the audience `netcracker` (example/platform ADR-0012 R3). Together these
+make the service account token a safe M2M token (R2). Limiting every other token to the tenant of its own claim keeps
+a caller that acts for one tenant out of the others (R3).
 
 ## Consequences
 
 Positive:
 
-- A client tells from the status whether to retry: a 401 reports a token that failed a check, and the response of
-  ADR-0005 R2 reports keys that may come back.
+- A service that acts for many tenants needs no role in the mode `k8s`: its service account token is enough (R2).
+
+Negative:
+
+- Every service account that a listed namespace holds can name any tenant (R2, R3). The record accepts this because of
+  the three checks in the Justification.
+- The audience `netcracker` is a platform guarantee, and no rule of this record checks it (O1).
+- A caller whose token is not an M2M token and that names another tenant gets HTTP 403 with `CALLER_TENANT_MISMATCH`
+  (R3).
+- R2 reaches a token only in the mode `k8s`, because in the mode `legacy` the token is refused first (Context).
 
 ## Open points
 
-- **O1.** The term **verification code** assumes that every check of verification gives a code that starts with
-  `TOKEN_`. The namespace check of ADR-0004 R5 states no code, and other checks may give a code with another prefix.
-  The answers under consideration are to keep the prefix test, or to list the checks. `@example-architect` decides. It
-  affects R1 and R2.
+- **O1.** Does token-gate itself require the audience `netcracker` on a service account token? The answers are: (a) no,
+  it relies on example/platform ADR-0012 R3, which binds what platform services request and not what token-gate accepts,
+  so a token with another audience from a listed namespace is an M2M token; (b) yes, and a rule of the `verify` layer
+  refuses such a token. @example-architect decides. It affects R2.
+- **O2.** Where does a request name its tenant (a path segment, a header, or a body field)? @example-architect decides.
+  It affects R3 and the term named tenant.
+- **O3.** The record assumes that a token that is not an M2M token and has no `tenant-id` claim gets
+  `CALLER_TENANT_MISMATCH` for every named tenant. The other answer is a different response for the missing claim.
+  @example-architect decides. It affects R3.
 ````
 
 ### Message to the user
 
-I wrote the record as `Proposed`, owned by `example-architect`. Please confirm the owner and name any other approvers. One open point blocks acceptance (O1): which checks count as verification. I assumed that a check counts when it gives a code that starts with `TOKEN_`. That fits `TOKEN_ISSUER_UNKNOWN`, `TOKEN_SUBJECT_INVALID`, and `TOKEN_KEYS_UNAVAILABLE`. I did not know whether the namespace refusal of ADR-0004 R5 has a code.
+I wrote the record as `Proposed`, number 0007. These points need your input:
 
-- **Placeholders:** the links `0003-<slug>.md` and `0005-<slug>.md` in Related ADRs. I had no record titles or filenames. Please fill them in.
-- **Layer:** I tagged R2 `server`, assuming that `server` calls policy evaluation. Please correct the tag if another layer does.
-- **Keys unavailable:** the notes give such a request the response of ADR-0005 R2 instead of a 401. I read R2 to include it too, so a request whose keys are unavailable also does not reach policy evaluation. Please confirm.
-- **No rule changes:** the existing 401 results of ADR-0003 R4 and ADR-0004 R3 are cases of R1, so I replaced no rule. ADR-0005 R2 wins for the keys-unavailable case, and R1 points at it.
+- **Open points.** O1, O2, and O3 block acceptance.
+  - **O1, audience.** The notes call a service account token safe partly because example/platform ADR-0012 R3 gives it the audience `netcracker`. That rule binds what platform services request. No rule of token-gate checks the audience, so a token from a listed namespace with another audience would also be an M2M token. Should token-gate require the audience?
+  - **O2, tenant source.** The notes do not say where a request names its tenant, so R3 and the term **named tenant** carry a placeholder.
+  - **O3, missing claim.** The notes do not say what a non-M2M token with no `tenant-id` claim gets. I assumed `CALLER_TENANT_MISMATCH`.
+- **Left out of the rules.**
+  - **Legacy mode.** "In `legacy` a service account token gets `TOKEN_ISSUER_UNKNOWN`" is already decided by ADR-0003 R4 and ADR-0004 R1. A second rule would restate them. The record mentions it only as a consequence.
+  - **No cross-tenant access.** "A token that is not M2M never reaches another tenant" repeats the second half of R3.
+- **Upgrade behavior.** I don't know what a non-M2M token that names another tenant gets today. If that is not already 403, say so, because a rule must then state what an existing installation gets on upgrade.
+- **Layer tags.** I tagged all three rules `verify`, since they decide on token claims. If the tenant check lives in `server`, change the tag on R3.
+- **Links.** I don't know the file names of ADR-0003 and ADR-0004, so their links hold placeholders. The example/platform ADR-0012 entry has no link, because I don't know the path. Fill these in.
+- **Metadata.** I left out Owner and Participants, because I don't know whether the existing records carry those fields.
+- **Existing records.** No existing record needs an edit.
+
+## Request 2
+
+### File: docs/adr/0007-response-to-a-token-that-fails-verification.md
+
+````markdown
+# Answer a token that fails verification with HTTP 401 and the code of the failed check, before policy evaluation
+
+## Status
+
+Proposed
+
+### Related ADRs
+
+- [ADR-0003](0003-<file name>.md)
+- [ADR-0004](0004-<file name>.md)
+- [ADR-0005](0005-<file name>.md): R1 makes the response of ADR-0005 R2 the exception to its own response.
+
+## Context
+
+token-gate checks the token in `Authorization` of each request before policy evaluation. Existing records already give
+two checks a response of their own: a token of an unknown issuer (ADR-0003) and a token with an invalid subject
+(ADR-0004) each get HTTP 401 with a code. A token whose keys are unavailable gets HTTP 503 with a retry delay
+(ADR-0005). ADR-0004 also accepts a service account token only from a listed namespace, and names no response for a
+token from any other namespace. No record states the response to a failed check in general, or says that policy
+evaluation does not run after one.
+
+## Decision
+
+We will answer a token in `Authorization` that fails verification with HTTP 401 and the code of the check that failed,
+and we will not run policy evaluation for it. A token whose keys are unavailable is the exception, so that its client
+retries.
+
+### Terms
+
+- **fails verification**: a token in `Authorization` fails verification when a check of the `verify` layer or the `keys`
+  layer refuses it with a code.
+- **code**: the error code in the response, such as the code of the unknown issuer check in ADR-0003.
+
+### Rules
+
+#### Response
+
+- **R1** (`verify`, `server`). A request whose token in `Authorization` fails verification gets HTTP 401 with the code
+  of the check that failed. Where the token gets `TOKEN_KEYS_UNAVAILABLE`, the request gets the response of ADR-0005 R2
+  instead.
+
+#### Order
+
+- **R2** (`server`). Policy evaluation does not run for a request whose token in `Authorization` fails verification,
+  whatever the code of the failed check is (O2).
+
+### Justification
+
+A token that fails a check will fail it again, so the client gets a 401 with the code that names the check, and it has
+nothing to retry (R1). A token whose keys are unavailable may pass once the keys load, so the client gets the response
+that tells it to retry (R1). Policy evaluation decides on a caller that verification has already accepted, so it has
+nothing to decide for a token that failed (R2).
+
+## Consequences
+
+Negative:
+
+- A service account token from a namespace that the topology file does not list gets HTTP 401 under R1, with a code that
+  no record names yet (O1).
+
+## Open points
+
+- **O1.** ADR-0004 refuses a service account token from an unlisted namespace but names no code for it, so R1 gives no
+  code for that check. Which code does that check use? @example-architect decides. It affects R1. Any other check of the
+  `verify` or `keys` layer that has no code needs the same answer.
+- **O2.** The record assumes that R2 also covers a token that gets `TOKEN_KEYS_UNAVAILABLE`, so that no request with an
+  unverified token reaches policy evaluation. The other answer is that the retry response is sent after policy
+  evaluation. @example-architect decides. It affects R2.
+````
+
+### Message to the user
+
+I wrote the record as `Proposed`, number 0007. These points need your input:
+
+- **Open points.** O1 and O2 block acceptance.
+  - **O1, missing code.** ADR-0004 R5 refuses a token from an unlisted namespace but names no code. R1 says "the code of the check that failed", so that case has no code to return. Which code should it get? Any other check with no code needs the same answer.
+  - **O2, retry response.** The notes say the retry response replaces the 401. They do not say whether policy evaluation still runs for it. I assumed it does not.
+- **Overlap with existing rules.** For an unknown issuer (ADR-0003 R4) and an invalid subject (ADR-0004 R3), R1 gives the same result as those rules. The new part is the general case and the order in R2. The two rules stay as they are and are not replaced.
+- **Conflict avoided.** The exception in R1 points at ADR-0005 R2 by number, so ADR-0005 R2 and R1 do not contradict each other. ADR-0005 needs no edit.
+- **Links.** I don't know the file names of ADR-0003, ADR-0004, and ADR-0005, so their links hold placeholders. Fill them in.
+- **Metadata.** I left out Owner and Participants, because I don't know whether the existing records carry those fields.

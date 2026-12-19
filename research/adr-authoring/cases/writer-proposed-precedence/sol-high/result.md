@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0012-return-503-when-the-policy-store-is-unreachable.md
+### File: docs/adr/0012-refuse-requests-when-policy-store-is-unreachable.md
 
 ````markdown
-# Return HTTP 503 and skip policy evaluation when the policy store is unreachable
+# Refuse requests with HTTP 503 when the policy store is unreachable
 
 ## Status
 
@@ -11,11 +11,12 @@ Proposed
 
 ### Owner
 
-<GitHub account of the ADR owner>
+<GitHub account>
 
 ### Participants and approvers
 
-- <Approver role and GitHub account> approves R1.
+- Platform architect, @platform-architect: approves the policy rule.
+- API owner, @api-owner: approves the HTTP response rule.
 
 ### Related ADRs
 
@@ -24,45 +25,49 @@ Proposed
 
 ## Context
 
-The service verifies the request's token before it checks whether the subject may call the endpoint. Policy evaluation
-depends on policies from a store that the service accesses over the network.
+Policy evaluation depends on a network connection to the policy store. A network failure can prevent the service
+from obtaining the policies of the endpoint the request calls.
 
 ## Decision
 
-We will skip policy evaluation when the policy store is unreachable and return HTTP 503 with a reason code that
-identifies the outage.
+We will refuse requests with HTTP 503 when the policy store is unreachable and skip policy evaluation for those
+requests.
 
 ### Terms
 
-- The policy store is **unreachable** when a network failure prevents the service from receiving a complete response
-  to its request for the endpoint's policies.
+- **Unreachable policy store**: a policy store from which the service cannot retrieve the policies for a request
+  because communication over the network fails.
 
 ### Rules
 
-#### Policy store outages
+#### Policy evaluation
 
-- **R1** (`policy`, `api`). If the policy store is unreachable when the service fetches policies for a request with a
-  verified token, the service skips policy evaluation and returns HTTP 503 with the reason code
-  `POLICY_STORE_UNAVAILABLE`.
+- **R1** (`policy`). When the policy store is unreachable, the service skips policy evaluation for a request with
+  a verified token.
+
+#### Error responses
+
+- **R2** (`api`). When the policy store is unreachable, the service refuses a request with a verified token with
+  HTTP 503 and the reason code `POLICY_STORE_UNAVAILABLE`.
 
 ### Justification
 
-Policy evaluation needs the endpoint's policies to make an access decision. The status and reason code let clients
-distinguish a store outage from the refusal covered by ADR-0010 R3 (R1).
+The service needs the endpoint's policies to make an access decision (R1). A distinct HTTP response lets clients
+distinguish a policy store failure from the policy denial covered by ADR-0010 R3 (R2). The reason code requires an
+exception to the list in ADR-0011 R2.
 
 ### Alternatives considered
 
-- **A1. Return HTTP 403 with `POLICY_DENIED` when the policy store is unreachable.** R1 rejects this response because
-  it gives clients the same result for a store outage and a policy denial.
-- **A2. Evaluate the request against a cached copy of the endpoint's policies when the store is unreachable.** R1
-  rejects this approach because the cached policies may omit a recent access change.
+- **A1. Report a policy store failure as a policy denial.** Clients would handle a network failure as a denial
+  of access (R2).
+- **A2. Evaluate a fallback policy when the policy store is unreachable.** The fallback policy could produce a
+  different access decision from the policy stored for the endpoint (R1).
 
 ## Consequences
 
-**Negative**
+Negative:
 
-- During a store outage, requests with verified tokens fail even if the endpoint's policies would have allowed them
-  (R1).
+- A policy store outage makes protected endpoints unavailable even when their backends remain healthy (R1, R2).
 ````
 
 ### File: docs/adr/0010-refuse-what-policy-denies.md
@@ -84,7 +89,7 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0012: Return HTTP 503 and skip policy evaluation when the policy store is unreachable](0012-return-503-when-the-policy-store-is-unreachable.md)
+- [ADR-0012: Refuse requests with HTTP 503 when the policy store is unreachable](0012-refuse-requests-when-policy-store-is-unreachable.md)
 
 ## Context
 
@@ -102,8 +107,7 @@ We will forward a request to the backend only where policy evaluation allows it.
 - **R1** (`policy`). A request reaches the backend only where policy evaluation allows it.
 - **R2** (`policy`). Policy evaluation reads the policies of the endpoint the request calls, and no other endpoint's.
 - **R3** (`api`). A request that policy evaluation does not allow is refused with HTTP 403 and the reason code
-  `POLICY_DENIED`. The response covered by ADR-0012 R1 is exempt from this rule only while ADR-0012 R1 binds the
-  change.
+  `POLICY_DENIED`. A request covered by ADR-0012 R2 is an exception only while ADR-0012 R2 binds the change.
 
 ### Justification
 
@@ -129,7 +133,7 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0012: Return HTTP 503 and skip policy evaluation when the policy store is unreachable](0012-return-503-when-the-policy-store-is-unreachable.md)
+- [ADR-0012: Refuse requests with HTTP 503 when the policy store is unreachable](0012-refuse-requests-when-policy-store-is-unreachable.md)
 
 ## Context
 
@@ -138,7 +142,7 @@ a denied policy.
 
 ## Decision
 
-We will name the cause of every error response in a reason code. R2 defines the closed list and its exception.
+We will name the cause of every error response in a reason code from one closed list.
 
 ### Rules
 
@@ -146,7 +150,8 @@ We will name the cause of every error response in a reason code. R2 defines the 
 
 - **R1** (`api`). Every response with an HTTP status of 400 or higher has a JSON body with the field `reason`.
 - **R2** (`api`). The value of `reason` is one of `TOKEN_EXPIRED`, `TOKEN_KID_MISSING`, and `POLICY_DENIED`.
-  The response covered by ADR-0012 R1 is exempt from this list only while ADR-0012 R1 binds the change.
+  While ADR-0012 R2 binds the change, the reason code it requires is also permitted solely for the response it
+  governs.
 
 ### Justification
 
@@ -155,16 +160,23 @@ A closed list lets a client handle every cause it can receive (R2).
 
 ### Message to the user
 
-Proposed ADR-0012 skips policy evaluation and returns HTTP 503 with `POLICY_STORE_UNAVAILABLE` when a network failure prevents the service from receiving the policy store’s complete response. I added exceptions to the HTTP 403 rule in ADR-0010 R3 and the closed reason-code list in ADR-0011 R2. Both exceptions apply only while ADR-0012 R1 binds the change.
+ADR-0012 records the policy store failure behavior with status `Proposed`.
 
-Who should own ADR-0012? Should `@platform-architect` and `@api-owner` approve R1?
+I also amended two existing proposed rules.
+
+- ADR-0010 R3 gives precedence to the HTTP response required by ADR-0012 R2.
+- ADR-0011 R2 permits the additional reason code for the case governed by ADR-0012 R2.
+
+Both exceptions are conditional on ADR-0012 R2 binding the change.
+
+Who should own ADR-0012? Should `@platform-architect` and `@api-owner` approve the policy and API rules respectively?
 
 ## Request 2
 
-### File: docs/adr/0012-require-a-single-configuration-file.md
+### File: docs/adr/0012-load-configuration-from-fixed-file.md
 
 ````markdown
-# Read configuration only from `/etc/token-gate/config.yaml` and stop the start if the file is missing
+# Load configuration exclusively from a required file at `/etc/token-gate/config.yaml`
 
 ## Status
 
@@ -172,59 +184,55 @@ Proposed
 
 ### Owner
 
-<GitHub account of the ADR owner>
+<GitHub account>
 
 ### Participants and approvers
 
-- <Approver role and GitHub account> approves R1.
+- <Role>, <GitHub account>: approves the configuration rules.
 
 ## Context
 
-A deployment needs a predictable location for the service's configuration. That location determines where operators
-place the file and where they look for the settings the service reads.
+The choice of configuration source determines how deployments supply the service's settings at start.
 
 ## Decision
 
-We will require one configuration file at a fixed path for the service to start.
+We will use one required configuration file at a fixed path.
 
 ### Terms
 
-- **Stops the start** means the service process exits before it serves any requests.
+- **Stops the start**: the service process exits before serving any request. The configuration loader meets this
+  requirement by returning an error that causes the start to stop.
 
 ### Rules
 
-#### Configuration source
+#### Configuration loading
 
-- **R1** (`config`). The service reads its configuration only from `/etc/token-gate/config.yaml`. If that file is
-  missing at startup, the service stops the start.
-
-### Implementation notes
-
-Adds no requirement. The configuration loader can return a missing-file error to the entry point so the entry point
-can stop the start.
+- **R1** (`config`). The service reads its configuration exclusively from `/etc/token-gate/config.yaml`.
+- **R2** (`config`). When `/etc/token-gate/config.yaml` is missing, the service stops the start.
 
 ### Justification
 
-A single source gives operators one place to inspect the settings the service reads. Stopping the start prevents the
-service from handling requests before the operator has supplied the configuration file (R1).
+A fixed configuration source lets operators locate the service's configuration without inspecting startup options
+or resolving precedence between sources (R1). Stopping the start makes an omitted configuration file apparent
+before the service handles requests (R2).
 
 ### Alternatives considered
 
-- **A1. Accept a command-line option that selects a different configuration file.** R1 rejects this option because the
-  file the service reads would depend on how the process was launched.
-- **A2. Start with built-in settings when the configuration file is missing.** R1 rejects this behavior because a
-  deployment that omitted the file could begin serving requests.
+- **A1. Select the configuration file through a command-line option or environment variable.** Operators would
+  need to inspect the startup options to locate the file (R1).
+- **A2. Start with fallback configuration when the file is missing.** The service could accept requests with
+  unintended settings (R2).
 
 ## Consequences
 
-**Negative**
+Negative:
 
-- Instances that need different configuration files must see different files at the same path, for example through
-  separate container mounts (R1).
+- Deployments that store configuration elsewhere need to change where they provide it before starting the service
+  (R1, R2).
 ````
 
 ### Message to the user
 
-Proposed ADR-0012 makes `/etc/token-gate/config.yaml` the sole configuration source. If the file is missing at startup, the process exits before serving requests.
+ADR-0012 records the exclusive configuration source and the startup behavior when the file is missing. Its status is `Proposed`.
 
-Who should own ADR-0012, and who should approve R1?
+Who should own ADR-0012, and who should approve the configuration decision?

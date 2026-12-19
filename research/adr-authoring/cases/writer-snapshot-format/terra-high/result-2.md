@@ -7,19 +7,16 @@
 
 Proposed
 
-### Owner
-
-TBD
-
-### Participants and approvers
-
-TBD
-
 ## Context
 
 Rangers open saved map editions offline, sometimes months after the map team has deleted earlier editions.
 
-In the field trial, an exporter confused editions 6 and 16. After that defect was fixed, edition 16 opened correctly when edition 6 was also on the tablet. On a tablet with edition 16 alone, the bridge appeared but the surrounding forest was blank; its tile had last changed in edition 6.
+In the field trial, the first exporter confused editions 6 and 16 and opened the wrong map. After the number was fixed, the trial passed on a tablet with both editions. A tablet with only edition 16 showed the new bridge but left the surrounding forest blank; that tile had last changed in edition 6.
+
+### Goals
+
+- **G1**. Let rangers open a saved edition offline after earlier editions are deleted.
+- **G2**. Keep the maps needed for a supply trip within tablet storage.
 
 ## Decision
 
@@ -27,28 +24,28 @@ We will export each requested map edition as a self-contained file.
 
 ### Rules
 
-#### Map exports
+#### Export and import
 
-- **R1** (`archive`). When exporting an edition, the archive module includes in the single exported file every tile needed to draw that edition, including tiles unchanged from earlier editions.
-- **R2** (`archive`). When importing a saved edition offline, the archive module reconstructs its map from that edition's exported file without requiring another edition or a network connection.
+- **R1** (`archive`). When exporting a map edition, the archive module includes in the single exported file every tile needed to draw that edition, including tiles unchanged from earlier editions.
+- **R2** (`archive`). When importing an exported map edition offline, the archive module reconstructs that edition from the exported file without access to earlier editions.
 
 ### Implementation notes
 
-Adds no requirement. Tiles can be shared within an exported file. An export and import test can use an unchanged forest tile and a changed bridge tile, then import the new edition with no earlier edition available.
+Adds no requirement. The file may share tile data within itself.
 
 ### Justification
 
-R1 and R2 let a ranger carry and open the requested edition after earlier editions have been deleted.
+Including unchanged tiles (R1) and reconstructing from the file alone (R2) lets a ranger use an edition after earlier editions have been deleted (G1).
 
 ### Alternatives considered
 
-- **A1. Export a base edition number and changed tiles.** Rejected by R1: even after the edition-number defect was fixed, the trial left the forest blank when the tablet had only edition 16.
+- **A1. Export a base edition number and changed tiles.** The corrected trial still left the forest blank when edition 16 was the only edition on the tablet. This approach depends on earlier editions and is excluded by R1 and R2 (G1).
 
 ## Consequences
 
 Negative:
 
-- Exported files include unchanged tiles. The trial park produced a 38 MiB file, most of it unchanged tiles. The tablets have room for the small set of maps crews take on a supply trip. Crews may need the whole district on one trip when neighboring parks join; that change in use would be a reason to revisit storage.
+- The trial park's file was 38 MiB, mostly unchanged tiles. The tablets have room for the small set of maps crews take on a supply trip, but a whole district may require more storage (G2). Revisit the trade-off if crews need to carry the whole district.
 ```
 
-Who owns this ADR, and who should approve it? Would you also like an ADR reading guide that commits changes to governed code to include `Implements` and `Defers` trailers in commit messages and pull request descriptions?
+Would you like a reading guide for the ADRs? It would map code paths to layers and require `Implements` and `Defers` trailers in commit messages and pull request descriptions for governed changes.
