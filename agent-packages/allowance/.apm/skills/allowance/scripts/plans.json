@@ -1,0 +1,175 @@
+{
+  "date": "2026-12-12",
+  "plans": {
+    "chatgpt-pro-500": {
+      "gpt-6-luna": {
+        "usd": 1560.97,
+        "date": "2026-09-27~2026-09-28",
+        "confidence": "medium",
+        "weeks": 4.333333333333333
+      },
+      "gpt-6.2-sol": {
+        "usd": 2428,
+        "date": "2026-11-27",
+        "confidence": "medium",
+        "weeks": 4
+      },
+      "gpt-6.3-astra": {
+        "usd": 5742,
+        "date": "2026-11-27",
+        "confidence": "preliminary",
+        "weeks": 4
+      }
+    },
+    "chatgpt-pro-20x": {
+      "gpt-6-luna": {
+        "usd": 624.39,
+        "date": "2026-09-27~2026-09-28",
+        "confidence": "medium",
+        "weeks": 4.333333333333333
+      },
+      "gpt-6.2-sol": {
+        "usd": 971.2,
+        "date": "2026-11-27",
+        "confidence": "medium",
+        "weeks": 4
+      },
+      "gpt-6.3-astra": {
+        "usd": 2296.8,
+        "date": "2026-11-27",
+        "confidence": "preliminary",
+        "weeks": 4
+      }
+    },
+    "chatgpt-pro-10x": {
+      "gpt-6-luna": {
+        "usd": 312.19,
+        "date": "2026-09-27~2026-09-28",
+        "confidence": "medium",
+        "weeks": 4.333333333333333
+      },
+      "gpt-6.2-sol": {
+        "usd": 485.6,
+        "date": "2026-11-27",
+        "confidence": "high",
+        "weeks": 4
+      },
+      "gpt-6.3-astra": {
+        "usd": 1148.4,
+        "date": "2026-11-27",
+        "confidence": "preliminary",
+        "weeks": 4
+      }
+    },
+    "chatgpt-plus": {
+      "gpt-6-luna": {
+        "usd": 31.22,
+        "date": "2026-09-27~2026-09-28",
+        "confidence": "high",
+        "weeks": 4.333333333333333
+      },
+      "gpt-6.2-sol": {
+        "usd": 48.56,
+        "date": "2026-11-27",
+        "confidence": "medium",
+        "weeks": 4
+      },
+      "gpt-6.3-astra": {
+        "usd": 114.84,
+        "date": "2026-11-27",
+        "confidence": "preliminary",
+        "weeks": 4
+      }
+    },
+    "google-ai-ultra-20x": {
+      "gemini-4-neon": {
+        "usd": 2401.73,
+        "date": "2026-11-18",
+        "confidence": "preliminary",
+        "weeks": 4
+      }
+    },
+    "google-ai-ultra-5x": {
+      "gemini-4-neon": {
+        "usd": 600.43,
+        "date": "2026-11-18",
+        "confidence": "preliminary",
+        "weeks": 4
+      }
+    },
+    "google-ai-pro": {
+      "gemini-4-neon": {
+        "usd": 103.83,
+        "date": "2026-11-18",
+        "confidence": "preliminary",
+        "weeks": 4
+      }
+    },
+    "claude-max-5x": {
+      "claude-opus-5-5": {
+        "usd": 1772.76,
+        "date": "2026-09-29~2026-10-03",
+        "confidence": "medium",
+        "weeks": 4.333333333333333
+      },
+      "claude-sonnet-5-5": {
+        "usd": 1772.76,
+        "date": "2026-12-06~2026-12-08",
+        "confidence": "low",
+        "weeks": 4.333333333333333
+      },
+      "claude-haiku-5-5": {
+        "usd": 1266.25,
+        "date": "2026-09-29~2026-10-03",
+        "confidence": "low",
+        "weeks": 4.333333333333333
+      }
+    },
+    "claude-ultra": {
+      "claude-opus-5-5": {
+        "usd": 3049.48,
+        "date": "2026-09-29~2026-10-03",
+        "confidence": "medium",
+        "weeks": 4.333333333333333
+      },
+      "claude-sonnet-5-5": {
+        "usd": 3049.48,
+        "date": "2026-12-06~2026-12-08",
+        "confidence": "low",
+        "weeks": 4.333333333333333
+      },
+      "claude-haiku-5-5": {
+        "usd": 2178.2,
+        "date": "2026-09-29~2026-10-03",
+        "confidence": "low",
+        "weeks": 4.333333333333333
+      },
+      "claude-fable-5-2": {
+        "usd": 1256.64,
+        "date": "2026-11-11",
+        "confidence": "medium",
+        "weeks": 4.333333333333333
+      }
+    },
+    "claude-pro": {
+      "claude-opus-5-5": {
+        "usd": 294.52,
+        "date": "2026-09-29~2026-10-03",
+        "confidence": "high",
+        "weeks": 4.333333333333333
+      },
+      "claude-sonnet-5-5": {
+        "usd": 184.97,
+        "date": "2026-12-06~2026-12-08",
+        "confidence": "medium",
+        "weeks": 4.333333333333333
+      },
+      "claude-haiku-5-5": {
+        "usd": 210.93,
+        "date": "2026-09-29~2026-10-03",
+        "confidence": "low",
+        "weeks": 4.333333333333333
+      }
+    }
+  }
+}

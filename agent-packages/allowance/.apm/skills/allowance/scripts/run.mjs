@@ -1,0 +1,70 @@
+import { spawnSync } from 'node:child_process'
+import { openSync, closeSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { usage } from './usage.mjs'
+
+export function receipt(data, model) {
+  if (data.unknown) throw Error('Usage unknown. Check status and settle manually.')
+  if (data.not_started === true) return []
+  if (data.provider === 'claude') {
+    if (!Number.isFinite(data.usd) || data.usd < 0) throw Error('Invalid Claude receipt')
+    return [{ provider: 'claude', model: data.model || model, usd: data.usd, tokens: data.tokens ?? null }]
+  }
+  if (data.main_only) throw Error('Runner records main session only. Verify child usage before settling')
+  if (!data.turns?.length || !data.turns.some((u) => u.input_tokens || u.output_tokens)) {
+    throw Error('No Codex usage')
+  }
+  return data.turns.map((u) => ({ ...usage(data.model || model, u), aggregate: true }))
+}
+
+export function execute(cmd, model) {
+  const dir = mkdtempSync(join(tmpdir(), 'allowance-'))
+  const file = join(dir, 'receipt.json')
+  const cli = basename(cmd[0])
+  const direct = ['claude', 'codex'].includes(cli)
+  const env = { ...process.env }
+  if (!direct) {
+    env.ALLOWANCE_RECEIPT = file
+    env.ALLOWANCE_MODEL = model
+  }
+  try {
+    const capture = join(dir, 'stdout')
+    const fd = direct ? openSync(capture, 'wx', 0o600) : 'inherit'
+    let child
+    try {
+      child = spawnSync(cmd[0], cmd.slice(1), { stdio: ['inherit', fd, 'inherit'], env })
+    } finally {
+      if (direct) closeSync(fd)
+    }
+    if (child.error) throw child.error
+    const output = direct ? readFileSync(capture) : null
+    if (direct) process.stdout.write(output)
+    process.exitCode = child.status ?? 1
+    let data
+    if (cli === 'claude') data = { provider: 'claude', usd: JSON.parse(output).total_cost_usd }
+    else if (cli === 'codex') {
+      const events = output
+        .toString()
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line))
+      if (
+        events.some(
+          (e) =>
+            e.type === 'item.completed' &&
+            e.item?.type === 'error' &&
+            e.item.message?.startsWith('model rerouted:'),
+        )
+      )
+        throw Error('Codex changed the requested model')
+      data = {
+        provider: 'codex',
+        turns: events.filter((e) => e.type === 'turn.completed').map((e) => e.usage),
+      }
+    } else data = JSON.parse(readFileSync(file))
+    return receipt(data, model)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}

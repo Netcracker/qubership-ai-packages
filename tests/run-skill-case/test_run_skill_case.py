@@ -153,6 +153,10 @@ class RunSkillCaseTest(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name).resolve()
+        os.environ["ALLOWANCE_HOME"] = str(self.tmp / "allowance")
+        os.environ.pop("ALLOWANCE_RECEIPT", None)
+        os.environ.pop("ALLOWANCE_MODEL", None)
+        os.environ.pop("ALLOWANCE_SESSION", None)
         self.repo = self.tmp / "repo"
         self.repo.mkdir()
         # Outside self.tmp, which tests list.
@@ -1425,6 +1429,158 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("is not empty", result.stderr)
         self.assertEqual(["left-over"], os.listdir(out))
+
+    def allowance(self, *args, scope="task:eval"):
+        node = shutil.which("node", path=_ORIGINAL_PATH)
+        self.assertIsNotNone(node)
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        if not (bin_dir / "node").exists():
+            (bin_dir / "node").symlink_to(node)
+        if scope.startswith("task:"):
+            os.environ["ALLOWANCE_SESSION"] = scope
+        result = subprocess.run([node, str(runner.ALLOWANCE), *args, "--offline", "--json", "--session", scope],
+                                capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        return json.loads(result.stdout)
+
+    def test_four_parallel_cases_share_two_reservations_without_a_wrapper(self):
+        self.allowance("start", "--claude", "1%", "--claude-weekly-usd", "200", "--default-estimate", "opus=1")
+        cli = self.tmp / "bin/claude"
+        release = self.tmp / "release"
+        write(cli, shell_script(f"touch {shlex.quote(str(self.tmp))}/started-$$",
+                                f"while [ ! -f {shlex.quote(str(release))} ]; do sleep 0.05; done",
+                                "cat <<'EOF'", SESSION.replace("0.123456", "1"), "EOF"))
+        cli.chmod(0o755)
+        env = dict(os.environ, PATH=stand_in_path(cli.parent), TMPDIR=str(self.tmp))
+        with contextlib.ExitStack() as stack:
+            try:
+                jobs = [stack.enter_context(subprocess.Popen(
+                    [sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE, "--rev", "HEAD",
+                     str(self.case), "opus", f"result-{i}"], cwd=self.repo, env=env, text=True,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)) for i in range(4)]
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
+                    finished = [job for job in jobs if job.poll() is not None]
+                    launches = list(self.tmp.glob("started-*"))
+                    if len(finished) + len(launches) >= 4:
+                        break
+                    time.sleep(0.05)
+                self.assertEqual(2, len(launches), launches)
+                self.assertEqual(2, len(finished), [job.poll() for job in jobs])
+                self.assertEqual([1, 1], [job.returncode for job in finished])
+                self.assertEqual(2, len(self.allowance("status")["pending"]))
+            finally:
+                release.touch()
+            errors = [job.communicate(timeout=30)[1] for job in jobs]
+        self.assertEqual([0, 0, 1, 1], sorted(job.returncode for job in jobs), errors)
+        self.assertEqual(2, sum("OVER BUDGET" in message for message in errors), errors)
+        report = self.allowance("status")
+        self.assertEqual([], report["pending"])
+        self.assertEqual(1, report["limits"]["claude"]["spent"])
+
+    def test_native_session_finds_the_budget_without_a_task_variable(self):
+        home = self.tmp / "config"
+        write(home / "projects/demo/native.jsonl", "")
+        os.environ.pop("T3CODE_THREAD_ID", None)
+        os.environ.pop("ALLOWANCE_SESSION", None)
+        os.environ.update(CLAUDE_CODE_SESSION_ID="native", CLAUDE_CONFIG_DIR=str(home))
+        self.allowance("start", "--usd", "1", "--default-estimate", "opus=1", scope="claude:native")
+        result = self.run_with_session(SESSION)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(0.123456, self.allowance("status", scope="claude:native")["known_usd"])
+
+    def test_codex_settles_against_the_callers_budget_after_running_in_an_isolated_home(self):
+        self.allowance("start", "--usd", "1", "--default-estimate", "gpt-6.2-sol=1")
+        result = self.run_with_codex()
+        self.assertEqual(0, result.returncode, result.stderr)
+        report = self.allowance("status")
+        self.assertEqual([], report["pending"])
+        self.assertAlmostEqual(0.00098, report["known_usd"])
+
+    def test_direct_runner_reserves_the_case_history_and_charges_a_failed_session(self):
+        self.allowance("start", "--usd", "1")
+        write(self.case / "opus/old.run.txt", "model: opus\ncost_usd: 0.8\n")
+        result = self.run_with_session(SESSION, status=7)
+        self.assertIn("claude exited with 7", result.stderr)
+        report = self.allowance("status")
+        self.assertEqual([], report["pending"])
+        self.assertEqual(0.123456, report["known_usd"])
+
+    def test_direct_runner_refuses_unpriced_or_unaffordable_work_before_launch(self):
+        self.allowance("start", "--usd", "1")
+        self.assertIn("--allowance-usd", self.run_with_session(SESSION).stderr)
+        result = self.run_with_session(SESSION, args=("--allowance-usd", "1.01"))
+        self.assertIn("OVER BUDGET", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
+        self.assertEqual([], self.allowance("status")["pending"])
+
+    def test_direct_runner_returns_the_unused_estimate_without_exposing_the_budget(self):
+        self.allowance("start", "--usd", "1", "--default-estimate", "opus=1")
+        result = self.run_with_session(SESSION, during='test -z "$ALLOWANCE_HOME$ALLOWANCE_SESSION" || exit 42')
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(0.876544, self.allowance("status")["remaining_usd"])
+
+    def test_missing_executable_releases_the_reservation(self):
+        self.allowance("start", "--usd", "1", "--default-estimate", "opus=1")
+        env = dict(os.environ, PATH=stand_in_path(self.tmp / "bin"))
+        result = self.run_script(str(self.case), "opus", "result", env=env)
+        self.assertIn("cannot start claude", result.stderr)
+        report = self.allowance("status")
+        self.assertEqual([], report["pending"])
+        self.assertEqual(1, report["remaining_usd"])
+
+    def test_unknown_usage_after_a_failed_launch_keeps_the_reservation(self):
+        self.allowance("start", "--usd", "1")
+        result = self.run_with_session("no receipt", args=("--allowance-usd", "0.7"), status=7)
+        self.assertIn("claude exited with 7", result.stderr)
+        self.assertIn("could not record allowance usage for attempt", result.stderr)
+        self.assertEqual(0.7, self.allowance("status")["pending"][0]["usd"])
+
+    def test_explicit_missing_budget_refuses_launch_even_with_an_unrelated_active_task(self):
+        self.allowance("start", "--usd", "1")
+        result = self.run_with_session(SESSION, environ={"ALLOWANCE_SESSION": "task:missing"})
+        self.assertIn("no active allowance budget for task:missing", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
+
+    def test_argument_error_confirms_no_launch_to_a_wrapper(self):
+        receipt = self.tmp / "receipt.json"
+        env = dict(os.environ, ALLOWANCE_RECEIPT=str(receipt))
+        result = self.run_script("--invalid-option", str(self.case), "opus", "result", env=env)
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertEqual({"not_started": True}, json.loads(receipt.read_text()))
+
+    def test_dry_run_needs_no_estimate_and_confirms_no_launch_to_a_wrapper(self):
+        self.allowance("start", "--usd", "1")
+        self.dry_run()
+        receipt = self.tmp / "receipt.json"
+        os.environ["ALLOWANCE_RECEIPT"] = str(receipt)
+        self.dry_run(out=self.tmp / "wrapped")
+        self.assertEqual({"not_started": True}, json.loads(receipt.read_text()))
+        self.assertEqual([], self.allowance("status")["pending"])
+
+    def test_allowance_receipt_keeps_unrounded_cost_and_stays_out_of_the_evaluated_session(self):
+        receipt = self.tmp / "receipt.json"
+        result = self.run_with_session(SESSION, environ={"ALLOWANCE_RECEIPT": str(receipt)},
+                                       during='if [ -n "$ALLOWANCE_RECEIPT" ]; then exit 42; fi')
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"provider": "claude", "model": "opus", "usd": 0.123456}, json.loads(receipt.read_text()))
+
+    def test_allowance_rejects_a_different_model_before_starting_claude(self):
+        result = self.run_with_session(SESSION, environ={"ALLOWANCE_RECEIPT": str(self.tmp / "receipt.json"),
+                                                        "ALLOWANCE_MODEL": "sonnet"})
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("allowance reserved sonnet but the case requests opus", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists())
+
+    def test_receipt_failure_preserves_the_published_answer(self):
+        result = self.run_with_session(SESSION, environ={"ALLOWANCE_RECEIPT": str(self.tmp)})
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("could not record allowance usage", result.stderr)
+        self.assertEqual("drafted text\n", (self.case / "opus-medium/result.md").read_text())
 
     def test_a_run_writes_the_result_its_cost_and_the_skill_tree(self):
         result = self.run_with_session(SESSION)
@@ -2764,6 +2920,17 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("new\n", (self.case / "results/result-sol-high/new.txt").read_text())
         self.assertFalse(marker.exists(), "the runner's ls-files ran core.fsmonitor from the session's .git/config")
+
+    def test_allowance_receives_codex_tokens_before_cost_rounding(self):
+        receipt = self.tmp / "receipt.json"
+        with mock.patch.dict(os.environ, {"ALLOWANCE_RECEIPT": str(receipt)}):
+            result = self.run_with_codex(during='if [ -n "$ALLOWANCE_RECEIPT" ]; then exit 42; fi')
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"provider": "codex", "model": "gpt-6.2-sol", "main_only": False,
+                          "turns": [{"input_tokens": 1000, "cached_input_tokens": 800, "cache_write_input_tokens": 0,
+                                     "output_tokens": 50, "reasoning_output_tokens": 20}]},
+                         json.loads(receipt.read_text()))
 
     def test_a_codex_run_writes_the_answer_its_metrics_and_the_skill_tree(self):
         result = self.run_with_codex()

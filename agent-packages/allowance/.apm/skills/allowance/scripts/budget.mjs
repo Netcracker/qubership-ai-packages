@@ -1,0 +1,144 @@
+import { price } from './prices.mjs'
+
+export function amount(value) {
+  const n = Number(value)
+  if (!(n > 0 && Number.isFinite(n))) throw Error('Expected a positive amount, got ' + value)
+  return n
+}
+
+export function providerOf(model) {
+  if (model === 'claude' || model === 'codex') return model
+  if (/^(claude-|opus$|sonnet$|haiku$|fable$)/.test(model)) return 'claude'
+  if (/^gemini(?:-|$)/.test(model)) return 'gemini'
+  if (/^gpt-/.test(model)) return 'codex'
+  throw Error('Cannot determine provider for ' + model)
+}
+
+export function estimates(values = []) {
+  return values.map((pair) => {
+    const [model, usd] = pair.split('=')
+    if (pair.split('=').length !== 2) throw Error('Expected MODEL=USD')
+    return { model, provider: providerOf(model), usd: amount(usd), tokens: null }
+  })
+}
+
+export function summarize(rows, rates, warnings, baseline = []) {
+  const totals = new Map()
+  for (const row of rows) {
+    const { provider, model, parts } = row
+    const key = provider + ':' + model
+    const total = totals.get(key) ?? { provider, model, tokens: 0, usd: 0 }
+    if (row.attempts) total.attempts = (total.attempts ?? 0) + row.attempts
+    if (row.basis) total.basis = row.basis
+    if (row.aggregate) total.basis = 'standard short-context estimate from aggregate tokens'
+    const usd = parts ? price(rates, model, parts, row.aggregate) : row.usd
+    const tokens = parts ? parts.reduce((a, b) => a + b) : row.tokens
+    if (usd === null) warnings.add('Unknown cost for ' + model)
+    else if (!Number.isFinite(usd) || usd < 0) throw Error('Invalid cost for ' + model)
+    else total.usd += usd
+    if (tokens == null || total.tokens == null) total.tokens = null
+    else if (!Number.isSafeInteger(tokens) || tokens < 0) throw Error('Invalid tokens for ' + model)
+    else total.tokens += tokens
+    totals.set(key, total)
+  }
+  for (const prev of baseline) {
+    const total = totals.get(prev.provider + ':' + prev.model)
+    if (
+      !total ||
+      total.usd < prev.usd ||
+      (prev.tokens != null && total.tokens != null && total.tokens < prev.tokens)
+    ) {
+      warnings.add('History changed for ' + prev.model)
+      continue
+    }
+    total.usd -= prev.usd
+    if (total.tokens != null && prev.tokens != null) total.tokens -= prev.tokens
+  }
+  const models = [...totals.values()].sort((a, b) => a.model.localeCompare(b.model))
+  const known_usd = models.reduce((sum, m) => sum + m.usd, 0)
+  for (const m of models) if (warnings.has('Unknown cost for ' + m.model)) m.usd = null
+  return { models, known_usd }
+}
+
+function percent(report, provider, weekly, warnings, sources) {
+  let sum = 0
+  for (const row of report.models) {
+    if (row.provider !== provider || row.usd === 0) continue
+    const alias = ['opus', 'sonnet', 'haiku', 'fable'].includes(row.model)
+      ? Object.keys(sources).find((id) => id.startsWith('claude-' + row.model + '-'))
+      : undefined
+    const rate = weekly[row.model] ?? weekly[alias] ?? weekly[provider]
+    if (!rate) warnings.add('Missing weekly USD equivalent for ' + row.model)
+    else sum += (row.usd * 100) / rate
+  }
+  return sum
+}
+
+export function evaluate(spent, planned, caps, weekly, warnings, sources = {}) {
+  const limits = {}
+  for (const m of planned.models) {
+    if (!caps.usd && !caps[m.provider] && Object.keys(caps).length) {
+      warnings.add('No budget for ' + m.provider)
+    }
+  }
+  if (caps.usd) limits.usd = { cap: caps.usd, spent: spent.known_usd, planned: planned.known_usd }
+  for (const p of ['claude', 'codex', 'gemini']) {
+    if (!caps[p] && !weekly[p] && !Object.keys(weekly).some((m) => providerOf(m) === p)) continue
+    const gaps = caps[p] ? warnings : new Set()
+    limits[p] = {
+      cap: caps[p] ?? null,
+      spent: percent(spent, p, weekly, gaps, sources),
+      planned: percent(planned, p, weekly, gaps, sources),
+    }
+    if (!caps[p] && gaps.size) delete limits[p]
+  }
+  const alternatives = {}
+  let fits = true
+  let repeats = Infinity
+  for (const [key, l] of Object.entries(limits)) {
+    if (l.cap == null) continue
+    l.remaining = l.cap - l.spent
+    l.after = l.remaining - l.planned
+    if (l.planned > 0) repeats = Math.min(repeats, Math.max(0, Math.floor((l.remaining + 1e-10) / l.planned)))
+    if (l.after < -1e-10) fits = false
+    if (key === 'usd') continue
+    const choices = {}
+    for (const [model, rate] of Object.entries(weekly)) {
+      if (model === key || providerOf(model) === key) {
+        choices[model] = Math.max(0, Math.min((l.remaining * rate) / 100, limits.usd?.remaining ?? Infinity))
+      }
+    }
+    if (!Object.keys(choices).length)
+      warnings.add(
+        'Missing weekly USD equivalent for ' +
+          key +
+          '. Supply --' +
+          key +
+          '-plan or --' +
+          key +
+          '-weekly-usd.',
+      )
+    alternatives[key] = choices
+  }
+  if (warnings.size) {
+    for (const [key, l] of Object.entries(limits)) {
+      l.remaining = l.after = null
+      if (key !== 'usd') l.spent = l.planned = null
+    }
+  }
+  return {
+    ...spent,
+    plan: planned,
+    full_repeats: warnings.size || !Number.isSafeInteger(repeats) ? null : fits ? repeats : 0,
+    limits,
+    alternatives: warnings.size ? {} : alternatives,
+    fits: warnings.size || !Object.keys(caps).length ? null : fits,
+    remaining_usd: limits.usd?.remaining ?? null,
+    weekly_percent: Object.fromEntries(
+      Object.entries(limits)
+        .filter(([k]) => k !== 'usd')
+        .map(([k, l]) => [k, l.spent]),
+    ),
+    warnings: [...warnings],
+  }
+}

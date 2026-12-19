@@ -77,6 +77,14 @@ into every consumer's `apm_modules/`.
   class, `sol-high/` for `gpt-6.2-sol`, or `results/<out name>-sol-high/` for a fixture case, and `<out name>.run.txt`,
   or `run.txt` for a fixture or review case, records turns as `n/a` and a cost estimated at list price, or `n/a` for a
   model the runner does not price. See [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
+- **For budgeted evals**, use `budget --plan DIR` from the `allowance` skill on a comparable round
+  when its directory contains one copy of each planned run's metrics. Include grading and retries when applicable.
+  Run `scripts/run_skill_case.py` directly. It reserves each case automatically, including parallel launches.
+  For a named task, pass `--session task:NAME` to the CLI and set `ALLOWANCE_SESSION=task:NAME` on the runner.
+  If asked for an estimate, pass `--allowance-usd N` when you can justify the amount. Keep budgets out of eval prompts.
+  Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. Even after success,
+  check for child usage and settle each pending attempt with `settle --attempt ID --actual MODEL=USD` before `stop`.
+  Include any child costs in the total. Leave the reservation pending if you cannot verify the total.
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`; a change to the package's trigger under `.apm/instructions/` re-runs
   the cases whose `## Skill parts` name the trigger. The frontmatter and the text above the first numbered section count
