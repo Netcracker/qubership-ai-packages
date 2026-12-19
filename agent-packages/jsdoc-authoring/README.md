@@ -76,7 +76,7 @@ Or add it to your `apm.yml` by hand:
 ```yaml
 dependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/jsdoc-authoring@<ref>
+    - Netcracker/qubership-ai-packages/agent-packages/jsdoc-authoring#<ref>
 ```
 
 Replace `<ref>` with the release tag, branch, or commit SHA you want to pin, for example `v1.2.0`.
