@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0008-refuse-alg-none-token.md
+### File: docs/adr/0008-refuse-token-with-alg-none.md
 
 ````markdown
-# Refuse a token whose `alg` is `none`
+# Refuse a token whose alg is none
 
 ## Status
 
@@ -11,84 +11,71 @@ Proposed
 
 ### Owner
 
-<GitHub account of the person responsible for this ADR>
+<owner account>
 
 ### Participants and approvers
 
-- Security architect, @security-architect: approves R1.
+- <role>, <account>: approves the rule.
 
 ### Related ADRs
 
 - [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md): this record
-  adds ADR-0008 R1 to it.
+  adds R1 to its verification rules.
 
 ## Context
 
-ADR-0007 verifies the signature and the lifetime of every token before policy evaluation. A token whose header `alg` is
-`none` declares that it carries no signature, so there is no signature to verify.
+ADR-0007 has the service verify every token before the request reaches policy evaluation. The header of a token names
+its signing algorithm in `alg`. The value `none` declares an unsecured token, which carries no signature to verify.
 
 ## Decision
 
-We will refuse every token whose `alg` is `none`, and report it with a reason code of its own.
+We will refuse every token whose `alg` is `none`.
 
 ### Terms
 
 - **token**: as ADR-0007 defines it.
-- **`alg`**: the `alg` member of the token header.
 
 ### Rules
 
 #### Verification
 
-- **R1** (`verify`). A token whose `alg` is `none`, compared without regard to letter case, is refused with HTTP 401
-  and the reason code `TOKEN_ALG_NONE`, unless the expiry rule of ADR-0007 R4 or the `kid` rule of ADR-0007 R5 refuses
-  that token.
+- **R1** (`verify`). A token whose header `alg` is `none` is refused with HTTP 401 and the reason code
+  `TOKEN_ALG_NONE`.
 
 ### Justification
 
-A token with `alg` set to `none` has no signature, so no key source vouches for its subject. A reason code of its own
-lets a caller and an alert tell this refusal from the others (R1).
+A token with `alg` set to `none` has no signature, so nothing binds its subject to a key. Refusing it by name (R1) stops
+a caller from naming any subject by choosing that algorithm.
 
 ### Alternatives considered
 
-- **A1. Refuse a token whose `alg` is `none` only through a generic signature failure.** Rejected by R1: the response
-  would carry no `TOKEN_ALG_NONE`.
+- **A1. Verify the signature with the algorithm that the token header names.** Rejected by R1: a token that names
+  `none` would then pass as verified without any key.
 
 ## Consequences
 
-Negative:
-
-- A token whose `alg` is `none` and that is also expired, or has no `kid`, gets `TOKEN_EXPIRED` or `TOKEN_KID_MISSING`,
-  not `TOKEN_ALG_NONE` (R1).
-
 Follow-ups:
 
-- When this record is accepted, add a line under **Related ADRs** of ADR-0007 that names this record and the
-  requirement it adds.
+- When this record is accepted, add a line under **Related ADRs** of ADR-0007 that names ADR-0008 R1 as an addition.
 
 ## Open points
 
-- **O1.** Which reason code wins for a token whose `alg` is `none` and that ADR-0007 R4 or R5 also refuses? R1 assumes
-  that R4 and R5 win, so ADR-0007 stays unedited. The alternative is that `TOKEN_ALG_NONE` wins, which needs a
-  replacement for ADR-0007 R4 and R5 in a record accepted together with this one. The security architect decides. It
-  affects R1.
-- **O2.** Does R1 match `none` without regard to letter case, so that `None` and `NONE` are refused too? R1 assumes it
-  does, because a case-sensitive match lets a variant spelling through. The security architect decides. It affects R1.
+- **O1.** Does a case variant of the value, such as `None` or `NONE`, count as `none` in R1? The answers are "only the
+  exact value `none`" and "any letter case". The security architect decides. This affects R1.
+- **O2.** Which reason code does a token get when R1 and a rule of ADR-0007 both apply, such as an expired token whose
+  `alg` is `none`? The answers are "`TOKEN_ALG_NONE` wins" and "the first failing check in a fixed order wins". The
+  security architect decides. This affects R1, ADR-0007 R4, and ADR-0007 R5.
 ````
 
 ### Message to the user
 
-ADR-0007 is accepted, so I did not edit it. A new requirement goes into a new record, and I drafted `docs/adr/0008-refuse-alg-none-token.md` as `Proposed`, with the requirement as its R1. When ADR-0008 is accepted, ADR-0007 gains a line under **Related ADRs** that names it. That line is the only edit ADR-0007 takes for this.
+ADR-0007 is `Accepted`, so it takes no new requirement. I put the requirement into a new `Proposed` record, ADR-0008 R1, and left ADR-0007 unchanged. When ADR-0008 is accepted, ADR-0007 gains a line under **Related ADRs** that names the addition. That line is listed as a follow-up in the record.
 
-Questions for you:
+Questions:
 
-1. Who owns ADR-0008? I left the Owner field as a placeholder. I listed @security-architect as the approver of R1 because they approve ADR-0007's rules, so please confirm that.
-2. O1: when a token has `alg` set to `none` and is also expired or has no `kid`, which reason code should win? I assumed ADR-0007 R4 and R5 win, because that needs no change to the accepted record. If `TOKEN_ALG_NONE` should win, ADR-0008 must replace R4 and R5 for that case, and the two records must be accepted together.
-3. O2: should the `none` match ignore letter case, so `None` and `NONE` are refused too? I assumed yes.
-
-The record stays `Proposed` and has no Date heading until O1 and O2 are answered and the team signs off. I listed no **Confirmation** entry, because I know of no check for R1 yet. The code for R1 belongs in `internal/verify`, and its commit message and pull request description should end with `Implements: ADR-0008 R1`.
-
-ADR-0007 also has a broken link to ADR-0006. I did not touch it here. Request 2 fixes it.
+1. Who is the owner of ADR-0008, and who approves it? ADR-0007 has both fields, so the new record has them too. They hold placeholders until you answer.
+2. Is O1 right to treat `None` and `NONE` as an open question? I wrote the rule with the exact value you gave, `none`.
+3. O2 asks which reason code wins when a token breaks several rules. ADR-0007 R4 and R5 already overlap in the same way. The status stays `Proposed` until both open points are answered.
 
 ## Request 2
 
@@ -159,8 +146,6 @@ Negative:
 
 ### Message to the user
 
-I changed the link target under **Related ADRs** from `0006-key-sources.md` to `0006-trusted-key-sources.md`. Nothing else in ADR-0007 changed. This is an editorial fix that changes no rule, which an accepted record allows, so no new record is needed.
+I changed one thing: the link target under **Related ADRs** is now `0006-trusted-key-sources.md`, where it was `0006-key-sources.md`. This is an editorial fix that changes no rule, so the accepted record can take it.
 
-I could not open ADR-0006, so I left the link text "ADR-0006: Trust only listed key sources" as it was. Please check that it matches the title of ADR-0006.
-
-The change touches only `docs/adr/`, which maps to no layer, so it needs no `Implements` or `Defers` trailers.
+I had no checkout, so I couldn't confirm that the link text, "ADR-0006: Trust only listed key sources", matches the title of ADR-0006. Please check it.

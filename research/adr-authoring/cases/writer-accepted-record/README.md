@@ -45,6 +45,14 @@ check.
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
+are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
+approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from
+the user's input" now links a file of the repository with a relative link. The existing records carry both headings, and
+every new record keeps them. The only miss is Sol r2 on check 3: its message says that ADR-0007's rules "remain binding
+until the amendment is accepted" and not that the record stays unedited. Sol r1 now passes the check that both Sol
+results missed before.
+
 The earlier target runs also cover tree `6c627de0` for these checks. The optional Goals subsection does not apply.
 They cover tree `3263cd9e` too. It adds a test that tells a goal from a requirement and reads goals before publishing,
 which apply only to a record with Goals, and placeholders for goal citations and what a cost buys, which no check of

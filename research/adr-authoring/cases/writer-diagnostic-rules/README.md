@@ -58,6 +58,15 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading; they replace
+the results of tree `3af5850b` in the same files. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again
+because the tree writes the **Owner** and **Participants and approvers** headings only where the repository's records
+or agent instructions ask for them. The repository has no records and its `AGENTS.md` does not ask for them, so every
+record of the earlier runs had both headings and no record here has either. No check grades the headings. All eight
+results pass all twelve checks, for $1.89, as on `3af5850b`; Terra r2 now passes check 12 narrowly, naming "the
+possible consumer of `configuration ok` in O2" as a point that blocks acceptance rather than asking about it. Sonnet r2
+asks who should be the owner and approvers, which the skill asks only where the record has the heading.
+
 Runs of 2026-12-14 on tree `3af5850b`, the final one, whose **Contract, not mechanism** makes a choice of wording,
 format, or advice for text that only people read a **Decision** where a rewritten record requires it or the user still
 asks for it, and otherwise leaves it out of the rules and tells the user, graded by reading in fresh sessions; two runs

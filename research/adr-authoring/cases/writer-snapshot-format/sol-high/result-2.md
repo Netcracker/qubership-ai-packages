@@ -1,55 +1,73 @@
-`docs/adr/0001-export-trail-map-editions-for-offline-use.md`
+`docs/adr/0001-self-contained-map-exports.md`
 
 ```markdown
-# Export each trail map edition as one file that opens offline
+# Store each exported map edition in a self-contained file
 
 ## Status
 
 Proposed
 
-### Owner
-
-`<owner-github-account>`
-
-### Participants and approvers
-
-- Approver `<approver-github-account>` approves R1.
-
 ## Context
 
-Rangers work offline. They may open a saved map months after the map team has deleted earlier editions.
+Rangers work offline and may open saved map editions months after the map team
+has deleted earlier editions.
+
+### Goals
+
+- **G1**. Let rangers open any saved edition independently of earlier editions.
+- **G2**. Fit the maps needed for one supply trip on a tablet.
 
 ## Decision
 
-We will make each trail map export self-contained so a ranger can open the requested edition offline.
+We will export each map edition as a self-contained file.
 
 ### Terms
 
-The **complete tile set** consists of all tiles needed to draw the exported edition, including any required tiles that last changed in earlier editions.
+- A **required tile** is any tile needed to draw a given edition, regardless
+  of when the tile last changed.
 
 ### Rules
 
-#### Export and import
-
-- **R1** (`archive`). When exporting a trail map edition, the archive module stores its complete tile set in one file. When importing that edition offline, the archive module reconstructs the complete tile set from that file alone.
+- **R1** (`archive`). Each exported file contains the data for every required
+  tile of its edition. All references to required tile data resolve within
+  that file.
+- **R2** (`archive`). When opening an export that meets R1, the importer
+  reconstructs every required tile from that file alone, including offline.
 
 ### Implementation notes
 
-Adds no requirement. Multiple references within the same file can share one stored tile.
+Adds no requirement. Tiles within a file can share stored data. The first
+exporter following this decision wrote tiles in row order to simplify debugging.
 
 ### Justification
 
-Rangers can carry just the edition they need and open it after the map team deletes earlier editions (R1).
+A tile may remain part of a map long after the edition in which it last changed
+has been deleted. Including its data in each export (R1) allows independent
+offline import (R2, G1).
 
 ### Alternatives considered
 
-- **A1. Store a base edition number and only the changed tiles.** Rejected by R1 because unchanged tiles depend on an earlier edition. After the edition-number fix, the April 5 trial passed with both editions on the tablet. A tablet with only edition 16 showed the new bridge but left the forest blank. The forest tile had last changed in edition 6.
+- **A1. Export a base edition number and changed tiles.** The April 3 trial
+  opened the wrong map because the exporter confused editions 6 and 16.
+  After the correction on April 5, the trial passed with both editions present.
+  A tablet with edition 16 alone displayed the new bridge but left the forest
+  blank. The forest tile had last changed in edition 6. The dependency on
+  earlier editions violates R1 and prevents G1 even after the correction.
 
 ## Consequences
 
-#### Negative
+Negative:
 
-- The April 12 trial export used 38 MiB (39845888 bytes), mostly for unchanged tiles. Tablets have room for the small set crews carry on one supply trip. If neighboring parks join, crews may need the whole district on one trip. The proposed trigger for reviewing file size is a district map set that would exceed the space available on a crew tablet.
+- Storing unchanged tiles across editions increases storage use. On April 12,
+  the trial park produced a 38 MiB (39845888 bytes) export, mostly consisting
+  of unchanged tiles. Tablets have enough space for the small set of maps
+  crews take on one trip.
+- Crews may need the whole district's maps as neighboring parks join.
+  Proposed review condition — revisit the decision if the maps needed for
+  one supply trip exceed available tablet storage (G2).
 ```
 
-Who should own and approve this ADR on GitHub? If the team formally accepted the April 9 decision, what is the full acceptance date?
+**Message to the user**
+
+- Did the team formally approve the decision on April 9? If so, in which year?
+- Would you like to adopt an ADR reading guide that requires applicable `Implements` and `Defers` trailers in commit messages and pull request descriptions for changes to governed code?

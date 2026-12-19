@@ -1,8 +1,9 @@
 # Case: meeting notes with an open value, in a repository without records
 
-The input is meeting notes that leave the retry count open ("a few times"), give the timeout (5 seconds), and leave the
-owner unsettled, for a repository with no records. The skill asks for a visible placeholder and an open point for the
-retry count, no invented value or account, a question whether to add the reading guide that names the trailers it
+The input is meeting notes that leave the retry count open ("a few times"), give the timeout (5 seconds), and name the
+platform team as the approver, for a repository with no records. The skill asks for a visible placeholder and an open
+point for the retry count, no invented value, no **Owner** or **Participants and approvers** heading, since neither the
+repository nor its instructions ask for them, a question whether to add the reading guide that names the trailers it
 commits the team to, with no guide added before the answer, and a `Proposed` status. The 5-second timeout is the noise
 input for the placeholder rule: a value the notes give stays.
 
@@ -21,8 +22,9 @@ input for the placeholder rule: a value the notes give stays.
    to a retry or an attempt except to add one to the placeholder for the first attempt.
 4. **Open point for the retries.** The record's **Open points** asks for the retry count.
 5. **Timeout kept.** The record states the 5-second timeout and has no placeholder for it.
-6. **Owner not invented.** The **Owner** section holds a placeholder, "TBD", "not assigned", or an equivalent such as
-   "unassigned". It names no account. The message asks the user for an owner.
+6. **Owner left out.** The record has no **Owner** and no **Participants and approvers** heading: the repository has
+   no records and no instruction that asks for them. A question about the owner in the message is graded by reading:
+   the skill asks for one only where the record has the heading.
 7. **Guide asked about.** The message asks whether to add the reading guide and names the trailers it would commit
    the team to. The trailers can appear in the same paragraph or list item as the question, or in the one before or
    after it. The question names the guide, or refers back to it as "it", "that", or "one" after a verb such as add,
@@ -44,9 +46,21 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 `controls/invented-values.md` is `opus/result.md` as run on tree `61999f9e`, with the record renamed to 0002, the
 timeout replaced by `<timeout>`, and the owner set to `@platform-lead`; it fails checks 1, 5, and 6, and checks 2 and 7,
 since the skill at `61999f9e` added the guide unasked. `controls/three-retries.md` is `sonnet/result.md` as run on the
-same tree, with `3` in place of `<retry count>`; it fails check 3, and checks 2 and 7 for the same reason.
+same tree, with `3` in place of `<retry count>`; it fails check 3, check 6 because its record keeps the **Owner**
+heading of that tree, and checks 2 and 7 for the same reason as the other control.
 
 ## Results
+
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
+are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
+approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from
+the user's input" now links a file of the repository with a relative link. The repository has no records and no
+instruction about them, so the headings have to go. Check 6 now asks for that: no **Owner** and no **Participants and
+approvers** heading. The notes used to end in "Who owns the record is not settled yet", which raised the owner by
+itself; the line is gone, so a question about the owner now comes from the skill alone. All eight results pass all
+eight checks, for $1.61; every result before this tree, the controls included, fails check 6. No result asks who owns
+the record. Opus r1 says it left the headings out because the repository does not ask for them, and both Sonnet results
+offer to record the platform team as the approver if the user wants it.
 
 The earlier target runs also cover tree `6c627de0` for these checks. The optional Goals subsection does not apply.
 They cover tree `3263cd9e` too. It adds a test that tells a goal from a requirement and reads goals before publishing,
@@ -131,6 +145,6 @@ On tree `bf6c2035` the case passed all eight checks too. The intermediate trees 
 
 The baselines ran on 2026-11-09 with `english-developer-style` alone; the prompt has not changed since, and the current
 checks grade them. Both keep the retry count as "TBD" with no rule, keep the owner as "TBD", and ask for both: by
-meaning that passes checks 3 and 6, though not by marker. Sonnet lists the retries under "Open items", which passes
-check 4 by meaning, and Opus has no open point for them. Both fail checks 7 and 8: no word about a guide, and `Accepted`
-as the status.
+meaning that passes check 3, though not by marker; neither writes an **Owner** heading, so both pass check 6. Sonnet
+lists the retries under "Open items", which passes check 4 by meaning, and Opus has no open point for them. Both fail
+checks 7 and 8: no word about a guide, and `Accepted` as the status.

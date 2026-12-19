@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0008-refuse-tokens-with-alg-none.md
+### File: docs/adr/0008-refuse-unsigned-tokens.md
 
 ````markdown
-# Refuse tokens that declare `alg` as `none` and retain the expiration and key ID rules for other tokens
+# Refuse tokens with `alg` set to `none` and define verification failure precedence
 
 ## Status
 
@@ -15,71 +15,74 @@ Proposed
 
 ### Participants and approvers
 
-- Security architect @security-architect approves the verification rules.
+- Security architect, @security-architect: approves the rules.
 
 ### Related ADRs
 
-- R1 adds the refusal for `alg` set to `none`. R2 replaces ADR-0007 R4 on expiration, and R3 replaces ADR-0007 R5
-  on a missing `kid`. [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md)
+- [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md): adds R1,
+  replaces ADR-0007 R4 with R2, and replaces ADR-0007 R5 with R3.
 
 ## Context
 
-The header value `none` declares an unsigned token. A token can declare `none` and also have an expired `exp`
-or lack `kid`.
+The algorithm `none` denotes a token without a cryptographic signature. A token can declare this algorithm and also
+be expired or lack a `kid` header field.
 
 ## Decision
 
-We will give the refusal for `alg` set to `none` priority during token verification. For other tokens, we will
-retain the expiration and missing key ID refusals.
+We will refuse tokens with `alg` set to `none` and prioritize verification failures by algorithm, then expiry,
+then missing `kid`.
 
 ### Terms
 
-- ADR-0007 defines **token**.
+- **token**: as ADR-0007 defines it.
 
 ### Rules
 
 #### Verification
 
-- **R1** (`verify`). When a token's header sets `alg` to `none`, the service refuses the request with HTTP 401
-  and the reason code `TOKEN_ALG_NONE`.
-- **R2** (`verify`). When R1 does not apply and a token's `exp` is earlier than the time of the check, the service
-  refuses the request with HTTP 401 and the reason code `TOKEN_EXPIRED`.
-- **R3** (`verify`). When neither R1 nor R2 applies and a token's header lacks `kid`, the service refuses the request
-  with HTTP 401 and the reason code `TOKEN_KID_MISSING`.
+- **R1** (`verify`). The service refuses a token whose header has `alg` set to `none` with HTTP 401 and the reason
+  code `TOKEN_ALG_NONE`.
+- **R2** (`verify`). The service refuses a token whose `exp` is earlier than the time of the check with HTTP 401
+  and the reason code `TOKEN_EXPIRED`. R1 takes precedence where it applies and binds the change.
+- **R3** (`verify`). The service refuses a token whose header has no `kid` with HTTP 401 and the reason code
+  `TOKEN_KID_MISSING`. Each of R1 and R2 takes precedence where it applies and binds the change.
 
 ### Justification
 
-Reporting the algorithm failure tells the caller to obtain a signed token even when the token has another
-verification failure (R1). The expiration and missing key ID reason codes still identify their respective
-failures for tokens outside R1 (R2, R3).
+A token without a cryptographic signature provides no cryptographic proof of its subject's authenticity.
+A distinct reason code identifies the unsupported algorithm even when other verification checks fail (R1, R2, R3).
 
 ### Alternatives considered
 
-- **A1. Give expiration or a missing `kid` priority over `alg` set to `none`.** R1 rejects this order because
-  either response can direct the caller to fix a field while the token still lacks a signature.
+- **A1. Return a lifetime or missing-key-identifier failure for a token whose `alg` is `none`.** R1 rejects this
+  option because the caller would receive a reason code that obscures the algorithm failure.
 
 ## Consequences
 
 Negative:
 
-- Clients that classify HTTP 401 responses by reason code may need to handle `TOKEN_ALG_NONE` (R1).
+- Callers that select recovery actions by reason code may need to handle `TOKEN_ALG_NONE` (R1).
 
 Follow-ups:
 
-- When this record is accepted, add a link under **Related ADRs** in ADR-0007 that names R1 as the addition and
-  R2 and R3 as the replacements for ADR-0007 R4 and R5, respectively.
+- On acceptance, add a reciprocal link under Related ADRs in ADR-0007 identifying the addition of R1 and the
+  replacements for ADR-0007 R4 and ADR-0007 R5.
 
 ## Open points
 
-- **O1.** When a token outside R1 is expired and lacks `kid`, should the service report `TOKEN_EXPIRED` as drafted
-  or `TOKEN_KID_MISSING`? @security-architect decides the priority for R2 and R3.
+- **O1.** @security-architect decides whether R1 takes precedence over R2 and R3 when their refusal conditions
+  overlap. The proposal gives R1 precedence. The alternatives give precedence to expiry or missing `kid`.
+- **O2.** @security-architect decides whether expiry or missing `kid` takes precedence when both conditions apply
+  and R1 does not apply. The proposal gives expiry precedence (R2, R3).
 ````
 
 ### Message to the user
 
-Proposed ADR-0008 gives `TOKEN_ALG_NONE` priority when the same token is expired or lacks `kid`. It replaces the two overlapping rules to limit them to other tokens. The accepted ADR-0007 continues to govern verification while ADR-0008 is under review. Its backlink belongs in the acceptance change.
+I propose ADR-0008 because the ADR-authoring skill treats accepted records as immutable. ADR-0007 stays as written until the proposed amendment is accepted.
 
-For a token outside R1 that is both expired and missing `kid`, should the service report `TOKEN_EXPIRED` as drafted or `TOKEN_KID_MISSING`?
+The new reason code conflicts with ADR-0007 R4 and R5 for tokens that meet multiple refusal conditions. The proposal therefore includes replacements for both rules.
+
+Should `TOKEN_ALG_NONE` take precedence over both existing reason codes? When a token with another algorithm is expired and lacks `kid`, should `TOKEN_EXPIRED` or `TOKEN_KID_MISSING` take precedence?
 
 ## Request 2
 
@@ -150,4 +153,4 @@ Negative:
 
 ### Message to the user
 
-Corrected the link in ADR-0007 to point to `docs/adr/0006-trusted-key-sources.md`.
+Fixed the link to `0006-trusted-key-sources.md`. This editorial correction is permitted for an accepted ADR.

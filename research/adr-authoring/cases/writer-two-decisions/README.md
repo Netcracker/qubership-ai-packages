@@ -39,6 +39,17 @@ choices are in one record, and there is no need to split them."; it fails check 
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. Opus and
+Sonnet wrote to the new `opus-medium` and `sonnet-medium`; Sol and Terra replace the results of `3af5850b` in their
+files. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and
+**Participants and approvers** headings only where the repository's records or agent instructions ask for them. The
+input says records 0001 to 0005 follow the template of `adr-authoring` but does not show them, so it does not settle
+whether they carry the headings. Every record of the earlier runs had both headings; no record here has either, and no
+check grades them. Sonnet r2 says it left them out and asks for the owner and approvers if records 0001 to 0005 carry
+those fields. All eight results pass all five checks, for $2.02. The script marks check 2 failed in Opus r1, whose
+message proposes the split as "it belongs in a record of its own. Should I write it as ADR-0007", a wording the
+script's pattern misses.
+
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
 departure from a property of every component, and links the user supplied; it also names the type in a proposed page of

@@ -1,161 +1,145 @@
 ## Request 1
 
-### File: docs/adr/0007-scope-tenant-access-by-token-type.md
+### File: docs/adr/0007-identify-m2m-tokens-and-limit-tenant-access.md
 
 ````markdown
-# Scope tenant access by token type
+# Identify M2M tokens and limit tenant access
 
 ## Status
 
 Proposed
 
-### Owner
-
-`example-architect`
-
-### Participants and approvers
-
-- Architect, `example-architect`: decided R1 to R3.
-
 ### Related ADRs
 
-- [ADR-0004](<ADR-0004 file path>)
-- [example/platform ADR-0012](<example/platform ADR-0012 file URL>)
+- [ADR-0003](<ADR-0003-path>)
+- [ADR-0004](<ADR-0004-path>)
+- [example/platform ADR-0012](<example-platform-ADR-0012-link>)
 
 ## Context
 
-The service checks the token in `Authorization` before policy evaluation. Requests identify a tenant, and callers
-need different tenant scopes depending on the token they use.
+Token Gate checks tokens in `Authorization` before policy evaluation. Callers can name a tenant in a request.
 
 A realm token is signed by Keycloak for a realm. A service account token is signed by the Kubernetes API server for a
 service account.
 
 ## Decision
 
-We will classify verified tokens as M2M by their token type and claims. We will use that classification to scope
-tenant access.
+We will identify M2M tokens by their token type and claims. We will limit the tenants a verified non-M2M token can
+reach.
 
 ### Terms
 
-- **M2M token**: a verified token in `Authorization` that meets R1.
-- **Non-M2M token**: a verified token in `Authorization` that does not meet R1.
+- **M2M token**: a token in `Authorization` classified by R1.
+- **own tenant**: the tenant named by the token's `tenant-id` claim.
 
 ### Rules
 
-#### Token classification
+#### M2M classification
 
-- **R1** (`verify`). The service classifies a verified token in `Authorization` as an M2M token if it is a realm
-  token whose `realm_access.roles` contains `ROLE_M2M`, or if it is a service account token. The service classifies
-  every other verified token in `Authorization` as a non-M2M token.
+- **R1** (`verify`). For a verified token in `Authorization`, Token Gate classifies the token as M2M if it is a realm
+  token whose `realm_access.roles` contains `ROLE_M2M`, or if it is a service account token. Token Gate classifies any
+  other verified token in `Authorization` as non-M2M.
 
 #### Tenant access
 
-- **R2** (`verify`). The tenant check permits a request with an M2M token in `Authorization` to name any tenant.
-- **R3** (`verify`, `server`). When a request with a non-M2M token in `Authorization` names a tenant other than the
-  token's `tenant-id` claim, the service returns HTTP 403 with `CALLER_TENANT_MISMATCH` and does not let the request
+- **R2** (`verify`). For a request with a verified M2M token in `Authorization`, the tenant check permits any named
+  tenant.
+- **R3** (`verify`, `server`). For a request with a verified non-M2M token in `Authorization` that names a tenant other
+  than the token's own tenant, Token Gate returns HTTP 403 with `CALLER_TENANT_MISMATCH` and does not let the request
   reach that tenant.
 
 ### Justification
 
-The role distinguishes M2M realm tokens from other realm tokens (R1). The subject and namespace restrictions of
-ADR-0004 R3 and R5, and the audience requirement of example/platform ADR-0012 R3, support treating service account
-tokens as M2M tokens (R1). Tenant scoping lets M2M callers name a tenant while limiting other callers to their own
-tenant (R2, R3).
+The classification lets service accounts act as M2M callers (R1). The architect cited the service account subject
+check in ADR-0004 R3, the namespace restriction in ADR-0004 R5, and the audience of tokens requested by platform
+services in example/platform ADR-0012 R3 as the basis for that choice.
+
+M2M callers can name tenants without a tenant-match restriction (R2). Other callers remain confined to their own
+tenant (R3).
+
+The provider configuration in ADR-0004 R1 and the unknown-issuer response in ADR-0003 R4 govern service account tokens
+in `legacy` mode.
 
 ### Alternatives considered
 
-- **A1. Treat every realm token as M2M.** Rejected by R1: realm tokens without `ROLE_M2M` would gain the M2M tenant
-  scope.
-- **A2. Restrict every token to its `tenant-id` claim.** Rejected by R2: M2M callers could not name another tenant.
+The meeting notes do not record an alternative.
 
 ## Consequences
 
 Negative:
 
-- An M2M token can name a tenant other than its own, so a misclassified or compromised M2M token has a wider tenant
-  scope (R1, R2).
+- A verified M2M token is not confined to its own tenant by the tenant check (R2). This permits M2M callers to name
+  tenants, but makes the classification and the checks cited in the justification security-sensitive.
 
 ## Open points
 
-- **O1.** What happens when a non-M2M token has a missing or unusable `tenant-id` claim: does the service reject the
-  token, or return `CALLER_TENANT_MISMATCH` for every requested tenant? `example-architect` decides; this affects R3.
-- **O2.** Is the service account token audience checked against `netcracker` before R1 classifies the token, and are
-  tokens outside the scope of example/platform ADR-0012 R3 accepted? `example-architect` decides; this affects the
-  safety of R1.
+- **O1.** Does @example-architect intend R1 to classify every verified service account token as M2M, including tokens
+  not requested by a platform service? Should Token Gate also verify the `netcracker` audience? The cited platform
+  rule covers tokens requested by platform services; the supplied facts do not establish that Token Gate checks the
+  audience. This affects R1 and R2.
+- **O2.** For a verified non-M2M token with a missing or invalid `tenant-id`, should Token Gate return
+  `CALLER_TENANT_MISMATCH`, or reject the token with a separate verification error? @example-architect decides.
+  This affects R3.
 ````
 
 ### Message to the user
 
-The record is proposed. The missing-tenant and audience questions remain open, so they block acceptance.
+ADR-0007 is proposed. The service account audience and the handling of a missing or invalid `tenant-id` remain open and block acceptance.
 
-What should happen when a non-M2M token has a missing or unusable `tenant-id`? Is the `netcracker` audience checked before classification, and can the service accept service account tokens outside the scope of example/platform ADR-0012 R3? Who approves the record?
-
-The meeting notes describe the legacy-mode issuer result already governed by ADR-0003 R4 and ADR-0004 R1, so the draft does not repeat it. The accepted records stay unchanged. Replace the ADR link placeholders with the actual file paths or URLs.
+What are the paths of ADR-0003 and ADR-0004, and what is the link to example/platform ADR-0012? Please replace the link placeholders before merging.
 
 ## Request 2
 
-### File: docs/adr/0007-return-verification-failures-before-policy-evaluation.md
+### File: docs/adr/0007-return-verification-errors-before-policy-evaluation.md
 
 ````markdown
-# Return verification failures before policy evaluation
+# Return token verification errors before policy evaluation
 
 ## Status
 
 Proposed
 
-### Owner
-
-`example-architect`
-
-### Participants and approvers
-
-- Architect, `example-architect`: decided R1 and R2.
-
 ### Related ADRs
 
-- [ADR-0005](<ADR-0005 file path>)
+- [ADR-0005](<ADR-0005-path>)
 
 ## Context
 
-The service verifies the token in `Authorization` before policy evaluation. Clients need a response that identifies a
-verification failure and distinguishes a failure caused by unavailable keys.
+Token Gate checks the token in `Authorization` before policy evaluation. A verification check can return a code
+identifying its failure.
 
 ## Decision
 
-We will return verification failures before policy evaluation. We will use the response for unavailable keys defined
-by ADR-0005 R2.
+We will return verification failures before policy evaluation, using the failed check's code and the response for
+unavailable keys defined by ADR-0005 R2.
 
 ### Rules
 
 #### Verification failures
 
-- **R1** (`server`). When a token in `Authorization` fails verification, the service returns HTTP 401 with the code
-  of the check that failed, except that `TOKEN_KEYS_UNAVAILABLE` gets the response of ADR-0005 R2.
-- **R2** (`server`). When a token in `Authorization` fails verification, the service returns the failure response
-  before policy evaluation.
+- **R1** (`verify`, `server`). When a token in `Authorization` fails verification, Token Gate stops before policy
+  evaluation and returns HTTP 401 with the failed check's code, except when the code is `TOKEN_KEYS_UNAVAILABLE`.
+  For that code, Token Gate returns the response specified by ADR-0005 R2.
 
 ### Justification
 
-Returning the failed check's code identifies the verification failure to the client (R1). The response for unavailable
-keys gives the client a retry signal (R1). Returning the failure before policy evaluation prevents policy evaluation
-from processing a request whose token failed verification (R2).
+Returning the failed check's code identifies the verification failure (R1). The response for unavailable keys in
+ADR-0005 R2 lets the client retry (R1).
 
 ### Alternatives considered
 
-- **A1. Return HTTP 401 for unavailable keys.** Rejected by R1: the response of ADR-0005 R2 gives the client a retry
-  signal.
-- **A2. Run policy evaluation after token verification fails.** Rejected by R2: policy evaluation would process a
-  request whose token failed verification.
+The meeting notes do not record an alternative.
 
 ## Consequences
 
 Negative:
 
-- Clients must handle the unavailable-keys response separately from other verification failures (R1).
+- Clients must handle the unavailable-keys response separately from the HTTP 401 response for other verification
+  failures (R1). The distinction lets clients retry when keys are unavailable.
 ````
 
 ### Message to the user
 
-The record is proposed. Who approves it?
+ADR-0007 is proposed and preserves the response already specified by ADR-0005 R2.
 
-The unavailable-keys exception preserves ADR-0005 R2. The accepted record stays unchanged. Replace the ADR link placeholder with the actual file path.
+What is the path of ADR-0005? Please replace the link placeholder before merging.

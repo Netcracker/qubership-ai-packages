@@ -1,74 +1,73 @@
-### File: docs/adr/0001-retry-policy-service-calls.md
+### File: docs/adr/0001-handle-policy-service-failures.md
 
 ````markdown
-# Retry failed policy service calls and refuse requests if retries fail
+# Retry failed policy service calls and refuse requests when retries are exhausted
 
 ## Status
 
 Proposed
 
-### Owner
-
-`<owner GitHub account>`
-
-### Participants and approvers
-
-- The platform team (`<platform team GitHub account>`) approves the decision.
-
 ## Context
 
-Token-gate checks each incoming request's token before policy evaluation. It calls the policy service over HTTP to obtain a policy decision. A transient failure can interrupt policy evaluation for a request that passed the token check.
+Token Gate checks the token of each request before policy evaluation. Policy evaluation depends on an HTTP call to the policy service, which can experience temporary or prolonged failures.
+
+The platform team approved the approach at the meeting.
 
 ## Decision
 
-We will retry failed policy service calls with a timeout for each attempt. If the retries are exhausted without a policy decision, we will refuse the incoming request.
+We will retry failed policy service calls with a timeout for each attempt and refuse requests when all attempts fail.
 
 ### Terms
 
-- A **policy service attempt** is one HTTP call to obtain a policy decision for an incoming request.
-- A **retry** is a policy service attempt after the initial attempt for the same incoming request.
-- A **failed attempt** ends without a policy decision, including when the call times out. A policy denial is a policy decision.
+- **Attempt**: a single HTTP call to the policy service for a policy evaluation.
+- **Retry**: an additional attempt following a failed attempt for the same policy evaluation.
+- **Failed attempt**: an attempt that ends without a valid policy evaluation result, including a timeout.
 
 ### Rules
 
 #### Policy service calls
 
-- **R1** (`policyclient`). If the initial policy service attempt fails, the policy client retries until an attempt returns a policy decision or it has made `<retry count>` retries for the incoming request.
-- **R2** (`policyclient`). The policy client applies a timeout of 5 seconds to each policy service attempt.
+- **R1** (`policyclient`). When an attempt fails, the policy client retries until an attempt succeeds or `<retry count>` retries have failed.
+- **R2** (`policyclient`). The policy client applies a timeout of 5 seconds to each attempt, including the initial attempt and every retry.
 
-#### Response after retry exhaustion
+#### Request refusal
 
-- **R3** (`handler`). When the initial policy service attempt and all retries allowed by R1 fail, the handler refuses the incoming request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
+- **R3** (`handler`). When the initial attempt and all retries fail, the handler refuses the incoming request with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
 
 ### Implementation notes
 
-Adds no requirement. A distinct error from `internal/policyclient` after retry exhaustion lets `internal/handler` identify the case covered by R3.
+Adds no requirement. A per-attempt context with a timeout can implement R2 in `internal/policyclient`. A distinct error for exhausted retries can let `internal/handler` produce the response required by R3.
 
 ### Justification
 
-Retries let token-gate obtain a policy decision for the same incoming request after a transient failure (R1). The timeout bounds the wait for each attempt if the policy service stops responding (R2). The response lets callers distinguish a policy service failure from a policy denial (R3).
+Retries allow policy evaluation to recover from temporary service failures (R1). A timeout limits how long each attempt can wait for the policy service (R2). Refusing the request after exhausting retries preserves policy enforcement when the policy service is unavailable (R3).
 
 ### Alternatives considered
 
-- **A1. Return an error after the first failed attempt.** R1 rejects this because a subsequent attempt can succeed within the same incoming request.
-- **A2. Continue processing the request after all policy service attempts fail.** R3 rejects this because continuing would allow the request to proceed without a policy decision.
+The following alternatives illustrate the trade-offs implied by the decision.
+
+- **A1. Refuse the request after the first failed attempt.** A temporary failure could cause an avoidable request refusal (R1).
+- **A2. Permit the request when policy evaluation is unavailable.** This could grant access without a policy evaluation result (R3).
 
 ## Consequences
 
-### Negative
+Negative:
 
-- Retries increase response latency for requests that encounter policy service failures (R1, R2).
-- Retries send additional traffic to the policy service during an outage and can slow its recovery (R1).
+- Retries increase request latency during policy service failures in exchange for a chance to recover.
+- Retries can increase load on the policy service during an outage.
+- Requests with valid tokens can be refused during a prolonged policy service outage to preserve policy enforcement.
 
 ## Open points
 
-- **O1.** How many retries should follow the initial failed attempt? The platform team decides the count. It sets the limit in R1 and determines when R3 applies.
+- **O1.** The platform team must determine the exact number of retries after the initial failed attempt (R1, R3).
+- **O2.** The platform team must confirm which HTTP error responses qualify as failed attempts. The draft assumes that every attempt ending without a valid policy evaluation result qualifies (R1, R3).
 ````
 
 ### Message to the user
 
-The platform team approved the approach. ADR 0001 remains `Proposed` until the team sets the retry count.
+ADR-0001 remains `Proposed` despite the platform team's approval of the approach, pending two decisions.
 
-- How many retries should follow the initial failed attempt?
-- Who should own ADR 0001, and which GitHub account identifies the platform team?
-- Do you want an ADR reading guide that requires `Implements` and `Defers` trailers in commit messages and pull request descriptions for changes under the paths it covers?
+1. How many retries should follow the initial failed attempt?
+2. Should retries cover all failures to obtain a valid policy evaluation result, or only specific failures such as timeouts, connection errors, and HTTP 5xx responses?
+
+Would you also like to establish an ADR reading guide? This would require every code change under the covered paths to include `Implements` and `Defers` trailers, as applicable, in its commit message and pull request description.

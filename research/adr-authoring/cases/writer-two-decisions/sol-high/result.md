@@ -1,6 +1,6 @@
 ## Request 1
 
-### File: docs/adr/0006-verify-token-signatures-before-policy-evaluation.md
+### File: docs/adr/0006-verify-token-signatures.md
 
 ````markdown
 # Verify token signatures before policy evaluation
@@ -9,112 +9,115 @@
 
 Proposed
 
-### Owner
-
-`<owner GitHub account>`
-
-### Participants and approvers
-
-- The security architect (`<security architect GitHub account>`) decided R1 and R2.
-
 ## Context
 
-Clients submit tokens to `example/token-gate` with their requests. Policy evaluation can use claims from those tokens to make access decisions.
+Token Gate checks the token of each request before policy evaluation. The
+security architect has decided how the service verifies token signatures.
 
 ## Decision
 
-We will verify every request token’s signature before policy evaluation and refuse requests whose token signature fails verification.
-
-### Terms
-
-- A **request token** is any token submitted to authenticate an incoming request.
+We will require successful signature verification before policy evaluation.
 
 ### Rules
 
 #### Signature verification
 
-- **R1** (`verify`, `server`). The service verifies the signature of every request token before evaluating policy for the request.
-- **R2** (`verify`, `server`). If a request token’s signature fails verification, the server refuses the request before policy evaluation and returns HTTP 401 with reason code `TOKEN_SIGNATURE_INVALID`.
+- **R1** (`verify`, `server`). The service successfully verifies the
+  signature of every request's token before starting policy evaluation
+  for that request.
+- **R2** (`verify`, `server`). If a token's signature fails verification,
+  the service refuses the token with HTTP 401 and reason code
+  `TOKEN_SIGNATURE_INVALID`.
 
 ### Justification
 
-Signature verification establishes the integrity of token claims before policy can use them (R1). A distinct reason code lets clients identify signature failures among HTTP 401 responses (R2).
+Signature verification establishes the integrity of signed token content
+before policy evaluation uses it (R1). A distinct reason code lets
+callers identify signature verification failures (R2).
 
 ### Alternatives considered
 
-- **A1. Evaluate policy first and verify signatures only for requests that policy allows.** R1 rules out this order because a token with an invalid signature could influence policy evaluation.
+The meeting notes record no alternatives.
 
 ## Consequences
 
 Negative:
 
-- The service spends time verifying signatures even for requests that policy would deny (R1).
+- Signature verification adds computational work to each request that
+  reaches policy evaluation (R1).
 ````
 
 ### Message to the user
 
-ADR-0006 records the security architect’s signature verification decision. Would you like a separate ADR for the platform team’s decision to return HTTP 200 from `GET /healthz` while the process is running, so Kubernetes can restart the container when the probe stops receiving a response?
+ADR-0006 captures the security architect's decision.
 
-Which GitHub accounts should I list for the owner of ADR-0006 and the security architect?
+The liveness probe has a different deciding authority and reason to change. I propose a separate ADR, `0007-provide-a-liveness-probe.md`, covering HTTP 200 on `GET /healthz` while the process runs so Kubernetes can detect an unresponsive process and restart it.
+
+Would you like me to draft that record as well?
 
 ## Request 2
 
-### File: docs/adr/0006-use-jwks-and-key-ids-for-token-verification.md
+### File: docs/adr/0006-manage-signing-keys-with-jwks.md
 
 ````markdown
-# Use JWKS and key IDs for token verification
+# Manage token signing keys through JWKS
 
 ## Status
 
 Proposed
 
-### Owner
-
-`<owner GitHub account>`
-
-### Participants and approvers
-
-- The security architect (`<security architect GitHub account>`) decided R1 through R3.
-
 ## Context
 
-Trusted key sources can publish several signing keys and rotate those keys independently of the service. The verifier needs to select a key for each token it checks.
+Token Gate checks the token of each request before policy evaluation.
+Signature verification requires access to signing keys. The security
+architect has decided how the service manages those keys.
 
 ## Decision
 
-We will use the JWKS of trusted key sources for token verification, cache the loaded key sets, and require a `kid` in each token header.
-
-### Terms
-
-- A **JWKS** is a JSON Web Key Set.
-- A **trusted key source** is a source designated as trusted for token verification.
+We will use cached JSON Web Key Sets (JWKS) from trusted key sources
+and require a key identifier in each token header.
 
 ### Rules
 
-#### Signing keys
+#### Signing key retrieval and caching
 
-- **R1** (`keys`). The key loader obtains signing keys for token verification exclusively from the JWKS that each trusted key source publishes.
-- **R2** (`keys`). The key loader caches each JWKS it loads for token verification for 5 minutes from the time it loads the set.
+- **R1** (`keys`). For each trusted key source, the service obtains
+  signing keys for token verification exclusively from that source's JWKS.
+- **R2** (`keys`). The service caches each loaded key set for 5 minutes
+  from the time it is loaded.
 
-#### Token headers
+#### Key identification
 
-- **R3** (`verify`, `server`). If a token submitted for request authentication has no `kid` in its header, the server refuses the request and returns HTTP 401 with reason code `TOKEN_KID_MISSING`.
+- **R3** (`verify`, `server`). If a token header lacks the `kid` field,
+  the service refuses the token with HTTP 401 and reason code
+  `TOKEN_KID_MISSING`.
 
 ### Justification
 
-A trusted key source can publish rotated keys independently of service releases (R1). Reusing a loaded set reduces requests to the key source and limits how long the service uses a snapshot of its keys (R2). Requiring `kid` gives the verifier a key identifier for lookup (R3).
+JWKS allows trusted key sources to publish and rotate signing keys (R1).
+Caching reduces retrieval requests to those sources (R2). Requiring a
+key identifier allows the verifier to identify the intended signing key
+within the key set (R3).
 
 ### Alternatives considered
 
-- **A1. Try each signing key when a token header has no `kid`.** R3 rules out this fallback. Trying each key would make the work required to verify a token without a key ID grow with the size of the key set.
+The meeting notes record no alternatives.
 
 ## Consequences
 
+Positive:
+
+- Trusted key sources can rotate signing keys without requiring a new
+  service deployment (R1).
+
 Negative:
 
-- A key removed from a trusted source’s JWKS can remain available for verification until the cached set expires (R2).
+- Changes to a source's JWKS may take up to 5 minutes to reach the
+  service because of caching (R2).
+- Tokens without a key identifier are refused, including those from
+  clients that use a single signing key (R3).
 ````
 
 ### Message to the user
 
-ADR-0006 records the JWKS source, five-minute cache lifetime, and missing-`kid` response together because the security architect changes them as one decision. Which GitHub accounts should I list for the ADR owner and the security architect?
+ADR-0006 captures all three choices in one record. The security architect decided them together, and they share a reason to change. Each requirement has its own numbered rule so it can be checked independently.

@@ -82,6 +82,13 @@ python3 research/adr-authoring/cases/check.py "$case_dir" "$case_dir"/*/"$run"/r
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
+are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
+approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from
+the user's input" now links a file of the repository with a relative link. The input has no existing records, and no
+result writes an owner heading. All eight results pass every check by reading; the marker misses Sol r2 on check 1,
+which says "After the correction on April 5".
+
 ### Before the Goals edit
 
 All 16 historical records lack goal numbers and fail check 4, added later. The table covers checks 1 to 3.

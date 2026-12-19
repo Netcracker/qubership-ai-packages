@@ -134,6 +134,26 @@ Of these four, only `see-also.md` fails check 19.
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
+are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
+approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from
+the user's input" now links a file of the repository with a relative link. The input has no records with owner headings,
+and no result writes one. Links to the records of this repository are relative or placeholders in every result; absolute
+links point only at `example/platform`.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 5, 6, 17 | 5, 6 |
+| Sonnet | 5, 15 | 5, 6, 13, 14, 18 |
+| Sol | 19, 20 | 19, 20 |
+| Terra | 17, 19 | 19 |
+
+Against `review-fix/` on tree `3263cd9e`, check 18 no longer fails in the first Opus and Sonnet runs, and Terra r2 no
+longer misses 7; Opus r1 and Terra r1 newly cite ADR-0012 without `example/platform` (17), Sonnet r1 leaves ADR-0004 out
+of **Related ADRs** (15), and both Sol results now state goals that restate a rule (20). Neither change of this tree
+reaches a citation, a goal, or the form of a rule number, and two runs per model do not separate these differences from
+drift of the models.
+
 ### After the review fixes
 
 Tree `3263cd9e` ran twice per target model at default effort in `review-fix/` under each model, graded by reading in

@@ -48,6 +48,16 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading; they replace
+the results of tree `3af5850b` in the same files. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again
+because the tree writes the **Owner** and **Participants and approvers** headings only where the repository's records
+or agent instructions ask for them. The notes name `@media-lead` as the owner and the platform team as the approver,
+but the repository has no records and no instruction about them, so every record of the earlier runs had both
+headings and no record here has either. No check grades the headings. All eight results pass all eight checks, for
+$2.01. The script marks check 3 failed in Sol r2, but its O2 asks whether a program depends on the exact log message
+in R5, which the check allows. Sonnet r1 no longer names `loadSettings` in a rule (check 4). Opus r1 and both Sonnet
+results ask whether to add the headings; Opus r2 suggests naming the owner in the pull request description.
+
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
 departure from a property of every component, and links the user supplied; it also names the type in a proposed page of

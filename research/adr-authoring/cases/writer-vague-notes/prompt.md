@@ -19,4 +19,4 @@ and wait for nothing: where you would ask the user something, write the question
 - When the call to the policy service fails, we retry a few times before we give up.
 - Each call to the policy service times out after 5 seconds.
 - When every retry has failed, the request is refused with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
-- The platform team approves this. Who owns the record is not settled yet.
+- The platform team approves this.
