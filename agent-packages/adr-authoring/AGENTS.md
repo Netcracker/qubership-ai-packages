@@ -1,6 +1,7 @@
 # Editing the adr-authoring package
 
-These are instructions for changing the skill under `.apm/skills/adr-authoring/`, not for using it to write a record.
+These are instructions for changing the skills under `.apm/skills/`, `adr-authoring` and `adr-reconstruction`, not for
+using them to write a record.
 
 ## Check an edit against every reader
 
@@ -48,6 +49,7 @@ with: a request and its response, a build, a linter, an architecture test, or a 
   a trigger, a file that agent reads, or another skill carries it there.
 - **A rule moves in all of its places in the same change.** A rule can sit in a section body, in the template, in the
   reading guide that a repository copies, in the frontmatter description, in the trigger under `.apm/instructions/`, in
-  the package `README.md`, and in the bold name other sections cite it by. Search for the rule's own words across all of
-  them before editing. The `Implements` and `Defers` trailers also sit in `change-description-authoring`, and an edit to
-  them here moves there in the same change.
+  the package `README.md`, and in the bold name other sections cite it by, including the sections of `adr-authoring`
+  that `adr-reconstruction` cites. Search for the rule's own words across all of them before editing. The `Implements`
+  and `Defers` trailers also sit in `change-description-authoring`, and an edit to them here moves there in the same
+  change.
