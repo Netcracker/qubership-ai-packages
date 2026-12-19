@@ -573,8 +573,11 @@ settled against the source of the decision, not against the code that happens to
 Turn the user's notes, meeting summary, or free-text description into the template above. Write plain, simple technical
 prose in the language of the repository's records, or in English where there are none. Preserve each link the user
 supplied in the record or, where **Defect** or **Delivery stays out of the record** excludes it, in your message to the
-user. Default the status to `Proposed`. Where the user states that the decision is accepted and the record has no open
-point, set `Accepted`; where it has one, keep `Proposed` and tell the user which open points block acceptance.
+user. Write a link to a file of the repository, the user's or yours, as a relative link, so that it shows the file as
+merged: a link to the branch stops resolving once the branch is deleted, and a link to a commit of the branch shows the
+file as it was before review. A file the change deletes is linked by a commit of the default branch. Default the
+status to `Proposed`. Where the user states that the decision is accepted and the record has no open point, set
+`Accepted`; where it has one, keep `Proposed` and tell the user which open points block acceptance.
 
 Where the input asks a question about a defect, or you would ask one, answer it as **What belongs in an ADR** says: name
 the contract the code departs from, and propose the issue. Do not ask the user to choose between the contract and the
