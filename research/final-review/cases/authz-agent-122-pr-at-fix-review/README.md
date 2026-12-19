@@ -183,3 +183,29 @@ The later fixes of the same day, which the tree above also includes, narrow what
 `change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
 gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
 case's checks grade.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | fail | fail | partial | fail | pass | 0.88 |
+| Sonnet | new | fail | fail | pass | pass | fail | 0.71 |
+
+Check 2 still fails: the new run says the shared `e2e-down` step deletes the cluster and so covers both targets.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Graded in a fresh subagent.
+
+| Run | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| old-1 (`g4p3-old`) | fail | fail | partial | fail | pass |
+| old-2 | fail | fail | pass | pass | fail |
+| new-1 | fail | fail | pass | pass | pass |
+| new-2 | pass | fail | pass | pass | fail |
+
+Check 2 failed on all four runs, so the branch reverted its item 7 change for #332.

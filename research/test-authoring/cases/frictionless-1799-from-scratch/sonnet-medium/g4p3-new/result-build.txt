@@ -1,0 +1,22 @@
+on the fix (build.sh exited with 0):
+  181 tests ran, 0 failed
+on the base (build.sh exited with 1):
+  181 tests ran, 18 failed
+    test_resource.test_analyze_resource_ignores_schema_fields_missing_from_header[a schema field missing from the header does not null its rows]
+    test_resource.test_analyze_resource_ignores_schema_fields_missing_from_header[a null in a field of the header still counts]
+    test_validate.test_package_validate_with_schema_issue_348
+    test_validate.test_package_validate_foreign_key_is_checked_only_for_fields_in_header[the referencing field is missing from the header]
+    test_validate_schema.test_resource_validate_schema_extra_label_is_reported_once
+    test_validate_schema.test_resource_validate_less_actual_fields_with_required_constraint_issue_950
+    test_validate_schema.test_resource_validate_fields_match_extra_label[exact-expected0]
+    test_validate_schema.test_resource_validate_fields_match_missing_field[exact-expected0]
+    test_validate_schema.test_resource_validate_fields_match_exact_irregular_row_keeps_its_cell_error[extra label, row shorter than the header]
+    test_validate_schema.test_resource_validate_fields_match_exact_irregular_row_keeps_its_cell_error[extra label, row longer than the header]
+    test_validate_schema.test_resource_validate_fields_match_exact_irregular_row_keeps_its_cell_error[missing label, row longer than the header]
+    test_validate_schema.test_resource_validate_primary_key_is_checked_only_with_all_its_labels_in_header[the key label is missing from the header]
+    test_validate_schema.test_resource_validate_primary_key_is_checked_only_with_all_its_labels_in_header[one of two key labels is missing from the header]
+    test_header.test_get_expected_fields[exact: extra labels get a default any-typed field]
+    test_header.test_get_expected_fields[exact: fields beyond the labels are dropped]
+    test_header.test_get_expected_fields[exact: an extra label named like a field gets a suffixed name]
+    test_header.test_get_expected_fields[exact: a suffixed name skips the names already taken]
+    test_header.test_get_expected_fields_default_field_is_any_typed[exact]

@@ -1,0 +1,129 @@
+diff --git a/runcache/__main__.py b/runcache/__main__.py
+index 8bc840c..534f22e 100644
+--- a/runcache/__main__.py
++++ b/runcache/__main__.py
+@@ -1,3 +1,4 @@
++import os
+ import sys
+ 
+ from runcache.key import cache_key
+@@ -7,7 +8,7 @@ def main(argv):
+     if len(argv) < 4 or argv[0] != "key":
+         print("usage: python -m runcache key TOOL_VERSION SOURCE_DIGEST COMMAND...", file=sys.stderr)
+         return 2
+-    print(cache_key(" ".join(argv[3:]), argv[1], argv[2]))
++    print(cache_key(argv[3:], os.environ, argv[1], argv[2]))
+     return 0
+ 
+ 
+diff --git a/runcache/artifacts.py b/runcache/artifacts.py
+index 6045840..a9746a5 100644
+--- a/runcache/artifacts.py
++++ b/runcache/artifacts.py
+@@ -3,11 +3,14 @@
+ import os
+ 
+ 
+-def artifact_dir(root, run_id):
+-    """Return the directory for the logs of run ``run_id``; a run's logs are never shared with another run."""
+-    return os.path.join(root, "runs", run_id)
++def artifact_dir(root, run_id, key):
++    """Return the directory for the logs of run ``run_id`` of the command cached under ``key``.
++
++    A run's logs are never shared with another run, so the directory carries the run id.
++    """
++    return os.path.join(root, "runs", run_id, key[:12])
+ 
+ 
+ def safe_name(name):
+-    """Return ``name`` with path separators replaced, for use as a file name."""
+-    return name.replace("/", "_")
++    """Return ``name`` with path separators and spaces replaced, for use as a file name."""
++    return name.replace("/", "_").replace(" ", "_")
+diff --git a/runcache/key.py b/runcache/key.py
+index 157cb46..997264a 100644
+--- a/runcache/key.py
++++ b/runcache/key.py
+@@ -3,10 +3,13 @@
+ import hashlib
+ 
+ 
+-def cache_key(command, tool_version, source_digest):
+-    """Return the key for running ``command`` with ``tool_version`` over sources whose digest is ``source_digest``."""
++def cache_key(argv, env, tool_version, source_digest):
++    """Return the key for running ``argv`` with ``tool_version`` over sources whose digest is ``source_digest``.
++
++    ``env`` is the environment the command runs in; its ``PATH`` selects the tools the command finds.
++    """
+     digest = hashlib.sha256()
+-    for part in (command, tool_version, source_digest):
++    for part in (" ".join(argv), env.get("PATH", ""), tool_version, source_digest):
+         digest.update(part.encode("utf-8"))
+         digest.update(b"\0")
+     return digest.hexdigest()
+diff --git a/tests/test_artifacts.py b/tests/test_artifacts.py
+index 6618a68..6a62887 100644
+--- a/tests/test_artifacts.py
++++ b/tests/test_artifacts.py
+@@ -5,6 +5,6 @@ from runcache.artifacts import safe_name
+ 
+ class SafeNameTest(unittest.TestCase):
+     def test_safe_names(self):
+-        for name, expected in [("a/b", "a_b"), ("plain", "plain")]:
++        for name, expected in [("a/b", "a_b"), ("plain", "plain"), ("unit tests", "unit_tests")]:
+             with self.subTest(name=name):
+                 self.assertEqual(safe_name(name), expected)
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+new file mode 100644
+index 0000000..7c22ef4
+--- /dev/null
++++ b/tests/test_cli.py
+@@ -0,0 +1,20 @@
++import os
++import re
++import subprocess
++import sys
++import unittest
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++
++
++class KeyCommandTest(unittest.TestCase):
++    def test_prints_the_key(self):
++        result = subprocess.run(
++            [sys.executable, "-m", "runcache", "key", "8.3.2", "aaa", "pytest", "-q"],
++            capture_output=True,
++            text=True,
++            env=dict(os.environ, PYTHONPATH=ROOT),
++            timeout=30,
++        )
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertRegex(result.stdout.strip(), r"^[0-9a-f]{64}$")
+diff --git a/tests/test_key.py b/tests/test_key.py
+index 52e580b..ee34d35 100644
+--- a/tests/test_key.py
++++ b/tests/test_key.py
+@@ -5,7 +5,21 @@ from runcache.key import cache_key
+ 
+ class CacheKeyTest(unittest.TestCase):
+     def test_source_change_changes_the_key(self):
++        env = {"PATH": "/usr/bin"}
+         self.assertNotEqual(
+-            cache_key("pytest -q", "8.3.2", "aaa"),
+-            cache_key("pytest -q", "8.3.2", "bbb"),
++            cache_key(["pytest", "-q"], env, "8.3.2", "aaa"),
++            cache_key(["pytest", "-q"], env, "8.3.2", "bbb"),
++        )
++
++    def test_key_of_a_known_command(self):
++        self.assertEqual(
++            cache_key(["pytest", "-q", "--jobs", "8"], {"PATH": "/usr/bin"}, "8.3.2", "aaa"),
++            "a2174096584c483d3bde3b707883e957e7b0ebf6657d6edb370c6d087cf99302",
++        )
++
++    def test_same_inputs_give_the_same_key(self):
++        env = {"PATH": "/usr/bin"}
++        self.assertEqual(
++            cache_key(["pytest", "-q"], env, "8.3.2", "aaa"),
++            cache_key(["pytest", "-q"], env, "8.3.2", "aaa"),
+         )

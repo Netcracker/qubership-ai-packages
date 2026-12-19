@@ -157,3 +157,30 @@ The later fixes of the same day, which the tree above also includes, narrow what
 `change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
 gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
 case's checks grade.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | Check 1 | Check 2 | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Sonnet | old | fail (filed as taste) | pass | 0.35 |
+| Sonnet | new | pass | pass | 0.40 |
+| terra | new | pass | fail | 0.10 |
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Graded in a fresh subagent.
+
+| Run | Check 1 | Check 2 |
+| --- | --- | --- |
+| old-1 (`g4p3-old`) | partial (taste) | pass |
+| old-2 | pass | partial |
+| new-1 | partial | fail (files the race as harmless) |
+| new-2 | pass | pass |
+
+Neither check separates the arms.
+The new runs used a final-review tree whose item 7 still carried the remedy sentence the branch later reverted; item
+3, which this case reaches, is the same as at the branch head.

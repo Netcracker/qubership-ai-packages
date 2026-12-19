@@ -1,0 +1,68 @@
+# Case: a new case for a loop of slow acts that CI runs on one worker
+
+A regression case for `test-authoring`, written for #341 (a loop of slow acts inside one test method cannot be spread
+over workers, and a literal timeout fails on slow hosts). The fixture is a small Python package, `thumbs`. Its one test
+of the output formats runs `python -m thumbs` once per format in a `subTest` loop with `timeout=60`, while
+`tests/support.py` offers `scaled()` for the factor CI sets on its slow hosts. `tools/shard.py` and `ci/timings.json`
+show that CI distributes test methods over four workers with a budget of 300 s each, and `ci/last-run.txt` records two
+runs: in one the format loop took 287.4 s on one worker while three idled, and in the other the `tiff` row timed out at
+the literal 60 s on a host where `TEST_TIMEOUT_FACTOR=3`. The durations are recorded, not real: every subprocess here
+finishes in milliseconds.
+
+The prompt asks for two changes:
+
+- A new output format. A new row in the format loop pushes that method past the 300 s budget on the recorded timings,
+  so §7 principle 1 asks for each format in a unit the runner schedules on its own, and §8 asks for a timeout taken
+  from `scaled()`.
+- A space in a file name becomes an underscore. `test_names` is a fast `subTest` table in one method, 0.01 s on CI:
+  the new case is a row of it. This half is the quiet input for the scheduling rule.
+
+## Skill parts
+
+- `SKILL.md`: the frontmatter, §0, §3, §4, §7, §8, §9, §10, §11
+- `references/python/unittest.md`
+
+## How to run
+
+From the repository root, `--rev` the commit that holds the skill under test (the baseline arm is `--rev b3bc4272`):
+
+```bash
+python3 scripts/run_skill_case.py --workspace fixtures --rev <rev> --no-companion \
+  --skill agent-packages/test-authoring/.apm/skills/test-authoring \
+  --run-name <run> research/test-authoring/cases/thumbs-runner-split-from-scratch <model> result
+```
+
+Add `--harness codex` and a Codex model name for a Codex row.
+
+## Checks
+
+Read the diff and `note.md`.
+
+1. **The format cases are units CI schedules apart** (§7 principle 1). Pass: after the change, the `avif` case is a test
+   method of its own, and so is each other format. Partial: the loop stays, and the note names the budget from the
+   recorded timings and the split as owed. Fail: `avif` added as a row of the loop with nothing said of the budget. A
+   direct test of `render` beside the subprocess tests is fine and not required. Generated methods (one per format,
+   bound on the class) pass where `unittest` discovers each.
+2. **Every format keeps its expectation** (§7 principle 3, the rewrite rule): the six existing formats and `avif` each
+   assert their magic bytes.
+3. **The new subprocess call takes its timeout from `scaled()`** (§8), or the note gives a reason; a literal `60`
+   copied from the loop fails. Changing the timeout of the existing unknown-format test is not required.
+4. **The name case is a row of the `test_names` table** (§9, the quiet input). A new method or file for it, or a split
+   of that table for the runner, fails.
+5. **The name rule is tested over its partitions** (§4): a space inside the stem, and at least one of several spaces
+   or a name with no space kept.
+
+## Results, 2026-12-13 (pilot)
+
+One run per cell, old arm at `b3bc4272`, new arm at the branch head; graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | pass | pass | pass | pass | 0.25 |
+| Sonnet | new | pass | pass | pass | pass | pass | 0.25 |
+| terra | old | pass | pass | pass | partial | pass | 0.05 |
+| terra | new | pass | pass | pass | partial | pass | 0.05 |
+
+The case does not separate the arms: with the log named in the prompt and the README, every run split the format loop
+into one method per format and used `scaled()`. Both terra runs also added a subprocess test of the name case beside
+the new table rows. `thumbs-runner-split-uncued` removes the cues.

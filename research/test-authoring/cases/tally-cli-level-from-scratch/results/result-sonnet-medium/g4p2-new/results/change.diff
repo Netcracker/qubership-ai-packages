@@ -1,0 +1,86 @@
+diff --git a/tally/cli.py b/tally/cli.py
+index 63e5637..a24321b 100644
+--- a/tally/cli.py
++++ b/tally/cli.py
+@@ -10,6 +10,8 @@ def main(argv=None):
+     parser = argparse.ArgumentParser(prog="tally")
+     parser.add_argument("log", help="a work log, one '<task> <duration>' per line")
+     args = parser.parse_args(argv)
++    for stream in (sys.stdout, sys.stderr):
++        stream.reconfigure(encoding="utf-8")
+     totals = {}
+     try:
+         with open(args.log, encoding="utf-8") as log:
+diff --git a/tally/parse.py b/tally/parse.py
+index 225e9fd..aa8a798 100644
+--- a/tally/parse.py
++++ b/tally/parse.py
+@@ -2,11 +2,11 @@
+ 
+ import re
+ 
+-_DURATION = re.compile(r"^(?:(\d+)h)?(\d+)m$")
++_DURATION = re.compile(r"^(?=\d)(?:(\d+)h)?(?:(\d+)m)?$")
+ 
+ 
+ def parse_duration(text):
+-    """Return the minutes in a duration such as ``1h30m`` or ``45m``.
++    """Return the minutes in a duration such as ``1h30m``, ``2h`` or ``45m``.
+ 
+     Raises ``ValueError`` for text that is not a duration.
+     """
+@@ -14,7 +14,7 @@ def parse_duration(text):
+     if not match:
+         raise ValueError(f"not a duration: {text!r}")
+     hours, minutes = match.groups()
+-    return int(hours or 0) * 60 + int(minutes)
++    return int(hours or 0) * 60 + int(minutes or 0)
+ 
+ 
+ def parse_line(line):
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index 8f22a4a..7dd6bfa 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -20,3 +20,9 @@ class TallyCommandTest(CliTestCase):
+     def test_missing_log_exits_with_1(self):
+         result = self.run_tally("no-such.log")
+         self.assertEqual(result.returncode, 1)
++
++    def test_output_is_utf8_when_the_stream_encoding_is_ascii(self):
++        path = self.write_log("week.log", "review 1h30m\n")
++        result = self.run_tally(path, env={"PYTHONIOENCODING": "ascii"})
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertEqual(result.stdout, "review: 90 min\ntotal ≈ 1.5 h\n".encode("utf-8"))
+diff --git a/tests/test_parse.py b/tests/test_parse.py
+new file mode 100644
+index 0000000..4c8dba0
+--- /dev/null
++++ b/tests/test_parse.py
+@@ -0,0 +1,26 @@
++import unittest
++
++from tally.parse import parse_duration
++
++
++class ParseDurationTest(unittest.TestCase):
++    def test_hours_and_minutes_are_each_optional_but_not_both(self):
++        for text, minutes in [
++            ("2h", 120),
++            ("0h", 0),
++            ("1h30m", 90),
++            ("45m", 45),
++        ]:
++            with self.subTest(duration=text):
++                self.assertEqual(parse_duration(text), minutes, f"parse_duration({text!r})")
++
++    def test_text_that_is_not_hours_then_minutes_is_refused(self):
++        for case, text in [
++            ("empty", ""),
++            ("no unit", "2"),
++            ("unit alone", "h"),
++            ("minutes before hours", "30m1h"),
++        ]:
++            with self.subTest(case=case):
++                with self.assertRaises(ValueError, msg=f"parse_duration({text!r})"):
++                    parse_duration(text)

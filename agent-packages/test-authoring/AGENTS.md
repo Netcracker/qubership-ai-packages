@@ -59,10 +59,11 @@ others. The rules below exist so that the next edit does not repeat them.
 - **A new fact gets its own sentence.** It is not spliced into a sentence that already worked; a paragraph that grows
   past 30 words a sentence is split, and the paragraph is rewrapped whole, at 120 columns, so that no line is left
   short in the middle of it.
-- **A reference file carries one role and names no version.** An engine file says nothing about which assertion
-  prints the operands; an assertion file says nothing about how a case is named; neither names a minor version or a
-  "measured on" line. Every failure message a reference quotes is measured, and the raw output with its version goes
-  to `research/test-authoring/framework_output.md`.
+- **A reference file carries one role and names no version.** An engine file says nothing about which assertion prints
+  the operands; an assertion file says nothing about how a case is named; a library that is both, such as pytest or
+  `unittest`, has one file that covers both roles; none names a minor version or a "measured on" line. Every failure
+  message a reference quotes is measured, and the raw output with its version goes to
+  `research/test-authoring/framework_output.md`.
 - **The description of `SKILL.md` lists the situations that call for the skill**, not what the skill does, and stays
   under the limit `make check-descriptions` enforces.
 

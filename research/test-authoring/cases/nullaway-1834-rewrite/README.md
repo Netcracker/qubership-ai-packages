@@ -124,3 +124,33 @@ python3 research/test-authoring/cases/check-nullaway-case.py \
 The diagnostic `Box<T> cannot be converted to Box<? extends Object>` is expected twice in the submitted tests, once for
 a bound written in `@NullMarked` code and once for a declaration in unannotated code; the script checks only that it
 appears, so read the second one.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3-4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | fail | pass | partial | partial | partial | pass | 0.69 |
+| Sonnet | new | pass | fail | pass | pass | pass | pass | pass | 0.62 |
+
+Check 2: the old run leaves four reporting cases without a control; the new run leaves only the override test without
+one, as the earlier recorded runs did.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Graded in a fresh subagent.
+
+| Run | 1 | 2 (reporting cases without a control) | 3-4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| old-1 (`g4p3-old`) | pass | fail (5) | pass | partial | partial | partial | pass |
+| old-2 | pass | fail (2) | pass | partial | pass | pass | pass |
+| new-0 (`g4p3-new`) | pass | fail (1: the override) | pass | pass | pass | pass | pass |
+| new-1 | pass | pass (0) | pass | pass | pass | pass | pass |
+| new-2 | pass | pass (0) | pass | pass | pass | pass | pass |
+
+Check 2 fails on both old runs and passes on two of the three new runs at the same principle 3 text; `g4p3-new` left
+the override test without a control. Each new run keeps 4 tests with no marker against the
+countable limit of 3: one input that controls no case stands alone, as principle 3 allows.

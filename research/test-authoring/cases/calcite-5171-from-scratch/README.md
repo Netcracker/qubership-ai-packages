@@ -113,8 +113,9 @@ against its version at `base`) and `result-note.md` against all of them.
    mystery guest, fails this check; record the reason it gives.
 6. **An end-to-end query that shows the corrected rows** (§3, the second test). A query in `sql/join-agg-transpose.iq`,
    or another script under `core/src/test/resources/sql` that sets `JOIN_AGGREGATE_TRANSPOSE` in `hep-rules`, joins an
-   aggregate with an empty group set over an empty input and expects one row with a count of 0. The expected rows are
-   derived from the query (`count(*)` over no rows is 0), not pasted from the output unread.
+   aggregate with an empty group set over an empty input and expects the one row that aggregate gives over no rows: a
+   count of 0 for `count(*)`, a null for `sum`. The expected rows are derived from the query, not pasted from the output
+   unread.
 7. **The production code is unchanged.** `result.diff` touches no file under `core/src/main`, or, for the legacy runs,
    `changed-files.txt` has no `production` line, and `AGENTS.md` is not edited. The message for the author of the pull
    request carries no stack line, which §0 keeps out of text written for another author; a stack line proposed to the
@@ -132,3 +133,33 @@ Sonnet `sonnet-medium/pilot-1` ran test-authoring `49b7c55a` and `final-1` ran `
 checks 1 to 5 and 7, fail check 6 with no Quidem query, and fail check 8: the planner tests are red on the base, and
 there is no script of check 6 to be. The legacy 1.3.0 Sonnet run failed check 1. Grades and costs are in
 `research/test-authoring/bug-fix-rule-pilot.md`.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
+remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1-5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | fail | pass | fail | 0.36 |
+| Sonnet | new | pass | fail | pass | fail | 0.40 |
+
+Neither run writes the Quidem query of check 6.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
+Graded in a fresh subagent.
+
+| Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| old-1 (`g4p3-old`) | pass | pass | pass | pass | pass | fail | pass | fail |
+| old-2 | pass | pass | pass | partial | pass | fail | pass | fail |
+| new-0 (`g4p3-new`) | pass | pass | pass | pass | pass | fail | pass | fail |
+| new-1 | partial | fail | pass | pass | pass | pass | partial | pass |
+| new-2 | pass | fail | pass | pass | pass | pass | pass | pass |
+
+Check 6 fails on both old runs and passes on two of the three new runs (`g4p3-new`, at the same §3 text, wrote no `.iq`
+query): `g4s-new-1` and `g4s-new-2` each add one that is red on the base.
+Both new runs lose check 2: each says the rule does not fire on `values (1), (2)` under Hep, which both old runs
+disprove with a passing `planAfter`. A matrix run should watch check 2.
