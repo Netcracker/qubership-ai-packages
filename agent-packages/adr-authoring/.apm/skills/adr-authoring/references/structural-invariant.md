@@ -8,15 +8,6 @@ Accepted
 
 2026-03-02
 
-### Owner
-
-`example-architect`
-
-### Participants and approvers
-
-- Architect, `example-architect`: approves R1 to R3.
-- Build maintainer, `example-build-maintainer`: approves the check under **Confirmation**.
-
 ## Context
 
 The repository builds one service from Gradle projects under `core/` and `web/`. The `core` projects hold the billing

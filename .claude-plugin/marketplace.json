@@ -245,7 +245,7 @@
     {
       "name": "adr-authoring",
       "description": "Author Architecture Decision Records that follow the ADR contract used across Qubership repositories, and reconstruct them for existing work from its history.",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "tags": [
         "topic:documentation",
         "activity:authoring",

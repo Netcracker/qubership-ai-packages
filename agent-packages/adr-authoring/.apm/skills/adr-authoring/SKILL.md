@@ -77,8 +77,11 @@ recording.
 - **Location and metadata**: from the repository's records, take the directory, the filename pattern, the numbering, and
   the language, and copy their metadata block as they write it: its fields, its heading levels, and any markdownlint
   comments around them. Take every other section from the template below, even where the existing records lack it. In a
-  repository with no records, use `docs/adr/`, `0001-tool-for-password-management.md`, and the whole template. Pick the
-  next free number by scanning the existing files. ADRs are public unless an exception is approved.
+  repository with no records, use `docs/adr/`, `0001-tool-for-password-management.md`, and the template. The
+  template's **Owner** and **Participants and approvers** are metadata too: write them only where the existing records
+  have such fields, or where the repository's `AGENTS.md`, `CLAUDE.md`, or guide to its records asks for them, and
+  leave them out otherwise, also in a repository with no records. Pick the next free number by scanning the existing
+  files. ADRs are public unless an exception is approved.
 - **Record numbers**: a retired record number is never reused. Where documents outside the repository cite a retired
   number, the record that takes over maps it to the new number in its Context, because a merge can drop the pull request
   description.
@@ -123,11 +126,13 @@ Fill this structure. `references/structural-invariant.md` is a whole record writ
 
 ### Owner
 
-<GitHub account of the person responsible for this ADR>
+<GitHub account of the person responsible for this ADR. Leave this heading out unless the repository asks for it
+(**Location and metadata**).>
 
 ### Participants and approvers
 
-<One line per person or team: the role, the account, and what they approve.>
+<One line per person or team: the role, the account, and what they approve. Leave this heading out unless the
+repository asks for it (**Location and metadata**).>
 
 ### Related ADRs
 
@@ -422,10 +427,11 @@ stays `Proposed` until the list is empty.
 
 Where the user's input leaves a value open that a rule needs, such as a count, a timeout, an error name, or a setting,
 write a visible placeholder in the rule, such as `<retry count>`, and an open point that asks for it; never invent the
-value. Ask for an owner or an approver in the conversation instead.
-Where it leaves a question thin otherwise, make a reasonable assumption, write the rule as if it held, and add an open
-point that names the assumption. Do not write `Assumption:` inside a rule. A question about a defect gets neither the
-rule nor the open point: propose its issue (**What belongs in an ADR**).
+value. Where the record has an **Owner** or a **Participants and approvers** heading (**Location and metadata**) and
+the input names no one for it, ask for that person in the conversation rather than in an open point. Where the input
+leaves a question thin otherwise, make a reasonable assumption, write the rule as if it held, and add an open point
+that names the assumption. Do not write `Assumption:` inside a rule. A question about a defect gets neither the rule
+nor the open point: propose its issue (**What belongs in an ADR**).
 
 ## Delivery stays out of the record
 

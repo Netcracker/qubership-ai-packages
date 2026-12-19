@@ -75,3 +75,8 @@ changes against records that exist and writes no record, so the results above st
 Tree `dc50203b` changes the Context placeholder of "Template", "Rules", the guarantee of a dependency under "What
 belongs in an ADR", and the read before a record is published; this case checks changes against records and a guide that
 exist, and writes neither, so the results above stand for that tree.
+
+Tree `9cc97516` writes the **Owner** and **Participants and approvers** headings only where the repository's records or
+agent instructions ask for them ("Local conventions", "Template", the example record), and asks for an owner under "Open
+points" only where the record has that heading. This case checks changes against records that exist and writes no
+record, so the results above stand for that tree.
