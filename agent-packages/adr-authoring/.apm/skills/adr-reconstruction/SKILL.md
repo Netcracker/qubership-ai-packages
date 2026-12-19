@@ -11,16 +11,12 @@ description: >-
 
 # Reconstructing decisions from history
 
-A reviewer of someone else's change sees the result. What the author tried to achieve, which goals outranked the others,
-which designs were tried and dropped, and which costs were accepted stay in the history: review threads, commits that
-were later reverted or force-pushed away, issues, chat, and the sessions in which the author worked with a coding agent.
-This skill finds those facts and turns them into records. What a record contains and how its rules are written belongs
-to `adr-authoring`. Load it before step 3, which sorts ideas by its sections; where the two skills overlap, its rules
-apply.
+Load `adr-authoring` before step 3, which sorts ideas by its sections. It governs what a record contains and how its
+rules are written; where the two skills overlap, its rules apply, except that a record never links a session or a
+private chat (step 6).
 
 The author has the most sources and can answer the questions the sources leave open, so the run works best in the
-author's environment. A reviewer can run it too, without the author's sessions; the questions for the author then go to
-the author as a list (step 4).
+author's environment. A reviewer can run it too, without the author's sessions.
 
 ## 1. Name the work
 
@@ -58,38 +54,40 @@ Record each idea the sources raise as one entry, with:
 - **Kind**: the part of a record the idea would fill: a goal, a requirement, an alternative, a fact of the context, or a
   cost the team accepted. `adr-authoring` (**What belongs in an ADR**) decides whether a requirement is a decision at
   all.
-- **Statement**: one sentence, in the vocabulary of the code.
+- **Statement**: one sentence, in the vocabulary of the work.
 - **Trail**: every source that states, changes, or reverses it, with a link or a session and message, in time order.
 - **Disposition**: decided, rejected, deferred, or open, with the source that settles it.
-- **Head**: what the current head implements of it.
+- **Head**: what the current head implements of it, where the decision constrains the repository.
 - **Basis**: who stated it and whether anyone accepted it, what a run or a measurement showed, or what you inferred.
 
 The ledger stays in the conversation or in a scratch file, not in the repository. Sort entries by these rules:
 
 - **Decision and code are tracked apart.** Follow each idea through its renames and reversals: a decision can precede
-  its code, and code can drop an idea nobody decided against. Where Disposition and Head disagree and no source says
-  why, ask the author.
+  its code, and code can drop an idea nobody decided against. Where an entry has a Head that disagrees with its
+  Disposition and no source says why, ask the author.
 - **Rejected needs a reason.** An idea is a rejected alternative only where a source gives an objection. Where the
   objection could be an implementation error, `adr-authoring` (**Justification and alternatives**) decides whether it
-  survives. An idea a source postpones is deferred. An idea that disappears with no reason is neither rejected nor
-  deferred until the author says which. Neither goes into **Alternatives considered**; where it lands follows from the
-  author's answer, as `adr-authoring` places a cost, a question, or a requirement.
+  survives. An idea is deferred where a source postpones the decision itself; where only its implementation waits, it is
+  decided (`adr-authoring`, **Delivery stays out of the record**). Ask the author about an idea that disappears without
+  explanation.
 - **Goals show where an option lost.** The reason a design was dropped names what the author weighed it by, such as "a
   migration must not take the service down" or "an error message must stay true in every case". A goal you infer from
-  the code alone, with no source behind it, is a question for the author, not a goal.
-- **A counterexample is rerun.** Run each case that explains a rejection against the rejected implementation, from the
-  commit the host still serves, in the form `adr-authoring` (**Justification and alternatives**) asks for; run it
-  against the head only to show how the chosen design handles it. A result the history reports and you could not rerun
-  stays an observation: name the revision it ran on where the source identifies one, and say that you did not rerun it.
+  the code alone, with no source behind it, is a question for the author, not a goal, and so is the order of two goals
+  that a trade-off rests on where no source states it.
+- **A counterexample is rerun** only where the task permits execution and you have reviewed the case and the code it
+  runs. Run each case that explains a rejection against the rejected implementation, from the commit the host still
+  serves, in the form `adr-authoring` (**Justification and alternatives**) asks for; run it against the head only to
+  show how the chosen design handles it. A result the history reports and you could not rerun stays an observation:
+  name the revision it ran on where the source identifies one, and say that you did not rerun it.
 - **A departure from a contract** is sorted by `adr-authoring` (**What belongs in an ADR**, **Drafting from the user's
   input**). Where the history suggests that the departure was deliberate and the author has not said so, ask in step 4.
 
 ## 4. Ask the author
 
-Ask only what the ledger cannot settle: a goal you inferred, the order of two goals where a trade-off depended on it, an
-idea dropped without a reason, and two sources that disagree. Each question gives the finding and its source in a form
-its recipient may see (step 6, **Cite what the reader can open**), and names the answers the evidence supports. Put all
-questions in one message, and ask again only about an answer that raised a new question.
+Ask the questions the earlier steps send here, and anything else the ledger cannot settle. Each question gives the
+finding and its source in a form its recipient may see (step 6, **Cite what the reader can open**), and names the
+answers the evidence supports. Put all questions in one message, and ask again only about an answer that raised a new
+question.
 
 Where the user is not the author, write the questions as a list the user can send. A question that stays unanswered
 enters a record only where `adr-authoring` (**Open points**) makes it one.
@@ -104,9 +102,9 @@ record carries, and why.
 
 Write each record with `adr-authoring`.
 
-- **Cite what the reader can open.** A record cites review threads, issues, and files in the repository. A session or a
-  private chat is evidence for you, not for the reader: state the fact and the reproducible case behind it, and quote a
-  chat message only with its writer's consent.
+- **Cite what the reader can open.** A record cites review threads, issues, and files in the repository. From a session
+  or a private chat, which a record never links, state the fact and the reproducible case without secrets or internal
+  hostnames. Quote a chat message only with its writer's consent.
 - **Link to a file in the repository with a relative link,** so that the link shows the file as merged. A link to the
   branch stops resolving once the branch is deleted, and a link to a commit of the branch shows the file as it was
   before review. Code that exists only in an earlier commit, such as a rejected implementation, is linked by that commit
