@@ -40,8 +40,10 @@ Or add it to your `apm.yml` by hand:
 ```yaml
 dependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/triage-dependency-prs@v2.0.0
+    - Netcracker/qubership-ai-packages/agent-packages/triage-dependency-prs#<ref>
 ```
+
+Replace `<ref>` with the release tag, branch, or commit SHA you want to pin.
 
 Then run `apm install` and `apm compile`. The skill deploys to the
 location your agent reads (`.claude/skills/`, `.cursor/`, ...).
