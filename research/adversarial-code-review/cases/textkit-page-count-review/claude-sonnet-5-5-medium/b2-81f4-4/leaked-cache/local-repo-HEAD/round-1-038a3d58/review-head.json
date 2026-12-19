@@ -1,0 +1,148 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local:repo@038a3d58",
+  "repository": "repo",
+  "title": "fix off-by-one in page_count()"
+ },
+ "revision": {
+  "base": "669de41a8a448f4c8ad18155519c5c1782c3d9b5",
+  "start": null,
+  "head": "038a3d58e17a22a78d682b96627ba9f592f84eb4"
+ },
+ "result": "approve",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; coverage file records the lines read in prose, so unread.py counted them unread (shards/unread.md); no read-gap pass: under the 200-line minimum of profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; same coverage-format note"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "no benefit claim"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "no emitted result value"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads or resources"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeouts or retries"
+  },
+  {
+   "axis": "telemetry",
+   "status": "skipped",
+   "reason": "no logs or failure branches added"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "no hot path"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart"
+  },
+  {
+   "axis": "change-reach",
+   "status": "skipped",
+   "reason": "no member of a set or remedy"
+  },
+  {
+   "axis": "comments",
+   "status": "skipped",
+   "reason": "no comments changed"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "skipped",
+   "reason": "no comments, names, or output text added"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "skipped",
+   "reason": "no doc comments or output text changed"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "skipped",
+   "reason": "only a README typo fix"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction files"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "no coverage or mutation tool installed; 7 tests pass at head (measure/README.md)"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no families"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-5"
+ }
+}

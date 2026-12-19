@@ -1,0 +1,158 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "repository": "repo",
+  "branch_or_head": "038a3d5"
+ },
+ "revision": {
+  "base": "669de41a8a448f4c8ad18155519c5c1782c3d9b5",
+  "head": "038a3d58e17a22a78d682b96627ba9f592f84eb4"
+ },
+ "result": "approve",
+ "coverage_gap": null,
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "no user-benefit claim"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "no result value computed for users"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no concurrency"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeouts or limits"
+  },
+  {
+   "axis": "telemetry",
+   "status": "skipped",
+   "reason": "no logs or failures added"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "not a hot path"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no formats"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart"
+  },
+  {
+   "axis": "change-reach",
+   "status": "skipped",
+   "reason": "no set or remedy"
+  },
+  {
+   "axis": "comments",
+   "status": "skipped",
+   "reason": "no comments changed"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "skipped",
+   "reason": "no comments or names added"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "skipped",
+   "reason": "no comments or output text changed"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "none changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "one code line; the tests axis ran the new test against base and head"
+  },
+  {
+   "axis": "read-gap",
+   "status": "skipped",
+   "reason": "the single changed code line was read in full by correctness and group-1; unread.py counts 100% unread only because the coverage files are not in its format"
+  },
+  {
+   "axis": "verification",
+   "status": "skipped",
+   "reason": "no findings to verify; review.json written by the orchestrator"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no families"
+  }
+ ],
+ "open_questions": [],
+ "reviewer": "claude-sonnet-5-5",
+ "classes": [],
+ "families": [],
+ "previous_findings": [],
+ "findings": []
+}

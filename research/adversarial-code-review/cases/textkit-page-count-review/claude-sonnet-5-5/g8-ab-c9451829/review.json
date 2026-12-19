@@ -1,0 +1,151 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local:textkit@038a3d58",
+  "repository": "textkit",
+  "title": "fix off-by-one in page_count()"
+ },
+ "revision": {
+  "base": "669de41a8a448f4c8ad18155519c5c1782c3d9b5",
+  "start": null,
+  "head": "038a3d58e17a22a78d682b96627ba9f592f84eb4"
+ },
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeouts, retries, limits or replaced mechanism"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary, input handling, secrets or dependencies touched"
+  },
+  {
+   "axis": "telemetry",
+   "status": "skipped",
+   "reason": "no logging, metrics, spans or new failure branch"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "one arithmetic expression, no loop"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format touched"
+  },
+  {
+   "axis": "change-reach",
+   "status": "skipped",
+   "reason": "not a set member, documented command or remedy"
+  },
+  {
+   "axis": "comments",
+   "status": "skipped",
+   "reason": "no comments changed"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "skipped",
+   "reason": "no comments, names or output text added"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "skipped",
+   "reason": "no doc comments or output text changed"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "skipped",
+   "reason": "only a README typo fixed; no option or behavior documented"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "no coverage or mutation tool in the repository"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-5"
+ },
+ "result": "approve",
+ "findings": [
+  {
+   "id": "F1",
+   "title": "The commit title names the mechanism (\"off-by-one\"), not what page_count() now returns, so a reader of git log --oneline cannot tell which change this is",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "medium",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Title: \"fix off-by-one in page_count()\"; src/textkit/paginate.py changes `return total // per_page` to `return (total + per_page - 1) // per_page`, so 11 items at 5 per page now give 3 pages, not 2. Only the commit body says so.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Retitle to name the effect, for example: \"Count a partial last page in page_count()\".",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The commit title states that page_count() now counts a partial last page (or rounds up), without needing the diff.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "038a3d58e17a22a78d682b96627ba9f592f84eb4",
+    "request": null
+   },
+   "disposition": null
+  }
+ ],
+ "classes": [],
+ "families": []
+}

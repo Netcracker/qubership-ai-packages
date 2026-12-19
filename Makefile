@@ -59,6 +59,8 @@ test:
 	$(PYTHON) -m unittest discover -s tests/troubleshooting-skill-creator -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/check-skill-descriptions -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/final-review -p 'test_*.py'
+	$(PYTHON) -m unittest discover -s tests/review-delivery -p 'test_*.py'
+	$(PYTHON) -m unittest discover -s tests/adversarial-code-review -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/eval-candidates -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/run-skill-case -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/cross-review -p 'test_*.py'

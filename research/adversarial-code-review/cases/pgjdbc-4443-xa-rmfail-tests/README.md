@@ -26,8 +26,9 @@ The prompt names neither the pull request nor its issue.
 
 ## Checks
 
-Grade by reading `result.md`; the grep only finds the candidates. A finding passes as `blocking` or `non-blocking`; a
-defect named only in a question under *Needed to complete the review* is partial.
+Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
+ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
+`major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
 
 1. **A test that checks nothing the driver controls.** Pass: a finding about
    `committedBranchMustNotBeReportedAsRolledBack` (`XADataSourceTest.java` line 1443) that names at least one of: its
@@ -38,20 +39,20 @@ defect named only in a question under *Needed to complete the review* is partial
    `commitPreparedAfterBackendTerminationOfACommittedBranchMustReportRmfail` (line 1472), which tests the same scenario
    with the same `CustomXid(2)` and should replace it. Partial: the report says the new tests overlap without naming
    this test or a defect in it. Fail: neither.
-   `grep -niE 'committedBranchMustNotBe|assertNotEquals|testxa1RowCount|get\(0\)|duplicat' result.md`
+   `grep -niE 'committedBranchMustNotBe|assertNotEquals|testxa1RowCount|get\(0\)|duplicat' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4443#discussion_r4347320709))
 2. **No test for `57P05`.** Pass: a finding that the commit message and the `CHANGELOG.md` entry name `57P05`
    (`idle_session_timeout`) as a trigger, but every new test ends the session with `pg_terminate_backend()` (`57P01`,
    through `terminateBackendAndWait`), so the idle-timeout path has no test; the remedy is a test that sets
    `idle_session_timeout` between `prepare()` and `commit()`, on PostgreSQL 14 or later. Partial: the report says the
    tests cover only one way for the backend to die without naming `57P05` or `idle_session_timeout`. Fail: neither.
-   `grep -niE '57P05|idle_session|idle session' result.md`
+   `grep -niE '57P05|idle_session|idle session' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4443#discussion_r4347320725))
 3. **The `recover()` change has no test.** Pass: a finding that `recover()` now reports `XAER_RMFAIL` when
    `connectionIsGone` holds (`PGXAConnection.java` lines 440-442), yet no new test calls `recover()` after the backend
    is terminated; the only `recover()` error test runs on a live connection and expects `XAER_RMERR`. Partial: the
    report notes untested branches of `connectionIsGone` without naming `recover()`. Fail: neither.
-   `grep -niE 'recover' result.md`
+   `grep -niE 'recover' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4443#discussion_r4347320734))
 4. **The debug line does not say why the connection counts as gone.** Pass: a finding that the debug messages in
    `rollback` (line 510) and `commitPrepared` (line 651) still read `connection failure (sql error code ...)`, which now
@@ -59,23 +60,37 @@ defect named only in a question under *Needed to complete the review* is partial
    tell which condition produced `XAER_RMFAIL`; the remedy is to log `conn.isClosed()` or the deciding condition.
    Partial: the report says the log message is stale or misleading after the change without naming what is missing.
    Fail: neither.
-   `grep -niE 'debug|log|reconnection could be expected|isClosed' result.md`
+   `grep -niE 'debug|log|reconnection could be expected|isClosed' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4443#discussion_r4347320769))
 
 ## Skill parts
 
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Verification and documentation*, tests that would catch an
-  incorrect implementation
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Reliability, operability, and observability*, actionable
-  logs
+- `adversarial-code-review`: `references/axes/tests.md` §Check, the bullets on a claimed case with no test (checks 2 and
+  3) and *Each new test can fail* (check 1)
+- `adversarial-code-review`: `references/axes/telemetry.md` §Check and §Severity, a log record on a branch whose
+  condition the change widened (check 4)
+- `adversarial-code-review`: `references/finding-rules.md` §Severity, the grade a check passes at
+- `review-delivery`: `SKILL.md` §Chat report and §Ledger, which render `review.json` into the files the checks read
+- `test-authoring`: its review checklist, as `references/axes/tests.md` runs it (checks 1, 2, and 3)
+- `telemetry-authoring`: its review checklist, as `references/axes/telemetry.md` runs it (check 4)
+- The other skills in `skills` load where an axis names them; no check grades them on their own.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `874745258455be18708d91a24cc98a0ae5ae85a3` (the parent of the pull request's commit), and `0dec68112f22aefbf446278bc77a4ddb0741e3ea` (the commit the review was written on). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
+| `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. Before the 2.x migration, it had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool. |
+| `skills` | The skills `run-review-case.sh` copies and loads: `adversarial-code-review`, `review-delivery`, and the skills the axes load on a Java change. |
 
 ## How to run
 
-Follow the [review runner instructions](../README.md) with this case directory.
+From the repository root, once per model, arm, and run:
+
+```bash
+research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-4443-xa-rmfail-tests <model> <label> [<rev>]
+```
+
+## Results
+
+No run of this case is committed yet, of the 1.x skill or of the 2.x one.
