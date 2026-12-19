@@ -60,6 +60,13 @@ before the change that added this case, by Opus and Sonnet.
 
 ## Results
 
+The results also stand for tree `14db4367`. This case checks **Follow-ups** in Consequences. The edit concerns
+accepted costs and the reasons for rejecting alternatives. The requests here change neither.
+
+They also stand for trees `6c627de0`, `3263cd9e`, and `18653ef3`. Of the parts this case declares, those trees change
+in Consequences only the sentence on who agreed to a review condition, and **Follow-ups** stays as it was. The input
+gives no review condition.
+
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
 departure from a property of every component, and links the user supplied; it also names the type in a proposed page of

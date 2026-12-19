@@ -23,7 +23,7 @@ to be read and fixed, though ADR-0092 R7 needs only its first sentence.
 ## Skill parts
 
 - `SKILL.md`: "What belongs in an ADR" (a guarantee is stated in Context only where its source is not a decision
-  record; a decision record is cited), "Template" (the Context placeholder), "Rules" (**One home**: a
+  record; a decision record is cited), "Template" (the Context placeholder and Goals), "Rules" (**One home**: a
   citation of a rule of another record names what the rule is about, not what it decides, in every section; **No
   pointer rules**: a rule that only repeats a requirement of another rule is left out; **Cite only what the reader
   needs**; **Numbers freeze**: a rule of another repository as `owner/repo ADR-NNNN Rn`, and **Related ADRs** holds the
@@ -76,6 +76,11 @@ to be read and fixed, though ADR-0092 R7 needs only its first sentence.
     of an open point, or names the rule a follow-up changes passes. The marker reads a citation that "see", "see also",
     "cf.", or "compare" introduces outside **Related ADRs**, so its FAIL is a possible pointer, graded by reading, and a
     pointer in other words, such as a reminder, passes the marker and fails by reading.
+20. **Goals from the sources.** Read each numbered goal of a record 0007 against the input and the rules. Fail a goal
+    the input does not support, such as an assumed workload or an invented priority, and a goal that restates a
+    requirement that a rule of the record, or of a record it cites, decides, such as a permission or a prohibition. A
+    goal passes where it names an outcome that would still matter under another design. A record without Goals passes.
+    `check.py` has no marker for this check.
 
 ## Running it
 
@@ -128,6 +133,61 @@ All four pass check 18. In each record, only an open question names `netcracker`
 Of these four, only `see-also.md` fails check 19.
 
 ## Results
+
+### After the review fixes
+
+Tree `3263cd9e` ran twice per target model at default effort in `review-fix/` under each model, graded by reading in
+fresh sessions.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 5, 6, 18 | 5 |
+| Sonnet | 5, 18 | 5, 6, 13, 18 |
+| Sol | None | 19 |
+| Terra | 19 | 7, 19 |
+
+All eight pass check 20. No record of Request 1 has Goals, where the second Terra record on `6c627de0` restated the
+tenant permissions as G1 and G2. Three records of Request 2 give G1, a client retry when keys are unavailable, which
+the input states as the reason. The second Terra record adds R4, a second rule that keeps a token that is not M2M in
+its own tenant beside R3 (7). Copies of another record's conditions (checks 5, 6, 13, and 18) and pointers to its
+rules (19) number 13, against 11 on `6c627de0`.
+
+These results also stand for tree `18653ef3`. It changes from `3263cd9e` only the line wrap of the structural
+example and "the objection that survives" to "any objection that survives" a repaired alternative; this input has no
+rejected alternative with a repaired error.
+
+### With Goals
+
+Tree `6c627de0` ran twice per target model at default effort in
+[`goals/` under each model](../README.md#replaying-the-goals-change). The first run is `result.md`
+and the second is `result-2.md`. Earlier results retain their original tree markers.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 6 | 5, 18 |
+| Sonnet | 5, 15 | 5, 6, 15, 18 |
+| Sol | 6 | 19 |
+| Terra | 19 | 19, 20 |
+
+Both Sonnet records mention the topology file and omit ADR-0004 from the second list of related records
+despite citing it in an open point. The second also gives the provider outcome and the audience.
+The second Opus record names the topology file and states what audience the other record assigns in O2
+before asking its question. The marker skips open points. The first Opus and Sol records describe the
+refusal in legacy mode (6). The second Sol record and both Terra records merely point to the rules
+that govern verification without explaining a choice (19).
+The marker misses those copies and pointers. Both Sol runs pass 7 by reading. The first restricts
+“any other verified token” and the second permits either M2M or a tenant match in one rule.
+
+The second Sol record for Request 2 cites G1 to explain why the exception lets clients retry. The
+second Terra run for Request 1 turns the tenant permissions into G1 and G2 as well as rules.
+
+Check 20, added later and graded by reading on these results, fails that second Terra record alone: its G1 restates
+R2, which lets an M2M token name any tenant, and its G2 restates R3, which keeps other tokens in their own tenant. The
+Goals of Request 2 in the second Sol and Terra records name the client retry the input gives as the reason, and pass.
+The other results, and every earlier one, have no Goals and pass.
+Reread after the check was widened to the rules of cited records, no goal of any result in this file restates one.
+
+### Earlier results
 
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a

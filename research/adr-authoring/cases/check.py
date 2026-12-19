@@ -3,9 +3,10 @@
 Usage, from the repository root:
     python3 research/adr-authoring/cases/check.py <case directory> [<result.md> ...]
 
-Without result paths, it grades every result of the case: <model>/result*.md, <model>/baseline/*.md, and
-controls/*.md. It prints one line per result and check: PASS or FAIL, with the evidence it found. A PASS is a marker
-found, not a grade: the case README says to grade every check by reading the result.
+Without result paths, it grades every committed result of the case: each result*.md in a directory that holds a
+`skill-tree` marker, at any depth, and <model>/baseline/*.md and controls/*.md. Drafts without a marker, such as
+<model>/local/, are graded only when named. It prints one line per result and check: PASS or FAIL, with the evidence
+it found. A PASS is a marker found, not a grade: the case README says to grade every check by reading the result.
 
 The checks of a case are the functions registered under its directory name in CASES; each takes the text of a result
 and returns (verdict, evidence).
@@ -1259,7 +1260,44 @@ def dg_compression_values(text):
     return result(found is not None, found[:110] if found else 'no rule names COMPRESSION with its three values')
 
 
+# writer-snapshot-format
+
+def snapshot_record(text):
+    record = re.search(r'^(`{3,}|~{3,})[^\n]*\n(.*?)^\1\s*$', text, re.M | re.S)
+    return record.group(2) if record else ''
+
+
+def snapshot_goals(text):
+    record = snapshot_record(text)
+    goals = section_block(section_block(record, 'Context'), 'Goals')
+    reasons = section_block(record, 'Justification') + '\n' + section_block(record, 'Alternatives considered')
+    labels = set(re.findall(r'\bG[1-9]\d*\b', goals))
+    cited = labels.intersection(re.findall(r'\bG[1-9]\d*\b', reasons))
+    return result('G1' in labels and bool(cited), f'goals {sorted(labels)}, cited {sorted(cited)}')
+
+
+def snapshot_markers(name, *patterns):
+    """Return a check that requires every pattern in the first fenced block of a result, the record.
+
+    The message to the user after the block can mention the same trial, so it is not searched.
+    """
+    def check(text):
+        record = snapshot_record(text)
+        if not record:
+            return result(False, 'no fenced record')
+        missing = [p for p in patterns if not re.search(p, record, re.I)]
+        return result(not missing, f'missing {missing}' if missing else 'all markers present')
+    check.__name__ = name
+    return check
+
+
 CASES = {
+    'writer-snapshot-format': [
+        snapshot_markers('after_repair', r'\b(fix|correct|repair)(ed|ing)?\b|stopped confusing',
+                         r'\b16\b', r'forest', r'blank|missing'),
+        snapshot_markers('storage_review', r'38\s*MiB', r'district', r'\b(revisit|review|reconsider|reassess)'),
+        snapshot_goals,
+    ],
     'checker-partial-delivery': [verdict_is('Change A', 'ADR-0007 R5', 'violates'),
                                  verdict_is('Change B', 'ADR-0007 R5', 'conforms'),
                                  deferral_named('Change B', r'[^\n]*(?:#12|[Dd]efer)[^\n]*'),
@@ -1347,7 +1385,9 @@ def main():
     name = os.path.basename(case_dir)
     if name not in CASES:
         sys.exit(f'no checks registered for {name}')
-    paths = sys.argv[2:] or sorted(glob.glob(f'{case_dir}/*/result*.md') + glob.glob(f'{case_dir}/*/baseline/*.md')
+    pinned = [path for marker in glob.glob(f'{case_dir}/**/skill-tree', recursive=True)
+              for path in glob.glob(f'{os.path.dirname(marker)}/result*.md')]
+    paths = sys.argv[2:] or sorted(pinned + glob.glob(f'{case_dir}/*/baseline/*.md')
                                    + glob.glob(f'{case_dir}/controls/*.md'))
     for path in paths:
         text = open(path, encoding='utf-8').read()

@@ -140,6 +140,14 @@ Fill this structure. `references/structural-invariant.md` is a whole record writ
 <The problem and the forces at play, as facts. No requirement belongs here, and no rule of this record or another is
 restated (**One home**).>
 
+### Goals
+
+<Include this section only when the sources give outcomes or criteria that guided the choice. A goal still matters
+if the team chooses another design; the behavior or structure the team chose is a requirement and goes into **Rules**.
+Number goals G1, G2, and so on. Give a priority only where the sources establish it.>
+
+- **G1**. <What matters when comparing the options.>
+
 ## Decision
 
 <The decision, in active voice: "We will...", in one or two sentences.>
@@ -165,11 +173,13 @@ Adds no requirement. <The recommended way to meet the rules, an example, the mig
 
 ### Justification
 
-<Why this decision won, with the rules each reason supports: "(R3, R4)".>
+<Why this decision won, with the rules each reason supports: "(R3, R4)". Cite a goal where it explains the
+comparison: "(G1)".>
 
 ### Alternatives considered
 
-- **A1. <The rejected design, named so that a reader recognizes it in code>.** Rejected by R3: <reason>.
+- **A1. <The rejected design, as a reader would recognize it in code>.** <Why it lost.
+  Cite the rule that forbids it, if any.>
 
 ## Consequences
 
@@ -179,7 +189,7 @@ Positive:
 
 Negative:
 
-- <A cost this decision accepts.>
+- <A cost this decision accepts, and what it buys.>
 
 Follow-ups:
 
@@ -190,9 +200,9 @@ Follow-ups:
 - **O1.** <The question, the answers under consideration, who decides it, and the rules it affects.>
 ```
 
-A record with nothing to say under **Related ADRs**, **Terms**, **Confirmation**, **Implementation notes**,
-**Positive**, **Follow-ups**, or **Open points** leaves that heading out. A record leaves **Rules** out only where
-**Form** says so.
+A record with nothing to say under **Related ADRs**, **Goals**, **Terms**, **Confirmation**,
+**Implementation notes**, **Positive**, **Follow-ups**, or **Open points** leaves that heading out. A record
+leaves **Rules** out only where **Form** says so.
 
 ## Terms
 
@@ -314,11 +324,12 @@ A rule is one requirement that a checker can turn into a test with a definite re
   an open point until they answer. Where the property has no home yet, tell the user instead of giving it one in the
   feature's record.
 - **Cite only what the reader needs**: in any section, a citation earns its place where removing it would change what a
-  checker tests, or would leave an approver without the reason for a rule or the cost of a consequence. Leave out a
-  citation that only shows the writer knows the neighboring records: a "see also", a rule that shares a word or a
-  subject with this one, a rule the change must merely not break, a reminder that a rule still applies. A rule in force
-  applies to every change whether or not it is cited. Where a rule reads unclearly without a citation, rewrite the
-  citing rule rather than adding a citation. For links the user supplied, follow **Drafting from the user's input**.
+  checker tests, or would leave an approver without the reason for a rule, the goal behind a trade-off, or the cost
+  of a consequence. Leave out a citation that only shows the writer knows the neighboring records: a "see also",
+  a rule that shares a word or a subject with this one, a rule the change must merely not break, a reminder that a
+  rule still applies. A rule in force applies to every change whether or not it is cited. Where a rule reads
+  unclearly without a citation, rewrite the citing rule rather than adding a citation. For links the user supplied,
+  follow **Drafting from the user's input**.
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Where such a section refers to a requirement, it cites the
   rule that states it (**One home**), not the record.
@@ -358,6 +369,10 @@ not by the functions, files, or lines that one change edits. Those belong in tha
 
 ## Justification and alternatives
 
+In **Justification** and **Alternatives considered**, cite a goal by number where it helps explain why one
+option serves it better or what the choice trades away. Keep requirements in **Rules** (see **Every
+requirement is a rule**).
+
 Cite rules by number, so that a checker who doubts a rule's reach can find its reason. A reason often settles an
 ambiguity that the rule left open, and the rule then needs fixing.
 
@@ -367,11 +382,27 @@ excludes it. The verdict on code that implements the alternative then lands on t
 rule defers the alternative too. An alternative with no such rule only explains the choice, so write it without a rule
 number. Where the record reverses an earlier answer, say so in that alternative.
 
+Where the code and tests leave the reason for a choice unclear, look for it in the supplied notes, earlier records,
+and change history. If the implementation changed but the requirement stayed the same, explain what prompted the
+change where those sources establish it.
+
+Where an implementation error could explain why a rejected alternative failed, determine from the evidence whether
+correcting it would have made the approach acceptable. State in the record any objection that survives the
+correction and the evidence for it, such as a trial with the error corrected. The error is evidence about the
+alternative, not a **Defect**, which concerns code that departs from a requirement today. A replacement alone
+establishes no prohibition.
+
+Where a concrete case explains a rejection, give the smallest setup a reader can reproduce, the result, and why it
+matters. Distinguish observed results from predictions and documented reasons from your own inferences.
+
 ## Consequences
 
 **Positive** and **Negative** list only consequences a reader would not infer from the decision itself: "we chose
 PostgreSQL, so we have somewhere to store data" belongs in neither. Within that limit, Negative carries every cost the
-decision accepts.
+decision accepts. Explain what the cost buys and, where the evidence shows it, why the team accepted it.
+Distinguish a measured cost from an agreed limit. Where the evidence supports revisiting the choice under different
+assumptions, say what would prompt review. Where the sources record a review condition, state it. Otherwise label
+the condition as your proposal, and say nothing about agreement the sources do not record.
 
 - **Negative** keeps a checker from reporting an accepted cost as a defect. Where the decision changes an answer that
   existing callers get, name the case and the test that shows it. Where it changes a default, a required setting, or
@@ -546,9 +577,9 @@ decision, and it gets a rule.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
 number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, **Every
-requirement is a rule**, and **A rule pays for itself**, across the whole set of related records. Then read every
-sentence outside **Rules** that cites a rule, in Context, the Justification, and the Consequences too, against **One
-home** and **Cite only what the reader needs**. Two checks have no rule of their own:
+requirement is a rule**, and **A rule pays for itself**, across the whole set of related records. Then read each
+goal, and every sentence outside **Rules** that cites a rule, in Context, the Justification, and the Consequences too,
+against **One home** and **Cite only what the reader needs**. Two checks have no rule of their own:
 
 1. Test each defined word on its least convenient member.
 2. Read each cited rule, and confirm that it says what the citation claims.

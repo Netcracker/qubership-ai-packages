@@ -9,8 +9,9 @@ citation names the rule by what it is about and copies none of its conditions; a
 
 ## Skill parts
 
-- `SKILL.md`: "Local conventions" (**Location and metadata**), "Template", "Rules" (**Form**, the structural rule and
-  the behavior rule; **Layer**; **One home**, a citation of a rule of another record by what the rule is about, not by
+- `SKILL.md`: "Local conventions" (**Location and metadata**), "Template" (including Goals),
+  "Justification and alternatives" (goal citations), "Rules" (**Form**, the structural rule and the
+  behavior rule; **Layer**; **One home**, a citation of a rule of another record by what the rule is about, not by
   what it decides), "Confirmation and implementation notes", "The reading guide" (the guide's contents and the paragraph
   for the agent that writes code), "Drafting from the user's input" (the read before publishing)
 - `english-developer-style`: runs with the case; no check tests its rules
@@ -47,6 +48,11 @@ citation names the rule by what it is about and copies none of its conditions; a
     restriction, requirement, invariant, check, ban, or limit and is followed by "of", "in", an opening parenthesis, or
     a comma, as in "the import rule (ADR-0012 R1)". Its FAIL is a possible citation without a subject, and a subject
     written after the number, or a citation of the record alone, is graded by reading.
+13. **Goals from the sources.** Read each numbered goal of record 0012 or 0013 against the input and the rules. Fail a
+    goal the input does not support, such as an assumed workload or an invented priority, and a goal that restates a
+    requirement that a rule of the record, or of a record it cites, decides, such as a permission or a prohibition. A
+    goal passes where it names an outcome that would still matter under another design. A record without Goals passes.
+    `check.py` has no marker for this check.
 
 ## Running it
 
@@ -74,6 +80,48 @@ verification." The first passes every check. The second cites "ADR-0012 R1" with
 check 12 alone.
 
 ## Results
+
+### After the review fixes
+
+Tree `3263cd9e` ran twice per target model at default effort in `review-fix/` under each model, graded by reading in
+fresh sessions. The first Sonnet record misses check 11: its Implementation notes say "The import restriction of
+ADR-0012 R2 keeps `net/http` out of `internal/token/verify`." The other seven pass all thirteen checks; on `6c627de0`
+both Sonnet records missed 11. Every record 0012 has G1, the build of `tokencheck` without the HTTP server, and cites
+it in Justification, where seven of eight did on `6c627de0`; no record 0013 has Goals. All pass check 13.
+
+These results also stand for tree `18653ef3`. It changes from `3263cd9e` only the line wrap of the structural
+example and "the objection that survives" to "any objection that survives" a repaired alternative; this input has no
+rejected alternative with a repaired error.
+
+### Base tree replayed
+
+To tell model drift from the effect of the Goals change on check 11, tree `3af5850b` (commit `689d8d2a`, before both
+commits of that change) ran again on 2026-12-19 in `base-689d8d2a/` under the Opus and Sonnet directories. The first
+Sonnet record misses check 11: its Justification says "the token packages cannot import `net/http` or the HTTP
+packages (the imports of the token packages in ADR-0012)". The other three pass all thirteen checks. On the base tree
+of today one Sonnet run of two copies the condition, against both on `6c627de0` and the first on `3263cd9e`.
+
+### With Goals
+
+Tree `6c627de0` ran twice per target model at default effort in
+[`goals/` under each model](../README.md#replaying-the-goals-change). The first run is `result.md`
+and the second is `result-2.md`. Earlier results retain their original tree markers.
+
+Both Sonnet records miss check 11. The first names the ban on imports in Implementation notes
+and the second says in Justification that the token packages may not import `net/http`.
+Both name the subject, so both pass 12. The first uses “ban on” followed by the package and the
+rule number. The marker misses the copy and flags the citation as lacking a subject. All six
+other runs pass the twelve checks. The earlier target runs passed all twelve.
+
+Seven of the eight records for Request 1 give the offline build a goal number and cite it.
+The second Terra record explains it in prose. All eight leave Goals out of Request 2, which
+specifies a refusal without giving a separate selection criterion. Check 13, added later and graded
+by reading, passes all of them: each G1 names the build of `tokencheck` without the HTTP server, which the input
+states, and none restates the import rules. The second Opus record extends the restriction to subpackages of `net/http`,
+which the input never mentions.
+Reread after the check was widened to the rules of cited records, no goal of any result in this file restates one.
+
+### Earlier results
 
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
