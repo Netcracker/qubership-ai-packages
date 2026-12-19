@@ -252,20 +252,39 @@ explicit case, or where the case is named as left untested, with a reason that h
 instance of the bug is a sibling, under *Item 7: siblings of the change*; one it counts as a defect the change caused is
 a finding here, and the request is its fix.
 
+Where the change introduces or alters a cache key, run identifier, or incremental selector meant to reuse results or
+skip work across environments, check both directions: whether any non-semantic execution parameter (worker count,
+unrelated segments of `PATH`, checkout directory, or host name) enters the key or selector and breaks cross-environment
+reuse, and whether each semantic input invalidates it. A key, identifier, or selector that embeds a host-specific or
+execution-only value, omits a semantic input, or lacks either the equivalence case (where non-semantic inputs are
+reachable) or the invalidation case in the tests, existing ones included (`test-authoring` section *What a change owes
+in tests*), is a finding. The request is to remove or normalize the non-semantic input, include the missing semantic
+input, or add the missing test case.
+
 ### Item 3a: level, placement, and the environment
 
 Is there a test at the smallest level that can observe the changed behavior through the unit's interface? Where the
 behavior is observable in one process, with no server, network, or file system, a change covered only by a test that
-needs a server the CI matrix does not always provide is a finding, and the name of the in-process method to test is the
-request. Where the behavior exists only across the boundary (transaction isolation, file permissions, what a peer
-accepts), the in-process test is not owed; the finding is then a CI job that does not run the test that exists. Does
-each new test sit beside the existing tests of the same unit and share their setup, as `test-authoring` asks in section
-*Organization and test data* (*A new test goes beside the nearest existing test*, *A new test uses the helpers the file
-already has*) and in the principle of section *The failure report* that begins *The reader sees each input whole*? A
-setup copied where those rules ask for one shared is a finding; a test placed elsewhere that shares the setup is taste.
-Where a test needs a setting, a version, or a service the repository's test policy treats as optional, does it skip with
-a stated reason (`assumeTrue`, a version-range annotation) rather than error? Where the prerequisite is one CI promises
-to provide, a skip hides a broken job: the test fails, and the job that runs it is checked to run it.
+needs a server, subprocess, or container fixture (even when neighboring tests use one) is a finding unless it
+establishes a named cross-process or environment failure mode the small test cannot (`test-authoring` sections *What a
+change owes in tests* and *Organization and test data*), and the name of the in-process method to test is the request.
+Where the behavior exists only across the boundary (transaction isolation, file permissions, what a peer accepts), the
+in-process test is not owed; the finding is then a CI job that does not run the test that exists. Does each new test sit
+beside the existing tests of the same unit and share their setup, as `test-authoring` asks in section *Organization and
+test data* (*A new test goes beside the nearest existing test*, *A new test uses the helpers the file already has*) and
+in the principle of section *The failure report* that begins *The reader sees each input whole*? A setup copied where
+those rules ask for one shared is a finding; a test placed elsewhere that shares the setup is taste. For a medium or
+large test (one that runs a subprocess, disk or network I/O, a browser, or a container), also check four file-visible
+defects (`test-authoring` sections *The failure report*, *Determinism*, and *Organization and test data*): an in-method
+or sequential `subTest` loop over multiple slow heavy cases that blocks sharding across workers; a hardcoded tight
+timeout on a subprocess or wait expected to succeed without the suite's multiplier or a generous safety bound; a setup
+that copies an entire package or repository tree (`copytree`) where minimal copies or read-only paths suffice, or
+rebuilds an expensive immutable prefix in every test; and hard-coding `/tmp` for host scratch directories instead of
+honoring `TMPDIR`, or passing instrumentation-stripping flags (such as `python -I` or `-S`) to child processes outside a
+dedicated isolation test. Where a test needs a setting, a version, or a service the repository's test policy treats as
+optional, does it skip with a stated reason (`assumeTrue`, a version-range annotation) rather than error? Where the
+prerequisite is one CI promises to provide, a skip hides a broken job: the test fails, and the job that runs it is
+checked to run it.
 
 ### Item 4: names by content, not by position
 
