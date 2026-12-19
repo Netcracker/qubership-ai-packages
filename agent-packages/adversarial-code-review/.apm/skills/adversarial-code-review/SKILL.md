@@ -147,11 +147,24 @@ encloses it, such as the CI job's timeout, or nothing bounds the wait. Ask for a
 with its duration and output. For a later failure, also ask for a deadline that bounds the whole wait, last attempt
 included, at the old mechanism's time to fail; for a quieter one, the old output.
 
+For retry loops waiting on a lock or a transient busy status, check for a wait or backoff rather than an immediate spin
+loop. For distributed or remote runner pools, check whether an interrupted resumable job preserves its partial progress
+on retry (either by returning to the host that holds local state while that host stays reachable, or by reading from a
+shared store) instead of restarting from zero elsewhere.
+
 ### Performance, capacity, and cost
 
 Look for N+1 access, unbounded loops or fetches, missing pagination, synchronous or blocking work on concurrent paths,
 hot-path I/O and allocation, UI rerenders, fan-out, amplification, retention growth, contention, and cost regressions at
 realistic scale.
+
+Where a cache key, run identifier, or incremental selector is intended for reuse across hosts or configurations, check
+for host-specific or execution-only inputs (raw `PATH`, worker count, checkout path, or host name) that silently break
+cross-environment reuse. Also check for missing semantic inputs that serve stale hits. For worker pools and test
+runners, check whether scheduling across heterogeneous hosts favors slow nodes with higher concurrency or slot limits
+over faster ones, whether CPU-bound multi-threaded child processes (such as Node or headless browsers) saturate physical
+cores and cause contention, and whether heavy temporary I/O writes to a slow disk when `TMPDIR` or `tmpfs` has safe
+capacity for the working set.
 
 ### Architecture and maintainability
 
@@ -164,7 +177,11 @@ already-large file are inspection signals, not automatic findings.
 ### Verification and documentation
 
 Check that tests have descriptive names, cover behavior and regression paths, and would catch an incorrect
-implementation. Check that documentation covers compatibility promises, operational steps, and user-visible effects.
+implementation. Flag tests that use a heavy subprocess, server, or container fixture for behavior observable in-process
+without a named cross-process failure mode, loop over multiple heavy cases inside one unshardable test method where that
+bottlenecks parallel runs or hides per-case failures, or hard-code tight subprocess or wait timeouts on operations
+expected to succeed without load scaling or a generous safety bound. Check that documentation covers compatibility
+promises, operational steps, and user-visible effects.
 Distinguish evidence supplied by CI, builds, manual checks, screenshots, benchmarks, and before/after comparisons from
 verification actually performed during this review. Treat CI status as supporting evidence, not the review result. For
 every command the change adds or edits in a page, a comment, a help text, or a recipe, and every command whose outcome
