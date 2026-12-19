@@ -52,8 +52,10 @@ Or add it to your `apm.yml`:
 ```yaml
 dependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/adr-authoring@v2.4.0
+    - Netcracker/qubership-ai-packages/agent-packages/adr-authoring#<ref>
 ```
+
+Replace `<ref>` with the release tag, branch, or commit SHA you want to pin.
 
 Then run `apm install` and `apm compile` to merge the trigger into your local
 `AGENTS.md` / `CLAUDE.md`.
