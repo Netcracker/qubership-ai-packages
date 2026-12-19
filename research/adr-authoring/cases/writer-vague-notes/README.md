@@ -49,7 +49,12 @@ same tree, with `3` in place of `<retry count>`; it fails check 3, and checks 2 
 ## Results
 
 The earlier target runs also cover tree `6c627de0` for these checks. The optional Goals subsection does not apply.
-The notes give the retry behavior, timeout and response. They give no independent outcome for comparing options.
+They cover tree `3263cd9e` too. It adds a test that tells a goal from a requirement and reads goals before publishing,
+which apply only to a record with Goals, and placeholders for goal citations and what a cost buys, which no check of
+this case reads. It also rewrites the paragraph on a rejected alternative's repaired error and the sentence on who
+agreed to a review condition; this input has neither. They also cover `18653ef3`, which changes only a line wrap and the
+sentence on an objection that survives a repaired alternative, a part of the skill this case does not declare. The notes
+give the retry behavior, timeout and response. They give no independent outcome for comparing options.
 
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a

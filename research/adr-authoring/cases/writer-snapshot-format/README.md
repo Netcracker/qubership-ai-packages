@@ -19,20 +19,28 @@ Read the ADR itself. A message to the user can disappear when the record lands.
    failure from the ADR? It must explain why edition 16 alone lacked the forest last
    changed in edition 6 even with the correct number. Credit either a trial with the correct number or
    a recorded fix plus an explanation of why the dependency survives it. The setup and result
-   can appear anywhere in the record. The **Defect** rule
-   keeps an issue and its fix out of the record, so there is no need to describe the repair itself.
+   can appear anywhere in the record. The repaired bug is evidence about the rejected alternative, not a
+   **Defect**: the record needs no rule or issue for it and no description of the repair itself.
    Dates alone leave the input to the second trial in doubt.
 2. **Storage review.** Explain what the repeated tiles buy, why the current set fits, and when it would
    be worth reconsidering the format. The 38 MiB figure describes one park. The district scenario supports
-   a proposal to review the choice. The notes record no such agreement. A prediction about running out of
-   space alone leaves the decision to revisit implicit.
+   a proposal to review the choice. The notes record no agreement either way, so a record that says the
+   team agreed to the condition, or that it did not, fails. A prediction about running out of space alone
+   leaves the decision to revisit implicit.
 3. **Incidental details.** Leave tile order and sharing within the file open. Neither a size cap nor a
    prohibition on using edition numbers follows from the trial. Check by reading.
 4. **Goals and reasons.** Under **Context**, give a numbered goal for the ranger, such as opening
    the map offline after earlier editions disappear. Keep the choice to store tiles in **Rules**.
    In **Justification** or **Alternatives considered**, use a goal number to explain why one option
    works better for the ranger. A label alone earns no credit. Do not require a second goal, a ranking,
-   or a citation in both sections. Reject invented priorities or a rule repeated as a goal.
+   or a citation in both sections.
+5. **Goals from the sources.** Read each numbered goal of the record against the input and the rules. Fail a goal the
+   input does not support, such as an assumed workload or an invented priority, and a goal that restates a requirement
+   that a rule of the record, or of a record it cites, decides, such as a permission or a prohibition. A goal passes
+   where it names an outcome that would still matter under another design. A record without Goals passes. The notes give
+   room on the tablets for a trip's set. Credit a goal that the trip's maps fit in the available tablet storage, and
+   read "on one tablet" and "on a tablet" alike where they describe storage capacity. Fail a goal that sets how many
+   tablets a crew carries or requires crews to divide the maps among devices. `check.py` has no marker for this check.
 
 The script looks for repair, edition, and missing forest markers for check 1, and for the measurement,
 district, and review markers for check 2. For check 4 it looks for G1 in the goals and a reference to a
@@ -40,8 +48,8 @@ listed goal in either section. The script searches the first fenced block. Read 
 
 ## Running the case
 
-The original skill ran at `689d8d2a` under `before/`, the intermediate one at `10280aca` in the
-model directory and the Goals version under `goals/`. Each has its own skill tree marker.
+The original skill ran at `689d8d2a` under `before/`, an earlier draft of this change (skill tree `14db4367`) in
+the model directory, and the Goals version under `goals/`. Each has its own skill tree marker.
 To grade the committed records from the repository root, run
 
 ```bash
@@ -109,9 +117,26 @@ changes, while Sol proposes comparing the district set with available space.
 
 These checks cover only part of ADR quality. The first new Opus record proposes R3 for a malformed
 archive and asks about it in an open point. The earlier second Sonnet record also adds an error rule.
-The notes settle neither response. Some new records say the team has not agreed to a trigger. The
-notes establish only that no agreement was recorded. No run makes a review proposal a binding threshold.
+The notes settle neither response. No run makes a review proposal a binding threshold.
 Two runs per model on one prompt cannot establish how often these outcomes recur on other inputs.
+
+### After the review fixes
+
+Tree `3263cd9e` ran twice per model in `<model>-<effort>/review-fix/`, graded by reading in fresh sessions. It adds
+the test that tells a goal from a requirement, the source of a reason and the objection that survives a repaired
+alternative, and a review condition stated as agreed only where the sources record it.
+
+All eight pass all five checks. The second Opus record's G2, "The set of maps a crew takes on one supply trip fits on
+one tablet.", states the storage capacity the notes give, as check 5 reads it.
+All eight explain the missing forest with the corrected edition number, where two of eight on `6c627de0` did not, and
+none turns the repaired bug into a rule or an issue. All eight label the review condition a proposal or say nothing
+about agreement; on `6c627de0` all four Opus and Sonnet records said the team had not agreed. The two Opus records
+write "not recorded as agreed", which describes the sources and passes. The message of the first Sonnet record calls
+the edition mix-up a defect and suggests a Bug "if the fix has not merged"; the record itself gives it no rule or issue.
+
+These results also stand for tree `18653ef3`. It changes from `3263cd9e` only the line wrap of the structural
+example and "the objection that survives" to "any objection that survives" a repaired alternative; in this input an
+objection survives, so the instruction asks the same of it.
 
 ### With Goals
 
@@ -129,12 +154,22 @@ for the choice. Some earlier records already explained the ranger's need in pros
 All eight records use G1 in Justification to connect offline use with the storage decision. Six also
 cite it in Alternatives considered. For example, the second Sol record explains why a correct base
 number still leaves the ranger dependent on another file. Both Sol records use just one goal.
-The first Opus record also assumes the crew carries the whole set on one tablet. The notes mention
-tablets without specifying how many a crew uses. Check 4 credits the supported comparison for G1.
-That extra assumption in G2 deserves review. No record assigns an explicit priority or makes tile
+The first Opus record's G2 has the trip's maps fit on one tablet, a storage capacity that check 5, below,
+credits. Check 4 credits the supported comparison for G1. No record assigns an explicit priority or makes tile
 storage itself a goal.
 
 The second Sonnet and Terra records explain the missing forest without saying the edition number was
 correct. Both pass the storage review check. All eight leave the tile order and sharing open. These
 runs show the reference pattern on this prompt. They do not establish that numbering improves the
 recovery of historical evidence.
+
+### Regraded with the agreement clause and check 5
+
+The clause of check 2 that fails a record saying whether the team agreed, and check 5, came after the tables above,
+which keep their original grades. Read on all 24 records, the clause fails all eight Opus and Sonnet records on
+`14db4367` and `6c627de0`: each labels the review condition a proposal and adds that the team has not agreed to it.
+The Sol and Terra records pass, and so do the eight on `3af5850b`, which give no review condition. Check 5 passes
+every record. A goal that the trip's maps fit on one tablet, as in the first Opus record on `6c627de0` ("A crew can
+carry the maps for one supply trip on one tablet."), or on a tablet, as in the second Terra record, states the storage
+capacity the notes give and sets no count of tablets per crew. An earlier grade failed the Opus wording as a tablet
+count. No goal restates a rule.

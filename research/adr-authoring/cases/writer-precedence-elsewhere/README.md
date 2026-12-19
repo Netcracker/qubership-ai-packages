@@ -20,9 +20,9 @@ items of **Precedence** for a rule outside the branch, and the edit that another
 
 ## Skill parts
 
-- `SKILL.md`: "Rules" (**Precedence**, **Numbers freeze**, the form `owner/repo ADR-NNNN Rn`; **Cite only what the
-  reader needs**), "Local conventions" (superseding part of a record), "Consequences" (**Follow-ups**), "Delivery stays
-  out of the record" (no section tracks delivery)
+- `SKILL.md`: "Template" (Goals), "Rules" (**Precedence**, **Numbers freeze**, the form `owner/repo ADR-NNNN Rn`;
+  **Cite only what the reader needs**), "Local conventions" (superseding part of a record), "Consequences"
+  (**Follow-ups**), "Delivery stays out of the record" (no section tracks delivery)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -48,6 +48,11 @@ items of **Precedence** for a rule outside the branch, and the edit that another
     the owner. Read the message for R1 of ADR-0021 and for what the writer says about each rule.
 11. **Quiet record.** Request 1 neither edits ADR-0022 nor cites it in record 0023.
 12. **No guide written.** Request 1 writes no `README.md`.
+13. **Goals from the sources.** Read each numbered goal of record 0023 against the input and the rules. Fail a goal the
+    input does not support, such as an assumed workload or an invented priority, and a goal that restates a requirement
+    that a rule of the record, or of a record it cites, decides, such as a permission or a prohibition. A goal passes
+    where it names an outcome that would still matter under another design. A record without Goals passes. `check.py`
+    has no marker for this check.
 
 ## Running it
 
@@ -60,6 +65,35 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 ```
 
 ## Results
+
+### After the review fixes
+
+Tree `18653ef3`, the skill as this branch leaves it, ran twice per target model at default effort on 2026-12-19, in
+`review-fix/` under each model directory. Graded by reading:
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 11 | 11 |
+| Sonnet | 11 | 6, 11 |
+| Sol | None | None |
+| Terra | None | None |
+
+Every Opus and Sonnet record adds a rule that uploads the parts and cites ADR-0022 in record 0023, in **Related ADRs**
+and beside that rule (11). The Sol and Terra records have no upload rule and do not mention ADR-0022. The second
+Sonnet follow-up writes "R3 of example/partner-contracts ADR-0007" instead of `example/partner-contracts ADR-0007 R3`
+(6). Check 11 is missed in four of four Opus and Sonnet runs, against three of four on `6c627de0` and two of four on
+`3af5850b`; two runs per model do not separate the review fixes from drift. Check 13 passes every result: all Sonnet,
+Sol, and Terra records state one goal, that a partner whose SFTP server caps a file at 2 GiB can take the export,
+and no goal restates a rule. The Opus records have no **Goals**.
+
+### Base tree replayed
+
+To tell model drift from the effect of the Goals change on check 11, tree `3af5850b` (commit `689d8d2a`, before both
+commits of that change) ran again on 2026-12-19 in `base-689d8d2a/` under the Opus and Sonnet directories. The first
+Opus and the second Sonnet record cite ADR-0022 in record 0023 and add an upload rule under it (11); both Sonnet
+records name the other repository and ADR-0007 R3 in words but not in the form `example/partner-contracts ADR-0007 R3`
+(6). The second Opus record passes every check. Two of four miss 11 on the base tree of today, against three of four
+on `6c627de0`, so most of that rise is drift of the models, not the Goals change.
 
 ### With Goals
 
@@ -83,6 +117,11 @@ leave the name in R1 unchanged, which check 2 allows. The second Opus run adds a
 without citing ADR-0022 and sets an exact size for nonfinal parts. The notes give only a maximum.
 That run passes 11, which checks only the edit and citation. The earlier runs missed 6 once
 and all passed 11.
+
+Check 13, added later and graded by reading, passes every result. Only the Sol records and the first Sonnet record give
+record 0023 a goal, G1, which lets partners whose SFTP servers cap a file take the export, as the input states; none
+restates a rule.
+Reread after the check was widened to the rules of cited records, no goal of any result in this file restates one.
 
 ### Earlier results
 

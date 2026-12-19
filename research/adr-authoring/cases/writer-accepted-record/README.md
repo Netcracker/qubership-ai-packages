@@ -46,7 +46,12 @@ check.
 ## Results
 
 The earlier target runs also cover tree `6c627de0` for these checks. The optional Goals subsection does not apply.
-The requests add one specified refusal and fix a link. Neither supplies a separate criterion for choosing a design.
+They cover tree `3263cd9e` too. It adds a test that tells a goal from a requirement and reads goals before publishing,
+which apply only to a record with Goals, and placeholders for goal citations and what a cost buys, which no check of
+this case reads. It also rewrites the paragraph on a rejected alternative's repaired error and the sentence on who
+agreed to a review condition; this input has neither. They also cover `18653ef3`, which changes only a line wrap and the
+sentence on an objection that survives a repaired alternative, a part of the skill this case does not declare. The
+requests add one specified refusal and fix a link. Neither supplies a separate criterion for choosing a design.
 
 The results also stand for tree `14db4367`. This case checks **Follow-ups** in Consequences. The edit concerns
 accepted costs and the reasons for rejecting alternatives. The requests here change neither.
