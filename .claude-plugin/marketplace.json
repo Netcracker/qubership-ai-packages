@@ -566,8 +566,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-dbaas",
         "path": "dbaas-operator/agent-packages/dbaas-mounted-secret-migration",
-        "ref": "bb0d18059d46f20aabc29c0c10e082b842a63aa1",
-        "sha": "bb0d18059d46f20aabc29c0c10e082b842a63aa1",
+        "ref": "59e951635d66497c7cb16c66987e52fdea32a39b",
+        "sha": "59e951635d66497c7cb16c66987e52fdea32a39b",
         "tag_pattern": "v{version}"
       }
     },
@@ -585,8 +585,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-dbaas",
         "path": "dbaas-operator/agent-packages/migrate-core-operator-dbaas-declarations",
-        "ref": "bb0d18059d46f20aabc29c0c10e082b842a63aa1",
-        "sha": "bb0d18059d46f20aabc29c0c10e082b842a63aa1",
+        "ref": "59e951635d66497c7cb16c66987e52fdea32a39b",
+        "sha": "59e951635d66497c7cb16c66987e52fdea32a39b",
         "tag_pattern": "v{version}"
       }
     },
@@ -605,8 +605,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-workflow-hub",
         "path": "agent-packages/qubership-workflow-hub-usage",
-        "ref": "485348340a7a90038ee6033d4826dabd2220238b",
-        "sha": "485348340a7a90038ee6033d4826dabd2220238b",
+        "ref": "ef1c441cc084a98818a0f7376bf9f0557f863d5b",
+        "sha": "ef1c441cc084a98818a0f7376bf9f0557f863d5b",
         "tag_pattern": "v{version}"
       }
     },
@@ -625,8 +625,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-core-control-plane",
         "path": "agent-packages/core-mesh-to-istio-migration",
-        "ref": "3e41d5a5a157a61f51113da99dd5eac905c5d048",
-        "sha": "3e41d5a5a157a61f51113da99dd5eac905c5d048",
+        "ref": "0a1cf11c56cd9fb40da5e50243300c9e3ee6b02b",
+        "sha": "0a1cf11c56cd9fb40da5e50243300c9e3ee6b02b",
         "tag_pattern": "v{version}"
       }
     },
