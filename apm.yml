@@ -265,7 +265,7 @@ marketplace:
     - name: adapt-nifi-flows-to-2-x
       source: Netcracker/qubership-nifi
       subdir: agent-packages/adapt-nifi-flows-to-2-x
-      ref: 5492b0bb38b4b830e6d8495416984cabbc8d5386  # main
+      ref: 5575c6e7c13c5c1525e85beeeade4444b9b0f5de  # main
       tags: ["topic:integration", "stack:nifi", "activity:migration", "audience:public"]
 
     - name: api-diff-authoring
@@ -289,25 +289,25 @@ marketplace:
     - name: dbaas-mounted-secret-migration
       source: Netcracker/qubership-dbaas
       subdir: dbaas-operator/agent-packages/dbaas-mounted-secret-migration
-      ref: 59e951635d66497c7cb16c66987e52fdea32a39b  # main
+      ref: 611dd1b51dfe59851f8220ae9f156dfba0f3212d  # main
       tags: ["topic:database", "stack:kubernetes", "activity:migration", "audience:public"]
 
     - name: migrate-core-operator-dbaas-declarations
       source: Netcracker/qubership-dbaas
       subdir: dbaas-operator/agent-packages/migrate-core-operator-dbaas-declarations
-      ref: 59e951635d66497c7cb16c66987e52fdea32a39b  # main
+      ref: 611dd1b51dfe59851f8220ae9f156dfba0f3212d  # main
       tags: ["topic:database", "stack:kubernetes", "activity:migration", "audience:public"]
 
     - name: qubership-workflow-hub-usage
       source: Netcracker/qubership-workflow-hub
       subdir: agent-packages/qubership-workflow-hub-usage
-      ref: ef1c441cc084a98818a0f7376bf9f0557f863d5b  # main
+      ref: ac82ca5ff7e680b784c493a711edfdf5a1ee827e  # main
       tags: ["topic:devops", "stack:github-actions", "activity:authoring", "activity:code-review", "audience:public"]
 
     - name: core-mesh-to-istio-migration
       source: Netcracker/qubership-core-control-plane
       subdir: agent-packages/core-mesh-to-istio-migration
-      ref: 0a1cf11c56cd9fb40da5e50243300c9e3ee6b02b  # main
+      ref: 221ac7d2c5ed5075967a0c3080687868eb779594  # main
       tags: ["topic:cloud-core", "topic:service-mesh", "topic:istio", "activity:migration", "audience:public"]
 
     - name: ai-agent-telemetry
