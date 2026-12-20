@@ -479,7 +479,7 @@
     {
       "name": "adapt-nifi-flows-to-2-x",
       "description": "Apply NiFi 1.x to 2.x upgrade advisor recommendations to exported flow JSON files.",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "tags": [
         "topic:integration",
         "stack:nifi",
@@ -490,8 +490,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-nifi",
         "path": "agent-packages/adapt-nifi-flows-to-2-x",
-        "ref": "5492b0bb38b4b830e6d8495416984cabbc8d5386",
-        "sha": "5492b0bb38b4b830e6d8495416984cabbc8d5386",
+        "ref": "5575c6e7c13c5c1525e85beeeade4444b9b0f5de",
+        "sha": "5575c6e7c13c5c1525e85beeeade4444b9b0f5de",
         "tag_pattern": "v{version}"
       }
     },
@@ -566,8 +566,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-dbaas",
         "path": "dbaas-operator/agent-packages/dbaas-mounted-secret-migration",
-        "ref": "59e951635d66497c7cb16c66987e52fdea32a39b",
-        "sha": "59e951635d66497c7cb16c66987e52fdea32a39b",
+        "ref": "611dd1b51dfe59851f8220ae9f156dfba0f3212d",
+        "sha": "611dd1b51dfe59851f8220ae9f156dfba0f3212d",
         "tag_pattern": "v{version}"
       }
     },
@@ -585,8 +585,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-dbaas",
         "path": "dbaas-operator/agent-packages/migrate-core-operator-dbaas-declarations",
-        "ref": "59e951635d66497c7cb16c66987e52fdea32a39b",
-        "sha": "59e951635d66497c7cb16c66987e52fdea32a39b",
+        "ref": "611dd1b51dfe59851f8220ae9f156dfba0f3212d",
+        "sha": "611dd1b51dfe59851f8220ae9f156dfba0f3212d",
         "tag_pattern": "v{version}"
       }
     },
@@ -605,8 +605,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-workflow-hub",
         "path": "agent-packages/qubership-workflow-hub-usage",
-        "ref": "ef1c441cc084a98818a0f7376bf9f0557f863d5b",
-        "sha": "ef1c441cc084a98818a0f7376bf9f0557f863d5b",
+        "ref": "ac82ca5ff7e680b784c493a711edfdf5a1ee827e",
+        "sha": "ac82ca5ff7e680b784c493a711edfdf5a1ee827e",
         "tag_pattern": "v{version}"
       }
     },
@@ -625,8 +625,8 @@
         "source": "git-subdir",
         "url": "Netcracker/qubership-core-control-plane",
         "path": "agent-packages/core-mesh-to-istio-migration",
-        "ref": "0a1cf11c56cd9fb40da5e50243300c9e3ee6b02b",
-        "sha": "0a1cf11c56cd9fb40da5e50243300c9e3ee6b02b",
+        "ref": "221ac7d2c5ed5075967a0c3080687868eb779594",
+        "sha": "221ac7d2c5ed5075967a0c3080687868eb779594",
         "tag_pattern": "v{version}"
       }
     },
