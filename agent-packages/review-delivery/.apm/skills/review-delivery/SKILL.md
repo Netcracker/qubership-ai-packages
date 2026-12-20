@@ -111,9 +111,22 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
     margin: 1rem 0;
   ```
   ````
-
-- `retest` is not rendered here: the ledger and the next round read it from `review.json`.
-- The lead-ins `Problem:` and `Proposed solution:` are plain text, not bold.
+- `Accepted when:` follows them in a `major` or `minor` defect, from `retest`, where `retest` asks for an input or a
+  result that the claim and the reproducer do not already show, so the author fixes the neighbors the next round
+  checks and not only the reproducer. It is one sentence of at most 200 characters after the lead-in, naming the inputs
+  that must give the right answer and the controls that must keep theirs; where `retest` accepts more than one outcome,
+  such as the narrowing or the full fix, it says so. Where a sentence that short would drop a case, it names the
+  cases, and the whole `retest` follows in a collapsed block (`<details><summary>Accepted when, in full</summary>`;
+  plain in an email). It is absent where `retest` only names other findings, and from a question or a nit. The ledger
+  keeps every `retest` whole.
+- ``Introduced in [`<short sha>`](<commit url>).`` ends the `Problem:` paragraph, or forms it where `problem` is empty,
+  in a `change` finding whose `introduced_by.commit` is set, where the reviewed range has more than one commit and
+  `problem` does not name that commit already: it shows which earlier fix broke the case.
+- A member of a family that the publication describes under *Recurring defect* (*Content*) ends with `Recurring
+  defect: FAM1 (<name>).`, so the reader can group the comments without opening the general comment.
+- In an inline comment or a reply, the id of another finding that has a `prior_thread` links to it:
+  `[F22](<prior_thread>)`. The general comment and an email keep finding ids plain.
+- The lead-ins `Problem:`, `Proposed solution:`, `Accepted when:`, and `Recurring defect:` are plain text, not bold.
 - Each paragraph is one line, with no hard wraps: the platform wraps it.
 - A finding with `origin: preexisting` adds `, pre-existing` to the tag, after the severity, and changes its last
   paragraph (see *Findings the change did not make*).
@@ -125,8 +138,18 @@ Word an `evidence` item with `basis: inference` conditionally (`can`, `may`, or 
 nothing to `problem` and `proposed_solution` beyond the decisive evidence: their length is the review's decision. The
 tone is direct and neutral: no praise, thanks, apology, greeting, or closer, and no softening of a defect.
 
-**Scope.** Where `scope_exclusions` is not empty, state it once, near the result: the reader must know what was not
-reviewed.
+**Scope.** Near the result, state `scope_exclusions`, where not empty, once as `Out of scope: …`, and `unchecked`,
+where not empty, as `Not checked: …` on the next line, or alone. The reader must know what was not reviewed.
+
+**Ids.** In an email or a platform publication, the prose carries two kinds of id from `review.json`: finding ids
+(`F12`), and the ids of the families the publication describes under *Recurring defect*. A comment, reply, or email
+that names such a family gives its `name` beside the id once, `FAM1 (unspecified components)`, because a notification
+shows a comment without the general comment; a member's closing `Recurring defect:` line is that mention. Where a
+family has no `name`, derive one from its `property` for the publication. The ids in `classes`, the ids of the other
+families, and the values of `fix_shape`, `shape`, and `disposition` (`adds_case`, `split_out`) are the review's
+bookkeeping, which mean nothing to the author: where a `title`, `problem`, `proposed_solution`, or `reason` carries
+one, reword that sentence to say what it stands for, such as the inputs another case would miss. Before each write,
+search its body, outside code spans and blocks, for those ids and values.
 
 ## Findings the change did not make
 
@@ -191,6 +214,7 @@ that request.
 Result: REQUEST_CHANGES (1 major, 2 minor, 0 nit)
 Revision: <GitHub: base...head | GitLab: base=<sha>, start=<sha>, head=<sha>>
 Out of scope: <scope_exclusions, when present>
+Not checked: <unchecked, when present>
 Held until the code is settled: <n> findings (in the ledger)
 
 ## Previous findings
@@ -254,8 +278,9 @@ does not validate.
 ## Email
 
 `email.md` holds a `Subject:` line (`Review of <title>: <result line>`), a blank line, and a plain-text body: the
-result, the revision, the out-of-scope line, then the findings in the order above, in the *One finding* form without
-the bold markers. Each location is a link to the line at the reviewed head
+result, the revision, the out-of-scope and not-checked lines, the recurring defects and open questions as *Content*
+words them, then the findings in the order above, in the *One finding* form without the bold markers. Each location
+is a link to the line at the reviewed head
 (`https://github.com/<repo>/blob/<head>/<path>#L<line>`, or the GitLab `/-/blob/<head>/<path>#L<line>` form).
 Held findings, and those *Findings the change did not make* keeps off a platform, are left out, as on a platform.
 Sending is the user's step.
@@ -312,10 +337,15 @@ the state of the submitted review (approved, or changes requested) shows the dec
 
 ```markdown
 Out of scope: the retry rules of `docs/decisions/0012-retries.md`, which an earlier request implements.
+Not checked: a reload that runs while requests read the keys; no test of this change runs the two at once.
 
 Two things block the merge for me. An invoice with no line items now fails the export of its whole batch (F31), and no test exports a batch that holds such an invoice (F33).
 
 F35 and F47 are one change: build the batch summary line in a fixed order, and pin the whole line in its test. The rest are small.
+
+FAM2 (reload error kinds): a reload keeps the old keys of a source whose fetch failed. The fixes in [`a1b2c3d4`](https://github.com/<owner>/<repo>/commit/a1b2c3d4) and [`e5f6a7b8`](https://github.com/<owner>/<repo>/commit/e5f6a7b8) each handled one more error kind, and F31 and F44 found two more since. F31 asks for one reload state per source, which covers every site.
+
+Should a realm whose every source fails keep serving its last keys? The answer decides whether F44 is a defect.
 
 **Not inline**
 
@@ -331,7 +361,7 @@ Reviewed at [`0c8d9fd3`](https://github.com/<owner>/<repo>/compare/3c85f644...0c
 The parts are paragraphs with no headings, except the lead-in of *Not inline*, and each is absent when it would be
 empty:
 
-- *Out of scope*: one line, first.
+- *Out of scope* and *Not checked*: one line each, first (*Scope*).
 - *Previous findings*: only the earlier threads the publishing account does not own, with a status other than
   `fix_accepted`, one line each: `- [F6](<thread_url>): <status>; <reason>`. A `fix_accepted` thread is resolved, the
   other statuses are answered in their own thread (*Synchronize discussion state*), and a remaining defect is a finding
@@ -343,6 +373,16 @@ empty:
   with their ids as plain text. A class left with one published finding is dropped, because that finding already
   stands on its own; a held finding, or one whose comment the user deleted from a draft, is not published. Where
   findings remain that block nothing, a short sentence says so instead of listing them.
+- *Recurring defect*: one paragraph for each family marked `recurring` that has a published member. It opens with the
+  family's id and `name`, then says the `property`; then the fixes of earlier rounds with `shape: adds_case`, as
+  commit links, and the members found since, marking those that predate the change; then the finding that carries the
+  fix of the cause (the `root_cause` of the entry for `revision.head`), where it is published. Where that entry has
+  `site_verdicts`, a collapsed block (`<details><summary>FAM1 sites: 14 of 32 wrong</summary>`; plain in an email)
+  holds them as a table of symbol, location linked at the reviewed head, verdict, and finding. Where a class's
+  published findings are all members of the family, this paragraph replaces the class's *Shared fixes* sentence;
+  where only some are, that sentence names the family id in place of those members.
+- *Open questions*: each `open_questions` entry that no published finding already asks, once, as a question, with why
+  its answer can change the result.
 - *Not inline*: the findings that cannot be placed inline, each in the *One finding* form, with the location and the
   reason after the tag, and nothing between them.
 - *Reviewed at*, last, with `Assessed by` and `Coverage` (for `REVIEW_INCOMPLETE` only) on lines before it: the head as
@@ -354,8 +394,8 @@ Write the general comment to `review-body.md` next to `ledger.md`, and give the 
 GitHub does not show the body of a pending review in its web UI.
 
 The general comment carries what the inline comments cannot: what blocks the merge, the findings that are not inline,
-and the fixes that several inline findings share. Do not copy inline findings, their problems, or pointers such as
-"See inline comment".
+the fixes that several inline findings share, the defects that keep recurring, and the open questions. Do not copy
+inline findings, their problems, or pointers such as "See inline comment".
 
 The user may delete inline comments from a draft before submitting it. When they ask for the general comment again,
 read the draft's comments back from the platform first (each platform reference says how), match each to its finding

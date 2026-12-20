@@ -1,6 +1,7 @@
 """render-ledger.py on small review.json files: the order of findings and of their groups, held findings with and
-without open code findings, findings the change did not make, the fields of a previous finding, the retest line, empty
-fields, the reproducer and suggestion blocks, and the exit status for a file it cannot render."""
+without open code findings, findings the change did not make, the fields of a previous finding, the not-checked line,
+the section on recurring families, the retest line, empty fields, the reproducer and suggestion blocks, and the exit
+status for a file it cannot render."""
 import json
 import os
 import subprocess
@@ -28,6 +29,11 @@ def older(fid, severity, disposition, **extra):
 def stacked(fid, severity, **extra):
     return finding(fid, severity, origin="stack",
                    introduced_by={"commit": "c1", "request": "https://example.test/pr/0"}, **extra)
+
+
+def family(rounds, recurring=True):
+    return {"id": "FAM1", "name": "reload error kinds", "property": "Which fetch errors keep the old keys.",
+            "sites": ["Keys.reload"], "recurring": recurring, "rounds": rounds}
 
 
 def review(findings, **extra):
@@ -221,6 +227,57 @@ class RenderLedgerTest(unittest.TestCase):
         result = self.run_script(review([broken]))
         self.assertEqual((2, "render-ledger: missing field 'basis'\n"), (result.returncode, result.stderr))
 
+
+    def test_the_not_checked_line_follows_the_out_of_scope_line(self):
+        data = review([], scope_exclusions=["the CLI"], unchecked=["reloads under load; no test runs them."])
+        lines = self.ledger(data).splitlines()
+        start = lines.index("Out of scope: the CLI")
+        self.assertEqual(["Out of scope: the CLI", "Not checked: reloads under load; no test runs them"],
+                         lines[start:start + 2])
+
+    def test_an_empty_unchecked_list_prints_no_not_checked_line(self):
+        self.assertNotIn("Not checked:", self.ledger(review([], unchecked=[])))
+
+    def test_a_recurring_family_lists_each_round_with_its_members_fixes_and_root_cause(self):
+        data = review([finding("F4", "major")], families=[family(rounds=[
+            {"head": "aaaaaaaaaaaa", "members": []},
+            {"head": "hhhhhhhhhhhh", "members": ["F4"], "root_cause": "F4",
+             "fixes": [{"finding_id": "F2", "shape": "adds_case", "commits": ["cccccccccccc"]},
+                       {"finding_id": "F3", "shape": "removes_cause"}]}])])
+        self.assertEqual(["### FAM1 (reload error kinds)", "", "Which fetch errors keep the old keys.", "",
+                          "- aaaaaaaaa: members none",
+                          "- hhhhhhhhh: members F4; fixes F2 adds_case (ccccccccc), F3 removes_cause; root cause F4"],
+                         self.section(data, "### FAM1", 6))
+
+    def test_a_family_without_a_name_is_headed_by_its_id_alone(self):
+        fam = family(rounds=[{"head": "hhhhhhhhhhhh", "members": ["F4"]}])
+        del fam["name"]
+        self.assertIn("### FAM1\n", self.ledger(review([finding("F4", "major")], families=[fam])))
+
+    def test_a_family_that_is_not_recurring_gets_no_section(self):
+        fam = family(rounds=[{"head": "hhhhhhhhhhhh", "members": ["F4"]}], recurring=False)
+        self.assertNotIn("Recurring defects", self.ledger(review([finding("F4", "major")], families=[fam])))
+
+    def test_the_site_table_is_the_one_of_the_reviewed_head_with_pipes_escaped(self):
+        data = review([finding("F4", "major")], revision={"base": "b", "head": "hhhhhhhhhhhh"}, families=[family(rounds=[
+            {"head": "aaaaaaaaaaaa", "members": [], "site_verdicts": [{"symbol": "Old.site", "verdict": "wrong"}]},
+            {"head": "hhhhhhhhhhhh", "members": ["F4"], "site_verdicts": [
+                {"symbol": "Keys.reload", "location": "keys.go:40", "verdict": "wrong", "finding_id": "F4"},
+                {"symbol": "a|b", "location": "keys.go:12", "verdict": "right"}]}])])
+        self.assertEqual(["Sites at hhhhhhhhh: 1 of 2 wrong.", "", "| Symbol | Location | Verdict | Finding |",
+                          "| --- | --- | --- | --- |", "| `Keys.reload` | keys.go:40 | wrong | F4 |",
+                          "| `a\\|b` | keys.go:12 | right |  |"],
+                         self.section(data, "Sites at", 6))
+
+    def test_a_family_with_no_entry_for_the_reviewed_head_prints_no_older_site_table(self):
+        data = review([], revision={"base": "b", "head": "hhhhhhhhhhhh"}, families=[family(rounds=[
+            {"head": "aaaaaaaaaaaa", "members": ["F4"], "site_verdicts": [{"symbol": "Old.site", "verdict": "wrong"}]}])])
+        self.assertNotIn("Sites at", self.ledger(data))
+
+    def section(self, data, first, count):
+        lines = self.ledger(data).splitlines()
+        start = next(n for n, line in enumerate(lines) if line.startswith(first))
+        return lines[start:start + count]
 
 if __name__ == "__main__":
     unittest.main()

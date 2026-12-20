@@ -31,7 +31,9 @@ the one before it.
      one where the defect appears.
    - A defect on the branch the stack merges into is `preexisting`.
 
-   Set `introduced_by` to the commit, where one is known, and for `stack` the URL of the request.
+   Set `introduced_by.commit` where one commit makes the defect: blame names it for every line the defect needs, or
+   the probe fails at that commit and passes at its parent. Where the defect needs lines of several commits, set it
+   only after such a run. Set `introduced_by.request` for `stack` to the URL of the request.
 
 A `preexisting` defect that the change makes worse, claims to fix, or claims behavior it breaks is `change`. For any
 other `preexisting` finding choose a `disposition`:

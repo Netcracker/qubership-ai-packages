@@ -181,6 +181,8 @@ def render(review):
                    f"skipped: {names(groups['skipped'])}; failed: {names(groups['failed'])}")
     if review.get("scope_exclusions"):
         out.append(f"Out of scope: {'; '.join(e.rstrip('.') for e in review['scope_exclusions'])}")
+    if review.get("unchecked"):
+        out.append(f"Not checked: {'; '.join(e.rstrip('.') for e in review['unchecked'])}")
     out.append("")
 
     held_ids = held(review)
@@ -215,6 +217,7 @@ def render(review):
         out += ["## Made by other requests", ""]
         for f in by_impact(stack):
             out += finding(f)
+    out += recurring(review)
     if review.get("previous_findings"):
         out += ["## Previous findings", ""]
         accepted = [p for p in review["previous_findings"] if p["status"] == "fix_accepted"]
@@ -237,6 +240,49 @@ def render(review):
         out += [f"- {q}" for q in review["open_questions"]]
         out.append("")
     return "\n".join(out).rstrip() + "\n"
+
+
+def recurring(review):
+    """Return the section on recurring families: the property, each round's members and fixes, and the site table of
+    the reviewed head."""
+    families = [fam for fam in review.get("families", []) if fam.get("recurring")]
+    if not families:
+        return []
+    head = review["revision"]["head"]
+    out = ["## Recurring defects", ""]
+    for fam in families:
+        name = f" ({fam['name']})" if fam.get("name") else ""
+        out += [f"### {fam['id']}{name}", "", fam["property"], ""]
+        for rnd in fam["rounds"]:
+            line = f"- {short(rnd['head'])}: members {', '.join(rnd['members']) or 'none'}"
+            fixes = [f"{x['finding_id']} {x['shape']}" + (f" ({', '.join(short(c) for c in x['commits'])})"
+                                                           if x.get("commits") else "")
+                     for x in rnd.get("fixes", [])]
+            if fixes:
+                line += f"; fixes {', '.join(fixes)}"
+            if rnd.get("root_cause"):
+                line += f"; root cause {rnd['root_cause']}"
+            out.append(line)
+        out.append("")
+        sites = next((rnd.get("site_verdicts") for rnd in fam["rounds"] if rnd["head"] == head), None)
+        if sites:
+            wrong = sum(1 for x in sites if x["verdict"] == "wrong")
+            out += [f"Sites at {short(head)}: {wrong} of {len(sites)} wrong.", "",
+                    "| Symbol | Location | Verdict | Finding |", "| --- | --- | --- | --- |"]
+            out += [f"| {cell('`' + x['symbol'] + '`')} | {cell(x.get('location', ''))} | {x['verdict']} | "
+                    f"{x.get('finding_id', '')} |" for x in sites]
+            out.append("")
+    return out
+
+
+def short(sha):
+    """Return the abbreviated form of a commit SHA that the ledger prints everywhere."""
+    return sha[:9]
+
+
+def cell(text):
+    """Escape a pipe so the text stays in one table cell."""
+    return text.replace("|", "\\|")
 
 
 def main():

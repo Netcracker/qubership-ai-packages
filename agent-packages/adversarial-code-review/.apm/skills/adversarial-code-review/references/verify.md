@@ -121,7 +121,9 @@ files:
 > 4. Add the new findings to the family's entry for this round's head in `families`, which you add where the family has
 >    none, with the members the sweep found, possibly none. Add to the family's `sites` the symbols of the site table
 >    that it lacks, set the entry's `swept` to `true`, and its `root_cause` to the id of the root-cause finding of its
->    property, where the sweep wrote one.
+>    property, where the sweep wrote one. Write the site table, as you checked it, to the entry's `site_verdicts`: one
+>    row per site with its symbol, `path:line`, verdict, and the id of the finding that reports a wrong site, as step 5
+>    assigns it.
 > 5. Give each new finding the next id after the highest that `<work>/review-verified.json` and `<previous>` use.
 >
 > Write `<work>/review.json` by `<schema>`: `<work>/review-verified.json` with these changes. Reply with the findings

@@ -89,6 +89,13 @@
         "type": "string"
       }
     },
+    "unchecked": {
+      "description": "What this round did not check, or checked only in part, that the change's behavior depends on, each with why, in the author's terms. Rendered next to scope_exclusions.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "axes": {
       "type": "array",
       "items": {
@@ -174,6 +181,10 @@
           "id": {
             "type": "string"
           },
+          "name": {
+            "type": "string",
+            "description": "A few words that name the property, shown with the id wherever a published comment names the family: FAM1 (unspecified components). Carried with the id."
+          },
           "property": {
             "type": "string",
             "description": "One sentence: what the code computes."
@@ -248,6 +259,37 @@
                 "root_cause": {
                   "type": "string",
                   "description": "The id of the finding a sweep of this round wrote for the family's root cause: the one mechanism that would compute the property at every site."
+                },
+                "site_verdicts": {
+                  "type": "array",
+                  "description": "The sweep's site table at this head, as the merge pass verified it.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "symbol",
+                      "verdict"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "symbol": {
+                        "type": "string"
+                      },
+                      "location": {
+                        "type": "string",
+                        "description": "path:line at this head."
+                      },
+                      "verdict": {
+                        "enum": [
+                          "right",
+                          "wrong"
+                        ]
+                      },
+                      "finding_id": {
+                        "type": "string",
+                        "description": "The finding of this round that reports a wrong site."
+                      }
+                    }
+                  }
                 }
               }
             }

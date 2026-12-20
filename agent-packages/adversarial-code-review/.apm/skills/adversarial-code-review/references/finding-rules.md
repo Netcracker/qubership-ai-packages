@@ -159,12 +159,14 @@ such as a missing changelog entry.
   change's dependence on that property; give the extra case only as a stopgap and call it one. Computing it there
   changes the answer for inputs the finding does not name; moving the same list to another method, or deciding it once
   by the same walk, does not. Where the finding joins a family in `families.json` that has had an `adds_case` fix, the
-  outcome is never another case, not even as a stopgap. Where the family is `recurring`, its `sites` have absorbed
-  cases twice, so the property belongs somewhere else. Name what the code would have to represent for the property to
-  travel with the value, such as a state on the type or a field the analysis carries, and say whether this change can
-  do without it. Where the fix is new text for a few adjacent lines of the new side, such as a wrong constant or a
-  changed condition, put the replacement lines in `suggestion`, and keep `proposed_solution` to what they
-  do not show, or empty.
+  outcome is never another case, not even as a stopgap. Say which inputs another case would still miss, not which
+  family it would join: the author never sees `families.json` or the classes, so `title`, `problem`, and
+  `proposed_solution` name no family or class id and no `fix_shape` value; delivery adds the family's label. Where the
+  family is `recurring`, its `sites` have absorbed cases twice, so the property belongs somewhere else. Name what the
+  code would have to represent for the property to travel with the value, such as a state on the type or a field the
+  analysis carries, and say whether this change can do without it. Where the fix is new text for a few adjacent lines of
+  the new side, such as a wrong constant or a changed condition, put the replacement lines in `suggestion`, and keep
+  `proposed_solution` to what they do not show, or empty.
   Where the fix changes output text (*Output text* above), quote in `proposed_solution` the whole message a user would
   see after it, rendered for the input the finding names, or for a long report the changed lines and the lines around
   them; `suggestion` stays the source lines, such as the changed format string. A description such as "name the

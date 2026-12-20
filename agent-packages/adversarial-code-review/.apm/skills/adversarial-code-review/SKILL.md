@@ -196,7 +196,8 @@ the earlier rounds' `review.json` files, the threads, and the fix commits betwee
 
 Copy `families` from `<previous>`, or start from `[]` in the first round. Add every rechecked finding about what the
 code does to the family of the finding it continues, or start
-one with its `property` (one sentence: what the code computes) and its `sites` (the symbols that compute it), and add
+one with its `property` (one sentence: what the code computes), its `name` (a few words for that property, which
+delivery prints beside the id), and its `sites` (the symbols that compute it), and add
 this round's entry with the members and the `fix_shape` of each fix. Mark a family `recurring` where two of its fixes,
 in different rounds, are `adds_case`, or where one is and a later round finds a new member at the same sites. Write the
 result to `<work>/families.json` and name it in `input.md`: the architecture axis reads it, and the verifier adds this
@@ -497,6 +498,11 @@ Choose one result in this order and write it to `review.json`:
 
 A `stack` or `preexisting` finding never changes the result: the first belongs to another request, and the second was
 there before the change.
+
+Then write `unchecked`: one sentence for each axis that applies to the change and was skipped, failed, or ran without a
+step its brief requires, and for the `measurements` entry of `axes` where it failed, saying what behavior of the change
+went unchecked and why, in the author's terms, without model names, tool names, or paths of `<work>`. An axis that does not
+apply to the change, and a gap `coverage_gap` already names, get no sentence.
 
 ## Hand over
 
