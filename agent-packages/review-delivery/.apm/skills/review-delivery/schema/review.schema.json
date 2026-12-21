@@ -183,7 +183,7 @@
           },
           "name": {
             "type": "string",
-            "description": "A few words that name the property, shown with the id wherever a published comment names the family: FAM1 (unspecified components). Carried with the id."
+            "description": "A few words that name the property, for the ledger, and for a published comment only where the author, an issue, or another request already uses it. Carried with the id."
           },
           "property": {
             "type": "string",
@@ -590,6 +590,13 @@
             "null"
           ],
           "description": "URL of an earlier thread this finding continues."
+        },
+        "answer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The answer to what the author's last reply in prior_thread asks or proposes: yes, no, or what decides it, and why. Rendered first in the reply."
         },
         "origin": {
           "enum": [

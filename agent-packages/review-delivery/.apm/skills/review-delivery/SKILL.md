@@ -122,11 +122,9 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
 - ``Introduced in [`<short sha>`](<commit url>).`` ends the `Problem:` paragraph, or forms it where `problem` is empty,
   in a `change` finding whose `introduced_by.commit` is set, where the reviewed range has more than one commit and
   `problem` does not name that commit already: it shows which earlier fix broke the case.
-- A member of a family that the publication describes under *Recurring defect* (*Content*) ends with `Recurring
-  defect: FAM1 (<name>).`, so the reader can group the comments without opening the general comment.
 - In an inline comment or a reply, the id of another finding that has a `prior_thread` links to it:
   `[F22](<prior_thread>)`. The general comment and an email keep finding ids plain.
-- The lead-ins `Problem:`, `Proposed solution:`, `Accepted when:`, and `Recurring defect:` are plain text, not bold.
+- The lead-ins `Problem:`, `Proposed solution:`, and `Accepted when:` are plain text, not bold.
 - Each paragraph is one line, with no hard wraps: the platform wraps it.
 - A finding with `origin: preexisting` adds `, pre-existing` to the tag, after the severity, and changes its last
   paragraph (see *Findings the change did not make*).
@@ -141,15 +139,13 @@ tone is direct and neutral: no praise, thanks, apology, greeting, or closer, and
 **Scope.** Near the result, state `scope_exclusions`, where not empty, once as `Out of scope: …`, and `unchecked`,
 where not empty, as `Not checked: …` on the next line, or alone. The reader must know what was not reviewed.
 
-**Ids.** In an email or a platform publication, the prose carries two kinds of id from `review.json`: finding ids
-(`F12`), and the ids of the families the publication describes under *Recurring defect*. A comment, reply, or email
-that names such a family gives its `name` beside the id once, `FAM1 (unspecified components)`, because a notification
-shows a comment without the general comment; a member's closing `Recurring defect:` line is that mention. Where a
-family has no `name`, derive one from its `property` for the publication. The ids in `classes`, the ids of the other
-families, and the values of `fix_shape`, `shape`, and `disposition` (`adds_case`, `split_out`) are the review's
-bookkeeping, which mean nothing to the author: where a `title`, `problem`, `proposed_solution`, or `reason` carries
-one, reword that sentence to say what it stands for, such as the inputs another case would miss. Before each write,
-search its body, outside code spans and blocks, for those ids and values.
+**Ids.** In an email or a platform publication, the only ids from `review.json` are finding ids (`F12`). The ids in
+`classes` and `families` and the values of `fix_shape`, `shape`, and `disposition` (`adds_case`, `split_out`) are the
+review's bookkeeping, which mean nothing to the author, and a label the author has to learn makes every comment that
+uses it unreadable on its own: where a `title`, `problem`, `proposed_solution`, or `reason` carries one, reword that
+sentence to say what it stands for, such as the inputs another case would miss or the finding that carries the fix. A
+family's `name` may stand in for that wording only where the author, an issue, or another request already uses it.
+Before each write, search its body, outside code spans and blocks, for those ids and values.
 
 ## Findings the change did not make
 
@@ -278,7 +274,7 @@ does not validate.
 ## Email
 
 `email.md` holds a `Subject:` line (`Review of <title>: <result line>`), a blank line, and a plain-text body: the
-result, the revision, the out-of-scope and not-checked lines, the recurring defects and open questions as *Content*
+result, the revision, the out-of-scope and not-checked lines, the recurring causes and open questions as *Content*
 words them, then the findings in the order above, in the *One finding* form without the bold markers. Each location
 is a link to the line at the reviewed head
 (`https://github.com/<repo>/blob/<head>/<path>#L<line>`, or the GitLab `/-/blob/<head>/<path>#L<line>` form).
@@ -322,7 +318,9 @@ untouched. Resolution neither approves the request nor dismisses a review.
 | `scope_deferred` | Explain and link `follow_up_url`, then resolve without claiming a fix. |
 | `unable_to_verify` | Preserve state; request evidence only when the author can supply it. |
 
-A finding with `prior_thread` set is a reply in that thread, not a new comment. In draft mode the reply goes into the
+A finding with `prior_thread` set is a reply in that thread, not a new comment. Its `answer`, where set, is the
+paragraph after the first line, with no lead-in, so the author reads the reply to their question before the finding's
+parts. In draft mode the reply goes into the
 draft too, as each platform reference describes, never as an immediate reply. With no new evidence, skip equivalent
 replies and state changes already satisfied.
 
@@ -343,7 +341,7 @@ Two things block the merge for me. An invoice with no line items now fails the e
 
 F35 and F47 are one change: build the batch summary line in a fixed order, and pin the whole line in its test. The rest are small.
 
-FAM2 (reload error kinds): a reload keeps the old keys of a source whose fetch failed. The fixes in [`a1b2c3d4`](https://github.com/<owner>/<repo>/commit/a1b2c3d4) and [`e5f6a7b8`](https://github.com/<owner>/<repo>/commit/e5f6a7b8) each handled one more error kind, and F31 and F44 found two more since. F31 asks for one reload state per source, which covers every site.
+F31 and F44 are one cause: a reload keeps the old keys of a source whose fetch failed, and handling one more error kind at a time leaves the next one out. F31 asks for one reload state per source, which covers both.
 
 Should a realm whose every source fails keep serving its last keys? The answer decides whether F44 is a defect.
 
@@ -373,14 +371,12 @@ empty:
   with their ids as plain text. A class left with one published finding is dropped, because that finding already
   stands on its own; a held finding, or one whose comment the user deleted from a draft, is not published. Where
   findings remain that block nothing, a short sentence says so instead of listing them.
-- *Recurring defect*: one paragraph for each family marked `recurring` that has a published member. It opens with the
-  family's id and `name`, then says the `property`; then the fixes of earlier rounds with `shape: adds_case`, as
-  commit links, and the members found since, marking those that predate the change; then the finding that carries the
-  fix of the cause (the `root_cause` of the entry for `revision.head`), where it is published. Where that entry has
-  `site_verdicts`, a collapsed block (`<details><summary>FAM1 sites: 14 of 32 wrong</summary>`; plain in an email)
-  holds them as a table of symbol, location linked at the reviewed head, verdict, and finding. Where a class's
-  published findings are all members of the family, this paragraph replaces the class's *Shared fixes* sentence;
-  where only some are, that sentence names the family id in place of those members.
+- *Recurring cause*: for each family marked `recurring` with at least two published members, one or two sentences in
+  place of the *Shared fixes* sentence of the class those members share: the property the code gets wrong, in the
+  author's terms, every published member by id, and the finding that carries the fix of the cause (the `root_cause` of
+  the entry for `revision.head`), where it is published. It says once that fixing one input at a time leaves the
+  others, and looks forward: it does not retell the author's earlier fixes or link their commits. The members'
+  comments carry no mark of the family, and the sites the sweep checked stay in the ledger.
 - *Open questions*: each `open_questions` entry that no published finding already asks, once, as a question, with why
   its answer can change the result.
 - *Not inline*: the findings that cannot be placed inline, each in the *One finding* form, with the location and the
@@ -394,7 +390,7 @@ Write the general comment to `review-body.md` next to `ledger.md`, and give the 
 GitHub does not show the body of a pending review in its web UI.
 
 The general comment carries what the inline comments cannot: what blocks the merge, the findings that are not inline,
-the fixes that several inline findings share, the defects that keep recurring, and the open questions. Do not copy
+the fixes that several inline findings share, the causes that keep recurring, and the open questions. Do not copy
 inline findings, their problems, or pointers such as "See inline comment".
 
 The user may delete inline comments from a draft before submitting it. When they ask for the general comment again,

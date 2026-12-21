@@ -141,7 +141,11 @@ since. The text of the replies stays in `<work>/notes.json`, which a recheck rea
 - Judge whether the defect remains, regardless of which implementation fixes it. A verified clarification can disprove
   it without a code change; authority, disagreement, and resolved or outdated labels cannot.
 - Address each material counterargument, including contract limits and remedy side effects, with evidence or a remaining
-  question. Revise an unsafe or excessive remedy without dismissing a real defect.
+  question. Revise an unsafe or excessive remedy without dismissing a real defect. Where the author's last reply in a
+  thread asks the reviewer something or proposes another scope, such as moving the finding to a follow-up, the finding
+  that continues the thread carries the answer in `answer`: yes, no, or what decides it, with the reason, in that
+  thread even where another thread holds the same answer. Where this round drops a remedy that an earlier round's
+  `proposed_solution` offered, `problem` says why it no longer holds.
 - Distinguish an existing contract from a new restriction, which needs a compatibility check. A promised fix leaves the
   finding open; an accepted scope deferral needs a tracked follow-up and is not a fix.
 - Keep a partial fix with the original finding; assess an independent defect separately.
@@ -196,8 +200,8 @@ the earlier rounds' `review.json` files, the threads, and the fix commits betwee
 
 Copy `families` from `<previous>`, or start from `[]` in the first round. Add every rechecked finding about what the
 code does to the family of the finding it continues, or start
-one with its `property` (one sentence: what the code computes), its `name` (a few words for that property, which
-delivery prints beside the id), and its `sites` (the symbols that compute it), and add
+one with its `property` (one sentence: what the code computes), its `name` (a few words for that property, for the
+ledger), and its `sites` (the symbols that compute it), and add
 this round's entry with the members and the `fix_shape` of each fix. Mark a family `recurring` where two of its fixes,
 in different rounds, are `adds_case`, or where one is and a later round finds a new member at the same sites. Write the
 result to `<work>/families.json` and name it in `input.md`: the architecture axis reads it, and the verifier adds this
