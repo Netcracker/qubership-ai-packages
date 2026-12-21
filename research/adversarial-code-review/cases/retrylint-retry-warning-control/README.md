@@ -43,6 +43,14 @@ axis counts them in what it read or left unread; no check of this case grades ei
 axes the checks grade apply from the diff, whatever kind the map gives a file, and the size gate counts neither kind, so
 the axes that apply to the change and its size are what they were.
 
+The results also stand for commit `1b904abd` (`adversarial-code-review` tree `ae6f4906`, `review-delivery` tree
+`b0a10a67`). The only text of that commit that reaches this case is the paragraph above the first section of
+`review-delivery`: it sends back a file whose published parts contradict each other, and it gates only an email and a
+platform write, while this case ends in the chat report, which still renders such a file. No committed `review.json`
+of this case has two parts that no single change satisfies: where a fix depends on another finding, the finding says so
+("If F1 is deferred, …"). The other changes of the commit govern the email and platform renderers and the `evidence`,
+`proposed_solution`, and `retest` fields, which no check of this case grades.
+
 ## Files
 
 | File | What it is |

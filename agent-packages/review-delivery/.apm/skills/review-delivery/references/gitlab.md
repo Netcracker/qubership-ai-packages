@@ -132,11 +132,11 @@ glab api --method POST projects/<id>/merge_requests/<iid>/draft_notes \
   --header 'Content-Type: application/json'
 ```
 
-A finding's `suggestion` goes at the end of the note as a ```` ```suggestion:-0+<n> ```` block, where `<n>` is
-`end_line` minus `start_line`: GitLab counts the lines it replaces from the line the note is anchored at, which is
-`start_line` in both a draft and a published note (`--line`). Where the range had to be clipped, render the suggestion
-as a code block tagged with the file's language instead. Read the note back and check that GitLab shows the suggestion
-on the intended lines.
+A finding's `suggestion` is a ```` ```suggestion:-0+<n> ```` block, at the place the main skill's *One finding* gives
+it, where `<n>` is `end_line` minus `start_line`: GitLab counts the lines it replaces from the line the note is anchored
+at, which is `start_line` in both a draft and a published note (`--line`). Where the range had to be clipped, render
+the suggestion as a plain code block, as *One finding* says for a platform that cannot take it. Read the note back and
+check that GitLab shows the suggestion on the intended lines.
 
 For a multiline draft, keep the top-level `old_line` or `new_line` on the range start and add
 `position.line_range.start` and `position.line_range.end`. Each boundary needs `line_code`, `type`, and its old or new

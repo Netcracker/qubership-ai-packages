@@ -537,6 +537,10 @@
                   "inference"
                 ],
                 "description": "fact: read or run; inference: derived, worded conditionally when rendered."
+              },
+              "url": {
+                "type": "string",
+                "description": "A link the author can open to evidence outside the reviewed repository or revision, pinned to a revision where one exists. Rendered after the text."
               }
             }
           }

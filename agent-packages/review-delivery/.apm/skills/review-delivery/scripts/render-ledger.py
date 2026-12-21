@@ -100,9 +100,11 @@ def finding(f):
     if f.get("evidence"):
         out.append("- Evidence:")
     for e in f.get("evidence", []):
-        out.append(f"  - {e['basis']}: {e['text']}")
+        out.append(f"  - {e['basis']}: {e['text']}" + (f" {e['url']}" if e.get("url") else ""))
     if f.get("reproducer"):
-        out += ["- Reproducer:", "", f"  ```{f['reproducer']['language']}"]
+        # A question's code is a scenario to check, not a failure the review observed.
+        label = "To check" if f["kind"] == "question" else "Reproducer"
+        out += [f"- {label}:", "", f"  ```{f['reproducer']['language']}"]
         out += [f"  {line}" if line else "" for line in f["reproducer"]["code"].splitlines()]
         out += ["  ```", ""]
     if f["proposed_solution"]:

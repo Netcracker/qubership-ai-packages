@@ -145,14 +145,20 @@ such as a missing changelog entry.
   `language` is its code-block tag. Cut it to the lines that show the defect, without the imports and scaffolding the
   project's test harness adds. `null` where no code shows the claim better than the title, as for most findings about
   a name, wording, or an entry that repeats another.
-- `evidence`: the decisive facts only, each marked `fact` (read or run) or `inference` (derived). Quote code and text
-  exactly, with `path:line`.
+- `evidence`: the decisive facts only, each marked `fact` (read or run) or `inference` (derived), cited by what the
+  author can open. Quote code and text exactly, with `path:line` at the reviewed head, also for a file other than the
+  one `location` names. For evidence outside the reviewed repository or revision, such as a library's source, another
+  request, or a specification, set `url` to a link pinned to a revision where one exists; where no public link exists,
+  give the source, its version and section, and a quotation. Quote text that can change, such as a description or an
+  issue. Give a run as its result and the command that reproduces it, never as a path in the review's work directory.
 - `proposed_solution`: the smallest outcome that removes the cause, without prescribing a rewrite a local change at the
   cause avoids. Leave it empty where `title` names the fix, or where the fix is the standard idiom of the language or
   the rule of the repository for that defect and the author would write it unasked; `title` may then end in that fix as
   a short clause (`…leaves the stream open on the error path; wrap it in using`). A fix that adds one more case to a
   list is not such a fix: the rule below decides it.
   For a finding about what the code does, name the decision that goes wrong, then what it should decide.
+  Never instruct a step that a later sentence says fails: where the obvious step is not enough, state the results the
+  fix must give and why that step does not give them.
   Where the decision is a list of cases
   (a branch per kind of input, an exemption list, a walk that stops at listed node kinds) and the only local change is
   one more case, propose computing the property the list approximates in the place that owns it, or removing the
@@ -160,8 +166,8 @@ such as a missing changelog entry.
   changes the answer for inputs the finding does not name; moving the same list to another method, or deciding it once
   by the same walk, does not. Where the finding joins a family in `families.json` that has had an `adds_case` fix, the
   outcome is never another case, not even as a stopgap. Say which inputs another case would still miss, not which
-  family it would join: the author never sees `families.json` or the classes, so `title`, `problem`, and
-  `proposed_solution` name no family or class id and no `fix_shape` value; delivery adds the family's label. Where the
+  family it would join: the author never sees `families.json` or the classes, so `title`, `problem`,
+  `evidence`, and `proposed_solution` name no family or class id and no `fix_shape` value. Where the
   family is `recurring`, its `sites` have absorbed cases twice, so the property belongs somewhere else. Name what the
   code would have to represent for the property to travel with the value, such as a state on the type or a field the
   analysis carries, and say whether this change can do without it. Where the fix is new text for a few adjacent lines of
@@ -188,7 +194,9 @@ such as a missing changelog entry.
   decides over several inputs, add one neighbor of that input that the reproducer does not show and that fails at the
   reviewed head (the same input one level deeper, through a generic call or a wrapper, through a subtype), so that a fix
   for the shown input alone does not pass. Run the neighbor where you can, and otherwise mark in `evidence`, as an
-  `inference`, that it fails by reading. For a `question`, name the answer that settles it.
+  `inference`, that it fails by reading. For a `question`, name the answer that settles it. Word it as inputs and the
+  results they must give, or as a test and what it asserts, so that a reader checks it without the review's own files;
+  delivery restates it for the author.
 - `prior_thread`: the URL of an earlier thread this finding continues.
 - Leave out `origin`, `introduced_by`, `disposition`, and `follow_up_url`: the verifier sets the first three, and
   delivery sets the last once an issue tracks the defect.

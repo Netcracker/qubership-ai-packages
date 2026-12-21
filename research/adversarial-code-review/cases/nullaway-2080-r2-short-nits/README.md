@@ -46,7 +46,7 @@ Grade each by reading `result.md`, the body of `email.md`.
 | `repo`, `base`, `head` | The NullAway repository and the base and head of round 2. GitHub keeps the head as `refs/pull/2080/head`. |
 | `skills` | The skills the script copies. |
 | `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. It had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool, so a `base` run made with it differs from the skill at `3e630127` only in how the skill loads. |
-| `<model>/<label>/…` | The outputs of one run. `base-<n>` runs the skills at `3e630127`. |
+| `<model>-<effort>/<label>/…` | The outputs of one run. `base-<n>` runs the skills at `3e630127`; `gen-1b90-<n>` runs commit `1b904abd`, `adversarial-code-review` tree `ae6f4906` and `review-delivery` tree `b0a10a67`. |
 
 ## How to run
 
@@ -61,5 +61,60 @@ the delivery rules under test.
 
 ## Results
 
-Not run yet. The case renders the email only, so it does not reach the GitHub and GitLab suggestion blocks of
+The case renders the email only, so it does not reach the GitHub and GitLab suggestion blocks of
 `review-delivery/references/`; those have no recorded trial.
+
+### Results, commit `1b904abd`, 2026-12-21
+
+`gen-1b90-<n>`, effort `medium`, graded by reading `result.md` and `review.json`. No `base` run exists, so there are no
+earlier results to compare with, and check 6 is not graded.
+
+| Model | Run | 1 short nits | 2 code | 3 whole fix | 4 majors | 5 switch test | Findings | Result | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus | `gen-1b90-1` | fail, 0 of 4 | pass | pass | pass, 9 of 9 | fail | 9 major, 6 minor (1 pre-existing), 5 nit | `REQUEST_CHANGES` | 27.41 |
+| Sonnet | `gen-1b90-1` | fail, 0 of 1 | fail | pass | pass, 1 of 1 | fail | 1 major, 3 minor, 1 nit | `REQUEST_CHANGES` | 4.28 |
+| Sonnet | `gen-1b90-2` | —, 0 such nits | fail | pass | —, no major | fail | 2 minor | `APPROVE` | 2.00 |
+
+The Opus cell has one run: a second one, at the cost of the first, would have taken the spend on these runs past the
+budget of USD 70 set for this trial.
+
+Check 1 fails in every run that has a nit about a comment. Opus `gen-1b90-1` raises four such nits (F14 to F17), and
+each renders a `Problem:` paragraph of 116 to 151 words. In F14 and F15 `problem` is empty in `review.json`, and the
+paragraph holds only the `evidence` items: the rule of *One finding* at `1b904abd` renders `problem` followed by every
+`evidence` item, and leaves the paragraph out only where `problem` is empty and every item is already said and has no
+locator to add. Every item here has a `path:line`. At the parent commit `f9651196` the rule left the paragraph out
+wherever `problem` was empty, so these two nits would have rendered without it. F16 and F17, and Sonnet's F5 (97
+words), have a non-empty `problem`, which the verifier did not cut.
+
+After these runs the rule was narrowed, in the commit that adds them: where `problem` is empty, the paragraph is one
+sentence with the locators of the `evidence` items outside the lines the comment is on, and is absent where every item
+is on those lines. The reviews were not run again under it, so the skill tree of the rows above is the one their
+`skill-tree` files record. Rendering only the five nits of Opus `gen-1b90-1` under the narrowed rule leaves F14 with no
+`Problem:` paragraph (63 words) and gives F15 one sentence that locates `GenericsChecks.java:2536` (117 words); check 1
+still fails on F15 to F17, whose length comes from what the review wrote, not from the rendering.
+
+Check 2 passes on Opus: F15, F16, and F17 end in a `Suggested change:` block of whole comment lines, with the
+indentation of lines 2544-2546, 144-146, and 2753-2755 of `GenericsChecks.java` at `158d0ff2`. Sonnet's F5 proposes the
+reworded comment in prose. Check 3: no `major` carries a fix block, and the two minors with one (Opus F7 and F8) replace
+only the lines at their location; the blocks under majors are reproducers or tests to add. Check 4: every Opus major
+names the input and the diagnostic, apart from F4, a performance finding that gives the time measured instead; Sonnet
+`gen-1b90-1` F1 is a missing test for a cache, and names the removed early return and the unchanged diagnostics. Check
+5 fails everywhere: Opus F11 is the finding on the untested `SwitchExpressionTree` branch of `getMethodReferenceType`,
+but its test returns instance method references from lambdas, not a static method reference from a switch arm; neither
+Sonnet run has the finding.
+
+The reviews differ from the one the introduction describes: no run reports false positives for a lambda returned from a
+lambda. Opus found the condition-position climb of `getEnclosingResultExpressionPath` (F1, F20), the unmarked-target
+checks (F2, F3, F18, F19), and the quadratic `TreePath.getPath` search (F4), which Sonnet `gen-1b90-1` also reports.
+Sonnet `gen-1b90-2` spawned one reviewer for correctness and tests, one for the other axes, and the verifier.
+
+Two runs needed more than `run-review-case.sh` does:
+
+- The first Opus attempt (USD 14.34, not kept) ended without a report. The CLI stopped the axis subagents still running
+  ten minutes after the last turn (`Background tasks still running 10m after the last turn (…); stopping them. Set
+  CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 to wait indefinitely.`), and `result.md` read `Group 1 has finished. Waiting
+  on the correctness and tests reviewers.` Every run above ran with `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`.
+- Both Sonnet runs wrote their review directory under `$HOME/.cache` instead of the per-run cache the runner sets, as
+  `conf-c945-<n>` of `textkit-page-count-review` did. Their `review.json` and `axes.txt` were copied by hand, and
+  `review-dirs.txt` records where. Neither wrote a ledger. The directory of run 1 was moved away before run 2 created
+  its own, and run 2 planned its round as round 1.

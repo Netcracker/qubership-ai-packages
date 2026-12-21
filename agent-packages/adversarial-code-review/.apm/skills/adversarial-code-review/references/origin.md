@@ -35,8 +35,10 @@ the one before it.
    the probe fails at that commit and passes at its parent. Where the defect needs lines of several commits, set it
    only after such a run. Set `introduced_by.request` for `stack` to the URL of the request.
 
-A `preexisting` defect that the change makes worse, claims to fix, or claims behavior it breaks is `change`. For any
-other `preexisting` finding choose a `disposition`:
+A `preexisting` defect that the change makes worse, claims to fix, or claims behavior it breaks is `change`. Its
+`evidence` states what `<base>` gives and what the head gives for the reproducer's input, or, where the finding has no
+reproducer, for the case or the text it quotes, so that the author sees what the change added to a defect that was
+already there. For any other `preexisting` finding choose a `disposition`:
 
 - `extend_scope`: the change's purpose reaches the defect. The code the change modifies meets a case it does not
   handle, handling the case takes a few lines in the files the change already touches, and it needs no decision the

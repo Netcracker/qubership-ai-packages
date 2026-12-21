@@ -11,7 +11,13 @@ writes is `follow_up_url` (see *Follow-up issues*). Its input is a `review.json`
 follows [the schema](schema/review.schema.json), written by `adversarial-code-review` or by another review skill.
 
 Read the file and check it against the schema before rendering. A file that does not validate goes back to whoever wrote
-it, with the failing field; do not repair it here.
+it, with the failing field; do not repair it here. So does a file in which two parts it would publish contradict each
+other, within one finding or across findings, with both passages quoted: a proposed solution and its own `retest`, two
+findings that ask for opposite results, a class's shared fix and a member's own fix, or a proposed solution that
+instructs a step it then says fails. Parts contradict where no single change satisfies both; parts that differ only in
+how much they ask do not. Never pick one reading. This check gates an email and a platform write; the chat report and
+the ledger still render such a file, and the chat report quotes the contradiction under *Needed to complete the
+review*.
 
 ## Choose the renderer
 
@@ -64,7 +70,10 @@ Result: REVIEW_INCOMPLETE
 `REVIEW_INCOMPLETE` has no counts, because the totals may be incomplete, and is followed by `Coverage: <coverage_gap>`.
 Never write `Coverage: complete`.
 
-**One finding**, in an email and on a platform: the first line, then each part below that is not empty.
+**One finding**, in an email and on a platform: the first line, then these parts in this order, each where it is not
+empty: the `answer`, in a reply (*Synchronize discussion state*); `Problem:`; the reproducer; `Proposed solution:`;
+`Accepted when:`; the suggestion; and the `Follow-up:` paragraph of *Findings the change did not make*. The rules below
+say when each part is empty.
 
 ```markdown
 **F36 minor** The import error copies every rejected row's reason, unbounded and unescaped, into each failed batch.
@@ -75,34 +84,54 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
 ```
 
 - The first line is the tag and the claim. A collapsed thread and a notification email show only that line, so the
-  claim, from `title`, is a sentence that stands alone. There is no separate title line.
+  claim, from `title`, is a sentence that stands alone. There is no separate title line. A reply may shorten the claim
+  (*Synchronize discussion state*); it still stands alone, and a question stays a question.
 - The tag is `**F<id> <severity>**`: the id, the severity in lowercase, and nothing else in bold. `confidence: medium`
   adds `, medium confidence` inside the bold; `high` adds nothing. `kind: question` adds `, question`, and the claim is
   worded as a question: `**F1 minor, medium confidence, question**`. The tag stays in English whatever the language of
   the rest, so that an agent can match a comment to its finding with `^\*\*F(\d+) (major|minor|nit)\b`.
-- `Problem:` is from `problem` and the decisive `evidence`: the evidence and the impact, never a restatement of the
-  first line. Where `problem` is empty, the paragraph is absent.
-- A `reproducer` follows as a code block tagged with its `language`. One of more than 10 lines goes in a collapsed
-  block, so the comment still reads in a few lines:
+- `Problem:` is `problem` followed by every `evidence` item, each fact said once and none restating the first line: an
+  item whose fact `problem` or the first line already states adds only its locator. The locator is what lets the author
+  find the item: another file of the reviewed project as a `path:line` linked at the reviewed head; anything outside the
+  reviewed repository or revision by its `url`, or, where it has none, such as a local copy of a specification, by its
+  source, version, section, and a quotation; text that can change, such as a description or an issue, by the phrase it
+  quotes; a run by what it showed and the command that reproduces it. An item with no such locator whose fact is already
+  said is left out; one whose fact is new is rendered as it stands, without a path the author cannot open, and nothing
+  is added. Where `problem` is empty, the review judged the first line enough: the paragraph is then one sentence that
+  gives the locators of the items outside the lines the comment is on, and is absent where every item is on those lines.
+- A `reproducer` is a code block tagged with its `language`, after a lead-in that says what the block is, read from the
+  block and the finding: `Reproducer:` where it shows the current wrong result, `Test to add:` where it is the case a
+  missing test needs, `To check:` for the scenario of a question. Where the file does not tell which, the lead-in is
+  `Example:`, so that no lead-in claims a run the file does not show. A code block of more than 10 lines, here or in
+  `Proposed solution:`, goes in a collapsed block whose summary is its lead-in, so the comment still reads in a few
+  lines:
 
   ````markdown
-  <details><summary>Reproducer</summary>
+  <details><summary>Test to add</summary>
 
-  ```java
+  ```python
   …
   ```
 
   </details>
   ````
 
-  An email has no collapsed blocks: there it is `Reproducer:` and the code block.
+  An email has no collapsed blocks: there it is the lead-in and the code block.
 - `Proposed solution:` is from `proposed_solution`, never a restatement of a fix the first line names or the suggestion
-  shows. Where it is empty, the paragraph is absent. A finding whose other parts are all empty is its first line alone,
-  which then names the fix too: ``**F12 minor** The migration adds `orders.customer_id` with no index; add one, as the
-  other foreign keys have.``
-- A `suggestion` follows `Proposed solution:`. In an inline comment that is not a reply to an earlier thread it is the
-  platform's suggestion block, which the author applies with one click (each platform reference says how); anywhere
-  else, a code block tagged with the file's language. A nit is often the first line and this block alone:
+  shows. Where it is empty, the paragraph is absent. A code block inside it keeps the sentence the producer wrote before
+  it, and the renderer adds no lead-in. A finding whose other parts are all empty is its first line alone, which then
+  names the fix too: ``**F12 minor** The migration adds `orders.customer_id` with no index; add one, as the other
+  foreign keys have.``
+- `Accepted when:` is from `retest`: what it asks beyond what the first line, `Problem:`, the reproducer, and `Proposed
+  solution:` already say, in the author's terms. That is the further inputs and the results they must give, the controls
+  that must keep theirs, the outcomes it accepts besides the proposed one, and, for a question, the answer that settles
+  it. It is one paragraph, of whatever length that takes. A command the author can run to check the result stays; a file
+  of the review's work directory does not (*The review's own material*). It is absent where nothing is left, such as
+  where `retest` only restates the proposed solution or only names other findings. The ledger keeps `retest` whole.
+- A `suggestion`, in an inline comment that is not a reply to an earlier thread, is the platform's suggestion block,
+  which the author applies with one click (each platform reference says how), and needs no lead-in. Anywhere else,
+  such as in an email, in a reply, or where the platform cannot take the suggestion, it is a code block tagged with the
+  file's language, after `Suggested change:`. A nit is often the first line and this block alone:
 
   ````markdown
   **F28 nit** The second `margin` declaration overrides the first; keep one.
@@ -111,20 +140,19 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
     margin: 1rem 0;
   ```
   ````
-- `Accepted when:` follows them in a `major` or `minor` defect, from `retest`, where `retest` asks for an input or a
-  result that the claim and the reproducer do not already show, so the author fixes the neighbors the next round
-  checks and not only the reproducer. It is one sentence of at most 200 characters after the lead-in, naming the inputs
-  that must give the right answer and the controls that must keep theirs; where `retest` accepts more than one outcome,
-  such as the narrowing or the full fix, it says so. Where a sentence that short would drop a case, it names the
-  cases, and the whole `retest` follows in a collapsed block (`<details><summary>Accepted when, in full</summary>`;
-  plain in an email). It is absent where `retest` only names other findings, and from a question or a nit. The ledger
-  keeps every `retest` whole.
-- ``Introduced in [`<short sha>`](<commit url>).`` ends the `Problem:` paragraph, or forms it where `problem` is empty,
+
+- ``Introduced in [`<short sha>`](<commit url>).`` ends the `Problem:` paragraph, or forms it where it would be absent,
   in a `change` finding whose `introduced_by.commit` is set, where the reviewed range has more than one commit and
   `problem` does not name that commit already: it shows which earlier fix broke the case.
-- In an inline comment or a reply, the first mention of another finding that has a `prior_thread` links to it:
-  `[F22](<prior_thread>)`. The general comment and an email keep finding ids plain.
-- The lead-ins `Problem:`, `Proposed solution:`, and `Accepted when:` are plain text, not bold.
+- In an inline comment or a reply, the first mention of another finding that this publication carries links to it: to
+  its `prior_thread` (`[F22](<prior_thread>)`), or to the line of its inline comment, linked at the reviewed head, or,
+  for a finding on removed lines, at the old side of the reviewed diff (the merge base for a three-dot diff); a finding
+  in the general comment is named with "in the general comment". The general comment links an id to its `prior_thread`
+  where it has one; an email keeps finding ids plain. No publication names by id a finding of this file that it does not
+  carry, such as a held finding, or one that *Findings the change did not make* keeps off the platform: the sentence
+  says in words what the fix depends on.
+- The lead-ins (`Problem:`, the reproducer's, `Proposed solution:`, `Accepted when:`, `Suggested change:`) are plain
+  text, not bold.
 - Each paragraph is one line, with no hard wraps: the platform wraps it.
 - A finding with `origin: preexisting` adds `, pre-existing` to the tag, after the severity, and changes its last
   paragraph (see *Findings the change did not make*).
@@ -132,21 +160,29 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
   ``**F50 nit** `internal/x.go:122`, outside the diff: …``. A finding with no location names what it is about in the
   claim (the description, a commit message).
 
-Word an `evidence` item with `basis: inference` conditionally (`can`, `may`, or the condition it depends on). Add
-nothing to `problem` and `proposed_solution` beyond the decisive evidence: their length is the review's decision. The
-tone is direct and neutral: no praise, thanks, apology, greeting, or closer, and no softening of a defect.
+Word an `evidence` item with `basis: inference` conditionally (`can`, `may`, or the condition it depends on). In a
+finding with `confidence: medium`, an `evidence` item that states what the review assumed or could not observe is
+rendered whole, never cut to its locator; where no item states one, the renderer adds none. Add nothing to a finding
+that the file does not say: its length is the review's decision. The tone is direct and neutral: no praise, thanks,
+apology, greeting, or closer, and no softening of a defect.
 
-**Scope.** Near the result, state `scope_exclusions`, where not empty, once as `Out of scope: …`, and `unchecked`,
-where not empty, as `Not checked: …` on the next line, or alone. The reader must know what was not reviewed.
+**Scope.** Near the result, state `scope_exclusions`, where not empty, once as `Out of scope: …`, naming what was not
+reviewed and not who excluded it, and `unchecked`, where not empty, as `Not checked: …` on the next line, or alone. The
+reader must know what was not reviewed.
 
-**Ids.** In an email or a platform publication, the only ids from `review.json` are finding ids (`F12`). The ids in
-`classes` and `families` and the values of `fix_shape`, `shape`, and `disposition` (`adds_case`, `split_out`) are the
-review's bookkeeping, which mean nothing to the author, as do round numbers (write "my previous review"), and a label
-the author has to learn makes every comment that uses it unreadable on its own: where a `title`, `problem`,
-`proposed_solution`, or `reason` carries one, reword that sentence to say what it stands for, such as the inputs another
-case would miss or the finding that carries the fix. A family's `name` may stand in for that wording only where the
-author, an issue, or another request already uses it. Before each write, search its body, outside code spans and blocks,
-for those ids and values.
+**The review's own material.** An email or a platform publication cites only what the author can open. It keeps the
+finding ids (`F12`), what publication requires word for word (the tag, the result label, a status in *Previous
+findings*), and the identifiers of the reviewed project. The rest of the review's bookkeeping means nothing to the
+author, and a label the author has to learn makes every comment that uses it unreadable on its own: the ids in `classes`
+and `families`, the values of `fix_shape`, `shape`, and `disposition` (`adds_case`, `split_out`), round numbers (write
+"my previous review"), axis names, shorthands the run coined (a term the file uses that neither the reviewed project nor
+the author's messages use), refs that exist only where the review ran, and files of the review's work directory, such as
+a probe log or a list of the sites a sweep checked. Where a part of a finding or a `reason` carries one, reword that
+sentence to say what it stands for, such as the inputs another case would miss or the finding that carries the fix, and
+a file of the run to what the run showed and the command that reproduces it, where the file says so; where it does not,
+leave the path out and add nothing. A family's `name` may stand in for that wording only where the author, an issue, or
+another request already uses it. Before each write, search its body for the ids, values, refs, and paths in this list
+(the ids and values outside code spans and blocks, the refs and paths inside them too), and read it for the shorthands.
 
 ## Findings the change did not make
 
@@ -315,18 +351,19 @@ untouched. Resolution neither approves the request nor dismisses a review.
 | --- | --- |
 | `fix_accepted` | Resolve without a courtesy reply. |
 | `withdrawn`, `resolved_by_clarification` | Explain the reason when retracting a claim or the reason is unclear; then resolve. |
-| `fix_not_accepted` | Reply with the condition, impact, and counterargument assessment; keep open or reopen after verifying the reply. |
+| `fix_not_accepted` | Reply with what is new: the condition, impact, or counterargument assessment the thread does not have yet; keep open or reopen after verifying the reply. |
 | `scope_deferred` | Explain and link `follow_up_url`, then resolve without claiming a fix. |
 | `unable_to_verify` | Preserve state; request evidence only when the author can supply it. |
 
 A finding with `prior_thread` set is a reply in that thread, not a new comment. Its `answer`, where set, is the
 paragraph after the first line, with no lead-in, so the author reads the reply to their question before the finding's
-parts. The reply leaves out what the publishing account's earlier comments in the thread already say and the author
-has not disputed, and does not restate the author's own reasoning back to them: an unchanged `problem` or
-`proposed_solution` becomes one sentence that says it still holds, and a deferral the author filed an issue for is
-one line. In draft mode the reply goes into the
-draft too, as each platform reference describes, never as an immediate reply. With no new evidence, skip equivalent
-replies and state changes already satisfied.
+parts. The reply leaves out what the publishing account's earlier comments in the thread already say and the author has
+not disputed, and does not restate the author's own reasoning back to them. That covers every part of *One finding*, the
+suggestion and the `Follow-up:` paragraph included: the unchanged parts together
+become the shortened claim on the first line and at most one sentence that says the rest still holds, and a deferral the
+author filed an issue for is one line. A part the author disputed stays, and the reply answers the dispute. In draft
+mode the reply goes into the draft too, as each platform reference describes, never as an immediate reply. With no new
+evidence, skip equivalent replies and state changes already satisfied.
 
 ### Content
 
@@ -339,15 +376,15 @@ the state of the submitted review (approved, or changes requested) shows the dec
 
 ```markdown
 Out of scope: the retry rules of `docs/decisions/0012-retries.md`, which an earlier request implements.
-Not checked: a reload that runs while requests read the keys; no test of this change runs the two at once.
+Not checked: an export that runs while invoices are still being posted; no test of this change runs the two at once.
 
 Two things block the merge for me. An invoice with no line items now fails the export of its whole batch (F31), and no test exports a batch that holds such an invoice (F33).
 
-F35 and F47 are one change: build the batch summary line in a fixed order, and pin the whole line in its test. The rest are small.
+F35 and F47 are one change: build the batch summary line in a fixed order, and pin the whole line in its test.
 
-F31 and F44 are one cause: a reload keeps the old keys of a source whose fetch failed, and handling one more error kind at a time leaves the next one out. F31 asks for one reload state per source, which covers both.
+F31 and F44 are one cause: one invoice the export cannot render drops the whole batch. F31 asks for one export result per invoice, which covers both.
 
-Should a realm whose every source fails keep serving its last keys? The answer decides whether F44 is a defect.
+Should an export whose every invoice fails still write an empty file? The answer decides whether F44 is a defect.
 
 **Not inline**
 
@@ -369,17 +406,18 @@ empty:
   other statuses are answered in their own thread (*Synchronize discussion state*), and a remaining defect is a finding
   of this round, so the general comment does not repeat them.
 - *What blocks the merge*: one clause for each published `major` finding of this change, saying what goes wrong for
-  which input in the author's terms, with its id in parentheses. A commit hash or the inner workings of a method do not
-  belong here; the inline comment carries them.
+  which input in the author's terms, with its id in parentheses, in the order of *Order*. A commit hash or the inner
+  workings of a method do not belong here; the inline comment carries them. Past five such findings, the first five get
+  their clauses and the rest one sentence that names their ids; a count in the lead-in counts them all. This part never
+  groups findings by class; *Shared fixes* does.
 - *Shared fixes*: one sentence per class with at least two published findings, saying which one change resolves them,
-  with their ids as plain text. A class left with one published finding is dropped, because that finding already
-  stands on its own; a held finding, or one whose comment the user deleted from a draft, is not published. Where
-  findings remain that block nothing, a short sentence says so instead of listing them.
+  with their ids. A class left with one published finding is dropped, because that finding already
+  stands on its own; a held finding, or one whose comment the user deleted from a draft, is not published.
 - *Recurring cause*: for each family marked `recurring` with at least two published members, one or two sentences in
   place of the *Shared fixes* sentence of the class those members share: the property the code gets wrong, in the
   author's terms, every published member whose fix is that cause's by id, and the finding that carries the fix of the
-  cause (the `root_cause` of the entry for `revision.head`), where it is published. It says once that fixing one input
-  at a time leaves the others, and looks forward: it does not retell the author's earlier fixes or link their commits.
+  cause (the `root_cause` of the entry for `revision.head`), where it is published. It looks forward: it does not
+  retell the author's earlier fixes or link their commits.
   The members' comments carry no mark of the family, and the sites the sweep checked stay in the ledger.
 - *Open questions*: each `open_questions` entry that no published finding already asks, once, as a question, with why
   its answer can change the result.

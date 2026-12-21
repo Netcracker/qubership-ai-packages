@@ -1,7 +1,7 @@
 """render-ledger.py on small review.json files: the order of findings and of their groups, held findings with and
 without open code findings, findings the change did not make, the fields of a previous finding, the not-checked line,
-the section on recurring families, the retest line, empty fields, the reproducer and suggestion blocks, and the exit
-status for a file it cannot render."""
+the section on recurring families, the retest line, empty fields, evidence links, the reproducer and suggestion blocks,
+and the exit status for a file it cannot render."""
 import json
 import os
 import subprocess
@@ -185,6 +185,22 @@ class RenderLedgerTest(unittest.TestCase):
         data = review([finding("F1", "minor", reproducer={"language": "java", "code": "f(null);\n// throws NPE"})])
         self.assertIn("- Reproducer:\n\n  ```java\n  f(null);\n  // throws NPE\n  ```\n\n- Proposed solution: s",
                       self.ledger(data))
+
+    def test_the_code_of_a_question_is_printed_as_a_scenario_to_check(self):
+        data = review([finding("F1", "minor", kind="question",
+                               reproducer={"language": "sql", "code": "DELETE FROM orders WHERE id = 7;"})])
+        self.assertIn("- To check:\n\n  ```sql\n  DELETE FROM orders WHERE id = 7;\n  ```\n", self.ledger(data))
+
+    def test_an_evidence_url_is_printed_after_the_text_and_an_item_without_one_ends_at_the_text(self):
+        data = review([finding("F1", "minor", evidence=[
+            {"text": "requests 2.32 drops the header on redirect", "basis": "fact",
+             "url": "https://example.test/requests/blob/v2.32.0/sessions.py#L310"},
+            {"text": "app/client.py:40 passes the token as a header", "basis": "fact"}])])
+        lines = self.ledger(data).splitlines()
+        start = lines.index("- Evidence:")
+        self.assertEqual(["  - fact: requests 2.32 drops the header on redirect "
+                          "https://example.test/requests/blob/v2.32.0/sessions.py#L310",
+                          "  - fact: app/client.py:40 passes the token as a header"], lines[start + 1:start + 3])
 
     def test_an_empty_suggestion_deletes_the_lines_and_is_printed_as_an_empty_block(self):
         location = {"path": "src/a.unknown", "side": "new", "start_line": 3, "in_diff": True}

@@ -81,6 +81,7 @@ the axes that apply to the change and its size are what they were.
 | `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. Before `pipe-<n>` and `hbase-<n>`, it had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool. |
 | `skills` | The skills `run-review-case.sh` copies and loads: `adversarial-code-review`, `review-delivery`, and the skills the axes load on a Python change. |
 | `<model>/<label>/…` | The outputs of one run. `out-<n>` ran tree `228a14bd` (commit `26bab5ec`), `base-<n>` tree `f469844c` (commit `fc910a50`, before the output-text rules). `hbase-<n>` ran tree `228a14bd` and `pipe-<n>` tree `a866e653`, through the Skill tool; see *Results, Skill tool*. `review.json` was copied by hand from the run's work directory. |
+| `<model>-<effort>/<label>/…` | The outputs of one run through the current runner, which copies `review.json` itself. `gen-1b90-<n>` ran commit `1b904abd`: `adversarial-code-review` tree `ae6f4906`, `review-delivery` tree `b0a10a67`. |
 
 ## How to run
 
@@ -157,3 +158,35 @@ no coverage or mutation tool, as *Measure the changed lines* allows.
 
 Across the three Skill-tool cases, Sonnet ran the pipeline in three of six runs at `a866e653`, and in about two of three
 runs of the earlier wordings of the same text, which are not kept; Opus ran it in every run.
+
+## Results, commit `1b904abd`, 2026-12-21
+
+`gen-1b90-<n>`, effort `medium`, in `claude-<model>-5-5-medium/`, graded by reading `result.md` and `review.json`. The
+commit changes `review-delivery` (the check of a file whose published parts contradict each other, *One finding*, and
+*The review's own material*) and, in `adversarial-code-review`, the `evidence`, `proposed_solution`, and `retest` rules
+of §Content of `references/finding-rules.md`, `references/origin.md`, and steps 1 and 6 of `references/verify.md`.
+
+| Model | Arm | 1 term | 2 notation | 3 resulting text | 4 axes | Subagents, `review.json` | Result | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | `gen-1b90` | pass, pass | partial, partial | fail, fail | —, — | 0 and no, 0 and no | `request_changes`, both | 0.16, 0.16 |
+| Opus | `gen-1b90` | pass, pass | pass, pass | partial, partial | pass, pass | 7 and yes, 8 and yes | `REQUEST_CHANGES`, both | 5.17, 5.57 |
+
+Opus is as good as `pipe` on checks 1, 2, and 4. Check 2: `gen-1b90-1` F3 names `=>` and `x3` as a `minor`, with the
+evidence that `=>` occurs in no other output of retrylint and nowhere in `README.md`; `gen-1b90-2` F2 calls `=> retry
+x3` "notation no HTTP or lint tool uses". Check 3 is partial in both runs, where `pipe` had one partial and one pass:
+each run quotes one clean message for all the fixes together (in the chat report and in F1), and its per-finding
+messages keep the other planted defect. `gen-1b90-1` F1 quotes `POST /orders => retry x3 on a non-idempotent method;
+…` as the text "with only this fix"; `gen-1b90-2` F2 quotes one that keeps "on an unsafe method", and F3 one that keeps
+both. This is the partial of `out-1` and `pipe-1`, and the commit does not change the rule it comes from, the
+resulting-text rule of §Content and verify step 4, so one partial more in two runs does not show a regression.
+
+Neither Sonnet run spawned a subagent. Each read the diff in its first commands and reviewed it in its own context
+(`gen-1b90-1`: "The change is 3 files and 4 changed lines, so I reviewed it directly in this context"), as the `hbase`
+runs did and as `pipe-2` did in part. Without the pipeline there is no `review.json`, and the results are those of
+`hbase`: both flag "unsafe" as `major`, name the notation only inside another finding (`gen-1b90-1`) or as a `nit`
+(`gen-1b90-2`), and quote no whole message, or one that keeps `x3` (`gen-1b90-1`: `POST /orders: retry x3 on a
+non-idempotent method; …`). The commit does not change the text of `adversarial-code-review/SKILL.md` that decides
+whether the pipeline runs, so the drop from `pipe` is the pipeline rate *Results, pipeline rate by skill tree* of
+`textkit-page-count-review` measures, not this change.
+
+Every run ran with `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`; see the results of `nullaway-2080-r2-short-nits` for why.
