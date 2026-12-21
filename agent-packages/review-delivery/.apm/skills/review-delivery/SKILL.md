@@ -122,7 +122,7 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
 - ``Introduced in [`<short sha>`](<commit url>).`` ends the `Problem:` paragraph, or forms it where `problem` is empty,
   in a `change` finding whose `introduced_by.commit` is set, where the reviewed range has more than one commit and
   `problem` does not name that commit already: it shows which earlier fix broke the case.
-- In an inline comment or a reply, the id of another finding that has a `prior_thread` links to it:
+- In an inline comment or a reply, the first mention of another finding that has a `prior_thread` links to it:
   `[F22](<prior_thread>)`. The general comment and an email keep finding ids plain.
 - The lead-ins `Problem:`, `Proposed solution:`, and `Accepted when:` are plain text, not bold.
 - Each paragraph is one line, with no hard wraps: the platform wraps it.
@@ -141,11 +141,12 @@ where not empty, as `Not checked: …` on the next line, or alone. The reader mu
 
 **Ids.** In an email or a platform publication, the only ids from `review.json` are finding ids (`F12`). The ids in
 `classes` and `families` and the values of `fix_shape`, `shape`, and `disposition` (`adds_case`, `split_out`) are the
-review's bookkeeping, which mean nothing to the author, and a label the author has to learn makes every comment that
-uses it unreadable on its own: where a `title`, `problem`, `proposed_solution`, or `reason` carries one, reword that
-sentence to say what it stands for, such as the inputs another case would miss or the finding that carries the fix. A
-family's `name` may stand in for that wording only where the author, an issue, or another request already uses it.
-Before each write, search its body, outside code spans and blocks, for those ids and values.
+review's bookkeeping, which mean nothing to the author, as do round numbers (write "my previous review"), and a label
+the author has to learn makes every comment that uses it unreadable on its own: where a `title`, `problem`,
+`proposed_solution`, or `reason` carries one, reword that sentence to say what it stands for, such as the inputs another
+case would miss or the finding that carries the fix. A family's `name` may stand in for that wording only where the
+author, an issue, or another request already uses it. Before each write, search its body, outside code spans and blocks,
+for those ids and values.
 
 ## Findings the change did not make
 
@@ -320,7 +321,10 @@ untouched. Resolution neither approves the request nor dismisses a review.
 
 A finding with `prior_thread` set is a reply in that thread, not a new comment. Its `answer`, where set, is the
 paragraph after the first line, with no lead-in, so the author reads the reply to their question before the finding's
-parts. In draft mode the reply goes into the
+parts. The reply leaves out what the publishing account's earlier comments in the thread already say and the author
+has not disputed, and does not restate the author's own reasoning back to them: an unchanged `problem` or
+`proposed_solution` becomes one sentence that says it still holds, and a deferral the author filed an issue for is
+one line. In draft mode the reply goes into the
 draft too, as each platform reference describes, never as an immediate reply. With no new evidence, skip equivalent
 replies and state changes already satisfied.
 
@@ -373,10 +377,10 @@ empty:
   findings remain that block nothing, a short sentence says so instead of listing them.
 - *Recurring cause*: for each family marked `recurring` with at least two published members, one or two sentences in
   place of the *Shared fixes* sentence of the class those members share: the property the code gets wrong, in the
-  author's terms, every published member by id, and the finding that carries the fix of the cause (the `root_cause` of
-  the entry for `revision.head`), where it is published. It says once that fixing one input at a time leaves the
-  others, and looks forward: it does not retell the author's earlier fixes or link their commits. The members'
-  comments carry no mark of the family, and the sites the sweep checked stay in the ledger.
+  author's terms, every published member whose fix is that cause's by id, and the finding that carries the fix of the
+  cause (the `root_cause` of the entry for `revision.head`), where it is published. It says once that fixing one input
+  at a time leaves the others, and looks forward: it does not retell the author's earlier fixes or link their commits.
+  The members' comments carry no mark of the family, and the sites the sweep checked stay in the ledger.
 - *Open questions*: each `open_questions` entry that no published finding already asks, once, as a question, with why
   its answer can change the result.
 - *Not inline*: the findings that cannot be placed inline, each in the *One finding* form, with the location and the

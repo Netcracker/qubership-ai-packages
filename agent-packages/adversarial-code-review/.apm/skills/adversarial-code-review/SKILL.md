@@ -145,7 +145,9 @@ since. The text of the replies stays in `<work>/notes.json`, which a recheck rea
   thread asks the reviewer something or proposes another scope, such as moving the finding to a follow-up, the finding
   that continues the thread carries the answer in `answer`: yes, no, or what decides it, with the reason, in that
   thread even where another thread holds the same answer. Where this round drops a remedy that an earlier round's
-  `proposed_solution` offered, `problem` says why it no longer holds.
+  `proposed_solution` offered, `problem` says why it no longer holds. Where the fix passed the earlier reproducer and
+  the defect remains for other inputs, the `title` names those inputs as further cases, not as the same defect still
+  there.
 - Distinguish an existing contract from a new restriction, which needs a compatibility check. A promised fix leaves the
   finding open; an accepted scope deferral needs a tracked follow-up and is not a fix.
 - Keep a partial fix with the original finding; assess an independent defect separately.

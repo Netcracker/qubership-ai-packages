@@ -116,6 +116,8 @@ def finding(f):
         out.append(f"- Retest: {f['retest']}")
     if f.get("prior_thread"):
         out.append(f"- Continues: {f['prior_thread']}")
+    if f.get("answer"):
+        out.append(f"- Answer in the thread: {f['answer']}")
     by = f.get("introduced_by") or {}
     if by.get("request") or by.get("commit"):
         out.append(f"- Introduced by: {', '.join(v for v in (by.get('request'), by.get('commit')) if v)}")

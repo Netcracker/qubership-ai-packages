@@ -274,6 +274,12 @@ class RenderLedgerTest(unittest.TestCase):
             {"head": "aaaaaaaaaaaa", "members": ["F4"], "site_verdicts": [{"symbol": "Old.site", "verdict": "wrong"}]}])])
         self.assertNotIn("Sites at", self.ledger(data))
 
+    def test_an_answer_is_printed_after_the_thread_it_continues(self):
+        text = self.ledger(review([finding("F1", "major", prior_thread="https://example.test/t/1",
+                                           answer="No: the reload must keep failing keys out.")]))
+        self.assertIn("- Continues: https://example.test/t/1\n- Answer in the thread: No: the reload must keep failing keys "
+                      "out.\n", text)
+
     def section(self, data, first, count):
         lines = self.ledger(data).splitlines()
         start = next(n for n, line in enumerate(lines) if line.startswith(first))
