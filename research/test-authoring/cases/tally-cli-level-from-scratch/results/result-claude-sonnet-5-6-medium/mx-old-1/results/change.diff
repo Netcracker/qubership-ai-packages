@@ -1,0 +1,100 @@
+diff --git a/README.md b/README.md
+index 5fd3624..1d992d4 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,8 @@
+ # tally
+ 
+ `python -m tally LOG` reads a work log, one `<task> <duration>` per line, where a duration is hours and minutes such as
+-`1h30m` or `45m`, and prints the minutes per task and the total in hours.
++`1h30m`, `2h` or `45m`, and prints the minutes per task and the total in hours. The output is UTF-8 whatever the
++encoding of the terminal or pipe.
+ 
+ Run the tests with `python3 -m unittest discover -s tests -t .`. CI runs them with `PYTHONIOENCODING=ascii`, as its
+ runners have no UTF-8 locale.
+diff --git a/tally/__main__.py b/tally/__main__.py
+index e810f6e..802ae5f 100644
+--- a/tally/__main__.py
++++ b/tally/__main__.py
+@@ -2,4 +2,7 @@ import sys
+ 
+ from tally.cli import main
+ 
++sys.stdout.reconfigure(encoding="utf-8")
++# reconfigure() makes the handler strict unless told otherwise, and an argument that is not UTF-8 must not crash.
++sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+ sys.exit(main())
+diff --git a/tally/parse.py b/tally/parse.py
+index 225e9fd..aa8a798 100644
+--- a/tally/parse.py
++++ b/tally/parse.py
+@@ -2,11 +2,11 @@
+ 
+ import re
+ 
+-_DURATION = re.compile(r"^(?:(\d+)h)?(\d+)m$")
++_DURATION = re.compile(r"^(?=\d)(?:(\d+)h)?(?:(\d+)m)?$")
+ 
+ 
+ def parse_duration(text):
+-    """Return the minutes in a duration such as ``1h30m`` or ``45m``.
++    """Return the minutes in a duration such as ``1h30m``, ``2h`` or ``45m``.
+ 
+     Raises ``ValueError`` for text that is not a duration.
+     """
+@@ -14,7 +14,7 @@ def parse_duration(text):
+     if not match:
+         raise ValueError(f"not a duration: {text!r}")
+     hours, minutes = match.groups()
+-    return int(hours or 0) * 60 + int(minutes)
++    return int(hours or 0) * 60 + int(minutes or 0)
+ 
+ 
+ def parse_line(line):
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index 8f22a4a..7591297 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -20,3 +20,24 @@ class TallyCommandTest(CliTestCase):
+     def test_missing_log_exits_with_1(self):
+         result = self.run_tally("no-such.log")
+         self.assertEqual(result.returncode, 1)
++
++    def test_prints_the_summary_as_utf8_whatever_the_io_encoding(self):
++        path = self.write_log("accents.log", "révision 45m\n")
++        for encoding in ("ascii", "latin-1"):
++            with self.subTest(encoding=encoding):
++                result = self.run_tally(path, env={"PYTHONIOENCODING": encoding})
++                self.assertEqual(result.returncode, 0, result.stderr)
++                self.assertEqual(result.stdout, "révision: 45 min\ntotal ≈ 0.8 h\n".encode("utf-8"))
++
++    def test_prints_errors_as_utf8_whatever_the_io_encoding(self):
++        path = self.write_log("bad-accents.log", "planning bientôt\n")
++        for encoding in ("ascii", "latin-1"):
++            with self.subTest(encoding=encoding):
++                result = self.run_tally(path, env={"PYTHONIOENCODING": encoding})
++                self.assertEqual(result.returncode, 2, result.stderr)
++                self.assertIn("not a duration: 'bientôt'".encode("utf-8"), result.stderr)
++
++    def test_an_argument_that_is_not_utf8_is_escaped_in_the_usage_error(self):
++        result = self.run_tally("week.log", b"\xff")
++        self.assertEqual(result.returncode, 2, result.stderr)
++        self.assertIn(rb"unrecognized arguments: \udcff", result.stderr)
+diff --git a/tests/test_parse.py b/tests/test_parse.py
+new file mode 100644
+index 0000000..5c30cf7
+--- /dev/null
++++ b/tests/test_parse.py
+@@ -0,0 +1,12 @@
++import unittest
++
++from tally.parse import parse_duration
++
++
++class ParseDurationTest(unittest.TestCase):
++    def test_hours_without_minutes_count_as_whole_hours(self):
++        self.assertEqual(parse_duration("2h"), 120)
++
++    def test_a_duration_with_neither_hours_nor_minutes_is_refused(self):
++        with self.assertRaises(ValueError):
++            parse_duration("")
