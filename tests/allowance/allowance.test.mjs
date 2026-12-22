@@ -90,7 +90,7 @@ test('historical round uses recorded dollars and recovers unpriced Codex usage f
     join(home, 'run.txt'),
     'harness: codex\nmodel: gpt-6.3-astra\ncost_usd: n/a\ninput_tokens: 1000000\ncached_input_tokens: 0\noutput_tokens: 0\n',
   )
-  assert.equal(invoke(3, 'budget', '--usd', '9', '--plan', home).plan.known_usd, 9.2)
+  assert.equal(invoke(3, 'budget', '--usd', '9', '--batch', home).batch.known_usd, 9.2)
   writeFileSync(join(home, 'b.run.txt'), 'usage_scope: main session\ncost_usd: n/a\n')
   const r = invoke(1, 'status', '--runs', home, '--usd', '12')
   assert.equal(r.warnings.length, 2)
@@ -277,25 +277,25 @@ test('refreshes stale prices, suppresses fresh lookups and preserves the last go
   assert.deepEqual(JSON.parse(readFileSync(path)), expired)
 })
 
-test('plan totals distinguish unknown costs from a known subtotal and a free run', (t) => {
+test('batch totals distinguish unknown costs from a known subtotal and a free run', (t) => {
   const { home, env } = fixture(t)
   const report = (exit) => {
-    const args = [cliPath, 'budget', '--usd', '10', '--plan', home]
+    const args = [cliPath, 'budget', '--usd', '10', '--batch', home]
     const result = spawnSync(process.execPath, args, { env, encoding: 'utf8' })
     assert.equal(result.status, exit, result.stderr)
     return result.stdout
   }
   const file = join(home, 'run.txt')
   writeFileSync(file, 'model: opus\ncost_usd: 0\n')
-  assert.match(report(0), /^Plan \$0\.0000$/m)
+  assert.match(report(0), /^Batch \$0\.0000$/m)
   writeFileSync(file, 'model: opus\ncost_usd: n/a\n')
   const unknown = report(1)
-  assert.match(unknown, /planned unknown after plan unknown/)
-  assert.match(unknown, /^Plan unknown$/m)
+  assert.match(unknown, /planned unknown after batch unknown/)
+  assert.match(unknown, /^Batch unknown$/m)
   writeFileSync(join(home, 'other.run.txt'), 'model: sonnet\ncost_usd: 3\n')
   const mixed = report(1)
-  assert.match(mixed, /planned incomplete, known cost \$3\.0000 after plan unknown/)
-  assert.match(mixed, /^Plan incomplete, known cost \$3\.0000$/m)
+  assert.match(mixed, /planned incomplete, known cost \$3\.0000 after batch unknown/)
+  assert.match(mixed, /^Batch incomplete, known cost \$3\.0000$/m)
 })
 
 test('a dollar-only plan does not require calibration of unrelated models', (t) => {
@@ -357,10 +357,10 @@ test('a legacy Claude breakdown supplies model and tokens without charging the t
     join(home, 'run.txt'),
     'cost_usd: 2.00\nclaude-opus-5-5: cost_usd 2.00, input 2, output 8, cache_read 20, cache_write 5\n',
   )
-  const result = invoke(0, 'budget', '--claude', '1%', '--weekly', 'claude-opus-5-5=200', '--plan', home)
+  const result = invoke(0, 'budget', '--claude', '1%', '--weekly', 'claude-opus-5-5=200', '--batch', home)
   assert.equal(result.limits.claude.after, 0)
-  assert.equal(result.plan.models[0].tokens, 35)
-  assert.equal(result.plan.models[0].attempts, 1)
+  assert.equal(result.batch.models[0].tokens, 35)
+  assert.equal(result.batch.models[0].attempts, 1)
 })
 
 test('a direct Claude command preserves output and exit status and charges reported dollars', (t) => {
@@ -448,9 +448,10 @@ test('a missing transcript can be archived with a warning', (t) => {
   writeFileSync(join(folder, 'test.jsonl'), '')
   invoke(0, 'start', '--usd', '10')
   rmSync(join(folder, 'test.jsonl'))
-  const r = invoke(1, 'stop')
-  assert.equal(r.fits, null)
-  assert.equal(invoke(0, 'history')[0].warnings.length, 1)
+  const r = invoke(0, 'stop')
+  assert.deepEqual(r.incomplete, ['Missing transcript for claude:test'])
+  assert.equal(r.warnings.length, 0)
+  assert.deepEqual(invoke(0, 'history')[0].incomplete, ['Missing transcript for claude:test'])
 })
 
 test('Priors plans map aliases, flag provisional models and respect explicit rates', (t) => {
@@ -664,7 +665,7 @@ test('Antigravity estimates use one preliminary Neon pool per Google AI plan', (
 test('a historical Antigravity round charges the Gemini pool using recorded dollars', (t) => {
   const { home, invoke } = fixture(t)
   writeFileSync(join(home, 'run.txt'), 'harness: agy\nmodel: gemini-4-neon\ncost_usd: 2\n')
-  const r = invoke(3, 'budget', '--gemini', '1%', '--gemini-plan', 'google-ai-pro', '--plan', home)
+  const r = invoke(3, 'budget', '--gemini', '1%', '--gemini-plan', 'google-ai-pro', '--batch', home)
   assert.equal(r.limits.gemini.planned, 200 / 103.83)
 })
 
@@ -907,7 +908,8 @@ test('a named task separates recorded costs from pending estimates and sorts by 
   invoke(0, 'settle', ...task, '--attempt', first.attempt, '--actual', 'opus=1')
   invoke(0, ...reserve)
   const r = invoke(0, 'status', ...task, '--tree')
-  assert.equal(r.known_usd, 3)
+  assert.equal(r.known_usd, 1)
+  assert.equal(r.committed_usd, 3)
   assert.deepEqual(
     r.tree.children.map((c) => [c.title, c.known_usd]),
     [
@@ -937,35 +939,6 @@ test('missing model pricing leaves the known branches visible with an incomplete
   assert.match(text.stderr, /Unknown cost for claude-missing/)
   assert.match(text.stdout, /[+] unknown/)
   assert.match(r.warnings[0], /Unknown cost/)
-})
-
-test('an existing root-only Codex budget never charges previous child usage on upgrade', (t) => {
-  const { home, env, invoke } = fixture(t)
-  const parent = '11111111-1111-1111-1111-111111111111'
-  const child = '22222222-2222-2222-2222-222222222222'
-  env.CODEX_THREAD_ID = parent
-  for (const key of [parent, child]) {
-    rollout(home, key, 'prolite')
-    writeFileSync(
-      join(home, '.codex/sessions', 'rollout-test-' + key + '.jsonl'),
-      JSON.stringify({
-        type: 'token_usage_record',
-        payload: { model: 'gpt-6.2-sol', usage: { input_tokens: 100000, output_tokens: 0 } },
-      }),
-    )
-  }
-  invoke(0, 'start', '--usd', '0.1')
-  const ledger = new DatabaseSync(join(home, 'tasks.sqlite'))
-  ledger.exec("UPDATE tasks SET data=json_remove(data,'$.bySource')")
-  ledger.close()
-  const db = new DatabaseSync(join(home, '.codex/state_5.sqlite'))
-  db.exec(`CREATE TABLE threads(id,agent_path,name,agent_nickname);
- CREATE TABLE thread_spawn_edges(parent_thread_id,child_thread_id);
- INSERT INTO thread_spawn_edges VALUES ('${parent}','${child}');`)
-  db.close()
-  assert.equal(invoke(0, 'status').known_usd, 0)
-  assert.equal(invoke(0, 'status', '--tree').tree, null)
-  assert.equal(invoke(0, 'status', '--total', '--tree').known_usd, 0.4)
 })
 
 test('an unpriced model refreshes the catalog after a minute and a priced model only after a day', async (t) => {
@@ -1071,4 +1044,108 @@ test('a reservation does not hold the ledger lock while it reads the transcripts
   }
   writeFileSync(transcript, '')
   assert.equal(await exit, 0)
+})
+
+const opus6 = 'claude-opus-5-6'
+const opus6Price = `${opus6}=input:5,cache_read:0.5,output:25`
+
+function claudeSession(home, env, model, tokens) {
+  env.CLAUDE_CODE_SESSION_ID = 'test'
+  const folder = join(home, '.claude/projects/work')
+  mkdirSync(folder, { recursive: true })
+  const file = join(folder, 'test.jsonl')
+  const write = (m, n) =>
+    writeFileSync(
+      file,
+      m ? JSON.stringify({ type: 'assistant', message: { id: 'a', model: m, usage: { input_tokens: n, output_tokens: 0 } } }) : '',
+    )
+  write(model, tokens)
+  return { file, write }
+}
+
+test('a price given on the command line lets a budget count a model the catalog does not list', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, opus6, 100000)
+  assert.match(invoke(1, 'start', '--usd', '10').warnings[0], /Unknown cost for claude-opus-5-6/)
+  invoke(0, 'start', '--usd', '10', '--default-estimate', opus6 + '=1', '--price', opus6Price)
+  assert.equal(invoke(0, 'status').known_usd, 0)
+  const run = invoke(0, 'reserve', '--model', opus6, '--case-dir', home)
+  assert.equal(run.usd, 1)
+  invoke(0, 'settle', '--attempt', run.attempt, '--actual', opus6 + '=0.5')
+  assert.equal(invoke(0, 'status').known_usd, 0.5)
+})
+
+test('extend --price prices a model that appears after the budget started', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const session = claudeSession(home, env, null)
+  invoke(0, 'start', '--usd', '10')
+  session.write(opus6, 100000)
+  assert.match(invoke(1, 'status').warnings[0], /Unknown cost for claude-opus-5-6/)
+  invoke(2, 'status', '--price', opus6Price)
+  invoke(0, 'extend', '--price', opus6Price)
+  assert.equal(invoke(0, 'status').known_usd, 0.5)
+})
+
+test('a price states every field it sets in USD per million tokens and no other', (t) => {
+  const { invoke } = fixture(t)
+  for (const bad of [
+    opus6 + '=input:5,output:25',
+    opus6 + '=input:5,cache_read:0.5,output:25,speed:1',
+    opus6 + '=input:5,cache_read:0.5,output:25,output:30',
+    opus6 + '=input:5,cache_read:0.5,output:0',
+    opus6 + '=5,0.5,25',
+    'gemini-4-neon=input:3,cache_read:0.15,output:15',
+  ])
+    invoke(2, 'budget', '--usd', '10', '--price', bad)
+})
+
+test('a price leaves an unset cache write unknown, not free', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, opus6, 0)
+  writeFileSync(
+    join(home, '.claude/projects/work/test.jsonl'),
+    JSON.stringify({
+      type: 'assistant',
+      message: { id: 'a', model: opus6, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 1000 } },
+    }),
+  )
+  assert.match(invoke(1, 'start', '--usd', '10', '--price', opus6Price).warnings[0], /Unknown cost for claude-opus-5-6/)
+  const priced = opus6Price + ',cache_write:6.25'
+  assert.deepEqual(invoke(0, 'start', '--usd', '10', '--price', priced).warnings, [])
+})
+
+test('stop and settle --actual finish when a transcript cannot be read and report the total as incomplete', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const session = claudeSession(home, env, null)
+  invoke(0, 'start', '--usd', '10', '--default-estimate', 'opus=1')
+  const run = invoke(0, 'reserve', '--model', 'opus', '--case-dir', home)
+  writeFileSync(session.file, 'not json\n{}\n')
+  const settled = invoke(0, 'settle', '--attempt', run.attempt, '--actual', 'opus=0.5')
+  assert.match(settled.incomplete[0], /^Transcripts unreadable: Invalid JSON/)
+  assert.equal(settled.known_usd, 0.5)
+  const stopped = invoke(0, 'stop')
+  assert.match(stopped.incomplete[0], /^Transcripts unreadable/)
+  assert.match(invoke(0, 'history')[0].incomplete[0], /^Transcripts unreadable/)
+  const text = spawnSync(process.execPath, [cliPath, 'history'], { env, encoding: 'utf8' })
+  assert.match(text.stdout, /^Incomplete spend: Transcripts unreadable/m)
+})
+
+test('a Codex run that records only its main session settles as a lower bound', (t) => {
+  const { env, home, invoke } = fixture(t)
+  const model = 'gpt-6.2-sol'
+  invoke(0, 'start', ...task, '--usd', '1', '--default-estimate', model + '=0.5')
+  const run = invoke(0, 'reserve', ...task, '--model', model, '--case-dir', home)
+  const turns = [{ input_tokens: 100000, cached_input_tokens: 0, output_tokens: 0 }]
+  const args = [cliPath, 'settle', ...task, '--attempt', run.attempt, '--receipt']
+  const result = spawnSync(process.execPath, args, {
+    env,
+    input: JSON.stringify({ provider: 'codex', model, turns, main_only: true }),
+    encoding: 'utf8',
+  })
+  assert.equal(result.status, 0, result.stderr)
+  const status = invoke(0, 'status', ...task)
+  assert.deepEqual(status.pending, [])
+  assert.equal(status.models[0].lower_bound, true)
+  const text = spawnSync(process.execPath, [cliPath, 'status', ...task], { env, encoding: 'utf8' })
+  assert.match(text.stdout, /^gpt-6\.2-sol lower bound: usage of its subagents is not included$/m)
 })

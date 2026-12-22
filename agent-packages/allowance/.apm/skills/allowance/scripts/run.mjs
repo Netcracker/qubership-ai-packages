@@ -11,11 +11,11 @@ export function receipt(data, model) {
     if (!Number.isFinite(data.usd) || data.usd < 0) throw Error('Invalid Claude receipt')
     return [{ provider: 'claude', model: data.model || model, usd: data.usd, tokens: data.tokens ?? null }]
   }
-  if (data.main_only) throw Error('Runner records main session only. Verify child usage before settling')
   if (!data.turns?.length || !data.turns.some((u) => u.input_tokens || u.output_tokens)) {
     throw Error('No Codex usage')
   }
-  return data.turns.map((u) => ({ ...usage(data.model || model, u), aggregate: true }))
+  // A review or fixtures run records only the main session, so its cost is a lower bound.
+  return data.turns.map((u) => ({ ...usage(data.model || model, u), aggregate: true, lower_bound: !!data.main_only }))
 }
 
 export function execute(cmd, model) {

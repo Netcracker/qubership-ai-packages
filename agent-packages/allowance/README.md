@@ -26,9 +26,7 @@ Unknown plans or rates leave the percentage unknown. The tree shows each session
 and share of known USD. Sibling branches appear in descending cost order. A branch subtotal includes
 all descendants. In JSON, each node in `tree` pairs `known_usd` with `share_percent` for its own work and
 `subtree_usd` with `subtree_share_percent` for the whole branch.
-An active budget groups isolated runs and pending reservations separately. For a budget started before this
-version, per-session baselines may be missing. Older native Codex budgets still track the root only. Use
-`--total --tree` for a transcript breakdown instead.
+An active budget groups isolated runs and pending reservations separately.
 
 Names come from local T3 titles, Claude custom titles and subagent metadata, or Codex thread names
 and agent paths. The CLI uses identifiers when labels are missing. Native Codex child discovery depends
@@ -47,7 +45,7 @@ allowance budget --claude 1% --weekly sonnet=4000 --weekly opus=2000 --weekly fa
   --estimate sonnet=20 --estimate opus=10
 ```
 
-The two estimates spend 0.5 percentage points each. Replace the estimates with `--plan DIR` to price one repeat of a
+The two estimates spend 0.5 percentage points each. Replace the estimates with `--batch DIR` to price one repeat of a
 historical round. The report estimates how many identical rounds fit across all limits. Use a directory with one copy of
 each run.txt or NAME.run.txt. Include retries and grading separately if they are outside it. Recorded dollars take
 precedence. For missing Codex costs, the CLI uses aggregate input, cached input, and output counts at short-context
@@ -131,10 +129,25 @@ A failure before launch releases the reservation. A complete receipt replaces th
 exit. Codex turns can combine several requests, so the CLI estimates their cost at standard short-context rates.
 If usage is incomplete or settlement fails, the reservation stays pending. The runner keeps the case output.
 
-Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. Each attempt needs
-manual settlement even if it succeeded and started no children. Use `allowance status` to find the attempt ID.
-Verify the main session and any child costs, then run `allowance settle --attempt ID --actual MODEL=USD` with
-their combined cost before `allowance stop`. Leave the reservation pending if you cannot verify the total.
+Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. The runner settles
+such an attempt at the main session's cost and the report marks the model as a lower bound: the usage of its subagents
+is not included. Where the subagents' cost matters, read it from their sessions separately.
+
+## Price a model the catalog does not list
+
+Usage of a model without a price in the bundled table or the models.dev catalog is unknown, not zero: `start` and
+`reserve` refuse a session that used one. Give its price in USD per million tokens, with the same fields the catalog
+carries:
+
+```sh
+allowance start --usd 10 --price claude-opus-5-6=input:5,cache_read:0.5,output:25,cache_write:6.25
+allowance extend --price claude-opus-5-6=input:5,cache_read:0.5,output:25
+```
+
+`input`, `cache_read` and `output` are required. `cache_write` is the five-minute cache write, and `cache_write_long`
+the one-hour write. A field you leave out stays unknown, so a session that wrote to the cache with no `cache_write`
+price is still reported as unknown. The CLI never fills a price in. A budget keeps the prices it started with, and
+`extend --price` adds or replaces them. `status` and `budget` without an active budget accept `--price` too.
 
 ## Track work
 
@@ -156,6 +169,11 @@ prefers the local T3 subtree, then Claude with local subagents, then the current
 ~/.t3/userdata/statev2.sqlite. Remote, migrated, deleted, and unrelated sessions may be absent. A T3 child inherits its
 ancestor's budget for status, estimates and reservations. Start, extend and stop budgets in the owning thread.
 Overlapping budgets on one ancestry chain are refused. Siblings can have separate budgets.
+
+`stop` and `settle --actual` finish even when a transcript cannot be read, such as a deleted file or a corrupt line.
+The report then lists the reason under `incomplete` (`Incomplete spend:` in text), and the total counts only what the
+ledger and the readable transcripts hold. `known_usd` is recorded spend and `committed_usd` adds the estimates of
+pending reservations.
 
 Use `budget` without caps to check an active task. Explicit caps create a hypothetical plan. A budget compares
 each provider separately and applies any global dollar cap across both. Limits are advisory outside the integrated

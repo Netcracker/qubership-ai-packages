@@ -256,14 +256,14 @@ export function detectPlan(provider, scope, plans) {
   }
 }
 
-export function transcripts(scope, warnings, plans = new Map(), labels, legacyRoot = false) {
+export function transcripts(scope, warnings, plans = new Map(), labels) {
   const match = /^(t3|codex|claude):(.+)$/.exec(scope)
   if (!match) throw Error('Expected t3:ID, codex:ID or claude:ID')
   const [, driver, key] = match
   const sessions =
     driver === 't3'
       ? tree(key)
-      : driver === 'codex' && !legacyRoot
+      : driver === 'codex'
         ? codexSessions(key, warnings)
         : [{ driver, key, id: scope }]
   const visited = new Set()

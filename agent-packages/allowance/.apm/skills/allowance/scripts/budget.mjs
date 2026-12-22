@@ -22,6 +22,33 @@ export function estimates(values = []) {
   })
 }
 
+const priceFields = ['input', 'cache_read', 'output', 'cache_write', 'cache_write_long']
+const priceForm =
+  'Expected MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]] in USD per million tokens'
+
+// A user-supplied price for a model the catalog does not list, in the order `price` reads: fresh input, cache read,
+// output, five-minute cache write, one-hour cache write. A field left out stays unknown, so a session that used it
+// is reported as unknown, not as free.
+export function prices(values = []) {
+  const rates = {}
+  for (const pair of values) {
+    const at = pair.indexOf('=')
+    const model = pair.slice(0, at)
+    if (at < 1 || !/^(claude-|gpt-)/.test(model)) throw Error(priceForm)
+    if (Object.hasOwn(rates, model)) throw Error('Price for ' + model + ' given twice')
+    const given = {}
+    for (const field of pair.slice(at + 1).split(',')) {
+      const [key, value, ...extra] = field.split(':')
+      if (!priceFields.includes(key) || extra.length || value === undefined || Object.hasOwn(given, key))
+        throw Error(priceForm)
+      given[key] = amount(value)
+    }
+    for (const key of ['input', 'cache_read', 'output']) if (!given[key]) throw Error(priceForm)
+    rates[model] = priceFields.map((key) => given[key] ?? null)
+  }
+  return rates
+}
+
 export function summarize(rows, rates, warnings, baseline = []) {
   const totals = new Map()
   for (const row of rows) {
@@ -30,6 +57,7 @@ export function summarize(rows, rates, warnings, baseline = []) {
     const total = totals.get(key) ?? { provider, model, tokens: 0, usd: 0 }
     if (row.attempts) total.attempts = (total.attempts ?? 0) + row.attempts
     if (row.basis) total.basis = row.basis
+    if (row.lower_bound) total.lower_bound = true
     if (row.aggregate) total.basis = 'standard short-context estimate from aggregate tokens'
     const usd = parts ? price(rates, model, parts, row.aggregate) : row.usd
     const tokens = parts ? parts.reduce((a, b) => a + b) : row.tokens
@@ -128,7 +156,7 @@ export function evaluate(spent, planned, caps, weekly, warnings, sources = {}) {
   }
   return {
     ...spent,
-    plan: planned,
+    batch: planned,
     full_repeats: warnings.size || !Number.isSafeInteger(repeats) ? null : fits ? repeats : 0,
     limits,
     alternatives: warnings.size ? {} : alternatives,

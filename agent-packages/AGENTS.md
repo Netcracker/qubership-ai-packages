@@ -54,8 +54,9 @@ uses stay as commands in `SKILL.md`. A job that needs a third-party parser says 
 The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
 `node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
 A script that needs a built-in only a newer Node has promises that Node, and its suite runs from `make test`
-instead of `make test-node`: the `allowance` skill needs `node:sqlite`, promises Node 24 or later, and splits its
-1500 lines over several `.mjs` files that import each other.
+instead of `make test-node`: the `allowance` skill needs `node:sqlite` and promises Node 24 or later. A script too
+large for one file may split over several `.mjs` files in its `scripts/` directory that import each other; the
+imports of every file stay within Node's built-in modules, and the suite still starts from one entry point.
 
 ## Testing a skill against its cases
 
@@ -80,7 +81,7 @@ into every consumer's `apm_modules/`.
   class, `sol-high/` for `gpt-6.2-sol`, or `results/<out name>-sol-high/` for a fixture case, and `<out name>.run.txt`,
   or `run.txt` for a fixture or review case, records turns as `n/a` and a cost estimated at list price, or `n/a` for a
   model the runner does not price. See [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
-- **For budgeted evals**, use `budget --plan DIR` from the `allowance` skill on a comparable round
+- **For budgeted evals**, use `budget --batch DIR` from the `allowance` skill on a comparable round
   when its directory contains one copy of each planned run's metrics. Include the grading runs and the retries that
   the case's `README.md` describes.
   Run `scripts/run_skill_case.py` directly. It reserves each case automatically, including parallel launches;
@@ -89,9 +90,8 @@ into every consumer's `apm_modules/`.
   Pass `--allowance-usd N` when the user gives an amount, or when the runner refuses a launch because the case history,
   the sibling cases, and the budget's `--default-estimate` give no estimate; base N on the cost of a comparable run.
   Keep budgets out of eval prompts.
-  Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. Even after success,
-  check for child usage and settle each pending attempt with `settle --attempt ID --actual MODEL=USD` before `stop`.
-  Include any child costs in the total. Leave the reservation pending if you cannot verify the total.
+  Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. The runner settles
+  them at that cost and the report marks the model as a lower bound, so no step is owed.
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`; a change to the package's trigger under `.apm/instructions/` re-runs
   the cases whose `## Skill parts` name the trigger. The frontmatter and the text above the first numbered section count

@@ -7,20 +7,21 @@ import { randomUUID } from 'node:crypto'
 import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs'
 import { planRates } from './plans.mjs'
 import { catalog } from './prices.mjs'
-import { amount, estimates, evaluate, providerOf, summarize } from './budget.mjs'
+import { amount, estimates, evaluate, prices, providerOf, summarize } from './budget.mjs'
 import { breakdown, displayTree, sourceBaseline } from './breakdown.mjs'
 import { ledger } from './ledger.mjs'
 import { execute, receipt } from './run.mjs'
 
 const help = `allowance status [--tree] [--total] [--session provider:id | --runs DIR] [--usd N]
-allowance budget [P% | --claude P% --codex P%] [--usd N] [--plan DIR] [--estimate MODEL=USD ...]
+allowance budget [P% | --claude P% --codex P%] [--usd N] [--batch DIR] [--estimate MODEL=USD ...]
 allowance budget --gemini P% --gemini-plan NAME --estimate gemini-4-neon=USD
 allowance start P% (each detected or calibrated provider)
-allowance start [--default-estimate MODEL=USD ...] --claude P% | --codex P% | --usd N (combine limits as needed)
-allowance extend --claude P% | --codex P% | --usd N
+allowance start [--default-estimate MODEL=USD ...] [--price MODEL=...] --claude P% | --codex P% | --usd N (combine limits as needed)
+allowance extend --claude P% | --codex P% | --usd N | --price MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]]
 allowance run --estimate MODEL=USD -- python3 scripts/run_skill_case.py ...
 allowance settle --attempt ID --actual MODEL=USD
 allowance stop | history
+--price gives USD per million tokens for a model the catalog does not price; input, cache_read and output are required.
 Options: --claude-plan NAME, --codex-plan NAME, --weekly MODEL=USD (repeatable), --claude-weekly-usd N, --codex-weekly-usd N,
          --session t3:ID|claude:ID|codex:ID|task:NAME, --offline, --json`
 
@@ -45,14 +46,15 @@ function display(result, json) {
       'tokens',
       ...(r.attempts ? [r.attempts, 'runs'] : []),
     )
-  console.log(
-    result.pending?.length ? 'Including reservations:' : 'Known API equivalent:',
-    money(result.known_usd),
-  )
-  for (const r of [...result.models, ...result.plan.models]) if (r.basis) console.log(r.model, r.basis)
-  let planCost = money(result.plan.known_usd)
-  if (result.plan.models.some((m) => m.usd == null))
-    planCost = result.plan.known_usd ? 'incomplete, known cost ' + planCost : 'unknown'
+  console.log('Known API equivalent:', money(result.known_usd))
+  if (result.pending?.length) console.log('Including reservations:', money(result.committed_usd))
+  for (const r of result.models)
+    if (r.lower_bound) console.log(r.model, 'lower bound: usage of its subagents is not included')
+  for (const w of result.incomplete ?? []) console.log('Incomplete spend:', w)
+  for (const r of [...result.models, ...result.batch.models]) if (r.basis) console.log(r.model, r.basis)
+  let batchCost = money(result.batch.known_usd)
+  if (result.batch.models.some((m) => m.usd == null))
+    batchCost = result.batch.known_usd ? 'incomplete, known cost ' + batchCost : 'unknown'
   for (const [key, l] of Object.entries(result.limits)) {
     const fmt = key === 'usd' ? money : percentage
     console.log(
@@ -61,8 +63,8 @@ function display(result, json) {
       'used',
       ...(l.cap == null ? [] : ['of', fmt(l.cap), 'remaining', fmt(l.remaining)]),
     )
-    if (l.planned != null && result.plan.models.length && l.cap != null)
-      console.log('  planned', key === 'usd' ? planCost : fmt(l.planned), 'after plan', fmt(l.after))
+    if (l.planned != null && result.batch.models.length && l.cap != null)
+      console.log('  planned', key === 'usd' ? batchCost : fmt(l.planned), 'after batch', fmt(l.after))
   }
   if (Object.keys(result.priors ?? {}).length) {
     console.log(
@@ -83,7 +85,7 @@ function display(result, json) {
     )
   }
   for (const a of result.pending ?? []) console.log('Reserved', a.id, a.model, money(a.usd))
-  if (result.plan.models.length) console.log('Plan', planCost)
+  if (result.batch.models.length) console.log('Batch', batchCost)
   if (result.full_repeats != null) console.log('Complete batches affordable:', result.full_repeats)
   if (result.fits != null) console.log(result.fits ? 'Within budget' : 'OVER BUDGET')
   for (const w of result.warnings) console.error('Warning:', w)
@@ -158,7 +160,6 @@ async function main() {
   if (
     ![
       'status',
-      'report',
       'budget',
       'start',
       'extend',
@@ -181,7 +182,8 @@ async function main() {
     options: {
       session: string,
       runs: string,
-      plan: string,
+      batch: string,
+      price: list,
       estimate: list,
       weekly: list,
       usd: string,
@@ -228,12 +230,14 @@ async function main() {
   const usePlans = Object.keys(selected).length > 0
   const caps = limits(a)
   const hasCaps = Object.keys(caps).length > 0
-  if (['start', 'extend'].includes(command) && !hasCaps) throw Error('Supply a budget')
-  if (a.runs && (a.session || !['report', 'status'].includes(command)))
-    throw Error('Use --runs alone with status or report')
+  if (['start', 'extend'].includes(command) && !hasCaps && !(command === 'extend' && a.price))
+    throw Error('Supply a budget')
+  if (a.price && !['start', 'extend', 'status', 'budget'].includes(command))
+    throw Error('Use --price with start, extend, status or budget')
+  if (a.runs && (a.session || command !== 'status')) throw Error('Use --runs alone with status')
   if (command !== 'run' && cmd.length) throw Error('Only run accepts a command')
   if (command === 'run') {
-    if (!cmd.length || a.estimate?.length !== 1 || a.plan || hasCaps)
+    if (!cmd.length || a.estimate?.length !== 1 || a.batch || hasCaps)
       throw Error('run requires one --estimate and a command')
     const cli = basename(cmd[0])
     const [estimate] = estimates(a.estimate)
@@ -259,9 +263,9 @@ async function main() {
   if (a.session && command === 'budget' && hasCaps)
     throw Error('Use an active session or standalone limits, not both')
   if (a['default-estimate'] && command !== 'start') throw Error('Use --default-estimate with start')
-  if (command === 'reserve' && (!a.model || !a['case-dir'] || hasCaps || a.plan))
+  if (command === 'reserve' && (!a.model || !a['case-dir'] || hasCaps || a.batch))
     throw Error('Expected --model and --case-dir')
-  if ((a.plan || a.estimate) && !['budget', 'run', 'reserve'].includes(command))
+  if ((a.batch || a.estimate) && !['budget', 'run', 'reserve'].includes(command))
     throw Error('Use budget for estimates')
   if (a.tree && (command !== 'status' || a.runs || hasCaps))
     throw Error('Use status --tree for session costs')
@@ -271,10 +275,12 @@ async function main() {
   let scope = standalone ? null : (a.session ?? current())
   if (scope?.startsWith('task:') && !scope.slice(5)) throw Error('Name the task')
   const store = a.total || !scope ? null : ledger(folder, command === 'start')
-  if (store && !a.receipt && ['status', 'report', 'budget', 'run', 'reserve', 'settle'].includes(command)) {
+  if (store && !a.receipt && ['status', 'budget', 'run', 'reserve', 'settle'].includes(command)) {
     scope = budgetOwner(scope, store.activeScopes())
   }
   const active = store?.get(scope)
+  if (a.price && active && command !== 'extend')
+    throw Error('Active budget uses pinned rates. Use extend --price.')
   if (command === 'reserve' && !active) {
     if (scope.startsWith('t3:')) return console.log('null')
     throw Error('No active budget')
@@ -289,7 +295,7 @@ async function main() {
     else for (const result of history) display(result, false)
     return
   }
-  if (!active && !standalone && !['start', 'status', 'report'].includes(command))
+  if (!active && !standalone && !['start', 'status'].includes(command))
     throw Error('No active budget')
   if (command === 'start' && active) throw Error('Budget already active')
   if (
@@ -305,10 +311,21 @@ async function main() {
   const warnings = new Set()
   const plans = new Map()
   const labels = a.tree ? new Map() : undefined
-  const legacyRoot = active && !active.bySource && scope.startsWith('codex:')
   const admitting = command === 'reserve' || command === 'run'
-  const readTranscript = () =>
-    !scope || scope.startsWith('task:') ? [] : transcripts(scope, warnings, plans, labels, legacyRoot)
+  // A budget is stopped, or a run settled by hand, even when the session's transcripts cannot be read: the amount is
+  // then the caller's, and the report says the total is incomplete.
+  const finishing = command === 'stop' || command === 'settle'
+  const incomplete = []
+  const readTranscript = () => {
+    if (!scope || scope.startsWith('task:')) return []
+    try {
+      return transcripts(scope, warnings, plans, labels)
+    } catch (e) {
+      if (!finishing) throw e
+      incomplete.push('Transcripts unreadable: ' + e.message)
+      return []
+    }
+  }
   // What a settlement or another reservation changes in the ledger; compared under the lock to see whether a read taken
   // before it is still current.
   const ledgerStamp = (task) => JSON.stringify([task?.pending.map((r) => r.id), task?.receipts.length])
@@ -329,9 +346,9 @@ async function main() {
       })
     if (plan.length !== 1 || plan[0].model !== a.model) throw Error('Estimate must match the requested model')
   }
-  if (a.plan) {
-    const past = runs(a.plan, warnings)
-    if (!past.length) throw Error('No run metrics in ' + a.plan)
+  if (a.batch) {
+    const past = runs(a.batch, warnings)
+    if (!past.length) throw Error('No run metrics in ' + a.batch)
     plan.push(...past)
   }
   const manual = active?.weekly ?? calibration(a)
@@ -354,15 +371,18 @@ async function main() {
     if (skipped.length === 2)
       throw Error('No subscription detected. Supply --claude-plan, --codex-plan or a weekly USD calibration.')
   }
-  const rates =
-    active?.rates ??
-    (rows.concat(plan).some((r) => r.parts) || command === 'start'
-      ? await catalog(
-          folder,
-          a.offline || process.env.ALLOWANCE_OFFLINE === '1',
-          rows.concat(plan).map((r) => r.model),
-        )
-      : {})
+  const supplied = prices(a.price)
+  const rates = {
+    ...(active?.rates ??
+      (rows.concat(plan).some((r) => r.parts) || command === 'start'
+        ? await catalog(
+            folder,
+            a.offline || process.env.ALLOWANCE_OFFLINE === '1',
+            rows.concat(plan).map((r) => r.model).filter((model) => !supplied[model]),
+          )
+        : {})),
+    ...supplied,
+  }
   const { weekly, sources: extraSources } = Object.keys(selected).length
     ? await planRates(folder, a.offline || process.env.ALLOWANCE_OFFLINE === '1', selected, manual)
     : { weekly: manual, sources: {} }
@@ -391,6 +411,7 @@ async function main() {
     }
     if (command === 'extend') {
       for (const [k, n] of Object.entries(caps)) task.caps[k] = (task.caps[k] ?? 0) + n
+      Object.assign(task.rates, supplied)
     }
     if (command === 'settle') {
       if (!task.pending.some((r) => r.id === a.attempt) || !a.actual)
@@ -410,6 +431,10 @@ async function main() {
     if (admitting) rows = early && early.stamp === ledgerStamp(task) ? early.rows : readTranscript()
     const reserved = task?.pending ?? []
     const spent = summarize(rows.concat(task?.receipts ?? [], reserved), rates, warnings, task?.baseline)
+    if (finishing) {
+      incomplete.push(...warnings)
+      warnings.clear()
+    }
     const planned = summarize(plan, rates, warnings)
     const result = evaluate(spent, planned, task?.caps ?? caps, weekly, warnings, sources)
     if (scope) result.scope = scope
@@ -417,22 +442,24 @@ async function main() {
     result.skipped_providers = skipped
     if (a.tree) {
       result.tree =
-        legacyRoot || (task?.baseline.length && !task.bySource)
-          ? null
-          : breakdown(
-              scope,
-              rows.concat(
-                task?.receipts ?? [],
-                reserved.map((r) => ({ ...r, source: 'pending' })),
-              ),
-              labels,
-              rates,
-              task?.bySource,
-              spent.known_usd,
-            )
+        breakdown(
+          scope,
+          rows.concat(
+            task?.receipts ?? [],
+            reserved.map((r) => ({ ...r, source: 'pending' })),
+          ),
+          labels,
+          rates,
+          task?.bySource,
+          spent.known_usd,
+        )
     }
     result.priors = sources
     result.pending = [...reserved]
+    if (incomplete.length) result.incomplete = [...new Set(incomplete)]
+    // known_usd is recorded spend only; the estimates of pending reservations are counted in committed_usd.
+    result.committed_usd = result.known_usd
+    result.known_usd -= reserved.reduce((sum, r) => sum + r.usd, 0)
     if (task) result.started = task.started
     if (admitting && result.fits) {
       task.pending.push({ ...plan[0], id: pending })
@@ -441,7 +468,7 @@ async function main() {
     if (warnings.size && ['start', 'extend'].includes(command))
       console.error('Budget unchanged due to incomplete accounting')
     if ([...warnings].some((w) => w.startsWith('Unknown cost for ')) && ['start', 'extend', 'reserve', 'run'].includes(command))
-      console.error('A model without a price makes the session total incomplete. A budget started with --session task:NAME counts only its own launches and needs no price.')
+      console.error('A model without a price makes the session total incomplete. Give its price with --price MODEL=input:N,cache_read:N,output:N (USD per million tokens), or start the budget with --session task:NAME, which counts only its own launches and needs no price.')
     if (command === 'stop') task.report = { ...result, stopped: new Date().toISOString() }
     display(result, a.json)
     if (warnings.size) process.exitCode = 1

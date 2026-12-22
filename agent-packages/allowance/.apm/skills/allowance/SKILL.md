@@ -32,6 +32,11 @@ For budgeted work in Claude Code or Codex:
    percentage point and `extend --usd 10` adds $10. Use `stop` to archive a budget you started, after you settle
    each finished pending run whose cost you verified with `settle --attempt ID --actual MODEL=USD`: `stop` refuses
    while one is pending. If you cannot verify a cost, leave that run pending, keep the budget open, and report it.
+   `stop` and `settle --actual` also work when a transcript cannot be read: the report then lists the reason as
+   incomplete, so tell the user that the total is a lower bound.
+4. A model with no price makes `start` and `reserve` refuse. Ask the user for its price per million tokens and pass it
+   as `start --price MODEL=input:N,cache_read:N,output:N` (`extend --price` on an active budget). Never supply a price
+   yourself.
 
 To reserve an isolated CLI call outside the tracked transcripts, use `run --estimate MODEL=USD -- COMMAND`
 with `claude -p --model MODEL --output-format json`, `codex exec --model MODEL --json`, or a command that runs

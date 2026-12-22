@@ -1549,7 +1549,7 @@ class RunSkillCaseTest(unittest.TestCase):
         os.environ.update(HOME=str(home), CLAUDE_CONFIG_DIR=str(self.tmp / "config"))
         self.allowance("start", "--usd", "1", scope="t3:owner")
 
-    def test_a_codex_review_or_fixtures_run_stays_pending_until_its_child_usage_is_checked(self):
+    def test_a_codex_review_or_fixtures_run_settles_at_the_main_session_cost_as_a_lower_bound(self):
         write(self.case / "files/input.txt", "before\n")
         self.allowance("start", "--usd", "1", "--default-estimate", "gpt-6.2-sol=1")
 
@@ -1557,7 +1557,8 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertEqual(0, result.returncode, result.stderr)
         report = self.allowance("status")
-        self.assertEqual(1, len(report["pending"]), "a main-session receipt must not settle a run that may have children")
+        self.assertEqual([], report["pending"])
+        self.assertTrue(report["models"][0]["lower_bound"], "usage of the run's subagents is not recorded")
 
     def test_four_parallel_cases_share_two_reservations_without_a_wrapper(self):
         self.allowance("start", "--claude", "1%", "--claude-weekly-usd", "200", "--default-estimate", "opus=1")
