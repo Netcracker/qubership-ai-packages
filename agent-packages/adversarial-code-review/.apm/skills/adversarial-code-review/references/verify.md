@@ -57,7 +57,12 @@ Give this to a fresh subagent after every axis has written its findings.
 >   says what the evidence adds.
 > - Merge findings from different axes, or from the shards, read-gap shards, and seam reviewer of one axis
 >   (`<axis>--<shard>.json`, `gap-<n>.json`, `seams.json`), that ask for the same change; keep the higher severity, the
->   evidence of both, and any `prior_thread`.
+>   evidence of both, any `prior_thread` and `answer`, and in `axis` the axes of both, joined by `, `.
+> - A finding whose `prior_thread` is a thread that no `previous_findings` entry holds, opened by another reviewer: keep
+>   it only where its evidence adds to what the thread already says, and drop it otherwise.
+> - Where you drop a finding from `axes/previous.json`, set the `status` and `reason` of the `previous_findings` entry
+>   of its `prior_thread` by the evidence that dropped it: `fix_accepted` where a fix removed the defect, `withdrawn`
+>   where the evidence shows there was none, `unable_to_verify` where it cannot tell.
 > - Each entry of `<work>/axes/gap-<n>-known.md` says that a finding of another file is wrong or reaches further than it
 >   says. Check its evidence as you check a `fact`, and drop, narrow, or widen that finding by it.
 > - Set the `origin`, `introduced_by`, and `disposition` of every remaining finding by `origin.md`, so that each defect
@@ -82,7 +87,8 @@ Give this to a fresh subagent after every axis has written its findings.
 >   and decide `split_out` for each family by `origin.md`.
 > - Assign ids `F1`, `F2`, ... in severity order. Where `<previous>` has a finding this one continues (same defect at
 >   the same place, or its `prior_thread`), keep that id, and number new findings after the highest id any earlier round
->   used: the highest of `<previous>`'s finding ids and of the tags of the threads in `<work>/notes.json`.
+>   used: the highest of `<previous>`'s finding ids and of the tags in every note of `<work>/notes.json`, a note outside
+>   any thread included.
 > - In each `previous_findings` entry whose thread a finding continues (its `prior_thread`), set `finding_id` to that
 >   finding's id; delivery reads the thread's severity from it.
 >
@@ -109,17 +115,19 @@ files:
 > 1. Check every finding of the sweeps by steps 1–7 of the verifier's brief in `verify.md`, and set its `origin`,
 >    `introduced_by`, and `disposition` by `origin.md`.
 > 2. Merge a sweep finding that asks for the same change as a finding of the review into that finding: it keeps its id,
->    the higher severity, and the evidence of both. Check each entry of a `<name>-known.md` file as you check a `fact`,
->    and drop, narrow, or widen the finding it names by it. Where you drop or merge a finding, remove its id, or put in
->    the id it merged into, wherever this round's review names it: a class, the members and `root_cause` of a family's
->    entry for this head, and the `finding_id` of a `previous_findings` entry; entries for earlier heads stay as they
->    are. Where a dropped finding continued a thread, also set that entry's `status` and `reason` by the evidence that
->    dropped it: `fix_accepted` where the defect is gone at the head, `unable_to_verify` where the evidence cannot tell.
+>    the higher severity, the evidence of both, any `prior_thread` and `answer`, and the axes of both. Check each entry
+>    of a `<name>-known.md` file as you check a `fact`, and drop, narrow, or widen the finding it names by it. Where you
+>    drop or merge a finding, remove its id, or put in the id it merged into, wherever this round's review names it: a
+>    class, the members and `root_cause` of a family's entry for this head, and the `finding_id` of a
+>    `previous_findings` entry; entries for earlier heads stay as they are. Where a dropped finding continued a thread,
+>    also set that entry's `status` and `reason` as the verifier's brief says for a finding dropped from
+>    `axes/previous.json`.
 > 3. For each root-cause finding, the one whose `proposed_solution` lists every site of a property: check the list
 >    against the site table, and check that the mechanism it proposes computes the property right at every wrong
->    site. Put it and the members of its family that this round keeps into one class, the class most of them already
+>    site. Put it and the members of its family that this round keeps and that may join a class (`change` findings, and
+>    `preexisting` ones with `disposition: extend_scope`) into one class, the class most of them already
 >    share or a new one, with a `root_cause` that names it, and rewrite the members' `proposed_solution` by the class
->    rule of the verifier's brief.
+>    rule of the verifier's brief, except in a `split_out` family, whose members keep the two-line form of `origin.md`.
 > 4. Add the new findings to the family's entry for this round's head in `families`, which you add where the family has
 >    none, with the members the sweep found, possibly none. Add to the family's `sites` the symbols of the site table
 >    that it lacks, set the entry's `swept` to `true`, and its `root_cause` to the id of the root-cause finding of its
@@ -127,7 +135,7 @@ files:
 >    row per site with its symbol, `path:line`, verdict, and the id of the finding that reports a wrong site, as step 5
 >    assigns it.
 > 5. Give each new finding the next id after the highest of the ids `<work>/review-verified.json` and `<previous>` use
->    and of the tags of the threads in `<work>/notes.json`.
+>    and of the tags in every note of `<work>/notes.json`, a note outside any thread included.
 >
 > Write `<work>/review.json` by `<schema>`: `<work>/review-verified.json` with these changes. Reply with the findings
 > kept per severity and family, the merges, the findings changed by a `<name>-known.md` entry, and the findings dropped

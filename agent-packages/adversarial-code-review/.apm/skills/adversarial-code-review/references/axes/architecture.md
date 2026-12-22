@@ -32,13 +32,13 @@ Repeated conditionals, feature logic in shared modules, gratuitous casts or fall
 file are inspection signals, not automatic findings. For each structural defect that creates a demonstrated failure or a
 bounded maintainability cost, propose the smallest move that removes complexity rather than redistributing it.
 
-A finding about a case list names, in `evidence`, the property, the sites that list cases, the failing neighbors, and
-the family where `families.json` has one. Its `proposed_solution` is one of two outcomes, as `proposed_solution` in
-`finding-rules.md` defines them: compute the property in the one place that owns it, saying what that place computes in
-place of the list; or, where that is larger than the change, remove from the change every decision that depends on the
-property, and leave the property to a change of its own. Another case is at most a stopgap, offered only where no
-fix in the family added one; for a `recurring` family the outcome is never a rewrite of the walk at the family's
-`sites`.
+A finding about a case list names, in `evidence`, the property, the sites that list cases, and the failing neighbors,
+described by the property they share, never by a family id. Its `proposed_solution` is one of two outcomes, as
+`proposed_solution` in `finding-rules.md` defines them: compute the property in the one place that owns it, saying what
+that place computes in place of the list; or, where that is larger than the change, remove from the change every
+decision that depends on the property, and leave the property to a change of its own. Another case is at most a stopgap,
+offered only where no fix in the family added one; for a `recurring` family the outcome is never a rewrite of the walk
+at the family's `sites`.
 
 Duplication within the change, code that can be removed, and a simpler approach to the same behavior belong to the
 simplicity axis, and a single failing input with no list behind it to the correctness axis; do not repeat them here.

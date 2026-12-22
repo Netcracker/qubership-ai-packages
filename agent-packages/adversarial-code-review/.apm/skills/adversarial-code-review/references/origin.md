@@ -43,9 +43,9 @@ already there. For any other `preexisting` finding choose a `disposition`:
 - `extend_scope`: the change's purpose reaches the defect. The code the change modifies meets a case it does not
   handle, handling the case takes a few lines in the files the change already touches, and it needs no decision the
   change has not already made. `proposed_solution` states the handling, or `suggestion` shows it.
-- `follow_up`: everything else, such as a defect in code the axis read for context, or a case whose handling needs a
-  design decision, another component, or more code than the change itself. `proposed_solution` states the fix the
-  follow-up issue asks for.
+- `follow_up`: everything else, such as a defect in older code that the changed code calls or passes data to, or a case
+  whose handling needs a design decision, another component, or more code than the change itself. `proposed_solution`
+  states the fix the follow-up issue asks for.
 
 A case the change claims to handle beyond the problem it sets out to fix, which fails at `<base>` too, leaves the
 author two ways out: handle the case, or withdraw the claim. `proposed_solution` asks for the handling where the

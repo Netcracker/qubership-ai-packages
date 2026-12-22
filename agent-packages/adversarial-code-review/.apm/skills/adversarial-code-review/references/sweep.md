@@ -52,12 +52,12 @@ the merge pass failed. A failed sweep leaves its family as the verifier wrote it
 > 3. Write a finding for each wrong site that no finding of `<work>/review-verified.json` reports, with `family` set to
 >    the family it belongs to. Where a reported finding is wrong, or reaches further than it says, write that, with your
 >    evidence, to `<work>/sweeps/<name>-known.md`, one entry per finding, naming its id; it is not a finding of yours.
-> 4. For each property computed at more than one site, write one more finding for its root cause: `kind: defect`, the
->    severity of the worst wrong site, `family` set, a title that names the property and the number of places that
->    compute it, and a `proposed_solution` that names the one place or mechanism that would compute the property for
->    every site, and lists every site as `file:line`, the right ones included. Its `location` is the place where that
->    mechanism belongs. Where one site computes the property, the fix of its member is the fix of the cause, and you
->    write no such finding.
+> 4. For each property computed at more than one site, at least one of them wrong, write one more finding for its root
+>    cause: `kind: defect`, the severity of the worst wrong site, `family` set, a title that names the property and the
+>    number of places that compute it, and a `proposed_solution` that names the one place or mechanism that would
+>    compute the property for every site, and lists every site as `file:line`, the right ones included. Its `location`
+>    is the place where that mechanism belongs. Where one site computes the property, the fix of its member is the fix
+>    of the cause, and you write no such finding.
 > 5. Write the site table to `<work>/sweeps/<name>-sites.md`: first how you searched (the names, searches, and call
 >    paths you followed), so that a reader can judge which sites the search could miss, then a table of every site:
 >    `file:line` and symbol, the family, right or wrong, and the evidence (the input and the result, a test, or the

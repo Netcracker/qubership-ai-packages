@@ -16,8 +16,12 @@ implements one.
    recurs, a phrase used as if the reader knew it, the words a member name is built from, and every symbol, arrow, or
    abbreviation the output text uses as notation. Name in the coverage file the rendered samples you read or rendered,
    or that the change has no output text.
-2. Find the source of each. Search the standards above and the repository at the base revision. A term with a source
-   in the same sense stays. A term with none is a coinage.
+2. Find the source of each. Search the standards above and the repository at the base revision. A term with a source in
+   the same sense stays; for output text, a source in the repository counts only where users see it, such as its
+   documentation, its options, or its other output. A term with none is a coinage, unless it names a concept that
+   neither the standard nor the repository has a word for, and the change defines it where it first uses it. A comment
+   or message that refers to a declaration the change adds by its exact name uses no coinage there; the name itself is
+   still checked.
 3. Check these shapes word by word, verbs as hard as nouns:
    - *A role word for an operation.* Where a sentence says what part something plays (where a value comes from, where it
      ends up, what decides) and the language or the standard names the operation (assignment, argument passing,

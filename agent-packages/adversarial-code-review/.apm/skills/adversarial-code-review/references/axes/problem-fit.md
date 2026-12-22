@@ -10,13 +10,13 @@ Read the need from the linked issue, the discussions, and the open requests and 
 
 ## Check
 
-- **The binding constraint.** Name the resource or step that limits the user on the path the claim is about, and the
-  evidence that it is this one: a reproduction, a profile, or a before-and-after measurement on a workload the users
-  run. A change to a load generator that saves the stack of each simulated user does little where each user's heap
-  (its copy of the test plan, its variables, its HTTP client and TLS session caches) is several times larger; a faster
-  parser in a database driver does little where a query spends its time waiting for the network. Where the change
-  gives no evidence, or only a synthetic benchmark that leaves out the dominant cost, ask for the measurement that
-  would show the limit moves, and name the workload and the number it should report.
+- **The binding constraint.** Where the claim is about speed, memory, capacity, or another quantity, name the resource
+  or step that limits the user on the path the claim is about, and the evidence that it is this one: a reproduction, a
+  profile, or a before-and-after measurement on a workload the users run. A thumbnail service that decodes images faster
+  does little where each request waits on fetching the original from object storage; a faster JSON encoder in a log
+  shipper does little where it spends its time on the network. Where the change gives no evidence, or only a synthetic
+  benchmark that leaves out the dominant cost, ask for the measurement that would show the limit moves, and name the
+  workload and the number it should report.
 - **The path users take.** The benefit shows on the path the users the claim names take, at the default configuration
   or the one the claim names. A speed-up that needs a flag nobody sets, an optimization for a call shape no caller in
   the repository or its documented examples uses, or a capacity gain that a limit elsewhere on the path caps, does not

@@ -17,7 +17,8 @@ them apart; name the two runs.
 
 Where the change fixes a symptom, check the other paths that show the same symptom, which a search for the changed
 helper does not find: a twin build target, the other major version of a tool, the other operating system, the sibling
-overload or visitor method that handles the same construct. A path the fix leaves out is a finding.
+overload or visitor method that handles the same construct. A path the fix leaves out is a finding, unless the
+description or a commit message names it as left out and says where it is tracked.
 
 Where you can run the code cheaply (a unit test, a compiler on a snippet), do it and record the command and its output
 as a `fact`; a trace through the code is an `inference` until run. Where `<work>/measure/` holds a diff coverage report,

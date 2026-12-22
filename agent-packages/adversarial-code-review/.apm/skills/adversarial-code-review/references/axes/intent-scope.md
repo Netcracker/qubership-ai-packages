@@ -10,14 +10,15 @@ in `input.md` as the claim, and the diff as what was done.
 - No missing consumer of a new API or option, no accidental generated output, no refactoring mixed with separable
   feature work.
 - A hunk that changes behavior, a version, or a dependency beyond what the claimed change needs is a finding however
-  small, where no sentence of the description or a commit message claims it: a version bump carried over from another
-  branch, a dependency moved in a file the change otherwise leaves alone. The tests of a claimed change, and the
-  generated or lock output it produces, are claimed with it. Ask for a sentence that claims it, with the run that checks
-  it, or for the hunk to move to its own change.
+  small, where no sentence of the description or a commit message claims it: a default timeout raised in a shared
+  configuration module, a logging library moved to its next major version in a build file the change otherwise leaves
+  alone. The tests of a claimed change, and the generated or lock output it produces, are claimed with it. Ask for a
+  sentence that claims it, with the run that checks it, or for the hunk to move to its own change.
 - Where the change fixes or extends a behavior, the cases next to it: the same input on a path that shares the changed
   code or that the change's claim names, and the changed code meeting a configuration, a state, or a caller it did not
-  consider. Record such a case whether or not it failed before the change, and say in `evidence` whether the
-  description, a commit message, or the linked issue claims it: the verifier decides from that whether the author
+  consider. Record such a case where it fails at the reviewed head, whether or not it failed before the change, unless
+  the description or a commit message names it as left out and says where it is tracked, and say in `evidence` whether
+  the description, a commit message, or the linked issue claims it: the verifier decides from that whether the author
   handles it here or a follow-up issue does.
 
 ## Not a finding

@@ -72,9 +72,10 @@ behavior the specification defines by *Specifications* in `finding-rules.md` bef
   that a migration started on partially or fully migrated data finishes or leaves it unchanged; and that an item exactly
   at the retention or expiration age is kept or removed as the setting's name or documentation says.
 - **Passed values:** where an existing setting (a pass-through variable, a flag, an environment variable) now reaches a
-  consumer it did not reach before, list the names the new consumer reads that the old consumers also read, such as a
-  values key both charts define. For each, say what a value meant for the old consumers does to the new one; the
-  documented example does not settle it.
+  consumer it did not reach before, list the names the new consumer reads that the old consumers also read, such as an
+  environment variable that both an application container and its sidecar read. For each, say what each kind of value
+  the old consumers accept (each member of a closed set; for free text, each form they parse differently, and the empty
+  value) does to the new one, not only the value the documentation shows.
 - Where the change touches stored data, configuration, an interface between components, or a deployment, also cover
   mixed-version operation, rolling upgrade, downgrade, rollback, migration ordering, deprecation, and fresh install.
 

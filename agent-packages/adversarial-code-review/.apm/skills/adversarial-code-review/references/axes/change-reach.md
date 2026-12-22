@@ -8,7 +8,7 @@ What else does the change have to reach that a search for the changed code does 
 sibling in every place that lists the other members: a page's table of options, a help text, a CI matrix, a schema, a
 switch over the enum. Search for two existing members by name, or for the one where the set had one, and read every file
 that names both: a list there without the new member is a finding. Then search the prose for the set's old size, in
-digits and in words (`both`, `two`, `the three`): a sentence that still counts the members as before is a finding.
+digits and in words (`4`, `four`, `all four`): a sentence that still counts the members as before is a finding.
 
 **Extension points.** Where the change adds behavior to one implementation of an interface, a plugin point, or a
 service-provider contract, list the other implementations: those in the repository, and the third-party ones its
@@ -24,8 +24,8 @@ creates, in each version the change supports. Only where that leaves in doubt a 
 that decides the outcome, report the doubt and ask for a run of that form or for the form a job runs.
 
 **Remedies.** For every remedy, troubleshooting row, or step the change writes, list the paths its symptom or cause
-names, such as two build targets, and check that its action names a step for each. A fix that answers a review comment
-is where this is missed: the comment names one path, and the fix covers that one.
+names, such as the desktop client and the mobile one, and check that its action names a step for each. A remedy written
+in answer to one report is where this is missed: the report names one path, and the remedy covers that one.
 
 ## Severity
 

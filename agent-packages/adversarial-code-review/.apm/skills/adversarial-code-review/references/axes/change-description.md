@@ -9,7 +9,7 @@ of the language the description is written in (`english-developer-style` for Eng
 repository's own rules from `input.md` for the changelog and the pull request title.
 
 A defect that both parts see is one finding: a commit message that claims something its commit does not do is filed
-under *Description*, with `gate: none`. *Branch* covers how the commits are split, and a message too vague to tell which
+under *Description*. *Branch* covers how the commits are split, and a message too vague to tell which
 commit it describes. Whether a hunk is claimed at all belongs to `intent-scope`.
 
 ## Description
@@ -17,7 +17,8 @@ commit it describes. Whether a hunk is claimed at all belongs to `intent-scope`.
 ### Check
 
 - The pull request title and description, and every commit message, against what the diff does: a claim the diff does
-  not keep, a behavior change the description does not state, a missing `User-visible` outcome or break.
+  not keep, a behavior change of the claimed change that the description does not
+  state (a hunk outside the claimed change is `intent-scope`'s), a missing `User-visible` outcome or break.
 - Whether the change owes a changelog entry, by `change-description-authoring` and the repository's rules, and whether
   it has one in the right form.
 - A break a user will meet on upgrade that the description does not lead with.

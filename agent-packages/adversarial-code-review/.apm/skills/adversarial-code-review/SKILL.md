@@ -69,23 +69,23 @@ Each round gets a subdirectory, `round-<n>-<head:8>/`, numbered after the highes
 3. The commit history, conversation comments, reviewer and approval state, submitted reviews, and inline discussions
    with replies, authors, and resolution or outdated state.
 4. Every changed path, including deletions, renames, generated files, lockfiles, binaries, and submodules.
-5. The branch the change merges into and, under a *Stack* heading, every other open request it depends on: the one
-   whose head branch is this request's base branch, and, for each commit in `<base>..<head>`, the open requests that
-   contain it (GitHub: `gh api repos/<owner>/<repo>/commits/<sha>/pulls`; GitLab: the commit's `merge_requests`
-   endpoint). Record each request's URL, its base and head branches, its head SHA, and the commits it adds. Where the
-   base branch is another request's, follow its base the same way until a branch that no open request has as its head:
-   that branch is the one the stack merges into. Record its SHA too, and fetch every SHA recorded here into the
-   workspace, so that the verifier can read any of them.
+5. The branch the change merges into and, under a *Stack* heading, every other open request it depends on: the one whose
+   head branch is this request's base branch, and, for each commit in `<base>..<head>`, the open requests that contain
+   it, other than one that also contains `<head>`, which is stacked on this one (GitHub: `gh api
+   repos/<owner>/<repo>/commits/<sha>/pulls`; GitLab: the commit's `merge_requests` endpoint). Record each request's
+   URL, its base and head branches, its head SHA, and the commits it adds. Where the base branch is another request's,
+   follow its base the same way until a branch that no open request has as its head: that branch is the one the stack
+   merges into. Record its SHA too, and fetch every SHA recorded here into the workspace, so that the verifier can read
+   any of them.
 6. Under a *References* heading, what the change must agree with beyond its own tests: a specification, an executable
    specification or golden suite, the implementation the change replaces. Take them from the description, the linked
    work, the repository's agent rules, and the documents the verified findings of `<previous>` were judged against.
    Record where each lives and, for one that runs, the command, and nothing of what the findings said. For a
-   specification kept in a repository, record a local copy at the version the change targets (`code-repo <name>
-   --worktree <ref>`) beside its URL, so the axes and the verifier can read and search its text; a URL alone where no
-   repository holds it. A document of
-   domain invariants that the agent rules link, such as what each value the program reports means, is a reference of
-   every change, read at the base revision (*Prepare an isolated Git workspace*): the result fidelity and correctness
-   axes check against it. A change that names none and implements
+   specification kept in a repository, record a local copy at the version the change targets (a clone or worktree of its
+   repository at that ref, under `<work>`) beside its URL, so the axes and the verifier can read and search its text; a
+   URL alone where no repository holds it. A document of domain invariants that the agent rules link, such as what each
+   value the program reports means, is a reference of every change, read at the base revision (*Prepare an isolated Git
+   workspace*): the result fidelity and correctness axes check against it. A change that names none and implements
    nothing outside the repository has none.
 7. Under a *Related work* heading, where the change links an issue or claims a benefit to users, the other open
    requests and the open or recently closed issues that address the same need, found by searching the platform for the
@@ -126,14 +126,18 @@ axis applies) or the subagent fails or does not reply, record `skipped` or `fail
 
 ## Reassess previous findings
 
-Before the axes run, recheck every earlier review thread against the current code and the existing contract, and record
-each as a `previous_findings` entry with its status and reason.
+Before the axes run, recheck every earlier review thread, other than those excepted below, against the current code and
+the existing contract, and record each as a `previous_findings` entry with its `thread_url`, status, reason, and the
+`reply_urls` of the replies that decided it.
 
 Start from a digest that a script builds from the platform and `<previous>`, so that matching findings to threads costs
-no reading: `<skill dir>/scripts/round-digest.py --fetch-github <owner>/<repo>#<number> > <work>/notes.json` (on
-GitLab, write the same array from the discussions, as the script's header describes), then `<skill
-dir>/scripts/round-digest.py --previous <previous> --notes <work>/notes.json --base <base> --repo <workspace> >
-<work>/since-previous.md`, and name the file in `input.md`. The digest lists the commits since the earlier head, or the
+no reading: `<skill dir>/scripts/round-digest.py --fetch-github <owner>/<repo>#<number> > <work>/notes.json` (on GitLab,
+write the same array from the discussions, as the script's header describes), then `<skill dir>/scripts/round-digest.py
+--previous <previous> --notes <work>/notes.json --base <base> --repo <workspace> > <work>/since-previous.md`, and name
+the file in `input.md`. In the first round, with no `<previous>`, skip the second command and recheck the threads of
+`notes.json` directly. In any round, an open thread that another reviewer started and no finding of `<previous>`
+continues gets no `previous_findings` entry and no record in `previous.json`: the axes read it in `input.md` and add to
+it by *What a finding is* in `references/finding-rules.md`. The digest lists the commits since the earlier head, or the
 `range-diff` to read where the branch was rewritten; for each finding of `<previous>`, whether it was sent, the state of
 its thread, and the replies since; the findings sent at other heads; and the people mentioned who have not written
 since. The text of the replies stays in `<work>/notes.json`, which a recheck reads by thread.
@@ -170,7 +174,7 @@ since. The text of the replies stays in `<work>/notes.json`, which a recheck rea
   description, or a test. The shape does not decide whether the fix is accepted; it feeds *Track defect families*.
 - A thread for a `preexisting` finding whose `follow_up_url` is set is `scope_deferred`, with that URL. Where the author
   answered an `extend_scope` finding by choosing the follow-up, the finding continues with `disposition: follow_up`.
-  Any other remaining thread keeps its finding's `origin` and `disposition`.
+  Any other remaining thread keeps its finding's `origin`, `disposition`, and `follow_up_url`.
 - Where `<previous>` was published to the platform, a finding that the digest marks as not sent, because it was held
   until the code settles or the user left it out of the publication, never reached the author, so no reply or fix
   answers it. It gets no `previous_findings` entry, whose statuses describe what became of a sent finding; recheck only
@@ -201,13 +205,13 @@ reads the older ones from it. Where `<previous>` has no `families`, as in a revi
 the earlier rounds' `review.json` files, the threads, and the fix commits between those rounds' heads.
 
 Copy `families` from `<previous>`, or start from `[]` in the first round. Add every rechecked finding about what the
-code does to the family of the finding it continues, or start
-one with its `property` (one sentence: what the code computes), its `name` (a few words for that property, for the
-ledger), and its `sites` (the symbols that compute it), and add
-this round's entry with the members and the `fix_shape` of each fix. Mark a family `recurring` where two of its fixes,
-in different rounds, are `adds_case`, or where one is and a later round finds a new member at the same sites. Write the
-result to `<work>/families.json` and name it in `input.md`: the architecture axis reads it, and the verifier adds this
-round's findings and writes `families` to `review.json`.
+code does to the family of the finding it continues, or start one with its `property` (one sentence: what the code
+computes), its `name` (a few words for that property, for the ledger), and its `sites` (the symbols that compute it),
+and add this round's entry: its `head`, its `members` (the rechecked findings whose defect remains; a fixed one is only
+in `fixes`), and in `fixes` each fix's `finding_id`, `commits`, and `shape` (the recheck's `fix_shape`). Mark a family
+`recurring` where two of its fixes, in different rounds, are `adds_case`, or where one is and a later round finds a new
+member at the same sites. Write the result to `<work>/families.json` and name it in `input.md`: the architecture axis
+reads it, and the verifier adds this round's findings and writes `families` to `review.json`.
 
 ## Choose the axes
 
@@ -253,7 +257,8 @@ compares the axes' coverage with it.
 Output text is the text the program shows its users, as *Output text* in `references/finding-rules.md` defines it: a
 change that only updates the program's text that tests or golden files expect touches output text.
 
-Run every axis that applies, plus the ones the user added, minus the ones the user excluded. Record every axis in `axes`
+Run every axis that applies, plus the ones the user added, minus the ones the user excluded; where the user narrowed the
+review to some axes, run those alone. Record every axis in `axes`
 with `ran`, or `skipped` and the reason ("no comments changed", "excluded by the request", "helmchart-authoring is not
 installed").
 
@@ -342,13 +347,13 @@ sharded, the risk planner's brief lists the hot files, and each pair whose sides
 
 ## Run the axes
 
-Fill in every placeholder of the briefs (here, in `references/measure.md`, `references/sharding.md`, and
-`references/verify.md`) before sending one: `<work>` and `<previous>` from *Collect the review input*, `<workspace>`
-from the isolated workspace, `<base>` and `<head>` from `revision`, `<exclusions>` from the request, `<skill dir>` as
-the directory this file is in, and `<schema>` as `schema/review.schema.json` in the installed `review-delivery` skill's
-directory (installed skills sit side by side, so look next to `<skill dir>`, following symbolic links by name rather
-than by target). For a repository axis, `<axis>` is its `local-` name and `<skill dir>/references/axes/<axis>.md` is
-`<work>/local-axes/<axis>.md`. Paths are absolute.
+Fill in every placeholder of the briefs (here, in `references/measure.md`, `references/sharding.md`,
+`references/verify.md`, and `references/sweep.md`) before sending one: `<work>` and `<previous>` from *Collect the
+review input*, `<workspace>` from the isolated workspace, `<base>` and `<head>` from `revision`, `<exclusions>` from the
+request, `<skill dir>` as the directory this file is in, and `<schema>` as `schema/review.schema.json` in the installed
+`review-delivery` skill's directory (installed skills sit side by side, so look next to `<skill dir>`, following
+symbolic links by name rather than by target). For a repository axis, `<axis>` is its `local-` name and `<skill
+dir>/references/axes/<axis>.md` is `<work>/local-axes/<axis>.md`. Paths are absolute.
 
 Run one subagent per axis or per group, in two waves:
 
@@ -373,8 +378,8 @@ Give a subagent that holds one axis this brief:
 > definition in `<schema>`, without `id` and `class`) to `<work>/axes/<axis>.json`, and `[]` if there are none, and
 > what you read to `<work>/axes/<axis>-coverage.md`, in the coverage format of `<skill dir>/references/sharding.md`. Do
 > not edit the workspace, run nothing that writes outside `<work>` except the caches a build tool fills on its own while
-> building, which stay where the tool keeps them, and post nothing. Reply with the number of findings per severity and
-> the skills you loaded.
+> building, which stay where the tool keeps them, and post nothing. Reply with the number of findings per severity, any
+> context gap with what it leaves unchecked, and the skills you loaded.
 
 Give a subagent that holds a group this brief, with the group's axes in their order:
 
@@ -391,8 +396,8 @@ Give a subagent that holds a group this brief, with the group's axes in their or
 > the axis that found it, to `<work>/axes/<group>.json`, and `[]` if there are none, and what you read for each axis
 > to `<work>/axes/<group>-coverage.md`, in the coverage format of `<skill dir>/references/sharding.md`. Do not edit the
 > workspace, run nothing that writes outside `<work>` except the caches a build tool fills on its own while building,
-> which stay where the tool keeps them, and post nothing. Reply with the number of findings per axis and severity, and
-> the skills you loaded.
+> which stay where the tool keeps them, and post nothing. Reply with the number of findings per axis and severity,
+> any context gap with what it leaves unchecked, and the skills you loaded.
 
 Never write an axis file yourself (`axes/previous.json` is the one exception), even where your own probes and test runs
 already hold the evidence: write that evidence to `<work>/` and name it in `input.md`, and let the axis read it. An axis
@@ -449,19 +454,21 @@ scanned only: 0, shards/unread.md". An axis the pass did not cover says why: "no
 
 ## Verify and group
 
-Write `<work>/review-head.json`: `schema_version`, `target`, `revision`, `scope_exclusions`, `axes`, `open_questions`,
-`previous_findings`, `reviewer`, and a provisional `result` of `approve`. Then spawn one fresh subagent with [the
-verifier's brief](references/verify.md). It writes `<work>/review.json`, also where no axis reported a finding. The
-writer of a finding is not its judge, so do not skip this pass and do not run it in this context. Pass `<previous>` in
-the brief where it exists. If the verifier fails, run it once more. If it fails again, write `review.json` yourself from
-`review-head.json` with no findings, the result `review_incomplete`, and the coverage gap "findings not verified", skip
-the rest of this section and *Sweep recurring families*.
+Write `<work>/review-head.json` by `<schema>`: `schema_version`, `target`, `revision`, `scope_exclusions`, `axes`,
+`open_questions`, `previous_findings`, `reviewer`, and a provisional `result` of `approve`. Put in `open_questions` each
+context gap a subagent's reply names. Then spawn one fresh subagent with [the verifier's brief](references/verify.md).
+It writes `<work>/review.json`, also where no axis reported a finding. The writer of a finding is not its judge, so do
+not skip this pass and do not run it in this context. Pass `<previous>` in the brief where it exists. If the verifier
+fails, run it once more. If it fails again, write `review.json` yourself from `review-head.json` with no findings, the
+result `review_incomplete`, and the coverage gap "findings not verified", skip the rest of this section and *Sweep
+recurring families*.
 
 Read `review.json`. Where the verifier kept a finding the request put out of scope, remove it. Do not restore a finding
 the verifier dropped: if you have evidence it holds that the verifier did not see, say so in the chat with the evidence,
 and let the user decide.
 
-Keep in `open_questions` only what the review needs to finish, each with why it can change the result.
+Keep in `open_questions` only what the review needs to finish, each with why it can change the result, and the pending
+answers *Reassess previous findings* records.
 
 ## Sweep recurring families
 
@@ -485,7 +492,8 @@ recheck its location range against *Location* in `references/finding-rules.md` a
 sit elsewhere there, and a finding whose lines are gone becomes `location: null` with the path in `title`), set its
 `suggestion` to `null` where the lines it replaces differ there, and give
 it an id there: the id of the same defect in that
-request's `<previous>`, or else the next free one. Where that review already holds a finding for the same defect, drop
+request's `<previous>`, or else the next id after the highest of that review's finding ids, those of its `<previous>`,
+and the tags in every note of its `notes.json`. Where that review already holds a finding for the same defect, drop
 the moved one and add its evidence to the existing one.
 
 A `stack` finding whose request was not reviewed stays where it is: delivery offers to review that request together

@@ -17,7 +17,8 @@ gets a second reader.
      what it parses, is split by line range.
    - Keep each shard between 1500 and 3500 added lines of code, tests not counted. Merge a smaller shard into the
      shard it shares the most references with; split a larger one along its least-referenced boundary.
-   - Assign every code file of the map, every test of its *Tests* list, and every code file of its *Deleted* list. A
+   - Assign every code file of the map, every test of its *Tests* list, every code file of its *Deleted* list, and every
+     changed CI workflow and build script. A
      test goes to a shard that holds a code file whose declarations the test uses, the one first in the risk order
      where there are several, and a test that uses none to the shard of the nearest directory. A deleted file, and a
      code file that only removes lines, goes to the shard of the nearest directory. Code that does not run in the
@@ -138,7 +139,8 @@ Give a subagent that holds one axis over one shard this brief:
 > `<work>/axes/<name>.json`, and `[]` if there are none, and what you read to `<work>/axes/<name>-coverage.md`, in the
 > coverage format of `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside
 > `<work>` except the caches a build tool fills on its own while building, which stay where the tool keeps them, and
-> post nothing. Reply with the number of findings per severity and the skills you loaded.
+> post nothing. Reply with the number of findings per severity, any context gap with what it leaves unchecked, and the
+> skills you loaded.
 
 `<name>` is `<axis>--<shard>`.
 
@@ -159,7 +161,8 @@ One seam reviewer runs per review, for all the sharded axes, in the same wave as
 > `<work>/axes/seams.json`, and `[]` if there are none, and what you read to `<work>/axes/seams-coverage.md`, in the
 > coverage format above, one section per seam and no checklist section. Do not edit the workspace, run nothing that
 > writes outside `<work>` except the caches a build tool fills on its own while building, which stay where the tool
-> keeps them, and post nothing. Reply with the number of findings per seam and severity, and the skills you loaded.
+> keeps them, and post nothing. Reply with the number of findings per seam and severity, any context gap with
+> what it leaves unchecked, and the skills you loaded.
 
 ## Read-gap pass
 
@@ -210,7 +213,7 @@ the findings this round's reviewers have reported, and none of an earlier round 
 > there are none, and what you read to `<work>/axes/<name>-coverage.md`, one section per axis, in the coverage format of
 > `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside `<work>` except the
 > caches a build tool fills on its own while building, which stay where the tool keeps them, and post nothing. Reply
-> with the number of findings per axis and severity, the number of entries in `<name>-known.md`, and the skills you
-> loaded.
+> with the number of findings per axis and severity, the number of entries in `<name>-known.md`, any context gap with
+> what it leaves unchecked, and the skills you loaded.
 
 A read-gap shard has no plan and no seam reviewer.

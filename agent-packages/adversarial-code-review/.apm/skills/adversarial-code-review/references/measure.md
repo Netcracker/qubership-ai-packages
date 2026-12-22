@@ -10,7 +10,7 @@ Give this to one subagent at the start of the axes. The orchestrator fills in th
 >
 > 1. Find the tool. Where the repository's agent rules in `input.md` name one
 >    (`run pitestDiff after changing src/main`), use it. For a Gradle build with Java sources, cribro applies when
->    `settings.gradle` or `settings.gradle.kts` names `io.github.cribrodev.cribro`, or when
+>    `settings.gradle` or `settings.gradle.kts` names `io.github.cribro-dev.cribro`, or when
 >    `~/.gradle/cribro/cribro.init.gradle` exists.
 >    Load the `cribro` skill for its commands; where it is not installed, run `./gradlew -q cribro` (with
 >    `--init-script` for the init script) and follow the guide it prints. With no tool, stop and reply `skipped`.

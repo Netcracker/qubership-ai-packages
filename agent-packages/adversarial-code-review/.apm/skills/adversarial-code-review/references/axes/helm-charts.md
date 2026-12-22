@@ -37,4 +37,5 @@ A value the operator sets that reaches a running Pod other than as set, with no 
 rendered as a number or truncated, a documented key no template renders, a config change that leaves the Pods running
 the old file. So is a mount of a volume root in a directory the application reads whole and refuses unknown entries in.
 A render that fails in YAML parsing, with no message naming the key, is `minor`. A URL joined at its call site is
-`minor`, and `major` where a value the chart ships or documents ends in a slash.
+`minor`, and `major` where the rendered URL is wrong, such as a double slash after a value the chart ships or documents
+that ends in one.

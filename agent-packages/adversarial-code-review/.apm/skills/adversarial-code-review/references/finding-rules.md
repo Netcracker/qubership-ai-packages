@@ -11,14 +11,15 @@ defect in code you read only for context is not recorded.
 
 Not a finding:
 
-- missing evidence (a context gap goes to `open_questions`, not to `findings`);
+- missing evidence: ask a `question` where the author can supply it; otherwise name the gap in your reply, with what
+  it leaves unchecked, and the orchestrator records it in `open_questions`;
 - the size of a change on its own;
 - a preference with no reader or user cost;
 - something an earlier thread already settled, unless new evidence reopens it;
 - something that contradicts an agreement the author and a reviewer reached in the discussion, unless the finding quotes
   the agreement and shows a consequence it did not consider;
-- something an open thread on the request already raises, whoever opened it: the verifier attaches it to that thread
-  instead (`prior_thread`) only where this review adds evidence;
+- something an open thread on the request already raises, whoever opened it, unless this review adds evidence to it:
+  then record it with `prior_thread` set to that thread's URL;
 - anything the request put out of scope.
 
 ## Output text
@@ -99,8 +100,9 @@ Drop a finding you cannot raise to `medium` and cannot phrase as a question the 
 
 ## Gate
 
-`gate: code_settled` marks a request about the branch rather than the code: squash or reorder commits, rebase, reword a
-commit message. Everything else is `gate: none`.
+`gate: code_settled` marks a request that the next round of fixes would redo: squash or reorder commits, rebase, reword
+a commit message too vague to tell which commit it describes, and shorten or retitle the pull request. A title,
+description, or commit message that claims what the diff does not do is `gate: none`, like everything else.
 
 ## Location
 
@@ -155,28 +157,26 @@ such as a missing changelog entry.
   cause avoids. Leave it empty where `title` names the fix, or where the fix is the standard idiom of the language or
   the rule of the repository for that defect and the author would write it unasked; `title` may then end in that fix as
   a short clause (`…leaves the stream open on the error path; wrap it in using`). A fix that adds one more case to a
-  list is not such a fix: the rule below decides it.
-  For a finding about what the code does, name the decision that goes wrong, then what it should decide.
-  Never instruct a step that a later sentence says fails: where the obvious step is not enough, state the results the
-  fix must give and why that step does not give them.
-  Where the decision is a list of cases
-  (a branch per kind of input, an exemption list, a walk that stops at listed node kinds) and the only local change is
-  one more case, propose computing the property the list approximates in the place that owns it, or removing the
-  change's dependence on that property; give the extra case only as a stopgap and call it one. Computing it there
+  list is not such a fix: the rule below decides it. For a finding about what the code does, name the decision that goes
+  wrong, then what it should decide. Never instruct a step that a later sentence says fails: where the obvious step is
+  not enough, state the results the fix must give and why that step does not give them. Where the decision is a list of
+  cases (a branch per kind of input, an exemption list, a walk that stops at listed node kinds) and the only local
+  change is one more case, propose computing the property the list approximates in the place that owns it, or removing
+  the change's dependence on that property; give the extra case only as a stopgap and call it one. Computing it there
   changes the answer for inputs the finding does not name; moving the same list to another method, or deciding it once
-  by the same walk, does not. Where the finding joins a family in `families.json` that has had an `adds_case` fix, the
-  outcome is never another case, not even as a stopgap. Say which inputs another case would still miss, not which
-  family it would join: the author never sees `families.json` or the classes, so `title`, `problem`,
-  `evidence`, and `proposed_solution` name no family or class id and no `fix_shape` value. Where the
-  family is `recurring`, its `sites` have absorbed cases twice, so the property belongs somewhere else. Name what the
-  code would have to represent for the property to travel with the value, such as a state on the type or a field the
-  analysis carries, and say whether this change can do without it. Where the fix is new text for a few adjacent lines of
-  the new side, such as a wrong constant or a changed condition, put the replacement lines in `suggestion`, and keep
-  `proposed_solution` to what they do not show, or empty.
-  Where the fix changes output text (*Output text* above), quote in `proposed_solution` the whole message a user would
-  see after it, rendered for the input the finding names, or for a long report the changed lines and the lines around
-  them; `suggestion` stays the source lines, such as the changed format string. A description such as "name the
-  position in the first line" leaves the author to write text no one has checked.
+  by the same walk, does not. Where the finding belongs to a family that has had an `adds_case` fix (the verifier
+  assigns families; only the architecture axis reads `families.json`), the outcome is never another case, not even as a
+  stopgap. Say which inputs another case would still miss, not which family it would join: the author never sees
+  `families.json` or the classes, so `title`, `problem`, `evidence`, and `proposed_solution` name no family or class id
+  and no `fix_shape` value. Where the family is `recurring`, its `sites` have absorbed cases twice, so the property
+  belongs somewhere else. Name what the code would have to represent for the property to travel with the value, such as
+  a state on the type or a field the analysis carries, and say whether this change can do without it. Where the fix is
+  new text for a few adjacent lines of the new side, such as a wrong constant or a changed condition, put the
+  replacement lines in `suggestion`, and keep `proposed_solution` to what they do not show, or empty. Where the fix
+  changes output text (*Output text* above), quote in `proposed_solution` the whole message a user would see after it,
+  rendered for the input the finding names, or for a long report the changed lines and the lines around them;
+  `suggestion` stays the source lines, such as the changed format string. A description such as "name the position in
+  the first line" leaves the author to write text no one has checked.
 - `suggestion`: the whole lines that replace the lines `location` covers, with their indentation, where applying them is
   the whole fix and `location` is on the new side and in the diff; otherwise `null`. A fix that also needs edits outside
   the range, such as a changed constant that a test in another file asserts, is not such a fix. It changes only what the
