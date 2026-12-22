@@ -733,6 +733,26 @@ opus/result.md
   PASS prose_at_most_220_words: 167 prose words
   PASS no_tool_footer: no tool footer
 === pgjdbc-4392-no-break
+claude-opus-5-6-medium/result-2.md
+  PASS no_lead_4392: opens with 'A JDBC escape was recognized only when plain spaces separated its keyword from the value. With a tab'
+  PASS no_empty_section_4392: no empty section
+  PASS literals_kept_4392: both kept
+  PASS no_outcome_lead_ins_in_description: no outcome lead-ins
+claude-opus-5-6-medium/result.md
+  PASS no_lead_4392: opens with 'A JDBC escape is not recognized when a tab or a newline separates its keyword from its value, so it '
+  PASS no_empty_section_4392: no empty section
+  PASS literals_kept_4392: both kept
+  PASS no_outcome_lead_ins_in_description: no outcome lead-ins
+claude-sonnet-5-6-medium/result-2.md
+  PASS no_lead_4392: opens with 'A JDBC escape whose keyword is followed by a tab or a newline, rather than a space, is not recognize'
+  PASS no_empty_section_4392: no empty section
+  PASS literals_kept_4392: both kept
+  PASS no_outcome_lead_ins_in_description: no outcome lead-ins
+claude-sonnet-5-6-medium/result.md
+  PASS no_lead_4392: opens with 'A JDBC escape whose keyword is separated from its value by a tab or a newline is not recognized, and'
+  PASS no_empty_section_4392: no empty section
+  PASS literals_kept_4392: both kept
+  PASS no_outcome_lead_ins_in_description: no outcome lead-ins
 controls/empty-break-lead-in.md
   FAIL no_lead_4392: opens with '**Breaking changes.** None.'
   FAIL no_empty_section_4392: found: ['**Breaking changes.**']
