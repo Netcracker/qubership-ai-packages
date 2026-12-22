@@ -617,13 +617,13 @@ before the test is. Each cause below has one fix, and every cause but the last i
   report does not name the row, a long setup copied into every test, and a case kept apart from its control. The
   neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). Unless the task is to rewrite the
   neighbors, an existing test stays as it is wherever the change can meet §7 without an edit to it; where the change
-  cannot, the test's form changes and its expectations stay. The existing test of the same rule is one such test: the
-  new case joins it where §7's principle 3 lets the two share an act, or through a helper both now call, with the name
-  restated for the rule; otherwise the new test stands beside it and shares its setup through that helper. So are an
-  existing test whose setup the new test moves into a helper, as *A new test uses the helpers the file already has*
-  says, and one whose acts principle 1 splits for the runner. A reference file may name the ecosystem's idiom for a
-  table and say which new cases join it; any other case goes beside the table in the smallest form that asserts what §5
-  to §7 ask, and the table keeps its rows.
+  cannot, the test's form changes, its inputs stay as they are declared, and so do its expectations. The existing test
+  of the same rule is one such test: the new case joins it where §7's principle 3 lets the two share an act, or through
+  a helper both now call, with the name restated for the rule; otherwise the new test stands beside it and shares its
+  setup through that helper. So are an existing test whose setup the new test moves into a helper, as *A new test uses
+  the helpers the file already has* says, and one whose acts principle 1 splits for the runner. A reference file may
+  name the ecosystem's idiom for a table and say which new cases join it; any other case goes beside the table in the
+  smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
