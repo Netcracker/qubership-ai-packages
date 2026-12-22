@@ -874,23 +874,25 @@ PAST_OR_DATED = re.compile(
     r'|\b(was|were)\b(?! (never|not) (set|assigned|written|stored)\b)', re.I)
 PARTICIPLE = re.compile(r'(?<!-)\b(left|hid|hidden|kept|meant|treated|skipped|lacked|had|declared|returned|made|disabled'
                         r'|suppressed|checked|opted|exempted|stopped|ignored|excluded|silenced)\b', re.I)
-PASSIVE_BEFORE = re.compile(r'\b(is|are|be|been|being|its|the)\s+((not|never|also|still|only|always)\s+)?$', re.I)
+PASSIVE_BEFORE = re.compile(r'\b(is|are|be|been|being|its|the|a|an)\s+((not|never|also|still|only|always)\s+)?$', re.I)
 OLD_STATE_2175 = re.compile(r'NullUnmarked|NullAway|unspecified|unknown nullness|no nullness|unchecked', re.I)
 CHANGE_SENTENCE = re.compile(
     r'^\W*(this (change|pull request|PR|commit)\b(?! (is|was)\b)|this (removes|declares|adds|makes|marks|annotates|drops)'
-    r'|with this change|(remove|declare|add|mark|annotate|propagate|drop|delete|make)\b)'
+    r'|with this change|(remove|declare|add|mark|annotate|propagate|drop|delete|make)\b'
+    r'|(removing|declaring|adding|marking|annotating|dropping|deleting|making)\b)'
     r'|\bnow\b|\b(is|are) (removed|dropped|deleted)\b', re.I)
 LIST_ITEM = re.compile(r'\s*(?:[-*+]|\d+\.)\s')
 
 
 def past_or_dated(sentence):
-    """The first word that puts the sentence in the past or dates it; a participle after a form of "be", "its", or
-    "the", with at most one adverb between, is the present-tense passive or an adjective, and does not count."""
+    """The first word that puts the sentence in the past or dates it; a participle after a form of "be", "its",
+    "the", or "a", with at most one adverb between, or before "by", is the present-tense passive or an adjective, and
+    does not count."""
     m = PAST_OR_DATED.search(sentence)
     if m:
         return m.group(0)
     for m in PARTICIPLE.finditer(sentence):
-        if not PASSIVE_BEFORE.search(sentence[:m.start()]):
+        if not PASSIVE_BEFORE.search(sentence[:m.start()]) and not re.match(r'\s+by\b', sentence[m.end():]):
             return m.group(0)
     return None
 
@@ -900,7 +902,7 @@ def problem_sentences(text):
     to the first sentence about the change, which is included where the problem is told inside it.
 
     Plain, text, and markdown fences are graded as prose; a blank line, a list item, or a heading ends a sentence. A
-    breaks lead-in skips its paragraph and the list items that follow it."""
+    breaks lead-in skips its paragraph and the list items that follow it; a later bold lead-in ends the problem."""
     kept = FENCE.sub(lambda m: m.group(3) if m.group(2).strip() in ('', 'text', 'markdown', 'md') else '', text)
     blocks = re.split(r'\n\s*\n|\n(?=\s*(?:[-*+]|\d+\.)\s)|\n(?=#)', kept)
     out, in_breaks, breaks_list = [], False, False
@@ -917,6 +919,8 @@ def problem_sentences(text):
         if re.match(r'\W*breaking\b', block, re.I):
             breaks_list = True
             continue
+        if out and re.match(r'\*\*[^*]+[.:]?\*\*', block):
+            return out
         for x in re.split(r'(?<=[.!?])\**\s+', re.sub(r'\s+', ' ', block)):
             if CHANGE_SENTENCE.search(x):
                 if out:

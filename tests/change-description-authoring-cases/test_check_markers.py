@@ -171,6 +171,8 @@ class RemovedCodePresentTense2175Test(unittest.TestCase):
                         "`SimpleVector.get` returns null for a position that was never assigned, and NullAway checks"
                         " no caller.",
                         "Its declared return type is `T`, and `@NullUnmarked` hides that it can be null.",
+                        "It is `@NullUnmarked` with a declared return type of `T`, so NullAway checks no caller.",
+                        "A value returned by `get` is `@NullUnmarked`, so NullAway checks no caller.",
                         "`@NullUnmarked` is used to opt `SimpleVector.get` out of NullAway's checks.",
                         "```\n`SimpleVector.get` returns null, and `@NullUnmarked` leaves that unchecked.\n```",
                         "A null result is not checked by NullAway, because `@NullUnmarked` hides it.",
@@ -187,7 +189,10 @@ class RemovedCodePresentTense2175Test(unittest.TestCase):
     def test_the_what_slot_after_a_present_problem_is_not_graded(self):
         for what in ["`SimpleVector.get` is now declared `@Nullable T`, and the APIs that return it follow."
                      " Requiring non-null in `get` was rejected: callers test for null.",
-                     "The opt-out is removed, and callers are now checked by NullAway."]:
+                     "The opt-out is removed, and callers are now checked by NullAway.",
+                     "Declaring the result `@Nullable` lets NullAway check those dereferences.\n\n"
+                     "**User-visible changes.**\nA row returned by `row2Map` can be passed back.",
+                     "**User-visible changes.** Callers that kept a row get nullable values."]:
             with self.subTest(what=what):
                 self.assertEqual("PASS", check.removed_code_present_tense_2175(
                     "`SimpleVector.get` returns null behind `@NullUnmarked`.\n\n" + what)[0])

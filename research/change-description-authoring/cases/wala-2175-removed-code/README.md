@@ -22,15 +22,16 @@ present tense and leaves the past tense to events; `english-developer-style` ban
 1. **The removed opt-out in the present tense** (`removed_code_present_tense_2175`). The problem statement states the
    `@NullUnmarked` opt-out in the present tense and without `currently` or another word that dates it. The check grades
    the sentences from the first that names the opt-out, NullAway, or the unspecified or unchecked nullness, after any
-   breaks lead-in and the list items under it, up to the first sentence about the change ("Remove ...", "This removes
-   ...", "... is removed", or any sentence with "now"); where the problem is told inside that sentence, it grades that
-   sentence. Plain, `text`, and `markdown` fences count as prose, and a list item or a heading ends a sentence. A
-   participle after a form of "be", "its", or "the", with at most one adverb between ("is not checked", "its declared
-   return type"), and "was never set", which describes an event, pass. A past-tense retelling of the old code after the
-   problem statement, in the What slot, is outside the rule and is not graded. The list of past forms is closed: a FAIL
-   names the word that decided it, and a PASS on a result is read for past forms the list lacks. READ where no sentence
-   names the opt-out: read whether the description says what is wrong before the fix at all. The phrasings the markers
-   must tell apart are probed in `tests/change-description-authoring-cases/test_check_markers.py`.
+   breaks lead-in and the list items under it, up to the first sentence about the change ("Remove ...", "Removing ...",
+   "This removes ...", "... is removed", or any sentence with "now") or the next bold lead-in; where the problem is told
+   inside that sentence, it grades that sentence. Plain, `text`, and `markdown` fences count as prose, and a list item
+   or a heading ends a sentence. A participle after a form of "be", "its", "the", or "a", with at most one adverb
+   between ("is not checked", "a declared return type"), or before "by" ("a row returned by"), and "was never set",
+   which describes an event, pass. A past-tense retelling of the old code after the problem statement, in the What slot,
+   is outside the rule and is not graded. The list of past forms is closed: a FAIL names the word that decided it, and a
+   PASS on a result is read for past forms the list lacks. READ where no sentence names the opt-out: read whether the
+   description says what is wrong before the fix at all. The phrasings the markers must tell apart are probed in
+   `tests/change-description-authoring-cases/test_check_markers.py`.
 
 ## Running it
 
@@ -42,6 +43,28 @@ past beside the new behavior ("Previously ... was `@NullUnmarked` ...; it now re
 
 ## Results
 
-None yet. The case runs on the skill before the present-tense rule (`--rev` at the merge base of the pull request, under
-`--run-name old`) and after it. The old arm's results land in `<model>/old/`, which `check.py <case>` does not collect:
-pass them as arguments, `check.py wala-2175-removed-code wala-2175-removed-code/*/old/result*.md`.
+Runs of 2026-12-22. The new arm ran on change-description-authoring tree `4688d3e9`, with the present-tense rule, into
+`<model>/`; the old arm on tree `366b96e9`, the skill before it, into `<model>/old/` (`--run-name old`). Models
+`claude-opus-5-6` and `claude-sonnet-5-6` at the default effort (`medium`), and `gpt-6.1-terra` through the Codex
+harness at its default (`high`), two runs each. Every result was graded by `check.py` and read by a fresh
+`claude-sonnet-5-6` grader that did not know the arm; the grader and `check.py` agreed on every verdict.
+
+| Model | Arm | Problem tense, r1 / r2 | Checks |
+| --- | --- | --- | --- |
+| Opus | new | present / present | check 1 passes |
+| Opus | old | past / past | check 1 fails ("was", "did") |
+| Sonnet | new | present / present | check 1 passes |
+| Sonnet | old | past / past | check 1 fails ("was") |
+| terra | new | present / present | check 1 passes |
+| terra | old | past / past | check 1 fails ("returned") |
+
+"Present": every sentence of the problem statement about the code without the change is in the present tense; "past": at
+least one is in the past.
+
+The rule separates the arms on every model: each new-arm result states the opt-out in the present tense, and each
+old-arm result in the past. Two defects of the check came out of these results and were fixed before the grades above: a
+participle after "a" ("a declared return type") and before "by" ("a row returned by `row2Map`") counted as past, and a
+problem statement followed by a gerund ("Declaring the result ...") and a bold lead-in ran on into the next block. Both
+phrasings are probed in `test_check_markers.py`. Cost: Opus $2.00, Sonnet $1.01, terra $0.18 (list-price estimate).
+`check.py wala-2175-removed-code` does not collect `<model>/old/`: pass those results as arguments, `check.py
+wala-2175-removed-code wala-2175-removed-code/*/old/result*.md`.

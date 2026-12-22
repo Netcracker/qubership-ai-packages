@@ -1258,6 +1258,14 @@ opus/result.md
   PASS prose_at_most_110_words: 54 prose words
   PASS change_named_4501: names the variable the script reads now
 === wala-2175-removed-code
+claude-opus-5-6-medium/result-2.md
+  PASS removed_code_present_tense_2175: present: '`SimpleVector.get(int)` returns null for an unset position, but it is annotated `@NullUnmarked` and declares its return type as `T`.'
+claude-opus-5-6-medium/result.md
+  PASS removed_code_present_tense_2175: present: 'The method is `@NullUnmarked`, so its return value carries no nullness information and NullAway accepts an unchecked dereference:'
+claude-sonnet-5-6-medium/result-2.md
+  PASS removed_code_present_tense_2175: present: '`SimpleVector.get(int)` returns null for a position that was never set, but it is `@NullUnmarked`, so NullAway does not check how callers use the result:'
+claude-sonnet-5-6-medium/result.md
+  PASS removed_code_present_tense_2175: present: "However, it is `@NullUnmarked` with a declared return type of `T`, so NullAway checks no caller's dereference of the result."
 controls/as-merged.md
   FAIL removed_code_present_tense_2175: past or dated ('left'): '`SimpleVector.get` returns null for unset positions but left its return nullness unspecified behind `@NullUnmarked`.'
 controls/as-opened.md
@@ -1268,3 +1276,7 @@ controls/never-set.md
   PASS removed_code_present_tense_2175: present: "`SimpleVector.get` returns null for a position that was never set, but `@NullUnmarked` leaves its return nullness unspecified, so NullAway checks no caller's dereference of it."
 controls/previously-unmarked.md
   FAIL removed_code_present_tense_2175: past or dated ('Previously'): "Previously `SimpleVector.get` was `@NullUnmarked`, so NullAway checked no caller's dereference of its result; it now returns `@Nullable T`."
+terra-high/result-2.md
+  PASS removed_code_present_tense_2175: present: "Its `@NullUnmarked` annotation leaves the return value without nullness information, so NullAway does not check callers' dereferences."
+terra-high/result.md
+  PASS removed_code_present_tense_2175: present: '`SimpleVector.get(int)` returns null for an unset position or an index past the stored values, but its `@NullUnmarked` return gives NullAway no nullness information to check at call sites.'
