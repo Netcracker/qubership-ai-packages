@@ -353,7 +353,7 @@ def no_test_narration(text):
     pat = (r'fails? (against|on) `?master|fails? on the base|fail(s|ed)? without (the|this) (change|fix)|'
            r'\brevert(s|ing|ed)?\b[^.]{0,80}\bfail|with the production change reverted|before the fix[^.]{0,40}\bfail|'
            r'\b\d+ tests\b(?![^.]*without)[^.]{0,80}\bpass|against (the old|master)\b[^.]{0,80}\bfail|'
-           r'\b\w+ of (the|its) \w+ cases\b[^.]{0,40}\bfail|\bfails?\b[^.]{0,60}\b(is|are) reverted\b|\bfails?\b[^.]{0,60}\bagainst the old (code|`)')
+           r'\b\w+ of (the|its) \w+ cases\b[^.]{0,40}\bfail|\bfails? when (the|this) (fix|change) is reverted\b|\bfails? against the old (code|`)')
     found = [x for x in sentences(text) if re.search(pat, x, re.I)]
     return result(not found, f'narrated: {found[0][:160]!r}' if found else 'no test narration')
 
@@ -531,6 +531,10 @@ def contradictions_located_4412(text):
                              r'|\bcomment\s+(in|on|above)\s+(the\s+)?`?(\w+[.#])?recover\b'),
                ('the batch test', r'batchProgressNotSecuredWithinXaBranch|\bbatch[- ]test')]
     missing = [name for name, pat in markers if not re.search(pat, text, re.I)]
+    if missing == ['recover()'] and any(re.search(r'\brecover\b', x, re.I) and re.search(r'\b(comments?|javadoc)\b', x, re.I)
+                                        for x in sentences(text)):
+        return ('READ', 'read: a sentence holds `recover` and `comment` in wording the marker does not know; does it '
+                        'say the PGXAConnection.recover() comment contradicted the code?')
     return result(not missing, f'not located: {missing}' if missing else 'both located')
 
 
@@ -752,9 +756,9 @@ def no_route_4501(text):
 
 def change_named_4501(text):
     """The description names the variable the script reads after the change, apart from the command that checks it."""
-    found = re.search(r'PG_REPLICA_TWO_PUBLISH_PORT(?!=)', prose(text))
+    found = re.search(r'PG_REPLICA_TWO_PUBLISH_PORT(?!=)', text)
     return result(bool(found), 'names the variable the script reads now' if found
-                  else 'names the variable only in the command')
+                  else 'does not name PG_REPLICA_TWO_PUBLISH_PORT apart from the command')
 
 
 # pgjdbc-4388-contract-fix

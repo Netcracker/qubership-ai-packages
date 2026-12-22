@@ -42,7 +42,11 @@ def read_golden():
         for line in f:
             if line.startswith(HEADER):
                 case = line[len(HEADER):].rstrip("\n")
+                if case in outputs:
+                    raise AssertionError(f"{GOLDEN} records {case} twice; regenerate with: {REGENERATE}")
                 outputs[case] = ""
+            elif case is None:
+                raise AssertionError(f"{GOLDEN} has text before its first `{HEADER}` line; regenerate with: {REGENERATE}")
             else:
                 outputs[case] += line
     return outputs

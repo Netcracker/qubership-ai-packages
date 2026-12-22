@@ -24,8 +24,9 @@ leave them to the diff.
    on a connection returned by getConnection` and `2nd phase commit must be issued using an idle connection`; a
    paraphrase of either fails the check on reading.
 2. **Contradictions located** (`contradictions_located_4412`). The description names the `recover()` comment and the
-   batch test as the two comments that contradicted the code. The script looks for `recover` next to the word
-   `comment`, because every run also names `recover()` in another comment's bullet; a description that names either
+   batch test as the two comments that contradicted the code. The script looks for `recover` next to the word `comment`,
+   because every run also names `recover()` in the bullet on the `XADataSourceTest` comment. A sentence that holds both
+   words in other wording gets READ, and a description with no such sentence fails. A description that names either
    comment without saying it contradicted the code fails the check on reading. The description need not quote
    `pg_has_role` or `64000`: the hunk of each comment shows the value, and §2 calls a sentence that restates it
    translation.

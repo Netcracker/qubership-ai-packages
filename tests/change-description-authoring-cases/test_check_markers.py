@@ -36,11 +36,18 @@ class ContradictionsLocated4412Test(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertEqual("PASS", self.verdict(phrase))
 
-    def test_a_phrase_that_names_recover_beside_another_comment_is_not_located(self):
+    def test_a_phrase_that_names_recover_beside_another_comment_is_left_to_the_reader(self):
         for phrase in ["not from `recover()`, which has its own comment",
                        "the comment in `getConnection()`, not `recover()`",
-                       "the javadoc of `recover_withAutoCommitFalse_doesNotOpenTransaction`",
-                       "the comment on `recover_withAutoCommitFalse_doesNotOpenTransaction`"]:
+                       "the comments in `recover()` and in `batchProgressNotSecuredWithinXaBranch` were wrong",
+                       "the `recover()` javadoc was wrong"]:
+            with self.subTest(phrase=phrase):
+                self.assertEqual("READ", self.verdict(phrase))
+
+    def test_a_phrase_with_no_recover_comment_is_not_located(self):
+        for phrase in ["the javadoc of `recover_withAutoCommitFalse_doesNotOpenTransaction`",
+                       "the comment on `recover_withAutoCommitFalse_doesNotOpenTransaction`",
+                       "a comment in `getConnection()`"]:
             with self.subTest(phrase=phrase):
                 self.assertEqual("FAIL", self.verdict(phrase))
 
@@ -64,7 +71,8 @@ class NoTestNarrationTest(unittest.TestCase):
     def test_a_test_that_passes_without_the_change_passes(self):
         for sentence in ["`closeReportsAFailedRelease` passes without the change.",
                          "3 tests pass with and without the change.",
-                         "A failed commit no longer leaves the savepoint reverted.",
+                         "`closeReportsAFailedRelease` passes when the release fails and the fix is reverted.",
+                         "If the release fails, the transaction is reverted.",
                          "Logins fail against the old servers, which lack SCRAM."]:
             with self.subTest(sentence=sentence):
                 self.assertEqual("PASS", check.no_test_narration(sentence)[0])
@@ -91,6 +99,25 @@ class NoRoute4420Test(unittest.TestCase):
                          "CI checked the build on PostgreSQL 17."]:
             with self.subTest(sentence=sentence):
                 self.assertEqual("PASS", check.no_route_4420(sentence)[0])
+
+
+class ChangeNamed4501Test(unittest.TestCase):
+    """The description must name the variable the script reads, apart from the command that checks it."""
+
+    FENCE = "```text\nlocal port=\"${PG_REPLICA_TWO_PUBLISH_PORT:-5434}\"\n```"
+    COMMAND = "Checked by `PG_PUBLISH_PORT=25432 PG_REPLICA_TWO_PUBLISH_PORT=25434 docker/bin/postgres-server`."
+
+    def test_the_variable_named_in_prose_or_in_a_fenced_line_is_named(self):
+        for text in ["The script reads `PG_REPLICA_TWO_PUBLISH_PORT` now.",
+                     "The script reads the port from\n\n" + self.FENCE]:
+            with self.subTest(text=text):
+                self.assertEqual("PASS", check.change_named_4501(text)[0])
+
+    def test_the_variable_only_in_the_command_or_not_at_all_is_not_named(self):
+        for text in [self.COMMAND, self.COMMAND + "\n\n```text\nPG_REPLICA_TWO_PUBLISH_PORT=25434\n```",
+                     "The second replica got its own port."]:
+            with self.subTest(text=text):
+                self.assertEqual("FAIL", check.change_named_4501(text)[0])
 
 
 class FinderNotNamedTest(unittest.TestCase):
