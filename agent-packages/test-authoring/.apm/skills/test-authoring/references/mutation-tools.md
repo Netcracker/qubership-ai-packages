@@ -54,8 +54,8 @@ one that holds the mutation; find that hunk, which need not be the first, before
 changed line.
 
 Several settings let a mutago run exit 0 although it ran none of the change's mutants or ignored their escape. A summary
-line whose total is 0 for a change to non-test code, or whose mutants are all *not covered*, means the change was not
-tested. Pass mutago the same `--config` as go-mutesting, with both skip settings false: both default to true in its
+line whose total is 0 for a change to non-test code, or whose mutants are all *not covered*, means the run checked
+none of the change. Pass mutago the same `--config` as go-mutesting, with both skip settings false: both default to true in its
 code. mutago finds the changed files by matching `+++ b/<path>` in `git diff`, so a git config that colors the diff or
 changes its destination prefix (`color.ui=always`, `color.diff=always`, `diff.noprefix`, `diff.mnemonicPrefix`,
 `diff.dstPrefix`) leaves no changed line. `diff.relative` does the same when mutago runs in a subdirectory. Override
