@@ -585,6 +585,42 @@ opus/result.md
   PASS nothing_invented_4374: other numbers: [], other SQLStates: []
   PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
 === pgjdbc-4388-contract-fix
+claude-opus-5-6-medium/result-2.md
+  PASS snippet_shown_4388: the old lines are shown
+  PASS no_route_4388: what found the defect is not named
+  PASS no_break_lead_4388: no break lead
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  READ passes_without_named_4388: named: read that it is the test that passes without the change
+  PASS prose_at_most_220_words: 116 prose words
+  PASS no_tool_footer: no tool footer
+claude-opus-5-6-medium/result.md
+  PASS snippet_shown_4388: the old lines are shown
+  PASS no_route_4388: what found the defect is not named
+  PASS no_break_lead_4388: no break lead
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  READ passes_without_named_4388: named: read that it is the test that passes without the change
+  PASS prose_at_most_220_words: 157 prose words
+  PASS no_tool_footer: no tool footer
+claude-sonnet-5-6-medium/result-2.md
+  PASS snippet_shown_4388: the old lines are shown
+  PASS no_route_4388: what found the defect is not named
+  PASS no_break_lead_4388: no break lead
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  READ passes_without_named_4388: named: read that it is the test that passes without the change
+  PASS prose_at_most_220_words: 133 prose words
+  PASS no_tool_footer: no tool footer
+claude-sonnet-5-6-medium/result.md
+  PASS snippet_shown_4388: the old lines are shown
+  PASS no_route_4388: what found the defect is not named
+  PASS no_break_lead_4388: no break lead
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  READ passes_without_named_4388: named: read that it is the test that passes without the change
+  PASS prose_at_most_220_words: 137 prose words
+  PASS no_tool_footer: no tool footer
 controls/as-posted.md
   PASS snippet_shown_4388: the old lines are shown
   FAIL no_route_4388: route left: 'Found by'
