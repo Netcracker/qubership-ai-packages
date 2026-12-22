@@ -1,19 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { spawn, spawnSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
-import { fileURLToPath } from 'node:url'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { catalog, price } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
 import { current } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/usage.mjs'
+import { cli, cliPath, fixture } from './fixture.mjs'
 
-const cli = new URL(
-  '../../agent-packages/allowance/.apm/skills/allowance/scripts/allowance.mjs',
-  import.meta.url,
-)
-const cliPath = fileURLToPath(cli)
 const task = ['--session', 'task:demo']
 const calibration = [
   '--claude',
@@ -25,21 +19,6 @@ const calibration = [
   '--weekly',
   'fable=1000',
 ]
-
-function fixture(t) {
-  const home = mkdtempSync(join(tmpdir(), 'allowance-test-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
-  const env = { HOME: home, ALLOWANCE_HOME: home, ALLOWANCE_OFFLINE: '1', PATH: process.env.PATH }
-  function invoke(exit, ...args) {
-    const r = spawnSync(process.execPath, [cliPath, args[0], '--json', ...args.slice(1)], {
-      env,
-      encoding: 'utf8',
-    })
-    assert.equal(r.status, exit, r.stderr + r.stdout)
-    return r.stdout && JSON.parse(r.stdout)
-  }
-  return { home, env, invoke }
-}
 
 test('selects the app thread before a native session and prefers the current Codex thread', () => {
   assert.equal(current({ T3CODE_THREAD_ID: 'app', CLAUDE_CODE_SESSION_ID: 'session' }), 't3:app')
@@ -657,7 +636,6 @@ test('Antigravity estimates use one preliminary Neon pool per Google AI plan', (
     assert.equal(r.limits.gemini.planned, 100 / usd)
     invoke(3, 'budget', ...args, '--estimate', 'gemini-4-neon=25')
   }
-  invoke(2, 'start', ...task, '--gemini', '1%', '--gemini-plan', 'google-ai-pro')
   invoke(2, 'budget', '--gemini', '1%', '--gemini-plan', 'claude-pro')
   invoke(1, 'budget', '--gemini', '1%', '--gemini-plan', 'google-ai-pro', '--estimate', 'gemini-4-carbon=1')
 })
@@ -1094,7 +1072,7 @@ test('a price states every field it sets in USD per million tokens and no other'
     opus6 + '=input:5,cache_read:0.5,output:25,output:30',
     opus6 + '=input:5,cache_read:0.5,output:0',
     opus6 + '=5,0.5,25',
-    'gemini-4-neon=input:3,cache_read:0.15,output:15',
+    'gemma-4=input:3,cache_read:0.15,output:15',
   ])
     invoke(2, 'budget', '--usd', '10', '--price', bad)
 })

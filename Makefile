@@ -56,7 +56,7 @@ verify-docs:
 		'$(CURDIR)/docs/consuming-packages.md'
 
 test:
-	node --test tests/allowance/allowance.test.mjs
+	node --test tests/allowance/*.test.mjs
 	$(PYTHON) -m unittest discover -s tests/renovate-policy -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/troubleshooting-skill-creator -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/check-skill-descriptions -p 'test_*.py'

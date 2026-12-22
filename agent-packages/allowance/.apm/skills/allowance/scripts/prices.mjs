@@ -10,10 +10,9 @@ const fields = (c) => [c.input, c.cache_read, c.output, c.cache_write ?? null]
 // then optional context threshold and the first four prices above it.
 export function normalize(document) {
   const rates = {}
-  for (const provider of ['anthropic', 'openai']) {
-    const models = document[provider].models
+  for (const { models } of [document.anthropic, document.openai, document.google ?? { models: {} }]) {
     for (const [name, { cost }] of Object.entries(models)) {
-      if (!/^(claude-|gpt-)/.test(name) || !cost || !fields(cost).slice(0, 3).every(valid)) continue
+      if (!/^(claude-|gpt-|gemini-)/.test(name) || !cost || !fields(cost).slice(0, 3).every(valid)) continue
       const prices = [...fields(cost), bundled[name]?.[4] ?? null]
       const tier = cost.tiers?.find((t) => t.tier.type === 'context')
       if (tier) prices.push(tier.tier.size, ...fields(tier))

@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
+import { antigravity, requestRows } from './antigravity.mjs'
 
 export function current(env = process.env) {
   for (const [key, provider] of [
@@ -9,6 +10,7 @@ export function current(env = process.env) {
     ['CLAUDE_CODE_SESSION_ID', 'claude'],
     ['CODEX_THREAD_ID', 'codex'],
     ['CODEX_SESSION_ID', 'codex'],
+    ['ANTIGRAVITY_CONVERSATION_ID', 'antigravity'],
   ]) {
     if (env[key]) return provider + ':' + env[key]
   }
@@ -70,9 +72,11 @@ function tree(id) {
       )
       SELECT DISTINCT p.driver, json_extract(p.payload_json,'$.nativeThreadRef.nativeId') AS key,
         json_extract(p.payload_json,'$.status') AS state,
+        json_extract(p.payload_json,'$.providerInstanceId') AS instance,
         't3:' || tree.id AS id, 't3:' || s.thread_id AS parent,
         ${titles ? 't.title' : 'NULL'} AS title,
-        ${refs ? "json_extract(s.payload_json,'$.nativeTaskRef.nativeId')" : 'NULL'} AS agent
+        ${refs ? "json_extract(s.payload_json,'$.nativeTaskRef.nativeId')" : 'NULL'} AS agent,
+        ${refs ? "json_extract(s.payload_json,'$.driver')" : 'NULL'} AS agent_driver
       FROM tree LEFT JOIN orchestration_v2_projection_provider_threads p ON p.thread_id = tree.id
       LEFT JOIN orchestration_v2_projection_subagents s ON s.child_thread_id = tree.id
       ${titles ? 'LEFT JOIN orchestration_v2_projection_threads t ON t.thread_id = tree.id' : ''}
@@ -257,8 +261,8 @@ export function detectPlan(provider, scope, plans) {
 }
 
 export function transcripts(scope, warnings, plans = new Map(), labels) {
-  const match = /^(t3|codex|claude):(.+)$/.exec(scope)
-  if (!match) throw Error('Expected t3:ID, codex:ID or claude:ID')
+  const match = /^(t3|codex|claude|antigravity):(.+)$/.exec(scope)
+  if (!match) throw Error('Expected t3:ID, claude:ID, codex:ID or antigravity:ID')
   const [, driver, key] = match
   const sessions =
     driver === 't3'
@@ -267,12 +271,18 @@ export function transcripts(scope, warnings, plans = new Map(), labels) {
         ? codexSessions(key, warnings)
         : [{ driver, key, id: scope }]
   const visited = new Set()
-  const agents = new Map(sessions.filter((s) => !s.key && s.agent).map((s) => [s.agent, s]))
+  const delegated = sessions.filter((s) => !s.key && s.agent)
+  const agents = new Map(
+    delegated.filter((s) => s.agent_driver !== 'antigravity').map((s) => [s.agent, s]),
+  )
+  // T3 records no conversation for a subagent Antigravity launched itself. The parent conversation names it.
+  const launched = new Map(delegated.filter((s) => s.agent_driver === 'antigravity').map((s) => [s.id, s]))
   for (const s of sessions) labels?.set(s.id, { title: s.title, parent: s.id === scope ? null : s.parent })
   const projects = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects')
   const paths = new Map(),
     seen = new Set(),
     messages = new Map(),
+    requests = new Map(),
     rows = []
   if (sessions.some((s) => s.driver === 'codex')) {
     for (const [id, path] of rollouts()) paths.set(id, path)
@@ -285,9 +295,16 @@ export function transcripts(scope, warnings, plans = new Map(), labels) {
       warnings.add('Unresolved native session')
       continue
     }
-    const native = (s.driver === 'codex' ? 'codex:' : 'claude:') + s.key
+    const native = (s.driver === 'claudeAgent' ? 'claude' : s.driver) + ':' + s.key
     if (visited.has(native)) continue
     visited.add(native)
+    if (s.driver === 'antigravity') {
+      const result = antigravity(s, visited, requests, warnings, labels)
+      rows.push(...result.unknown)
+      if (result.launched)
+        for (const [id, { parent }] of launched) if (parent === s.id) launched.delete(id)
+      continue
+    }
     if (s.driver === 'codex' && paths.has(s.key)) {
       for (const row of codex(paths.get(s.key), seen, plans, s.key)) rows.push({ ...row, source: s.id })
       continue
@@ -330,8 +347,8 @@ export function transcripts(scope, warnings, plans = new Map(), labels) {
     }
     warnings.add('Missing transcript for ' + s.driver + ':' + s.key)
   }
-  for (const s of agents.values()) warnings.add('Missing transcript for ' + s.id)
-  return rows.concat([...messages.values()])
+  for (const s of [...agents.values(), ...launched.values()]) warnings.add('Missing transcript for ' + s.id)
+  return rows.concat([...messages.values()], requestRows(requests))
 }
 
 export function runs(dir, warnings, { completeOnly = false } = {}) {

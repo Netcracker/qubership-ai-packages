@@ -34,7 +34,7 @@ export function prices(values = []) {
   for (const pair of values) {
     const at = pair.indexOf('=')
     const model = pair.slice(0, at)
-    if (at < 1 || !/^(claude-|gpt-)/.test(model)) throw Error(priceForm)
+    if (at < 1 || !/^(claude-|gpt-|gemini-)/.test(model)) throw Error(priceForm)
     if (Object.hasOwn(rates, model)) throw Error('Price for ' + model + ' given twice')
     const given = {}
     for (const field of pair.slice(at + 1).split(',')) {

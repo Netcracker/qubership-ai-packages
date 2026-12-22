@@ -1,6 +1,8 @@
 # Allowance
 
-Estimate the cost of Claude Code and Codex work before starting another batch. Requires Node.js 24 or newer.
+Report the cost of Claude Code, Codex and Antigravity work, and estimate it before starting another batch. Requires
+Node.js 24 or newer. Antigravity usage needs a price and has other limits: see
+[Count Gemini usage in Antigravity](#count-gemini-usage-in-antigravity).
 The CLI uses built-in modules. Run the examples from the repository root or substitute the path inside the installed
 skill.
 
@@ -32,8 +34,8 @@ Names come from local T3 titles, Claude custom titles and subagent metadata, or 
 and agent paths. The CLI uses identifiers when labels are missing. Native Codex child discovery depends
 on the local `state_5.sqlite` spawn index. T3 uses its own delegation records.
 For a separate transcript total, use `allowance status --total --session t3:ID` for a T3 subtree or
-`--session claude:ID` or `--session codex:ID` for a native session. A parent already includes its tracked
-descendants, so adding a child's total to its parent's would count that work twice.
+`--session claude:ID`, `--session codex:ID` or `--session antigravity:ID` for a native session. A parent already
+includes its tracked descendants, so adding a child's total to its parent's would count that work twice.
 
 ## Plan a batch
 
@@ -94,17 +96,46 @@ Models without a matching observation, including Terra in this snapshot, need ma
 Using a detected or explicit plan enables a daily refresh of the public snapshot. The CLI stores only derived rates,
 falls back to local estimates on failure, and honors `--offline`. Active tasks keep their initial calibration.
 
-## Estimate Gemini usage in Antigravity
+## Count Gemini usage in Antigravity
+
+`status` and `status --tree` count the Antigravity threads that T3 Code delegated to, in the same tree as Claude Code
+and Codex work. Antigravity records tokens but no cost, so the dollar amount needs a price. Give one with `--price`
+if the catalog does not list the model:
 
 ```sh
+allowance status --tree --price gemini-4-neon=input:N,cache_read:N,output:N
+allowance start --gemini 1% --gemini-plan google-ai-pro --price gemini-4-neon=input:N,cache_read:N,output:N
 allowance budget --gemini 1% --gemini-plan google-ai-pro --estimate gemini-4-neon=1
 ```
 
-Use `google-ai-pro`, `google-ai-ultra-5x` or `google-ai-ultra-20x` for a standalone estimate.
+Replace each `N` with USD per million tokens. The last command is a standalone estimate and needs no price or session.
+
+Usage the CLI cannot count is reported as unknown, not as zero:
+
+| Situation | Report |
+| --- | --- |
+| No price for the model | Its tokens, and `Unknown cost for MODEL` |
+| The conversation file is missing | `Missing transcript for antigravity:ID` |
+| Token counts are missing or cannot be decoded | A model named `unknown`, and `Unreadable Antigravity usage in FILE` |
+
+In all three cases the total is incomplete: `status` exits with 1, and `start` and `reserve` refuse.
+
+The CLI reads the token counts from `conversations/ID.db` in the T3 Code profile of the provider instance, or in
+`~/.gemini/antigravity-cli` for a conversation outside T3 Code. Know these limits:
+
+- Antigravity does not document this format, and a release can change it. The reader was checked against conversations
+  that T3 Code ran in December 2026.
+- Subagents that Antigravity launches itself and conversations outside T3 Code (`--session antigravity:ID`) are
+  verified only on synthetic data.
+- The CLI reads neither the remaining quota nor the Google AI plan. Name the plan with `--gemini-plan`
+  (`google-ai-pro`, `google-ai-ultra-5x` or `google-ai-ultra-20x`), or give your own calibration with
+  `--gemini-weekly-usd N`. `start 1%` does not include Google.
+- Models of other vendors that Antigravity serves appear under the provider `antigravity`. They count against a dollar
+  cap, but not against the Claude, Codex or Gemini percentage.
+
 Priors reports preliminary Gemini 4 Neon measurements from Antigravity CLI on Pro and Ultra 20x.
-It extrapolates Ultra 5x from Ultra 20x. Each estimate covers the Gemini pool in Antigravity.
-Counting Antigravity separately would double the budget. The CLI does not detect Google accounts,
-read Antigravity sessions or include Google in `start 1%`.
+It extrapolates Ultra 5x from Ultra 20x. Each estimate covers the Gemini pool in Antigravity, so do not add a separate
+budget for Antigravity.
 
 ## Run skill cases under a session budget
 
@@ -165,7 +196,7 @@ allowance history --session task:pilot
 Replace SKILL_DIR and CASE with the skill and case directories. A named task counts wrapped launches and cases
 explicitly bound to the task. Omit `--session` to include changes to the current session since start. Scope discovery
 prefers the local T3 subtree, then Claude with local subagents, then the current Codex thread. Use `--session t3:ID`,
-`claude:ID`, or `codex:ID` to override it. The T3 adapter reads the private projection schema in
+`claude:ID`, `codex:ID`, or `antigravity:ID` to override it. The T3 adapter reads the private projection schema in
 ~/.t3/userdata/statev2.sqlite. Remote, migrated, deleted, and unrelated sessions may be absent. A T3 child inherits its
 ancestor's budget for status, estimates and reservations. Start, extend and stop budgets in the owning thread.
 Overlapping budgets on one ancestry chain are refused. Siblings can have separate budgets.
@@ -176,7 +207,7 @@ ledger and the readable transcripts hold. `known_usd` is recorded spend and `com
 pending reservations.
 
 Use `budget` without caps to check an active task. Explicit caps create a hypothetical plan. A budget compares
-each provider separately and applies any global dollar cap across both. Limits are advisory outside the integrated
+each provider separately and applies any global dollar cap across all of them. Limits are advisory outside the integrated
 runner and `run`.
 Reservations count against available funds as soon as the SQLite transaction commits. An attempt can cost more
 than its reservation. The wrapper refuses an over-budget estimate, but never kills paid work mid-run.

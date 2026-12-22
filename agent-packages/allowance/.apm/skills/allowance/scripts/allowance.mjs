@@ -13,17 +13,18 @@ import { ledger } from './ledger.mjs'
 import { execute, receipt } from './run.mjs'
 
 const help = `allowance status [--tree] [--total] [--session provider:id | --runs DIR] [--usd N]
-allowance budget [P% | --claude P% --codex P%] [--usd N] [--batch DIR] [--estimate MODEL=USD ...]
-allowance budget --gemini P% --gemini-plan NAME --estimate gemini-4-neon=USD
+allowance budget [P% | --claude P% --codex P% --gemini P%] [--usd N] [--batch DIR] [--estimate MODEL=USD ...]
 allowance start P% (each detected or calibrated provider)
-allowance start [--default-estimate MODEL=USD ...] [--price MODEL=...] --claude P% | --codex P% | --usd N (combine limits as needed)
-allowance extend --claude P% | --codex P% | --usd N | --price MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]]
+allowance start [--default-estimate MODEL=USD ...] [--price MODEL=...] --claude P% | --codex P% | --gemini P% | --usd N (combine limits as needed)
+allowance extend --claude P% | --codex P% | --gemini P% | --usd N | --price MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]]
 allowance run --estimate MODEL=USD -- python3 scripts/run_skill_case.py ...
 allowance settle --attempt ID --actual MODEL=USD
 allowance stop | history
 --price gives USD per million tokens for a model the catalog does not price; input, cache_read and output are required.
-Options: --claude-plan NAME, --codex-plan NAME, --weekly MODEL=USD (repeatable), --claude-weekly-usd N, --codex-weekly-usd N,
-         --session t3:ID|claude:ID|codex:ID|task:NAME, --offline, --json`
+Options: --claude-plan NAME, --codex-plan NAME, --gemini-plan NAME, --weekly MODEL=USD (repeatable),
+         --claude-weekly-usd N, --codex-weekly-usd N, --gemini-weekly-usd N,
+         --session t3:ID|claude:ID|codex:ID|antigravity:ID|task:NAME, --offline, --json
+A Google AI plan is not detected: give --gemini-plan or --gemini-weekly-usd with --gemini.`
 
 const folder = process.env.ALLOWANCE_HOME || join(homedir(), '.local/state/allowance')
 const money = (n) => (n == null ? 'unknown' : '$' + n.toFixed(4))
@@ -208,10 +209,6 @@ async function main() {
       actual: string,
     },
   })
-  if (a.gemini != null || a['gemini-plan'] != null || a['gemini-weekly-usd'] != null) {
-    if (command !== 'budget' || !a.gemini || positionals.length)
-      throw Error('Use budget --gemini P% for standalone Antigravity estimates')
-  }
   const shared = positionals[0]
   if (positionals.length) {
     if (
@@ -304,7 +301,8 @@ async function main() {
       usePlans ||
       a.weekly ||
       a['claude-weekly-usd'] ||
-      a['codex-weekly-usd'])
+      a['codex-weekly-usd'] ||
+      a['gemini-weekly-usd'])
   ) {
     throw Error('Active budget uses pinned rates and caps. Use extend to increase limits.')
   }
