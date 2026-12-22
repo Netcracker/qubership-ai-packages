@@ -8,4 +8,4 @@ apm-cli==0.40.3
 doccmd==2026.12.14
 # Read by scripts/check-skill-descriptions.py. apm-cli pulls PyYAML in anyway,
 # but a script that imports it declares it.
-pyyaml==6.0.4
+pyyaml==6.0.5
