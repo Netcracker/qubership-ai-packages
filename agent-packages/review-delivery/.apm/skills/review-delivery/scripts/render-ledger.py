@@ -149,9 +149,9 @@ def finding(f):
 
 def held(review):
     """Return the findings held until the code is settled, by the rule in SKILL.md."""
-    # An extend_scope finding asks for a code change in this change too, so it keeps the branch requests waiting.
-    open_code = any(f.get("gate", "none") == "none" and f["severity"] in ("major", "minor")
-                    for f in review["findings"] if in_classes(f))
+    # Only a major the change made sends the request back for another round; with none, the request may merge after
+    # this one.
+    open_code = any(f.get("gate", "none") == "none" and f["severity"] == "major" for f in own(review))
     # A thread that continues as a finding of this file counts at that finding's severity, in the check above. One
     # without such a finding has no severity here, so it holds the branch requests whatever its severity was.
     ids = {f["id"] for f in review["findings"]}

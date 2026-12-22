@@ -17,7 +17,7 @@ Removed-line note glab mr note create <iid> --repo <namespace/project> --file <p
 Published notes   glab api 'projects/<id>/merge_requests/<iid>/notes?per_page=100' --paginate
 Published note    glab api projects/<id>/merge_requests/<iid>/notes/<note-id>
 Published thread  glab api projects/<id>/merge_requests/<iid>/discussions/<discussion-id>
-Draft Notes       glab api projects/<id>/merge_requests/<iid>/draft_notes
+Draft Notes       glab api 'projects/<id>/merge_requests/<iid>/draft_notes?per_page=100' --paginate
 ```
 
 For an immediate-publication operation, capture the create response and use its note or discussion ID for read-back. If
@@ -144,10 +144,12 @@ For a multiline draft, keep the top-level `old_line` or `new_line` on the range 
 line. A line code has the form `<SHA1(file path)>_<old>_<new>`; use `0` for the side that does not exist. Verify the
 returned range exactly instead of trusting the create response alone.
 
-Manage only the drafts created by the current operation:
+Before the first create, list the draft notes; where the publishing account already has draft notes on the merge
+request that this operation did not create, stop and report them rather than adding to them or deleting them. Update or
+delete only draft notes this skill created, and only as the main skill's *Write protocol* allows:
 
 ```text
-List    glab api projects/<id>/merge_requests/<iid>/draft_notes
+List    glab api 'projects/<id>/merge_requests/<iid>/draft_notes?per_page=100' --paginate
 Read    glab api projects/<id>/merge_requests/<iid>/draft_notes/<draft-id>
 Update  glab api --method PUT projects/<id>/merge_requests/<iid>/draft_notes/<draft-id> --field note=@<file>
 Delete  glab api --method DELETE projects/<id>/merge_requests/<iid>/draft_notes/<draft-id> --silent

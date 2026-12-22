@@ -46,20 +46,22 @@ not worth sending. The exceptions are held findings (next paragraph), findings a
 appear only under *Previous findings*, and the findings *Findings the change did not make* keeps off the platform.
 
 **Held findings.** A finding with `gate: code_settled` asks for something about the branch rather than the code: squash
-the commits, rebase, reword a commit message. While any other `major` or `minor` finding (one with `gate: none`) is
-open, do not publish it: the next round rewrites the history anyway. A finding counts here where it has `origin: change`
-(or no `origin`), or `disposition: extend_scope` and no `follow_up_url`; only a `change` finding is ever held. An
+the commits, rebase, reword a commit message. While any other `major` finding (one with `gate: none`) is open, do not
+publish it: the pull or merge request goes back to the author, and the next round rewrites the history anyway. With
+none, it may merge after this round, so publish the finding. A finding counts here where it has `origin: change` (or no
+`origin`): no other finding sends the request back. Only a `change` finding is ever held. An
 earlier thread that `previous_findings` lists as `fix_not_accepted` counts at the severity of the finding its
 `finding_id` names, and as open where it names none in this file. Held findings are not counted in the result line of
-an email or a GitLab publication, which shows only what it publishes. The ledger lists them in their own section, so
+an email or a platform publication, which shows only what it publishes. The ledger lists them in their own section, so
 nothing is lost, and the chat report counts them on its own line.
 
 **Order.** Major before minor before nit; within a severity, by id, which the verifier assigns in severity order. In the
 ledger, by class first, and the classes, with the findings without a class as one more group, by their highest severity.
 
-**Result line.** The same in every renderer that shows it, with every severity counted, zeros included. It counts only
+**Result line.** The same form in every renderer that shows it, with every severity counted, zeros included; *Held
+findings* says where held findings are not counted. It counts only
 findings with `origin: change` (or no `origin`): the others do not decide the result. A GitHub review
-shows it only for `REVIEW_INCOMPLETE` (see *Content*):
+shows it only where the review is sent as `COMMENT` (see *Content*):
 
 ```markdown
 Result: REQUEST_CHANGES (1 major, 2 minor, 3 nit)
@@ -218,9 +220,12 @@ In the chat report its tag ends with `, split out`: `**F4 major, split out**`.
 Before the first email or platform write, and in the chat report when nothing is published, ask once about every
 `preexisting` finding with `disposition: follow_up` and no `follow_up_url`, about every family of `split_out`
 findings with no `follow_up_url` (one issue per family, from its `Separate change:` line, set on every member), and
-about every `split_out` finding with no family and no `follow_up_url`:
+about every `split_out` finding with no family and no `follow_up_url`. A `preexisting` member of a `split_out` family
+shares the family's issue and gets no question of its own:
 
 > F7 and F9 are older than this change. File a follow-up issue for each, and link it from the review?
+
+> F4 asks to fix the other renderers in a separate change. File an issue for it, and link it from the review?
 
 Filing writes to the tracker, so it needs this answer even where publication is already authorized; a draft mode
 authorizes no issue. Where the user agrees, for each finding:
@@ -316,7 +321,7 @@ result, the revision, the out-of-scope and not-checked lines, the recurring caus
 words them, then the findings in the order above, in the *One finding* form without the bold markers. Each location
 is a link to the line at the reviewed head
 (`https://github.com/<repo>/blob/<head>/<path>#L<line>`, or the GitLab `/-/blob/<head>/<path>#L<line>` form), and a
-location on the `old` side to the line at `revision.base`.
+location on the `old` side to the line at the old side of the reviewed diff (the merge base for a three-dot diff).
 Held findings, and those *Findings the change did not make* keeps off a platform, are left out, as on a platform.
 Sending is the user's step.
 
@@ -324,10 +329,11 @@ Sending is the user's step.
 
 ### Authorization and attribution
 
-Select the mode once. A reply that agrees to publish, in any words ("publish", "post it", "go ahead"), authorizes
-immediate publication; "draft" or "prepare comments" authorizes an unpublished draft. Publication gives the request the
-state the result calls for, an approval included, with no separate consent. Other replies authorize no write. If no
-mode was selected, ask after a completed `APPROVE` or `REQUEST_CHANGES` result:
+Select the mode once. A reply that names publishing, in any words ("publish", "post it"), authorizes immediate
+publication, and a bare "yes" or "go ahead" to the question below names neither mode; "draft" or "prepare comments"
+authorizes an unpublished draft. Publication gives the request the state the result calls for, an approval included,
+with no separate consent. Other replies authorize no write. If no mode was selected, ask after a completed `APPROVE` or
+`REQUEST_CHANGES` result:
 
 > Publish now or prepare a draft? To include `Assessed by`, explicitly confirm that you personally reviewed the report
 > and agree with its findings.
@@ -353,7 +359,7 @@ untouched. Resolution neither approves the request nor dismisses a review.
 | --- | --- |
 | `fix_accepted` | Resolve without a courtesy reply. |
 | `withdrawn`, `resolved_by_clarification` | Explain the reason when retracting a claim or the reason is unclear; then resolve. |
-| `fix_not_accepted` | Reply with what is new: the condition, impact, or counterargument assessment the thread does not have yet; keep open or reopen after verifying the reply. |
+| `fix_not_accepted` | Reply, then keep open or reopen after verifying the reply. Where a finding continues the thread (`prior_thread`), its comment is the reply; otherwise the reply says what is new: the condition, impact, or counterargument assessment the thread does not have yet. |
 | `scope_deferred` | Explain and link `follow_up_url`, then resolve without claiming a fix. |
 | `unable_to_verify` | Preserve state; request evidence only when the author can supply it. |
 
@@ -373,8 +379,9 @@ Publish each finding once, inline at its `location`. A finding with no location,
 general comment.
 
 On GitLab, start the general comment with the result line. On GitHub, leave it out for `APPROVE` and `REQUEST_CHANGES`:
-the state of the submitted review (approved, or changes requested) shows the decision. Keep it for
-`REVIEW_INCOMPLETE`, which no review state shows. The rest of the general comment is only these parts, in this order:
+the state of the submitted review (approved, or changes requested) shows the decision. Keep it where the
+review is sent as `COMMENT`, which shows no decision: for `REVIEW_INCOMPLETE`, and on a pull request the publishing
+account opened (`references/github.md`). The rest of the general comment is only these parts, in this order:
 
 ```markdown
 Out of scope: the retry rules of `docs/decisions/0012-retries.md`, which an earlier request implements.

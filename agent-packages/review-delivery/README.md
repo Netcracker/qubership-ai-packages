@@ -13,7 +13,7 @@ reviewing skill (`adversarial-code-review`) writes it, and this skill renders it
 
 Severity is `major`, `minor`, or `nit`, decided by what happens if the author does not fix the finding: the change does
 not merge, the reviewer fixes it, or it stays. Requests about the branch rather than the code (squash, rebase, reword a
-commit) are held back while any `major` or `minor` finding is open. There is no cap on the number of findings.
+commit) are held back while another `major` finding is open. There is no cap on the number of findings.
 
 A defect older than the change, where the reviewer leaves it to a follow-up, is published only with the issue that
 tracks it: with the user's agreement, delivery files the issue through `problem-report-authoring`, which looks for an

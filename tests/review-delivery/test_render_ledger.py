@@ -80,11 +80,16 @@ class RenderLedgerTest(unittest.TestCase):
         self.assertEqual(["## Findings without a class", "## Class C2: minors", "## Class C1: nits"],
                          self.headings(data, "## "))
 
-    def test_a_branch_request_is_held_while_a_code_finding_is_open(self):
-        data = review([finding("F1", "minor"), finding("F2", "nit", gate="code_settled")])
-        self.assertEqual(["## Findings without a class", "### F1 minor: title F1 (tests)",
+    def test_a_branch_request_is_held_while_a_major_code_finding_is_open(self):
+        data = review([finding("F1", "major"), finding("F2", "nit", gate="code_settled")])
+        self.assertEqual(["## Findings without a class", "### F1 major: title F1 (tests)",
                           "## Held until the code is settled", "### F2 nit: title F2 (tests)"],
                          self.headings(data, "##"))
+
+    def test_a_branch_request_is_not_held_when_only_a_minor_remains(self):
+        data = review([finding("F1", "minor"), finding("F2", "nit", gate="code_settled")], result="approve")
+        self.assertEqual(["## Findings without a class", "### F1 minor: title F1 (tests)",
+                          "### F2 nit: title F2 (tests)"], self.headings(data, "##"))
 
     def test_a_branch_request_is_not_held_when_only_nits_remain(self):
         data = review([finding("F1", "nit"), finding("F2", "nit", gate="code_settled")])
@@ -153,11 +158,11 @@ class RenderLedgerTest(unittest.TestCase):
                           "### F1 major, pre-existing: title F1 (tests)", "## Made by other requests",
                           "### F2 major: title F2 (tests)"], self.headings(data, "##"))
 
-    def test_an_older_defect_proposed_for_this_change_holds_a_branch_request(self):
-        data = review([older("F1", "minor", "extend_scope"), finding("F2", "nit", gate="code_settled")])
-        self.assertEqual(["## Findings without a class", "### F1 minor, pre-existing: title F1 (tests)",
-                          "## Held until the code is settled", "### F2 nit: title F2 (tests)"],
-                         self.headings(data, "##"))
+    def test_an_older_defect_proposed_for_this_change_does_not_hold_a_branch_request(self):
+        data = review([older("F1", "major", "extend_scope"), finding("F2", "nit", gate="code_settled")],
+                      result="approve")
+        self.assertEqual(["## Findings without a class", "### F1 major, pre-existing: title F1 (tests)",
+                          "### F2 nit: title F2 (tests)"], self.headings(data, "##"))
 
     def test_a_branch_request_the_change_did_not_make_is_rendered_once(self):
         data = review([finding("F1", "minor"), stacked("F2", "nit", gate="code_settled")])

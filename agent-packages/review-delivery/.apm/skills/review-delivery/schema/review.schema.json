@@ -462,7 +462,7 @@
             "code_settled"
           ],
           "default": "none",
-          "description": "code_settled: a request about the branch (squash, rebase, reword a commit) that is held back while any major or minor finding is open."
+          "description": "code_settled: a request about the branch (squash, rebase, reword a commit) that is held back while another major finding is open."
         },
         "location": {
           "description": "Null when the finding has no line, such as a missing changelog entry or a commit to squash.",

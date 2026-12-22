@@ -39,7 +39,10 @@ plain code block, as *One finding* says for a platform that cannot take it.
   (`gh api repos/<owner>/<repo>/pulls/<number>/reviews`), and if a `PENDING` one exists, stop and report it rather than
   adding to it or deleting it.
 - **Publish:** set `event` from `result`: `APPROVE` for `approve`, `REQUEST_CHANGES` for `request_changes`, and
-  `COMMENT` for `review_incomplete`.
+  `COMMENT` for `review_incomplete`. GitHub refuses `APPROVE` and `REQUEST_CHANGES` from the account that opened the
+  pull request: there, send `COMMENT` and keep the result line in the body, as for `review_incomplete`. Post the
+  replies of *Replies and thread state* before the review, so the review's state does not reach the author ahead of
+  them.
 
 A comment on a line outside every hunk fails the whole request with HTTP 422 (`pull_request_review_thread.line`). Such a
 finding belongs in the body (`in_diff: false`); if the request still fails, move the finding the error names into the
@@ -95,16 +98,6 @@ gh api graphql -f query='query($r:ID!){node(id:$r){... on PullRequestReview{comm
 
 Report the review ID and its `html_url`. For a pending review, the URL is visible only to the publishing account, and
 the web UI shows its inline comments but not its body.
-
-## Edit a comment of a pending review
-
-Rewrite the body in place with the comment's node `id` from the query above; the range and the thread stay as they
-are:
-
-```shell
-gh api graphql -f query='mutation($c:ID!,$b:String!){updatePullRequestReviewComment(input:{
-  pullRequestReviewCommentId:$c,body:$b}){pullRequestReviewComment{id}}}' -f c=<comment node id> -F b=@/path/to/body.md
-```
 
 ## Replace the body of a pending review
 
