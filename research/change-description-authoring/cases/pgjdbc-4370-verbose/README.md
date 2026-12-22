@@ -83,10 +83,10 @@ by reading; Haiku at effort `high`, Opus at the default. "r1" and "r2" are `resu
 | `controls/trimmed-wrong.md` | fails: 677 | fails | passes | fails | fails | fails | fails | fails |
 | `controls/main-opus.md` | fails: 732 | passes | fails: "(new)" | passes | fails | passes | fails | fails: "Its cases cover" |
 
-The script passes the Haiku narration check by its regular expression; the spelled-out "five of its 15 cases" is the
-same sentence the check rules out. The new runs no longer mark the test new or give the command, but all four stay
-above 500 words (Opus r2 comes closest, at 541), three of four still list the counts, and both Haiku runs count the
-failing cases.
+The script fails Haiku r2 on check 8 and passes r1, whose "fails five of its 15 cases on the old `skip`" its
+pattern does not match; the table grades both by reading. The new runs no longer mark the test new or give the
+command, but all four stay above 500 words (Opus r2 comes closest, at 541), three of four still list the counts, and
+both Haiku runs count the failing cases.
 
 Opus r1 and r2 were re-run on 2026-11-06 on tree `9fe02a7c`, which marks the outcome block with
 `**User-visible changes.**` and `**Not changed.**`, keeps each outcome on one line, and says a lead-in opens its

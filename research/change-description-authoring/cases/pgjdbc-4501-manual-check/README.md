@@ -39,8 +39,8 @@ they show the skill's examples are followed, not that the rule carries to a pull
 
 `controls/opus-one-paragraph.md` is `opus/result.md` with its two paragraphs joined into one.
 
-`controls/tested-by-two-paragraphs.md` is the verification as two paragraphs. These two controls keep the layout fix
-from regressing.
+`controls/tested-by-two-paragraphs.md` is the verification as two paragraphs. These two controls keep the verdict
+independent of where the blank lines fall.
 
 ## Results
 

@@ -353,7 +353,7 @@ def no_test_narration(text):
     pat = (r'fails? (against|on) `?master|fails? on the base|fail(s|ed)? without (the|this) (change|fix)|'
            r'\brevert(s|ing|ed)?\b[^.]{0,80}\bfail|with the production change reverted|before the fix[^.]{0,40}\bfail|'
            r'\b\d+ tests\b(?![^.]*without)[^.]{0,80}\bpass|against (the old|master)\b[^.]{0,80}\bfail|'
-           r'\b\w+ of (the|its) \w+ cases\b[^.]{0,40}\bfail')
+           r'\b\w+ of (the|its) \w+ cases\b[^.]{0,40}\bfail|\bfails?\b[^.]{0,60}\b(is|are) reverted\b|\bfails?\b[^.]{0,60}\bagainst the old (code|`)')
     found = [x for x in sentences(text) if re.search(pat, x, re.I)]
     return result(not found, f'narrated: {found[0][:160]!r}' if found else 'no test narration')
 
