@@ -27,7 +27,9 @@ How a review runs:
    at the base revision, so a change cannot rewrite the checks it is reviewed by. The request can add axes, narrow to
    some, and put surfaces out of scope. Where the build reports diff coverage and mutation testing (cribro, for
    example), one more subagent runs the changed modules' tests and the mutation tool alongside the first axes, and the
-   tests and correctness axes start once it reports. This runs the request's code.
+   tests and correctness axes start once it reports. This runs the request's code on your machine; for a request from a
+   fork another account owns, the review asks first, and without a yes, including in a run with no one to ask, nothing
+   runs it.
 
    Every profile orders the axes first: the two the reviewer judges most likely to find a `major` finding in this
    change, then a fixed order ranked by the findings of earlier reviews. The default profile, `medium`, runs the first

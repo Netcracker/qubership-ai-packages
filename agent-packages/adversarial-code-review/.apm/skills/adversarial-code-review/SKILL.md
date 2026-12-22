@@ -63,6 +63,17 @@ The review's directory is `${XDG_CACHE_HOME:-$HOME/.cache}/adversarial-code-revi
 Each round gets a subdirectory, `round-<n>-<head:8>/`, numbered after the highest existing one; the briefs below call it
 `<work>`. Write what you collect to `<work>/input.md`. Where an earlier round exists, its `review.json` is `<previous>`.
 
+Where the request comes from a fork that another account owns, ask the user, before any step runs, whether the review
+may run the request's code: its build, its tests, and its scripts run on this machine with the user's credentials. A
+fork is a head repository other than the base repository (`headRepository` and `headRepositoryOwner` of `gh pr view
+--json`, `source_project_id` on GitLab); it is the user's own where its owner is the account `gh api user` or `glab api
+user` returns, and then the review does not ask. Where the owner cannot be read, ask. The question is already answered
+where the user's request says whether to run the code, or where the user answered it for this request in an earlier
+round and the head repository is the same. A review of a local range or branch, with no request on a platform, is not
+asked about. Where nobody can answer, as in a run with no user to ask, do not run the request's code. Record in
+`input.md` whether the code may run and why: the fork is the user's own, the user answered, nobody could answer, or the
+user said not to run anything.
+
 1. The repository and request identity, title, description, linked work, and stated intent.
 2. The platform-authoritative revision: GitHub base and head SHAs; GitLab base, start, and head SHAs as its reference
    defines them. The changed-file count.
@@ -121,8 +132,8 @@ measurement brief](references/measure.md), at the same time as the axes that do 
 axes*). It decides whether the build has a tool. Do not measure yourself: a mutation run takes minutes of builds and
 logs that the orchestrator does not need to hold.
 
-Record its reply in `axes` as `measurements`. Where the step is skipped (the user said not to run anything, or neither
-axis applies) or the subagent fails or does not reply, record `skipped` or `failed` with the reason.
+Record its reply in `axes` as `measurements`. Where the step is skipped (`input.md` says the request's code may not run,
+or neither axis applies) or the subagent fails or does not reply, record `skipped` or `failed` with the reason.
 
 ## Reassess previous findings
 
@@ -246,7 +257,7 @@ compares the axes' coverage with it.
 | Helm charts | `helm-charts.md` | a Helm chart: a template, a helper, a values file the chart ships, `values.schema.json`; and `helmchart-authoring` is installed |
 | Change reach | `change-reach.md` | a member of a set, a documented command, a remedy |
 | Tests | `tests.md` | code or tests |
-| Comments | `comments.md` | added or changed doc comments or inline comments |
+| Comments | `comments.md` | added or changed doc comments or inline comments, or changed code under a doc comment or inline comment the change leaves as it was |
 | Vocabulary | `vocabulary.md` | added or changed comments, new member names, or output text |
 | Naive reader | `naive-reader.md` | added or changed doc comments, or output text |
 | Documentation pages | `docs-pages.md` | user-visible behavior, options, errors, or the pages themselves, other than the map's Instructions, Decision records, and Tests files |
