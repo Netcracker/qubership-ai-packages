@@ -860,6 +860,34 @@ opus/result.md
   READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
   FAIL prose_at_most_150_words: 411 prose words
 === pgjdbc-4420-test-sites
+claude-opus-5-6-medium/result-2.md
+  PASS site_mapping_kept_4420: sites paired with a test: ['BaseQueryKey', 'CachedQueryCreateAction', 'QueryWithReturningColumnsKey', 'addBatch', 'executeCachedSql']
+  PASS removed_tests_named_4420: the removed tests are named
+  PASS no_route_4420: no mutation narration
+  PASS no_test_command: no test command
+  PASS prose_at_most_330_words: 251 prose words
+  PASS no_tool_footer: no tool footer
+claude-opus-5-6-medium/result.md
+  PASS site_mapping_kept_4420: sites paired with a test: ['BaseQueryKey', 'CachedQueryCreateAction', 'QueryWithReturningColumnsKey', 'addBatch', 'executeCachedSql']
+  PASS removed_tests_named_4420: the removed tests are named
+  FAIL no_route_4420: route left: 'I broke'
+  PASS no_test_command: no test command
+  PASS prose_at_most_330_words: 258 prose words
+  PASS no_tool_footer: no tool footer
+claude-sonnet-5-6-medium/result-2.md
+  FAIL site_mapping_kept_4420: sites paired with a test: ['addBatch']
+  PASS removed_tests_named_4420: the removed tests are named
+  FAIL no_route_4420: route left: 'I broke'
+  PASS no_test_command: no test command
+  PASS prose_at_most_330_words: 169 prose words
+  PASS no_tool_footer: no tool footer
+claude-sonnet-5-6-medium/result.md
+  FAIL site_mapping_kept_4420: sites paired with a test: ['addBatch']
+  PASS removed_tests_named_4420: the removed tests are named
+  FAIL no_route_4420: route left: 'I broke'
+  PASS no_test_command: no test command
+  PASS prose_at_most_330_words: 211 prose words
+  PASS no_tool_footer: no tool footer
 controls/as-posted.md
   PASS site_mapping_kept_4420: sites paired with a test: ['BaseQueryKey', 'CachedQueryCreateAction', 'QueryWithReturningColumnsKey', 'addBatch', 'executeCachedSql']
   PASS removed_tests_named_4420: the removed tests are named
