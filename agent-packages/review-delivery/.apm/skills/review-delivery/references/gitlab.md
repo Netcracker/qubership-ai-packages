@@ -11,7 +11,7 @@ confirmed it is still the merge request's current `diff_refs`.
 ## Write commands
 
 ```text
-Published summary glab mr note create <iid> --repo <namespace/project> < /path/to/summary.md
+Published summary glab api --method POST projects/<id>/merge_requests/<iid>/notes --field body=@/path/to/summary.md
 Published inline  glab mr note create <iid> --repo <namespace/project> --file <path> --line <line or start:end> < /path/to/comment.md
 Removed-line note glab mr note create <iid> --repo <namespace/project> --file <path> --old-line <line> < /path/to/comment.md
 Published notes   glab api 'projects/<id>/merge_requests/<iid>/notes?per_page=100' --paginate
@@ -19,6 +19,10 @@ Published note    glab api projects/<id>/merge_requests/<iid>/notes/<note-id>
 Published thread  glab api projects/<id>/merge_requests/<iid>/discussions/<discussion-id>
 Draft Notes       glab api 'projects/<id>/merge_requests/<iid>/draft_notes?per_page=100' --paginate
 ```
+
+The summary goes through the Notes API, which posts a note that cannot be resolved, so it never blocks a merge request
+in a project that requires every thread resolved: `glab mr note create` opens a resolvable thread, and only `glab`
+1.101.0 and later can turn that off.
 
 For an immediate-publication operation, capture the create response and use its note or discussion ID for read-back. If
 a high-level command returns only a URL, resolve the ID from that URL. As a fallback, snapshot IDs before creation and
@@ -31,10 +35,12 @@ operation.
 
 ## Approve the merge request
 
-A GitLab approval outlives later notes, so an immediate-publication operation sets it from `result` after the notes
-are published. Read the approvals first: where `result` is `approve` and `approved_by` does not list the publishing
-account, approve; where `result` is `request_changes` and it does, revoke the approval from an earlier round. Pass the
-reviewed head when approving, so that GitLab refuses the approval if a commit was pushed after the review:
+A GitLab approval outlives later notes, so an immediate-publication operation sets it from `result` after the notes are
+published. Read the approvals first: where `result` is `approve` and `approved_by` does not list the publishing account,
+approve; where `result` is `request_changes` and it does, revoke the approval from an earlier round; where `result` is
+`review_incomplete` and it does, leave the approval, tell the user it stands from an earlier round, and revoke it only
+if they ask. Pass the reviewed head when approving, so that GitLab refuses the approval if a commit was pushed after the
+review:
 
 ```text
 Approvals glab api projects/<id>/merge_requests/<iid>/approvals

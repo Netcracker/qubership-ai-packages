@@ -444,9 +444,10 @@ The general comment carries what the inline comments cannot: what blocks the mer
 the fixes that several inline findings share, the causes that keep recurring, and the open questions. Do not copy
 inline findings, their problems, or pointers such as "See inline comment".
 
-The user may delete inline comments from a draft before submitting it. When they ask for the general comment again, read
-the draft's comments back from the platform first (each platform reference says how), match each to its finding by the
-tag, and render the general comment again as above, leaving out the inline findings whose comments are gone.
+The user may delete inline comments and replies from a draft before submitting it. When they ask for the general comment
+again, read the draft's comments back from the platform first (each platform reference says how), match each to its
+finding by the tag, and render the general comment again as above, leaving out every finding whose draft comment, inline
+or a reply, is gone.
 
 ### Write protocol
 

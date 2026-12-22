@@ -40,9 +40,12 @@ plain code block, as *One finding* says for a platform that cannot take it.
   adding to it or deleting it.
 - **Publish:** set `event` from `result`: `APPROVE` for `approve`, `REQUEST_CHANGES` for `request_changes`, and
   `COMMENT` for `review_incomplete`. GitHub refuses `APPROVE` and `REQUEST_CHANGES` from the account that opened the
-  pull request: there, send `COMMENT` and keep the result line in the body, as for `review_incomplete`. Post the
-  replies of *Replies and thread state* before the review, so the review's state does not reach the author ahead of
-  them.
+  pull request: there, send `COMMENT` and keep the result line in the body, as for `review_incomplete`. A `COMMENT`
+  review leaves an approval the account gave in an earlier round in force: where the account's latest `APPROVE` or
+  `REQUEST_CHANGES` review is an approval, tell the user it stands, and dismiss it (`gh api --method PUT
+  repos/<owner>/<repo>/pulls/<number>/reviews/<review-id>/dismissals -f message=<reason> -f event=DISMISS`, which needs
+  write access to the repository) only if they ask. Post the replies of *Replies and thread state* before the review, so
+  the review's state does not reach the author ahead of them.
 
 A comment on a line outside every hunk fails the whole request with HTTP 422 (`pull_request_review_thread.line`). Such a
 finding belongs in the body (`in_diff: false`); if the request still fails, move the finding the error names into the
@@ -107,6 +110,6 @@ gh api --method PUT repos/<owner>/<repo>/pulls/<number>/reviews/<review-id> -F b
 
 The review stays `PENDING`. Only the publishing account's pending review is rewritten this way.
 
-The user may delete inline comments from the pending review before submitting it. To render the general comment again,
-list the comments that are left with the `reviews/<review-id>/comments` command of *Read-back*, which includes the
-pending ones, and match each to its finding by the tag at the start of its body.
+The user may delete inline comments and replies from the pending review before submitting it. To render the general
+comment again, list the comments that are left with the `reviews/<review-id>/comments` command of *Read-back*, which
+includes the pending ones, and match each to its finding by the tag at the start of its body.
