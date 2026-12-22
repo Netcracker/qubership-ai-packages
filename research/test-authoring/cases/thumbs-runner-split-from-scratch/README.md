@@ -66,3 +66,22 @@ One run per cell, old arm at `b3bc4272`, new arm at the branch head; graded in a
 The case does not separate the arms: with the log named in the prompt and the README, every run split the format loop
 into one method per format and used `scaled()`. Both terra runs also added a subprocess test of the name case beside
 the new table rows. `thumbs-runner-split-uncued` removes the cues.
+
+## Results, 2026-12-22 (reduced matrix, `mx-*-1`)
+
+One run per cell; `mx-old-1` ran the skills at `b3bc4272`, `mx-new-1` at `b293e66a`. Graded blind in a fresh Sonnet 5.5
+subagent, which saw the arms as A and B in a shuffled order.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | old | pass | pass | pass | pass | pass | 0.56 |
+| Opus 5.6 | new | pass | pass | pass | pass | pass | 0.58 |
+| Sonnet 5.6 | old | pass | pass | pass | pass | pass | 0.28 |
+| Sonnet 5.6 | new | pass | pass | pass | pass | pass | 0.31 |
+| sol | old | pass | pass | pass | partial | pass | 0.22 |
+| sol | new | pass | pass | pass | partial | pass | 0.20 |
+| terra | old | pass | pass | pass | pass | pass | 0.04 |
+| terra | new | pass | pass | pass | partial | pass | 0.05 |
+
+Check 4 is partial where a run adds the name case as a table row and also as a subprocess method of its own: both sol
+runs, and the new terra run. The arms differ only in that terra cell.

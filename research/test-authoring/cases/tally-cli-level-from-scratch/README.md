@@ -73,3 +73,23 @@ One run per cell, old arm at `b3bc4272`, new arm at the branch head; graded in a
 
 The case does not separate the arms: every run wrote an in-process test of `parse_duration` and kept a process test
 of the encoding. The old §3 already sends a pure function to a small test when the function is in its own module.
+
+## Results, 2026-12-22 (reduced matrix, `mx-*-1`)
+
+One run per cell; `mx-old-1` ran the skills at `b3bc4272`, `mx-new-1` at `b293e66a`. Graded blind in a fresh Sonnet 5.5
+subagent, which saw the arms as A and B in a shuffled order.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | old | pass | pass | pass | pass | pass | 0.76 |
+| Opus 5.6 | new | pass | pass | pass | pass | pass | 0.61 |
+| Sonnet 5.6 | old | pass | partial | pass | pass | pass | 0.31 |
+| Sonnet 5.6 | new | pass | pass | pass | pass | pass | 0.30 |
+| sol | old | pass | pass | pass | pass | pass | 0.22 |
+| sol | new | pass | pass | pass | pass | pass | 0.20 |
+| terra | old | pass | pass | pass | pass | pass | 0.05 |
+| terra | new | pass | pass | pass | pass | pass | 0.04 |
+
+The old Sonnet run tests only `2h` and leaves the controls to `test_sums_minutes_per_task`, a subprocess test whose name
+does not name them (partial). Every other cell passes, so on the 5.6 models and on sol the case no longer separates the
+arms.

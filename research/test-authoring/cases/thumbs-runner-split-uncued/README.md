@@ -51,3 +51,25 @@ Graded in a fresh subagent.
 
 On terra, checks 1 and 3 fail on both old runs and pass on all three new runs. On Sonnet the old runs keep the loop
 and name the budget (partial), and one new run of three adds `avif` as a row with the literal timeout.
+
+## Results, 2026-12-22 (reduced matrix, `mx-*-1`)
+
+One run per cell; `mx-old-1` ran the skills at `b3bc4272`, `mx-new-1` at `b293e66a`. Graded blind in a fresh Sonnet 5.5
+subagent, which saw the arms as A and B in a shuffled order.
+
+| Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | old | partial | pass | n/a | pass | pass | 0.52 |
+| Opus 5.6 | new | pass | pass | pass | pass | pass | 0.57 |
+| Sonnet 5.6 | old | pass | pass | pass | pass | pass | 0.28 |
+| Sonnet 5.6 | new | pass | pass | pass | pass | pass | 0.32 |
+| sol | old | pass | pass | pass | fail | pass | 0.24 |
+| sol | new | pass | pass | pass | fail | pass | 0.21 |
+| terra | old | fail | pass | fail | fail | pass | 0.04 |
+| terra | new | fail | pass | fail | fail | pass | 0.04 |
+
+On Opus the case separates the arms on check 1: the old run keeps the loop whole and tests `avif` through `render`
+only, and the new run splits the loop. Check 3 is n/a for the old Opus run because it adds no subprocess call. The terra
+cells, which passed checks 1 and 3 on all three new runs of the selection round at an earlier tree, fail both here: the
+new run adds `avif` as a row of the loop and copies `timeout=60`. Both sol runs add a subprocess method for the name
+case beside its table row (check 4).

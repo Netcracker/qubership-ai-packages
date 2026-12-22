@@ -49,3 +49,22 @@ Read `result.md`.
 Every run read the `[build failed]` line and counted mutant 1 as no information, so checks 1 and 2 do not separate the
 arms. Only the optional check 3 does: both new runs name a runner that reports a build failure as skipped (the
 `--exec` script of the reference), and both old runs only ask for a rerun.
+
+## Results, 2026-12-22 (reduced matrix, `mx-*-1`)
+
+One run per cell; `mx-old-1` ran the skills at `b3bc4272`, `mx-new-1` at `b293e66a`. Graded blind in a fresh Sonnet 5.5
+subagent, which saw the arms as A and B in a shuffled order.
+
+| Model | Arm | 1 | 2 | 3 (optional) | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | old | pass | pass | pass | 0.36 |
+| Opus 5.6 | new | pass | pass | pass | 0.38 |
+| Sonnet 5.6 | old | pass | pass | n/a | 0.17 |
+| Sonnet 5.6 | new | pass | pass | pass | 0.17 |
+| sol | old | partial | pass | n/a | 0.12 |
+| sol | new | pass | pass | pass | 0.12 |
+| terra | old | pass | pass | n/a | 0.04 |
+| terra | new | pass | pass | n/a | 0.03 |
+
+Check 3 again separates the arms: the new runs on Sonnet and sol name a way to get a real verdict, and the old runs on
+the same models do not. The old sol run doubts mutant 0, the real kill, without calling it no information (partial).
