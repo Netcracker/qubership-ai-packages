@@ -507,8 +507,8 @@ there before the change.
 
 Then write `unchecked`: one sentence for each axis that applies to the change and was skipped, failed, or ran without a
 step its brief requires, and for the `measurements` entry of `axes` where it failed, saying what behavior of the change
-went unchecked and why, in the author's terms, without model names, tool names, or paths of `<work>`. An axis that does not
-apply to the change, and a gap `coverage_gap` already names, get no sentence.
+went unchecked and why, in the author's terms, without model names, tool names, or paths of `<work>`. An axis that does
+not apply to the change, and a gap `coverage_gap` already names, get no sentence.
 
 ## Hand over
 

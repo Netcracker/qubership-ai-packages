@@ -169,4 +169,6 @@ wording of the `unread.py` rerun, which asks for the same step.
 `conf-c945-1` and `conf-c945-2` wrote their review directory under `~/.cache` instead of the per-run cache the runner
 sets, so the runner did not find it; their `review.json`, ledger, and `axes.txt` were copied by hand from there. The
 same leak let `conf-head-1` list the review directory of `conf-c945-2` in its first command, although the directory was
-gone before it read anything from it.
+gone before it read anything from it. `b2-81f4-4` leaked the same way: its `leaked-cache/` holds the whole review
+directory as the run left it, including the axis coverage files that show which subagents ran, and its `review.json`
+and `ledger.md` are copies of the ones there.
