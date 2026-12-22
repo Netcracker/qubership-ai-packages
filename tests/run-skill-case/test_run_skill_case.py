@@ -24,6 +24,7 @@ import shlex
 import shutil
 import signal
 import stat
+import sqlite3
 import subprocess
 import sys
 import textwrap
@@ -1465,6 +1466,30 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual(1, len(history))
         self.assertEqual(0, history[0]["limits"]["usd"]["spent"])
         self.assertEqual([], history[0]["pending"])
+
+    def test_a_run_in_a_thread_unrelated_to_a_t3_budget_is_not_reserved(self):
+        home = self.tmp / "home"
+        (home / ".t3/userdata").mkdir(parents=True)
+        with contextlib.closing(sqlite3.connect(home / ".t3/userdata/statev2.sqlite")) as db:
+            db.execute("CREATE TABLE orchestration_v2_projection_subagents (thread_id TEXT, child_thread_id TEXT)")
+            db.execute("CREATE TABLE orchestration_v2_projection_provider_threads "
+                       "(thread_id TEXT, driver TEXT, payload_json TEXT)")
+            db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES "
+                       "('owner', 'claudeAgent', '{\"nativeThreadRef\": {\"nativeId\": \"owner-native\"}}')")
+            db.commit()
+        write(self.tmp / "config/projects/demo/owner-native.jsonl", "")
+        os.environ.update(HOME=str(home), CLAUDE_CONFIG_DIR=str(self.tmp / "config"))
+        self.allowance("start", "--usd", "1", scope="t3:owner")
+        os.environ["T3CODE_THREAD_ID"] = "stranger"
+        os.environ.pop("ALLOWANCE_SESSION", None)
+
+        result = self.run_with_session(SESSION)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("drafted text\n", (self.case / "opus-medium/result.md").read_text())
+        report = self.allowance("status", scope="t3:owner")
+        self.assertEqual([], report["pending"])
+        self.assertEqual(0, report["known_usd"])
 
     def test_four_parallel_cases_share_two_reservations_without_a_wrapper(self):
         self.allowance("start", "--claude", "1%", "--claude-weekly-usd", "200", "--default-estimate", "opus=1")

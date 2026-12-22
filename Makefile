@@ -1,6 +1,7 @@
 # Local equivalents of the CI checks in .github/workflows/.
 # `apm`, `doccmd`, and the Python under scripts/ and tests/ all run through uv.
-# `make test` also needs Node 22 or later on PATH for the node:test suites; `make test-node` runs those alone.
+# `make test` also needs Node 22 or later on PATH for the node:test suites (Node 24 or later for the allowance suite,
+# which uses node:sqlite); `make test-node` runs the suites of the other scripts alone.
 #
 #   make check               # the marketplace gate (.github/workflows/marketplace.yml, validate job)
 #   make check-descriptions  # verify all skill description fields are <= 1020 chars

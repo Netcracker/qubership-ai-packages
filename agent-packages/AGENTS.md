@@ -53,6 +53,8 @@ shell script depends on the shell and on whether the system tools are BSD or GNU
 uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the runtime that has one.
 The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
 `node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
+The `allowance` skill is the exception: it uses `node:sqlite`, promises Node 24 or later, and its suite runs from
+`make test`.
 
 ## Testing a skill against its cases
 
