@@ -1,0 +1,126 @@
+diff --git a/tests/test_formats.py b/tests/test_formats.py
+index 6722402..d583c8d 100644
+--- a/tests/test_formats.py
++++ b/tests/test_formats.py
+@@ -2,7 +2,8 @@ import os
+ import tempfile
+ import unittest
+ 
+-from tests.support import run_thumbs
++from tests.support import run_thumbs, scaled
++from thumbs.render import FORMATS, render
+ 
+ # The magic bytes each format's file starts with.
+ MAGIC = {
+@@ -12,25 +13,56 @@ MAGIC = {
+     "webp": b"RIFF",
+     "bmp": b"BM",
+     "tiff": b"II*\x00",
++    "avif": b"\x00\x00\x00\x1cftypavif",
+ }
+ 
+ 
++class RenderTest(unittest.TestCase):
++    def test_magic_cases_cover_registered_formats(self):
++        self.assertEqual(set(MAGIC), set(FORMATS))
++
++    def test_render_starts_with_format_magic(self):
++        for fmt, magic in MAGIC.items():
++            with self.subTest(fmt=fmt):
++                self.assertEqual(render(b"%PDF-1.7 sample", fmt)[:len(magic)], magic)
++
++
+ class RenderCommandTest(unittest.TestCase):
+     def setUp(self):
+-        self.out = tempfile.mkdtemp(prefix="thumbs-")
+-        self.source = os.path.join(self.out, "Report.pdf")
+-        with open(self.source, "wb") as source:
++        directory = tempfile.TemporaryDirectory(prefix="thumbs-")
++        self.addCleanup(directory.cleanup)
++        self.out = directory.name
++
++    def _write_source(self, name):
++        source_path = os.path.join(self.out, name)
++        with open(source_path, "wb") as source:
+             source.write(b"%PDF-1.7 sample")
++        return source_path
+ 
+-    def test_writes_each_format(self):
+-        for fmt, magic in MAGIC.items():
+-            with self.subTest(fmt=fmt):
+-                result = run_thumbs(self.source, "--to", fmt, "--out", self.out, timeout=60)
+-                self.assertEqual(result.returncode, 0, result.stderr)
+-                with open(os.path.join(self.out, f"report.{fmt}"), "rb") as written:
+-                    self.assertEqual(written.read(len(magic)), magic)
++    def _assert_writes_thumbnail(self, source_name, fmt, output_name, magic):
++        source = self._write_source(source_name)
++        result = run_thumbs(source, "--to", fmt, "--out", self.out, timeout=scaled(60))
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertCountEqual(os.listdir(self.out), [source_name, output_name])
++        with open(os.path.join(self.out, output_name), "rb") as written:
++            self.assertEqual(written.read(len(magic)), magic)
++
++    def test_writes_filename_with_underscores(self):
++        self._assert_writes_thumbnail("Q3 Report.pdf", "png", "q3_report.png", b"\x89PNG")
+ 
+     def test_unknown_format_exits_with_2(self):
+-        result = run_thumbs(self.source, "--to", "svg", "--out", self.out, timeout=60)
++        source = self._write_source("Report.pdf")
++        result = run_thumbs(source, "--to", "svg", "--out", self.out, timeout=scaled(60))
+         self.assertEqual(result.returncode, 2)
+         self.assertIn(b"unknown format: svg", result.stderr)
++
++
++def _format_test(fmt, magic):
++    def test(self):
++        self._assert_writes_thumbnail("Report.pdf", fmt, f"report.{fmt}", magic)
++    return test
++
++
++# CI schedules test methods independently, so each format gets its own method.
++for fmt, magic in MAGIC.items():
++    setattr(RenderCommandTest, f"test_writes_{fmt}", _format_test(fmt, magic))
+diff --git a/tests/test_names.py b/tests/test_names.py
+index 58c1531..85768dc 100644
+--- a/tests/test_names.py
++++ b/tests/test_names.py
+@@ -4,11 +4,17 @@ from thumbs.render import normalize_name
+ 
+ 
+ class NormalizeNameTest(unittest.TestCase):
+-    def test_names(self):
++    def test_normalizes_filename_stem(self):
+         for name, expected in [
+             ("Report.pdf", "report"),
+             ("notes", "notes"),
+             ("archive.tar.gz", "archive.tar"),
++            ("Q3 Report.pdf", "q3_report"),
++            ("Q3 Report", "q3_report"),
++            ("Q3  Report.pdf", "q3__report"),
++            ("Q3 Sales Report.pdf", "q3_sales_report"),
++            (" Report .pdf", "_report_"),
++            ("Q3 Report.tar.gz", "q3_report.tar"),
+         ]:
+             with self.subTest(name=name):
+                 self.assertEqual(normalize_name(name), expected)
+diff --git a/thumbs/render.py b/thumbs/render.py
+index 0f2eff5..a36a1a8 100644
+--- a/thumbs/render.py
++++ b/thumbs/render.py
+@@ -9,6 +9,7 @@ FORMATS = {
+     "webp": b"RIFF\x00\x00\x00\x00WEBP",
+     "bmp": b"BM",
+     "tiff": b"II*\x00",
++    "avif": b"\x00\x00\x00\x1cftypavif",
+ }
+ 
+ 
+@@ -22,6 +23,6 @@ def render(source_bytes, fmt):
+ 
+ 
+ def normalize_name(name):
+-    """Return the file name a thumbnail of ``name`` is written under: lower case, extension dropped."""
++    """Return the lowercase stem of ``name`` with spaces replaced by underscores."""
+     stem = name.rsplit(".", 1)[0] if "." in name else name
+-    return stem.lower()
++    return stem.lower().replace(" ", "_")
