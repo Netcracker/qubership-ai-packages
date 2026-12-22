@@ -220,6 +220,12 @@ class CodeMapTest(unittest.TestCase):
                       "- pkg/AGENTS.md (+0), renamed from guide.md\n\n", out)
         self.assertIn("## Deleted\n\n- AGENTS.md (instructions), renamed to docs/rules.md\n\n", out)
 
+    def test_a_renamed_code_file_is_listed_as_deleted_with_its_new_path(self):
+        self.rebase_on_head({"scripts/gen.py": "print(1)\n", "run.sh": "python3 scripts/gen.py\n"})
+        self.commit({"scripts/gen.py": None, "tools/gen.py": "print(1)\n"})
+        out = self.run_script()
+        self.assertIn("## Deleted\n\n- scripts/gen.py (code), renamed to tools/gen.py\n\n", out)
+
     def test_a_path_takes_its_skill_and_chart_directories_from_its_own_revision(self):
         self.rebase_on_head({"old/SKILL.md": "the old skill\n", "new/notes.md": "some notes\n",
                              "deploy/templates/svc.yaml": "x: 1\n"})

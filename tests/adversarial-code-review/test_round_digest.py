@@ -181,6 +181,11 @@ class CellsTest(RoundDigestTest):
         digest = self.digest([finding("F1"), finding("F2", path="b.txt"), finding("F3", path="c.txt")], [])
         self.assertEqual(["yes", "yes", "no"], [row(digest, fid)[6] for fid in ("F1", "F2", "F3")])
 
+    def test_a_file_with_a_non_ascii_name_changed_since_counts_as_changed(self):
+        self.commit("touch it", {"résumé.txt": "b\n"})
+        digest = self.digest([finding("F1", path="résumé.txt")], [])
+        self.assertEqual("yes", row(digest, "F1")[6])
+
 
 class HistoryTest(RoundDigestTest):
     def test_commits_since_an_earlier_head_that_is_an_ancestor_are_listed(self):
@@ -283,11 +288,11 @@ class FetchTest(unittest.TestCase):
     def test_a_failing_gh_ends_the_fetch_with_its_command_and_its_error(self):
         result = self.fetch("#!/bin/sh\necho 'HTTP 401: Bad credentials (https://api.github.com/graphql)' >&2\n"
                             "exit 1\n")
-        prefix, suffix = "round-digest: gh api graphql", " exited with 1: HTTP 401: Bad credentials" \
-                                                         " (https://api.github.com/graphql)\n"
-        self.assertEqual((1, "", prefix, suffix),
-                         (result.returncode, result.stdout, result.stderr[:len(prefix)],
-                          result.stderr[-len(suffix):]), result.stderr)
+        self.assertEqual((1, ""), (result.returncode, result.stdout), result.stderr)
+        # The query argument shows as its first 40 characters; the arguments after it, as they are.
+        self.assertRegex(result.stderr, r"\Around-digest: gh api graphql -f query=.{34}\.\.\. -f owner=o -f name=r"
+                                        r" -F number=1 exited with 1: HTTP 401: Bad credentials"
+                                        r" \(https://api\.github\.com/graphql\)\n\Z")
 
 
 if __name__ == "__main__":

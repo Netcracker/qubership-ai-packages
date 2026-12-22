@@ -11,8 +11,8 @@ where it adds none), the top-level declarations with their line ranges, and the 
 declaration; per changed test file, its added line ranges and the code files whose declarations it uses; per changed
 instruction file, decision record, deployment file, and API contract, its added line ranges, or the number of lines it
 removes where it adds none, and the old path of a renamed one. The deleted files, with the kind each had at the merge
-base, are listed last but one, together with the files renamed out of one of those four kinds; the symlinks,
-submodules, and binary files the map skips are listed last.
+base, are listed last but one, together with the renamed code files and the files renamed out of one of those four
+kinds; the symlinks, submodules, and binary files the map skips are listed last.
 
 Declarations and references come from sb, the CLI of ast-bro: `sb map` outlines a file, and `sb callers` lists the
 calls, constructions, and implementations of a declaration, or of the members of a type, from its syntax tree. The
@@ -425,9 +425,11 @@ def main():
     old_skill_dirs, old_chart_dirs = roots(repo, fork)
     old_kinds = {path: kind(path, text, old_generated, old_skill_dirs, old_chart_dirs)
                  for path, text in texts_at(repo, fork, gone)}
-    # A file renamed out of one of these kinds no longer acts in that role, so it is listed as deleted too.
+    # A file renamed out of one of these kinds no longer acts in that role, and a renamed code file leaves callers of its
+    # old path, so each is listed as deleted too.
     roles = ("instructions", "decisions", "deployment", "contracts")
-    renamed_out = {old: new for new, old in renamed.items() if old_kinds[old] in roles and kinds[new] != old_kinds[old]}
+    renamed_out = {old: new for new, old in renamed.items()
+                   if old_kinds[old] == "code" or old_kinds[old] in roles and kinds[new] != old_kinds[old]}
     added = {path: sum(b - a + 1 for a, b in r) for path, r in changed.items()}
     by_dir = collections.defaultdict(collections.Counter)
     for path, n in added.items():

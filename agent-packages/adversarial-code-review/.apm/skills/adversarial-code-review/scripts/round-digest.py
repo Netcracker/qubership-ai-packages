@@ -193,7 +193,8 @@ def digest(previous, notes, repo, base, head):
     out += ["## Commits since" if ancestor else "## Commits of the rewritten branch", ""]
     out += [f"- {line}" for line in log.splitlines()] or ["- none"]
     # Without renames, a renamed file is listed under its old path and its new one, as a finding may name either.
-    changed = set(git(repo, "diff", "--name-only", "--no-renames", prev_head, head).splitlines())
+    # -z keeps a name git would otherwise quote, such as one with a non-ASCII letter, as the finding spells it.
+    changed = set(git(repo, "diff", "--name-only", "-z", "--no-renames", prev_head, head).split("\0")) - {""}
     out += ["", f"Files changed since: {len(changed)}.", ""]
 
     threads = {}
