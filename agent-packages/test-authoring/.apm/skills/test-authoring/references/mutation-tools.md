@@ -54,17 +54,18 @@ one that holds the mutation; find that hunk, which need not be the first, before
 changed line.
 
 Several settings let a mutago run exit 0 although it ran none of the change's mutants or ignored their escape. A summary
-line whose total is 0 for a change to non-test code, or whose mutants are all *not covered*, means the run checked
-none of the change. Pass mutago the same `--config` as go-mutesting, with both skip settings false: both default to true in its
-code. mutago finds the changed files by matching `+++ b/<path>` in `git diff`, so a git config that colors the diff or
-changes its destination prefix (`color.ui=always`, `color.diff=always`, `diff.noprefix`, `diff.mnemonicPrefix`,
-`diff.dstPrefix`) leaves no changed line. `diff.relative` does the same when mutago runs in a subdirectory. Override
-those keys for its process with `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, and `GIT_CONFIG_VALUE_<n>`. It reads
-`mutago-baseline.json` from its working directory, and an escape listed there does not fail the run; pass `--baseline`
-with a path that does not exist. Under a `go.work` workspace of several modules, mutago takes the output of `go list
--m`, one line per module, as its module path, and `--coverage` then reports every mutant *not covered*. Read *not
-covered* there as no information, not as a missing test. Set `GOWORK=off` and pass the changed packages or files, since
-`./...` then fails on a nested module.
+line whose total is 0 for a change to non-test code means mutago ran none of the change's mutants. One whose mutants are
+all *not covered* means that no test covers the change, except where the notes below say the tool did not match the
+coverage to the source. Pass mutago the same `--config` as go-mutesting, with both skip settings false: both default to
+true in its code. mutago finds the changed files by matching `+++ b/<path>` in `git diff`, so a git config that colors
+the diff or changes its destination prefix (`color.ui=always`, `color.diff=always`, `diff.noprefix`,
+`diff.mnemonicPrefix`, `diff.dstPrefix`) leaves no changed line. `diff.relative` does the same when mutago runs in a
+subdirectory. Override those keys for its process with `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, and
+`GIT_CONFIG_VALUE_<n>`. It reads `mutago-baseline.json` from its working directory, and an escape listed there does not
+fail the run; pass `--baseline` with a path that does not exist. Under a `go.work` workspace of several modules, mutago
+takes the output of `go list -m`, one line per module, as its module path, and `--coverage` then reports every mutant
+*not covered*. Read *not covered* there as no information, not as a missing test. Set `GOWORK=off` and pass the changed
+packages or files, since `./...` then fails on a nested module.
 
 Write the killing test through the unit's interface, not against the mutant: a test that asserts the
 exact line the mutant changed is a change detector (§5) that the next refactoring breaks.

@@ -617,13 +617,13 @@ before the test is. Each cause below has one fix, and every cause but the last i
   report does not name the row, a long setup copied into every test, and a case kept apart from its control. The
   neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). Unless the task is to rewrite the
   neighbors, an existing test stays as it is wherever the change can meet §7 without an edit to it; where the change
-  cannot, the test's form changes, its inputs stay as they are declared, and so do its expectations. The existing test
-  of the same rule is one such test: the new case joins it where §7's principle 3 lets the two share an act, or through
-  a helper both now call, with the name restated for the rule; otherwise the new test stands beside it and shares its
-  setup through that helper. So are an existing test whose setup the new test moves into a helper, as *A new test uses
-  the helpers the file already has* says, and one whose acts principle 1 splits for the runner. A reference file may
-  name the ecosystem's idiom for a table and say which new cases join it; any other case goes beside the table in the
-  smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
+  cannot, only that test's form changes, and §7's principle 3 says which inputs and outcomes a rewrite keeps. The
+  existing test of the same rule is one such test: the new case joins it where §7's principle 3 lets the two share an
+  act, or through a helper both now call, with the name restated for the rule; otherwise the new test stands beside it
+  and shares its setup through that helper. So are an existing test whose setup the new test moves into a helper, as *A
+  new test uses the helpers the file already has* says, and one whose acts principle 1 splits for the runner. A
+  reference file may name the ecosystem's idiom for a table and say which new cases join it; any other case goes beside
+  the table in the smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
@@ -730,8 +730,8 @@ Run this over a test you wrote or one you are reviewing.
   that value, rather than a comment (§7)?
 - Does any comment above a test restate its name or rows, call an input a case or a control, or narrate the change;
   and does every remaining comment answer a question the name, the rows, and the report leave open (§7)?
-- Does a test of the change share its act and assertions with a parameterized test of the change and differ only in
-  its input, where a row of that test would do (§7)?
+- Does a test of the change share its act and assertions with a parameterized test of the change and differ only in its
+  input, where a row of that test would do, unless principle 1 schedules them apart (§7)?
 - Is there an act after an assert that starts an unrelated scenario (§7)?
 - Does each case fail on its own, under its own name: is every case that is a separate act a test, a row, or a subtest,
   or under a continuing assertion that names the row; where a run shows separate acts in one unit running past a
@@ -758,7 +758,8 @@ Run this over a test you wrote or one you are reviewing.
 - Is the new test beside the existing tests of the same unit, in the shape of its neighbors unless that shape breaks §7,
   joined to the existing test of the same rule where §7 lets them share an act or a helper, and on the file's helpers
   rather than on a new one that builds what an existing one builds with a few lines different? Where it moved an
-  existing test's setup into a helper, does that test now call the helper (§9)?
+  existing test's setup into a helper, does that test now call the helper (§9)? Did the change edit an existing test it
+  could leave as it was, or change more of one than its form (§9)?
 - Does adding or removing a test, or another member that ordinary changes add, edit a place that lists or counts
   members kept in other files, such as a count, a suite list, an index, or a manifest? If so, is it a registration a
   harness, a build tool, or a framework requires, or a list the specification or a reviewed interface fixes (§9)?
