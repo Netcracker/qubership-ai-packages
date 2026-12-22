@@ -9,7 +9,9 @@ import difflib
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CASES_DIR = os.path.join("research", "change-description-authoring", "cases")
@@ -57,6 +59,28 @@ def regenerate():
     text = "".join(f"{HEADER}{case}\n{run_check(case)}" for case in case_names())
     with open(GOLDEN, "w", encoding="utf-8") as f:
         f.write(text)
+
+
+class ReadGoldenTest(unittest.TestCase):
+
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "check-output.txt")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            with mock.patch.object(sys.modules[__name__], "GOLDEN", path):
+                return read_golden()
+
+    def test_each_case_gets_the_lines_after_its_header(self):
+        self.assertEqual({"a": "x\n", "b": "y\n"}, self.read("=== a\nx\n=== b\ny\n"))
+
+    def test_a_repeated_case_header_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            self.read("=== a\nx\n=== a\ny\n")
+
+    def test_text_before_the_first_header_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            self.read("stray\n=== a\nx\n")
 
 
 class CheckOutputTest(unittest.TestCase):

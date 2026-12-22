@@ -36,20 +36,27 @@ class ContradictionsLocated4412Test(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertEqual("PASS", self.verdict(phrase))
 
-    def test_a_phrase_that_names_recover_beside_another_comment_is_left_to_the_reader(self):
+    def test_a_phrase_that_names_recover_in_other_wording_is_left_to_the_reader(self):
         for phrase in ["not from `recover()`, which has its own comment",
                        "the comment in `getConnection()`, not `recover()`",
                        "the comments in `recover()` and in `batchProgressNotSecuredWithinXaBranch` were wrong",
-                       "the `recover()` javadoc was wrong"]:
+                       "the `recover()` javadoc was wrong",
+                       "`PGXAConnection.recover()` says PostgreSQL requires superuser"]:
             with self.subTest(phrase=phrase):
                 self.assertEqual("READ", self.verdict(phrase))
 
-    def test_a_phrase_with_no_recover_comment_is_not_located(self):
+    def test_a_phrase_without_a_recover_comment_is_not_located(self):
         for phrase in ["the javadoc of `recover_withAutoCommitFalse_doesNotOpenTransaction`",
                        "the comment on `recover_withAutoCommitFalse_doesNotOpenTransaction`",
                        "a comment in `getConnection()`"]:
             with self.subTest(phrase=phrase):
                 self.assertEqual("FAIL", self.verdict(phrase))
+
+    def test_a_text_without_the_batch_test_is_not_located_even_where_recover_is(self):
+        for text in ["the `recover()` comment got the ownership rule wrong",
+                     "`recover()` is wrong and a javadoc was fixed"]:
+            with self.subTest(text=text):
+                self.assertEqual("FAIL", check.contradictions_located_4412(text)[0])
 
 
 class NoTestNarrationTest(unittest.TestCase):
@@ -62,6 +69,8 @@ class NoTestNarrationTest(unittest.TestCase):
                          "With the production change reverted, the new test fails.",
                          "With the production change reverted, the new test goes red.",
                          "The new test fails when the fix is reverted.",
+                         "Both tests fail once the fix is reverted.",
+                         "Two tests fail in `BlobInputStreamCloseTest` when the fix is reverted.",
                          "The new tests fail against the old code.",
                          "5 of its 15 cases fail.",
                          "All 12 tests pass."]:
