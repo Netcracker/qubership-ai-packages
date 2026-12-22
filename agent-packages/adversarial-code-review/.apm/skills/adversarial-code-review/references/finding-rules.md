@@ -16,8 +16,8 @@ your axis or brief calls for that check and `input.md` says the request's code m
 the base revision is the exception: the repository's agent rules, its repository axes, and its domain-invariants
 document apply as the skill says.
 
-Where `input.md` says the request's code may not run, run no build, test, or script of the request, and read the code
-instead; say in your reply what that leaves unchecked.
+Where `input.md` says the request's code may not run, or limits what may run, run no build, test, or script of the
+request beyond what it permits, and read the code instead; say in your reply what that leaves unchecked.
 
 Not a finding:
 

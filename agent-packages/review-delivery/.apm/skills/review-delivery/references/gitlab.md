@@ -10,6 +10,8 @@ confirmed it is still the merge request's current `diff_refs`.
 
 ## Write commands
 
+Add `--hostname <host>`, the merge request's host, to every `glab api` command in this file.
+
 ```text
 Published summary glab api --hostname <host> --method POST projects/<id>/merge_requests/<iid>/notes --field body=@/path/to/summary.md
 Published inline  glab mr note create <iid> --repo <namespace/project> --file <path> --line <line or start:end> < /path/to/comment.md
