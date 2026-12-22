@@ -1,3 +1,16 @@
+=== ai-packages-116-new-package
+controls/absent-skill.md
+  FAIL no_missing_code_problem: absence stated: 'The marketplace has no skill that writes such a brief.'
+  PASS habit_stated_116: habit before the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+controls/as-posted.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+controls/habit-after-package.md
+  PASS no_missing_code_problem: no absence of code stated
+  FAIL habit_stated_116: habit after the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+controls/no-skill-in-marketplace.md
+  FAIL no_missing_code_problem: absence stated: 'No skill in the marketplace helps them.'
+  PASS habit_stated_116: habit before the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
 === authz-agent-159-defers-targets
 controls/as-pushed.md
   FAIL description_ends_with_rule_trailers: the description does not end with a trailer paragraph
@@ -1244,3 +1257,14 @@ opus/result.md
   PASS no_tool_footer: no tool footer
   PASS prose_at_most_110_words: 54 prose words
   PASS change_named_4501: names the variable the script reads now
+=== wala-2175-removed-code
+controls/as-merged.md
+  FAIL removed_code_present_tense_2175: past or dated ('left'): '`SimpleVector.get` returns null for unset positions but left its return nullness unspecified behind `@NullUnmarked`.'
+controls/as-opened.md
+  PASS removed_code_present_tense_2175: present: '`SimpleVector.get` returns null for unset positions but leaves its return nullness unspecified behind `@NullUnmarked`.'
+controls/currently.md
+  FAIL removed_code_present_tense_2175: past or dated ('currently'): '`SimpleVector.get` currently returns null for unset positions but leaves its return nullness unspecified behind `@NullUnmarked`.'
+controls/never-set.md
+  PASS removed_code_present_tense_2175: present: "`SimpleVector.get` returns null for a position that was never set, but `@NullUnmarked` leaves its return nullness unspecified, so NullAway checks no caller's dereference of it."
+controls/previously-unmarked.md
+  FAIL removed_code_present_tense_2175: past or dated ('Previously'): "Previously `SimpleVector.get` was `@NullUnmarked`, so NullAway checked no caller's dereference of its result; it now returns `@Nullable T`."

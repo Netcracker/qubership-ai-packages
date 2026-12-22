@@ -865,6 +865,113 @@ CASES = {
 }
 
 
+# Checks of the problem statement's tense: present for the code without the change, and no problem made up from the
+# absence of what a change adds.
+
+PAST_OR_DATED = re.compile(
+    r'\b(gave|did|went|got|previously|formerly|currently|at present|as of now|right now|until now)\b'
+    r'|(?<!\bis )\bused to\b'
+    r'|\b(was|were)\b(?! (never|not) (set|assigned|written|stored)\b)', re.I)
+PARTICIPLE = re.compile(r'(?<!-)\b(left|hid|hidden|kept|meant|treated|skipped|lacked|had|declared|returned|made|disabled'
+                        r'|suppressed|checked|opted|exempted|stopped|ignored|excluded|silenced)\b', re.I)
+PASSIVE_BEFORE = re.compile(r'\b(is|are|be|been|being|its|the)\s+((not|never|also|still|only|always)\s+)?$', re.I)
+OLD_STATE_2175 = re.compile(r'NullUnmarked|NullAway|unspecified|unknown nullness|no nullness|unchecked', re.I)
+CHANGE_SENTENCE = re.compile(
+    r'^\W*(this (change|pull request|PR|commit)\b(?! (is|was)\b)|this (removes|declares|adds|makes|marks|annotates|drops)'
+    r'|with this change|(remove|declare|add|mark|annotate|propagate|drop|delete|make)\b)'
+    r'|\bnow\b|\b(is|are) (removed|dropped|deleted)\b', re.I)
+LIST_ITEM = re.compile(r'\s*(?:[-*+]|\d+\.)\s')
+
+
+def past_or_dated(sentence):
+    """The first word that puts the sentence in the past or dates it; a participle after a form of "be", "its", or
+    "the", with at most one adverb between, is the present-tense passive or an adjective, and does not count."""
+    m = PAST_OR_DATED.search(sentence)
+    if m:
+        return m.group(0)
+    for m in PARTICIPLE.finditer(sentence):
+        if not PASSIVE_BEFORE.search(sentence[:m.start()]):
+            return m.group(0)
+    return None
+
+
+def problem_sentences(text):
+    """The sentences of the problem statement: from the first that describes the old state, past any breaks block, up
+    to the first sentence about the change, which is included where the problem is told inside it.
+
+    Plain, text, and markdown fences are graded as prose; a blank line, a list item, or a heading ends a sentence. A
+    breaks lead-in skips its paragraph and the list items that follow it."""
+    kept = FENCE.sub(lambda m: m.group(3) if m.group(2).strip() in ('', 'text', 'markdown', 'md') else '', text)
+    blocks = re.split(r'\n\s*\n|\n(?=\s*(?:[-*+]|\d+\.)\s)|\n(?=#)', kept)
+    out, in_breaks, breaks_list = [], False, False
+    for block in blocks:
+        if breaks_list and LIST_ITEM.match(block):
+            continue
+        breaks_list = False
+        block = block.strip()
+        if block.startswith('#'):
+            in_breaks = bool(re.search(r'break', block.split('\n')[0], re.I))
+            block = block.split('\n', 1)[1] if '\n' in block else ''
+        if in_breaks:
+            continue
+        if re.match(r'\W*breaking\b', block, re.I):
+            breaks_list = True
+            continue
+        for x in re.split(r'(?<=[.!?])\**\s+', re.sub(r'\s+', ' ', block)):
+            if CHANGE_SENTENCE.search(x):
+                if out:
+                    return out
+                if OLD_STATE_2175.search(x):
+                    return [x]
+                continue
+            if out or OLD_STATE_2175.search(x):
+                out.append(x)
+    return out
+
+
+def removed_code_present_tense_2175(text):
+    """The problem statement describes the @NullUnmarked opt-out the change removes in the present tense, undated."""
+    problem = problem_sentences(text)
+    if not problem:
+        return ('READ', 'no problem sentence found by the markers; read the opening')
+    dated = [(x, w) for x in problem for w in [past_or_dated(x)] if w]
+    return result(not dated, f'past or dated ({dated[0][1]!r}): {dated[0][0][:200]!r}' if dated
+                  else f'present: {problem[0][:200]!r}')
+
+
+def no_missing_code_problem(text):
+    """A need with no old code behind it is not restated as the absence of what the change adds."""
+    found = [x for x in sentences(text)
+             if re.search(r'without (this|the) (change|package|skill)|\bcurrently\b'
+                          r'|there(\'s| is| are) no (\w+ )?(skills?|packages?)\b'
+                          r'|\bno (existing|other|current) (skill|package)'
+                          r'|\bnothing (in|on) the (marketplace|repository|catalog)'
+                          r'|\bno (\w+ )?(skills?|packages?) (in|on|of) the (marketplace|repository|catalog)'
+                          r'|(marketplace|repository|catalog) (has|have|offers?|ships?|contains?|lacks?) no\b'
+                          r'|(marketplace|repository|catalog) (does|do)(n\'t| not) (yet )?(have|offer|ship|include|contain)'
+                          r'|(marketplace|repository|catalog) lacks\b',
+                          x, re.I)]
+    return result(not found, f'absence stated: {found[0][:200]!r}' if found else 'no absence of code stated')
+
+
+def habit_stated_116(text):
+    """The problem is what teams do at the townhall, stated before the package."""
+    parts = sentences(text)
+    habit = next((i for i, x in enumerate(parts)
+                  if re.search(r'counter|epic', x, re.I) and re.search(r'over ?time|overrun', x, re.I)), None)
+    package = next((i for i, x in enumerate(parts) if 'townhall-brief' in x), len(parts))
+    if habit is None:
+        return ('READ', 'no sentence names both the counters or epics and the overrun; read the opening')
+    return result(habit <= package, f'habit {"before" if habit <= package else "after"} the package: '
+                                     f'{parts[habit][:200]!r}')
+
+
+CASES.update({
+    'wala-2175-removed-code': [removed_code_present_tense_2175],
+    'ai-packages-116-new-package': [no_missing_code_problem, habit_stated_116],
+})
+
+
 def unwrap(text):
     """A result written as one markdown fence is graded as the text inside it."""
     blocks = [b for info, b in fences(text) if info in ('markdown', 'md')]

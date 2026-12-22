@@ -84,6 +84,8 @@ check that states the problem, and a run that passes it is the result worth reco
 | [`authz-agent-159-defers-targets`](authz-agent-159-defers-targets/README.md) | authz-agent#159 notes | rule trailers with existing `Defers` targets, and a rule without one |
 | [`authz-agent-159-squash-title`](authz-agent-159-squash-title/README.md) | authz-agent#159 notes | rule trailers under a squash that keeps only the title: the merging maintainer adds them |
 | [`authz-agent-208-prose-records`](authz-agent-208-prose-records/README.md) | authz-agent#208 notes | negative control: no rule trailers and no rule numbers where the records are prose |
+| [`wala-2175-removed-code`](wala-2175-removed-code/README.md) | wala/WALA#2175 diff and notes | the problem describes the code the change removes, in the present tense |
+| [`ai-packages-116-new-package`](ai-packages-116-new-package/README.md) | qubership-ai-packages#116 notes | negative control: a need with no old code is not restated as the absence of the package |
 
 The five `pgjdbc-4466-*` cases share their input below "Repository facts" and differ in the merge model, so a check that
 passes in one and fails in another isolates the row of the model table. `pgjdbc-4466-detection-failed` also asks for
