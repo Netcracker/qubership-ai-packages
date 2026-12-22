@@ -1319,6 +1319,30 @@ opus/result.md
   PASS break_lead_in_before_headings: opens with the lead-in: True, break heading(s): []
   PASS outcome_lines_unwrapped: one line per outcome
 === pgjdbc-4501-manual-check
+claude-opus-5-6-medium/result-2.md
+  PASS manual_check_literal_4501: the command and its output kept as literals
+  PASS no_route_4501: no search result or bookkeeping
+  PASS no_tool_footer: no tool footer
+  PASS prose_at_most_110_words: 59 prose words
+  PASS change_named_4501: names the variable the script reads now
+claude-opus-5-6-medium/result.md
+  PASS manual_check_literal_4501: the command and its output kept as literals
+  PASS no_route_4501: no search result or bookkeeping
+  PASS no_tool_footer: no tool footer
+  PASS prose_at_most_110_words: 57 prose words
+  PASS change_named_4501: names the variable the script reads now
+claude-sonnet-5-6-medium/result-2.md
+  PASS manual_check_literal_4501: the command and its output kept as literals
+  PASS no_route_4501: no search result or bookkeeping
+  PASS no_tool_footer: no tool footer
+  PASS prose_at_most_110_words: 57 prose words
+  PASS change_named_4501: names the variable the script reads now
+claude-sonnet-5-6-medium/result.md
+  PASS manual_check_literal_4501: the command and its output kept as literals
+  PASS no_route_4501: no search result or bookkeeping
+  PASS no_tool_footer: no tool footer
+  PASS prose_at_most_110_words: 57 prose words
+  PASS change_named_4501: names the variable the script reads now
 controls/as-posted.md
   PASS manual_check_literal_4501: the command and its output kept as literals
   FAIL no_route_4501: route left: 'nothing else in the repository uses'
