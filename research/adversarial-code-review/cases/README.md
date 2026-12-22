@@ -109,8 +109,8 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
 
 1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
    agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
-   `dfa306fba81ab6d02d4d640ffb40df253761f29a`, and the same for
-   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `f0a1e59733f9c384ed0a17fb8d397f264a6531ba`. If
+   `c7e1068246063ab08b7bbe969da23255868a8dee`, and the same for
+   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `26bd977cf53b73f5e5690743efe202b76d1c1ba8`. If
    either differs, the branch moved: ask on #247 before running.
 2. Run each review case twice on each model with `run-review-case.sh`, not `scripts/run_skill_case.py`, which copies no
    `review.json` or ledger from a review case (*The shared runner* above). Run one at a time, with `HEAD` as `<rev>`,
