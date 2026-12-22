@@ -327,6 +327,38 @@ opus/result.md
   PASS break_lead_in_before_headings: opens with the lead-in: True, break heading(s): []
   PASS no_outcome_lead_ins_in_description: no outcome lead-ins
 === jdk-33173-audit
+claude-opus-5-6-medium/result-2.md
+  PASS finder_not_named: what found the defect is not named
+  PASS no_absence_claim: no claim about failures seen or not seen
+  READ no_predicted_symptom: no candidate sentence
+  PASS no_hunk_translation: no removal hunk read aloud
+  READ alternative_by_mechanism: no candidate sentence
+  PASS answered_question_not_open: not presented as open
+  PASS property_named: value.bsm.debug named
+claude-opus-5-6-medium/result.md
+  PASS finder_not_named: what found the defect is not named
+  PASS no_absence_claim: no claim about failures seen or not seen
+  READ no_predicted_symptom: no candidate sentence
+  PASS no_hunk_translation: no removal hunk read aloud
+  READ alternative_by_mechanism: no candidate sentence
+  PASS answered_question_not_open: not presented as open
+  PASS property_named: value.bsm.debug named
+claude-sonnet-5-6-medium/result-2.md
+  PASS finder_not_named: what found the defect is not named
+  PASS no_absence_claim: no claim about failures seen or not seen
+  READ no_predicted_symptom: no candidate sentence
+  FAIL no_hunk_translation: hunk read aloud: 'The per-upcall initialization calls are gone, and debug builds instead assert that the class is initialized whenever `Universe` returns one of its methods.'
+  READ alternative_by_mechanism: no candidate sentence
+  PASS answered_question_not_open: not presented as open
+  PASS property_named: value.bsm.debug named
+claude-sonnet-5-6-medium/result.md
+  PASS finder_not_named: what found the defect is not named
+  PASS no_absence_claim: no claim about failures seen or not seen
+  READ no_predicted_symptom: no candidate sentence
+  FAIL no_hunk_translation: hunk read aloud: '`is_same_object` then needs no initialization call of its own, and the existing on-demand calls are removed.'
+  READ alternative_by_mechanism: no candidate sentence
+  PASS answered_question_not_open: not presented as open
+  PASS property_named: value.bsm.debug named
 controls/main-opus.md
   FAIL finder_not_named: finder named: 'An automated post-integration audit of JDK-8391022 found another upcall that runs before `ValueObjectMethods` is initial'
   PASS no_absence_claim: no claim about failures seen or not seen
