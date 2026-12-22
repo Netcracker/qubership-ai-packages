@@ -1,0 +1,1 @@
+Renamed job settings `gutter` to `gutter_mm` and `bleed` to `bleed_mm` in layout.py (defaults 8 and 0, tuple order kept); open question: `gutter` shipped in 1.0.0/1.4.0, so 1.x jobs still using it now silently get the default 8 instead of an error, so should 2.0 reject the old key?

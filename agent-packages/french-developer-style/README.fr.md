@@ -89,8 +89,10 @@ Ou à la main dans `apm.yml` :
 ```yaml
 dependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/french-developer-style@v1.0.0
+    - Netcracker/qubership-ai-packages/agent-packages/french-developer-style#<ref>
 ```
+
+Remplacez `<ref>` par le tag de version, la branche ou le SHA du commit à épingler.
 
 Puis `apm install` et `apm compile` pour fusionner le déclencheur dans les fichiers `AGENTS.md` / `CLAUDE.md`
 locaux.

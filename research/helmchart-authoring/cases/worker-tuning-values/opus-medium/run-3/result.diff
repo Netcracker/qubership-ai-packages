@@ -1,0 +1,172 @@
+diff --git a/charts/worker/templates/_helpers.tpl b/charts/worker/templates/_helpers.tpl
+new file mode 100644
+index 0000000..05c5623
+--- /dev/null
++++ b/charts/worker/templates/_helpers.tpl
+@@ -0,0 +1,14 @@
++{{/*
++worker.pollInterval prints worker.pollInterval after checking that it is a positive Go duration, as the worker parses
++it with time.ParseDuration, and fails the render naming the key otherwise.
++*/}}
++{{- define "worker.pollInterval" -}}
++{{- $v := (.Values.worker).pollInterval -}}
++{{- if not (kindIs "string" $v) -}}
++{{- fail (printf "worker.pollInterval must be a duration string such as 30s or 1m30s, got %v" $v) -}}
++{{- end -}}
++{{- if not (and (regexMatch "^\\+?(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+$" $v) (regexMatch "[1-9]" $v)) -}}
++{{- fail (printf "worker.pollInterval must be a positive duration such as 30s or 1m30s, got %q" (toString $v)) -}}
++{{- end -}}
++{{- $v -}}
++{{- end -}}
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..60f9497 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,11 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- if not (kindIs "invalid" (.Values.worker).pollInterval) }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ include "worker.pollInterval" . | quote }}
++            {{- end }}
++            {{- if not (kindIs "invalid" (.Values.worker).batch) }}
++            - name: WORKER_BATCH
++              value: {{ (.Values.worker).batch | int64 | quote }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..2621911 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -17,6 +17,21 @@
+       "properties": {
+         "url": {"type": "string", "description": "Address of the queue the worker polls. The render fails without it."}
+       }
++    },
++    "worker": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "pollInterval": {
++          "type": ["string", "null"],
++          "description": "How often the worker polls the queue, as a positive Go duration such as 10s or 1m30s. Unset, the worker polls every 30s. The render fails on a value that is not a positive duration."
++        },
++        "batch": {
++          "type": ["integer", "null"],
++          "minimum": 1,
++          "description": "How many messages the worker takes from the queue at a time. Unset, the worker takes 100."
++        }
++      }
+     }
+   }
+ }
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..716e7fc 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,13 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker:
++  # How often the worker polls the queue, as a Go duration such as 10s or 1m30s. Unset, the worker polls every 30s.
++  # Lower it where messages wait too long before the worker picks them up; raise it to cut the load an idle worker
++  # puts on the queue. The render fails on a value that is not a positive duration, such as 30 or -5s.
++  pollInterval: null
++  # How many messages the worker takes from the queue at a time, at least 1. Unset, the worker takes 100.
++  # Lower it where processing a batch takes so long that messages time out on the queue; raise it where the worker
++  # spends more time polling than processing.
++  batch: null
+diff --git a/scripts/test-chart.sh b/scripts/test-chart.sh
+new file mode 100755
+index 0000000..fc4b1b5
+--- /dev/null
++++ b/scripts/test-chart.sh
+@@ -0,0 +1,86 @@
++#!/usr/bin/env bash
++# Render tests for charts/worker. Needs helm and jq; no cluster. Run from anywhere: scripts/test-chart.sh
++set -uo pipefail
++chart="$(cd "$(dirname "$0")/../charts/worker" && pwd)"
++base=(--set queue.url=amqp://queue:5672/jobs)
++failures=0
++
++# decoded [helm args...]: the render as {"docs": [...]}, parsed by Helm's own YAML reader.
++decoded() {
++  local d; d=$(mktemp -d); mkdir "$d/templates"
++  local out s=0
++  helm template t "$chart" "$@" > "$d/render.yaml" || s=$?
++  [ "$s" -eq 0 ] || { rm -rf "$d"; return "$s"; }
++  printf 'apiVersion: v2\nname: decoder\nversion: 0.0.0\n' > "$d/Chart.yaml"
++  printf '%s\n' '{{- $docs := list }}' \
++    '{{- range regexSplit "(?m)^---$" (.Files.Get "render.yaml") -1 }}' \
++    '{{- if trim . }}{{ $docs = append $docs (fromYaml .) }}{{ end }}' \
++    '{{- end }}' '{{- toJson (dict "docs" $docs) }}' > "$d/templates/decoded.yaml"
++  out=$(helm template d "$d") || s=$?
++  rm -rf "$d"; [ "$s" -eq 0 ] || return "$s"
++  printf '%s\n' "${out##*$'\n'}"
++}
++
++# env_is <name> <want|ABSENT> [helm args...]: the worker container's env entry <name> holds <want>, or is absent.
++env_is() {
++  local name=$1 want=$2; shift 2
++  local got
++  if ! got=$(decoded "$@" | jq -c --arg n "$name" \
++      '[.docs[] | select(.kind == "Deployment") | .spec.template.spec.containers[] | select(.name == "worker")
++        | .env[] | select(.name == $n) | .value]'); then
++    echo "FAIL: render failed: $*"; failures=$((failures + 1)); return
++  fi
++  local expect
++  if [ "$want" = ABSENT ]; then expect='[]'; else expect=$(jq -cn --arg w "$want" '[$w]'); fi
++  if [ "$got" = "$expect" ]; then echo "ok: $name=$want for $*"
++  else echo "FAIL: $name: got $got, want $expect for $*"; failures=$((failures + 1)); fi
++}
++
++# fails_with <text> [helm args...]: the render fails and its error holds <text>.
++fails_with() {
++  local text=$1; shift
++  local err
++  if err=$(helm template t "$chart" "$@" 2>&1 >/dev/null); then
++    echo "FAIL: render succeeded, want error with '$text': $*"; failures=$((failures + 1))
++  elif [[ "$err" == *"$text"* ]]; then echo "ok: fails with '$text' for $*"
++  else echo "FAIL: error lacks '$text' for $*: $err"; failures=$((failures + 1)); fi
++}
++
++# queue.url
++env_is WORKER_QUEUE_URL 'a'\''b"c\d: #e' --set-json 'queue.url="a'\''b\"c\\d: #e"'
++fails_with 'queue.url must be set' --skip-schema-validation
++fails_with 'queue.url must be set' --skip-schema-validation --set queue.url=
++
++# Unset: no entry, so the worker keeps its own defaults (30s, 100).
++env_is WORKER_POLL_INTERVAL ABSENT "${base[@]}"
++env_is WORKER_BATCH ABSENT "${base[@]}"
++env_is WORKER_POLL_INTERVAL ABSENT "${base[@]}" --set worker.pollInterval=null
++env_is WORKER_BATCH ABSENT "${base[@]}" --set worker.batch=null
++env_is WORKER_BATCH ABSENT "${base[@]}" --set-json 'worker=null'
++
++# Set: reaches the worker as set.
++env_is WORKER_POLL_INTERVAL 1m30s "${base[@]}" --set worker.pollInterval=1m30s
++for d in 10s +1.5h .5s 250ms 100µs 100us; do
++  env_is WORKER_POLL_INTERVAL "$d" "${base[@]}" --set-json "worker.pollInterval=\"$d\""
++done
++env_is WORKER_BATCH 250 "${base[@]}" --set worker.batch=250
++env_is WORKER_BATCH 1 "${base[@]}" --set-json worker.batch=1
++values=$(mktemp); printf 'worker:\n  batch: 1000000\n' > "$values"
++env_is WORKER_BATCH 1000000 "${base[@]}" -f "$values"
++rm -f "$values"
++
++# Wrong types and values fail the render naming the key.
++fails_with '/worker/pollInterval' "${base[@]}" --set-json worker.pollInterval=30
++fails_with '/worker/batch' "${base[@]}" --set-json 'worker.batch="2s"'
++fails_with '/worker/batch' "${base[@]}" --set worker.batch=0
++fails_with 'pollinterval' "${base[@]}" --set worker.pollinterval=10s
++# The template guard on its own, as a deployment that skips the schema sees it.
++for d in 30 -5s 0s 0 1x 10 s '1s ' ''; do
++  fails_with 'worker.pollInterval must be a positive duration' --skip-schema-validation "${base[@]}" \
++    --set-json "worker.pollInterval=\"$d\""
++done
++fails_with 'worker.pollInterval must be a duration string' --skip-schema-validation "${base[@]}" \
++  --set-json worker.pollInterval=30
++
++if [ "$failures" -ne 0 ]; then echo "$failures test(s) failed"; exit 1; fi
++echo "all tests passed"

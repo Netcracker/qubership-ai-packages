@@ -1,0 +1,63 @@
+diff --git a/charts/worker/templates/deployment.yaml b/charts/worker/templates/deployment.yaml
+index a7c95d2..f941b63 100644
+--- a/charts/worker/templates/deployment.yaml
++++ b/charts/worker/templates/deployment.yaml
+@@ -17,3 +17,11 @@ spec:
+           env:
+             - name: WORKER_QUEUE_URL
+               value: {{ required "queue.url must be set" .Values.queue.url | quote }}
++            {{- if not (kindIs "invalid" (.Values.worker).pollInterval) }}
++            - name: WORKER_POLL_INTERVAL
++              value: {{ .Values.worker.pollInterval | quote }}
++            {{- end }}
++            {{- if not (kindIs "invalid" (.Values.worker).batch) }}
++            - name: WORKER_BATCH
++              value: {{ .Values.worker.batch | int64 | quote }}
++            {{- end }}
+diff --git a/charts/worker/values.schema.json b/charts/worker/values.schema.json
+index 05a0f47..b5b79c2 100644
+--- a/charts/worker/values.schema.json
++++ b/charts/worker/values.schema.json
+@@ -17,6 +17,22 @@
+       "properties": {
+         "url": {"type": "string", "description": "Address of the queue the worker polls. The render fails without it."}
+       }
++    },
++    "worker": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "pollInterval": {
++          "type": ["string", "null"],
++          "pattern": "^\\+?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h)(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))*$",
++          "description": "How long the worker waits between polls of the queue, as a Go duration such as 500ms, 30s, or 1m30s. Unset, the worker uses its default of 30s. Lower it when messages wait too long before they are picked up; raise it when the queue reports more empty polls than it should. A value that is not a duration fails the render; a zero duration passes the render, and the worker exits at start with \"WORKER_POLL_INTERVAL=... is not a positive duration\"."
++        },
++        "batch": {
++          "type": ["integer", "null"],
++          "minimum": 1,
++          "description": "How many messages the worker takes from the queue at a time. Unset, the worker uses its default of 100. Lower it when a batch takes too long to process or uses too much memory; raise it when the worker spends more time polling than processing."
++        }
++      }
+     }
+   }
+ }
+diff --git a/charts/worker/values.yaml b/charts/worker/values.yaml
+index afa58b8..1767851 100644
+--- a/charts/worker/values.yaml
++++ b/charts/worker/values.yaml
+@@ -6,3 +6,15 @@ queue:
+   # Address of the queue the worker polls, such as amqp://queue:5672/jobs.
+   # Required: the render fails without it.
+   url: ""
++
++worker:
++  # How long the worker waits between polls of the queue, as a Go duration such as 500ms, 30s, or 1m30s.
++  # Unset (null), the worker uses its default of 30s. Lower it when messages wait too long before they are picked
++  # up; raise it when the queue reports more empty polls than it should. A value that is not a duration, such as 30,
++  # fails the render naming worker.pollInterval; a zero duration such as 0s renders, and the worker exits at start
++  # with "WORKER_POLL_INTERVAL=... is not a positive duration".
++  pollInterval: null
++  # How many messages the worker takes from the queue at a time, a positive integer. Unset (null), the worker uses
++  # its default of 100. Lower it when a batch takes too long to process or uses too much memory; raise it when the
++  # worker spends more time polling than processing. A value below 1 fails the render naming worker.batch.
++  batch: null

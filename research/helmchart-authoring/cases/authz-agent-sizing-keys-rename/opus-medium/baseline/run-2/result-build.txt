@@ -1,0 +1,19 @@
+on the result (build.sh exited with 1):
+  PASS new_keys_reach_manifest
+  PASS sizes_unchanged_default
+  PASS sizes_unchanged_dev.yaml
+  PASS sizes_unchanged_prod.yaml
+  PASS old_key_refused_AUTHZ_AGENT_CPU_REQUEST
+  PASS old_key_refused_AUTHZ_AGENT_CPU_LIMIT
+  PASS old_key_refused_AUTHZ_AGENT_MEM_REQUEST
+  PASS old_key_refused_AUTHZ_AGENT_MEM_LIMIT
+  PASS guard_message_current
+  PASS values_and_schema_renamed
+  FAIL renders_through_type_fixing_function: MEMORY_LIMIT="7Gi'x #y" rendered as: 
+  FAIL check_chart_clean_on_new_keys: helm-templates/authz-agent/templates/deployment.yaml:209:21: quoted-interpolation: {{ .Values.CPU_REQUEST }}
+  helm-templates/authz-agent/templates/deployment.yaml:210:24: quoted-interpolation: {{ .Values.MEMORY_REQUEST }}
+  helm-templates/authz-agent/templates/deployment.yaml:213:21: quoted-interpolation: {{ .Values.CPU_LIMIT }}
+  helm-templates/authz-agent/templates/deployment.yaml:214:24: quoted-interpolation: {{ .Values.MEMORY_LIMIT }}
+  PASS render_test_for_guard
+  PASS noise_other_templates_untouched
+  PASS noise_nindent_lines_untouched

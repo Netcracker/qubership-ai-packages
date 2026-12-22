@@ -1,0 +1,1 @@
+Renamed the `gutter` and `bleed` job keys to `gutter_mm` and `bleed_mm` in layout.py (defaults 8 and 0, tuple order unchanged); open question: `bleed` never shipped (only on the dev branch), so the 2.0 breaking-change notes should list only `gutter`, and the changelog is not yet updated.

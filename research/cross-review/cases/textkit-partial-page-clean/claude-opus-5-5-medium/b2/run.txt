@@ -1,0 +1,7 @@
+cost_usd: 3.28
+turns: 28
+duration_s: 442
+claude-haiku-5-5: cost_usd 0.01, input 1797, output 3126, cache_read 202625, cache_write 47533
+claude-opus-5-5: cost_usd 3.27, input 174, output 50349, cache_read 4253495, cache_write 242976
+sb_index: built
+session_paths_rewritten: 0

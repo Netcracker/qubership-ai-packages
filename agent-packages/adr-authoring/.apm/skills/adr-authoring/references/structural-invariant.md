@@ -8,22 +8,18 @@ Accepted
 
 2026-03-02
 
-### Owner
-
-`example-architect`
-
-### Participants and approvers
-
-- Architect, `example-architect`: approves R1 to R3.
-- Build maintainer, `example-build-maintainer`: approves the check under **Confirmation**.
-
 ## Context
 
 The repository builds one service from Gradle projects under `core/` and `web/`. The `core` projects hold the billing
 rules, and the `web` projects hold the HTTP API, built on Ktor. Two classes in `core/billing` import Ktor's
 `HttpStatusCode`, so `core/billing` declares a dependency on `web/http`. A change to the HTTP stack recompiles and
-retests the billing rules, and the nightly batch job, which runs without an HTTP server, cannot use `core/billing`
-without pulling Ktor in.
+retests the billing rules, and the nightly batch job, which another repository builds and which runs without an HTTP
+server, cannot use `core/billing` without pulling Ktor in.
+
+### Goals
+
+- **G1**. Let the nightly batch job reuse the billing rules without shipping an HTTP server.
+- **G2**. Avoid rebuilding and retesting billing when only the HTTP stack changes.
 
 ## Decision
 
@@ -60,23 +56,23 @@ server.
 
 ### Implementation notes
 
-Adds no requirement. Replace the two uses of `HttpStatusCode` in `core/billing` with a result type of `core/billing`
-itself, and let `web/api` map that type to a status code. Then remove the dependency on `web/http` from
-`core/billing/build.gradle.kts`, and list the libraries the core projects use today in
-`gradle/core-allowed-libraries.txt`.
+Adds no requirement. Replace the uses of `HttpStatusCode` in `core/billing` with a result type of `core/billing`
+itself, and let `web/api` map that type to a status code. Then remove the dependency of `core/billing` on `web/http`,
+and list the libraries the core projects still use once that dependency is gone in `gradle/core-allowed-libraries.txt`.
 
 ### Justification
 
-The batch job can use the billing rules only if no core project brings an HTTP server with it (R1, R2). A list in a
-file lets a library join in one pull request, where a list in this record would take a new record for each library
-(R2, R3).
+Keeping web projects off the billing classpath (R1) keeps Ktor out of the batch job (G1) and lets the build reuse
+billing outputs when only the web projects change (G2). A third-party library can also bring in a server, so the batch
+job needs the library check too (R2, R3). A list in a file lets a library join in one pull request, where a list in
+this record would take a new record for each library (R2, R3).
 
 ### Alternatives considered
 
 - **A1. Let a core project declare a web project as long as no core class imports from it.** Rejected by R1: the
-  declaration still puts the web project, and Ktor with it, on the core project's classpath.
+  declaration still puts the web project, and Ktor with it, on the core project's classpath (G1).
 - **A2. Merge the `core` and `web` projects into one project with a package per layer.** The batch job would then
-  build and ship the HTTP stack.
+  build and ship the HTTP stack (G1), and a web change would rebuild billing (G2).
 
 ## Consequences
 
@@ -87,8 +83,9 @@ Positive:
 Negative:
 
 - A library that brings an HTTP server on its runtime classpath, such as a client SDK with an embedded callback server,
-  cannot be used in a core project (R3).
+  cannot be used in a core project (R3). In return, the batch job can use any core project without shipping a server
+  (G1).
 
 Follow-ups:
 
-- Map `gradle/core-allowed-libraries.txt` to the `build` layer in the reading guide.
+- Make the nightly batch job use `core/billing`.

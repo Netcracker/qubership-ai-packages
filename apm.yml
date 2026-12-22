@@ -45,31 +45,37 @@ marketplace:
     - name: go-microservice-dev-kit
       description: Umbrella package for Qubership Go microservices.
       source: ./agent-packages/go-microservice-dev-kit
-      version: 1.2.0
+      version: 1.2.1
       tags: ["topic:devops", "stack:go", "stack:kubernetes", "activity:coding", "audience:public"]
 
-    - name: qubership-repo-essentials
-      description: "Umbrella package with the baseline agent setup for any Netcracker/Qubership repository: commit-message conventions, APM authoring, English style, Markdown rules, documentation and change authoring, and workflow-hub usage."
-      source: ./agent-packages/qubership-repo-essentials
-      version: 1.4.0
+    - name: qubership-common-essentials
+      description: "Shared base of qubership-repo-essentials and qubership-user-essentials: commit-message conventions, APM authoring, English style, Markdown rules, documentation and change authoring, and workflow-hub usage. Install one of those two instead."
+      source: ./agent-packages/qubership-common-essentials
+      version: 1.0.0
       tags: ["topic:meta", "activity:setup", "audience:public"]
 
-    - name: qubership-user-essentials
-      description: "Umbrella package with the Qubership agent setup for a global user workspace: the repository baseline plus code review, a final pre-commit review, repository onboarding, dependency PR triage, Renovate automerge, ADR authoring, test authoring, problem-report authoring, agent-instruction authoring, telemetry authoring, and doc-comment authoring for Java, Go, Rust, JavaScript, and Python."
-      source: ./agent-packages/qubership-user-essentials
+    - name: qubership-repo-essentials
+      description: "Umbrella package with the baseline agent setup for any Netcracker/Qubership repository: commit-message, tool-version, and backward-compatibility conventions, APM authoring, English style, Markdown rules, documentation and change authoring, and workflow-hub usage."
+      source: ./agent-packages/qubership-repo-essentials
       version: 1.6.0
       tags: ["topic:meta", "activity:setup", "audience:public"]
 
+    - name: qubership-user-essentials
+      description: "Umbrella package with the Qubership agent setup for a global user workspace: the shared Qubership baseline plus code review, a final pre-commit review, repository onboarding, dependency PR triage, Renovate automerge, ADR authoring, test authoring, problem-report authoring, agent-instruction authoring, telemetry authoring, Helm chart authoring, and doc-comment authoring for Java, Go, Rust, JavaScript, and Python."
+      source: ./agent-packages/qubership-user-essentials
+      version: 1.8.0
+      tags: ["topic:meta", "activity:setup", "audience:public"]
+
     - name: qubership-essentials
-      description: "Deprecated repository baseline retained for existing consumers. New repositories should use qubership-repo-essentials. Its own dependencies are unchanged; apm-authoring now brings in agent-instruction-authoring."
+      description: "Deprecated repository baseline retained for existing consumers. New repositories should use qubership-repo-essentials. It no longer pulls in codex-review, which this repository removed; apm-authoring brings in agent-instruction-authoring."
       source: ./agent-packages/qubership-essentials
-      version: 1.1.1
+      version: 2.0.0
       tags: ["topic:meta", "activity:setup", "audience:public"]
 
     - name: qubership-global-essentials
-      description: "Deprecated global baseline retained for existing consumers. New user workspaces should use qubership-user-essentials. Its own dependencies are unchanged; apm-authoring now brings in agent-instruction-authoring."
+      description: "Deprecated global baseline retained for existing consumers. New user workspaces should use qubership-user-essentials. It no longer pulls in codex-review, which this repository removed; apm-authoring brings in agent-instruction-authoring."
       source: ./agent-packages/qubership-global-essentials
-      version: 1.1.1
+      version: 2.0.0
       tags: ["topic:meta", "activity:setup", "audience:public"]
 
     - name: qubership-agent-support-pr
@@ -138,10 +144,16 @@ marketplace:
       version: 1.0.0
       tags: ["topic:documentation", "activity:authoring", "activity:code-review", "audience:public"]
 
+    - name: helmchart-authoring
+      description: "Rules for writing and reviewing Helm charts: how a template renders a value, how volumes are mounted, how values keys are added and removed without silent upgrades, and how a chart is checked."
+      source: ./agent-packages/helmchart-authoring
+      version: 1.0.0
+      tags: ["topic:devops", "stack:kubernetes", "stack:helm", "activity:authoring", "activity:code-review", "audience:public"]
+
     - name: adr-authoring
-      description: Author Architecture Decision Records that follow the ADR contract used across Qubership repositories.
+      description: Author Architecture Decision Records that follow the ADR contract used across Qubership repositories, and reconstruct them for existing work from its history.
       source: ./agent-packages/adr-authoring
-      version: 2.1.0
+      version: 2.6.0
       tags: ["topic:documentation", "activity:authoring", "audience:public"]
 
     - name: javadoc-authoring
@@ -216,10 +228,10 @@ marketplace:
       version: 1.2.0
       tags: ["topic:observability", "activity:authoring", "activity:code-review", "audience:public"]
 
-    - name: codex-review
-      description: Skill that runs a Codex CLI code review and applies the fixes, iterating until the review is clean.
-      source: ./agent-packages/codex-review
-      version: 1.0.0
+    - name: cross-review
+      description: Skill that reviews a change with two independent reviewers — the Codex CLI and a Claude subagent — merges their findings, and repeats rounds until the review converges.
+      source: ./agent-packages/cross-review
+      version: 1.0.1
       tags: ["topic:code-review", "activity:code-review", "audience:public"]
 
     - name: adversarial-code-review
@@ -259,7 +271,7 @@ marketplace:
     - name: adapt-nifi-flows-to-2-x
       source: Netcracker/qubership-nifi
       subdir: agent-packages/adapt-nifi-flows-to-2-x
-      ref: f74bea00b3ef950425d2f4a0e69d2f5209c05f9b  # main
+      ref: 5492b0bb38b4b830e6d8495416984cabbc8d5386  # main
       tags: ["topic:integration", "stack:nifi", "activity:migration", "audience:public"]
 
     - name: api-diff-authoring
@@ -283,35 +295,35 @@ marketplace:
     - name: dbaas-mounted-secret-migration
       source: Netcracker/qubership-dbaas
       subdir: dbaas-operator/agent-packages/dbaas-mounted-secret-migration
-      ref: 7b8e8be8c72eb842bd502bf7355a8da90a93df08  # main
+      ref: 59e951635d66497c7cb16c66987e52fdea32a39b  # main
       tags: ["topic:database", "stack:kubernetes", "activity:migration", "audience:public"]
 
     - name: migrate-core-operator-dbaas-declarations
       source: Netcracker/qubership-dbaas
       subdir: dbaas-operator/agent-packages/migrate-core-operator-dbaas-declarations
-      ref: 7b8e8be8c72eb842bd502bf7355a8da90a93df08  # main
+      ref: 59e951635d66497c7cb16c66987e52fdea32a39b  # main
       tags: ["topic:database", "stack:kubernetes", "activity:migration", "audience:public"]
 
     - name: qubership-workflow-hub-usage
       source: Netcracker/qubership-workflow-hub
       subdir: agent-packages/qubership-workflow-hub-usage
-      ref: 665288138e45c18b5ae16af55605bfb0e70edd77  # main
+      ref: ef1c441cc084a98818a0f7376bf9f0557f863d5b  # main
       tags: ["topic:devops", "stack:github-actions", "activity:authoring", "activity:code-review", "audience:public"]
 
     - name: core-mesh-to-istio-migration
       source: Netcracker/qubership-core-control-plane
       subdir: agent-packages/core-mesh-to-istio-migration
-      ref: f0ffff457170a0a2342fa392a87e6a95f9c2e97e  # main
+      ref: 0a1cf11c56cd9fb40da5e50243300c9e3ee6b02b  # main
       tags: ["topic:cloud-core", "topic:service-mesh", "topic:istio", "activity:migration", "audience:public"]
 
     - name: ai-agent-telemetry
       source: Netcracker/qubership-ai-agent-telemetry
       subdir: agent-packages/ai-agent-telemetry
-      ref: 466c5b9a1e0971161230fb52e73bb2460995c523  # v1.4.0
+      ref: c05a1fb8ef9b79785a202a8cfef158690334c64e  # v1.4.1
       tags: ["topic:observability", "activity:telemetry", "audience:public"]
 
     - name: ai-agent-telemetry-configure
       source: Netcracker/qubership-ai-agent-telemetry
       subdir: agent-packages/ai-agent-telemetry-configure
-      ref: 466c5b9a1e0971161230fb52e73bb2460995c523  # v1.4.0
+      ref: c05a1fb8ef9b79785a202a8cfef158690334c64e  # v1.4.1
       tags: ["topic:observability", "activity:telemetry", "audience:public"]

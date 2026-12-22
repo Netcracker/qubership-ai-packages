@@ -20,6 +20,8 @@ A package reaches the marketplace in one of two ways:
 ## Conventions in this repository
 
 - `.claude-plugin/marketplace.json` is generated, never hand-edited. Regenerate it with `apm pack` and commit the result.
+  `apm pack` reads the dependencies of the root `apm.yml` from `apm_modules/` and fails when they are missing, so run
+  `apm install --frozen --only apm` before it. `make pack` and `make check` run that install for you.
 - Local-path packages live one per directory under `agent-packages/<name>/`, each with its own `apm.yml` and `.apm/`
   source tree.
 - A package depends on another package in this repository as `../<name>`; see
@@ -66,6 +68,7 @@ A package reaches the marketplace in one of two ways:
 1. Regenerate the index:
 
    ```bash
+   apm install --frozen --only apm
    apm pack   # writes .claude-plugin/marketplace.json
    ```
 
@@ -143,6 +146,7 @@ tracks upstream:
    access to `owner/repo`:
 
    ```bash
+   apm install --frozen --only apm
    apm pack
    ```
 
@@ -154,6 +158,7 @@ tracks upstream:
 the marketplace entry, regenerate, and open a pull request:
 
 ```bash
+apm install --frozen --only apm
 apm pack
 ```
 
@@ -164,6 +169,7 @@ apm pack
   adopts the newest in range.
 
 ```bash
+apm install --frozen --only apm
 apm marketplace outdated   # reports entries with newer upstream tags (range entries only)
 apm pack                   # adopts the newest in-range tag; for pinned entries, edit ref: first
 ```
@@ -171,16 +177,17 @@ apm pack                   # adopts the newest in-range tag; for pinned entries,
 ## Validate before you open a pull request
 
 ```bash
+apm install --frozen --only apm
 apm pack --check-versions --check-clean --dry-run
 ```
 
-This checks two things without writing to disk: every package declares a version consistent with
+The `apm pack` command checks two things without writing to disk: every package declares a version consistent with
 `marketplace.versioning.strategy` (`--check-versions`), and the committed `.claude-plugin/marketplace.json` matches
 what `apm.yml` would produce (`--check-clean`). The `--dry-run` flag is required: without it, `apm pack` rewrites
 `marketplace.json` first, so the drift check always passes. The same run resolves every remote entry's ref, so a
 missing tag, a typo, or a mutable branch fails the gate.
 
-CI runs the same command on every pull request — see
+CI runs the same commands on every pull request — see
 [`.github/workflows/marketplace.yml`](../.github/workflows/marketplace.yml); run it locally with `make check`. Do not
 use `apm marketplace check` as the gate here: it probes entries as git remotes and reports local-path entries as
 unreachable.
@@ -188,6 +195,8 @@ unreachable.
 ## What to commit
 
 - A package in this repository: `agent-packages/<name>/` (the source), `apm.yml` (the entry), and `.claude-plugin/marketplace.json`.
+- A package that ships a script: its tests under `tests/<name>/` and their line in the `test-node` target of the
+  `Makefile`, as well.
 - A package from another repository: `apm.yml` (the entry) and `.claude-plugin/marketplace.json` — no package source.
 
 Keep `.claude-plugin/marketplace.json` tracked: if `*.json` is gitignored, add `!.claude-plugin/marketplace.json`.

@@ -552,6 +552,94 @@ class RunSkillCaseTest(unittest.TestCase):
         short_dest = self.case / "opus-medium/short"
         self.assertFalse(short_dest.exists(), str(short_dest))
 
+    def test_repository_task_starts_at_the_base_and_builds_the_result_once(self):
+        target = self.tmp / "target"
+        target.mkdir()
+        git(target, "init", "-q")
+        write(target / "chart.txt", "base\n")
+        git(target, "add", ".")
+        git(target, "commit", "-qm", "base")
+        base = git(target, "rev-parse", "HEAD").strip()
+        write(target / "chart.txt", "later commit\n")
+        git(target, "commit", "-qam", "later")
+        write(self.case / "repo", target.as_uri() + "\n")
+        write(self.case / "base", base + "\n")
+        write(self.case / "build.sh", 'cat "$1/chart.txt"; git -C "$1" rev-parse HEAD; echo "$SKILL_CASE_REPO"\n')
+        write(self.case / "prompt.md", "Read <skill>/SKILL.md.\n")
+
+        result = self.run_with_session(
+            SESSION, args=("--workspace", "repository", "--run-name", "task"),
+            environ={"SKILL_CASE_REPO": "/exported"},
+            during='printf "edited\\n" > chart.txt; echo "session sees ${SKILL_CASE_REPO:-nothing}" > env.txt',
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        dest = self.case / "opus-medium/task"
+        self.assertEqual(
+            f"on the result (build.sh exited with 0):\n  edited\n  {base}\n  {self.repo}\n",
+            (dest / "result-build.txt").read_text(),
+        )
+        self.assertIn("-base\n+edited\n", (dest / "result.diff").read_text())
+        self.assertIn("+session sees nothing\n", (dest / "result.diff").read_text())
+
+        missing = self.run_with_session(
+            SESSION, args=("--workspace", "repository", "--baseline", "--run-name", "without-skill"))
+
+        self.assertNotEqual(0, missing.returncode, missing.stdout)
+        self.assertIn("prompt-baseline.md is required for a repository baseline", missing.stderr)
+
+        write(self.case / "prompt-baseline.md", "Edit the chart.\n")
+        baseline = self.run_with_session(
+            SESSION, args=("--workspace", "repository", "--baseline", "--run-name", "without-skill",
+                           "--keep-workspace"),
+            during="printf 'edited without the skill\n' > chart.txt",
+        )
+
+        self.assertEqual(0, baseline.returncode, baseline.stderr)
+        self.assertIn("+edited without the skill\n",
+                      (self.case / "opus-medium/baseline/without-skill/result.diff").read_text())
+        work = Path(baseline.stdout.splitlines()[-1])
+        self.assertEqual("Edit the chart.\n", (work / "prompt.txt").read_text())
+        self.assertEqual(["style"], sorted(path.name for path in (work / "skills").iterdir()))
+
+        for present, missing in (("change-message.txt", "change.patch"), ("change.patch", "change-message.txt")):
+            with self.subTest(present=present):
+                write(self.case / present, "half of a change\n")
+                refused = self.run_with_session(SESSION, args=("--workspace", "repository", "--run-name", "half"))
+
+                self.assertNotEqual(0, refused.returncode, refused.stdout)
+                self.assertIn(f"{missing} is required for a repository workspace", refused.stderr)
+                self.assertFalse((self.case / "opus-medium/half").exists(), str(self.case / "opus-medium/half"))
+                (self.case / present).unlink()
+
+    def test_repository_tag_wins_over_a_change_patch_beside_it(self):
+        target = self.tmp / "target"
+        target.mkdir()
+        git(target, "init", "-q")
+        write(target / "chart.txt", "base\n")
+        git(target, "add", ".")
+        git(target, "commit", "-qm", "base")
+        base = git(target, "rev-parse", "HEAD").strip()
+        write(target / "chart.txt", "fix\n")
+        git(target, "commit", "-qam", "fix")
+        git(target, "tag", "evaluation-fix")
+        write(self.case / "repo", target.as_uri() + "\n")
+        write(self.case / "base", base + "\n")
+        write(self.case / "tag", "evaluation-fix\n")
+        write(self.case / "production-paths", "chart.txt\n")
+        write(self.case / "change.patch", "not a patch\n")
+        write(self.case / "change-message.txt", "not applied\n")
+        write(self.case / "build.sh", 'cat "$1/chart.txt"\n')
+        write(self.case / "prompt.md", "Read <skill>/SKILL.md.\n")
+
+        result = self.run_with_session(SESSION, args=("--workspace", "repository", "--run-name", "tagged"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "on the fix (build.sh exited with 0):\n  fix\non the base (build.sh exited with 0):\n  base\n",
+            (self.case / "opus-medium/tagged/result-build.txt").read_text(),
+        )
+
     def test_review_workspace_fetches_the_full_range_and_records_reports_and_tool_calls(self):
         target = self.tmp / "target"
         target.mkdir()

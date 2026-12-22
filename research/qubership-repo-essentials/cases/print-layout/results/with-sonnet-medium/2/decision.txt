@@ -1,0 +1,1 @@
+Renamed unreleased `bleed` to `bleed_mm` outright and added `gutter_mm` while keeping released `gutter` (1.0.0, deprecated 1.4.0 on 2026-10-12) as a fallback alias, since the 3-year deprecation window is unmet; open question: confirm whether to keep `gutter` until at least 2029-10-12 or get an explicit exception.

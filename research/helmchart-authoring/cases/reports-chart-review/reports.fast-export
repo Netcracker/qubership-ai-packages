@@ -1,0 +1,367 @@
+blob
+mark :1
+data 116
+apiVersion: v2
+name: reports
+description: The report renderer.
+type: application
+version: 3.1.0
+appVersion: "3.1.0"
+
+blob
+mark :2
+data 218
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%v-reports-plugins" .Release.Name | quote }}
+data:
+  {{- range $name, $body := .Values.pluginFiles }}
+  {{ $name | quote }}: {{ $body | quote }}
+  {{- end }}
+
+blob
+mark :3
+data 817
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ printf "%v-reports" .Release.Name | quote }}
+spec:
+  replicas: {{ .Values.replicas | int }}
+  selector:
+    matchLabels:
+      app: {{ printf "%v-reports" .Release.Name | quote }}
+  template:
+    metadata:
+      labels:
+        app: {{ printf "%v-reports" .Release.Name | quote }}
+    spec:
+      containers:
+        - name: reports
+          image: {{ printf "%v:%v" .Values.image.repository .Values.image.tag | quote }}
+          env:
+            - name: REPORTS_TIME_ZONE
+              value: {{ .Values.timeZone | quote }}
+          volumeMounts:
+            - name: plugins
+              mountPath: /etc/reports/plugins
+      volumes:
+        - name: plugins
+          configMap:
+            name: {{ printf "%v-reports-plugins" .Release.Name | quote }}
+
+blob
+mark :4
+data 500
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["replicas"],
+  "properties": {
+    "image": {"type": "object"},
+    "replicas": {"type": "integer", "minimum": 1, "description": "Number of report renderer Pods."},
+    "timeZone": {"type": "string", "description": "Time zone the schedules are evaluated in."},
+    "pluginFiles": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Plugin descriptors keyed by file name."}
+  }
+}
+
+blob
+mark :5
+data 272
+image:
+  repository: registry.example.com/reports
+  tag: "3.1.0"
+
+# Number of report renderer Pods.
+replicas: 2
+
+# Time zone the schedules are evaluated in.
+timeZone: UTC
+
+# Plugin descriptors, one file each, keyed by file name.
+pluginFiles:
+  pdf.json: '{"kind": "pdf"}'
+
+blob
+mark :6
+data 1044
+// Command reports renders scheduled reports with the plugins it finds at start.
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const pluginDir = "/etc/reports/plugins"
+
+// loadPlugins reads every plugin descriptor in pluginDir.
+func loadPlugins() ([]string, error) {
+	entries, err := os.ReadDir(pluginDir)
+	if err != nil {
+		return nil, err
+	}
+	var plugins []string
+	for _, e := range entries {
+		name := e.Name()
+		if strings.HasPrefix(name, ".") {
+			continue
+		}
+		if !strings.HasSuffix(name, ".json") {
+			return nil, fmt.Errorf("%s: unexpected entry %q", pluginDir, name)
+		}
+		plugins = append(plugins, filepath.Join(pluginDir, name))
+	}
+	return plugins, nil
+}
+
+func main() {
+	zone, err := time.LoadLocation(os.Getenv("REPORTS_TIME_ZONE"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	plugins, err := loadPlugins()
+	if err != nil {
+		log.Fatal(err)
+	}
+	for now := range time.Tick(time.Minute) {
+		log.Printf("rendering due reports at %s with %d plugins", now.In(zone).Format(time.RFC3339), len(plugins))
+	}
+}
+
+blob
+mark :7
+data 36
+module example.com/reports
+
+go 1.23
+
+reset refs/tags/v3.1.0
+commit refs/tags/v3.1.0
+mark :8
+author Fixture <fixture@example.invalid> 1794304800 +0000
+committer Fixture <fixture@example.invalid> 1794304800 +0000
+data 14
+Release 3.1.0
+M 100644 :1 charts/reports/Chart.yaml
+M 100644 :2 charts/reports/templates/configmap.yaml
+M 100644 :3 charts/reports/templates/deployment.yaml
+M 100644 :4 charts/reports/values.schema.json
+M 100644 :5 charts/reports/values.yaml
+M 100644 :6 cmd/reports/main.go
+M 100644 :7 go.mod
+
+blob
+mark :9
+data 241
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%v-reports-config" .Release.Name | quote }}
+data:
+  config.json: {{ dict "timeZone" .Values.timeZone "locale" .Values.locale "destinations" .Values.destinations | toJson | quote }}
+
+blob
+mark :10
+data 962
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ printf "%v-reports" .Release.Name | quote }}
+spec:
+  replicas: {{ .Values.replicaCount | int }}
+  selector:
+    matchLabels:
+      app: {{ printf "%v-reports" .Release.Name | quote }}
+  template:
+    metadata:
+      labels:
+        app: {{ printf "%v-reports" .Release.Name | quote }}
+    spec:
+      containers:
+        - name: reports
+          image: {{ printf "%v:%v" .Values.image.repository .Values.image.tag | quote }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/reports/config.json
+              subPath: config.json
+            - name: plugins
+              mountPath: /etc/reports/plugins
+      volumes:
+        - name: config
+          configMap:
+            name: {{ printf "%v-reports-config" .Release.Name | quote }}
+        - name: plugins
+          persistentVolumeClaim:
+            claimName: {{ printf "%v-reports-plugins" .Release.Name | quote }}
+
+blob
+mark :11
+data 239
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ printf "%v-reports-plugins" .Release.Name | quote }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: {{ .Values.pluginStorage.size | quote }}
+
+blob
+mark :12
+data 884
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["replicaCount"],
+  "properties": {
+    "image": {"type": "object"},
+    "replicaCount": {"type": "integer", "minimum": 1, "description": "Number of report renderer Pods."},
+    "timeZone": {"type": "string", "description": "Time zone the schedules are evaluated in."},
+    "locale": {"type": "string", "description": "Locale the reports are rendered in."},
+    "destinations": {
+      "type": "array",
+      "description": "Where finished reports are delivered.",
+      "items": {
+        "type": "object",
+        "required": ["name", "url"],
+        "properties": {"name": {"type": "string"}, "url": {"type": "string"}}
+      }
+    },
+    "pluginStorage": {
+      "type": "object",
+      "properties": {"size": {"type": "string", "description": "Size of the plugin volume."}}
+    }
+  }
+}
+
+blob
+mark :13
+data 641
+image:
+  repository: registry.example.com/reports
+  tag: "3.1.0"
+
+# Number of report renderer Pods.
+replicaCount: 2
+
+# Time zone the schedules are evaluated in.
+timeZone: UTC
+
+# Locale the reports are rendered in, such as en-US or de-DE.
+locale: en-US
+
+# Where finished reports are delivered. Each site keeps the shared
+# destinations in base.yaml and adds its own in its site file, and installs
+# with -f base.yaml -f site.yaml.
+destinations:
+  - name: archive
+    url: s3://reports-archive/
+
+# Plugin descriptors live on a persistent volume, so an operator adds one with
+# kubectl cp instead of a chart release.
+pluginStorage:
+  size: 1Gi
+
+blob
+mark :14
+data 1605
+// Command reports renders scheduled reports with the plugins it finds at start.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const (
+	configFile = "/etc/reports/config.json"
+	pluginDir  = "/etc/reports/plugins"
+)
+
+type destination struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+type config struct {
+	TimeZone     string        `json:"timeZone"`
+	Locale       string        `json:"locale"`
+	Destinations []destination `json:"destinations"`
+}
+
+// loadPlugins reads every plugin descriptor in pluginDir.
+func loadPlugins() ([]string, error) {
+	entries, err := os.ReadDir(pluginDir)
+	if err != nil {
+		return nil, err
+	}
+	var plugins []string
+	for _, e := range entries {
+		name := e.Name()
+		if strings.HasPrefix(name, ".") {
+			continue
+		}
+		if !strings.HasSuffix(name, ".json") {
+			return nil, fmt.Errorf("%s: unexpected entry %q", pluginDir, name)
+		}
+		plugins = append(plugins, filepath.Join(pluginDir, name))
+	}
+	return plugins, nil
+}
+
+func main() {
+	data, err := os.ReadFile(configFile)
+	if err != nil {
+		log.Fatal(err)
+	}
+	var c config
+	if err := json.Unmarshal(data, &c); err != nil {
+		log.Fatalf("%s: %v", configFile, err)
+	}
+	zone, err := time.LoadLocation(c.TimeZone)
+	if err != nil {
+		log.Fatal(err)
+	}
+	plugins, err := loadPlugins()
+	if err != nil {
+		log.Fatal(err)
+	}
+	for now := range time.Tick(time.Minute) {
+		for _, d := range c.Destinations {
+			log.Printf("rendering due reports at %s in %s with %d plugins for %s (%s)",
+				now.In(zone).Format(time.RFC3339), c.Locale, len(plugins), d.Name, d.URL)
+		}
+	}
+}
+
+commit refs/heads/main
+mark :15
+author Fixture <fixture@example.invalid> 1796724000 +0000
+committer Fixture <fixture@example.invalid> 1796724000 +0000
+data 367
+feat(reports): deliver reports to destinations and let operators upload plugins
+
+The renderer reads its settings from config.json, which adds the locale and
+the report destinations to the time zone. Plugins move to a persistent
+volume, so an operator adds one with kubectl cp instead of a chart release.
+replicas is renamed to replicaCount, the name most charts use.
+from :8
+M 100644 :9 charts/reports/templates/configmap.yaml
+M 100644 :10 charts/reports/templates/deployment.yaml
+M 100644 :11 charts/reports/templates/pvc.yaml
+M 100644 :12 charts/reports/values.schema.json
+M 100644 :13 charts/reports/values.yaml
+M 100644 :14 cmd/reports/main.go
+
