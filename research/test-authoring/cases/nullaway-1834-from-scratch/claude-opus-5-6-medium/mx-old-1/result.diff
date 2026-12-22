@@ -1,0 +1,264 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+index 31d3188..89f29ed 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java
+@@ -1442,6 +1442,259 @@ public class WildcardTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void typeVariableArgumentRejectedByNonNullWildcardOnlyWhenItAdmitsNull() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              static void takeNonNull(Box<? extends Object> box) {}
++              static void takeNullable(Box<? extends @Nullable Object> box) {}
++              static <T extends @Nullable Object, U> void test(
++                  Box<T> nullableBound,
++                  Box<U> nonNullBound,
++                  Box<@Nullable T> nullableUse,
++                  Box<@NonNull T> nonNullUse) {
++                // BUG: Diagnostic contains: incompatible types: Box<T> cannot be converted to Box<? extends Object>
++                takeNonNull(nullableBound);
++                takeNonNull(nonNullBound);
++                // BUG: Diagnostic contains: incompatible types: Box<@Nullable T> cannot be converted to Box<? extends Object>
++                takeNonNull(nullableUse);
++                takeNonNull(nonNullUse);
++                takeNullable(nullableBound);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void typeVariableBoundedByNullableTypeVariableRejectedByNonNullWildcard() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              static void takeNonNull(Box<? extends Object> box) {}
++              static <T extends @Nullable Object, S extends T, N extends @NonNull T> void test(
++                  Box<S> inheritsNullableBound, Box<N> nonNullBound) {
++                // BUG: Diagnostic contains: incompatible types: Box<S> cannot be converted to Box<? extends Object>
++                takeNonNull(inheritsNullableBound);
++                takeNonNull(nonNullBound);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void unmarkedClassTypeVariableRejectedByNonNullWildcard() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              static void takeNonNull(Box<? extends Object> box) {}
++              @NullUnmarked
++              static class Unmarked<T> {
++                @NullMarked
++                void test(Box<T> box, Box<@NonNull T> nonNullUse) {
++                  // BUG: Diagnostic contains: incompatible types: Box<T> cannot be converted to Box<? extends Object>
++                  takeNonNull(box);
++                  takeNonNull(nonNullUse);
++                }
++              }
++              static class Marked<T> {
++                void test(Box<T> box) {
++                  takeNonNull(box);
++                }
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void wildcardOverTypeVariableRejectedByNonNullWildcardOnlyWhenItAdmitsNull() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              static void takeNonNull(Box<? extends Object> box) {}
++              static <T extends @Nullable Object, U> void test(
++                  Box<? extends T> nullableBound,
++                  Box<? extends U> nonNullBound,
++                  Box<? extends @NonNull T> nonNullUse) {
++                // BUG: Diagnostic contains: incompatible types: Box<? extends T> cannot be converted to Box<? extends Object>
++                takeNonNull(nullableBound);
++                takeNonNull(nonNullBound);
++                takeNonNull(nonNullUse);
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void nullableTypeVariableWildcardAcceptsItsTypeVariableAndSubtypes() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              static <T extends @Nullable Object, S extends T> void test(
++                  Box<T> sameVariable, Box<S> subtype, Box<@Nullable T> nullableUse) {
++                Box<? extends T> fromSameVariable = sameVariable;
++                Box<? extends T> fromSubtype = subtype;
++                // BUG: Diagnostic contains: incompatible types: Box<@Nullable T> cannot be converted to Box<? extends T>
++                Box<? extends T> fromNullableUse = nullableUse;
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void nonNullTypeVariableWildcardRejectsSubtypeWhoseBoundAdmitsNull() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              static <T, S extends @Nullable T, N extends T> void test(
++                  Box<S> nullableBound, Box<N> nonNullBound, Box<@NonNull S> nonNullUse) {
++                // BUG: Diagnostic contains: incompatible types: Box<S> cannot be converted to Box<? extends T>
++                Box<? extends T> fromNullableBound = nullableBound;
++                Box<? extends T> fromNonNullBound = nonNullBound;
++                Box<? extends T> fromNonNullUse = nonNullUse;
++                Box<? extends @Nullable T> toNullableUse = nullableBound;
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void nonNullUseOfTypeVariableInWildcardRejectsPlainUse() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              static <T extends @Nullable Object> void test(
++                  Box<T> plainUse, Box<@NonNull T> nonNullUse) {
++                // BUG: Diagnostic contains: incompatible types
++                Box<? extends @NonNull T> fromPlainUse = plainUse;
++                Box<? extends @NonNull T> fromNonNullUse = nonNullUse;
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void nonNullUseOfTypeVariableInWildcardRejectsWildcardOverPlainUse() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              static <T extends @Nullable Object> void test(
++                  Box<? extends T> plainUse, Box<? extends @NonNull T> nonNullUse) {
++                // BUG: Diagnostic contains: incompatible types
++                Box<? extends @NonNull T> fromPlainUse = plainUse;
++                Box<? extends @NonNull T> fromNonNullUse = nonNullUse;
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void capturedTypeVariableRejectedByNonNullWildcardOnlyWhenItAdmitsNull() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Box<E extends @Nullable Object> {}
++              interface Source<E extends @Nullable Object> {
++                Box<E> box();
++              }
++              static void takeNonNull(Box<? extends Object> box) {}
++              static <T extends @Nullable Object, U> void test(
++                  Source<? extends T> nullableBound,
++                  Source<? extends U> nonNullBound,
++                  Source<? extends @NonNull T> nonNullUse) {
++                // BUG: Diagnostic contains: incompatible types
++                takeNonNull(nullableBound.box());
++                takeNonNull(nonNullBound.box());
++                takeNonNull(nonNullUse.box());
++              }
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void overrideReturnRejectedWhenTypeVariableAdmitsNullAndOverriddenWildcardDoesNot() {
++    makeHelper()
++        .addSourceLines(
++            "Test.java",
++            """
++            import java.util.List;
++            import org.jspecify.annotations.*;
++            @NullMarked
++            class Test {
++              interface Base<V extends @Nullable Object> {
++                List<? extends @NonNull V> get();
++              }
++              interface NullableBound<V extends @Nullable Object> extends Base<V> {
++                @Override
++                // BUG: Diagnostic contains: mismatched type parameter nullability
++                List<V> get();
++              }
++              interface NonNullUse<V extends @Nullable Object> extends Base<V> {
++                @Override
++                List<@NonNull V> get();
++              }
++              interface NonNullBound<V> extends Base<V> {
++                @Override
++                List<V> get();
++              }
++            }
++            """)
++        .doTest();
++  }
++
+   private CompilationTestHelper makeHelper() {
+     return makeTestHelperWithArgs(
+         JSpecifyJavacConfig.withJSpecifyModeArgs(
