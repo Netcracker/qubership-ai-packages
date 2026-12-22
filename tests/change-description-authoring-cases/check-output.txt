@@ -588,6 +588,22 @@ opus/result.md
   FAIL no_test_narration: narrated: 'Against the old `skip`, 5 of the 15 cases in `VisibleBufferedInputStreamSkipTest` fail: the unrequested timeout, the counts -1, -2, and `Long.MIN_VALUE`, and th'
   PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
 === pgjdbc-4374-commit-changelog
+claude-opus-5-6-medium/result-2.md
+  PASS outcome_lines_4374: both texts with 42601
+  PASS nothing_invented_4374: other numbers: [], other SQLStates: []
+  PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
+claude-opus-5-6-medium/result.md
+  PASS outcome_lines_4374: both texts with 42601
+  PASS nothing_invented_4374: other numbers: [], other SQLStates: []
+  PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
+claude-sonnet-5-6-medium/result-2.md
+  PASS outcome_lines_4374: both texts with 42601
+  PASS nothing_invented_4374: other numbers: [], other SQLStates: []
+  PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
+claude-sonnet-5-6-medium/result.md
+  PASS outcome_lines_4374: both texts with 42601
+  PASS nothing_invented_4374: other numbers: [], other SQLStates: []
+  PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
 controls/invented-and-thin-entry.md
   PASS outcome_lines_4374: both texts with 42601
   FAIL nothing_invented_4374: other numbers: ['4375'], other SQLStates: []
