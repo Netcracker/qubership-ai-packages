@@ -42,8 +42,8 @@ Approve   glab mr approve <iid> --repo <namespace/project> --sha <head>
 Revoke    glab mr revoke <iid> --repo <namespace/project>
 ```
 
-Read the approvals again to confirm the change. A draft operation changes no approval; the user approves when
-publishing the draft.
+Read the approvals again to confirm the change. A draft operation changes no approval; where `result` is `approve`, the
+user approves when publishing the draft.
 
 ## Reply to and resolve discussions
 

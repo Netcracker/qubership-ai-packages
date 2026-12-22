@@ -15,8 +15,8 @@ belongs to tests.
 Run the other rules of `helmchart-authoring` over the templates, helpers, and values files the change adds or changes,
 and over the templates that render a values key the change adds, renames, or removes:
 
-- Render the chart with `helm template` and the values files the repository ships, and once more for each branch that
-  a toggle added by the change selects. Quote the rendered lines a finding rests on.
+- Render the chart with `helm template` and the values files the repository ships, and once more for each branch of a
+  toggle that the change adds or whose guarded lines it changes. Quote the rendered lines a finding rests on.
 - Run the skill's `scripts/check-chart.mjs` over the chart, from the skill's installed directory, as its §1 shows. An
   exit status that §1 gives to an error of the run is not a finding: fix the run, or record in the coverage file that
   the check did not run. Read each changed `{{ }}` the script cannot see.

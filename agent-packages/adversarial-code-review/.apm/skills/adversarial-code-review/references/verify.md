@@ -81,8 +81,8 @@ Give this to a fresh subagent after every axis has written its findings.
 >   `finding-rules.md`, now that the families are known, and rewrite one that adds a case where that rule forbids it;
 >   and decide `split_out` for each family by `origin.md`.
 > - Assign ids `F1`, `F2`, ... in severity order. Where `<previous>` has a finding this one continues (same defect at
->   the same place, or its `prior_thread`), keep that id, and number new findings after the highest id `<previous>`
->   used.
+>   the same place, or its `prior_thread`), keep that id, and number new findings after the highest id any earlier round
+>   used: the highest of `<previous>`'s finding ids and of the tags on the earlier review threads.
 > - In each `previous_findings` entry whose thread a finding continues (its `prior_thread`), set `finding_id` to that
 >   finding's id; delivery reads the thread's severity from it.
 >

@@ -82,7 +82,7 @@ was sent:
 
 ```shell
 gh api repos/<owner>/<repo>/pulls/<number>/reviews/<review-id>
-gh api repos/<owner>/<repo>/pulls/<number>/reviews/<review-id>/comments
+gh api --paginate repos/<owner>/<repo>/pulls/<number>/reviews/<review-id>/comments
 ```
 
 For a pending review the REST comments carry no `line`, `start_line`, or `side`; read the range back through GraphQL

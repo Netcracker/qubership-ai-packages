@@ -173,8 +173,8 @@ One seam reviewer runs per review, for all the sharded axes, in the same wave as
 Cut the shards with `<skill dir>/scripts/unread.py --map <work>/shards/map.md --coverage <work>/axes --seam-axes
 '<sharded axes>' --gaps --full-axes '<full axes>' --path-axes '<path axes>' [--plan <work>/shards/PLAN.md]
 [--max-shards 4 --min-lines 200] > <work>/shards/GAPS.md`, with `--plan` where an axis ran sharded and the caps at
-`medium`. `<full axes>` and `<path axes>` are the two groups *Check what the axes read* names, each axis only where it
-applies to the change: the script counts an axis with no coverage, such as one whose subagent failed, as wholly
+`medium`. `<full axes>` and `<path axes>` are the two groups *Check what the axes read* names, each axis only where this
+round planned it: the script counts an axis with no coverage, such as one whose subagent failed, as wholly
 unread, and cannot tell it from an axis that does not apply. Correctness and security share shards of at most 3000
 lines; performance and reliability share shards of at most 6000, since their reader reads only part of them. Give each
 shard of `GAPS.md` the read-gap brief below, all in one message; where `GAPS.md` lists none, there is no wave. The brief

@@ -8,10 +8,12 @@ deployment that others run. Check the matching list, and both where it is both.
 
 A contract is what a release shipped. Take the newest release by version: the release tags sorted with `git tag --list
 --sort=-v:refname`, skipping pre-release and moving tags such as `latest`, or the newest published package or chart
-version. Where that release is not an ancestor of `<base>` (`git merge-base --is-ancestor`), compare with its tree
-rather than with the base branch. An API, parameter, default, or format added after that release, on the base branch or
-earlier in this change, is not a contract yet, and changing or removing it is not a finding. Where the repository has
-no releases, treat the base branch as released.
+version. Where `<base>` is a maintenance branch of an older version line, take the newest release of that line instead
+(a pull request into a `2.4` branch takes the newest `2.4.x`, not `3.0.0`), or, before the line's first release, the
+newest release older than the line. Where that release is not an ancestor of `<base>` (`git merge-base --is-ancestor`),
+compare with its tree rather than with the base branch. An API, parameter, default, or format added after that release,
+on the base branch or earlier in this change, is not a contract yet, and changing or removing it is not a finding. Where
+the repository has no releases, treat the base branch as released.
 
 ## Support window
 

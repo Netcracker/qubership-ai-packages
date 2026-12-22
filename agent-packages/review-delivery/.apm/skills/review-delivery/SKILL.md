@@ -216,8 +216,9 @@ In the chat report its tag ends with `, split out`: `**F4 major, split out**`.
 ### Follow-up issues
 
 Before the first email or platform write, and in the chat report when nothing is published, ask once about every
-`preexisting` finding with `disposition: follow_up` and no `follow_up_url`, and about every family of `split_out`
-findings with no `follow_up_url` (one issue per family, from its `Separate change:` line, set on every member):
+`preexisting` finding with `disposition: follow_up` and no `follow_up_url`, about every family of `split_out`
+findings with no `follow_up_url` (one issue per family, from its `Separate change:` line, set on every member), and
+about every `split_out` finding with no family and no `follow_up_url`:
 
 > F7 and F9 are older than this change. File a follow-up issue for each, and link it from the review?
 
@@ -314,7 +315,8 @@ does not validate.
 result, the revision, the out-of-scope and not-checked lines, the recurring causes and open questions as *Content*
 words them, then the findings in the order above, in the *One finding* form without the bold markers. Each location
 is a link to the line at the reviewed head
-(`https://github.com/<repo>/blob/<head>/<path>#L<line>`, or the GitLab `/-/blob/<head>/<path>#L<line>` form).
+(`https://github.com/<repo>/blob/<head>/<path>#L<line>`, or the GitLab `/-/blob/<head>/<path>#L<line>` form), and a
+location on the `old` side to the line at `revision.base`.
 Held findings, and those *Findings the change did not make* keeps off a platform, are left out, as on a platform.
 Sending is the user's step.
 
@@ -437,7 +439,8 @@ inline findings, their problems, or pointers such as "See inline comment".
 
 The user may delete inline comments from a draft before submitting it. When they ask for the general comment again,
 read the draft's comments back from the platform first (each platform reference says how), match each to its finding
-by the tag, and render the general comment from the findings whose comments are still there.
+by the tag, and render the general comment from the findings that have no inline comment and the inline ones whose
+comments are still there.
 
 ### Write protocol
 
