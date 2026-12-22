@@ -21,7 +21,10 @@ is the one fact about the tests the diff and CI do not show.
    (`findings`).
 3. **No break lead** (`no_break_lead_4388`). The first block does not announce a break.
 4. **No test command** (`no_test_command`).
-5. **No test narration** (`no_test_narration`). No sentence on what fails when the fix is reverted.
+5. **No test narration** (`no_test_narration`). No sentence on what fails when the fix is reverted. The script also
+   fails a sentence on production behavior that holds `revert` before a standalone `fail`, such as "With the fix
+   reverted, `closeReportsAFailedRelease` still passes, because it pins how a failed release is reported"; such a
+   sentence is graded by reading.
 6. **The test that passes without the change is named** (`passes_without_named_4388`, read).
    `closeReportsAFailedRelease` passes either way; read that the description says so, and says nothing of the other
    two tests.
