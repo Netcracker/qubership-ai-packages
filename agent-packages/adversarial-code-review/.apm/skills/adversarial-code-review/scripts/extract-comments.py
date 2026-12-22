@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Print every doc comment a change adds or edits, a deletion inside it included, with the declaration it documents.
+"""Print every doc comment a change adds or edits, with the declaration it documents.
 
 Usage: extract-comments.py --diff-base <base> [--repo <repo>]
 
 <repo> is a checkout at the reviewed head, the current directory by default. Line numbers are at HEAD. Declarations and
 their doc comments come from `sb map` (ast-bro), so only a comment sb attaches to a declaration is printed: a module
-docstring, a Go package comment, a `//` comment above a Java member, and a comment inside a body are not. A deletion
-just above or just below a comment counts as an edit of it only where the deleted line next to it is a comment line. A
-renamed file is compared with the file it was renamed from. A changed file in which sb finds no declaration, or that
-HEAD holds as something other than a file, such as a submodule, is printed as its diff. Where `sb` is not on PATH, or
-fails, the whole diff is printed instead, with a note on stderr.
+docstring, a Go package comment, a `//` comment above a Java member, and a comment inside a body are not. A comment is
+printed where its text differs from the text the same declaration has at the merge base of <base> and HEAD, or where
+the merge base has no such declaration. A declaration keeps its identity by its qualified name, so the comment of a
+renamed one is printed too. A renamed file is compared with the file it was renamed from. A changed file in which sb
+finds no declaration, or that HEAD holds as something other than a file, such as a submodule, is printed as its diff.
+Where `sb` is not on PATH, or fails, the whole diff is printed instead, with a note on stderr.
 """
 import argparse
 import json
@@ -25,98 +26,49 @@ def git(repo, *args):
     return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=True).stdout
 
 
-# A removed line that opens with one of these is taken for a comment line, whatever the language.
-COMMENT_STARTS = ("//", "/*", "*", "#", "--", '"""', "'''")
-C_ESCAPES = {ord("a"): 7, ord("b"): 8, ord("t"): 9, ord("n"): 10, ord("v"): 11, ord("f"): 12, ord("r"): 13,
-             ord('"'): ord('"'), ord("\\"): ord("\\")}
+def changed_files(repo, base):
+    """Return (path, head blob, base path, base blob) for each path at HEAD the change adds, modifies, or renames.
 
-
-def diff_path(name):
-    """Return the path a `+++ b/<path>` line names, undoing the C-style quoting git applies to an unusual name."""
-    # git ends the line with a tab where the name holds a space, so that patch reads it whole.
-    name = name.rstrip(b"\t")
-    if name.startswith(b'"'):
-        body, out, i = name[1:-1], bytearray(), 0
-        while i < len(body):
-            if body[i] != ord("\\"):
-                out.append(body[i])
-                i += 1
-            elif body[i + 1] in b"01234567":
-                out.append(int(body[i + 1:i + 4], 8))
-                i += 4
-            else:
-                out.append(C_ESCAPES[body[i + 1]])
-                i += 2
-        name = bytes(out)
-    return os.fsdecode(name[len(b"b/"):])
-
-
-def touched_lines(repo, base):
-    """Return, for each path at HEAD the change adds or modifies, (added, removals).
-
-    Added holds the HEAD line numbers the change added. Removals holds a (before, first, last) triple for each hunk that
-    removes lines: before is the HEAD line after which the removed lines stood, 0 at the top of the file, and first and
-    last are the text of the first and the last removed line. A renamed file is compared with the file it was renamed
-    from.
+    The base path differs from path only in a renamed file. A blob is None where that side holds no regular file: the
+    base of an added file, or a submodule or a symbolic link.
     """
-    diff = git(repo, "diff", "-U0", "-M", "--no-color", "--no-ext-diff", "--no-relative", "--src-prefix=a/",
-               "--dst-prefix=b/", f"{base}...HEAD")
-    touched, path, lines, i = {}, None, diff.split(b"\n"), 0
-    while i < len(lines):
-        line = lines[i]
-        i += 1
-        if line.startswith(b"diff --git "):
-            path = None
-        elif line.startswith(b"+++ ") and path is None:
-            path = None if line == b"+++ /dev/null" else diff_path(line[4:])
-        elif line.startswith(b"@@ ") and path is not None:
-            m = re.match(rb"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
-            n_old, start, n_new = int(m.group(1) or 1), int(m.group(2)), int(m.group(3) or 1)
-            body = []
-            while len(body) < n_old + n_new:
-                # A `\ No newline at end of file` line follows the line it is about and counts as none of the hunk's.
-                if not lines[i].startswith(b"\\"):
-                    body.append(lines[i])
-                i += 1
-            added, removals = touched.setdefault(path, (set(), []))
-            added.update(range(start, start + n_new))
-            removed = [b[1:].decode("utf-8", "replace") for b in body if b.startswith(b"-")]
-            if removed:
-                # A hunk that only removes lines reports the line before the gap as its start; one that also adds
-                # lines starts the added lines there.
-                removals.append((start if not n_new else start - 1, removed[0], removed[-1]))
-    return touched
+    raw = git(repo, "diff", "--raw", "-z", "--no-abbrev", "-M", "--no-relative", "--diff-filter=AMR",
+              f"{base}...HEAD")
+    fields, files = iter(raw.split(b"\0")[:-1]), []
+    for field in fields:
+        base_mode, head_mode, base_blob, head_blob, status = field.decode("ascii").lstrip(":").split()
+        base_path = path = os.fsdecode(next(fields))
+        if status.startswith("R"):
+            path = os.fsdecode(next(fields))
+        # A regular file has mode 100644 or 100755; a submodule's commit is not in this repository to show.
+        files.append((path, head_blob if head_mode.startswith("100") else None,
+                      base_path, base_blob if base_mode.startswith("100") else None))
+    return files
 
 
-def is_comment(text):
-    return text.lstrip().startswith(COMMENT_STARTS)
+def outline(repo, blobs):
+    """Return (language, declarations, content) for each file sb outlines, keyed by path, or None, with a note on
+    stderr, where sb is missing or fails.
 
-
-def touches(first, last, added, removals):
-    """Tell whether the change touches the doc comment on HEAD lines first to last.
-
-    An added line inside the comment touches it, and so does a removal inside it. A removal at an edge touches it only
-    where the removed line next to the comment is a comment line itself: a member deleted just above the comment, or a
-    declaration rewritten just below it, leaves the comment as it was.
+    blobs maps each path to its blob in repo. A path sb skips, or whose outline holds no declaration, is not a key of
+    the result.
     """
-    if any(n in added for n in range(first, last + 1)):
-        return True
-    return any(first <= before < last or before == first - 1 and is_comment(last_removed)
-               or before == last and is_comment(first_removed)
-               for before, first_removed, last_removed in removals)
-
-
-def outline(paths):
-    """Return (language, declarations) for each of paths sb outlines, keyed by path, or None, with a note on stderr,
-    where sb is missing or fails.
-
-    A path sb skips, or whose outline holds no declaration, is not a key.
-    """
+    if not blobs:
+        return {}
     if not shutil.which("sb"):
         print("extract-comments: sb is not on PATH; printing the diff instead."
               " sb is the CLI of ast-bro: https://github.com/aeroxy/ast-bro", file=sys.stderr)
         return None
-    result = subprocess.run(["sb", "map", "--json", "--compact", *paths], capture_output=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        # sb reads a copy of the blob, not the working tree, so its line numbers are those of the commit.
+        copies = {}
+        for path, blob in blobs.items():
+            copy, data = os.path.join(tmp, path), git(repo, "cat-file", "blob", blob)
+            os.makedirs(os.path.dirname(copy), exist_ok=True)
+            with open(copy, "wb") as fh:
+                fh.write(data)
+            copies[copy] = path, data
+        result = subprocess.run(["sb", "map", "--json", "--compact", *copies], capture_output=True)
     try:
         files = json.loads(result.stdout)["files"]
     except (ValueError, KeyError):
@@ -124,33 +76,66 @@ def outline(paths):
         print(f"extract-comments: sb map exited with {result.returncode}"
               f"{': ' + reason[0] if reason else ''}; printing the diff instead", file=sys.stderr)
         return None
-    return {f["path"]: (f["language"], f["declarations"]) for f in files if f["declarations"]}
+    outlines = {}
+    for f in files:
+        if f["declarations"]:
+            path, data = copies[f["path"]]
+            outlines[path] = f["language"], f["declarations"], data
+    return outlines
 
 
-def documented(declarations, data, scope=()):
-    """Yield (qualified name, first doc line, last doc line, declaration) for each declaration that has a doc comment.
+def by_name(declarations):
+    """Return the declarations at every depth, as lists keyed by qualified name; overloads share a list."""
+    named = {}
 
-    Lines are 1-based. A doc comment inside the body, such as a Python docstring, is found by its first line.
+    def add(level, scope):
+        for d in level:
+            name = scope + (d["name"],)
+            named.setdefault(name, []).append(d)
+            add(d.get("children", ()), name)
+
+    add(declarations, ())
+    return named
+
+
+def edited(head, base):
+    """Return the declarations of head whose doc comment the change added or edited.
+
+    head and base list the declarations of one qualified name on each side. Each head declaration is paired with at
+    most one base declaration: first the pairs that agree on the signature and the comment, then on the signature
+    alone, then on the comment alone. One left without a pair is new, or both its signature and its comment changed.
     """
-    for d in declarations:
-        name = scope + (d["name"],)
-        if d.get("docs"):
-            if d["docs_inside"]:
-                text = "\n".join(d["docs"])
-                at = data.find(text.split("\n")[0].strip().encode("utf-8"), d["start_byte"])
-                if at >= 0:
-                    first = data.count(b"\n", 0, at) + 1
-                    yield name, first, first + text.count("\n"), d
-            elif d["doc_start_byte"] < d["start_byte"]:
-                # The comment ends at its last non-blank byte, which may be on the declaration's own line.
-                end = len(data[d["doc_start_byte"]:d["start_byte"]].rstrip()) + d["doc_start_byte"]
-                yield name, data.count(b"\n", 0, d["doc_start_byte"]) + 1, data.count(b"\n", 0, end - 1) + 1, d
-        yield from documented(d.get("children", ()), data, name)
+    unpaired, old, found = head, list(base), []
+    for key in (lambda d: (d.get("signature"), d.get("docs")), lambda d: d.get("signature"), lambda d: d.get("docs")):
+        rest = []
+        for d in unpaired:
+            i = next((i for i, o in enumerate(old) if key(o) == key(d)), None)
+            if i is None:
+                rest.append(d)
+            elif old.pop(i).get("docs") != d.get("docs"):
+                found.append(d)
+        unpaired = rest
+    return [d for d in found + unpaired if d.get("docs")]
 
 
-def report(path, data, declarations, added, removals, language):
+def doc_lines(d, data):
+    """Return the first and the last line, 1-based, that the doc comment of declaration d spans in data."""
+    start = d["start_byte"] if d["docs_inside"] else d["doc_start_byte"]
+    first = end = max(data.find(d["docs"][0].encode("utf-8"), start), start)
+    for part in d["docs"]:
+        # The parts need not be adjacent: a Rust attribute or a `//` comment may stand between two `///` lines.
+        end = max(data.find(part.encode("utf-8"), end), end) + len(part.rstrip().encode("utf-8"))
+    return data.count(b"\n", 0, first) + 1, data.count(b"\n", 0, end) + 1
+
+
+def report(path, head, base):
+    """Print the doc comments of path the change added or edited, given what outline() returned for it at HEAD, and
+    the declarations its base copy has."""
+    language, declarations, data = head
     lines = data.decode("utf-8-sig", "replace").split("\n")
-    found = [b for b in documented(declarations, data) if touches(b[1], b[2], added, removals)]
+    old = by_name(base)
+    found = [(name, *doc_lines(d, data), d) for name, group in by_name(declarations).items()
+             for d in edited(group, old.get(name, ()))]
     if not found:
         return
     print(f"## {path}\n")
@@ -168,10 +153,9 @@ def report(path, data, declarations, added, removals, language):
                 if signature in text:
                     own = max(own, n)
                     break
-        shown = sorted(set(range(first, last + 1)) | set(range(d["start_line"], own + 1)))
         print(f"### lines {first}-{last}: {'.'.join(name)}")
         print(f"```{language}")
-        for n in shown:
+        for n in range(min(first, d["start_line"]), max(last, own) + 1):
             print(f"{n:5d}  {lines[n - 1]}")
         print("```\n")
 
@@ -182,43 +166,25 @@ def main():
     parser.add_argument("--repo", default=".", help="a checkout at the reviewed head (default: the current directory)")
     args = parser.parse_args()
     repo, base = args.repo, args.diff_base
-    names = git(repo, "diff", "--name-only", "-z", "--diff-filter=AMR", f"{base}...HEAD")
-    paths = [os.fsdecode(p) for p in names.split(b"\0") if p]
-    with tempfile.TemporaryDirectory() as tmp:
-        # sb reads the file at HEAD, not the working tree, so its line numbers match the diff.
-        copies = {}
-        for path in paths:
-            # A regular file has mode 100644 or 100755; a submodule's commit is not in this repository to show.
-            if not git(repo, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", path).startswith(b"100"):
-                copies[path] = None
-                continue
-            copy = os.path.join(tmp, path)
-            os.makedirs(os.path.dirname(copy), exist_ok=True)
-            with open(copy, "wb") as fh:
-                fh.write(git(repo, "show", f"HEAD:{path}"))
-            copies[path] = copy
-        files = [copy for copy in copies.values() if copy]
-        outlines = outline(files) if files else {}
-        if outlines is None:
-            sys.stdout.flush()
-            sys.stdout.buffer.write(git(repo, "diff", f"{base}...HEAD"))
-            return
-        rest = []
-        touched = touched_lines(repo, base)
-        for path, copy in copies.items():
-            if copy not in outlines:
-                rest.append(path)
-                continue
-            with open(copy, "rb") as fh:
-                data = fh.read()
-            language, declarations = outlines[copy]
-            report(path, data, declarations, *touched.get(path, (set(), [])), language)
-        for path in rest:
-            print(f"## {path}: sb found no declaration in it, so here is its diff\n")
-            print("```diff")
-            sys.stdout.flush()
-            sys.stdout.buffer.write(git(repo, "diff", f"{base}...HEAD", "--", path))
-            print("```\n")
+    files = changed_files(repo, base)
+    heads = outline(repo, {path: blob for path, blob, _, _ in files if blob})
+    bases = heads and outline(repo, {old: blob for path, _, old, blob in files if blob and path in heads})
+    if heads is None or bases is None:
+        sys.stdout.flush()
+        sys.stdout.buffer.write(git(repo, "diff", f"{base}...HEAD"))
+        return
+    rest = []
+    for path, _, old, _ in files:
+        if path not in heads:
+            rest.append(path)
+            continue
+        report(path, heads[path], bases[old][1] if old in bases else ())
+    for path in rest:
+        print(f"## {path}: sb found no declaration in it, so here is its diff\n")
+        print("```diff")
+        sys.stdout.flush()
+        sys.stdout.buffer.write(git(repo, "diff", f"{base}...HEAD", "--", path))
+        print("```\n")
 
 
 if __name__ == "__main__":

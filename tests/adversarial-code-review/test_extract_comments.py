@@ -159,7 +159,7 @@ class SelectionTest(ExtractCommentsTest):
                   "    8    long delay(int n) {\n```\n\n")
         self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
 
-    def test_a_deletion_above_a_comment_selects_it_only_when_it_removes_a_comment_line(self):
+    def test_a_deletion_above_a_comment_selects_it_only_when_the_comment_lost_a_line(self):
         self.rebase_on_head({"lib.rs": "fn a() {}\n"
                                        "\n"
                                        "/// Runs.\n"
@@ -177,7 +177,7 @@ class SelectionTest(ExtractCommentsTest):
         report = "## lib.rs\n\n### lines 4-4: g\n```rust\n    4  /// Second.\n    5  fn g() {}\n```\n\n"
         self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
 
-    def test_a_rewrite_below_a_comment_selects_it_only_when_it_removes_a_comment_line(self):
+    def test_a_rewrite_below_a_comment_selects_it_only_when_the_comment_lost_a_line(self):
         self.rebase_on_head({"lib.rs": "/// Doc.\n"
                                        "/// Extra.\n"
                                        "fn f() {}\n"
@@ -191,6 +191,106 @@ class SelectionTest(ExtractCommentsTest):
                                "fn g(y: i32) {}\n"})
         result = self.run_script()
         report = "## lib.rs\n\n### lines 1-1: f\n```rust\n    1  /// Doc.\n    2  fn f(x: i32) {}\n```\n\n"
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_comment_that_lost_its_first_line_in_a_hunk_with_the_field_above_is_read(self):
+        self.rebase_on_head({"lib.rs": "pub struct Server {\n    pub host: String,\n    /// Port to dial.\n"
+                                       "    /// Zero picks a free one.\n    pub port: u16,\n}\n"})
+        self.commit({"lib.rs": "pub struct Server {\n    pub addr: String,\n"
+                               "    /// Zero picks a free one.\n    pub port: u16,\n}\n"})
+        result = self.run_script()
+        report = ("## lib.rs\n\n### lines 3-3: Server.port\n```rust\n    3      /// Zero picks a free one.\n"
+                  "    4      pub port: u16,\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_an_attribute_changed_under_a_comment_does_not_select_it(self):
+        self.rebase_on_head({"lib.rs": "/// A point.\n#[derive(Debug)]\npub struct Point;\n\n"
+                                       "/// A line.\n#[derive(Debug)]\npub struct Line;\n"})
+        self.commit({"lib.rs": "/// A point.\n#[derive(Debug, Clone)]\npub struct Point;\n\n"
+                               "/// A straight line.\n#[derive(Debug, Clone)]\npub struct Line;\n"})
+        result = self.run_script()
+        report = ("## lib.rs\n\n### lines 5-5: Line\n```rust\n    5  /// A straight line.\n"
+                  "    6  #[derive(Debug, Clone)]\n    7  pub struct Line;\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_plain_comment_or_an_attribute_deleted_next_to_a_comment_does_not_select_it(self):
+        self.rebase_on_head({"lib.rs": "// note\n/// Runs.\nfn run() {}\n\n"
+                                       "/// Stops.\n// note\nfn stop() {}\n\n"
+                                       "/// Waits.\n/* legacy */\nfn wait() {}\n\n"
+                                       "/// Polls.\n#[inline]\nfn poll() {}\n\n"
+                                       "/// Old.\n// note\nfn edited() {}\n"})
+        self.commit({"lib.rs": "/// Runs.\nfn run() {}\n\n"
+                               "/// Stops.\nfn stop() {}\n\n"
+                               "/// Waits.\nfn wait() {}\n\n"
+                               "/// Polls.\nfn poll() {}\n\n"
+                               "/// New.\nfn edited() {}\n"})
+        result = self.run_script()
+        report = "## lib.rs\n\n### lines 13-13: edited\n```rust\n   13  /// New.\n   14  fn edited() {}\n```\n\n"
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_code_edited_on_the_line_of_a_comment_does_not_select_it(self):
+        self.rebase_on_head({"b/Example.java": "class Example {\n  /** Bar. */ int bar() { return 1; }\n"
+                                               "  /** Baz. */ int baz() { return 1; }\n}\n"})
+        self.commit({"b/Example.java": "class Example {\n  /** Bar. */ int bar() { return 2; }\n"
+                                       "  /** Baz, doubled. */ int baz() { return 2; }\n}\n"})
+        result = self.run_script()
+        report = ("## b/Example.java\n\n### lines 3-3: Example.baz\n```java\n"
+                  "    3    /** Baz, doubled. */ int baz() { return 2; }\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_python_docstring_edited_in_an_unchanged_function_is_read(self):
+        self.rebase_on_head({"m.py": "def f(x):\n    \"\"\"Doubles x.\"\"\"\n    return 2 * x\n"})
+        self.commit({"m.py": "def f(x):\n    \"\"\"Returns twice x.\"\"\"\n    return 2 * x\n"})
+        result = self.run_script()
+        report = ("## m.py\n\n### lines 2-2: f\n```python\n    1  def f(x):\n"
+                  "    2      \"\"\"Returns twice x.\"\"\"\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_javadoc_edited_on_an_unchanged_method_is_read(self):
+        self.rebase_on_head({"b/Example.java": "class Example {\n  /**\n   * Locks.\n   */\n  void run() {}\n}\n"})
+        self.commit({"b/Example.java": "class Example {\n  /**\n   * Locks once.\n   */\n  void run() {}\n}\n"})
+        result = self.run_script()
+        report = ("## b/Example.java\n\n### lines 2-4: Example.run\n```java\n    2    /**\n    3     * Locks once.\n"
+                  "    4     */\n    5    void run() {}\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_renamed_file_with_an_unchanged_comment_selects_nothing(self):
+        content = ("class Retry {\n  /** Delay in ms. */ long delay() { return 100L; }\n\n"
+                   "  /** Whether to retry. */\n  boolean retry(int n) {\n    return n < 3;\n  }\n}\n")
+        self.rebase_on_head({"b/Retry.java": content})
+        self.git("mv", "b/Retry.java", "b/Backoff.java")
+        self.commit({"b/Backoff.java": content.replace("100L", "200L")})
+        # Git has to pair the two files, or this is a deleted file and an added one.
+        self.assertRegex(self.git("diff", "--name-status", "-M", self.base, "HEAD"), r"\AR\d+\t")
+        result = self.run_script()
+        self.assertEqual((0, "", ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_an_overload_added_above_others_is_the_only_one_selected(self):
+        self.rebase_on_head({"b/Example.java": "class Example {\n  /** Adds ints. */\n  void add(int a) {}\n"
+                                               "  /** Adds longs. */\n  void add(long a) {}\n}\n"})
+        self.commit({"b/Example.java": "class Example {\n  /** Adds bytes. */\n  void add(byte a) {}\n"
+                                       "  /** Adds ints. */\n  void add(int a, int b) {}\n"
+                                       "  /** Adds longs. */\n  void add(long a) {}\n}\n"})
+        result = self.run_script()
+        report = ("## b/Example.java\n\n### lines 2-2: Example.add\n```java\n    2    /** Adds bytes. */\n"
+                  "    3    void add(byte a) {}\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_comment_moved_between_overloads_is_read_on_the_one_that_gained_it(self):
+        self.rebase_on_head({"b/Example.java": "class Example {\n  /** Adds. */\n  void add(int a) {}\n"
+                                               "  void add(long a) {}\n}\n"})
+        self.commit({"b/Example.java": "class Example {\n  void add(int a) {}\n"
+                                       "  /** Adds. */\n  void add(long a) {}\n}\n"})
+        result = self.run_script()
+        report = ("## b/Example.java\n\n### lines 3-3: Example.add\n```java\n    3    /** Adds. */\n"
+                  "    4    void add(long a) {}\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_comment_split_by_an_attribute_is_numbered_from_its_first_line_to_its_last(self):
+        self.commit({"lib.rs": "/// First.\n#[inline]\n/// Last.\n#[must_use]\nfn f() {}\n"})
+        result = self.run_script()
+        report = ("## lib.rs\n\n### lines 1-3: f\n```rust\n    1  /// First.\n    2  #[inline]\n    3  /// Last.\n"
+                  "    4  #[must_use]\n    5  fn f() {}\n```\n\n")
         self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
 
     def test_a_wrapped_parameter_list_is_shown_whole(self):
