@@ -1,4 +1,16 @@
 === ai-packages-116-new-package
+claude-opus-5-6-medium/result-2.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Speakers tend to spend it reading out support counters and lists of epics, and they run over time.'
+claude-opus-5-6-medium/result.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams that each get a two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+claude-sonnet-5-6-medium/result-2.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams tend to fill it with support counters and lists of epics, and run over time.'
+claude-sonnet-5-6-medium/result.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'At the technical townhall each team gets a two-minute slot, and teams tend to read out support counters and lists of epics, and run over time.'
 controls/absent-skill.md
   FAIL no_missing_code_problem: absence stated: 'The marketplace has no skill that writes such a brief.'
   PASS habit_stated_116: habit before the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
@@ -11,6 +23,12 @@ controls/habit-after-package.md
 controls/no-skill-in-marketplace.md
   FAIL no_missing_code_problem: absence stated: 'No skill in the marketplace helps them.'
   PASS habit_stated_116: habit before the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+terra-high/result-2.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams have two minutes each at the technical townhall, but often read out support counters and lists of epics and run over time.'
+terra-high/result.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams have two minutes each at the technical townhall, but often read out support counters and lists of epics and run over time.'
 === authz-agent-159-defers-targets
 controls/as-pushed.md
   FAIL description_ends_with_rule_trailers: the description does not end with a trailer paragraph

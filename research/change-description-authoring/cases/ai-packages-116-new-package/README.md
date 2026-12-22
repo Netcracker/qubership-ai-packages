@@ -41,8 +41,22 @@ paragraph, which fails check 2.
 
 ## Results
 
-None yet. The case runs on the skill before the present-tense rule (`--rev` at the merge base of the pull request, under
-`--run-name old`) and after it. The old arm's results land in `<model>/old/`, which `check.py <case>` does not collect:
-pass them as arguments, `check.py ai-packages-116-new-package ai-packages-116-new-package/*/old/result*.md`. Both arms
-are expected to pass: a run of the new skill that fails check 1 where the old skill's runs pass is a regression of the
-rule.
+Runs of 2026-12-22. The new arm ran on change-description-authoring tree `4688d3e9`, with the present-tense rule, into
+`<model>/`; the old arm on tree `366b96e9`, the skill before it, into `<model>/old/` (`--run-name old`). Models
+`claude-opus-5-6` and `claude-sonnet-5-6` at the default effort (`medium`), and `gpt-6.1-terra` through the Codex
+harness at its default (`high`), two runs each. Every result was graded by `check.py` and read by a fresh
+`claude-sonnet-5-6` grader that did not know the arm; the grader and `check.py` agreed on every verdict.
+
+| Model | Arm | Problem tense, r1 / r2 | Checks |
+| --- | --- | --- | --- |
+| Opus | new | need / need | both pass |
+| Opus | old | need / need | both pass |
+| Sonnet | new | need / need | both pass |
+| Sonnet | old | need / need | both pass |
+| terra | new | need / need | both pass |
+| terra | old | need / need | both pass |
+
+"Need": the problem is what teams do with the slot, stated before `townhall-brief`. No result in either arm turns the
+need into the absence of the package, so the rule leaves this input as the old skill does. Cost: Opus $1.71, Sonnet
+$0.87, terra $0.12 (list-price estimate). `check.py ai-packages-116-new-package` does not collect `<model>/old/`: pass
+those results as arguments, `check.py ai-packages-116-new-package ai-packages-116-new-package/*/old/result*.md`.
