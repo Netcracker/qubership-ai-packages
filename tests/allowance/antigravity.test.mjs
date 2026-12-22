@@ -357,3 +357,17 @@ test('a subagent T3 saw and the Antigravity conversation does not name leaves th
   conversation(home, 'talk', { generations: [generation(neon, tokens('r1'))] })
   assert.deepEqual(invoke(1, 'status', ...neonPrice).warnings, ['Missing transcript for t3:native'])
 })
+
+test('two subagents T3 saw and a conversation that names one leave the other as missing', (t) => {
+  const { home, env, invoke } = fixture(t)
+  threads(
+    home,
+    env,
+    ['root', null, 'antigravity', 'talk', 'antigravity'],
+    ['first', 'root', 'antigravity', null],
+    ['second', 'root', 'antigravity', null],
+  )
+  conversation(home, 'talk', { generations: [generation(neon, tokens('r1'))], launches: [launch('Reviewer', 'sub')] })
+  conversation(home, 'sub', { generations: [generation(neon, tokens('r2'))] })
+  assert.deepEqual(invoke(1, 'status', ...neonPrice).warnings, ['Missing transcript for t3:second'])
+})

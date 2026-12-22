@@ -301,8 +301,14 @@ export function transcripts(scope, warnings, plans = new Map(), labels) {
     if (s.driver === 'antigravity') {
       const result = antigravity(s, visited, requests, warnings, labels)
       rows.push(...result.unknown)
-      if (result.launched)
-        for (const [id, { parent }] of launched) if (parent === s.id) launched.delete(id)
+      // The conversation names some of the subagents T3 saw, and the rest stay missing.
+      let named = result.launched
+      for (const [id, { parent }] of launched) {
+        if (named > 0 && parent === s.id) {
+          launched.delete(id)
+          named--
+        }
+      }
       continue
     }
     if (s.driver === 'codex' && paths.has(s.key)) {

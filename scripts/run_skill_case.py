@@ -18,8 +18,8 @@ When invoked by allowance run, the runner checks ALLOWANCE_MODEL before
 launch and writes usage to ALLOWANCE_RECEIPT outside the published results.
 The evaluated session receives neither variable. Missing or incomplete
 receipts leave the reservation open. Codex review and fixtures runs record
-only the main session, so verify child usage and settle each attempt
-manually before stopping the budget, even after a successful run.
+only the main session, so the run settles at that cost and the report marks
+the model as a lower bound.
 
 A case directory may hold two files that change the run:
 
@@ -1709,6 +1709,9 @@ def run_session(argv: list[str], args: argparse.Namespace, **kwargs) -> int:
         raise
 
 
+# The variables that name the current session, in the order the allowance CLI reads them (`current` in usage.mjs).
+SESSION_VARIABLES = (("T3CODE_THREAD_ID", "t3"), ("CLAUDE_CODE_SESSION_ID", "claude"), ("CODEX_THREAD_ID", "codex"),
+                     ("CODEX_SESSION_ID", "codex"), ("ANTIGRAVITY_CONVERSATION_ID", "antigravity"))
 ALLOWANCE = Path(__file__).resolve().parents[1] / "agent-packages/allowance/.apm/skills/allowance/scripts/allowance.mjs"
 
 
@@ -1747,8 +1750,7 @@ def reserve_allowance(args: argparse.Namespace, case: Path) -> dict | None:
         return None
     scope = explicit
     if not scope:
-        for key, provider in (("T3CODE_THREAD_ID", "t3"), ("CLAUDE_CODE_SESSION_ID", "claude"),
-                              ("CODEX_THREAD_ID", "codex"), ("CODEX_SESSION_ID", "codex")):
+        for key, provider in SESSION_VARIABLES:
             if os.environ.get(key):
                 scope = f"{provider}:{os.environ[key]}"
                 break

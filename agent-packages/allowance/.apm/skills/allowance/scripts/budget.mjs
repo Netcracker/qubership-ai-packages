@@ -54,7 +54,7 @@ export function summarize(rows, rates, warnings, baseline = []) {
   for (const row of rows) {
     const { provider, model, parts } = row
     const key = provider + ':' + model
-    const total = totals.get(key) ?? { provider, model, tokens: 0, usd: 0 }
+    const total = totals.get(key) ?? { provider, model, tokens: 0, usd: 0, read_usd: 0, read_tokens: 0 }
     if (row.attempts) total.attempts = (total.attempts ?? 0) + row.attempts
     if (row.basis) total.basis = row.basis
     if (row.lower_bound) total.lower_bound = true
@@ -63,24 +63,36 @@ export function summarize(rows, rates, warnings, baseline = []) {
     const tokens = parts ? parts.reduce((a, b) => a + b) : row.tokens
     if (usd === null) warnings.add('Unknown cost for ' + model)
     else if (!Number.isFinite(usd) || usd < 0) throw Error('Invalid cost for ' + model)
-    else total.usd += usd
+    else {
+      total.usd += usd
+      if (!row.receipt) total.read_usd += usd
+    }
     if (tokens == null || total.tokens == null) total.tokens = null
     else if (!Number.isSafeInteger(tokens) || tokens < 0) throw Error('Invalid tokens for ' + model)
     else total.tokens += tokens
+    if (tokens == null || total.read_tokens == null) total.read_tokens = null
+    else if (!row.receipt) total.read_tokens += tokens
     totals.set(key, total)
   }
+  // The baseline is what the transcripts held at start, so only the rows read from them are compared with it. A
+  // receipt or a reservation is new spend and stays whole.
   for (const prev of baseline) {
     const total = totals.get(prev.provider + ':' + prev.model)
     if (
       !total ||
-      total.usd + 1e-9 < prev.usd ||
-      (prev.tokens != null && total.tokens != null && total.tokens < prev.tokens)
+      total.read_usd + 1e-9 < prev.usd ||
+      (prev.tokens != null && total.read_tokens != null && total.read_tokens < prev.tokens)
     ) {
       warnings.add('History changed for ' + prev.model)
       continue
     }
-    total.usd = Math.max(0, total.usd - prev.usd)
+    total.usd -= prev.usd
     if (total.tokens != null && prev.tokens != null) total.tokens -= prev.tokens
+  }
+  for (const total of totals.values()) {
+    total.usd = Math.max(0, total.usd)
+    delete total.read_usd
+    delete total.read_tokens
   }
   const models = [...totals.values()].sort((a, b) => a.model.localeCompare(b.model))
   const known_usd = models.reduce((sum, m) => sum + m.usd, 0)

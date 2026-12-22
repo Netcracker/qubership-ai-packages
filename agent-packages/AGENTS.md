@@ -46,17 +46,16 @@ a test is written differently under each. Every failure message a file quotes is
 ## Scripts a skill ships
 
 A new script that a skill ships for the agent to run, where the script parses or computes, such as a check or a report,
-is one `.mjs` file under the skill's `scripts/` directory that imports only Node's built-in modules, such as `node:fs`,
-`node:path`, and `node:process`, so that `node <script>` runs it with no install step. Node is more often present on a
+is one `.mjs` file under the skill's `scripts/` directory, or several that import each other where one file would be too
+large, and otherwise imports only Node's built-in modules, such as `node:fs`, `node:path`, and `node:process`, so that
+`node <script>` runs it with no install step. Node is more often present on a
 machine that runs an agent, and at a predictable version, than a given Python with the packages a script needs, and a
 shell script depends on the shell and on whether the system tools are BSD or GNU. A few calls of a CLI the task already
 uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the runtime that has one.
 The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
 `node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
 A script that needs a built-in only a newer Node has promises that Node, and its suite runs from `make test`
-instead of `make test-node`: the `allowance` skill needs `node:sqlite` and promises Node 24 or later. A script too
-large for one file may split over several `.mjs` files in its `scripts/` directory that import each other; the
-imports of every file stay within Node's built-in modules, and the suite still starts from one entry point.
+instead of `make test-node`: the `allowance` skill needs `node:sqlite` and promises Node 24 or later.
 
 ## Testing a skill against its cases
 
@@ -87,8 +86,9 @@ into every consumer's `apm_modules/`.
   Run `scripts/run_skill_case.py` directly. It reserves each case automatically, including parallel launches;
   `allowance run` is for commands outside the tracked transcripts.
   For a named task, pass `--session task:NAME` to the CLI and set `ALLOWANCE_SESSION=task:NAME` on the runner.
-  Pass `--allowance-usd N` when the user gives an amount, or when the runner refuses a launch because the case history,
-  the sibling cases, and the budget's `--default-estimate` give no estimate; base N on the cost of a comparable run.
+  Pass `--allowance-usd N` when the user gives an amount for one run, or when the runner refuses a launch because the
+  case history, the sibling cases, and the budget's `--default-estimate` give no estimate; base N on the cost of a
+  comparable run, and ask the user where none exists.
   Keep budgets out of eval prompts.
   Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. The runner settles
   them at that cost and the report marks the model as a lower bound, so no step is owed.

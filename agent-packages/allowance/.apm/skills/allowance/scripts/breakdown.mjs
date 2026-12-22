@@ -75,10 +75,10 @@ export function breakdown(scope, rows, labels, rates, baseline, total) {
 export function displayTree(result, money, percentage) {
   const providers = new Set(result.models.map((m) => m.provider))
   const quotas = [...providers].map((p) => p + ' ' + percentage(result.weekly_percent[p]))
-  console.log(
-    result.pending.length ? 'Including reservations:' : 'Known API equivalent:',
-    money(result.known_usd),
-  )
+  console.log('Known API equivalent:', money(result.known_usd))
+  if (result.pending.length) console.log('Including reservations:', money(result.committed_usd))
+  for (const m of result.models)
+    if (m.lower_bound) console.log(m.model, 'lower bound: usage of its subagents is not included')
   if (quotas.length) console.log('Estimated weekly usage:', quotas.join(', '))
   function show(node, indent) {
     const partial = node.models.some((m) => m.usd == null)
@@ -104,7 +104,9 @@ export function displayTree(result, money, percentage) {
     for (const child of node.children) show(child, indent + '  ')
   }
   if (result.tree) {
-    console.log('Own cost and share of known USD:')
+    console.log(
+      result.pending.length ? 'Own cost and share of known USD including reservations:' : 'Own cost and share of known USD:',
+    )
     show(result.tree, '')
   } else console.error('Breakdown unavailable. Use status --total --tree for transcript history.')
   for (const w of result.warnings) console.error('Warning:', w)

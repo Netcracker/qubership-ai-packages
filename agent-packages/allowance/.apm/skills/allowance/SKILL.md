@@ -28,18 +28,22 @@ For budgeted work:
    For provider or dollar caps, use the requested limits, e.g. `start --claude 1% --codex 2%` or `start --usd 30`.
 2. Check `status` at milestones. To check expected costs against the active budget, use
    `budget --estimate opus=5 --estimate gpt-6.2-sol=3` with the planned models and USD amounts.
-   The command prints `Within budget` or `OVER BUDGET` per provider: models of one provider share one quota, so their
-   estimates fit when the fractions of their balances add up to at most one. Pause and report the gap if the plan
-   exceeds a cap or usage is incomplete.
+   The command prints one verdict, `Within budget` or `OVER BUDGET`, and a negative `after batch` value for each cap
+   that the estimates exceed. Models of one provider share one quota, so their estimates fit when the fractions of
+   their balances add up to at most one. Pause and report the gap if the plan exceeds a cap or usage is incomplete;
+   no verdict is printed then.
 3. Only increase limits at the user's request. In the owning session, `extend --claude 0.5%` adds half a
    percentage point and `extend --usd 10` adds $10. Use `stop` to archive a budget you started, after you settle
    each finished pending run whose cost you verified with `settle --attempt ID --actual MODEL=USD`: `stop` refuses
    while one is pending. If you cannot verify a cost, leave that run pending, keep the budget open, and report it.
    `stop` and `settle --actual` also work when a transcript cannot be read: the report then lists the reason as
    incomplete, so tell the user that the total is a lower bound.
-4. A model with no price makes `start` and `reserve` refuse. Ask the user for its price per million tokens and pass it
-   as `start --price MODEL=input:N,cache_read:N,output:N` (`extend --price` on an active budget). Never supply a price
-   yourself.
+4. A model with no price in a counted transcript makes `start` and `reserve` refuse. Ask the user for its price per
+   million tokens, including `cache_write:N` where the session wrote to the cache, and add
+   `--price MODEL=input:N,cache_read:N,output:N` to the `start` command (`extend --price` adds a price to an active
+   budget). Never supply a price yourself. A percentage cap also needs the model's weekly USD equivalent
+   (`start --weekly MODEL=USD`), or use a `--usd` cap. A `--session task:NAME` budget counts only its own launches and
+   needs no price.
 
 To reserve an isolated CLI call outside the tracked transcripts, use `run --estimate MODEL=USD -- COMMAND`
 with `claude -p --model MODEL --output-format json`, `codex exec --model MODEL --json`, or a command that runs

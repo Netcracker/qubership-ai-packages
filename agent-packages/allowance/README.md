@@ -67,7 +67,7 @@ allowance status
 allowance stop
 ```
 
-`start 1%` sets a separate 1% cap for each detected or manually calibrated provider. A standalone
+`start 1%` sets a separate 1% cap for each detected or manually calibrated Claude or Codex provider. A standalone
 `budget 1% --estimate sonnet=10` uses the same rule. The report lists detected plans and excluded providers
 (`detected_plans` and `skipped_providers` in JSON). If neither provider qualifies, the command fails.
 Use `start --claude 1% --codex 2%` to require both or `start --claude 1%` to budget only Claude.
@@ -123,8 +123,7 @@ In all three cases the total is incomplete: `status` exits with 1, and `start` a
 The CLI reads the token counts from `conversations/ID.db` in the T3 Code profile of the provider instance, or in
 `~/.gemini/antigravity-cli` for a conversation outside T3 Code. Know these limits:
 
-- Antigravity does not document this format, and a release can change it. The reader was checked against conversations
-  that T3 Code ran in December 2026.
+- Antigravity does not document this format, and a release can change it.
 - Subagents that Antigravity launches itself and conversations outside T3 Code (`--session antigravity:ID`) are
   verified only on synthetic data.
 - The CLI reads neither the remaining quota nor the Google AI plan. Name the plan with `--gemini-plan`
@@ -171,14 +170,16 @@ Usage of a model without a price in the bundled table or the models.dev catalog 
 carries:
 
 ```sh
-allowance start --usd 10 --price claude-opus-5-6=input:5,cache_read:0.5,output:25,cache_write:6.25
-allowance extend --price claude-opus-5-6=input:5,cache_read:0.5,output:25
+allowance start --usd 10 --price MODEL=input:N,cache_read:N,output:N,cache_write:N
+allowance extend --price OTHER_MODEL=input:N,cache_read:N,output:N
 ```
 
 `input`, `cache_read` and `output` are required. `cache_write` is the five-minute cache write, and `cache_write_long`
 the one-hour write. A field you leave out stays unknown, so a session that wrote to the cache with no `cache_write`
-price is still reported as unknown. The CLI never fills a price in. A budget keeps the prices it started with, and
-`extend --price` adds or replaces them. `status` and `budget` without an active budget accept `--price` too.
+price is still reported as unknown. The CLI never fills a price in. A budget keeps the prices it started with:
+`extend --price` adds a price for a model that has none and refuses to change one, because the baseline of the budget
+was priced at start. `status` and `budget` without an active budget accept `--price` too. A percentage cap also needs
+the model's weekly USD equivalent (`--weekly MODEL=USD` at `start`) where the plan data lacks the model.
 
 ## Track work
 
@@ -195,7 +196,8 @@ allowance history --session task:pilot
 
 Replace SKILL_DIR and CASE with the skill and case directories. A named task counts wrapped launches and cases
 explicitly bound to the task. Omit `--session` to include changes to the current session since start. Scope discovery
-prefers the local T3 subtree, then Claude with local subagents, then the current Codex thread. Use `--session t3:ID`,
+prefers the local T3 subtree, then Claude with local subagents, then the current Codex thread, then the current
+Antigravity conversation. Use `--session t3:ID`,
 `claude:ID`, `codex:ID`, or `antigravity:ID` to override it. The T3 adapter reads the private projection schema in
 ~/.t3/userdata/statev2.sqlite. Remote, migrated, deleted, and unrelated sessions may be absent. A T3 child inherits its
 ancestor's budget for status, estimates and reservations. Start, extend and stop budgets in the owning thread.
@@ -203,10 +205,11 @@ Overlapping budgets on one ancestry chain are refused. Siblings can have separat
 
 `stop` and `settle --actual` finish even when a transcript cannot be read, such as a deleted file or a corrupt line.
 The report then lists the reason under `incomplete` (`Incomplete spend:` in text), and the total counts only what the
-ledger and the readable transcripts hold. `known_usd` is recorded spend and `committed_usd` adds the estimates of
+ledger holds, plus the transcripts of the session tree when none of them is unreadable: one unreadable file drops them
+all. `known_usd` is recorded spend and `committed_usd` adds the estimates of
 pending reservations.
 
-Use `budget` without caps to check an active task. Explicit caps create a hypothetical plan. A budget compares
+Use `budget` without caps to check an active task. Explicit caps check a hypothetical budget. A budget compares
 each provider separately and applies any global dollar cap across all of them. Limits are advisory outside the integrated
 runner and `run`.
 Reservations count against available funds as soon as the SQLite transaction commits. An attempt can cost more

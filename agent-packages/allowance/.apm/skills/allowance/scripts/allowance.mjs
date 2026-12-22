@@ -14,7 +14,7 @@ import { execute, receipt } from './run.mjs'
 
 const help = `allowance status [--tree] [--total] [--session provider:id | --runs DIR] [--usd N]
 allowance budget [P% | --claude P% --codex P% --gemini P%] [--usd N] [--batch DIR] [--estimate MODEL=USD ...]
-allowance start P% (each detected or calibrated provider)
+allowance start P% (each detected or calibrated Claude or Codex provider)
 allowance start [--default-estimate MODEL=USD ...] [--price MODEL=...] --claude P% | --codex P% | --gemini P% | --usd N (combine limits as needed)
 allowance extend --claude P% | --codex P% | --gemini P% | --usd N | --price MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]]
 allowance run --estimate MODEL=USD -- python3 scripts/run_skill_case.py ...
@@ -409,6 +409,9 @@ async function main() {
     }
     if (command === 'extend') {
       for (const [k, n] of Object.entries(caps)) task.caps[k] = (task.caps[k] ?? 0) + n
+      const pinned = Object.keys(supplied).filter((model) => Object.hasOwn(task.rates, model))
+      if (pinned.length)
+        throw Error('Prices are pinned at start. extend --price adds a model that has none: ' + pinned.join(', '))
       Object.assign(task.rates, supplied)
     }
     if (command === 'settle') {
@@ -428,7 +431,12 @@ async function main() {
     // a settlement cannot release funds after the read.
     if (admitting) rows = early && early.stamp === ledgerStamp(task) ? early.rows : readTranscript()
     const reserved = task?.pending ?? []
-    const spent = summarize(rows.concat(task?.receipts ?? [], reserved), rates, warnings, task?.baseline)
+    const spent = summarize(
+      rows.concat((task?.receipts ?? []).map((r) => ({ ...r, receipt: true })), reserved.map((r) => ({ ...r, receipt: true }))),
+      rates,
+      warnings,
+      task?.baseline,
+    )
     if (finishing) {
       incomplete.push(...warnings)
       warnings.clear()
@@ -457,7 +465,7 @@ async function main() {
     if (incomplete.length) result.incomplete = [...new Set(incomplete)]
     // known_usd is recorded spend only; the estimates of pending reservations are counted in committed_usd.
     result.committed_usd = result.known_usd
-    result.known_usd -= reserved.reduce((sum, r) => sum + r.usd, 0)
+    result.known_usd = Math.max(0, result.known_usd - reserved.reduce((sum, r) => sum + r.usd, 0))
     if (task) result.started = task.started
     if (admitting && result.fits) {
       task.pending.push({ ...plan[0], id: pending })
@@ -466,7 +474,7 @@ async function main() {
     if (warnings.size && ['start', 'extend'].includes(command))
       console.error('Budget unchanged due to incomplete accounting')
     if ([...warnings].some((w) => w.startsWith('Unknown cost for ')) && ['start', 'extend', 'reserve', 'run'].includes(command))
-      console.error('A model without a price makes the session total incomplete. Give its price with --price MODEL=input:N,cache_read:N,output:N (USD per million tokens), or start the budget with --session task:NAME, which counts only its own launches and needs no price.')
+      console.error('A model without a price makes the session total incomplete. Give its price in USD per million tokens with start --price or, on an active budget, extend --price: MODEL=input:N,cache_read:N,output:N, plus cache_write:N where the model wrote to the cache. Or start the budget with --session task:NAME, which counts only its own launches and needs no price.')
     if (command === 'stop') task.report = { ...result, stopped: new Date().toISOString() }
     display(result, a.json)
     if (warnings.size) process.exitCode = 1

@@ -1549,6 +1549,12 @@ class RunSkillCaseTest(unittest.TestCase):
         os.environ.update(HOME=str(home), CLAUDE_CONFIG_DIR=str(self.tmp / "config"))
         self.allowance("start", "--usd", "1", scope="t3:owner")
 
+    def test_the_runner_finds_the_current_session_in_the_order_the_cli_does(self):
+        usage = runner.ALLOWANCE.with_name("usage.mjs").read_text(encoding="utf-8")
+        current = usage[usage.index("export function current"):usage.index("export function budgetOwner")]
+
+        self.assertEqual(re.findall(r"\['([A-Z0-9_]+)', '(\w+)'\]", current), list(runner.SESSION_VARIABLES))
+
     def test_a_codex_review_or_fixtures_run_settles_at_the_main_session_cost_as_a_lower_bound(self):
         write(self.case / "files/input.txt", "before\n")
         self.allowance("start", "--usd", "1", "--default-estimate", "gpt-6.2-sol=1")

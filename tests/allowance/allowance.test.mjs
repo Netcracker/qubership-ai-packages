@@ -1127,3 +1127,38 @@ test('a Codex run that records only its main session settles as a lower bound', 
   const text = spawnSync(process.execPath, [cliPath, 'status', ...task], { env, encoding: 'utf8' })
   assert.match(text.stdout, /^gpt-6\.2-sol lower bound: usage of its subagents is not included$/m)
 })
+
+test('a settlement keeps the whole amount when the transcript that held the baseline cannot be read', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const session = claudeSession(home, env, 'claude-opus-5-5', 100000)
+  invoke(0, 'start', '--usd', '10', '--default-estimate', 'claude-opus-5-5=1')
+  const run = invoke(0, 'reserve', '--model', 'claude-opus-5-5', '--case-dir', home)
+  writeFileSync(session.file, 'not json\n{}\n')
+  const settled = invoke(0, 'settle', '--attempt', run.attempt, '--actual', 'claude-opus-5-5=0.5')
+  assert.equal(settled.known_usd, 0.5)
+  assert.equal(invoke(0, 'stop').known_usd, 0.5)
+})
+
+test('extend --price refuses to change a price the budget started with', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, opus6, 100000)
+  invoke(0, 'start', '--usd', '10', '--price', opus6Price)
+  invoke(2, 'extend', '--price', `${opus6}=input:8,cache_read:0.5,output:25`)
+  assert.equal(invoke(0, 'status').known_usd, 0)
+})
+
+test('the session tree shows recorded spend, spend with reservations and a lower bound as separate lines', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const model = 'gpt-6.2-sol'
+  invoke(0, 'start', ...task, '--usd', '5', '--default-estimate', model + '=1')
+  const done = invoke(0, 'reserve', ...task, '--model', model, '--case-dir', home)
+  const turns = [{ input_tokens: 100000, cached_input_tokens: 0, output_tokens: 0 }]
+  const settle = [cliPath, 'settle', ...task, '--attempt', done.attempt, '--receipt']
+  const input = JSON.stringify({ provider: 'codex', model, turns, main_only: true })
+  assert.equal(spawnSync(process.execPath, settle, { env, input, encoding: 'utf8' }).status, 0)
+  invoke(0, 'reserve', ...task, '--model', model, '--case-dir', home)
+  const text = spawnSync(process.execPath, [cliPath, 'status', ...task, '--tree'], { env, encoding: 'utf8' })
+  assert.match(text.stdout, /^Known API equivalent: \$0\.2000$/m)
+  assert.match(text.stdout, /^Including reservations: \$1\.2000$/m)
+  assert.match(text.stdout, /^gpt-6\.2-sol lower bound: usage of its subagents is not included$/m)
+})
