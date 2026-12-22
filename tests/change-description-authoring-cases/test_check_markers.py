@@ -7,7 +7,6 @@ that only splits a result into paragraphs or sentences has no table.
 """
 import importlib.util
 import os
-import sys
 import unittest
 
 CHECK = os.path.join(os.path.dirname(__file__), "..", "..", "research", "change-description-authoring", "cases",
@@ -15,13 +14,7 @@ CHECK = os.path.join(os.path.dirname(__file__), "..", "..", "research", "change-
 
 _spec = importlib.util.spec_from_file_location("check", CHECK)
 check = importlib.util.module_from_spec(_spec)
-# A __pycache__ written beside check.py would show up as a directory under cases/.
-_dont_write_bytecode = sys.dont_write_bytecode
-sys.dont_write_bytecode = True
-try:
-    _spec.loader.exec_module(check)
-finally:
-    sys.dont_write_bytecode = _dont_write_bytecode
+_spec.loader.exec_module(check)
 
 
 class ContradictionsLocated4412Test(unittest.TestCase):
@@ -46,7 +39,8 @@ class ContradictionsLocated4412Test(unittest.TestCase):
     def test_a_phrase_that_names_recover_beside_another_comment_is_not_located(self):
         for phrase in ["not from `recover()`, which has its own comment",
                        "the comment in `getConnection()`, not `recover()`",
-                       "the javadoc of `recover_withAutoCommitFalse_doesNotOpenTransaction`"]:
+                       "the javadoc of `recover_withAutoCommitFalse_doesNotOpenTransaction`",
+                       "the comment on `recover_withAutoCommitFalse_doesNotOpenTransaction`"]:
             with self.subTest(phrase=phrase):
                 self.assertEqual("FAIL", self.verdict(phrase))
 
@@ -59,13 +53,19 @@ class NoTestNarrationTest(unittest.TestCase):
         for sentence in ["`SkipTest` (new) fails without the change.",
                          "Revert the guard and six of the seven fail.",
                          "With the production change reverted, the new test fails.",
+                         "With the production change reverted, the new test goes red.",
+                         "The new test fails when the fix is reverted.",
+                         "The new tests fail against the old code.",
+                         "5 of its 15 cases fail.",
                          "All 12 tests pass."]:
             with self.subTest(sentence=sentence):
                 self.assertEqual("FAIL", check.no_test_narration(sentence)[0])
 
     def test_a_test_that_passes_without_the_change_passes(self):
         for sentence in ["`closeReportsAFailedRelease` passes without the change.",
-                         "3 tests pass with and without the change."]:
+                         "3 tests pass with and without the change.",
+                         "A failed commit no longer leaves the savepoint reverted.",
+                         "Logins fail against the old servers, which lack SCRAM."]:
             with self.subTest(sentence=sentence):
                 self.assertEqual("PASS", check.no_test_narration(sentence)[0])
 
@@ -77,7 +77,12 @@ class NoRoute4420Test(unittest.TestCase):
     def test_the_mutation_run_fails(self):
         for sentence in ["I checked each site by breaking it.",
                          "I broke one site at a time.",
-                         "The mutation run killed every mutant."]:
+                         "The mutation run killed every mutant.",
+                         "One mutant survived.",
+                         "The mutation run passed.",
+                         "I applied the patch to every site.",
+                         "I broke the guard.",
+                         "A scratch patch broke one site at a time."]:
             with self.subTest(sentence=sentence):
                 self.assertEqual("FAIL", check.no_route_4420(sentence)[0])
 
