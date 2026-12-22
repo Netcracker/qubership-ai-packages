@@ -54,6 +54,52 @@ the raw session output. A dry run prepares the prompt and command without fetchi
 network tools, selected shell commands, and paths outside the checkout and copied skills. Treat it as a guide to
 reviewing `tools.txt`, since relative paths are resolved from the checkout.
 
+## The reduced matrix for pull request #247
+
+The matrix the maintainer pays for: one run per cell first, within $125 with repeats, on the 5.6 models. It follows
+the steps of the full matrix below (the tree check, `run-review-case.sh` with `HEAD` as `<rev>`, `classify-run.py` after
+each run, one commit per model) with the label `r56-1`, and `r56-2` for a repeat. Run it after #347 merges and this
+branch takes `main`: the tests axis reads Go's mutation verdicts from `test-authoring`, which only #347 adds.
+
+The estimate is the cost of committed runs of the 2.x skill on the 5.5 models, which have the prices of the 5.6 ones:
+Opus $3.40 to $3.64 on `textkit-page-count-review`, $5.09 to $5.57 on `retrylint-retry-warning-terms`, $5.37 to $6.03
+on `retrylint-retry-warning-control`, and $27.41 on `nullaway-2080-r2-short-nits` (2585 changed lines); Sonnet $1.02
+to $1.66 on a `textkit-page-count-review` run that ran the pipeline and $0.15 to $0.42 on one that did not, and $0.10 to
+$0.15 for a render case. A case with no 2.x run is priced by its size between these: $5 under 100 changed lines, $7 to
+$8 up to 300.
+
+| # | Case | Changed lines | What it covers | Model | Estimate, USD |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `textkit-page-count-review` | about 6 | the round on a small change, intent and scope, the model id | Opus | 3.6 |
+| 2 | `retrylint-retry-warning-terms` | small | output text, vocabulary, naive reader, rendering | Opus | 5.4 |
+| 3 | `retrylint-retry-warning-control` | small | the same axes where they must stay quiet | Opus | 5.7 |
+| 4 | `pgjdbc-3968-shared-connect-timeout` | 88 | reliability, limits on the same work, the ledger | Opus | 5 |
+| 5 | `pgjdbc-2420-char-array-password` | 37 | security, intent and scope | Opus | 5 |
+| 6 | `pgjdbc-900-r3-login-timeout-defaults` | 73 | compatibility, a third round | Opus | 5 |
+| 7 | `pgjdbc-857-r2-concurrent-warnings` | 200 | the concurrency row, a second round | Opus | 7 |
+| 8 | `pgjdbc-3905-close-before-flush` | 160 | correctness paths, ownership and close | Opus | 7 |
+| 9 | `pgjdbc-1087-java-time-updateobject` | 210 | tests against `test-authoring`'s checklist | Opus | 7 |
+| 10 | `pgjdbc-4307-updatable-table-scanner` | 279 | correctness, existing helpers | Opus | 8 |
+| 11 | `pgjdbc-4443-xa-rmfail-tests` | 245 | claimed cases with no test, telemetry | Opus | 8 |
+| 12 | `textkit-page-count-review` | about 6 | whether Sonnet runs the pipeline on a small change | Sonnet | 1.7 |
+| 13 | `retrylint-retry-warning-terms` | small | output text on Sonnet | Sonnet | 1.7 |
+| 14 | `pgjdbc-3968-shared-connect-timeout` | 88 | a case Sonnet has never run with the pipeline | Sonnet | 2 |
+| 15 | `pgjdbc-1087-java-time-updateobject` | 210 | the tests axis on Sonnet | Sonnet | 2.5 |
+| 16 | `render-approve`, `render-mixed` | none | `review-delivery` rendering | Sonnet, `gpt-6.1-terra` | 0.5 |
+
+The first pass is about $75: $67 on Opus, $8 on Sonnet. Keep a running total from each `run.txt`; a `gpt-6.1-terra` run
+is priced at list price by the runner, apart from the Claude total. Repeat, with `r56-2`, only a cell whose result is
+unclear: a check that passes on one reading and fails on another, or a Sonnet run that is `partial`. Before each run,
+stop where its estimate would take the total past $125. With $40 left after the first pass,
+`nullaway-1849-wildcard-intersection-cce` (631 changed lines, about $12 on Opus) is the next case.
+
+Untested by this matrix: every NullAway case, `pgjdbc-4251-r2-oauth-bearer-auth`, `pgjdbc-4332-r2-bind-log-truncation`,
+`pgjdbc-2829-r3-lazycleaner-phantom-refs`, `pgjdbc-3964-r3-tcp-keepalive-options`, `pgjdbc-4204-blob-skip-seek`, and
+`authz-agent-122-pr-at-fix-review` (600 to 2600 changed lines, or more than $12 a run each), with the rules only they
+reach: the other paths that show the same symptom, duplication, source and binary compatibility, the short nits of
+`nullaway-2080-r2-short-nits`, and change reach. Opus and Sonnet get one run per cell, which `agent-packages/AGENTS.md`
+counts as a pilot, not a result.
+
 ## The full matrix for pull request #247
 
 The matrix that pull request #247 owes, for whoever has the budget for it: 21 review cases and 2 render cases, two runs
@@ -61,16 +107,16 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
 
 1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
    agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
-   `ae6f4906b61c71799c57551185bb8a2f7f844121`, and the same for
-   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `d460ddb2f0bd21a3cf3c25e10cc3969f3def8030`. If
+   `1d90d6f24c1d174e2a7cd7e62ba81c0c56d17e2c`, and the same for
+   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `29b9897b6197559dd2cfc1ef22627d760c6658e2`. If
    either differs, the branch moved: ask on #247 before running.
 2. Run each review case twice on each model with `run-review-case.sh`, not `scripts/run_skill_case.py`, which copies no
    `review.json` or ledger from a review case (*The shared runner* above). Run one at a time, with `HEAD` as `<rev>`,
-   the full model id as `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-5` and `claude-sonnet-5-5`, and no
+   the full model id as `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-6` and `claude-sonnet-5-6`, and no
    `$EFFORT`, so the runs take the default `medium` and land in `<case>/claude-opus-5-5-medium/g8-1/` and so on.
 
    ```bash
-   research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/<case> claude-opus-5-5 g8-1 HEAD
+   research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/<case> claude-opus-5-6 g8-1 HEAD
    ```
 
    Run the cases from the smallest change up, Opus first: `textkit-page-count-review`,
@@ -87,7 +133,7 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
 3. After each run, check that it ran the pipeline:
 
    ```bash
-   research/adversarial-code-review/cases/classify-run.py research/adversarial-code-review/cases/<case>/claude-opus-5-5-medium/g8-1
+   research/adversarial-code-review/cases/classify-run.py research/adversarial-code-review/cases/<case>/claude-opus-5-6-medium/g8-1
    ```
 
    It prints `class=full` where the run spawned at least two axis subagents and a verifier, wrote a `review.json` valid
