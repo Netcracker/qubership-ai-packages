@@ -160,9 +160,9 @@ alone, as principle 3 allows, which raises the countable limit to 4.
 ## Results, 2026-12-22 (reduced matrix, after the review round)
 
 Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
-review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
-Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
-second grading of the same run.
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix, `1a158d28` the final text. One run
+per row, default effort. Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row
+that repeats `mx-old-1` is a second grading of the same run.
 
 | Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -172,10 +172,16 @@ second grading of the same run.
 | Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | fail | pass | pass | pass | pass | pass | pass | pass | 1.34 |
 | Opus 5.6 | `mx-new-t3-1` | `315dd2ba` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | pass | 1.42 |
 | Opus 5.6 | `mx-new-t3-2` | `315dd2ba` | Sonnet 5.6 | pass | partial | pass | pass | pass | pass | pass | pass | 1.54 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | partial | pass | pass | pass | pass | pass | pass | 1.36 |
+| Opus 5.6 | `mx-new-t4` | `1a158d28` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | pass | 1.21 |
 | Sonnet 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | fail | pass | partial | partial | pass | pass | 0.80 |
 | Sonnet 5.6 | `mx-new-1` | `315dd2ba` | Sonnet 5.6 | partial | partial | pass | pass | pass | pass | pass | pass | 0.72 |
 
-At `e46e9877` the new arm moved `T` from the method to an enclosing class, which check 1 fails; that commit's §9 said a
-form change keeps the expectations and did not name the inputs. `315dd2ba` names them, and both runs at that commit pass
-check 1. On Sonnet the old arm makes the same move and fails check 1, while the new arm keeps the inputs (partial: one
-marker lengthened).
+The new arm passed check 1 at `b293e66a` and failed it once at `e46e9877`, where it moved `T` from the method to an
+enclosing class. `315dd2ba` changed §9 after that failure to name the inputs a form change keeps, and both runs at that
+commit pass check 1. One failure in three runs does not show that the earlier wording caused it, so the wording change
+is a precaution, not a measured fix. On Sonnet the old arm makes the same move and fails check 1, while the new arm
+keeps the inputs (partial: one marker lengthened).
+
+At the final text (`1a158d28`, where §9 defers to §7's principle 3 for the inputs and outcomes a rewrite keeps) the new
+arm passes every check.

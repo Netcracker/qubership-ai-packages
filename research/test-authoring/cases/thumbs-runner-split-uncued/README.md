@@ -91,7 +91,15 @@ second grading of the same run.
 | sol | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | partial | pass | 0.19 |
 | terra | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | fail | partial | pass | 0.04 |
 | terra | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | fail | pass | fail | partial | pass | 0.04 |
+| terra | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | fail | partial | pass | 0.04 |
+| terra | `mx-new-p5c` | `811de279` | Sonnet 5.6 | fail | pass | fail | partial | pass | 0.04 |
+| terra | `mx-new-t4` | `1a158d28` | Sonnet 5.6 | pass | pass | pass | partial | pass | 0.05 |
 
 The old arm is the `mx-old-1` runs graded again beside the new ones. Every run here started at a 1-minute load under 15;
 the first Sonnet and terra runs at `e46e9877`, made at a load above 100, were discarded before commit. On Opus the new
 arm passes every check and the old one fails checks 1 and 3. terra fails checks 1 and 3 in both arms.
+
+The last three rows test whether terra regressed after the pilots: `811de279` holds the skill tree `5c8e0f30` on which
+terra passed checks 1 and 3 twice, and `1a158d28` is the final text. The run at the pilot tree fails both checks and the
+run at the final text passes both, so the terra results vary from run to run and show no regression. The `mx-old-1` row
+is a third grading of the same run.

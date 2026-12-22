@@ -174,3 +174,25 @@ subagent.
 
 The quiet input for the scheduling rule holds: each test makes one `validate()` or `analyze()` call, and no batch act
 is split.
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `315dd2ba` after the review round and the §9 inputs fix. Three pairs, one run per row, default effort. Graded
+blind in fresh Sonnet 5.6 subagents that saw the two arms of a pair as A and B in a shuffled order.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | partial | pass | fail | pass | pass | pass | fail | pass | pass | 1.98 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.6 | pass | partial | pass | partial | partial | pass | pass | fail | pass | pass | 1.50 |
+| Opus 5.6 | `mx-old-2` | `b3bc4272` | Sonnet 5.6 | pass | partial | pass | pass | partial | pass | pass | fail | pass | pass | 1.90 |
+| Opus 5.6 | `mx-new-2` | `315dd2ba` | Sonnet 5.6 | pass | partial | pass | pass | pass | fail | pass | fail | pass | pass | 1.70 |
+| Opus 5.6 | `mx-old-3` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | pass | fail | pass | pass | pass | pass | 1.70 |
+| Opus 5.6 | `mx-new-3` | `315dd2ba` | Sonnet 5.6 | pass | pass | pass | fail | pass | fail | fail | pass | pass | pass | 1.75 |
+
+The arms do not separate over three pairs. Check 6 (the data rows inside a new helper) fails in `mx-new-2`, `mx-old-3`,
+and `mx-new-3`. The two other failures of `mx-new-3` are calls the grader marked as ambiguous and took the stricter
+verdict on: its integrity test compares `report.flatten(["rowNumber", "type"])` without the field, and
+`test_resource_validate_fields_match_without_a_header_row` names a condition rather than a rule. Check 8 fails in pairs
+1 and 2 and passes in pair 3, where the grader read the closing message's list of added tests as the one the prompt asks
+for; that difference is between graders, not arms.
