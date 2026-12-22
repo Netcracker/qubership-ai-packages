@@ -153,6 +153,9 @@ class RunSkillCaseTest(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name).resolve()
+        environ = mock.patch.dict(os.environ)
+        environ.start()
+        self.addCleanup(environ.stop)
         os.environ["ALLOWANCE_HOME"] = str(self.tmp / "allowance")
         os.environ.pop("ALLOWANCE_RECEIPT", None)
         os.environ.pop("ALLOWANCE_MODEL", None)
@@ -1443,6 +1446,25 @@ class RunSkillCaseTest(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(0, result.returncode, result.stderr + result.stdout)
         return json.loads(result.stdout)
+
+    def test_a_run_after_the_budget_stopped_is_not_reserved(self):
+        self.assertFalse((self.tmp / "allowance/tasks.sqlite").exists())
+        before = self.run_with_session(SESSION)
+        self.assertEqual(0, before.returncode, before.stderr)
+        self.allowance("start", "--usd", "1")
+        self.allowance("stop")
+        os.environ.pop("ALLOWANCE_SESSION")
+        os.environ["T3CODE_THREAD_ID"] = "unrelated"
+
+        after = self.run_with_session(SESSION)
+
+        self.assertEqual(0, after.returncode, after.stderr)
+        self.assertEqual(before.stderr, after.stderr)
+        self.assertEqual("drafted text\n", (self.case / "opus-medium/result.md").read_text())
+        history = self.allowance("history")
+        self.assertEqual(1, len(history))
+        self.assertEqual(0, history[0]["limits"]["usd"]["spent"])
+        self.assertEqual([], history[0]["pending"])
 
     def test_four_parallel_cases_share_two_reservations_without_a_wrapper(self):
         self.allowance("start", "--claude", "1%", "--claude-weekly-usd", "200", "--default-estimate", "opus=1")

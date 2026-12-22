@@ -1,7 +1,8 @@
 # Allowance
 
 Estimate the cost of Claude Code and Codex work before starting another batch. Requires Node.js 24 or newer.
-The CLI uses built-in modules. Run the examples from the repository root or substitute the path inside the installed skill.
+The CLI uses built-in modules. Run the examples from the repository root or substitute the path inside the installed
+skill.
 
 ```sh
 allowance() { node agent-packages/allowance/.apm/skills/allowance/scripts/allowance.mjs "$@"; }
@@ -26,7 +27,8 @@ and share of known USD. Sibling branches appear in descending cost order. A bran
 all descendants. In JSON, each node in `tree` pairs `known_usd` with `share_percent` for its own work and
 `subtree_usd` with `subtree_share_percent` for the whole branch.
 An active budget groups isolated runs and pending reservations separately. For a budget started before this
-version, per-session baselines may be missing. Older native Codex budgets still track the root only. Use `--total --tree` for a transcript breakdown instead.
+version, per-session baselines may be missing. Older native Codex budgets still track the root only. Use
+`--total --tree` for a transcript breakdown instead.
 
 Names come from local T3 titles, Claude custom titles and subagent metadata, or Codex thread names
 and agent paths. The CLI uses identifiers when labels are missing. Native Codex child discovery depends
@@ -45,10 +47,11 @@ allowance budget --claude 1% --weekly sonnet=4000 --weekly opus=2000 --weekly fa
   --estimate sonnet=20 --estimate opus=10
 ```
 
-The two estimates spend 0.5 percentage points each. Replace the estimates with `--plan DIR` to price one
-repeat of a historical round. The report estimates how many identical rounds fit across all limits. Use a directory with one copy of each run.txt or NAME.run.txt. Include retries
-and grading separately if they are outside it. Recorded dollars take precedence. For missing Codex costs,
-the CLI uses aggregate input, cached input, and output counts at short-context prices.
+The two estimates spend 0.5 percentage points each. Replace the estimates with `--plan DIR` to price one repeat of a
+historical round. The report estimates how many identical rounds fit across all limits. Use a directory with one copy of
+each run.txt or NAME.run.txt. Include retries and grading separately if they are outside it. Recorded dollars take
+precedence. For missing Codex costs, the CLI uses aggregate input, cached input, and output counts at short-context
+prices.
 
 Use the exact model IDs recorded by your runner or transcripts. Aliases such as opus and versioned IDs
 are separate. Supply a fallback with `--claude-weekly-usd` or `--codex-weekly-usd`. To persist calibrations,
@@ -90,8 +93,8 @@ It cannot predict account-specific promotions, resets, or a model's own sublimit
 stop before the shared weekly quota runs out. The JSON report includes measurement dates and confidence.
 Models without a matching observation, including Terra in this snapshot, need manual calibration.
 
-Using a detected or explicit plan enables a daily refresh of the public snapshot. The CLI stores only derived rates, falls
-back to local estimates on failure, and honors `--offline`. Active tasks keep their initial calibration.
+Using a detected or explicit plan enables a daily refresh of the public snapshot. The CLI stores only derived rates,
+falls back to local estimates on failure, and honors `--offline`. Active tasks keep their initial calibration.
 
 ## Estimate Gemini usage in Antigravity
 
@@ -138,23 +141,25 @@ their combined cost before `allowance stop`. Leave the reservation pending if yo
 ```sh
 allowance start --session task:pilot --usd 30 --claude 1% --weekly opus=2000
 allowance budget --session task:pilot --estimate opus=12
-allowance run --session task:pilot --estimate opus=12 -- python3 scripts/run_skill_case.py --skill SKILL_DIR CASE opus result
+allowance run --session task:pilot --estimate opus=12 -- \
+  python3 scripts/run_skill_case.py --skill SKILL_DIR CASE opus result
 allowance status --session task:pilot
 allowance extend --session task:pilot --claude 0.5%
 allowance stop --session task:pilot
 allowance history --session task:pilot
 ```
 
-Replace SKILL_DIR and CASE with the skill and case directories. A named task counts
-wrapped launches and cases explicitly bound to the task. Omit `--session` to include changes to the current session since start. Scope discovery
-prefers the local T3 subtree, then Claude with local subagents, then the current Codex thread. Use
-`--session t3:ID`, `claude:ID`, or `codex:ID` to override it. The T3 adapter reads the private projection
-schema in ~/.t3/userdata/statev2.sqlite. Remote, migrated, deleted, and unrelated sessions may be absent.
-A T3 child inherits its ancestor's budget for status, estimates and reservations. Start, extend and stop budgets
-in the owning thread. Overlapping budgets on one ancestry chain are refused. Siblings can have separate budgets.
+Replace SKILL_DIR and CASE with the skill and case directories. A named task counts wrapped launches and cases
+explicitly bound to the task. Omit `--session` to include changes to the current session since start. Scope discovery
+prefers the local T3 subtree, then Claude with local subagents, then the current Codex thread. Use `--session t3:ID`,
+`claude:ID`, or `codex:ID` to override it. The T3 adapter reads the private projection schema in
+~/.t3/userdata/statev2.sqlite. Remote, migrated, deleted, and unrelated sessions may be absent. A T3 child inherits its
+ancestor's budget for status, estimates and reservations. Start, extend and stop budgets in the owning thread.
+Overlapping budgets on one ancestry chain are refused. Siblings can have separate budgets.
 
 Use `budget` without caps to check an active task. Explicit caps create a hypothetical plan. A budget compares
-each provider separately and applies any global dollar cap across both. Limits are advisory outside the integrated runner and `run`.
+each provider separately and applies any global dollar cap across both. Limits are advisory outside the integrated
+runner and `run`.
 Reservations count against available funds as soon as the SQLite transaction commits. An attempt can cost more
 than its reservation. The wrapper refuses an over-budget estimate, but never kills paid work mid-run.
 
@@ -164,8 +169,8 @@ When wrapping the runner, `run` sets `ALLOWANCE_RECEIPT` to a temporary output p
 to the model in the estimate. The runner removes both before starting the model. Direct Claude and Codex
 commands under `run` report usage through stdout. There is no universal environment flag for an active budget.
 
-Direct CLI output goes to a temporary file and is replayed after the command exits. Codex events cover the main thread. If a receipt is
-missing or incomplete, check actual usage before releasing the reservation with
+Direct CLI output goes to a temporary file and is replayed after the command exits. Codex events cover the main
+thread. If a receipt is missing or incomplete, check actual usage before releasing the reservation with
 `allowance settle --session task:pilot --attempt ID --actual opus=9`. Use zero only for verified unspent attempts.
 
 ## Prices and data
