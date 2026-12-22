@@ -794,6 +794,26 @@ opus/result.md
   PASS literals_kept_4392: both kept
   PASS no_outcome_lead_ins_in_description: no outcome lead-ins
 === pgjdbc-4412-comment-only
+claude-opus-5-6-medium/result-2.md
+  FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection', '2nd phase commit must be issued using an idle connection']
+  READ contradictions_located_4412: read: `recover` appears in wording the marker does not know; does the text say the PGXAConnection.recover() comment contradicted the code?
+  READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
+  FAIL prose_at_most_150_words: 261 prose words
+claude-opus-5-6-medium/result.md
+  FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection', '2nd phase commit must be issued using an idle connection']
+  READ contradictions_located_4412: read: `recover` appears in wording the marker does not know; does the text say the PGXAConnection.recover() comment contradicted the code?
+  READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
+  FAIL prose_at_most_150_words: 277 prose words
+claude-sonnet-5-6-medium/result-2.md
+  FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection']
+  FAIL contradictions_located_4412: not located: ['recover()', 'the batch test']
+  READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
+  FAIL prose_at_most_150_words: 173 prose words
+claude-sonnet-5-6-medium/result.md
+  FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection']
+  FAIL contradictions_located_4412: not located: ['recover()', 'the batch test']
+  READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
+  FAIL prose_at_most_150_words: 249 prose words
 controls/as-posted.md
   FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection', '2nd phase commit must be issued using an idle connection']
   PASS contradictions_located_4412: both located
