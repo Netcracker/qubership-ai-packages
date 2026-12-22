@@ -7,7 +7,13 @@ with only the Read tool. The session reads the copied skills, then answers
 the case's prompt.md. It starts without installed skills or instructions
 from the runner's checkout.
 
-An active allowance budget reserves an estimate just before model launch.
+An active allowance budget reserves an estimate just before model launch. The
+budget is the one for ALLOWANCE_SESSION (`task:NAME`) or, without it, for the
+session the runner runs in or one of its T3 ancestors; a session no budget
+covers runs as it would without allowance. The estimate is `--allowance-usd`,
+else the 75th percentile of the costs recorded for the model in the case (then
+in its sibling cases), else the `--default-estimate` the budget was started
+with; the run is refused when none exists.
 When invoked by allowance run, the runner checks ALLOWANCE_MODEL before
 launch and writes usage to ALLOWANCE_RECEIPT outside the published results.
 The evaluated session receives neither variable. Missing or incomplete
@@ -246,6 +252,7 @@ import re
 import shutil
 import signal
 import stat
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -1686,6 +1693,10 @@ def run_session(argv: list[str], args: argparse.Namespace, **kwargs) -> int:
     removed the CLI's temporary homes. The group also keeps a signal sent to
     the terminal's process group, such as Ctrl-C or a closed terminal, from
     reaching the CLI before the runner, which kills it here instead.
+
+    Sets `args.allowance_started` once the CLI exists, so that the caller
+    settles the reservation from the session's output and the runner keeps the
+    work directory where the CLI may have produced it.
     """
     process = subprocess.Popen(argv, start_new_session=True, **kwargs)
     try:
@@ -1701,7 +1712,33 @@ def run_session(argv: list[str], args: argparse.Namespace, **kwargs) -> int:
 ALLOWANCE = Path(__file__).resolve().parents[1] / "agent-packages/allowance/.apm/skills/allowance/scripts/allowance.mjs"
 
 
+def t3_budget_covers(scope: str, active: set[str]) -> bool:
+    """Whether the T3 thread `scope` is, or descends from, a thread with an active budget.
+
+    A T3 child shares the budget of its ancestor, so a runner in a thread with no budget of its own may still be
+    covered. A T3 database that cannot be read refuses the case: the budget that may cover it cannot be ruled out.
+    """
+    path = Path.home() / ".t3/userdata/statev2.sqlite"
+    try:
+        with contextlib.closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=5)) as db:
+            ancestors = db.execute(
+                "WITH RECURSIVE ancestors(id) AS (SELECT ? UNION SELECT s.thread_id "
+                "FROM orchestration_v2_projection_subagents s JOIN ancestors a ON a.id = s.child_thread_id) "
+                "SELECT id FROM ancestors", (scope[3:],)).fetchall()
+    except sqlite3.Error as error:
+        raise Refusal(f"cannot tell whether a budget of another T3 thread covers {scope}: cannot read {path}: {error}"
+                      ) from error
+    return any(f"t3:{row[0]}" in active for row in ancestors)
+
+
 def reserve_allowance(args: argparse.Namespace, case: Path) -> dict | None:
+    """Reserve the estimate for this launch in the budget that covers the session, and return the reservation.
+
+    Returns None where no budget covers the session, and then the launch needs nothing from allowance. An explicit
+    ALLOWANCE_SESSION with no active budget is refused. So is a ledger or a T3 database that cannot be read, because
+    the cause may hide a budget that covers the session. The reservation holds the estimate until
+    `finish_allowance` replaces it with the recorded cost.
+    """
     database = Path(os.environ.get("ALLOWANCE_HOME") or Path.home() / ".local/state/allowance") / "tasks.sqlite"
     explicit = os.environ.get("ALLOWANCE_SESSION")
     if not database.is_file():
@@ -1717,24 +1754,30 @@ def reserve_allowance(args: argparse.Namespace, case: Path) -> dict | None:
                 break
     if not scope:
         return None
-    import sqlite3
-
     try:
-        with contextlib.closing(sqlite3.connect(database.absolute().as_uri() + "?mode=ro", uri=True)) as db:
-            if not db.execute("SELECT 1 FROM tasks WHERE closed IS NULL AND (scope=? OR (? AND scope LIKE 't3:%'))",
-                              (scope, scope.startswith("t3:"))).fetchone():
-                if explicit:
-                    raise Refusal(f"no active allowance budget for {scope}")
-                return None
+        with contextlib.closing(sqlite3.connect(database.absolute().as_uri() + "?mode=ro", uri=True, timeout=5)) as db:
+            active = {row[0] for row in db.execute("SELECT scope FROM tasks WHERE closed IS NULL")}
+    except sqlite3.OperationalError as error:
+        if "no such table" in str(error) and not explicit:
+            return None  # another process is creating the ledger, so no budget exists yet
+        raise Refusal(f"cannot check allowance budgets in {database}: {error}") from error
     except sqlite3.Error as error:
-        raise Refusal(f"cannot check allowance budgets: {error}") from error
+        raise Refusal(f"cannot check allowance budgets in {database}: {error}") from error
+    if scope not in active and not (scope.startswith("t3:") and any(s.startswith("t3:") for s in active)
+                                    and t3_budget_covers(scope, active)):
+        if explicit:
+            raise Refusal(f"no active allowance budget for {scope}")
+        return None
     command = ["node", str(ALLOWANCE), "reserve", "--session", scope, "--model", args.model, "--case-dir", str(case)]
     if args.allowance_usd is not None:
         command.extend(["--estimate", f"{args.model}={args.allowance_usd}"])
     try:
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode:
-            raise Refusal(f"allowance refused {args.model}: {result.stderr or result.stdout}")
+            raise Refusal(f"allowance refused {args.model}: {result.stderr or result.stdout}\n"
+                          "The estimate is --allowance-usd, else the 75th percentile of the costs recorded for "
+                          "the model in this case, else the --default-estimate of the budget. Pass "
+                          "--allowance-usd N to set it.")
         reservation = json.loads(result.stdout)
         if reservation is None and explicit:
             raise Refusal(f"no active allowance budget for {scope}")
@@ -1755,6 +1798,12 @@ def allowance_usage(captured: bytes, args: argparse.Namespace) -> dict:
 
 
 def finish_allowance(args: argparse.Namespace | None, reservation: dict | None, capture: Path | None) -> None:
+    """Record what the launch cost: write the receipt for `allowance run`, or settle the runner's own reservation.
+
+    `capture` is None when no session started, which releases the reservation. A cost that cannot be read leaves the
+    reservation pending and says which command settles it. Runs only when there is a receipt path or a reservation,
+    and never fails the run: the published answer matters more than the bookkeeping.
+    """
     path = os.environ.get("ALLOWANCE_RECEIPT")
     if not path and not reservation:
         return
@@ -1765,7 +1814,8 @@ def finish_allowance(args: argparse.Namespace | None, reservation: dict | None, 
             try:
                 data = allowance_usage(capture.read_bytes(), args)
             except (Refusal, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
-                print(f"incomplete allowance usage: {error}", file=sys.stderr)
+                print(f"the session's cost could not be read ({error}); its reservation stays pending",
+                      file=sys.stderr)
                 data = {"unknown": True}
         if path:
             with Path(path).open("x", encoding="utf-8") as stream:
@@ -1775,8 +1825,12 @@ def finish_allowance(args: argparse.Namespace | None, reservation: dict | None, 
                             "--attempt", reservation["attempt"], "--receipt"],
                            input=json.dumps(data), text=True, check=True)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        attempt = f" for attempt {reservation['attempt']}" if reservation else ""
-        print(f"could not record allowance usage{attempt}: {error}", file=sys.stderr)
+        if reservation:
+            print(f"could not record the cost of allowance attempt {reservation['attempt']} ({error}). Check what "
+                  f"the session cost, then run: node {ALLOWANCE} settle --session {reservation['scope']} "
+                  f"--attempt {reservation['attempt']} --actual {args.model}=USD", file=sys.stderr)
+        else:
+            print(f"could not record allowance usage: {error}", file=sys.stderr)
 
 
 def main(argv: list[str]) -> None:
@@ -1923,6 +1977,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
                 finish_allowance(args, reservation, None)
     except OSError as error:
         if args.allowance_started:
+            # The CLI had started, so its output may hold the only record of what the run cost; keep `work`.
             print(f"the session's output is in {work}", file=sys.stderr)
             resources.close()
             raise

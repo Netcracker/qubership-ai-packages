@@ -53,8 +53,9 @@ shell script depends on the shell and on whether the system tools are BSD or GNU
 uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the runtime that has one.
 The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
 `node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
-The `allowance` skill is the exception: it uses `node:sqlite`, promises Node 24 or later, and its suite runs from
-`make test`.
+A script that needs a built-in only a newer Node has promises that Node, and its suite runs from `make test`
+instead of `make test-node`: the `allowance` skill needs `node:sqlite`, promises Node 24 or later, and splits its
+1500 lines over several `.mjs` files that import each other.
 
 ## Testing a skill against its cases
 
@@ -80,10 +81,13 @@ into every consumer's `apm_modules/`.
   or `run.txt` for a fixture or review case, records turns as `n/a` and a cost estimated at list price, or `n/a` for a
   model the runner does not price. See [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
 - **For budgeted evals**, use `budget --plan DIR` from the `allowance` skill on a comparable round
-  when its directory contains one copy of each planned run's metrics. Include grading and retries when applicable.
-  Run `scripts/run_skill_case.py` directly. It reserves each case automatically, including parallel launches.
+  when its directory contains one copy of each planned run's metrics. Include the grading runs and the retries that
+  the case's `README.md` describes.
+  Run `scripts/run_skill_case.py` directly. It reserves each case automatically, including parallel launches;
+  `allowance run` is for commands outside the tracked transcripts.
   For a named task, pass `--session task:NAME` to the CLI and set `ALLOWANCE_SESSION=task:NAME` on the runner.
-  If asked for an estimate, pass `--allowance-usd N` when you can justify the amount. Keep budgets out of eval prompts.
+  Pass `--allowance-usd N` when the case has no recorded cost for the model yet, or when the user gives an amount: the
+  runner refuses a launch it cannot estimate. Keep budgets out of eval prompts.
   Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. Even after success,
   check for child usage and settle each pending attempt with `settle --attempt ID --actual MODEL=USD` before `stop`.
   Include any child costs in the total. Leave the reservation pending if you cannot verify the total.

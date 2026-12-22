@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -966,4 +966,109 @@ test('an existing root-only Codex budget never charges previous child usage on u
   assert.equal(invoke(0, 'status').known_usd, 0)
   assert.equal(invoke(0, 'status', '--tree').tree, null)
   assert.equal(invoke(0, 'status', '--total', '--tree').known_usd, 0.4)
+})
+
+test('an unpriced model refreshes the catalog after a minute and a priced model only after a day', async (t) => {
+  const { home } = fixture(t)
+  const model = 'claude-sonnet-5-5'
+  const data = { cost: { input: 6, output: 20, cache_read: 1, cache_write: 7 } }
+  let calls = 0
+  const request = async () => {
+    calls++
+    return {
+      ok: true,
+      json: async () => ({
+        anthropic: { models: { [model]: data } },
+        openai: { models: { 'gpt-6.3-astra': data } },
+      }),
+    }
+  }
+  await catalog(home, false, [model], request)
+  const path = join(home, 'prices.json')
+  const age = (ms) => writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path)), time: Date.now() - ms }))
+  calls = 0
+  age(61_000)
+  await catalog(home, false, [model], request)
+  assert.equal(calls, 0, 'a priced model asked for the catalog 61 seconds after the last refresh')
+  await catalog(home, false, ['claude-unpriced'], request)
+  assert.equal(calls, 1, 'an unpriced model did not ask for the catalog 61 seconds after the last refresh')
+  age(30_000)
+  await catalog(home, false, ['claude-unpriced'], request)
+  assert.equal(calls, 1, 'an unpriced model asked for the catalog 30 seconds after the last refresh')
+})
+
+test('a T3 thread that is queued and has no native session holds no usage', (t) => {
+  const { home, env, invoke } = fixture(t)
+  env.T3CODE_THREAD_ID = 'root'
+  const folder = join(home, '.t3/userdata')
+  mkdirSync(folder, { recursive: true })
+  const db = new DatabaseSync(join(folder, 'statev2.sqlite'))
+  db.exec(`CREATE TABLE orchestration_v2_projection_subagents(thread_id,child_thread_id);
+    INSERT INTO orchestration_v2_projection_subagents VALUES ('root','child');
+    CREATE TABLE orchestration_v2_projection_provider_threads(thread_id,driver,payload_json);`)
+  const provider = db.prepare('INSERT INTO orchestration_v2_projection_provider_threads VALUES(?,?,?)')
+  provider.run('root', 'claudeAgent', JSON.stringify({ nativeThreadRef: { nativeId: 'abc' } }))
+  provider.run('child', 'codex', JSON.stringify({ nativeThreadRef: null, status: 'not_loaded' }))
+  const project = join(home, '.claude/projects/foo')
+  mkdirSync(project, { recursive: true })
+  writeFileSync(join(project, 'abc.jsonl'), '')
+  const reserve = ['reserve', '--model', 'opus', '--case-dir', home, '--estimate', 'opus=1']
+  invoke(0, 'start', '--usd', '5')
+  assert.equal(invoke(0, ...reserve).usd, 1)
+  provider.run('child', 'codex', JSON.stringify({ nativeThreadRef: null, status: 'ready' }))
+  db.close()
+  const started = spawnSync(process.execPath, [cliPath, 'reserve', '--json', ...reserve.slice(1)], {
+    env,
+    encoding: 'utf8',
+  })
+  assert.equal(started.status, 1, 'a thread that has started and has no native session is lost usage')
+  assert.match(started.stderr + started.stdout, /Unresolved native session/)
+})
+
+test('a command that cannot start releases its reservation', (t) => {
+  const { invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '20')
+  invoke(2, 'run', ...task, '--estimate', 'opus=15', '--', 'allowance-test-no-such-python', 'run_skill_case.py')
+  assert.deepEqual(invoke(0, 'status', ...task).pending, [])
+})
+
+test('a manual settlement keeps the provider of the attempt it settles', (t) => {
+  const { home, invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '20', '--default-estimate', 'opus=2')
+  const attempt = invoke(0, 'reserve', ...task, '--case-dir', home, '--model', 'opus').attempt
+  invoke(2, 'settle', ...task, '--attempt', attempt, '--actual', 'gpt-6.2-sol=1')
+  assert.equal(invoke(0, 'status', ...task).pending.length, 1)
+  invoke(0, 'settle', ...task, '--attempt', attempt, '--actual', 'opus=1')
+  assert.deepEqual(invoke(0, 'status', ...task).pending, [])
+})
+
+test('a reservation does not hold the ledger lock while it reads the transcripts', async (t) => {
+  const { home, env, invoke } = fixture(t)
+  env.CLAUDE_CODE_SESSION_ID = 'test'
+  const project = join(home, '.claude/projects/data')
+  mkdirSync(project, { recursive: true })
+  const transcript = join(project, 'test.jsonl')
+  writeFileSync(transcript, '')
+  invoke(0, 'start', '--usd', '5')
+  rmSync(transcript)
+  // A reader of a named pipe waits until a writer opens it: the transcript read takes as long as the test wants.
+  assert.equal(spawnSync('mkfifo', [transcript]).status, 0)
+  const child = spawn(
+    process.execPath,
+    [cliPath, 'reserve', '--json', '--model', 'opus', '--case-dir', home, '--estimate', 'opus=1'],
+    { env, stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  const exit = new Promise((resolve) => child.on('close', resolve))
+  t.after(() => child.kill())
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  const db = new DatabaseSync(join(home, 'tasks.sqlite'))
+  try {
+    db.exec('PRAGMA busy_timeout=1500')
+    db.exec('BEGIN IMMEDIATE')
+    db.exec('ROLLBACK')
+  } finally {
+    db.close()
+  }
+  writeFileSync(transcript, '')
+  assert.equal(await exit, 0)
 })

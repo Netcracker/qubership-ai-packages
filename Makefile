@@ -33,7 +33,7 @@ help:
 	@echo "check-descriptions  Verify all skill descriptions are <= 1020 chars"
 	@echo "verify-docs         Run the consumer guide commands (DOC_REPO=$(DOC_REPO) DOC_REF=<ref>, must be pushed)"
 	@echo "test                Network-free producer/consumer round-trip (tests/marketplace_roundtrip.sh), then test-node"
-	@echo "test-node           The node:test suites of the scripts skills ship (Node 22 or later)"
+	@echo "test-node           The node:test suites of the scripts skills ship (Node 22 or later; allowance needs Node 24 and runs from test)"
 	@echo "install-smoke       Install each package into a fresh project (MODE=all|diff, needs network)"
 
 install:
@@ -73,7 +73,8 @@ test:
 	$(MAKE) test-node
 	bash tests/marketplace_roundtrip.sh
 
-# The node:test suites of the scripts skills ship. CI also runs them on the oldest Node the skills name.
+# The node:test suites of the scripts skills ship, except the allowance suite, which needs Node 24 and runs from `test`.
+# CI also runs them on the oldest Node the skills name.
 test-node:
 	node --test tests/helmchart-authoring/check-chart.test.mjs
 

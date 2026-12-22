@@ -309,6 +309,12 @@ async function main() {
   const admitting = command === 'reserve' || command === 'run'
   const readTranscript = () =>
     !scope || scope.startsWith('task:') ? [] : transcripts(scope, warnings, plans, labels, legacyRoot)
+  // What a settlement or another reservation changes in the ledger; compared under the lock to see whether a read taken
+  // before it is still current.
+  const ledgerStamp = (task) => JSON.stringify([task?.pending.map((r) => r.id), task?.receipts.length])
+  // A reservation reads the transcripts before it takes the ledger's write lock: the read grows with the session tree,
+  // and a parallel launch waits for the lock for only five seconds.
+  const early = admitting && active ? { stamp: ledgerStamp(active), rows: readTranscript() } : null
   let rows = a.runs ? runs(a.runs, warnings) : admitting ? [] : readTranscript()
   if (!rows.length && (a.runs || (!active && command !== 'start' && !standalone)))
     throw Error('No usage recorded')
@@ -391,13 +397,17 @@ async function main() {
         throw Error('Supply a pending ID and --actual MODEL=USD')
       const [model, value] = a.actual.split('=')
       if (a.actual.split('=').length !== 2) throw Error('Expected MODEL=USD')
+      const attempt = task.pending.find((r) => r.id === a.attempt)
+      if (providerOf(model) !== attempt.provider)
+        throw Error(`Attempt ${a.attempt} is a ${attempt.provider} run. Settle it with a ${attempt.provider} model.`)
       const usd = value === '0' ? 0 : amount(value)
       task.pending = task.pending.filter((r) => r.id !== a.attempt)
       task.receipts.push({ model, provider: providerOf(model), usd, tokens: null })
     }
     if (command === 'stop' && task.pending.length) throw Error('Settle pending runs before stopping')
-    // Read usage under the ledger lock so a settlement cannot release funds after the read.
-    if (admitting) rows = readTranscript()
+    // Read again under the lock where a settlement or a reservation changed the ledger since the early read, so that
+    // a settlement cannot release funds after the read.
+    if (admitting) rows = early && early.stamp === ledgerStamp(task) ? early.rows : readTranscript()
     const reserved = task?.pending ?? []
     const spent = summarize(rows.concat(task?.receipts ?? [], reserved), rates, warnings, task?.baseline)
     const planned = summarize(plan, rates, warnings)
@@ -430,6 +440,8 @@ async function main() {
     }
     if (warnings.size && ['start', 'extend'].includes(command))
       console.error('Budget unchanged due to incomplete accounting')
+    if ([...warnings].some((w) => w.startsWith('Unknown cost for ')) && ['start', 'extend', 'reserve', 'run'].includes(command))
+      console.error('A model without a price makes the session total incomplete. A budget started with --session task:NAME counts only its own launches and needs no price.')
     if (command === 'stop') task.report = { ...result, stopped: new Date().toISOString() }
     display(result, a.json)
     if (warnings.size) process.exitCode = 1

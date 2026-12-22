@@ -45,13 +45,13 @@ export function summarize(rows, rates, warnings, baseline = []) {
     const total = totals.get(prev.provider + ':' + prev.model)
     if (
       !total ||
-      total.usd < prev.usd ||
+      total.usd + 1e-9 < prev.usd ||
       (prev.tokens != null && total.tokens != null && total.tokens < prev.tokens)
     ) {
       warnings.add('History changed for ' + prev.model)
       continue
     }
-    total.usd -= prev.usd
+    total.usd = Math.max(0, total.usd - prev.usd)
     if (total.tokens != null && prev.tokens != null) total.tokens -= prev.tokens
   }
   const models = [...totals.values()].sort((a, b) => a.model.localeCompare(b.model))

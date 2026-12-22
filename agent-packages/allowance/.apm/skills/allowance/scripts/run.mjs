@@ -37,7 +37,12 @@ export function execute(cmd, model) {
     } finally {
       if (direct) closeSync(fd)
     }
-    if (child.error) throw child.error
+    if (child.error) {
+      // The command did not start, so nothing was spent and the reservation is released.
+      console.error(`Cannot start ${cmd[0]}: ${child.error.message}`)
+      process.exitCode = 2
+      return receipt({ not_started: true }, model)
+    }
     const output = direct ? readFileSync(capture) : null
     if (direct) process.stdout.write(output)
     process.exitCode = child.status ?? 1

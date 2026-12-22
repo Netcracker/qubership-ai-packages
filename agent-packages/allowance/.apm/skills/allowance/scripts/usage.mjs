@@ -18,6 +18,7 @@ export function current(env = process.env) {
 export function budgetOwner(scope, active, starting = false) {
   if (!scope.startsWith('t3:') || !active.some((s) => s.startsWith('t3:'))) return scope
   const db = new DatabaseSync(join(homedir(), '.t3/userdata/statev2.sqlite'), { readOnly: true })
+  db.exec('PRAGMA busy_timeout=5000')
   try {
     const relatives = db
       .prepare(
@@ -48,6 +49,7 @@ export function budgetOwner(scope, active, starting = false) {
 
 function tree(id) {
   const db = new DatabaseSync(join(homedir(), '.t3/userdata/statev2.sqlite'), { readOnly: true })
+  db.exec('PRAGMA busy_timeout=5000')
   try {
     const titles = db
       .prepare("SELECT 1 FROM sqlite_master WHERE name='orchestration_v2_projection_threads'")
@@ -67,6 +69,7 @@ function tree(id) {
           JOIN tree ON tree.id = s.thread_id WHERE s.child_thread_id IS NOT NULL
       )
       SELECT DISTINCT p.driver, json_extract(p.payload_json,'$.nativeThreadRef.nativeId') AS key,
+        json_extract(p.payload_json,'$.status') AS state,
         't3:' || tree.id AS id, 't3:' || s.thread_id AS parent,
         ${titles ? 't.title' : 'NULL'} AS title,
         ${refs ? "json_extract(s.payload_json,'$.nativeTaskRef.nativeId')" : 'NULL'} AS agent
@@ -89,6 +92,7 @@ function codexSessions(key, warnings) {
   let db
   try {
     db = new DatabaseSync(path, { readOnly: true })
+    db.exec('PRAGMA busy_timeout=5000')
     const entries = db
       .prepare(
         `
@@ -275,6 +279,8 @@ export function transcripts(scope, warnings, plans = new Map(), labels, legacyRo
   }
   for (const s of sessions) {
     if (!s.key && s.agent) continue
+    // T3 queues a provider thread as `not_loaded` before any native session exists, so it has spent nothing.
+    if (!s.key && s.state === 'not_loaded') continue
     if (!s.key || !/^[\w-]+$/.test(s.key)) {
       warnings.add('Unresolved native session')
       continue

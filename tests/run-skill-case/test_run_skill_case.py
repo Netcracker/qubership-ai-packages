@@ -160,7 +160,9 @@ class RunSkillCaseTest(unittest.TestCase):
         os.environ["ALLOWANCE_HOME"] = str(self.tmp / "allowance")
         os.environ.pop("ALLOWANCE_RECEIPT", None)
         os.environ.pop("ALLOWANCE_MODEL", None)
-        os.environ.pop("ALLOWANCE_SESSION", None)
+        for name in ("ALLOWANCE_SESSION", "T3CODE_THREAD_ID", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID",
+                     "CODEX_SESSION_ID"):
+            os.environ.pop(name, None)
         self.repo = self.tmp / "repo"
         self.repo.mkdir()
         # Outside self.tmp, which tests list.
@@ -1468,18 +1470,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertEqual([], history[0]["pending"])
 
     def test_a_run_in_a_thread_unrelated_to_a_t3_budget_is_not_reserved(self):
-        home = self.tmp / "home"
-        (home / ".t3/userdata").mkdir(parents=True)
-        with contextlib.closing(sqlite3.connect(home / ".t3/userdata/statev2.sqlite")) as db:
-            db.execute("CREATE TABLE orchestration_v2_projection_subagents (thread_id TEXT, child_thread_id TEXT)")
-            db.execute("CREATE TABLE orchestration_v2_projection_provider_threads "
-                       "(thread_id TEXT, driver TEXT, payload_json TEXT)")
-            db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES "
-                       "('owner', 'claudeAgent', '{\"nativeThreadRef\": {\"nativeId\": \"owner-native\"}}')")
-            db.commit()
-        write(self.tmp / "config/projects/demo/owner-native.jsonl", "")
-        os.environ.update(HOME=str(home), CLAUDE_CONFIG_DIR=str(self.tmp / "config"))
-        self.allowance("start", "--usd", "1", scope="t3:owner")
+        self.t3_budget_for_owner(self.tmp / "home")
         os.environ["T3CODE_THREAD_ID"] = "stranger"
         os.environ.pop("ALLOWANCE_SESSION", None)
 
@@ -1490,6 +1481,83 @@ class RunSkillCaseTest(unittest.TestCase):
         report = self.allowance("status", scope="t3:owner")
         self.assertEqual([], report["pending"])
         self.assertEqual(0, report["known_usd"])
+
+    def test_a_child_thread_is_covered_by_the_budget_of_its_ancestor(self):
+        self.t3_budget_for_owner(self.tmp / "home")
+        with contextlib.closing(sqlite3.connect(self.tmp / "home/.t3/userdata/statev2.sqlite")) as db:
+            db.execute("INSERT INTO orchestration_v2_projection_subagents VALUES ('owner', 'child')")
+            db.commit()
+        os.environ["T3CODE_THREAD_ID"] = "child"
+        os.environ.pop("ALLOWANCE_SESSION", None)
+
+        result = self.run_with_session(SESSION)
+
+        self.assertIn("--allowance-usd", result.stderr, "a child under a budget with no estimate is refused, not run")
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
+
+    def test_a_ledger_without_a_session_variable_is_ignored(self):
+        self.allowance("start", "--usd", "1")
+        os.environ.pop("ALLOWANCE_SESSION")
+
+        result = self.run_with_session(SESSION)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([], self.allowance("status")["pending"])
+
+    def test_an_explicit_session_without_a_ledger_is_refused(self):
+        os.environ["ALLOWANCE_SESSION"] = "task:eval"
+
+        result = self.run_with_session(SESSION)
+
+        self.assertIn("no active allowance budget for task:eval", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
+
+    def test_a_ledger_without_its_table_is_no_budget(self):
+        (self.tmp / "allowance").mkdir()
+        sqlite3.connect(self.tmp / "allowance/tasks.sqlite").close()
+        os.environ["CLAUDE_CODE_SESSION_ID"] = "native"
+
+        result = self.run_with_session(SESSION)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_an_unreadable_t3_database_refuses_a_launch_while_another_thread_has_a_budget(self):
+        home = self.tmp / "home"
+        self.t3_budget_for_owner(home)
+        (home / ".t3/userdata/statev2.sqlite").write_text("not a database")
+        os.environ["T3CODE_THREAD_ID"] = "stranger"
+        os.environ.pop("ALLOWANCE_SESSION", None)
+
+        result = self.run_with_session(SESSION)
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("cannot tell whether a budget of another T3 thread covers t3:stranger", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
+
+    def t3_budget_for_owner(self, home: Path) -> None:
+        """Start a budget for the T3 thread `owner`, whose only provider thread is a Claude session with no usage."""
+        database = home / ".t3/userdata/statev2.sqlite"
+        database.parent.mkdir(parents=True, exist_ok=True)
+        with contextlib.closing(sqlite3.connect(database)) as db:
+            db.execute("CREATE TABLE orchestration_v2_projection_subagents (thread_id TEXT, child_thread_id TEXT)")
+            db.execute("CREATE TABLE orchestration_v2_projection_provider_threads "
+                       "(thread_id TEXT, driver TEXT, payload_json TEXT)")
+            db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES "
+                       "('owner', 'claudeAgent', '{\"nativeThreadRef\": {\"nativeId\": \"owner-native\"}}')")
+            db.commit()
+        write(self.tmp / "config/projects/demo/owner-native.jsonl", "")
+        os.environ.update(HOME=str(home), CLAUDE_CONFIG_DIR=str(self.tmp / "config"))
+        self.allowance("start", "--usd", "1", scope="t3:owner")
+
+    def test_a_codex_review_or_fixtures_run_stays_pending_until_its_child_usage_is_checked(self):
+        write(self.case / "files/input.txt", "before\n")
+        self.allowance("start", "--usd", "1", "--default-estimate", "gpt-6.2-sol=1")
+
+        result = self.run_with_codex(answer=None, args=("--effort", "high", "--workspace", "fixtures"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        report = self.allowance("status")
+        self.assertEqual(1, len(report["pending"]), "a main-session receipt must not settle a run that may have children")
 
     def test_four_parallel_cases_share_two_reservations_without_a_wrapper(self):
         self.allowance("start", "--claude", "1%", "--claude-weekly-usd", "200", "--default-estimate", "opus=1")
@@ -1581,7 +1649,8 @@ class RunSkillCaseTest(unittest.TestCase):
         self.allowance("start", "--usd", "1")
         result = self.run_with_session("no receipt", args=("--allowance-usd", "0.7"), status=7)
         self.assertIn("claude exited with 7", result.stderr)
-        self.assertIn("could not record allowance usage for attempt", result.stderr)
+        self.assertIn("could not record the cost of allowance attempt", result.stderr)
+        self.assertIn("allowance.mjs settle --session task:eval --attempt", result.stderr)
         self.assertEqual(0.7, self.allowance("status")["pending"][0]["usd"])
 
     def test_explicit_missing_budget_refuses_launch_even_with_an_unrelated_active_task(self):
