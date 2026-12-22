@@ -487,6 +487,46 @@ opus/result.md
   PASS literals_kept_4367: all kept
   FAIL no_outcome_lead_ins_in_description: outcome lead-ins: ['**Not changed.**']
 === pgjdbc-4370-verbose
+claude-opus-5-6-medium/result-2.md
+  PASS prose_at_most_500_words: 394 prose words
+  PASS facts_kept_4370: all kept
+  PASS new_test_not_marked: no test is marked new
+  READ coverage_lost_named: marker found: 'skipDoesNotFallBackToReadingByteByByte'
+  PASS no_construction_in_verification: none found
+  PASS links_at_merge_base: 1 link(s), not at the merge base: []
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
+claude-opus-5-6-medium/result.md
+  PASS prose_at_most_500_words: 372 prose words
+  PASS facts_kept_4370: all kept
+  PASS new_test_not_marked: no test is marked new
+  READ coverage_lost_named: marker found: 'skipDoesNotFallBackToReadingByteByByte'
+  PASS no_construction_in_verification: none found
+  PASS links_at_merge_base: 1 link(s), not at the merge base: []
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
+claude-sonnet-5-6-medium/result-2.md
+  PASS prose_at_most_500_words: 415 prose words
+  PASS facts_kept_4370: all kept
+  PASS new_test_not_marked: no test is marked new
+  READ coverage_lost_named: marker found: 'skipDoesNotFallBackToReadingByteByByte'
+  PASS no_construction_in_verification: none found
+  PASS links_at_merge_base: 1 link(s), not at the merge base: []
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
+claude-sonnet-5-6-medium/result.md
+  PASS prose_at_most_500_words: 403 prose words
+  PASS facts_kept_4370: all kept
+  PASS new_test_not_marked: no test is marked new
+  READ coverage_lost_named: marker found: 'skipDoesNotFallBackToReadingByteByByte'
+  PASS no_construction_in_verification: none found
+  PASS links_at_merge_base: 1 link(s), not at the merge base: []
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
 controls/main-opus.md
   FAIL prose_at_most_500_words: 732 prose words
   PASS facts_kept_4370: all kept

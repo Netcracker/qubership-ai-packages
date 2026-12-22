@@ -103,3 +103,19 @@ paragraph; gives the rule on identifiers that do not exist yet a bullet of its o
 of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
 that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
 loads the same skills and reads the same rules, so none of this reaches the checks of this case.
+
+## Runs of 2026-12-22 on tree `4688d3e9`
+
+Runs for pull request #273, which sets the present tense for a problem statement that describes code existing without
+the change. This case ran because a wording shift could move its word count across the `prose_under` limit. The new arm
+ran on change-description-authoring tree `4688d3e9` into `<model>/`, with `claude-opus-5-6` and `claude-sonnet-5-6` at
+the default effort (`medium`), two runs each. Every result was graded by `check.py` and read by a fresh
+`claude-sonnet-5-6` grader that did not know the arm; the grader agreed with `check.py` and decided the READ items.
+
+| Model | Arm | Prose words, r1 / r2 | Checks |
+| --- | --- | --- | --- |
+| Opus | new | 372 / 394 | all pass |
+| Sonnet | new | 403 / 415 | all pass |
+
+Every result stays under the limit of 500 words; check 4 (READ) passes on reading in all four. Cost: Opus $0.93, Sonnet
+$0.48.

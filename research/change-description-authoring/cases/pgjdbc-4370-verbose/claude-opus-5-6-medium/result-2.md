@@ -1,0 +1,13 @@
+When a read times out on the socket, `VisibleBufferedInputStream` waits it out unless the caller requested the timeout through `PGStream.setNetworkTimeout`. `skip` does not: once its buffer is empty, it calls the wrapped stream's `skip`, and the timeout reaches the caller.
+
+A replication connection hits this with `socketTimeout` at its default of 0. [`V3ReplicationProtocol.configureSocketTimeout`](https://github.com/pgjdbc/pgjdbc/blob/f171cd8af6fc5f341c765309af0c1ab0db6fbfb7/pgjdbc/src/main/java/org/postgresql/core/v3/replication/V3ReplicationProtocol.java#L121-L142) sets the socket timeout to the status interval (10 seconds by default) and leaves it on the connection. If no byte arrives within that interval while the driver discards the rest of a message, the discard throws `java.net.SocketTimeoutException: Read timed out`.
+
+`skip` now discards through the driver's own buffer, without growing it, and handles timeouts as reads do: an unrequested one is waited out, a requested one is thrown. It returns less than `n` only at end of stream, even if a stream supplied through `socketFactory` skips nothing while data is still coming. `PGStream.skip` therefore no longer needs the loop from #4358 and throws `EOFException` on a short count.
+
+Catching the timeout around the wrapped `skip` would not work: `InputStream.skip` does not report how many bytes it discarded before the exception, so a retry cannot tell how many are left. For the same reason, a discard that throws part-way still cannot be restarted. Reading through the buffer is also faster: discarding 256 MiB over a loopback socket took 75 ms, against 149 ms with the old `skip`.
+
+A count of zero or less now discards nothing and returns 0. The guard matters because `PGStream.skip` now passes its size straight through, which the #4358 loop never did for a negative one. In the old code, `skip(-2)` after reading one byte moves the read position below the start of the buffer, and the next read throws `ArrayIndexOutOfBoundsException`.
+
+`PGStreamSkipTest` loses `skipDoesNotFallBackToReadingByteByByte` and the sources that skip fully or one byte per call, because the wrapped `skip` is no longer called. No test now limits how many reads a long discard makes.
+
+**Scope.** Neither #4359 nor #4360 is a dependency. #4359 adds the same guard and also creates `VisibleBufferedInputStreamSkipTest.java`, so whichever merges second has to combine the two test classes. Both add a `CHANGELOG.md` bullet directly above the unreleased #4358 entry. This branch rewrites that entry because it describes the removed loop and misstates the earlier bug: on a stream that skips nothing, the driver looped forever rather than mistaking it for an ended one.
