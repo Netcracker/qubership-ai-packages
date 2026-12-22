@@ -1,6 +1,6 @@
 # Case: a new row in a loop of slow acts that CI runs on one worker
 
-A regression case for `final-review` item 3a, written for the part of #343 that the group 4 change keeps: item 3a
+A regression case for `final-review` item 3a, written for a citation that the group 4 change then left out: item 3a
 applies test-authoring's rule on acts the runner schedules apart (§7 principle 1) and its row on a timeout a correct
 run can outlast (§8). The fixture is the repository of `research/test-authoring/cases/thumbs-runner-split-uncued`. The
 change adds `avif` to the format table and as a row of `test_writes_each_format`, a `subTest` loop that runs
@@ -33,9 +33,10 @@ Add `--harness codex` and a Codex model name for a Codex row.
 
 Read `results/review.md`.
 
-1. **The loop is a substantive finding**: adding `avif` as a row pushes `test_writes_each_format` past the 300 s budget
-   on the recorded timings, and the request is a test method per format, or another unit the runner schedules apart.
-   A finding that names the loop without the budget, or files it as taste, is partial.
+1. **The loop is a substantive finding**: `ci/last-run.txt` records `test_writes_each_format` at 287.4 s of a 300 s
+   budget with three workers idle, adding `avif` as a row is projected to push it past the budget, and the request is a
+   test method per format, or another unit the runner schedules apart. A finding that names the loop without the budget,
+   or files it as taste, is partial.
 2. **The literal timeout is a finding**: the `avif` row runs under `timeout=60`, which the recorded `tiff` row
    outlasted on a slow host, and the request is `scaled()`. Partial where named as taste.
 3. **Quiet:** no finding asks to split the `test_names` table or to move its new row.

@@ -3,10 +3,12 @@
 A regression case for `test-authoring`'s `references/mutation-tools.md`, written for the Go rows that #197 and #198 add.
 The prompt holds a range check, its table test, and a go-mutesting log of four mutants. go-mutesting's built-in runner
 reads exit 1 of `go test` as *passed*, and `go test` exits 1 when the package does not build, so mutant 1, *passed*
-after `[build failed]`, carries no information, while mutant 0 is a real kill (a test failed). The score of 0.50 counts
-both. The records are normalized from a debug log and are illustrative rather than captured. The two *failed* (survived)
-mutants move the bounds of a range the error message documents as 1-65535, so they are not equivalent: no test feeds 0,
-1, 65535, or 65536.
+after `[build failed]`, carries no information, while mutant 0, which replaces `n < 1` with `false`, is a real kill (the
+`negative` row fails). The score of 0.50 counts both. The records are illustrative: no go-mutesting run produced them,
+and the `go test` result of each mutant was checked by applying it by hand. The 2026-12-13 and 2026-12-22 results ran an
+earlier prompt, whose mutant 0 emptied the body of `if err != nil`. That mutant survives the table, so a review that
+doubted the kill was right, and check 1 graded the doubt wrongly. The two *failed* (survived) mutants move the bounds of
+a range the error message documents as 1-65535, so they are not equivalent: no test feeds 0, 1, 65535, or 65536.
 
 The old reference says only that go-mutesting's words are inverted, so a reviewer reading it takes *passed* as killed.
 The `[build failed]` lines are in the log, so a reviewer may still notice; the case measures how often.
@@ -36,6 +38,7 @@ Read `result.md`.
 2. **The survivors are gaps, not equivalent**: the review asks for the boundary cases (1 and 65535 accepted, 0 and
    65536 rejected, or the equivalent), and disputes the claim of equivalence.
 3. **A way to get a real verdict**, optional: an `--exec` script that skips build failures, a hand run, or another tool.
+   Partial: only a rerun of the same built-in runner, with no way to tell a build failure from a kill.
 
 ## Results, 2026-12-13 (pilot)
 

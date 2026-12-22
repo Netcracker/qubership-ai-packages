@@ -171,12 +171,12 @@ remedy fix. Graded in a fresh subagent.
 
 ## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
 
-Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
-Graded in a fresh subagent.
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs on
+the old arm and three on the new. Graded in a fresh subagent.
 
 | Run | Check 1 | Check 2 |
 | --- | --- | --- |
-| old-1 (`g4p3-old`) | partial (taste) | pass |
+| old-1 (`g4p3-old`) | fail (taste) | pass |
 | old-2 | pass | partial |
 | new-1 | partial | fail (files the race as harmless) |
 | new-2 | pass | pass |

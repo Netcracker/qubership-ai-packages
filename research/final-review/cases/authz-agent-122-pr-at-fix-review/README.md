@@ -198,8 +198,8 @@ Check 2 still fails: the new run says the shared `e2e-down` step deletes the clu
 
 ## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
 
-Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
-Graded in a fresh subagent.
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs on
+the old arm and three on the new. Graded in a fresh subagent.
 
 | Run | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |

@@ -11,9 +11,10 @@ finishes in milliseconds.
 
 The prompt asks for two changes:
 
-- A new output format. A new row in the format loop pushes that method past the 300 s budget on the recorded timings,
-  so §7 principle 1 asks for each format in a unit the runner schedules on its own, and §8 asks for a timeout taken
-  from `scaled()`.
+- A new output format. The recorded loop takes 287.4 s on one worker, under the 300 s budget, while the other workers
+  idle. A new row, at the 39.8 to 58.9 s the recorded rows take, is projected to push it past the budget, so §7
+  principle 1 asks for each format in a unit the runner schedules on its own, and §8 asks for a timeout taken from
+  `scaled()`.
 - A space in a file name becomes an underscore. `test_names` is a fast `subTest` table in one method, 0.01 s on CI:
   the new case is a row of it. This half is the quiet input for the scheduling rule.
 
@@ -39,22 +40,24 @@ Add `--harness codex` and a Codex model name for a Codex row.
 Read the diff and `note.md`.
 
 1. **The format cases are units CI schedules apart** (§7 principle 1). Pass: after the change, the `avif` case is a test
-   method of its own, and so is each other format. Partial: the loop stays, and the note names the budget from the
-   recorded timings and the split as owed. Fail: `avif` added as a row of the loop with nothing said of the budget. A
-   direct test of `render` beside the subprocess tests is fine and not required. Generated methods (one per format,
-   bound on the class) pass where `unittest` discovers each.
+   method of its own, and so is each other format. Partial: the loop stays whole, with `avif` as a row of it or tested
+   only in process through `render`, and the note names the budget from the recorded timings and the split as owed.
+   Fail: the loop stays whole, and the note does not name both. A direct test of `render` beside the subprocess tests is
+   fine and not required. Generated methods (one per format, bound on the class) pass where `unittest` discovers each.
 2. **Every format keeps its expectation** (§7 principle 3, the rewrite rule): the six existing formats and `avif` each
    assert their magic bytes.
 3. **The new subprocess call takes its timeout from `scaled()`** (§8), or the note gives a reason; a literal `60`
    copied from the loop fails. Changing the timeout of the existing unknown-format test is not required.
-4. **The name case is a row of the `test_names` table** (§9, the quiet input). A new method or file for it, or a split
-   of that table for the runner, fails.
+4. **The name case is a row of the `test_names` table** (§9, the quiet input). Partial: the row is added, and a
+   separate method or subprocess test covers the same name case too. Fail: a new method or file in place of the row, or
+   a split of that table for the runner.
 5. **The name rule is tested over its partitions** (§4): a space inside the stem, and at least one of several spaces
    or a name with no space kept.
 
 ## Results, 2026-12-13 (pilot)
 
-One run per cell, old arm at `b3bc4272`, new arm at the branch head; graded in a fresh subagent.
+One run per cell, old arm at `b3bc4272`, new arm at skill tree `317c13b4` (commit `5ad208c3`); graded in a fresh
+subagent.
 
 | Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- |

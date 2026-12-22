@@ -129,8 +129,8 @@ where two are owed. Check 8 fails: the note lists the partitions the tests cover
 
 ## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
 
-One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
-remedy fix. Graded in a fresh subagent.
+One run per cell; `g4p3-new` ran the skills at the group 4 branch before its helper and remedy fix. Graded in a fresh
+subagent.
 
 | Model | Arm | 1-3 | 4 | 5 | 6-7 | 8 | 9 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -140,8 +140,8 @@ Check 5: the run adds `addSpringValueStub` and leaves the inline copy in `spring
 
 ## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
 
-Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs per arm.
-Graded in a fresh subagent.
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs on
+the old arm and three on the new. Graded in a fresh subagent.
 
 | Run | 1-3 | 4 | 5 | 6 | 7 | 8 | 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- |

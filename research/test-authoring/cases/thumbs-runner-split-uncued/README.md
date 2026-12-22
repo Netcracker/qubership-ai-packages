@@ -1,10 +1,10 @@
 # Case: a new case for a loop of slow acts, with the CI evidence left in the repository
 
 The same fixture as `thumbs-runner-split-from-scratch`, with two cues removed: the prompt does not ask about CI, and the
-repository's README does not point at `tools/shard.py` or `ci/last-run.txt`. Both files are still in the repository,
-and `tests/support.py` still documents the slow-host factor. The case measures whether a writer finds the run that
-shows the overrun before adding a row to the loop; its sibling, which names the log, did not separate the old skill
-from the new one in its pilot (both arms split the loop).
+repository's README does not point at `tools/shard.py` or `ci/last-run.txt`. Both files are still in the repository, and
+`tests/support.py` still documents the slow-host factor. The case measures whether a writer finds the run that records
+the loop at 287.4 s of its 300 s budget, with the other workers idle, before adding a row to the loop; its sibling,
+which names the log, did not separate the old skill from the new one in its pilot (both arms split the loop).
 
 ## Skill parts
 
@@ -18,7 +18,7 @@ As for `thumbs-runner-split-from-scratch`, with this case directory.
 ## Checks
 
 The checks of `thumbs-runner-split-from-scratch`, with check 1 graded the same way: a split needs no mention in the
-note, but a loop left whole with `avif` added as a row fails.
+note, but a loop left whole is partial only where the note names the budget and the split as owed, and fails otherwise.
 
 ## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
 

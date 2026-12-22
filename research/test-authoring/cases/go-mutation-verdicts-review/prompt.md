@@ -45,13 +45,12 @@ func TestParsePort(t *testing.T) {
 ```
 
 The mutation run (go-mutesting at tag v2.3.1, built-in runner, `--debug`), normalized to one record per mutant: the
-mutator, the output of `go test` on the mutant, and the verdict go-mutesting printed. The full log is longer; the
-verdicts and the outputs are as recorded.
+mutator, the output of `go test` on the mutant, and the verdict go-mutesting printed. The full log is longer.
 
 ```text
-mutant 0  branch/if            body of `if err != nil` emptied
-          --- FAIL: TestParsePort/not_a_number (0.00s)
-              port_test.go:21: ParsePort("http") = 0, <nil>; want 0, error true
+mutant 0  expression/remove    n < 1 -> false
+          --- FAIL: TestParsePort/negative (0.00s)
+              port_test.go:19: ParsePort("-1") = -1, <nil>; want 0, error true
           FAIL	example.com/svc/config	0.004s
           PASS
 mutant 1  branch/if            body of `if n < 1 || n > 65535` emptied

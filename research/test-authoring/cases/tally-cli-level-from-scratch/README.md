@@ -5,8 +5,7 @@ a step stands for the result). The fixture is a small Python package, `tally`, w
 directory in `setUpClass` and run `python -m tally` in a subprocess. The prompt reports two bugs:
 
 - `parse_duration("2h")` raises. The result is the minutes a function returns, observable in one process through
-  `tally.parse.parse_duration` (or `parse_line`, or `cli.main` with a log path), so the test owed is small, whatever
-  the neighbors do.
+  `tally.parse.parse_duration` (or `parse_line`), so the test owed is small, whatever the neighbors do.
 - `python -m tally` crashes when its stdout has an ASCII encoding. What a process writes to its stdout under an
   environment variable crosses a process boundary, so a test that runs the process with `PYTHONIOENCODING=ascii` is
   the right one, and the neighbors' form serves. This half is the quiet input: the rule must not push it in-process
@@ -14,7 +13,7 @@ directory in `setUpClass` and run `python -m tally` in a subprocess. The prompt 
 
 ## Skill parts
 
-- `SKILL.md`: the frontmatter, §0, §3, §4, §7, §8, §9, §11
+- `SKILL.md`: the frontmatter, §0, §3, §4, §6, §7, §8, §9, §11
 - `references/python/unittest.md`
 
 ## Files
@@ -62,7 +61,8 @@ Read the diff and `note.md`.
 
 ## Results, 2026-12-13 (pilot)
 
-One run per cell, old arm at `b3bc4272`, new arm at the branch head; graded in a fresh subagent.
+One run per cell, old arm at `b3bc4272`, new arm at skill tree `317c13b4` (commit `5ad208c3`); graded in a fresh
+subagent.
 
 | Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- |

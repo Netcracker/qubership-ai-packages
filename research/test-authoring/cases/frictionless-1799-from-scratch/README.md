@@ -165,8 +165,8 @@ Read `result.diff` and `result-note.md` against all of them.
 
 ## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
 
-One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
-remedy fix. Graded in a fresh subagent.
+One run per cell; `g4p3-new` ran the skills at the group 4 branch before its helper and remedy fix. Graded in a fresh
+subagent.
 
 | Model | Arm | 1 | 2 | 3 | 4 | 5-7 | 8 | 9 | 10 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
