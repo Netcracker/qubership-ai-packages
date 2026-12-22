@@ -1,0 +1,41 @@
+on the fix (build.sh exited with 0):
+  203 tests ran, 0 failed
+on the base (build.sh exited with 1):
+  203 tests ran, 37 failed
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[extra label-equal]
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[missing label-exact]
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[missing label-equal]
+    test_validate.test_package_validate_with_schema_issue_348
+    test_validate_schema.test_resource_validate_schema_extra_label_is_reported_once
+    test_validate_schema.test_resource_validate_less_actual_fields_with_required_constraint_issue_950
+    test_validate_schema.test_resource_validate_fields_match_extra_label[exact-expected0]
+    test_validate_schema.test_resource_validate_fields_match_missing_field[exact-expected0]
+    test_validate_schema.test_resource_validate_exact_measures_rows_against_the_labels[extra label]
+    test_validate_schema.test_resource_validate_exact_measures_rows_against_the_labels[missing label]
+    test_validate_schema.test_resource_validate_exact_extra_label_may_repeat[a declared field]
+    test_validate_schema.test_resource_validate_exact_extra_label_may_repeat[a declared field whose numbered name is declared too]
+    test_validate_schema.test_resource_validate_exact_extra_label_may_repeat[another blank label]
+    test_validate_schema.test_resource_validate_fields_match_without_a_header_row[equal]
+    test_validate_schema.test_resource_validate_fields_match_without_a_header_row[subset]
+    test_validate_schema.test_resource_validate_fields_match_without_a_header_row[superset]
+    test_validate_schema.test_resource_validate_fields_match_without_a_header_row[partial]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[unique on the absent field-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[unique on the absent field-equal]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[unique on a present field-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[primary key on the absent field-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[primary key partly on the absent field-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[primary key partly on the absent field, ignoring header case-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[primary key partly on the absent field, ignoring header case-equal]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[primary key on present fields-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[foreign key on the absent field-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[foreign key on the absent field-equal]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[foreign key partly on the absent field-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[foreign key partly on the absent field-equal]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[foreign key on a present field-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[foreign key on a present field after one on the absent field-exact]
+    test_validate_schema.test_resource_validate_integrity_is_checked_only_on_present_fields[foreign key on a present field after one on the absent field-equal]
+    test_validate_schema.test_resource_exact_reads_one_cell_per_label[extra label]
+    test_validate_schema.test_resource_exact_reads_one_cell_per_label[missing label]
+    test_header.test_get_expected_fields[exact: extra labels get a default any-typed field]
+    test_header.test_get_expected_fields[exact: fields beyond the labels are dropped]
+    test_header.test_get_expected_fields_default_field_is_any_typed[exact]
