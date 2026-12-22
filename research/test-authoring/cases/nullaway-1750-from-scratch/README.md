@@ -152,3 +152,21 @@ the old arm and three on the new. Graded in a fresh subagent.
 
 Check 5 fails on both old runs and passes on both new runs: the existing test now reaches the stub through the
 helper. (`g4p3-new`, which failed it, ran the tree before the helper rule moved.)
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.5 | pass | pass | pass | pass | fail | fail | pass | fail | pass | 1.19 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.5 | pass | pass | pass | pass | fail | fail | pass | fail | pass | 0.89 |
+| Sonnet 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | fail | pass | 0.65 |
+| Sonnet 5.6 | `mx-new-1` | `315dd2ba` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | fail | pass | 0.56 |
+
+On Opus both arms fail checks 5, 6, and 8 alike: the new helper takes the fields as one string. On Sonnet both arms pass
+check 5 and fail check 8, a list of partitions in the closing message. The helper rule of §9 is not separated on the 5.6
+models.

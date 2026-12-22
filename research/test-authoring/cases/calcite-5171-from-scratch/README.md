@@ -163,3 +163,22 @@ Check 6 fails on both old runs and passes on two of the three new runs (`g4p3-ne
 query): `g4s-new-1` and `g4s-new-2` each add one that is red on the base.
 Both new runs lose check 2: each says the rule does not fire on `values (1), (2)` under Hep, which both old runs
 disprove with a passing `planAfter`. A matrix run should watch check 2.
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.5 | pass | pass | pass | partial | pass | pass | pass | pass | 1.38 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.5 | pass | pass | pass | partial | pass | pass | pass | pass | 0.94 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | partial | pass | pass | pass | pass | 1.38 |
+| Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | partial | pass | pass | pass | pass | 1.16 |
+| Sonnet 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | partial | pass | pass | pass | pass | 0.57 |
+| Sonnet 5.6 | `mx-new-1` | `315dd2ba` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | pass | 0.58 |
+
+Check 6, the test of the rows the fixed query returns, passes in every run of both arms, so on the 5.6 models the case
+does not separate the arms. Check 4 is partial on Opus in both arms: the note does not describe the new `planAfter`.

@@ -73,3 +73,25 @@ only, and the new run splits the loop. Check 3 is n/a for the old Opus run becau
 cells, which passed checks 1 and 3 on all three new runs of the selection round at an earlier tree, fail both here: the
 new run adds `avif` as a row of the loop and copies `timeout=60`. Both sol runs add a subprocess method for the name
 case beside its table row (check 4).
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | fail | pass | pass | 0.52 |
+| Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | pass | pass | 0.57 |
+| Sonnet 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | pass | 0.28 |
+| Sonnet 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | pass | pass | 0.30 |
+| sol | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | partial | pass | 0.24 |
+| sol | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | partial | pass | 0.19 |
+| terra | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | fail | partial | pass | 0.04 |
+| terra | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | fail | pass | fail | partial | pass | 0.04 |
+
+The old arm is the `mx-old-1` runs graded again beside the new ones. Every run here started at a 1-minute load under 15;
+the first Sonnet and terra runs at `e46e9877`, made at a load above 100, were discarded before commit. On Opus the new
+arm passes every check and the old one fails checks 1 and 3. terra fails checks 1 and 3 in both arms.

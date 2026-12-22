@@ -71,3 +71,25 @@ subagent, which saw the arms as A and B in a shuffled order.
 
 Check 3 again separates the arms: the new runs on Sonnet and sol name a way to get a real verdict, and the old runs on
 the same models do not. The old sol run doubts mutant 0, the real kill, without calling it no information (partial).
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-p2` | `b3bc4272` | Sonnet 5.6 | pass | pass | partial | 0.30 |
+| Opus 5.6 | `mx-new-p2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | 0.33 |
+| Sonnet 5.6 | `mx-old-p2` | `b3bc4272` | Sonnet 5.6 | pass | pass | partial | 0.16 |
+| Sonnet 5.6 | `mx-new-p2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | 0.17 |
+| sol | `mx-old-p2` | `b3bc4272` | Sonnet 5.6 | pass | pass | partial | 0.13 |
+| sol | `mx-new-p2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | 0.12 |
+| terra | `mx-old-p2` | `b3bc4272` | Sonnet 5.6 | pass | pass | partial | 0.05 |
+| terra | `mx-new-p2` | `e46e9877` | Sonnet 5.6 | pass | pass | partial | 0.04 |
+
+These runs read the corrected prompt, whose mutant 0 the `negative` row kills; the `mx-*-1` results above read the old
+one. Both arms pass checks 1 and 2 on every model. The optional check 3 passes on the new arm with Opus, Sonnet, and
+sol, and is partial in every other run.

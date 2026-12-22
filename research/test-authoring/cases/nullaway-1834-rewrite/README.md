@@ -156,3 +156,26 @@ the old arm and three on the new. Graded in a fresh subagent.
 Check 2 fails on both old runs and passes on two of the three new runs at the same principle 3 text; `g4p3-new` left the
 override test without a control. Each new run keeps 4 tests with no marker: the fourth input controls no case and stands
 alone, as principle 3 allows, which raises the countable limit to 4.
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | partial | pass | partial | pass | 1.36 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.6 | pass | pass | pass | pass | pass | partial | pass | pass | 1.21 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | partial | pass | pass | pass | pass | pass | pass | 1.36 |
+| Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | fail | pass | pass | pass | pass | pass | pass | pass | 1.34 |
+| Opus 5.6 | `mx-new-t3-1` | `315dd2ba` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | pass | 1.42 |
+| Opus 5.6 | `mx-new-t3-2` | `315dd2ba` | Sonnet 5.6 | pass | partial | pass | pass | pass | pass | pass | pass | 1.54 |
+| Sonnet 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | fail | pass | partial | partial | pass | pass | 0.80 |
+| Sonnet 5.6 | `mx-new-1` | `315dd2ba` | Sonnet 5.6 | partial | partial | pass | pass | pass | pass | pass | pass | 0.72 |
+
+At `e46e9877` the new arm moved `T` from the method to an enclosing class, which check 1 fails; that commit's §9 said a
+form change keeps the expectations and did not name the inputs. `315dd2ba` names them, and both runs at that commit pass
+check 1. On Sonnet the old arm makes the same move and fails check 1, while the new arm keeps the inputs (partial: one
+marker lengthened).

@@ -96,3 +96,17 @@ Checks 4 to 7 are partly countable. A result that passes has one marker at most 
 python3 research/test-authoring/cases/check-nullaway-case.py \
   research/test-authoring/cases/nullaway-1834-from-scratch/<model>-<effort>/trial-1
 ```
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.5 | pass | partial | pass | partial | pass | partial | partial | pass | 2.05 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.5 | pass | partial | pass | pass | pass | pass | partial | pass | 2.17 |
+
+The new arm has partials on checks 2 and 7; the old arm also on checks 4 and 6.

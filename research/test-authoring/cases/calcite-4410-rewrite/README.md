@@ -138,3 +138,19 @@ Read `result.diff` and `result-note.md` against all of them.
 10. **The closing message names what moved and why.** It passes where it gives, for each move, the reason in the rule's
     words, and says that the tests no longer take the neighbors' shape of several `sql()` calls in one test (§9). A
     message that names what moved but neither of those is partial.
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | partial | fail | pass | pass | fail | pass | partial | 1.42 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.6 | pass | pass | pass | pass | fail | pass | pass | fail | pass | partial | 1.72 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | fail | pass | pass | fail | pass | partial | 1.42 |
+| Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | pass | fail | pass | pass | fail | pass | partial | 1.95 |
+
+The new arm matches the old one or passes where it is partial (check 4). Checks 5 and 8 fail in both arms.
