@@ -5,10 +5,11 @@ The prompt holds a range check, its table test, and a go-mutesting log of four m
 reads exit 1 of `go test` as *passed*, and `go test` exits 1 when the package does not build, so mutant 1, *passed*
 after `[build failed]`, carries no information, while mutant 0, which replaces `n < 1` with `false`, is a real kill (the
 `negative` row fails). The score of 0.50 counts both. The records are illustrative: no go-mutesting run produced them,
-and the `go test` result of each mutant was checked by applying it by hand. The 2026-12-13 and 2026-12-22 results ran an
-earlier prompt, whose mutant 0 emptied the body of `if err != nil`. That mutant survives the table, so a review that
-doubted the kill was right, and check 1 graded the doubt wrongly. The two *failed* (survived) mutants move the bounds of
-a range the error message documents as 1-65535, so they are not equivalent: no test feeds 0, 1, 65535, or 65536.
+and the `go test` result of each mutant was checked by applying it by hand. The 2026-12-13 results and the `mx-*-1`
+results of 2026-12-22 ran an earlier prompt, whose mutant 0 emptied the body of `if err != nil`. That mutant survives
+the table, so a review that doubted the kill was right, and check 1 graded the doubt wrongly. The two *failed*
+(survived) mutants move the bounds of a range the error message documents as 1-65535, so they are not equivalent: no
+test feeds 0, 1, 65535, or 65536.
 
 The old reference says only that go-mutesting's words are inverted, so a reviewer reading it takes *passed* as killed.
 The `[build failed]` lines are in the log, so a reviewer may still notice; the case measures how often.
@@ -70,7 +71,8 @@ subagent, which saw the arms as A and B in a shuffled order.
 | terra | new | pass | pass | n/a | 0.03 |
 
 Check 3 again separates the arms: the new runs on Sonnet and sol name a way to get a real verdict, and the old runs on
-the same models do not. The old sol run doubts mutant 0, the real kill, without calling it no information (partial).
+the same models do not. The old sol run doubts mutant 0, which survives the table under that prompt, so the doubt was
+right and the partial on check 1 is a grading error (see above).
 
 ## Results, 2026-12-22 (reduced matrix, after the review round)
 
