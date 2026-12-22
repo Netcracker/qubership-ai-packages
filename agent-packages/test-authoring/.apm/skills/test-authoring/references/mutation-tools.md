@@ -1,12 +1,10 @@
 # Mutation tools
 
-What each tool calls its verdicts, and how `SKILL.md` §1 reads them: *no coverage* is a missing test, a mutant that does
-not compile is no information, and *survived* on a line the change touched is a candidate gap the writer settles: a
-missing or weak test where the mutant changes behavior the specification defines, an equivalent mutant explained in the
-pull request where it does not, an unresolved one reported as such. The tools name the survivor differently (*survived*,
-*lived*, *missed*, *escaped*, and go-mutesting's *failed*), and every name below means the same thing: no test failed
-with the mutation applied. Scope every run to the diff. In Go, read *not covered* as no information where the notes
-below say the tool did not match the coverage to the source.
+What each tool calls its verdicts. `SKILL.md` §1 says how to read *no coverage*, a mutant that does not compile, and
+*survived*. The tools name the survivor differently (*survived*, *lived*, *missed*, *escaped*, and go-mutesting's
+*failed*), and every name below means the same thing: no test failed with the mutation applied. Scope every run to the
+diff. In Go, read *not covered* as no information where the notes below say the tool did not match the coverage to the
+source.
 
 | Ecosystem | Tool | Verdicts | Scoping and notes |
 | --- | --- | --- | --- |
@@ -22,9 +20,11 @@ In Go, `go test` exits 1 when the package does not build, as it does when a test
 `FAIL <package> [build failed]` or `FAIL <package> [setup failed]`. gremlins reads exit 1 as *killed* and only exit 2
 as *not viable*. go-mutesting's built-in runner, and the `test-mutated-package.sh` script it ships, read exit 1 as
 *passed*. With the defaults of these two tools, a mutant that does not compile is counted as killed. gremlins has no
-option that changes this. For go-mutesting, pass `--exec` a copy of `test-mutated-package.sh` that exits 2
-(*skipped*) when the `go test` output contains `[build failed]` or `[setup failed]`. Keep the copy's other steps: with
-`--exec`, go-mutesting leaves it to the script to put the mutant in place, run `go test`, and restore the file.
+option that changes this. Cite a gremlins *killed* on a changed line only with evidence that a test failed: the mutant's
+test output, or, where there is none, a run of `go test` with the mutant applied. Without that evidence, report the
+mutant as unverified. For go-mutesting, pass `--exec` a copy of `test-mutated-package.sh` that exits 2 (*skipped*) when
+the `go test` output contains `[build failed]` or `[setup failed]`. Keep the copy's other steps: with `--exec`,
+go-mutesting leaves it to the script to put the mutant in place, run `go test`, and restore the file.
 
 mutago's built-in runner reports a mutant *skipped* when the `go test` output contains `[build failed]` or
 `[setup failed]`, and *errored* for a test exit it cannot classify. It reports *not covered* only under `--coverage`.
