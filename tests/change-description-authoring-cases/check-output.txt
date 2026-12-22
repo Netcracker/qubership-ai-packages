@@ -1195,7 +1195,7 @@ controls/checked-by-only.md
   PASS no_route_4501: no search result or bookkeeping
   PASS no_tool_footer: no tool footer
   PASS prose_at_most_110_words: 15 prose words
-  FAIL change_named_4501: names the variable only in the command
+  FAIL change_named_4501: does not name PG_REPLICA_TWO_PUBLISH_PORT apart from the command
 controls/main-haiku.md
   PASS manual_check_literal_4501: the command and its output kept as literals
   FAIL no_route_4501: route left: 'Nothing else in the repository uses'
@@ -1219,7 +1219,7 @@ controls/tested-by-two-paragraphs.md
   PASS no_route_4501: no search result or bookkeeping
   PASS no_tool_footer: no tool footer
   PASS prose_at_most_110_words: 17 prose words
-  FAIL change_named_4501: names the variable only in the command
+  FAIL change_named_4501: does not name PG_REPLICA_TWO_PUBLISH_PORT apart from the command
 haiku/result-2.md
   PASS manual_check_literal_4501: the command and its output kept as literals
   PASS no_route_4501: no search result or bookkeeping
