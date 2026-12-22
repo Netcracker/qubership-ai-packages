@@ -4,6 +4,7 @@ the section on recurring families, the retest line, empty fields, evidence links
 and the exit status for a file it cannot render."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,6 +47,7 @@ def review(findings, **extra):
 class RenderLedgerTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
 
     def run_script(self, data):
         src = os.path.join(self.dir, "review.json")
@@ -67,6 +69,11 @@ class RenderLedgerTest(unittest.TestCase):
         self.assertEqual(["### F1 major: title F1 (tests)", "### F2 minor: title F2 (tests)",
                           "### F10 minor: title F10 (tests)"], self.headings(data, "### "))
 
+    def test_findings_are_ordered_by_severity_before_the_number_in_their_id(self):
+        data = review([finding("F1", "nit"), finding("F2", "minor"), finding("F3", "major")])
+        self.assertEqual(["### F3 major: title F3 (tests)", "### F2 minor: title F2 (tests)",
+                          "### F1 nit: title F1 (tests)"], self.headings(data, "### "))
+
     def test_groups_are_ordered_by_their_highest_severity_with_unclassed_findings_as_a_group(self):
         data = review([finding("F1", "major"), finding("F2", "nit", cls="C1"), finding("F3", "minor", cls="C2")],
                       classes=[{"id": "C1", "title": "nits"}, {"id": "C2", "title": "minors"}])
@@ -75,29 +82,34 @@ class RenderLedgerTest(unittest.TestCase):
 
     def test_a_branch_request_is_held_while_a_code_finding_is_open(self):
         data = review([finding("F1", "minor"), finding("F2", "nit", gate="code_settled")])
-        self.assertEqual(["## Findings without a class", "## Held until the code is settled"],
-                         self.headings(data, "## "))
+        self.assertEqual(["## Findings without a class", "### F1 minor: title F1 (tests)",
+                          "## Held until the code is settled", "### F2 nit: title F2 (tests)"],
+                         self.headings(data, "##"))
 
     def test_a_branch_request_is_not_held_when_only_nits_remain(self):
         data = review([finding("F1", "nit"), finding("F2", "nit", gate="code_settled")])
-        self.assertEqual(["## Findings without a class"], self.headings(data, "## "))
+        self.assertEqual(["## Findings without a class", "### F1 nit: title F1 (tests)",
+                          "### F2 nit: title F2 (tests)"], self.headings(data, "##"))
 
     def test_an_unaccepted_fix_continued_as_a_nit_does_not_hold_a_branch_request(self):
         data = review([finding("F1", "nit"), finding("F2", "nit", gate="code_settled")], previous_findings=[{
             "thread_url": "https://example.test/t/1", "status": "fix_not_accepted", "reason": "still there.",
             "finding_id": "F1"}])
-        self.assertEqual(["## Findings without a class", "## Previous findings"], self.headings(data, "## "))
+        self.assertEqual(["## Findings without a class", "### F1 nit: title F1 (tests)",
+                          "### F2 nit: title F2 (tests)", "## Previous findings"], self.headings(data, "##"))
 
     def test_an_unaccepted_fix_without_a_finding_holds_a_branch_request(self):
         data = review([finding("F2", "nit", gate="code_settled")], previous_findings=[{
             "thread_url": "https://example.test/t/1", "status": "fix_not_accepted", "reason": "still there."}])
-        self.assertEqual(["## Held until the code is settled", "## Previous findings"], self.headings(data, "## "))
+        self.assertEqual(["## Held until the code is settled", "### F2 nit: title F2 (tests)", "## Previous findings"],
+                         self.headings(data, "##"))
 
     def test_an_unaccepted_fix_naming_a_finding_not_in_the_file_holds_a_branch_request(self):
         data = review([finding("F2", "nit", gate="code_settled")], previous_findings=[{
             "thread_url": "https://example.test/t/1", "status": "fix_not_accepted", "reason": "still there.",
             "finding_id": "F9"}])
-        self.assertEqual(["## Held until the code is settled", "## Previous findings"], self.headings(data, "## "))
+        self.assertEqual(["## Held until the code is settled", "### F2 nit: title F2 (tests)", "## Previous findings"],
+                         self.headings(data, "##"))
 
     def test_a_previous_finding_keeps_its_replies_and_follow_up(self):
         data = review([], result="approve", previous_findings=[{
@@ -137,11 +149,15 @@ class RenderLedgerTest(unittest.TestCase):
     def test_an_older_defect_left_to_a_follow_up_does_not_hold_a_branch_request(self):
         data = review([older("F1", "major", "follow_up"), stacked("F2", "major"),
                        finding("F3", "nit", gate="code_settled")])
-        self.assertNotIn("## Held until the code is settled", self.ledger(data))
+        self.assertEqual(["## Findings without a class", "### F3 nit: title F3 (tests)", "## Older than this change",
+                          "### F1 major, pre-existing: title F1 (tests)", "## Made by other requests",
+                          "### F2 major: title F2 (tests)"], self.headings(data, "##"))
 
     def test_an_older_defect_proposed_for_this_change_holds_a_branch_request(self):
         data = review([older("F1", "minor", "extend_scope"), finding("F2", "nit", gate="code_settled")])
-        self.assertIn("## Held until the code is settled", self.ledger(data))
+        self.assertEqual(["## Findings without a class", "### F1 minor, pre-existing: title F1 (tests)",
+                          "## Held until the code is settled", "### F2 nit: title F2 (tests)"],
+                         self.headings(data, "##"))
 
     def test_a_branch_request_the_change_did_not_make_is_rendered_once(self):
         data = review([finding("F1", "minor"), stacked("F2", "nit", gate="code_settled")])
@@ -201,6 +217,18 @@ class RenderLedgerTest(unittest.TestCase):
         self.assertEqual(["  - fact: requests 2.32 drops the header on redirect "
                           "https://example.test/requests/blob/v2.32.0/sessions.py#L310",
                           "  - fact: app/client.py:40 passes the token as a header"], lines[start + 1:start + 3])
+
+    def test_a_reproducer_holding_a_code_block_is_fenced_with_more_backticks_than_it_holds(self):
+        data = review([finding("F1", "minor",
+                               reproducer={"language": "markdown", "code": "Run:\n```bash\nmake\n```"})])
+        self.assertIn("- Reproducer:\n\n  ````markdown\n  Run:\n  ```bash\n  make\n  ```\n  ````\n\n",
+                      self.ledger(data))
+
+    def test_a_suggestion_holding_a_code_block_is_fenced_with_more_backticks_than_it_holds(self):
+        location = {"path": "README.md", "side": "new", "start_line": 3, "in_diff": True}
+        data = review([finding("F1", "nit", location=location, suggestion="````text\nout\n````")])
+        self.assertIn("- Suggestion:\n\n  `````markdown\n  ````text\n  out\n  ````\n  `````\n",
+                      self.ledger(data))
 
     def test_an_empty_suggestion_deletes_the_lines_and_is_printed_as_an_empty_block(self):
         location = {"path": "src/a.unknown", "side": "new", "start_line": 3, "in_diff": True}
@@ -274,16 +302,18 @@ class RenderLedgerTest(unittest.TestCase):
         fam = family(rounds=[{"head": "hhhhhhhhhhhh", "members": ["F4"]}], recurring=False)
         self.assertNotIn("Recurring defects", self.ledger(review([finding("F4", "major")], families=[fam])))
 
-    def test_the_site_table_is_the_one_of_the_reviewed_head_with_pipes_escaped(self):
+    def test_the_site_table_is_the_one_of_the_reviewed_head_with_each_symbol_kept_in_its_cell(self):
         data = review([finding("F4", "major")], revision={"base": "b", "head": "hhhhhhhhhhhh"}, families=[family(rounds=[
             {"head": "aaaaaaaaaaaa", "members": [], "site_verdicts": [{"symbol": "Old.site", "verdict": "wrong"}]},
             {"head": "hhhhhhhhhhhh", "members": ["F4"], "site_verdicts": [
                 {"symbol": "Keys.reload", "location": "keys.go:40", "verdict": "wrong", "finding_id": "F4"},
-                {"symbol": "a|b", "location": "keys.go:12", "verdict": "right"}]}])])
-        self.assertEqual(["Sites at hhhhhhhhh: 1 of 2 wrong.", "", "| Symbol | Location | Verdict | Finding |",
+                {"symbol": "a|b", "location": "keys.go:12", "verdict": "right"},
+                {"symbol": "Spec.`reloads keys`", "location": "SpecTest.kt:7", "verdict": "right"}]}])])
+        self.assertEqual(["Sites at hhhhhhhhh: 1 of 3 wrong.", "", "| Symbol | Location | Verdict | Finding |",
                           "| --- | --- | --- | --- |", "| `Keys.reload` | keys.go:40 | wrong | F4 |",
-                          "| `a\\|b` | keys.go:12 | right |  |"],
-                         self.section(data, "Sites at", 6))
+                          "| `a\\|b` | keys.go:12 | right |  |",
+                          "| `` Spec.`reloads keys` `` | SpecTest.kt:7 | right |  |"],
+                         self.section(data, "Sites at", 7))
 
     def test_a_family_with_no_entry_for_the_reviewed_head_prints_no_older_site_table(self):
         data = review([], revision={"base": "b", "head": "hhhhhhhhhhhh"}, families=[family(rounds=[

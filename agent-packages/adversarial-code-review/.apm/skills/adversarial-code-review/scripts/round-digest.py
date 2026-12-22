@@ -34,7 +34,13 @@ MENTION = re.compile(r"(?<![\w/])@([A-Za-z0-9][A-Za-z0-9-]*)")
 
 
 def run(*args):
-    return subprocess.run(args, capture_output=True, text=True, check=True).stdout
+    """Return the output of a command, or exit naming the command and quoting its error where it fails."""
+    result = subprocess.run(args, capture_output=True, text=True)
+    if result.returncode:
+        # A GraphQL query is long and adds nothing to the error; its first words name the call.
+        command = " ".join(a if len(a) <= 60 else a[:40] + "..." for a in args)
+        sys.exit(f"round-digest: {command} exited with {result.returncode}: {result.stderr.strip()}")
+    return result.stdout
 
 
 def git(repo, *args):
@@ -186,7 +192,8 @@ def digest(previous, notes, repo, base, head):
         log = git(repo, "log", "--reverse", "--format=%h %s", f"{base}..{head}")
     out += ["## Commits since" if ancestor else "## Commits of the rewritten branch", ""]
     out += [f"- {line}" for line in log.splitlines()] or ["- none"]
-    changed = set(git(repo, "diff", "--name-only", prev_head, head).splitlines())
+    # Without renames, a renamed file is listed under its old path and its new one, as a finding may name either.
+    changed = set(git(repo, "diff", "--name-only", "--no-renames", prev_head, head).splitlines())
     out += ["", f"Files changed since: {len(changed)}.", ""]
 
     threads = {}

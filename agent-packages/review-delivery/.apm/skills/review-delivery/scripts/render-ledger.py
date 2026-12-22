@@ -90,6 +90,18 @@ def fence_language(f):
     return FENCE_LANGUAGES.get(path.rsplit(".", 1)[-1] if "." in path else "", "text")
 
 
+def fence(text):
+    """Return a code fence longer than the longest run of backticks in text, and at least three backticks long."""
+    return "`" * max(3, max(map(len, re.findall("`+", text)), default=0) + 1)
+
+
+def code_span(text):
+    """Return text as a Markdown code span, delimited by more backticks than any run inside it."""
+    ticks = "`" * (max(map(len, re.findall("`+", text)), default=0) + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{ticks}{pad}{text}{pad}{ticks}"
+
+
 def finding(f):
     kind = " (question)" if f["kind"] == "question" else ""
     older = ", pre-existing" if origin(f) == "preexisting" else ""
@@ -104,16 +116,18 @@ def finding(f):
     if f.get("reproducer"):
         # A question's code is a scenario to check, not a failure the review observed.
         label = "To check" if f["kind"] == "question" else "Reproducer"
-        out += [f"- {label}:", "", f"  ```{f['reproducer']['language']}"]
+        ticks = fence(f["reproducer"]["code"])
+        out += [f"- {label}:", "", f"  {ticks}{f['reproducer']['language']}"]
         out += [f"  {line}" if line else "" for line in f["reproducer"]["code"].splitlines()]
-        out += ["  ```", ""]
+        out += [f"  {ticks}", ""]
     if f["proposed_solution"]:
         # A split_out solution has two lines; indent the continuation so Markdown keeps it in the item.
         out.append("- Proposed solution: " + f["proposed_solution"].replace("\n", "\n  "))
     if f.get("suggestion") is not None:
-        out += ["- Suggestion:", "", f"  ```{fence_language(f)}"]
+        ticks = fence(f["suggestion"])
+        out += ["- Suggestion:", "", f"  {ticks}{fence_language(f)}"]
         out += [f"  {line}" if line else "" for line in f["suggestion"].splitlines()]
-        out += ["  ```", ""]
+        out += [f"  {ticks}", ""]
     if f.get("retest"):
         out.append(f"- Retest: {f['retest']}")
     if f.get("prior_thread"):
@@ -273,7 +287,7 @@ def recurring(review):
             wrong = sum(1 for x in sites if x["verdict"] == "wrong")
             out += [f"Sites at {short(head)}: {wrong} of {len(sites)} wrong.", "",
                     "| Symbol | Location | Verdict | Finding |", "| --- | --- | --- | --- |"]
-            out += [f"| {cell('`' + x['symbol'] + '`')} | {cell(x.get('location', ''))} | {x['verdict']} | "
+            out += [f"| {cell(code_span(x['symbol']))} | {cell(x.get('location', ''))} | {x['verdict']} | "
                     f"{x.get('finding_id', '')} |" for x in sites]
             out.append("")
     return out

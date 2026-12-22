@@ -5,9 +5,11 @@ Usage: extract-comments.py --diff-base <base> [--repo <repo>]
 
 <repo> is a checkout at the reviewed head, the current directory by default. Line numbers are at HEAD. Declarations and
 their doc comments come from `sb map` (ast-bro), so only a comment sb attaches to a declaration is printed: a module
-docstring, a Go package comment, a `//` comment above a Java member, and a comment inside a body are not. A changed
-file in which sb finds no declaration, or that HEAD holds as something other than a file, such as a submodule, is
-printed as its diff. Where `sb` is not on PATH, or fails, the whole diff is printed instead, with a note on stderr.
+docstring, a Go package comment, a `//` comment above a Java member, and a comment inside a body are not. A deletion
+just above or just below a comment counts as an edit of it only where the deleted line next to it is a comment line. A
+renamed file is compared with the file it was renamed from. A changed file in which sb finds no declaration, or that
+HEAD holds as something other than a file, such as a submodule, is printed as its diff. Where `sb` is not on PATH, or
+fails, the whole diff is printed instead, with a note on stderr.
 """
 import argparse
 import json
@@ -23,15 +25,85 @@ def git(repo, *args):
     return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=True).stdout
 
 
-def touched_lines(repo, base, path):
-    """Return the HEAD line numbers the change added, and for each deletion-only hunk the two lines around the gap."""
-    # Only the hunk headers are read, and a removed line may be in another encoding than the file at HEAD.
-    diff = git(repo, "diff", "-U0", f"{base}...HEAD", "--", path).decode("utf-8", "replace")
-    touched = set()
-    for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", diff, re.M):
-        start, n = int(m.group(1)), int(m.group(2) or 1)
-        touched.update(range(start, start + n) if n else (start, start + 1))
+# A removed line that opens with one of these is taken for a comment line, whatever the language.
+COMMENT_STARTS = ("//", "/*", "*", "#", "--", '"""', "'''")
+C_ESCAPES = {ord("a"): 7, ord("b"): 8, ord("t"): 9, ord("n"): 10, ord("v"): 11, ord("f"): 12, ord("r"): 13,
+             ord('"'): ord('"'), ord("\\"): ord("\\")}
+
+
+def diff_path(name):
+    """Return the path a `+++ b/<path>` line names, undoing the C-style quoting git applies to an unusual name."""
+    # git ends the line with a tab where the name holds a space, so that patch reads it whole.
+    name = name.rstrip(b"\t")
+    if name.startswith(b'"'):
+        body, out, i = name[1:-1], bytearray(), 0
+        while i < len(body):
+            if body[i] != ord("\\"):
+                out.append(body[i])
+                i += 1
+            elif body[i + 1] in b"01234567":
+                out.append(int(body[i + 1:i + 4], 8))
+                i += 4
+            else:
+                out.append(C_ESCAPES[body[i + 1]])
+                i += 2
+        name = bytes(out)
+    return os.fsdecode(name[len(b"b/"):])
+
+
+def touched_lines(repo, base):
+    """Return, for each path at HEAD the change adds or modifies, (added, removals).
+
+    Added holds the HEAD line numbers the change added. Removals holds a (before, first, last) triple for each hunk that
+    removes lines: before is the HEAD line after which the removed lines stood, 0 at the top of the file, and first and
+    last are the text of the first and the last removed line. A renamed file is compared with the file it was renamed
+    from.
+    """
+    diff = git(repo, "diff", "-U0", "-M", "--no-color", "--no-ext-diff", "--no-relative", "--src-prefix=a/",
+               "--dst-prefix=b/", f"{base}...HEAD")
+    touched, path, lines, i = {}, None, diff.split(b"\n"), 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        if line.startswith(b"diff --git "):
+            path = None
+        elif line.startswith(b"+++ ") and path is None:
+            path = None if line == b"+++ /dev/null" else diff_path(line[4:])
+        elif line.startswith(b"@@ ") and path is not None:
+            m = re.match(rb"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
+            n_old, start, n_new = int(m.group(1) or 1), int(m.group(2)), int(m.group(3) or 1)
+            body = []
+            while len(body) < n_old + n_new:
+                # A `\ No newline at end of file` line follows the line it is about and counts as none of the hunk's.
+                if not lines[i].startswith(b"\\"):
+                    body.append(lines[i])
+                i += 1
+            added, removals = touched.setdefault(path, (set(), []))
+            added.update(range(start, start + n_new))
+            removed = [b[1:].decode("utf-8", "replace") for b in body if b.startswith(b"-")]
+            if removed:
+                # A hunk that only removes lines reports the line before the gap as its start; one that also adds
+                # lines starts the added lines there.
+                removals.append((start if not n_new else start - 1, removed[0], removed[-1]))
     return touched
+
+
+def is_comment(text):
+    return text.lstrip().startswith(COMMENT_STARTS)
+
+
+def touches(first, last, added, removals):
+    """Tell whether the change touches the doc comment on HEAD lines first to last.
+
+    An added line inside the comment touches it, and so does a removal inside it. A removal at an edge touches it only
+    where the removed line next to the comment is a comment line itself: a member deleted just above the comment, or a
+    declaration rewritten just below it, leaves the comment as it was.
+    """
+    if any(n in added for n in range(first, last + 1)):
+        return True
+    return any(first <= before < last or before == first - 1 and is_comment(last_removed)
+               or before == last and is_comment(first_removed)
+               for before, first_removed, last_removed in removals)
 
 
 def outline(paths):
@@ -70,13 +142,15 @@ def documented(declarations, data, scope=()):
                     first = data.count(b"\n", 0, at) + 1
                     yield name, first, first + text.count("\n"), d
             elif d["doc_start_byte"] < d["start_byte"]:
-                yield name, data.count(b"\n", 0, d["doc_start_byte"]) + 1, d["start_line"] - 1, d
+                # The comment ends at its last non-blank byte, which may be on the declaration's own line.
+                end = len(data[d["doc_start_byte"]:d["start_byte"]].rstrip()) + d["doc_start_byte"]
+                yield name, data.count(b"\n", 0, d["doc_start_byte"]) + 1, data.count(b"\n", 0, end - 1) + 1, d
         yield from documented(d.get("children", ()), data, name)
 
 
-def report(path, data, declarations, touched, language):
+def report(path, data, declarations, added, removals, language):
     lines = data.decode("utf-8-sig", "replace").split("\n")
-    found = [b for b in documented(declarations, data) if any(n in touched for n in range(b[1], b[2] + 1))]
+    found = [b for b in documented(declarations, data) if touches(b[1], b[2], added, removals)]
     if not found:
         return
     print(f"## {path}\n")
@@ -85,6 +159,15 @@ def report(path, data, declarations, touched, language):
         own = next((n for n in range(d["start_line"], d["end_line"] + 1)
                     if not lines[n - 1].lstrip().startswith("@")
                     and re.search(rf"\b{re.escape(d['name'])}\b", lines[n - 1])), d["start_line"])
+        # A signature wrapped over several lines is shown whole; sb gives it with each run of whitespace collapsed.
+        signature = re.sub(r"\s", "", d.get("signature") or "")
+        if signature:
+            text = ""
+            for n in range(d["start_line"], d["end_line"] + 1):
+                text += re.sub(r"\s", "", lines[n - 1])
+                if signature in text:
+                    own = max(own, n)
+                    break
         shown = sorted(set(range(first, last + 1)) | set(range(d["start_line"], own + 1)))
         print(f"### lines {first}-{last}: {'.'.join(name)}")
         print(f"```{language}")
@@ -121,6 +204,7 @@ def main():
             sys.stdout.buffer.write(git(repo, "diff", f"{base}...HEAD"))
             return
         rest = []
+        touched = touched_lines(repo, base)
         for path, copy in copies.items():
             if copy not in outlines:
                 rest.append(path)
@@ -128,7 +212,7 @@ def main():
             with open(copy, "rb") as fh:
                 data = fh.read()
             language, declarations = outlines[copy]
-            report(path, data, declarations, touched_lines(repo, base, path), language)
+            report(path, data, declarations, *touched.get(path, (set(), [])), language)
         for path in rest:
             print(f"## {path}: sb found no declaration in it, so here is its diff\n")
             print("```diff")

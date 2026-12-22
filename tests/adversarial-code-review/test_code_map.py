@@ -317,6 +317,20 @@ elif sys.argv[5] == "label":
                       " 2 calls sb did not attribute\n", out)
         self.assertIn("- lib_test.go (+1), added 1: uses declarations of lib.go\n", out)
 
+    def test_a_declaration_is_used_only_in_the_files_the_change_touches(self):
+        self.rebase_on_head({"old.go": "x\n"})
+        self.commit({"lib.go": "x\n", "new.go": "x\n"})
+        sb = """import json, sys
+if sys.argv[1] == "map":
+    decl = {"kind": "function", "name": "label", "start_line": 1, "end_line": 1}
+    print(json.dumps({"files": [{"path": p, "declarations": [decl] if p == "lib.go" else []}
+                                for p in sys.argv[4:]]}))
+else:
+    print(json.dumps({"matches": [{"file": "new.go", "target": "lib.go::label"},
+                                  {"file": "old.go", "target": "lib.go::label"}]}))
+"""
+        self.assertIn("- function `label` lines 1-1: used in new.go\n", self.run_script(sb=sb))
+
     def test_a_type_is_used_where_its_members_are_called_or_it_is_constructed_and_a_field_is_not_looked_up(self):
         self.commit({"cart.go": "x\n", "use.go": "x\n", "build.go": "x\n", "impl.go": "x\n", "fail.go": "x\n"})
         sb = """import json, os, sys

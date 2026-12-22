@@ -124,6 +124,90 @@ class SelectionTest(ExtractCommentsTest):
         result = self.run_script()
         self.assertEqual((0, "", ""), (result.returncode, result.stdout, result.stderr))
 
+    def test_a_renamed_file_shows_only_the_comments_the_change_edits(self):
+        self.rebase_on_head({"b/Retry.java": "class Retry {\n"
+                                             "  /** Whether to retry. */\n"
+                                             "  boolean retry(int n) {\n"
+                                             "    return n < 3;\n"
+                                             "  }\n"
+                                             "\n"
+                                             "  /** Delay in ms. */\n"
+                                             "  long delay(int n) {\n"
+                                             "    return 100L * n;\n"
+                                             "  }\n"
+                                             "}\n"})
+        self.git("mv", "b/Retry.java", "b/Backoff.java")
+        self.commit({"b/Backoff.java": "class Retry {\n"
+                                       "  /** Whether to retry. */\n"
+                                       "  boolean retry(int n) {\n"
+                                       "    return n < 3;\n"
+                                       "  }\n"
+                                       "\n"
+                                       "  /** Delay in ms, doubling. */\n"
+                                       "  long delay(int n) {\n"
+                                       "    return 100L * n;\n"
+                                       "  }\n"
+                                       "}\n"})
+        result = self.run_script()
+        report = ("## b/Backoff.java\n\n### lines 7-7: Retry.delay\n```java\n    7    /** Delay in ms, doubling. */\n"
+                  "    8    long delay(int n) {\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_deletion_above_a_comment_selects_it_only_when_it_removes_a_comment_line(self):
+        self.rebase_on_head({"lib.rs": "fn a() {}\n"
+                                       "\n"
+                                       "/// Runs.\n"
+                                       "fn run() {}\n"
+                                       "\n"
+                                       "/// Old first.\n"
+                                       "/// Second.\n"
+                                       "fn g() {}\n"})
+        self.commit({"lib.rs": "/// Runs.\n"
+                               "fn run() {}\n"
+                               "\n"
+                               "/// Second.\n"
+                               "fn g() {}\n"})
+        result = self.run_script()
+        report = "## lib.rs\n\n### lines 4-4: g\n```rust\n    4  /// Second.\n    5  fn g() {}\n```\n\n"
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_rewrite_below_a_comment_selects_it_only_when_it_removes_a_comment_line(self):
+        self.rebase_on_head({"lib.rs": "/// Doc.\n"
+                                       "/// Extra.\n"
+                                       "fn f() {}\n"
+                                       "\n"
+                                       "/// Kept.\n"
+                                       "fn g() {}\n"})
+        self.commit({"lib.rs": "/// Doc.\n"
+                               "fn f(x: i32) {}\n"
+                               "\n"
+                               "/// Kept.\n"
+                               "fn g(y: i32) {}\n"})
+        result = self.run_script()
+        report = "## lib.rs\n\n### lines 1-1: f\n```rust\n    1  /// Doc.\n    2  fn f(x: i32) {}\n```\n\n"
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_wrapped_parameter_list_is_shown_whole(self):
+        self.commit({"b/Example.java": "class Example {\n"
+                                       "  /** Adds. */\n"
+                                       "  public static int add(\n"
+                                       "      int a,\n"
+                                       "      int b) {\n"
+                                       "    return a + b;\n"
+                                       "  }\n"
+                                       "}\n"})
+        result = self.run_script()
+        report = ("## b/Example.java\n\n### lines 2-2: Example.add\n```java\n    2    /** Adds. */\n"
+                  "    3    public static int add(\n    4        int a,\n    5        int b) {\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_a_comment_on_the_line_of_its_declaration_is_read(self):
+        self.commit({"b/Example.java": "class Example {\n  /** Bar. */ int bar() { return 1; }\n}\n"})
+        result = self.run_script()
+        report = ("## b/Example.java\n\n### lines 2-2: Example.bar\n```java\n"
+                  "    2    /** Bar. */ int bar() { return 1; }\n```\n\n")
+        self.assertEqual((0, report, ""), (result.returncode, result.stdout, result.stderr))
+
     def test_an_annotated_declaration_is_shown_through_the_line_that_names_it(self):
         self.commit({"b/Example.java": "class Example {\n  /** Runs. */\n  @Override\n  public void run() {}\n}\n"})
         result = self.run_script()

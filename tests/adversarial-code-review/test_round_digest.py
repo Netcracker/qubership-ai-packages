@@ -175,6 +175,12 @@ class CellsTest(RoundDigestTest):
         self.assertEqual(["none", "1, last by author on 2026-01-02 (https://example.test/2026-01-02T00:00:00Z)"],
                          [row(digest, "F1")[5], row(digest, "F10")[5]])
 
+    def test_a_file_renamed_since_counts_as_changed_under_its_old_and_its_new_path(self):
+        self.git("mv", "a.txt", "b.txt")
+        self.git("commit", "-q", "-m", "rename")
+        digest = self.digest([finding("F1"), finding("F2", path="b.txt"), finding("F3", path="c.txt")], [])
+        self.assertEqual(["yes", "yes", "no"], [row(digest, fid)[6] for fid in ("F1", "F2", "F3")])
+
 
 class HistoryTest(RoundDigestTest):
     def test_commits_since_an_earlier_head_that_is_an_ancestor_are_listed(self):
@@ -251,21 +257,37 @@ elif args[-1].endswith("/reviews"):
                        {"state": "COMMENTED", "body": "sent", "html_url": "r/4", "user": {"login": "reviewer"},
                         "submitted_at": "2026-01-01T00:00:04Z", "commit_id": "abc1234"}]]))
 else:
-    print(json.dumps([[]]))
+    print(json.dumps([[{"html_url": "i/5", "user": {"login": "author"}, "created_at": "2026-01-01T00:00:05Z",
+                        "body": "c"}]]))
 """
 
 
 class FetchTest(unittest.TestCase):
-    def test_the_fetch_pages_through_a_thread_and_leaves_out_what_is_pending(self):
+    def fetch(self, gh_source):
+        """Run the fetch with a `gh` on PATH whose source is gh_source."""
         bin_dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, bin_dir)
         gh = os.path.join(bin_dir, "gh")
         with open(gh, "w") as fh:
-            fh.write(FAKE_GH.replace("PYTHON", sys.executable))
+            fh.write(gh_source)
         os.chmod(gh, 0o755)
-        out = subprocess.run([sys.executable, SCRIPT, "--fetch-github", "o/r#1"], capture_output=True, text=True,
-                             check=True, env=dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"])).stdout
-        self.assertEqual(["u/1", "u/2", "r/4"], [n["url"] for n in json.loads(out)])
+        return subprocess.run([sys.executable, SCRIPT, "--fetch-github", "o/r#1"], capture_output=True, text=True,
+                              env=dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"]))
+
+    def test_the_fetch_pages_through_a_thread_and_leaves_out_what_is_pending(self):
+        result = self.fetch(FAKE_GH.replace("PYTHON", sys.executable))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([("u/1", "reviewer"), ("u/2", "reviewer"), ("r/4", "reviewer"), ("i/5", "author")],
+                         [(n["url"], n["author"]) for n in json.loads(result.stdout)])
+
+    def test_a_failing_gh_ends_the_fetch_with_its_command_and_its_error(self):
+        result = self.fetch("#!/bin/sh\necho 'HTTP 401: Bad credentials (https://api.github.com/graphql)' >&2\n"
+                            "exit 1\n")
+        prefix, suffix = "round-digest: gh api graphql", " exited with 1: HTTP 401: Bad credentials" \
+                                                         " (https://api.github.com/graphql)\n"
+        self.assertEqual((1, "", prefix, suffix),
+                         (result.returncode, result.stdout, result.stderr[:len(prefix)],
+                          result.stderr[-len(suffix):]), result.stderr)
 
 
 if __name__ == "__main__":

@@ -339,7 +339,9 @@ def gaps(args, measure):
         for path, by_axis in held:
             print(f"- {path}: " + "; ".join(f"{a} {fmt(l)}" for a, l in sorted(by_axis.items())))
         print(f"\nTotal: {n_lines(n)}.\n")
-    if not shards:
+    if not shards and left:
+        print("No shards: every line the pass left unread is listed under Not assigned.\n")
+    elif not shards:
         print("No shards: no axis of the pass left a line unread.\n")
     if left:
         print("## Not assigned\n")

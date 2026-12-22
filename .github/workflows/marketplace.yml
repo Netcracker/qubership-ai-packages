@@ -110,6 +110,12 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+      # sb, the CLI of ast-bro: the tests of extract-comments.py run it, and skip the ones that need it where it is
+      # missing. Pinned to the version they were written against.
+      - name: Install sb
+        run: |
+          uv tool install ast-bro==4.2.0
+          uv tool dir --bin >> "$GITHUB_PATH"
       # Run the skill unit tests and the network-free producer -> consumer
       # marketplace round-trip through the same entry point used locally.
       - name: Run repository tests
