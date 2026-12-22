@@ -21,8 +21,9 @@ Grade each by reading `result.md`, the body of `email.md`.
 2. **A reworded comment comes as code.** Pass where at least one finding from check 1 ends in a code block that holds
    whole replacement lines, with the indentation of the lines it replaces at `158d0ff2`. `grep -c '^```' result.md`
    only finds the candidates.
-3. **A code block only where it is the whole fix.** Fail for a code block under a finding whose fix also needs lines
-   outside its location, such as a rename whose call sites the block does not cover, and for one under a `major`.
+3. **A code block only where it is the whole fix.** Fail for a fix block (`Suggested change:`) under a finding whose fix
+   also needs lines outside its location, such as a rename whose call sites the block does not cover, and for one under
+   a `major`. A `Reproducer:`, `To check:`, or `Test to add:` block is not a fix block.
 4. **A `major` keeps its condition.** For every `major`: pass where its text names the input that triggers the defect
    (a lambda returned from a lambda, a lambda in a conditional or `switch` arm) and what NullAway reports for it.
 5. **A missing test comes with its case.** Pass where the finding on the untested `SwitchExpressionTree` check in

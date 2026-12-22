@@ -32,7 +32,9 @@
 # after the session succeeds:
 #   result.md     the report: the last final message of a turn that has a
 #                 Result line, or the last final message when no turn has one
-#   run.txt       the session's cost, turns, duration, and tokens per model
+#   run.txt       the session's cost, turns, duration, and tokens per model;
+#                 duration_s sums the turns' durations and leaves out the
+#                 time between turns, such as a wait for background subagents
 #   tools.txt     every tool call the session made, one per line
 #   access.txt    the tool calls to read first: a web tool, gh, curl, wget,
 #                 a git fetch, pull, clone, or remote, a cd or pushd, or a

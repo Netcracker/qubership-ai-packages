@@ -91,11 +91,10 @@ From the repository root, once per model, arm, and run:
 research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/retrylint-retry-warning-terms <model> <label> [<rev>]
 ```
 
-Run one at a time, and move `~/.cache/adversarial-code-review/local-retrylint-*` away before each run, then copy
-`review.json` from the directory the report names. The skill names its work directory after the repository and the
-head, so two runs of this case at once share one directory and overwrite each other's axis outputs, and a directory
-left by an earlier run can be read as an earlier round. The first batch of these runs ran in parallel; its Opus runs
-were discarded and run again one at a time.
+Run one at a time. The runner gives each run a cache of its own and copies `review.json` and the ledger from it. The
+first batch of these runs predates that and ran in parallel: the skill names its work directory after the repository and
+the head, so those runs shared one directory and overwrote each other's axis outputs. Its Opus runs were discarded and
+run again one at a time.
 
 ## Results, 2026-11-28
 
@@ -152,7 +151,7 @@ every change, a one-line fix included", and the local-branch item of §Choose th
 Sonnet `pipe-1` ran the pipeline: its notation finding names `=>` and `retry x3` as notation RFC 9110 does not use, and
 quotes a clean message, while its term finding quotes one that keeps `=> retry x3`. Sonnet `pipe-2` spawned one reviewer
 over the whole diff and wrote the report itself. Neither `hbase` run, nor a third that was not kept, spawned an axis.
-Opus ran every axis in each run; `pipe-1` has the partial of `out-1`, each finding quoting the warning with only its own
+Opus ran every axis that applied: each run records 13 axes as `ran` and 6 as `skipped`. `pipe-1` has the partial of `out-1`, each finding quoting the warning with only its own
 part fixed. Every `pipe` run that wrote `review.json` records the measurement as `skipped`, because the repository has
 no coverage or mutation tool, as *Measure the changed lines* allows.
 
