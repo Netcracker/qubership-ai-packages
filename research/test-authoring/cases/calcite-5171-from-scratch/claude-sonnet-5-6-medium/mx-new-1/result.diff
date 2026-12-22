@@ -1,0 +1,189 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..85ff812 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -38,6 +38,10 @@
+  * <li><a href="https://issues.apache.org/jira/browse/CALCITE-7604">
+  * [CALCITE-7604] Add rule to pull up GROUP BY above JOIN
+  * </a></li>
++ * <li><a href="https://issues.apache.org/jira/browse/CALCITE-7702">
++ * [CALCITE-7702] JoinAggregateTransposeRule produces a non-equivalent plan when
++ * the aggregate with empty input and empty group set
++ * </a></li>
+  * </ul>
+  */
+ class JoinAggregateTransposeRuleTest {
+@@ -161,6 +165,40 @@ private static RelOptFixture sql(String sql) {
+     sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
+   }
+ 
++  /**
++   * Tests that the rule does not apply when the aggregate has an empty group
++   * set and its input may be empty. Over zero rows such an aggregate returns one
++   * row, which a group by above the join would lose.
++   */
++  @Test void testNoPullAggregateWithEmptyGroupSetWhenInputMayBeEmpty() {
++    final String sql = "select g.cnt, d.x\n"
++        + "from (select count(*) as cnt from emp where sal > 10000) g\n"
++        + "cross join (values 10) as d(x)";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  /**
++   * Tests that the rule does not apply when the aggregate has an empty group
++   * set and its input is known to be empty.
++   */
++  @Test void testNoPullAggregateWithEmptyGroupSetWhenInputIsEmpty() {
++    final String sql = "select g.cnt, d.x\n"
++        + "from (select count(*) as cnt from emp where false) g\n"
++        + "cross join (values 10) as d(x)";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  /**
++   * Tests that the rule pulls up an aggregate with an empty group set when its
++   * input is known to be non-empty.
++   */
++  @Test void testPullAggregateWithEmptyGroupSetWhenInputIsNotEmpty() {
++    final String sql = "select g.cnt, d.x\n"
++        + "from (select count(*) as cnt from (values 1) as t(v)) g\n"
++        + "cross join (values 10) as d(x)";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).check();
++  }
++
+ 
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..9f527aa 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -16,6 +16,42 @@
+   ~ limitations under the License.
+   -->
+ <Root>
++  <TestCase name="testNoPullAggregateWithEmptyGroupSetWhenInputIsEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.x
++from (select count(*) as cnt from emp where false) g
++cross join (values 10) as d(x)]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], X=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalFilter(condition=[false])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalValues(tuples=[[{ 10 }]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullAggregateWithEmptyGroupSetWhenInputMayBeEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.x
++from (select count(*) as cnt from emp where sal > 10000) g
++cross join (values 10) as d(x)]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], X=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalFilter(condition=[>(CAST($5):DECIMAL(12, 2), 10000.00)])
++          LogicalTableScan(table=[[scott, EMP]])
++    LogicalValues(tuples=[[{ 10 }]])
++]]>
++    </Resource>
++  </TestCase>
+   <TestCase name="testNoPullGroupByAboveNonEquiJoin">
+     <Resource name="sql">
+       <![CDATA[select g.deptno
+@@ -48,6 +84,32 @@ LogicalProject(JOB=[$0], CNT=[$1])
+       LogicalProject(JOB=[$2])
+         LogicalTableScan(table=[[scott, EMP]])
+     LogicalTableScan(table=[[scott, EMP]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testPullAggregateWithEmptyGroupSetWhenInputIsNotEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.x
++from (select count(*) as cnt from (values 1) as t(v)) g
++cross join (values 10) as d(x)]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], X=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalValues(tuples=[[{ 0 }]])
++    LogicalValues(tuples=[[{ 10 }]])
++]]>
++    </Resource>
++    <Resource name="planAfter">
++      <![CDATA[
++LogicalProject(CNT=[$0], X=[$1])
++  LogicalProject(CNT=[$1], X=[$0])
++    LogicalAggregate(group=[{1}], CNT=[COUNT()])
++      LogicalJoin(condition=[true], joinType=[inner])
++        LogicalValues(tuples=[[{ 0 }]])
++        LogicalValues(tuples=[[{ 10 }]])
+ ]]>
+     </Resource>
+   </TestCase>
+diff --git a/core/src/test/resources/sql/join-agg-transpose.iq b/core/src/test/resources/sql/join-agg-transpose.iq
+index 3cccb32..272e089 100644
+--- a/core/src/test/resources/sql/join-agg-transpose.iq
++++ b/core/src/test/resources/sql/join-agg-transpose.iq
+@@ -75,4 +75,48 @@ EnumerableCalc(expr#0..3=[{inputs}], DEPTNO=[$t0], TOTAL_SAL=[$t3], DNAME=[$t2])
+         EnumerableTableScan(table=[[scott, DEPT]])
+ !plan
+ 
++# [CALCITE-7702] An aggregate with an empty group set returns one row over
++# empty input
++
++select g.cnt, d.x
++from (select count(*) as cnt from emp where sal > 10000) g
++cross join (values 10) as d(x);
+++-----+----+
++| CNT | X  |
+++-----+----+
++|   0 | 10 |
+++-----+----+
++(1 row)
++
++!ok
++
++EnumerableNestedLoopJoin(condition=[true], joinType=[inner])
++  EnumerableAggregate(group=[{}], CNT=[COUNT()])
++    EnumerableCalc(expr#0..7=[{inputs}], expr#8=[CAST($t5):DECIMAL(12, 2)], expr#9=[10000.00:DECIMAL(12, 2)], expr#10=[>($t8, $t9)], EMPNO=[$t0], SAL=[$t5], $condition=[$t10])
++      EnumerableTableScan(table=[[scott, EMP]])
++  EnumerableValues(tuples=[[{ 10 }]])
++!plan
++
++# The rule still pulls up such an aggregate when its input is known to be
++# non-empty
++
++select g.cnt, d.x
++from (select count(*) as cnt from (values 1) as t(v)) g
++cross join (values 10) as d(x);
+++-----+----+
++| CNT | X  |
+++-----+----+
++|   1 | 10 |
+++-----+----+
++(1 row)
++
++!ok
++
++EnumerableCalc(expr#0..1=[{inputs}], CNT=[$t1], X=[$t0])
++  EnumerableAggregate(group=[{1}], CNT=[COUNT()])
++    EnumerableNestedLoopJoin(condition=[true], joinType=[inner])
++      EnumerableValues(tuples=[[{ 0 }]])
++      EnumerableValues(tuples=[[{ 10 }]])
++!plan
++
+ # End join-agg-transpose.iq
