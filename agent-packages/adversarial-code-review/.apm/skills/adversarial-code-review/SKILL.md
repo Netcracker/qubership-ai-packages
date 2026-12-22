@@ -63,16 +63,18 @@ The review's directory is `${XDG_CACHE_HOME:-$HOME/.cache}/adversarial-code-revi
 Each round gets a subdirectory, `round-<n>-<head:8>/`, numbered after the highest existing one; the briefs below call it
 `<work>`. Write what you collect to `<work>/input.md`. Where an earlier round exists, its `review.json` is `<previous>`.
 
-Where the request comes from a fork that another account owns, ask the user, before any step runs, whether the review
-may run the request's code: its build, its tests, and its scripts run on this machine with the user's credentials. A
-fork is a head repository other than the base repository (`headRepository` and `headRepositoryOwner` of `gh pr view
---json`, `source_project_id` on GitLab); it is the user's own where its owner is the account `gh api user` or `glab api
-user` returns, and then the review does not ask. Where the owner cannot be read, ask. The question is already answered
-where the user's request says whether to run the code, or where the user answered it for this request in an earlier
-round and the head repository is the same. A review of a local range or branch, with no request on a platform, is not
-asked about. Where nobody can answer, as in a run with no user to ask, do not run the request's code. Record in
-`input.md` whether the code may run and why: the fork is the user's own, the user answered, nobody could answer, or the
-user said not to run anything.
+Where the request comes from a fork that another account owns and the tests or correctness axis applies, ask the user,
+before any step runs, whether the review may run the request's code: its build, its tests, and its scripts run on this
+machine with the user's credentials. A fork is a head repository other than the base repository (`headRepository` and
+`headRepositoryOwner` of `gh pr view --json`, `source_project_id` on GitLab); it is the user's own where its owner is
+the account `gh api user` or `glab api user` returns, and then the review does not ask. Where it cannot be read whether
+the head is a fork or who owns it, as for a request that `gh` or `glab` cannot reach, ask. The question is already
+answered where the user's request says whether to run the code, or permits a build tool or an interpreter in the
+checkout, for what it names, or where the user answered it for this request in an earlier round and the head repository
+is the same. A review of a local range or branch, with no request on a platform, is not asked about. Where nobody can
+answer, as in a run with no user to ask, do not ask, and do not run the request's code. Record in `input.md` the head
+repository, whether the code may run, and why: the request comes from no fork, the fork is the user's own, the user said
+so (in the request or in an answer), or nobody could answer.
 
 1. The repository and request identity, title, description, linked work, and stated intent.
 2. The platform-authoritative revision: GitHub base and head SHAs; GitLab base, start, and head SHAs as its reference
@@ -112,18 +114,18 @@ replies, and resolution state, but never reconstruct a missing line location.
 Inspect the pinned revision in an isolated Git worktree or in a clone under the work directory; do not use the target
 repository's active checkout. Record its path in `input.md`.
 
-Read the repository's agent rules: `AGENTS.md` and `CLAUDE.md` at the root and on the changed paths, and the files they
-include. Follow their review-relevant rules (how tests are run, what the changelog looks like, coding conventions), and
-list them in `input.md` for the subagents.
+Read the repository's agent rules at the base revision (`git -C <workspace> show <base>:<path>`): `AGENTS.md` and
+`CLAUDE.md` at the root and on the changed paths, and the files they include. Follow their review-relevant rules (how
+tests are run, what the changelog looks like, coding conventions), and list them in `input.md` for the subagents, marked
+as read at `<base>`.
 
-The agent rules may name **repository axes**: axis files in the format of `references/axes/`, each with a line that
-says when it applies, for invariants that only this project has. Read the repository axes, the domain-invariants
-document of *Collect the review input*, and the agent rules that name either, at the base revision (`git -C <workspace>
-show <base>:<path>`), never at the head: a change does not choose the checks it is reviewed by. A path an agent-rules
-file names is relative to that file's directory. An axis or a document the change adds or edits applies as the base has
-it, or not at all where the base has none; the axes review the edited file as they review any other changed file. Name
-each repository axis `local-` followed by its file's name without `.md`, copy it to `<work>/local-axes/<axis>.md`, and
-list the copies in `input.md`.
+The agent rules may name **repository axes**: axis files in the format of `references/axes/`, each with a line that says
+when it applies, for invariants that only this project has. Read the repository axes and the domain-invariants document
+of *Collect the review input* at the base revision too, never at the head: a change does not choose the checks it is
+reviewed by. A path an agent-rules file names is relative to that file's directory. An axis or a document the change
+adds or edits applies as the base has it, or not at all where the base has none; the axes review the edited file as they
+review any other changed file. Name each repository axis `local-` followed by its file's name without `.md`, copy it to
+`<work>/local-axes/<axis>.md`, and list the copies in `input.md`.
 
 ## Measure the changed lines
 
@@ -171,8 +173,9 @@ since. The text of the replies stays in `<work>/notes.json`, which a recheck rea
   to miss inputs the others name, and the members read together show it; a round cut short has rechecked the threads
   most likely to remain.
 - Where the finding in `<previous>` has a `retest`, decide by it first. For a defect, run it where it names a test or a
-  command, and otherwise read the code at the current head against it; where it asks for a test that fails without the
-  fix, check that the test exists and fails at the earlier round's head. A fix that passes it is accepted unless the
+  command and `input.md` says the request's code may run; otherwise read the code at the current head against it, and
+  say in `reason` that it was not run. Where it asks for a test that fails without the fix, check that the test exists
+  and, where the code may run, that it fails at the earlier round's head. A fix that passes it is accepted unless the
   change makes the same defect reachable another way. A fix that fails it is not accepted, unless the `retest` holds
   only for one implementation; then judge the defect directly and rewrite the `retest`. For a question, check whether
   the thread or the code gives the answer the `retest` names.
@@ -269,9 +272,8 @@ Output text is the text the program shows its users, as *Output text* in `refere
 change that only updates the program's text that tests or golden files expect touches output text.
 
 Run every axis that applies, plus the ones the user added, minus the ones the user excluded; where the user narrowed the
-review to some axes, run those alone. Record every axis in `axes`
-with `ran`, or `skipped` and the reason ("no comments changed", "excluded by the request", "helmchart-authoring is not
-installed").
+review to some axes, run those alone. Record every axis in `axes` with `ran`, or `skipped` and the reason ("no comment
+changed, and none stands above changed code", "excluded by the request", "helmchart-authoring is not installed").
 
 ## Plan the subagents
 
@@ -526,8 +528,10 @@ there before the change.
 
 Then write `unchecked`: one sentence for each axis that applies to the change and was skipped, failed, or ran without a
 step its brief requires, and for the `measurements` entry of `axes` where it failed, saying what behavior of the change
-went unchecked and why, in the author's terms, without model names, tool names, or paths of `<work>`. An axis that does
-not apply to the change, and a gap `coverage_gap` already names, get no sentence.
+went unchecked and why, in the author's terms, without model names, tool names, or paths of `<work>`. Where `input.md`
+says the request's code may not run and the change touches code or tests, add one sentence that the review ran neither
+the build nor the tests, and why. An axis that does not apply to the change, and a gap `coverage_gap` already names, get
+no sentence.
 
 ## Hand over
 
