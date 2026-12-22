@@ -56,17 +56,18 @@ reviewing `tools.txt`, since relative paths are resolved from the checkout.
 
 ## The reduced matrix for pull request #247
 
-The matrix the maintainer pays for: one run per cell first, within $125 with repeats, on the 5.6 models. It follows
-the steps of the full matrix below (the tree check, `run-review-case.sh` with `HEAD` as `<rev>`, `classify-run.py` after
-each run, one commit per model) with the label `r56-1`, and `r56-2` for a repeat. Run it after #347 merges and this
-branch takes `main`: the tests axis reads Go's mutation verdicts from `test-authoring`, which only #347 adds.
+The matrix the maintainer pays for: one run per cell first, within $125 with repeats, on the 5.6 models. It follows the
+steps of the full matrix below (the tree check, `run-review-case.sh` with `HEAD` as `<rev>`, `classify-run.py` after
+each run, one commit per model) with the label `r56-1`, and `r56-2` for a repeat. Run it after this branch takes `main`:
+`finding-rules.md` cites rules of `adr-authoring` that are on `main` and not on this branch's base, and the maintainer
+merges #347 first.
 
-The estimate is the cost of committed runs of the 2.x skill on the 5.5 models, which have the prices of the 5.6 ones:
-Opus $3.40 to $3.64 on `textkit-page-count-review`, $5.09 to $5.57 on `retrylint-retry-warning-terms`, $5.37 to $6.03
-on `retrylint-retry-warning-control`, and $27.41 on `nullaway-2080-r2-short-nits` (2585 changed lines); Sonnet $1.02
-to $1.66 on a `textkit-page-count-review` run that ran the pipeline and $0.15 to $0.42 on one that did not, and $0.10 to
-$0.15 for a render case. A case with no 2.x run is priced by its size between these: $5 under 100 changed lines, $7 to
-$8 up to 300.
+The estimate is the cost of every committed run of the 2.x skill on the 5.5 models, which have the prices of the 5.6
+ones (`cost_usd` in each `run.txt`): Opus $3.40 to $3.64 on `textkit-page-count-review`, $4.36 to $6.50 on
+`retrylint-retry-warning-terms`, $5.37 to $6.03 on `retrylint-retry-warning-control`, and $27.41 on
+`nullaway-2080-r2-short-nits` (2585 changed lines); Sonnet $0.83 to $1.66 on a `textkit-page-count-review` run that ran
+the whole pipeline, $0.14 to $0.61 on one that ran part of it or none, and $0.10 to $0.15 for a render case. A case with
+no 2.x run is priced by its size between these: $5 under 100 changed lines, $7 to $8 up to 300.
 
 | # | Case | Changed lines | What it covers | Model | Estimate, USD |
 | --- | --- | --- | --- | --- | --- |
@@ -98,8 +99,8 @@ Untested by this matrix: every NullAway case, `pgjdbc-4251-r2-oauth-bearer-auth`
 `pgjdbc-2829-r3-lazycleaner-phantom-refs`, `pgjdbc-3964-r3-tcp-keepalive-options`, `pgjdbc-4204-blob-skip-seek`, and
 `authz-agent-122-pr-at-fix-review` (336 to 2600 changed lines, about $10 to over $27 a run each), with the rules only
 they reach: the other paths that show the same symptom, duplication, source and binary compatibility, the short nits of
-`nullaway-2080-r2-short-nits`, and change reach. Opus and Sonnet get one run per cell, which `agent-packages/AGENTS.md`
-counts as a pilot, not a result.
+`nullaway-2080-r2-short-nits`, and change reach. Opus and Sonnet get one run per cell, short of the two runs per cell
+`agent-packages/AGENTS.md` asks for before a conclusion.
 
 ## The full matrix for pull request #247
 
@@ -108,8 +109,8 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
 
 1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
    agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
-   `90ed018274ec9d3b163ff470aafd9a8883888d4e`, and the same for
-   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `d1794553808506010f81f3fb693a6c3be8fa915a`. If
+   `dfa306fba81ab6d02d4d640ffb40df253761f29a`, and the same for
+   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `f0a1e59733f9c384ed0a17fb8d397f264a6531ba`. If
    either differs, the branch moved: ask on #247 before running.
 2. Run each review case twice on each model with `run-review-case.sh`, not `scripts/run_skill_case.py`, which copies no
    `review.json` or ledger from a review case (*The shared runner* above). Run one at a time, with `HEAD` as `<rev>`,
