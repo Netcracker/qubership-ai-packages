@@ -11,7 +11,7 @@ confirmed it is still the merge request's current `diff_refs`.
 ## Write commands
 
 ```text
-Published summary glab api --method POST projects/<id>/merge_requests/<iid>/notes --field body=@/path/to/summary.md
+Published summary glab api --hostname <host> --method POST projects/<id>/merge_requests/<iid>/notes --field body=@/path/to/summary.md
 Published inline  glab mr note create <iid> --repo <namespace/project> --file <path> --line <line or start:end> < /path/to/comment.md
 Removed-line note glab mr note create <iid> --repo <namespace/project> --file <path> --old-line <line> < /path/to/comment.md
 Published notes   glab api 'projects/<id>/merge_requests/<iid>/notes?per_page=100' --paginate
@@ -20,9 +20,9 @@ Published thread  glab api projects/<id>/merge_requests/<iid>/discussions/<discu
 Draft Notes       glab api 'projects/<id>/merge_requests/<iid>/draft_notes?per_page=100' --paginate
 ```
 
-The summary goes through the Notes API, which posts a note that cannot be resolved, so it never blocks a merge request
-in a project that requires every thread resolved: `glab mr note create` opens a resolvable thread, and only `glab`
-1.101.0 and later can turn that off.
+The summary goes through the Notes API, which posts a note that cannot be resolved, so it does not block a merge request
+in a project that requires every thread resolved until someone replies to it: `glab mr note create` opens a resolvable
+thread, and only `glab` 1.101.0 and later can turn that off.
 
 For an immediate-publication operation, capture the create response and use its note or discussion ID for read-back. If
 a high-level command returns only a URL, resolve the ID from that URL. As a fallback, snapshot IDs before creation and
@@ -50,7 +50,8 @@ Revoke    glab mr revoke <iid> --repo <namespace/project>
 
 Read the approvals again to confirm the change. A draft operation changes no approval: where `result` is `approve`, the
 user approves when publishing the draft, and where it is `request_changes` and `approved_by` lists the publishing
-account, ask the user to revoke that approval when publishing.
+account, ask the user to revoke that approval when publishing; where it is `review_incomplete` and `approved_by` lists
+the account, tell the user that the approval stands.
 
 ## Reply to and resolve discussions
 
@@ -100,12 +101,13 @@ review. Create every unpublished summary and inline comment through `glab api` a
 A reply to an existing discussion, for a finding with `prior_thread`, is a draft note with
 `in_reply_to_discussion_id` set to the full discussion ID and no position; it is published with the rest of the draft.
 
-Create the summary as a draft note without a position. For each inline draft note, supply the pinned base, start, and
-head SHAs, `old_path`, `new_path`, `position_type: text`, and the correct old or new line. Use `new_line` for added
-lines, `old_line` for removed lines, and both only when GitLab identifies an unchanged line in both sides. Where the
-finding's `end_line` is after `start_line`, publish the range as a multiline draft (described below), or, for a
-published note on lines of the new side, as `--line <start_line>:<end_line>`, clipped in both to the hunk that holds
-most of its lines.
+Create the summary as a draft note without a position. GitLab publishes every draft note as a resolvable thread, so in a
+project that requires every thread resolved, the published summary blocks the merge request until someone resolves it:
+say so when handing over the draft. For each inline draft note, supply the pinned base, start, and head SHAs,
+`old_path`, `new_path`, `position_type: text`, and the correct old or new line. Use `new_line` for added lines,
+`old_line` for removed lines, and both only when GitLab identifies an unchanged line in both sides. Where the finding's
+`end_line` is after `start_line`, publish the range as a multiline draft (described below), or, for a published note on
+lines of the new side, as `--line <start_line>:<end_line>`, clipped in both to the hunk that holds most of its lines.
 
 Create a summary from a Markdown file:
 
