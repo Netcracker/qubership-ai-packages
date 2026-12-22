@@ -75,6 +75,12 @@ class SelectionTest(ExtractCommentsTest):
         self.assertEqual((0, "## cr\rdir/Example.java\n\n" + EXAMPLE_REPORT, ""),
                          (result.returncode, result.stdout, result.stderr))
 
+    def test_a_changed_path_with_a_non_ascii_name_and_a_space_is_read_whole(self):
+        self.commit({"café dir/Example.java": EXAMPLE_JAVA})
+        result = self.run_script()
+        self.assertEqual((0, "## café dir/Example.java\n\n" + EXAMPLE_REPORT, ""),
+                         (result.returncode, result.stdout, result.stderr))
+
     def test_a_file_with_a_byte_order_mark_keeps_its_first_comment(self):
         self.commit({"b/Example.java": b"\xef\xbb\xbf" + EXAMPLE_JAVA.encode("utf-8")})
         result = self.run_script()

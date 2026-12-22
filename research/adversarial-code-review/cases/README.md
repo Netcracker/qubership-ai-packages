@@ -90,13 +90,14 @@ $8 up to 300.
 The first pass is about $75: $67 on Opus, $8 on Sonnet. Keep a running total from each `run.txt`; a `gpt-6.1-terra` run
 is priced at list price by the runner, apart from the Claude total. Repeat, with `r56-2`, only a cell whose result is
 unclear: a check that passes on one reading and fails on another, or a Sonnet run that is `partial`. Before each run,
-stop where its estimate would take the total past $125. With $40 left after the first pass,
-`nullaway-1849-wildcard-intersection-cce` (631 changed lines, about $12 on Opus) is the next case.
+stop where its estimate would take the total past $125. With $50 left after the first pass, the next cases on Opus
+follow the full matrix's order, smallest change first: `pgjdbc-4204-blob-skip-seek` (336 changed lines),
+`pgjdbc-2829-r3-lazycleaner-phantom-refs` (446), and `pgjdbc-3964-r3-tcp-keepalive-options` (474), about $10 each.
 
 Untested by this matrix: every NullAway case, `pgjdbc-4251-r2-oauth-bearer-auth`, `pgjdbc-4332-r2-bind-log-truncation`,
 `pgjdbc-2829-r3-lazycleaner-phantom-refs`, `pgjdbc-3964-r3-tcp-keepalive-options`, `pgjdbc-4204-blob-skip-seek`, and
-`authz-agent-122-pr-at-fix-review` (600 to 2600 changed lines, or more than $12 a run each), with the rules only they
-reach: the other paths that show the same symptom, duplication, source and binary compatibility, the short nits of
+`authz-agent-122-pr-at-fix-review` (336 to 2600 changed lines, about $10 to over $27 a run each), with the rules only
+they reach: the other paths that show the same symptom, duplication, source and binary compatibility, the short nits of
 `nullaway-2080-r2-short-nits`, and change reach. Opus and Sonnet get one run per cell, which `agent-packages/AGENTS.md`
 counts as a pilot, not a result.
 
@@ -113,7 +114,7 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
 2. Run each review case twice on each model with `run-review-case.sh`, not `scripts/run_skill_case.py`, which copies no
    `review.json` or ledger from a review case (*The shared runner* above). Run one at a time, with `HEAD` as `<rev>`,
    the full model id as `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-6` and `claude-sonnet-5-6`, and no
-   `$EFFORT`, so the runs take the default `medium` and land in `<case>/claude-opus-5-5-medium/g8-1/` and so on.
+   `$EFFORT`, so the runs take the default `medium` and land in `<case>/claude-opus-5-6-medium/g8-1/` and so on.
 
    ```bash
    research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/<case> claude-opus-5-6 g8-1 HEAD

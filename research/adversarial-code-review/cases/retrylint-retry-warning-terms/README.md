@@ -151,9 +151,10 @@ every change, a one-line fix included", and the local-branch item of §Choose th
 Sonnet `pipe-1` ran the pipeline: its notation finding names `=>` and `retry x3` as notation RFC 9110 does not use, and
 quotes a clean message, while its term finding quotes one that keeps `=> retry x3`. Sonnet `pipe-2` spawned one reviewer
 over the whole diff and wrote the report itself. Neither `hbase` run, nor a third that was not kept, spawned an axis.
-Opus ran every axis that applied: each run records 13 axes as `ran` and 6 as `skipped`. `pipe-1` has the partial of `out-1`, each finding quoting the warning with only its own
-part fixed. Every `pipe` run that wrote `review.json` records the measurement as `skipped`, because the repository has
-no coverage or mutation tool, as *Measure the changed lines* allows.
+Opus ran every axis that applied: each run records 13 axes as `ran` and 6 as `skipped`. `pipe-1` has the partial of
+`out-1`, each finding quoting the warning with only its own part fixed. Every `pipe` run that wrote `review.json`
+records the measurement as `skipped`, because the repository has no coverage or mutation tool, as *Measure the changed
+lines* allows.
 
 Across the three Skill-tool cases, Sonnet ran the pipeline in three of six runs at `a866e653`, and in about two of three
 runs of the earlier wordings of the same text, which are not kept; Opus ran it in every run.
