@@ -31,7 +31,7 @@ For budgeted work:
    The command prints one verdict, `Within budget` or `OVER BUDGET`, and a negative `after batch` value for each cap
    that the estimates exceed. Models of one provider share one quota, so their estimates fit when the fractions of
    their balances add up to at most one. Pause and report the gap if the plan exceeds a cap or usage is incomplete;
-   no verdict is printed then.
+   with incomplete usage no verdict is printed.
 3. Only increase limits at the user's request. In the owning session, `extend --claude 0.5%` adds half a
    percentage point and `extend --usd 10` adds $10. Use `stop` to archive a budget you started, after you settle
    each finished pending run whose cost you verified with `settle --attempt ID --actual MODEL=USD`: `stop` refuses
@@ -39,11 +39,13 @@ For budgeted work:
    `stop` and `settle --actual` also work when a transcript cannot be read: the report then lists the reason as
    incomplete, so tell the user that the total is a lower bound.
 4. A model with no price in a counted transcript makes `start` and `reserve` refuse. Ask the user for its price per
-   million tokens, including `cache_write:N` where the session wrote to the cache, and add
-   `--price MODEL=input:N,cache_read:N,output:N` to the `start` command (`extend --price` adds a price to an active
-   budget). Never supply a price yourself. A percentage cap also needs the model's weekly USD equivalent
-   (`start --weekly MODEL=USD`), or use a `--usd` cap. A `--session task:NAME` budget counts only its own launches and
-   needs no price.
+   million tokens, including `cache_write:N` for five-minute and `cache_write_long:N` for one-hour cache writes where
+   the session used them, and add `--price MODEL=input:N,cache_read:N,output:N` to the `start` command. Never supply a
+   price yourself. A percentage cap also needs the model's weekly USD equivalent (`start --weekly MODEL=USD`) where the
+   plan data lacks the model, or use a `--usd` cap. On an active budget, `extend --price` adds a price only under a
+   `--usd` cap or a model the plan data covers; otherwise `stop` it and, with the user's agreement, `start` a new
+   one with `--price` and `--weekly`. A `--session task:NAME` budget counts only its own launches, so a Claude model it
+   launches needs no price; a Codex model it launches still does.
 
 To reserve an isolated CLI call outside the tracked transcripts, use `run --estimate MODEL=USD -- COMMAND`
 with `claude -p --model MODEL --output-format json`, `codex exec --model MODEL --json`, or a command that runs

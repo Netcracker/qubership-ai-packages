@@ -474,7 +474,7 @@ async function main() {
     if (warnings.size && ['start', 'extend'].includes(command))
       console.error('Budget unchanged due to incomplete accounting')
     if ([...warnings].some((w) => w.startsWith('Unknown cost for ')) && ['start', 'extend', 'reserve', 'run'].includes(command))
-      console.error('A model without a price makes the session total incomplete. Give its price in USD per million tokens with start --price or, on an active budget, extend --price: MODEL=input:N,cache_read:N,output:N, plus cache_write:N where the model wrote to the cache. Or start the budget with --session task:NAME, which counts only its own launches and needs no price.')
+      console.error('A model without a price makes the session total incomplete. Give its price in USD per million tokens with start --price or, on an active budget, extend --price: MODEL=input:N,cache_read:N,output:N, plus cache_write:N and cache_write_long:N where the session wrote to the cache. Or start the budget with --session task:NAME, which counts only its own launches; a Claude model it launches needs no price, a Codex model does.')
     if (command === 'stop') task.report = { ...result, stopped: new Date().toISOString() }
     display(result, a.json)
     if (warnings.size) process.exitCode = 1
