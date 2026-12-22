@@ -25,11 +25,13 @@ For budgeted work in Claude Code or Codex:
    For provider or dollar caps, use the requested limits, e.g. `start --claude 1% --codex 2%` or `start --usd 30`.
 2. Check `status` at milestones. To check expected costs against the active budget, use
    `budget --estimate opus=5 --estimate gpt-6.2-sol=3` with the planned models and USD amounts.
-   The models share one quota, so each model's balance is an alternative: the estimates fit when the fractions of
-   their balances add up to at most one. Pause and report the gap if the plan exceeds a cap or usage is incomplete.
+   The command prints `Within budget` or `OVER BUDGET` per provider: models of one provider share one quota, so their
+   estimates fit when the fractions of their balances add up to at most one. Pause and report the gap if the plan
+   exceeds a cap or usage is incomplete.
 3. Only increase limits at the user's request. In the owning session, `extend --claude 0.5%` adds half a
-   percentage point and `extend --usd 10` adds $10. Use `stop` to archive a budget you started, after you settle every
-   pending run with `settle --attempt ID --actual MODEL=USD`: `stop` refuses while one is pending.
+   percentage point and `extend --usd 10` adds $10. Use `stop` to archive a budget you started, after you settle
+   each finished pending run whose cost you verified with `settle --attempt ID --actual MODEL=USD`: `stop` refuses
+   while one is pending. If you cannot verify a cost, leave that run pending, keep the budget open, and report it.
 
 To reserve an isolated CLI call outside the tracked transcripts, use `run --estimate MODEL=USD -- COMMAND`
 with `claude -p --model MODEL --output-format json`, `codex exec --model MODEL --json`, or a command that runs

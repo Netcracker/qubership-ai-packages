@@ -86,8 +86,9 @@ into every consumer's `apm_modules/`.
   Run `scripts/run_skill_case.py` directly. It reserves each case automatically, including parallel launches;
   `allowance run` is for commands outside the tracked transcripts.
   For a named task, pass `--session task:NAME` to the CLI and set `ALLOWANCE_SESSION=task:NAME` on the runner.
-  Pass `--allowance-usd N` when the case has no recorded cost for the model yet, or when the user gives an amount: the
-  runner refuses a launch it cannot estimate. Keep budgets out of eval prompts.
+  Pass `--allowance-usd N` when the user gives an amount, or when the runner refuses a launch because the case history,
+  the sibling cases, and the budget's `--default-estimate` give no estimate; base N on the cost of a comparable run.
+  Keep budgets out of eval prompts.
   Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. Even after success,
   check for child usage and settle each pending attempt with `settle --attempt ID --actual MODEL=USD` before `stop`.
   Include any child costs in the total. Leave the reservation pending if you cannot verify the total.
