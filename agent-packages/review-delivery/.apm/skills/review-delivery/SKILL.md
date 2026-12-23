@@ -350,9 +350,9 @@ none of these, as on a pull request the account itself opened.
 Publication, the submission of a draft included, gives the request the state `result` calls for, an approval included,
 with no separate consent. One case is the user's to decide: `result` is `request_changes`, and no `major` finding of the
 change is left to publish, because the user deleted its comment from the draft or its thread holds a note the review did
-not judge (*Write protocol*). Ask whether to request changes, approve, or only comment. With any answer but the first,
-leave the result line out of the general comment, and with only a comment, change no approval. On a pull request the
-account itself opened, GitHub takes only a comment: do not ask, and take that answer. `review.json` keeps its `result`.
+not judge (*Write protocol*). Ask whether to request changes, approve, or only comment; with only a comment, change no
+approval. On a pull request the account itself opened, GitHub takes only a comment, so do not ask. *Content* says
+whether the general comment has a result line. `review.json` keeps its `result`.
 
 Where this delivery already left a draft on the platform, publishing means submitting that draft, by *Submit the draft*
 of the platform reference, with its inline comments and replies as they stand: the user may have deleted or reworded
@@ -364,8 +364,7 @@ not post it. A draft is this delivery's, also when an earlier session wrote it, 
 id of a finding in this `review.json` or is the general comment, whose `Reviewed at` line names `revision.head`.
 
 Do not ask after `REVIEW_INCOMPLETE`, repeat an answered question, or follow up on an ambiguous answer. Once authorized,
-proceed without further confirmation, apart from the state above and a draft reply whose thread holds a later note
-(*Write protocol*).
+proceed without further confirmation, apart from the questions that this section and *Write protocol* ask.
 
 Include `Assessed by: <publishing account display name, or exact login>` only with explicit confirmation of both
 personal review and agreement. Publication authorization, generic approval, or agreement alone is insufficient; omit
@@ -406,11 +405,12 @@ evidence, skip equivalent replies and state changes already satisfied.
 Publish each finding once, inline at its `location`. A finding with no location, or with `in_diff: false`, goes into the
 general comment.
 
-Where the user chose a state other than the one `result` calls for (*Authorization and attribution*), the general
-comment has no result line. Otherwise, on GitLab, start it with the result line. On GitHub, leave it out for `APPROVE`
-and `REQUEST_CHANGES`: the state of the submitted review (approved, or changes requested) shows the decision. Keep it
-where the review is sent as `COMMENT`, which shows no decision: for `REVIEW_INCOMPLETE`, and on a pull request the
-publishing account opened (`references/github.md`). The rest of the general comment is only these parts, in this order:
+Where `result` is `request_changes` and no `major` finding of the change is left to publish, the general comment has no
+result line, unless the user chose to request changes (*Authorization and attribution*). Otherwise, on GitLab, start it
+with the result line. On GitHub, leave it out for `APPROVE` and `REQUEST_CHANGES`: the state of the submitted review
+(approved, or changes requested) shows the decision. Keep it where the review is sent as `COMMENT`, which shows no
+decision: for `REVIEW_INCOMPLETE`, and on a pull request the publishing account opened (`references/github.md`). The
+rest of the general comment is only these parts, in this order:
 
 ```markdown
 Out of scope: the retry rules of `docs/decisions/0012-retries.md`, which an earlier request implements.
@@ -497,7 +497,8 @@ For every platform write:
    where it holds a note later than `threads_read_at` that this delivery did not post. The review did not judge that
    note, and delivery does not judge findings: leave the thread's state as it is, name the note to the user as one the
    review still has to assess, and go on with the other writes. Where `review.json` has no `threads_read_at`, it does
-   not show which notes the review read: ask the user before the first write to an earlier thread. Submitting a draft
+   not show which notes the review read: before the first write to an earlier thread, ask the user whether to write to the
+   earlier threads without that check or to leave them as they are. Submitting a draft
    sends every reply in it, so check the threads of its replies first, and where one holds such a note, ask the user
    whether to send that reply as it stands or to delete it from the draft.
 2. Treat a reply and a resolve or reopen as separate writes. After posting a required explanation, restart at step 1

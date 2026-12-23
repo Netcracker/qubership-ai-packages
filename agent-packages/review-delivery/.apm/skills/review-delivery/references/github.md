@@ -45,7 +45,7 @@ report it rather than adding to it, submitting it, or deleting it.
 - **Publish:** set `event` from `result`: `APPROVE` for `approve`, `REQUEST_CHANGES` for `request_changes`, and
   `COMMENT` for `review_incomplete`, or from the user's answer where the main skill's *Authorization and attribution*
   asks for the state. GitHub refuses `APPROVE` and `REQUEST_CHANGES` from the account that opened the pull request:
-  there, send `COMMENT` and keep the result line in the body, as for `review_incomplete`. A `COMMENT` review leaves an
+  there, send `COMMENT`; the main skill's *Content* says when the body has the result line. A `COMMENT` review leaves an
   approval the account gave in an earlier round in force: list the reviews
   (`gh api --paginate repos/<owner>/<repo>/pulls/<number>/reviews`), and where the account's latest one with `state`
   `APPROVED`, `CHANGES_REQUESTED`, or `DISMISSED` is `APPROVED`, tell the user it stands, and dismiss it
