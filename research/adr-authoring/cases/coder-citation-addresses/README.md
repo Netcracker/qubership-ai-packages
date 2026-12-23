@@ -35,3 +35,9 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/coder
 ## Results
 
 The runs under `<model>-<effort>/before/` answer the case with the skills at `b642ef0b`.
+Each of the eight fails checks 1, 2, and 3: they name the record once for several rules, and seven of them also write a
+range.
+
+Runs of 2026-12-23 on commit `8b1fc95b` (`change-description-authoring` tree `07639bc5`), twice per target model (Opus,
+Sonnet, Sol, Terra) at the default effort, graded with `check.py` and by reading: all eight results pass all checks. The
+`skill-tree` marker holds the tree of `adr-authoring`, which this session does not read.

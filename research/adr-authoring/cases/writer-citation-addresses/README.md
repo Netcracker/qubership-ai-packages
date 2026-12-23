@@ -47,3 +47,11 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 ## Results
 
 The runs under `<model>-<effort>/before/` answer the case with the skill at `b642ef0b`, before **Searchable citations**.
+Each of the eight fails two to five checks, most often checks 2, 6, and 7 (six of eight each).
+
+Runs of 2026-12-23 on tree `50ac8f07`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
+with `check.py` and by reading: all eight results pass all nine checks. Outside its record, every number stands with its
+record, in the messages and under **Related ADRs** too ("ADR-0009 R4 replaces ADR-0006 R1"), and the numbers in the
+Justification of a new record stay bare, as the rule allows. Local runs on an earlier wording of "Superseding part of a
+record", "each number with its record", passed in 10 of 12: one Sonnet and one Terra result wrote "R10 of this record"
+under **Related ADRs**, so the text now names the rules of the new record.
