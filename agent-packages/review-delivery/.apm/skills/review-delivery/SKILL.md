@@ -211,6 +211,7 @@ Follow-up: this fails before this change too, so I filed <follow_up_url> to fix 
 - For `extend_scope`, keep `Proposed solution:` and the suggestion, and add the choice after them: `Follow-up: this
   fails before this change too. If you like, fix it here, or file a separate issue for it; or I can file a follow-up
   issue.` Where `follow_up_url` is set, the author already chose the follow-up: render it as `follow_up`.
+  Where `target.platform` is `local`, leave out the offer to file an issue.
 
 A `change` finding with `disposition: split_out` is the author's to fix, and is published like any `change` finding.
 Its `proposed_solution` has two lines, `In this change:` and `Separate change:`; render them as two lines under
@@ -220,10 +221,11 @@ In the chat report its tag ends with `, split out`: `**F4 major, split out**`.
 ### Follow-up issues
 
 Before the first email or platform write, and in the chat report when nothing is published, ask once about every
-`preexisting` finding with `disposition: follow_up` and no `follow_up_url`, about every family of `split_out`
-findings with no `follow_up_url` (one issue per family, from its `Separate change:` line, set on every member), and
-about every `split_out` finding with no family and no `follow_up_url`. A `preexisting` member of a `split_out` family
-shares the family's issue and gets no question of its own:
+`preexisting` finding with `disposition: follow_up` and no `follow_up_url`, about every family of `split_out` findings
+with no `follow_up_url` (one issue per family, from its `Separate change:` line, set on every member), and about every
+`split_out` finding with no family and no `follow_up_url`. A `preexisting` member of a `split_out` family shares the
+family's issue and gets no question of its own. Where there is such a finding and `target.platform` is `local`, there is
+no tracker to file in: say so in one sentence in place of the question.
 
 > F7 and F9 are older than this change. File a follow-up issue for each, and link it from the review?
 

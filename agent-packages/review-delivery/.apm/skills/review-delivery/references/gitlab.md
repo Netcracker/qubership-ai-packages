@@ -2,8 +2,9 @@
 
 Read this reference only when the target is a GitLab merge request. The main skill owns authorization, content, the
 thread-ownership rule, and the write protocol; this file owns only the `glab` mechanics of writing and reading back.
-`adversarial-code-review` has already prepared `glab` and read the merge request; if this skill runs on its own, follow
-that skill's GitLab reference, section *Prepare glab*, first.
+Unless this session has already read the merge request with `glab`, run `glab --version` and
+`glab mr view <iid> --repo <repository-url> --output json` first. Where either fails, tell the user what to install or
+which host to authenticate, and write nothing until both pass.
 
 Use the revision from `review.json` (`base`, `start`, `head`) for every inline position, after the main skill's step 1
 confirmed it is still the merge request's current `diff_refs`.
