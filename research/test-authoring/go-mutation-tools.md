@@ -31,6 +31,19 @@ source at those tags:
 
 `go test` exits 1 on a build failure; the output is in `framework_output.md`.
 
+## A line that only another package's tests run
+
+Measured 2026-12-23 with Go 1.27.1 on a module of two packages. `limit.Clamp` has no test in its own package, and
+`api.TestPageSize` runs it through `api.PageSize` with 99, 100, and 101. `go test ./...` passes.
+
+- gremlins v0.6.0, `gremlins unleash`: `Killed: 0, Lived: 0, Not covered: 2`.
+- mutago v2.10.45, `mutago --git-diff-lines --git-diff-base HEAD --coverage ./...`, with both skip settings false:
+  `0 killed, 0 escaped, 0 errored, 8 not covered, 0 skipped, 8 total`. `--test-recursive` gave the same counts.
+
+mutago builds [one coverage profile per mutated package][t-profile], from that package's own tests;
+`--test-recursive` adds the tests of its subpackages, and `api` is not a subpackage of `limit`. A plain `go test` leaves
+out a test file whose `//go:build` line names a tag that `-tags` does not pass.
+
 ## mutago setup
 
 Each mutago fact in the reference was seen in a run, and then read in the source:
@@ -62,6 +75,7 @@ Each mutago fact in the reference was seen in a run, and then read in the source
 [m-printer]: https://github.com/avito-tech/go-mutesting/blob/v2.3.1/cmd/go-mutesting/main.go#L564
 [t-classify]: https://github.com/quality-gates/mutago/blob/v2.10.40/internal/engine/engine.go#L1731-L1736
 [t-record]: https://github.com/quality-gates/mutago/blob/v2.10.40/internal/engine/engine.go#L1841-L1856
+[t-profile]: https://github.com/quality-gates/mutago/blob/v2.10.40/internal/engine/engine.go#L540-L557
 [t-coverage]: https://github.com/quality-gates/mutago/blob/v2.10.40/internal/engine/runner.go#L29
 [t-overlay]: https://github.com/quality-gates/mutago/blob/v2.10.40/internal/engine/gotest.go#L120
 [t-exit]: https://github.com/quality-gates/mutago/blob/v2.10.40/internal/engine/engine.go#L46-L51

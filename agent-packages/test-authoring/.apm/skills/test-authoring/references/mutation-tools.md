@@ -4,7 +4,10 @@ What each tool calls its verdicts. `SKILL.md` §1 says how to read *no coverage*
 *survived*. The tools name the survivor differently (*survived*, *lived*, *missed*, *escaped*, and go-mutesting's
 *failed*), and every name below means the same thing: no test failed with the mutation applied. Scope every run to the
 diff. In Go, read *not covered* as no information where the notes below say the tool did not match the coverage to the
-source.
+source. Elsewhere it says only that the tests the tool counts for coverage did not reach the line in their own process.
+By default, gremlins and mutago count only the tests that a plain `go test` of the line's own package runs, so before
+you call a *not covered* mutant a missing test, look for a test they left out, such as one in a package that calls the
+code or one behind a build tag.
 
 | Ecosystem | Tool | Verdicts | Scoping and notes |
 | --- | --- | --- | --- |
@@ -55,10 +58,10 @@ changed line.
 
 Several settings let a mutago run exit 0 although it ran none of the change's mutants or ignored their escape. A summary
 line whose total is 0 for a change to non-test code means mutago ran none of the change's mutants. One whose mutants are
-all *not covered* means that no test covers the change, except where the notes below say the tool did not match the
-coverage to the source. Pass mutago the same `--config` as go-mutesting, with both skip settings false: both default to
-true in its code. mutago finds the changed files by matching `+++ b/<path>` in `git diff`, so a git config that colors
-the diff or changes its destination prefix (`color.ui=always`, `color.diff=always`, `diff.noprefix`,
+all *not covered* means that no test mutago counts reached the change, except where the notes below say the tool did not
+match the coverage to the source. Pass mutago the same `--config` as go-mutesting, with both skip settings false: both
+default to true in its code. mutago finds the changed files by matching `+++ b/<path>` in `git diff`, so a git config
+that colors the diff or changes its destination prefix (`color.ui=always`, `color.diff=always`, `diff.noprefix`,
 `diff.mnemonicPrefix`, `diff.dstPrefix`) leaves no changed line. `diff.relative` does the same when mutago runs in a
 subdirectory. Override those keys for its process with `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, and
 `GIT_CONFIG_VALUE_<n>`. It reads `mutago-baseline.json` from its working directory, and an escape listed there does not

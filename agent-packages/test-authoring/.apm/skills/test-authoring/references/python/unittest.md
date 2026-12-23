@@ -35,7 +35,9 @@ where the comparison is long.
 
 `with self.subTest(case="minus one"):` inside a loop reports each failing row under its keyword label, `FAIL:
 test_negative_counts (test_stream.TestEnsureBytes.test_negative_counts) (case='minus one')`, and runs the rows after a
-failure; under `-f` (fail fast) the first failing row ends the run. Label a row by its condition, not by its index.
+failure; under `-f` (fail fast) the first failing row ends the run. A pytest without subtest support, built in or from
+the `pytest-subtests` plugin, ends the method at the first failing block and prints no label. Label a row by its
+condition, not by its index.
 
 The loader discovers a method as one test however many subtests it runs, and a run counts it once. A runner that
 distributes tests over workers therefore runs every row of a `subTest` loop on one worker. Separate `test_*` methods

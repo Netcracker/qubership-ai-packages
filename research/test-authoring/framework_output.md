@@ -442,3 +442,17 @@ the same loop under -f                                     FAIL: test_subtests (
 ```
 
 A method with two failing subtests is one test in `Ran`, and two failures; under `-f` the first failing row ends it.
+
+## A `subTest` loop under pytest (measured 2026-12-23)
+
+On Python 3.14.7, one method of a `TestCase` loops over `"a"`, `"b"`, and `"c"` with
+`with self.subTest(s=s): self.assertEqual(s, "x")`:
+
+```text
+python3 -m unittest                 FAIL: test_rows (test_a.T.test_rows) (s='a') and the same for 'b' and 'c'; failures=3
+pytest 9.0.2                        SUBFAILED(s='a') test_a.py::T::test_rows and the same for 'b' and 'c'
+pytest 8.4.2 with pytest-subtests   (s='a') SUBFAIL test_a.py::T::test_rows  and the same for 'b' and 'c'
+pytest 8.4.2                        FAILED test_a.py::T::test_rows - AssertionError: 'a' != 'x'      1 failed
+```
+
+Without subtest support, pytest stops the method at the first failing block, and its report names no row.
