@@ -72,19 +72,22 @@ export function parsePrices(values = []) {
   return supplied
 }
 
+/** Returns the prices a budget saved, and throws where another version of allowance saved them in another format. */
+export function savedPrices(rates) {
+  if (Object.values(rates).every(isCard)) return rates
+  throw Error('The budget holds prices that another version of allowance saved. Stop it and start a new one.')
+}
+
 /**
  * Returns `rates` with the supplied prices put over the known ones.
  *
  * With `pinned`, a supplied price may only repeat a known one or add a missing one, and a different value throws. A
- * model that ends up without a required price, that gets a long-context price and has no threshold, or whose known prices
- * an earlier version saved in another format throws too.
+ * model that ends up without a required price, or that gets a long-context price and has no threshold, throws too.
  */
 export function reprice(rates, supplied, { pinned = false } = {}) {
   const result = { ...rates }
   for (const [model, given] of Object.entries(supplied)) {
     const known = Object.hasOwn(rates, model) ? rates[model] : {}
-    if (Object.hasOwn(rates, model) && !isCard(known))
-      throw Error(`The saved prices of ${model} are in a format this version cannot read. Stop the budget and start a new one.`)
     if (pinned && Object.entries(given).some(([key, n]) => key in known && known[key] !== n))
       throw Error(
         `Prices are pinned at start, and ${model} has ${showCard(known)}. extend --price adds only a price the budget lacks.`,

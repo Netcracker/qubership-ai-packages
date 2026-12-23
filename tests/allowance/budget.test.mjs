@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { extract, planRates } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/plans.mjs'
-import { catalog, reprice } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
+import { catalog } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
 import { claudeSession, cliPath, fixture } from './fixture.mjs'
 
 const task = ['--session', 'task:demo']
@@ -156,11 +156,6 @@ test('a refused launch says that the remainder leaves out the reservations of ot
   invoke(0, ...reserve(home, 'opus', 2), ...task)
   const { stderr } = text(...reserve(home, 'opus', 9), ...task)
   assert.match(stderr, /usd has \$8\.0000 left of \$10\.0000 after reservations and the estimate takes \$9\.0000/)
-})
-
-test('prices saved in another format are refused rather than extended', () => {
-  const rates = { [haiku]: [0.1, 0.01, 0.5, 0.125, 100000, 0.5, 0.05, 2.5, 0.625, 0.2] }
-  assert.throws(() => reprice(rates, { [haiku]: { input: 0.1, cache_read: 0.01, output: 0.5 } }, { pinned: true }), /Stop the budget/)
 })
 
 test('the tree is reported as unavailable when a child lost usage that the baseline counts', (t) => {
@@ -562,4 +557,37 @@ test('a partial --price refreshes a recent catalog that does not list its model'
   delete env.ALLOWANCE_OFFLINE
   env.NODE_OPTIONS = '--import=' + join(home, 'fetch.mjs')
   invoke(0, 'status', '--price', listed + '=cache_write:1.25')
+})
+
+// Writes the run.txt of one past run into a folder of its own under `batch`, and returns `batch`.
+function pastRun(home, name, ...lines) {
+  mkdirSync(join(home, 'batch', name), { recursive: true })
+  writeFileSync(join(home, 'batch', name, 'run.txt'), lines.join('\n') + '\n')
+  return join(home, 'batch')
+}
+const sol = 'gpt-6.2-sol'
+const split = ['input_tokens: 1000000', 'cached_input_tokens: 0', 'output_tokens: 0']
+
+test('a budget with prices of another format launches nothing, but can be settled and stopped', (t) => {
+  const { home, invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '1', '--default-estimate', sol + '=0.25')
+  const { attempt } = invoke(0, 'reserve', ...task, '--case-dir', home, '--model', sol)
+  const history = pastRun(home, 'a', 'harness: codex', 'model: ' + sol, 'cost_usd: n/a', ...split)
+  const launch = ['reserve', ...task, '--case-dir', history, '--model', sol]
+  assert.match(text(...launch).stderr, /the \$2\.0000 estimate/)
+  const db = new DatabaseSync(join(home, 'tasks.sqlite'))
+  const data = JSON.parse(db.prepare('SELECT data FROM tasks').get().data)
+  data.rates[sol] = Object.values(data.rates[sol])
+  db.prepare('UPDATE tasks SET data=?').run(JSON.stringify(data))
+  db.close()
+  const extend = ['extend', ...task]
+  const prices = 'gpt-new=input:1,cache_read:1,output:1'
+  for (const command of [launch, ['status', ...task], [...extend, '--usd', '1'], [...extend, '--price', prices]]) {
+    const { status, stdout, stderr } = text(...command)
+    assert.deepEqual([status, stdout], [2, ''], command.join(' '))
+    assert.match(stderr, /another version of allowance saved\. Stop it/, command.join(' '))
+  }
+  assert.deepEqual(invoke(0, 'history', ...task), [])
+  invoke(0, 'settle', ...task, '--attempt', attempt, '--actual', sol + '=0.5')
+  assert.equal(invoke(0, 'stop', ...task).known_usd, 0.5)
 })

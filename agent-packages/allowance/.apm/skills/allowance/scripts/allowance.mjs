@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs'
 import { planRates } from './plans.mjs'
-import { catalog, parsePrices, reprice } from './prices.mjs'
+import { catalog, parsePrices, reprice, savedPrices } from './prices.mjs'
 import { amount, newestOf, providerOf } from './models.mjs'
 import { aliasVersions, estimates, evaluate, summarize, weeklyFor } from './budget.mjs'
 import { breakdown, displayTree, sourceBaseline } from './breakdown.mjs'
@@ -374,6 +374,7 @@ async function main() {
   if (!active && !standalone && !['start', 'status'].includes(command))
     throw Error('No active budget')
   if (command === 'start' && active) throw Error('Budget already active')
+  if (active && !['stop', 'settle'].includes(command)) savedPrices(active.rates)
   if (
     active &&
     ((hasCaps && command !== 'extend') ||
