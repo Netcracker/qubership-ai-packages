@@ -1,5 +1,5 @@
 import { missingPrices, price } from './prices.mjs'
-import { amount, newestOf, providerOf } from './models.mjs'
+import { aliases, amount, newestOf, providerOf } from './models.mjs'
 
 export function estimates(values = []) {
   return values.map((pair) => {
@@ -71,23 +71,34 @@ export function summarize(rows, rates, warnings, baseline = []) {
   return { models, known_usd }
 }
 
-// The weekly USD equivalent that applies to a model: its own, that of the newest version for an alias, or the provider's.
-export function weeklyFor(model, provider, weekly) {
-  return weekly[model] ?? weekly[newestOf(model, Object.keys(weekly))] ?? weekly[provider]
+/**
+ * Returns the model ID each Claude alias stands for among the models with a weekly equivalent.
+ *
+ * An alias stands for its newest version. One already in `chosen` keeps its version, so an equivalent added to an
+ * active budget changes the percentage of no model that had one.
+ */
+export function aliasVersions(weekly, chosen = {}) {
+  const versions = aliases.map((alias) => [alias, chosen[alias] ?? newestOf(alias, Object.keys(weekly))])
+  return Object.fromEntries(versions.filter(([, id]) => id))
 }
 
-function percent(report, provider, weekly, warnings) {
+// The weekly USD equivalent that applies to a model: its own, that of its version for an alias, or the provider's.
+export function weeklyFor(model, provider, weekly, versions) {
+  return weekly[model] ?? weekly[versions[model]] ?? weekly[provider]
+}
+
+function percent(report, provider, weekly, versions, warnings) {
   let sum = 0
   for (const row of report.models) {
     if (row.provider !== provider || row.usd === 0) continue
-    const rate = weeklyFor(row.model, provider, weekly)
+    const rate = weeklyFor(row.model, provider, weekly, versions)
     if (!rate) warnings.add('Missing weekly USD equivalent for ' + row.model)
     else sum += (row.usd * 100) / rate
   }
   return sum
 }
 
-export function evaluate(spent, planned, caps, weekly, warnings) {
+export function evaluate(spent, planned, caps, weekly, versions, warnings) {
   const limits = {}
   for (const m of planned.models) {
     if (!caps.usd && !caps[m.provider] && Object.keys(caps).length) {
@@ -100,8 +111,8 @@ export function evaluate(spent, planned, caps, weekly, warnings) {
     const gaps = caps[p] ? warnings : new Set()
     limits[p] = {
       cap: caps[p] ?? null,
-      spent: percent(spent, p, weekly, gaps),
-      planned: percent(planned, p, weekly, gaps),
+      spent: percent(spent, p, weekly, versions, gaps),
+      planned: percent(planned, p, weekly, versions, gaps),
     }
     if (!caps[p] && gaps.size) delete limits[p]
   }

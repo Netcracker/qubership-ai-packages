@@ -255,6 +255,21 @@ test('an alias keeps its weekly equivalent when extend --weekly adds a newer ver
   assert.equal(invoke(0, 'budget', ...task, '--estimate', 'opus=5').limits.claude.planned, 5)
 })
 
+test('an alias keeps the version it took from the first extend --weekly when a second adds a newer one', (t) => {
+  const { invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--claude', '10%', '--weekly', 'sonnet=100')
+  invoke(0, 'extend', ...task, '--weekly', opus5 + '=100')
+  invoke(0, 'extend', ...task, '--weekly', opus6 + '=50')
+  assert.equal(invoke(0, 'budget', ...task, '--estimate', 'opus=5').limits.claude.planned, 5)
+})
+
+test('extend --weekly refuses two equivalents for one model in a command', (t) => {
+  const { invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--claude', '10%', '--weekly', 'sonnet=100')
+  invoke(2, 'extend', ...task, '--weekly', opus5 + '=100', '--weekly', opus5 + '=50')
+  assert.equal(invoke(0, 'status', ...task).alternatives.claude[opus5], undefined)
+})
+
 for (const order of [[opus5 + '=100', opus6 + '=50'], [opus6 + '=50', opus5 + '=100']])
   test(`an alias without an equivalent takes the newest version that extend adds in the order ${order.join(', ')}`, (t) => {
     const { invoke } = fixture(t)

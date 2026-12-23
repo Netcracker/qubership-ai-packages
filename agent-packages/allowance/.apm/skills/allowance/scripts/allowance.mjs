@@ -8,7 +8,7 @@ import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs
 import { planRates } from './plans.mjs'
 import { catalog, parsePrices, reprice } from './prices.mjs'
 import { amount, newestOf, providerOf } from './models.mjs'
-import { estimates, evaluate, summarize, weeklyFor } from './budget.mjs'
+import { aliasVersions, estimates, evaluate, summarize, weeklyFor } from './budget.mjs'
 import { breakdown, displayTree, sourceBaseline } from './breakdown.mjs'
 import { ledger } from './ledger.mjs'
 import { execute, receipt } from './run.mjs'
@@ -175,20 +175,19 @@ const settleCommand = (scope, id, model) =>
 
 // Adds the weekly equivalents an active budget lacks. The baseline was priced at start, so a value the budget already
 // uses cannot change.
-function addWeekly(task, weekly) {
-  const started = { ...task.weekly }
-  for (const { model, provider, usd } of weekly) {
-    const pinned = task.weekly[model] ?? weeklyFor(model, provider, started)
+function addWeekly(task, given) {
+  const versions = task.versions ?? aliasVersions(task.weekly)
+  const added = {}
+  for (const { model, provider, usd } of given) {
+    const pinned = weeklyFor(model, provider, task.weekly, versions) ?? added[model]
     if (pinned && pinned !== usd)
       throw Error(
         `Weekly USD equivalents are pinned at start, and ${model} has ${pinned}. extend --weekly adds one only for a model that has none.`,
       )
-    // An alias keeps the equivalent of the version it stood for at start.
-    const alias = /^claude-(\w+)-/.exec(model)?.[1]
-    const kept = started[newestOf(alias, Object.keys(started))]
-    if (kept) task.weekly[alias] ??= kept
-    task.weekly[model] = usd
+    added[model] = usd
   }
+  Object.assign(task.weekly, added)
+  task.versions = aliasVersions(task.weekly, versions)
 }
 
 function raise(caps, by) {
@@ -465,6 +464,7 @@ async function main() {
       task = {
         caps,
         weekly,
+        versions: aliasVersions(weekly),
         sources,
         detected,
         skipped,
@@ -502,6 +502,7 @@ async function main() {
       )
     const usedRates = task?.rates ?? rates
     const usedWeekly = task?.weekly ?? weekly
+    const versions = task?.versions ?? aliasVersions(usedWeekly)
     const reserved = task?.pending ?? []
     const spent = summarize(
       rows.concat((task?.receipts ?? []).map((r) => ({ ...r, receipt: true })), reserved.map((r) => ({ ...r, receipt: true, reserved: true }))),
@@ -511,7 +512,7 @@ async function main() {
     )
     for (const reason of incomplete) warnings.add(reason)
     const planned = summarize(plan, usedRates, warnings)
-    const result = evaluate(spent, planned, task?.caps ?? caps, usedWeekly, warnings)
+    const result = evaluate(spent, planned, task?.caps ?? caps, usedWeekly, versions, warnings)
     if (finishing && warnings.size) {
       result.incomplete = result.warnings
       result.warnings = []
@@ -549,7 +550,7 @@ async function main() {
     if (command === 'start') {
       // The baseline counts as zero, so `evaluate` accepts a model whose later usage it could not turn into a percentage.
       const missing = task.baseline
-        .filter((m) => caps[m.provider] && m.usd !== 0 && !weeklyFor(m.model, m.provider, weekly))
+        .filter((m) => caps[m.provider] && m.usd !== 0 && !weeklyFor(m.model, m.provider, weekly, versions))
         .map((m) => m.model)
       if (missing.length) result.missing_weekly = missing
     }
