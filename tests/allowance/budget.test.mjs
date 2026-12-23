@@ -117,6 +117,21 @@ test('a reservation is shown apart from the recorded spend of its model', (t) =>
   assert.match(stdout, /^Including reservations: \$2\.5000$/m)
 })
 
+test('the limits in the report say that they include reservations only while a run is pending', (t) => {
+  const { home, invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10', '--claude', '10%', '--weekly', 'opus=100')
+  const limits = () => text('status', ...task).stdout.split('\n').filter((line) => / of .* remaining /.test(line))
+  assert.deepEqual(limits(), [
+    'usd $0.0000 used of $10.0000 remaining $10.0000',
+    'claude 0.0000% used of 10.0000% remaining 10.0000%',
+  ])
+  invoke(0, ...reserve(home, 'opus', 2), ...task)
+  assert.deepEqual(limits(), [
+    'usd $2.0000 used, including reservations of $10.0000 remaining $8.0000',
+    'claude 2.0000% used, including reservations of 10.0000% remaining 8.0000%',
+  ])
+})
+
 test('a refused launch names the limit, what is left of it and where the estimate comes from', (t) => {
   const { home, invoke, text } = fixture(t)
   invoke(0, 'start', ...task, '--usd', '2', '--default-estimate', 'opus=3')

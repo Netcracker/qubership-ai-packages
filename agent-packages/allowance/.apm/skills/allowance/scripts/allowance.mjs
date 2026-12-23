@@ -67,7 +67,7 @@ function display(result, json) {
     console.log(
       key,
       fmt(l.spent),
-      'used',
+      result.pending?.length ? 'used, including reservations' : 'used',
       ...(l.cap == null ? [] : ['of', fmt(l.cap), 'remaining', fmt(l.remaining)]),
     )
     if (l.planned != null && result.batch.models.length && l.cap != null)
