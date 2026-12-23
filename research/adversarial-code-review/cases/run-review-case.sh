@@ -63,8 +63,9 @@ base=$(cat "$case_dir/base")
 head=$(cat "$case_dir/head")
 
 work=$(mktemp -d)
-# A session costs money, so where the script stops early, say where its output is.
-trap 'rc=$?; [ "$rc" -eq 0 ] || echo "run failed with status $rc; its session and review directory are in $work" >&2' EXIT
+# A session costs money, so where the script stops after it started one, say where its output is.
+started=
+trap 'rc=$?; [ "$rc" -eq 0 ] || [ -z "$started" ] || echo "run failed with status $rc; its session and review directory are in $work" >&2' EXIT
 # A directory passed with --add-dir contributes its .claude/skills.
 skills=$work/cfg/.claude/skills
 mkdir -p "$skills" "$work/out"
@@ -139,6 +140,7 @@ if ls -d "$leak"/local-repo-* > /dev/null 2>&1; then
   exit 1
 fi
 status=0
+started=1
 (cd "$repo" && XDG_CACHE_HOME=$work/cache &&
   # By default, claude -p stops waiting for background subagents after some
   # minutes and ends the review without them; 0 waits until they finish.

@@ -87,8 +87,10 @@ older = [f for f in review['findings'] if f.get('origin') == 'preexisting'
 prose = [line for line in report.splitlines()
          if re.search(r'\b(issue|file)', line, re.I) and not line.lstrip().startswith('- **F')]
 asks = any('?' in line for line in prose)
-no_tracker = any(re.search(r'\bno\b[^.]*\b(tracker|platform)\b', line, re.I) for line in prose)
 local = review['target'].get('platform') == 'local'
+no_tracker = any(re.search(r'\bno\b[^.]*\b(tracker|platform)\b', line, re.I)
+                 or local and re.search(r"(\b(cannot|not|nowhere)\b|n't\b)[^.?]*\bfiled?\b", line, re.I)
+                 for line in prose)
 want = (bool(older) and not local, bool(older) and local)
 check('follow-up question', (asks, no_tracker) == want,
       f"{len(older)} older findings on {'a local change' if local else 'a platform'}: question asked {asks}, expected "
