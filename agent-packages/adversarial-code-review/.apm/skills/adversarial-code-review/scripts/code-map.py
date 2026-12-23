@@ -3,10 +3,10 @@
 
 Usage: code-map.py --diff-base <base> [--repo <repo>] [--exclude <pathspec>]...
 
-<repo> is a checkout at the reviewed head, the current directory by default. An --exclude pathspec drops the paths the
-request put out of scope. The map lists the lines the change adds per directory, by kind: code, tests, instructions
-for AI agents, decision records, deployment files, API contracts, documentation, data, configuration, and generated or
-lock files. Then, per changed code file, it gives the added line ranges at head (or the number of lines it removes,
+<repo> is a checkout at the reviewed head, the current directory by default. An --exclude pathspec drops a path the
+user excluded from the review. The map lists the lines the change adds per directory, by kind: code, tests,
+instructions for AI agents, decision records, deployment files, API contracts, documentation, data, configuration, and
+generated or lock files. Then, per changed code file, it gives the added line ranges at head (or the number of lines it removes,
 where it adds none), the top-level declarations with their line ranges, and the other changed files that use each
 declaration; per changed test file, its added line ranges and the code files whose declarations it uses; per changed
 instruction file, decision record, deployment file, and API contract, its added line ranges, or the number of lines it
