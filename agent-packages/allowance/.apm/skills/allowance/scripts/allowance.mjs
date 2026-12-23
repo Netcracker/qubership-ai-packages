@@ -452,7 +452,7 @@ async function main() {
       ? await catalog(
           folder,
           a.offline || process.env.ALLOWANCE_OFFLINE === '1',
-          rows.concat(plan).map((r) => r.model),
+          rows.concat(plan).map((r) => r.model).concat(Object.keys(supplied)),
         )
       : {})
   const rates = active ? catalogRates : reprice(catalogRates, supplied)

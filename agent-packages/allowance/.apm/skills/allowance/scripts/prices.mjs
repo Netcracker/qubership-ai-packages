@@ -82,6 +82,8 @@ export function reprice(rates, supplied, { pinned = false } = {}) {
   const result = { ...rates }
   for (const [model, given] of Object.entries(supplied)) {
     const known = Object.hasOwn(rates, model) ? rates[model] : {}
+    if (Object.hasOwn(rates, model) && !isCard(known))
+      throw Error(`The saved prices of ${model} are in a format this version cannot read. Stop the budget and start a new one.`)
     if (pinned && Object.entries(given).some(([key, n]) => key in known && known[key] !== n))
       throw Error(
         `Prices are pinned at start, and ${model} has ${showCard(known)}. extend --price adds only a price the budget lacks.`,

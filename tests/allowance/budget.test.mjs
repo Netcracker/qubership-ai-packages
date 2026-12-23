@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { extract, planRates } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/plans.mjs'
-import { catalog } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
+import { catalog, reprice } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
 import { claudeSession, cliPath, fixture } from './fixture.mjs'
 
 const task = ['--session', 'task:demo']
@@ -156,6 +156,11 @@ test('a refused launch says that the remainder leaves out the reservations of ot
   invoke(0, ...reserve(home, 'opus', 2), ...task)
   const { stderr } = text(...reserve(home, 'opus', 9), ...task)
   assert.match(stderr, /usd has \$8\.0000 left of \$10\.0000 after reservations and the estimate takes \$9\.0000/)
+})
+
+test('prices saved in another format are refused rather than extended', () => {
+  const rates = { [haiku]: [0.1, 0.01, 0.5, 0.125, 100000, 0.5, 0.05, 2.5, 0.625, 0.2] }
+  assert.throws(() => reprice(rates, { [haiku]: { input: 0.1, cache_read: 0.01, output: 0.5 } }, { pinned: true }), /Stop the budget/)
 })
 
 test('the tree is reported as unavailable when a child lost usage that the baseline counts', (t) => {
@@ -527,3 +532,18 @@ for (const [content, card] of [
     request(claudeSession(home, env, null).file, kinds.input)
     assert.equal(invoke(0, 'status').known_usd, 0.8, 'the bundled price is $4 per million')
   })
+
+test('a partial --price refreshes a recent catalog that does not list its model', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, opus5, 1000)
+  const listed = 'claude-new-9'
+  const cost = { input: 1, cache_read: 0.1, output: 5 }
+  const models = (...names) => ({ models: Object.fromEntries(names.map((name) => [name, { cost }])) })
+  const document = { anthropic: models('claude-sonnet-5-5', listed), openai: models('gpt-6.3-astra') }
+  const preload = `globalThis.fetch = async () => Response.json(${JSON.stringify(document)})`
+  writeFileSync(join(home, 'fetch.mjs'), preload)
+  writeFileSync(join(home, 'prices.json'), JSON.stringify({ time: Date.now() - 120000, rates: {} }))
+  delete env.ALLOWANCE_OFFLINE
+  env.NODE_OPTIONS = '--import=' + join(home, 'fetch.mjs')
+  invoke(0, 'status', '--price', listed + '=cache_write:1.25')
+})
