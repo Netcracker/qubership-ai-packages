@@ -2,7 +2,6 @@ import { readFileSync, mkdirSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
-const supported = JSON.parse(readFileSync(new URL('./prices.json', import.meta.url)))
 const prefixes = { claude: 'claude-', codex: 'chatgpt-', gemini: 'google-ai-' }
 const names = {
   'Google AI Pro': 'google-ai-pro',
@@ -34,9 +33,9 @@ export function extract({ snapshot }) {
     if (row.benchmarkId !== 'subscription-token-price') continue
     const d = row.details
     const model = row.variantId.split('@')[0].replace(/^(claude-.*-\d+)\.(\d+)$/, '$1-$2')
-    const neon = model === 'gemini-4-neon'
-    if ((!neon && !Object.hasOwn(supported, model)) || model === 'gpt-6.2-astra') continue
-    const prefix = neon ? prefixes.gemini : model.startsWith('claude-') ? prefixes.claude : prefixes.codex
+    const vendor = /^(claude|gpt|gemini)-/.exec(model)?.[1]
+    if (!vendor || model === 'gpt-6.2-astra') continue
+    const prefix = prefixes[vendor === 'gpt' ? 'codex' : vendor]
     const weeks = /four weeks a month|4-week monthly pool/i.test(row.note) ? 4 : 52 / 12
     for (const p of d.plans?.length ? d.plans : [d]) {
       const id = names[p.plan]
@@ -56,12 +55,14 @@ export function extract({ snapshot }) {
   return { date: snapshot.date, plans }
 }
 
-function validate(data, baseline) {
+// Completes `data` with the entries of `baseline` it lacks, each dated by the snapshot it came from. A Claude or Codex
+// model of the bundled table has to be present: a snapshot without one is broken. Other models come and go.
+function validate(data, baseline, bundled) {
   if (!/^\d{4}-\d\d-\d\d$/.test(data.date) || data.date < baseline.date) throw Error('Stale Priors snapshot')
   for (const [id, entries] of Object.entries(baseline.plans)) {
     for (const model of Object.keys(entries)) {
       if (positive(data.plans[id]?.[model]?.usd)) continue
-      if (!id.startsWith(prefixes.gemini)) throw Error('Incomplete Priors snapshot')
+      if (!id.startsWith(prefixes.gemini) && bundled.plans[id]?.[model]) throw Error('Incomplete Priors snapshot')
       data.plans[id] ??= {}
       data.plans[id][model] = { snapshot: baseline.date, ...entries[model] }
     }
@@ -85,7 +86,7 @@ export async function planRates(folder, offline, selected, manual, request = fet
   const path = join(folder, 'plans.json')
   let data = bundled
   try {
-    data = validate(JSON.parse(readFileSync(path)), bundled)
+    data = validate(JSON.parse(readFileSync(path)), bundled, bundled)
   } catch (e) {
     if (e.code !== 'ENOENT') console.error('Ignoring plan cache:', e.message)
   }
@@ -95,7 +96,7 @@ export async function planRates(folder, offline, selected, manual, request = fet
         signal: AbortSignal.timeout(15000),
       })
       if (!response.ok) throw Error('HTTP ' + response.status)
-      data = { ...validate(extract(await response.json()), data), time: Date.now() }
+      data = { ...validate(extract(await response.json()), data, bundled), time: Date.now() }
       mkdirSync(folder, { recursive: true, mode: 0o700 })
       const tmp = path + '.' + randomUUID()
       writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 })

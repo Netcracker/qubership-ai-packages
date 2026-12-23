@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
+import { zstdDecompressSync } from 'node:zlib'
 import { antigravity, requestRows } from './antigravity.mjs'
 
 export function current(env = process.env) {
@@ -91,8 +92,8 @@ function tree(id) {
 
 function codexSessions(key, warnings) {
   const root = { driver: 'codex', key, id: 'codex:' + key }
-  const path = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'state_5.sqlite')
-  if (!existsSync(path)) return [root]
+  const { CODEX_SQLITE_HOME, CODEX_HOME } = process.env
+  const path = join(CODEX_SQLITE_HOME || CODEX_HOME || join(homedir(), '.codex'), 'state_5.sqlite')
   let db
   try {
     db = new DatabaseSync(path, { readOnly: true })
@@ -113,7 +114,7 @@ function codexSessions(key, warnings) {
       .all(key, key)
     return entries
   } catch {
-    warnings.add('Codex subagent index unavailable')
+    warnings.add('Codex subagents not counted: cannot read ' + path)
     return [root]
   } finally {
     db?.close()
@@ -139,7 +140,8 @@ function* files(folder, recursive = true) {
 }
 
 function* records(path) {
-  const lines = readFileSync(path, 'utf8').split('\n')
+  const data = readFileSync(path)
+  const lines = (path.endsWith('.zst') ? zstdDecompressSync(data) : data).toString('utf8').split('\n')
   for (const [i, line] of lines.entries()) {
     if (!line.trim()) continue
     try {
@@ -199,14 +201,18 @@ function codex(path, seen, plans, key) {
   return legacy
 }
 
-function* rollouts() {
+// The rollout file of each Codex session. Codex compresses the file of an idle session, and where both files exist the
+// plain one is current.
+function rollouts() {
   const home = process.env.CODEX_HOME || join(homedir(), '.codex')
+  const found = new Map()
   for (const dir of ['sessions', 'archived_sessions']) {
     for (const file of files(join(home, dir))) {
-      const id = /^rollout-.*-([a-f0-9-]{36})\.jsonl$/i.exec(basename(file))?.[1]
-      if (id) yield [id, file]
+      const [, id, compressed] = /^rollout-.*-([a-f0-9-]{36})\.jsonl(\.zst)?$/i.exec(basename(file)) ?? []
+      if (id && !(compressed && found.has(id))) found.set(id, file)
     }
   }
+  return found
 }
 
 function claudePlan() {
@@ -279,14 +285,11 @@ export function transcripts(scope, warnings, plans = new Map(), labels) {
   const launched = new Map(delegated.filter((s) => s.agent_driver === 'antigravity').map((s) => [s.id, s]))
   for (const s of sessions) labels?.set(s.id, { title: s.title, parent: s.id === scope ? null : s.parent })
   const projects = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects')
-  const paths = new Map(),
-    seen = new Set(),
+  const paths = sessions.some((s) => s.driver === 'codex') ? rollouts() : new Map()
+  const seen = new Set(),
     messages = new Map(),
     requests = new Map(),
     rows = []
-  if (sessions.some((s) => s.driver === 'codex')) {
-    for (const [id, path] of rollouts()) paths.set(id, path)
-  }
   for (const s of sessions) {
     if (!s.key && s.agent) continue
     // T3 queues a provider thread as `not_loaded` before any native session exists, so it has spent nothing.

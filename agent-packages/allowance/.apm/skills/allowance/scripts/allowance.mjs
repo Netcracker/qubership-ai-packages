@@ -7,20 +7,21 @@ import { randomUUID } from 'node:crypto'
 import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs'
 import { planRates } from './plans.mjs'
 import { catalog } from './prices.mjs'
-import { amount, estimates, evaluate, prices, providerOf, summarize } from './budget.mjs'
+import { amount, estimates, evaluate, newestOf, pricedAs, prices, providerOf, summarize, weeklyFor, withPrice } from './budget.mjs'
 import { breakdown, displayTree, sourceBaseline } from './breakdown.mjs'
 import { ledger } from './ledger.mjs'
 import { execute, receipt } from './run.mjs'
 
-const help = `allowance status [--tree] [--total] [--session provider:id | --runs DIR] [--usd N]
-allowance budget [P% | --claude P% --codex P% --gemini P%] [--usd N] [--batch DIR] [--estimate MODEL=USD ...]
+const help = `allowance status [--tree] [--total] [--session provider:id | --runs DIR] [--usd N] [--price MODEL=...]
+allowance budget [P% | --claude P% --codex P% --gemini P%] [--usd N] [--batch DIR] [--estimate MODEL=USD ...] [--price MODEL=...]
 allowance start P% (each detected or calibrated Claude or Codex provider)
 allowance start [--default-estimate MODEL=USD ...] [--price MODEL=...] --claude P% | --codex P% | --gemini P% | --usd N (combine limits as needed)
-allowance extend --claude P% | --codex P% | --gemini P% | --usd N | --price MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]]
+allowance extend --claude P% | --codex P% | --gemini P% | --usd N | --price MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]] | --weekly MODEL=USD
 allowance run --estimate MODEL=USD -- python3 scripts/run_skill_case.py ...
 allowance settle --attempt ID --actual MODEL=USD
 allowance stop | history
---price gives USD per million tokens for a model the catalog does not price; input, cache_read and output are required.
+--price gives USD per million tokens and takes precedence over the catalog; input, cache_read and output are required.
+extend raises a limit the budget has, and adds a price or a weekly USD equivalent the budget lacks.
 Options: --claude-plan NAME, --codex-plan NAME, --gemini-plan NAME, --weekly MODEL=USD (repeatable),
          --claude-weekly-usd N, --codex-weekly-usd N, --gemini-weekly-usd N,
          --session t3:ID|claude:ID|codex:ID|antigravity:ID|task:NAME, --offline, --json
@@ -45,12 +46,14 @@ function display(result, json) {
       money(r.usd),
       r.tokens ?? 'unknown',
       'tokens',
+      ...(r.reserved_usd ? ['including ' + money(r.reserved_usd) + ' reserved'] : []),
       ...(r.attempts ? [r.attempts, 'runs'] : []),
     )
   console.log('Known API equivalent:', money(result.known_usd))
   if (result.pending?.length) console.log('Including reservations:', money(result.committed_usd))
   for (const r of result.models)
     if (r.lower_bound) console.log(r.model, 'lower bound: usage of its subagents is not included')
+  for (const n of result.not_counted ?? []) console.log('Not counted:', n)
   for (const w of result.incomplete ?? []) console.log('Incomplete spend:', w)
   for (const r of [...result.models, ...result.batch.models]) if (r.basis) console.log(r.model, r.basis)
   let batchCost = money(result.batch.known_usd)
@@ -74,7 +77,11 @@ function display(result, json) {
     )
     for (const [model, source] of Object.entries(result.priors))
       if (source.confidence === 'preliminary' || source.confidence === 'low')
-        console.log(model, source.confidence, source.date)
+        console.log(
+          model + ':',
+          source.confidence === 'low' ? 'low-confidence estimate' : 'preliminary estimate',
+          ...(source.date ? ['from data of ' + source.date] : []),
+        )
   }
   for (const [p, choices] of Object.entries(result.alternatives)) {
     console.log(
@@ -85,6 +92,10 @@ function display(result, json) {
         .join(' OR '),
     )
   }
+  for (const model of result.missing_weekly ?? [])
+    console.log(
+      `No weekly USD equivalent for ${model}. More of its usage makes the percentage unknown until you run extend --weekly ${model}=USD.`,
+    )
   for (const a of result.pending ?? []) console.log('Reserved', a.id, a.model, money(a.usd))
   if (result.batch.models.length) console.log('Batch', batchCost)
   if (result.full_repeats != null) console.log('Complete batches affordable:', result.full_repeats)
@@ -104,40 +115,110 @@ function limits(args) {
 }
 
 function calibration(args) {
+  const path = join(folder, 'weekly.json')
   let weekly = {}
   try {
-    weekly = JSON.parse(readFileSync(join(folder, 'weekly.json')))
+    weekly = calibrated(JSON.parse(readFileSync(path)))
   } catch (e) {
-    if (e.code !== 'ENOENT') throw e
+    if (e.code !== 'ENOENT') throw Error(path + ': ' + e.message)
   }
   for (const p of ['claude', 'codex', 'gemini']) {
     if (args[p + '-weekly-usd'] != null) weekly[p] = args[p + '-weekly-usd']
   }
   for (const { model, usd } of estimates(args.weekly)) weekly[model] = usd
-  for (const key of Object.keys(weekly)) {
-    if (!['claude', 'codex'].includes(key)) providerOf(key)
-    weekly[key] = amount(weekly[key])
-  }
-  return weekly
+  return calibrated(weekly)
 }
 
+function calibrated(weekly) {
+  return Object.fromEntries(
+    Object.entries(weekly).map(([key, usd]) => {
+      providerOf(key)
+      return [key, amount(usd)]
+    }),
+  )
+}
+
+// The estimate for a launch without --estimate, and where it comes from. A run recorded under an alias keeps the alias
+// or the ID it resolved to, so an alias without runs of its own takes the runs of the newest version recorded.
 function caseEstimate(dir, model, task) {
   const provider = providerOf(model)
   const cases = dirname(dir)
   const roots = basename(cases) === 'cases' ? [dir, cases] : [dir]
   for (const root of roots) {
     const costs = []
-    for (const row of runs(root, new Set(), { completeOnly: true })) {
-      if (row.provider !== provider || row.model !== model) continue
+    const rows = runs(root, new Set(), { completeOnly: true }).filter((r) => r.provider === provider)
+    const recorded = rows.some((r) => r.model === model) ? model : newestOf(model, rows.map((r) => r.model))
+    for (const row of rows) {
+      if (row.model !== recorded) continue
       const cost = summarize([row], task.rates, new Set()).known_usd
       if (cost > 0) costs.push(cost)
     }
-    if (costs.length) return costs.sort((a, b) => a - b)[Math.ceil(costs.length * 0.75) - 1]
+    if (costs.length)
+      return {
+        usd: costs.sort((a, b) => a - b)[Math.ceil(costs.length * 0.75) - 1],
+        origin: `the 75th percentile of the ${recorded} costs under ${root}`,
+      }
   }
   const fallback = task.defaults?.[model]
   if (!fallback)
-    throw Error('No cost history for ' + model + '. Supply --allowance-usd to run_skill_case.py.')
-  return fallback
+    throw Error(
+      `No cost history for ${model} under ${roots.at(-1)}, and the budget has no --default-estimate for it. Pass --allowance-usd N to run_skill_case.py, with N from a comparable run.`,
+    )
+  return { usd: fallback, origin: '--default-estimate of the budget' }
+}
+
+const settleCommand = (scope, id, model) =>
+  `node ${process.argv[1]} settle --session ${scope} --attempt ${id} --actual ${model}=USD`
+
+// Fills the prices or weekly equivalents an active budget lacks. The baseline was priced at start, so a value the
+// budget already uses cannot change. A cache-write price may differ from the pinned one where the long-context price of
+// that write is missing: it fills only the missing price.
+function addRates(task, supplied, weekly) {
+  const started = { ...task.weekly }
+  for (const [model, given] of Object.entries(supplied)) {
+    const pinned = Object.hasOwn(task.rates, model) ? task.rates[model] : []
+    const fillsLong = (i) => i > 2 && pinned[5] != null && pinned[6 + i] == null
+    if (given.some((n, i) => n != null && pinned[i] != null && n !== pinned[i] && !fillsLong(i)))
+      throw Error(
+        `Prices are pinned at start, and ${model} has ${pricedAs(pinned)}. extend --price adds only a price the budget lacks: repeat these values and add the missing one.`,
+      )
+    task.rates[model] = withPrice(pinned, given).map((n, i) => (i < 5 ? (pinned[i] ?? n) : n))
+  }
+  for (const { model, provider, usd } of weekly) {
+    const pinned = task.weekly[model] ?? weeklyFor(model, provider, started)
+    if (pinned && pinned !== usd)
+      throw Error(
+        `Weekly USD equivalents are pinned at start, and ${model} has ${pinned}. extend --weekly adds one only for a model that has none.`,
+      )
+    // An alias keeps the equivalent of the version it stood for at start.
+    const alias = /^claude-(\w+)-/.exec(model)?.[1]
+    const kept = started[newestOf(alias, Object.keys(started))]
+    if (kept) task.weekly[alias] ??= kept
+    task.weekly[model] = usd
+  }
+}
+
+function raise(caps, by) {
+  const named = (key, n) => (key === 'usd' ? '$' + n : key + ' ' + n + '%')
+  for (const [key, n] of Object.entries(by)) {
+    if (caps[key] == null)
+      throw Error(
+        `This budget has no --${key} limit to extend. Its limits: ${Object.entries(caps)
+          .map(([k, cap]) => named(k, cap))
+          .join(', ')}`,
+      )
+    caps[key] += n
+  }
+}
+
+function overrun(limits, { model, usd }, origin) {
+  const over = Object.entries(limits)
+    .filter(([, l]) => l.after < -1e-10)
+    .map(([key, l]) => {
+      const fmt = key === 'usd' ? money : percentage
+      return `${key} has ${fmt(l.remaining)} left of ${fmt(l.cap)} and the estimate takes ${fmt(l.planned)}`
+    })
+  return `Not launched: the ${money(usd)} estimate for ${model} (${origin}) does not fit the budget: ${over.join('; ')}. Report this to the user, and raise a limit with extend only at their request.`
 }
 
 function reconcile(store, scope, id, read) {
@@ -227,7 +308,7 @@ async function main() {
   const usePlans = Object.keys(selected).length > 0
   const caps = limits(a)
   const hasCaps = Object.keys(caps).length > 0
-  if (['start', 'extend'].includes(command) && !hasCaps && !(command === 'extend' && a.price))
+  if (['start', 'extend'].includes(command) && !hasCaps && !(command === 'extend' && (a.price || a.weekly)))
     throw Error('Supply a budget')
   if (a.price && !['start', 'extend', 'status', 'budget'].includes(command))
     throw Error('Use --price with start, extend, status or budget')
@@ -272,9 +353,10 @@ async function main() {
   let scope = standalone ? null : (a.session ?? current())
   if (scope?.startsWith('task:') && !scope.slice(5)) throw Error('Name the task')
   const store = a.total || !scope ? null : ledger(folder, command === 'start')
-  if (store && !a.receipt && ['status', 'budget', 'run', 'reserve', 'settle'].includes(command)) {
+  if (store && ['status', 'budget', 'run', 'reserve'].includes(command))
     scope = budgetOwner(scope, store.activeScopes())
-  }
+  // The attempt ID names its budget, so a settlement works while the T3 database cannot be read.
+  if (command === 'settle' && store && !store.get(scope)) scope = store.scopeOf(a.attempt) ?? scope
   const active = store?.get(scope)
   if (a.price && active && command !== 'extend')
     throw Error('Active budget uses pinned rates. Use extend --price.')
@@ -299,7 +381,7 @@ async function main() {
     active &&
     ((hasCaps && command !== 'extend') ||
       usePlans ||
-      a.weekly ||
+      (a.weekly && command !== 'extend') ||
       a['claude-weekly-usd'] ||
       a['codex-weekly-usd'] ||
       a['gemini-weekly-usd'])
@@ -310,8 +392,8 @@ async function main() {
   const plans = new Map()
   const labels = a.tree ? new Map() : undefined
   const admitting = command === 'reserve' || command === 'run'
-  // A budget is stopped, or a run settled by hand, even when the session's transcripts cannot be read: the amount is
-  // then the caller's, and the report says the total is incomplete.
+  // A budget is stopped, or a run settled by hand, even when the session's transcripts cannot be read. The report then
+  // lists what is missing and gives neither a verdict nor a remainder.
   const finishing = command === 'stop' || command === 'settle'
   const incomplete = []
   const readTranscript = () => {
@@ -324,24 +406,20 @@ async function main() {
       return []
     }
   }
-  // What a settlement or another reservation changes in the ledger; compared under the lock to see whether a read taken
-  // before it is still current.
-  const ledgerStamp = (task) => JSON.stringify([task?.pending.map((r) => r.id), task?.receipts.length])
-  // A reservation reads the transcripts before it takes the ledger's write lock: the read grows with the session tree,
-  // and a parallel launch waits for the lock for only five seconds.
-  const early = admitting && active ? { stamp: ledgerStamp(active), rows: readTranscript() } : null
-  let rows = a.runs ? runs(a.runs, warnings) : admitting ? [] : readTranscript()
-  if (!rows.length && (a.runs || (!active && command !== 'start' && !standalone)))
+  // The transcripts are read before the ledger's write lock is taken: the read grows with the session tree, and a
+  // parallel launch waits for the lock for only five seconds. The runs that other launches reserve and settle meanwhile
+  // are outside the tracked transcripts, so the reservations and receipts read under the lock complete these rows.
+  const rows = a.runs ? runs(a.runs, warnings) : readTranscript()
+  if (!rows.length && !warnings.size && (a.runs || (!active && command !== 'start' && !standalone)))
     throw Error('No usage recorded')
   const plan = estimates(a.estimate)
+  let origin = 'the amount given'
   if (command === 'reserve') {
-    if (!plan.length)
-      plan.push({
-        model: a.model,
-        provider: providerOf(a.model),
-        usd: caseEstimate(a['case-dir'], a.model, active),
-        tokens: null,
-      })
+    if (!plan.length) {
+      const estimate = caseEstimate(a['case-dir'], a.model, active)
+      origin = estimate.origin
+      plan.push({ model: a.model, provider: providerOf(a.model), usd: estimate.usd, tokens: null })
+    }
     if (plan.length !== 1 || plan[0].model !== a.model) throw Error('Estimate must match the requested model')
   }
   if (a.batch) {
@@ -370,17 +448,18 @@ async function main() {
       throw Error('No subscription detected. Supply --claude-plan, --codex-plan or a weekly USD calibration.')
   }
   const supplied = prices(a.price)
-  const rates = {
-    ...(active?.rates ??
-      (rows.concat(plan).some((r) => r.parts) || command === 'start'
-        ? await catalog(
-            folder,
-            a.offline || process.env.ALLOWANCE_OFFLINE === '1',
-            rows.concat(plan).map((r) => r.model).filter((model) => !supplied[model]),
-          )
-        : {})),
-    ...supplied,
-  }
+  const catalogRates =
+    active?.rates ??
+    (rows.concat(plan).some((r) => r.parts) || command === 'start'
+      ? await catalog(
+          folder,
+          a.offline || process.env.ALLOWANCE_OFFLINE === '1',
+          rows.concat(plan).map((r) => r.model),
+        )
+      : {})
+  const rates = { ...catalogRates }
+  if (!active)
+    for (const [model, given] of Object.entries(supplied)) rates[model] = withPrice(rates[model], given)
   const { weekly, sources: extraSources } = Object.keys(selected).length
     ? await planRates(folder, a.offline || process.env.ALLOWANCE_OFFLINE === '1', selected, manual)
     : { weekly: manual, sources: {} }
@@ -408,11 +487,8 @@ async function main() {
       }
     }
     if (command === 'extend') {
-      for (const [k, n] of Object.entries(caps)) task.caps[k] = (task.caps[k] ?? 0) + n
-      const pinned = Object.keys(supplied).filter((model) => Object.hasOwn(task.rates, model))
-      if (pinned.length)
-        throw Error('Prices are pinned at start. extend --price adds a model that has none: ' + pinned.join(', '))
-      Object.assign(task.rates, supplied)
+      raise(task.caps, caps)
+      addRates(task, supplied, estimates(a.weekly))
     }
     if (command === 'settle') {
       if (!task.pending.some((r) => r.id === a.attempt) || !a.actual)
@@ -422,27 +498,37 @@ async function main() {
       const attempt = task.pending.find((r) => r.id === a.attempt)
       if (providerOf(model) !== attempt.provider)
         throw Error(`Attempt ${a.attempt} is a ${attempt.provider} run. Settle it with a ${attempt.provider} model.`)
-      const usd = value === '0' ? 0 : amount(value)
+      const usd = value.trim() && Number(value) === 0 ? 0 : amount(value)
       task.pending = task.pending.filter((r) => r.id !== a.attempt)
-      task.receipts.push({ model, provider: providerOf(model), usd, tokens: null })
+      task.receipts.push({ model, provider: providerOf(model), usd, tokens: usd === 0 ? 0 : null })
     }
-    if (command === 'stop' && task.pending.length) throw Error('Settle pending runs before stopping')
-    // Read again under the lock where a settlement or a reservation changed the ledger since the early read, so that
-    // a settlement cannot release funds after the read.
-    if (admitting) rows = early && early.stamp === ledgerStamp(task) ? early.rows : readTranscript()
+    if (command === 'stop' && task.pending.length)
+      throw Error(
+        ['Budget not stopped: check what each pending run cost, and settle it with its command:']
+          .concat(task.pending.map((r) => `${settleCommand(scope, r.id, r.model)}  # reserved ${money(r.usd)}`))
+          .join('\n'),
+      )
+    const usedRates = task?.rates ?? rates
+    const usedWeekly = task?.weekly ?? weekly
     const reserved = task?.pending ?? []
     const spent = summarize(
-      rows.concat((task?.receipts ?? []).map((r) => ({ ...r, receipt: true })), reserved.map((r) => ({ ...r, receipt: true }))),
-      rates,
+      rows.concat((task?.receipts ?? []).map((r) => ({ ...r, receipt: true })), reserved.map((r) => ({ ...r, receipt: true, reserved: true }))),
+      usedRates,
       warnings,
       task?.baseline,
     )
-    if (finishing) {
-      incomplete.push(...warnings)
-      warnings.clear()
+    for (const reason of incomplete) warnings.add(reason)
+    const planned = summarize(plan, usedRates, warnings)
+    const result = evaluate(spent, planned, task?.caps ?? caps, usedWeekly, warnings)
+    if (finishing && warnings.size) {
+      result.incomplete = result.warnings
+      result.warnings = []
+      console.error(
+        command === 'stop'
+          ? 'Budget stopped. Its total is incomplete.'
+          : `Attempt ${a.attempt} settled. The total of the budget is incomplete.`,
+      )
     }
-    const planned = summarize(plan, rates, warnings)
-    const result = evaluate(spent, planned, task?.caps ?? caps, weekly, warnings, sources)
     if (scope) result.scope = scope
     result.detected_plans = detected
     result.skipped_providers = skipped
@@ -455,32 +541,53 @@ async function main() {
             reserved.map((r) => ({ ...r, source: 'pending' })),
           ),
           labels,
-          rates,
+          usedRates,
           task?.bySource,
           spent.known_usd,
         )
     }
     result.priors = sources
     result.pending = [...reserved]
-    if (incomplete.length) result.incomplete = [...new Set(incomplete)]
+    if (!a.runs && rows.some((r) => r.provider === 'codex'))
+      result.not_counted = ['Codex approval reviews and /review sessions']
     // known_usd is recorded spend only; the estimates of pending reservations are counted in committed_usd.
     result.committed_usd = result.known_usd
     result.known_usd = Math.max(0, result.known_usd - reserved.reduce((sum, r) => sum + r.usd, 0))
     if (task) result.started = task.started
+    if (command === 'start') {
+      // The baseline counts as zero, so `evaluate` accepts a model whose later usage it could not turn into a percentage.
+      const gaps = new Set()
+      const capped = Object.fromEntries(Object.entries(caps).filter(([key]) => key !== 'usd'))
+      evaluate({ models: task.baseline.filter((m) => capped[m.provider]) }, planned, capped, weekly, gaps)
+      const missing = [...gaps].map((g) => /^Missing weekly USD equivalent for (\S+-\S+)$/.exec(g)?.[1]).filter(Boolean)
+      if (missing.length) result.missing_weekly = missing
+    }
     if (admitting && result.fits) {
       task.pending.push({ ...plan[0], id: pending })
       return task
     }
-    if (warnings.size && ['start', 'extend'].includes(command))
-      console.error('Budget unchanged due to incomplete accounting')
-    if ([...warnings].some((w) => w.startsWith('Unknown cost for ')) && ['start', 'extend', 'reserve', 'run'].includes(command))
+    const refused = warnings.size > 0 && ['start', 'extend'].includes(command)
+    if (refused)
+      console.error(
+        command === 'start'
+          ? 'Budget not started: usage of the session or the calibration is incomplete.'
+          : 'Budget not extended: usage of the session or the calibration is incomplete.',
+      )
+    if (admitting)
+      console.error(
+        warnings.size
+          ? `Not launched: the budget cannot be checked for ${plan[0].model}, because usage or calibration is incomplete.`
+          : overrun(result.limits, plan[0], origin),
+      )
+    const unpriced = [...warnings].some((w) => w.startsWith('Unknown cost for ') && w !== 'Unknown cost for unknown')
+    if (unpriced && (refused || admitting))
       console.error('A model without a price makes the session total incomplete. Give its price in USD per million tokens with start --price or, on an active budget, extend --price: MODEL=input:N,cache_read:N,output:N, plus cache_write:N and cache_write_long:N where the session wrote to the cache. Or start the budget with --session task:NAME, which counts only its own launches; a Claude model it launches needs no price, a Codex model does.')
     if (command === 'stop') task.report = { ...result, stopped: new Date().toISOString() }
-    display(result, a.json)
+    if (command === 'start' && refused && !a.json) for (const w of result.warnings) console.error('Warning:', w)
+    else display(result, a.json)
     if (warnings.size) process.exitCode = 1
     else if (result.fits === false) process.exitCode = 3
-    if (admitting || (warnings.size && ['start', 'extend'].includes(command)))
-      return
+    if (admitting || refused) return
     return task
   }
   if (['start', 'extend', 'stop', 'run', 'reserve', 'settle'].includes(command))
@@ -493,7 +600,9 @@ async function main() {
       const receipts = execute(cmd, plan[0].model)
       reconcile(store, scope, pending, () => receipts)
     } catch (e) {
-      throw Error('Check reservation ' + pending + ': ' + e.message)
+      throw Error(
+        `${e.message}. Reservation ${pending} stays pending. Check what the run cost, then run: ${settleCommand(scope, pending, plan[0].model)}`,
+      )
     }
   }
 }

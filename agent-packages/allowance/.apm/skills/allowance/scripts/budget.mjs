@@ -1,5 +1,18 @@
 import { price } from './prices.mjs'
 
+const aliases = ['opus', 'sonnet', 'haiku', 'fable']
+
+// The newest of the versioned IDs that a Claude alias such as `opus` can stand for, or undefined. The release date that
+// ends some IDs is not a version number: claude-opus-4-20250514 is older than claude-opus-4-1.
+export function newestOf(alias, ids) {
+  if (!aliases.includes(alias)) return undefined
+  const version = (id) => id.replace(/-\d{8}$/, '')
+  return ids
+    .filter((id) => id.startsWith('claude-' + alias + '-'))
+    .sort((a, b) => version(a).localeCompare(version(b), 'en', { numeric: true }))
+    .at(-1)
+}
+
 export function amount(value) {
   const n = Number(value)
   if (!(n > 0 && Number.isFinite(n))) throw Error('Expected a positive amount, got ' + value)
@@ -26,15 +39,16 @@ const priceFields = ['input', 'cache_read', 'output', 'cache_write', 'cache_writ
 const priceForm =
   'Expected MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]] in USD per million tokens'
 
-// A user-supplied price for a model the catalog does not list, in the order `price` reads: fresh input, cache read,
-// output, five-minute cache write, one-hour cache write. A field left out stays unknown, so a session that used it
-// is reported as unknown, not as free.
+// User-supplied prices, in the order `price` reads: fresh input, cache read, output, five-minute cache write, one-hour
+// cache write. A field left out is null; `withPrice` takes it from the price the model already has.
 export function prices(values = []) {
   const rates = {}
   for (const pair of values) {
     const at = pair.indexOf('=')
     const model = pair.slice(0, at)
-    if (at < 1 || !/^(claude-|gpt-|gemini-)/.test(model)) throw Error(priceForm)
+    if (at < 1) throw Error(priceForm)
+    if (aliases.includes(model))
+      throw Error(`Cannot price ${model}: --price needs the full model ID, as the transcript records it`)
     if (Object.hasOwn(rates, model)) throw Error('Price for ' + model + ' given twice')
     const given = {}
     for (const field of pair.slice(at + 1).split(',')) {
@@ -49,6 +63,19 @@ export function prices(values = []) {
   return rates
 }
 
+// Puts the supplied fields over a known price. The fields left out and the long-context prices stay as they were, and
+// a supplied cache-write price also fills a long-context one that is missing. A field neither side has is null, and
+// usage that needs it is reported as unknown.
+export function withPrice(known, given) {
+  const short = given.map((n, i) => n ?? known?.[i] ?? null)
+  if (known?.[5] == null) return short
+  return [...short, known[5], ...given.map((n, i) => known[6 + i] ?? (i < 3 ? null : n))]
+}
+
+export function pricedAs(rate) {
+  return priceFields.flatMap((key, i) => (rate[i] == null ? [] : [key + ':' + rate[i]])).join(',')
+}
+
 export function summarize(rows, rates, warnings, baseline = []) {
   const totals = new Map()
   for (const row of rows) {
@@ -58,6 +85,7 @@ export function summarize(rows, rates, warnings, baseline = []) {
     if (row.attempts) total.attempts = (total.attempts ?? 0) + row.attempts
     if (row.basis) total.basis = row.basis
     if (row.lower_bound) total.lower_bound = true
+    if (row.reserved) total.reserved_usd = (total.reserved_usd ?? 0) + row.usd
     if (row.aggregate) total.basis = 'standard short-context estimate from aggregate tokens'
     const usd = parts ? price(rates, model, parts, row.aggregate) : row.usd
     const tokens = parts ? parts.reduce((a, b) => a + b) : row.tokens
@@ -70,24 +98,26 @@ export function summarize(rows, rates, warnings, baseline = []) {
     if (tokens == null || total.tokens == null) total.tokens = null
     else if (!Number.isSafeInteger(tokens) || tokens < 0) throw Error('Invalid tokens for ' + model)
     else total.tokens += tokens
-    if (tokens == null || total.read_tokens == null) total.read_tokens = null
-    else if (!row.receipt) total.read_tokens += tokens
+    if (!row.receipt) {
+      if (tokens == null || total.read_tokens == null) total.read_tokens = null
+      else total.read_tokens += tokens
+    }
     totals.set(key, total)
   }
   // The baseline is what the transcripts held at start, so only the rows read from them are compared with it. A
-  // receipt or a reservation is new spend and stays whole.
+  // receipt or a reservation is new spend and stays whole. Where less is left than the baseline, how much of it is new
+  // is unknown, so none of it counts and the total is a lower bound.
   for (const prev of baseline) {
     const total = totals.get(prev.provider + ':' + prev.model)
     if (
       !total ||
       total.read_usd + 1e-9 < prev.usd ||
       (prev.tokens != null && total.read_tokens != null && total.read_tokens < prev.tokens)
-    ) {
+    )
       warnings.add('History changed for ' + prev.model)
-      continue
-    }
-    total.usd -= prev.usd
-    if (total.tokens != null && prev.tokens != null) total.tokens -= prev.tokens
+    if (!total) continue
+    total.usd -= Math.min(prev.usd, total.read_usd)
+    if (total.tokens != null && prev.tokens != null) total.tokens -= Math.min(prev.tokens, total.read_tokens)
   }
   for (const total of totals.values()) {
     total.usd = Math.max(0, total.usd)
@@ -100,21 +130,23 @@ export function summarize(rows, rates, warnings, baseline = []) {
   return { models, known_usd }
 }
 
-function percent(report, provider, weekly, warnings, sources) {
+// The weekly USD equivalent that applies to a model: its own, that of the newest version for an alias, or the provider's.
+export function weeklyFor(model, provider, weekly) {
+  return weekly[model] ?? weekly[newestOf(model, Object.keys(weekly))] ?? weekly[provider]
+}
+
+function percent(report, provider, weekly, warnings) {
   let sum = 0
   for (const row of report.models) {
     if (row.provider !== provider || row.usd === 0) continue
-    const alias = ['opus', 'sonnet', 'haiku', 'fable'].includes(row.model)
-      ? Object.keys(sources).find((id) => id.startsWith('claude-' + row.model + '-'))
-      : undefined
-    const rate = weekly[row.model] ?? weekly[alias] ?? weekly[provider]
+    const rate = weeklyFor(row.model, provider, weekly)
     if (!rate) warnings.add('Missing weekly USD equivalent for ' + row.model)
     else sum += (row.usd * 100) / rate
   }
   return sum
 }
 
-export function evaluate(spent, planned, caps, weekly, warnings, sources = {}) {
+export function evaluate(spent, planned, caps, weekly, warnings) {
   const limits = {}
   for (const m of planned.models) {
     if (!caps.usd && !caps[m.provider] && Object.keys(caps).length) {
@@ -127,8 +159,8 @@ export function evaluate(spent, planned, caps, weekly, warnings, sources = {}) {
     const gaps = caps[p] ? warnings : new Set()
     limits[p] = {
       cap: caps[p] ?? null,
-      spent: percent(spent, p, weekly, gaps, sources),
-      planned: percent(planned, p, weekly, gaps, sources),
+      spent: percent(spent, p, weekly, gaps),
+      planned: percent(planned, p, weekly, gaps),
     }
     if (!caps[p] && gaps.size) delete limits[p]
   }

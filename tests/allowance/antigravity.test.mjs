@@ -228,6 +228,12 @@ for (const [condition, broken] of [
   ['a generation without usage', { generations: [blob(1, blob(19, neon))] }],
   ['usage without a response ID', { generations: [generation(neon, tokens(null))] }],
   ['a subagent launch that names no conversation', { launches: [launch('Reviewer')] }],
+  [
+    'a launch of two subagents that names one conversation',
+    { launches: [blob(143, blob(9, blob(2, 'Reviewer')), blob(9, blob(2, 'Checker')), blob(10, blob(1, 'sub')))] },
+  ],
+  ['a message that ends inside a number', { generations: [Buffer.concat([generation(neon, tokens('r2')), Buffer.from([128])])] }],
+  ['a token count beyond the safe integers', { generations: [generation(neon, tokens('r2', { input: 2 ** 60 }))] }],
 ])
   test(`${condition} is unknown usage beside the known requests`, (t) => {
     const { home, invoke } = fixture(t)
@@ -370,4 +376,75 @@ test('two subagents T3 saw and a conversation that names one leave the other as 
   conversation(home, 'talk', { generations: [generation(neon, tokens('r1'))], launches: [launch('Reviewer', 'sub')] })
   conversation(home, 'sub', { generations: [generation(neon, tokens('r2'))] })
   assert.deepEqual(invoke(1, 'status', ...neonPrice).warnings, ['Missing transcript for t3:second'])
+})
+
+test('one launch of two subagents stands for one of the two launches T3 saw', (t) => {
+  const { home, env, invoke } = fixture(t)
+  threads(
+    home,
+    env,
+    ['root', null, 'antigravity', 'talk', 'antigravity'],
+    ['first', 'root', 'antigravity', null],
+    ['second', 'root', 'antigravity', null],
+  )
+  const both = blob(
+    143,
+    blob(9, blob(2, 'Reviewer')),
+    blob(9, blob(2, 'Checker')),
+    blob(10, blob(1, 'sub')),
+    blob(10, blob(1, 'other')),
+  )
+  conversation(home, 'talk', { generations: [generation(neon, tokens('r1'))], launches: [both] })
+  conversation(home, 'sub', { generations: [generation(neon, tokens('r2'))] })
+  conversation(home, 'other', { generations: [generation(neon, tokens('r3'))] })
+  const r = invoke(1, 'status', ...neonPrice)
+  assert.deepEqual(r.warnings, ['Missing transcript for t3:second'])
+  assert.equal(r.models[0].tokens, 3330000)
+})
+
+test('a subagent that a subagent launched does not stand in for a missing one T3 saw', (t) => {
+  const { home, env, invoke } = fixture(t)
+  threads(
+    home,
+    env,
+    ['root', null, 'antigravity', 'talk', 'antigravity'],
+    ['first', 'root', 'antigravity', null],
+    ['second', 'root', 'antigravity', null],
+  )
+  conversation(home, 'talk', { generations: [generation(neon, tokens('r1'))], launches: [launch('Reviewer', 'sub')] })
+  conversation(home, 'sub', { generations: [generation(neon, tokens('r2'))], launches: [launch('Checker', 'leaf')] })
+  conversation(home, 'leaf', { generations: [generation(neon, tokens('r3'))] })
+  assert.deepEqual(invoke(1, 'status', ...neonPrice).warnings, ['Missing transcript for t3:second'])
+})
+
+test('two models without a numeric ID keep the names their generations give', (t) => {
+  const { home, invoke } = fixture(t)
+  const unnumbered = (id) => tokens(id).slice(1)
+  conversation(home, 'talk', {
+    generations: [generation(neon, unnumbered('r1')), generation('gemini-other', unnumbered('r2'))],
+  })
+  const other = ['--price', 'gemini-other=input:2,cache_read:0.2,output:20']
+  const r = invoke(0, 'status', '--session', 'antigravity:talk', ...neonPrice, ...other)
+  assert.deepEqual(summary(r), [
+    ['gemini', neon, 0.3, 1110000],
+    ['gemini', 'gemini-other', 0.6, 1110000],
+  ])
+})
+
+test('cache writes are charged at the cache-write price', (t) => {
+  const { home, invoke } = fixture(t)
+  conversation(home, 'talk', { generations: [generation(neon, [...tokens('r1'), int(4, 50000)])] })
+  const r = invoke(0, 'status', '--session', 'antigravity:talk', '--price', neonPrice[1] + ',cache_write:2')
+  assert.deepEqual(summary(r), [['gemini', neon, 0.4, 1160000]])
+})
+
+test('a step without a numeric model ID does not take the name of an unrelated generation', (t) => {
+  const { home, invoke } = fixture(t)
+  const unnumbered = (id) => tokens(id).slice(1)
+  conversation(home, 'talk', { generations: [generation(neon, unnumbered('r1'))], steps: [unnumbered('r2')] })
+  const r = invoke(1, 'status', '--session', 'antigravity:talk', ...neonPrice)
+  assert.deepEqual(summary(r), [
+    ['gemini', neon, 0.3, 1110000],
+    ['gemini', 'unknown', null, 1110000],
+  ])
 })

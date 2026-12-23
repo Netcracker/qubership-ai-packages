@@ -1,0 +1,376 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { DatabaseSync } from 'node:sqlite'
+import { join } from 'node:path'
+import { extract, planRates } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/plans.mjs'
+import { catalog } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
+import { claudeSession, cliPath, fixture } from './fixture.mjs'
+
+const task = ['--session', 'task:demo']
+// The bundled price of this model is $4 per million input tokens and $5 per million cache-write tokens.
+const opus5 = 'claude-opus-5-5'
+// No bundled price and no weekly equivalent exists for this one.
+const opus6 = 'claude-opus-5-6'
+const opus6Price = opus6 + '=input:5,cache_read:0.5,output:25'
+
+const reserve = (home, model, usd) => ['reserve', '--case-dir', home, '--model', model, '--estimate', `${model}=${usd}`]
+
+// A T3 thread whose Claude session holds no usage, and its child, both named after their native sessions.
+function t3Threads(home, env) {
+  const folder = join(home, '.t3/userdata')
+  mkdirSync(folder, { recursive: true })
+  const path = join(folder, 'statev2.sqlite')
+  const db = new DatabaseSync(path)
+  db.exec(`CREATE TABLE orchestration_v2_projection_subagents(thread_id,child_thread_id);
+    INSERT INTO orchestration_v2_projection_subagents VALUES ('root','child');
+    CREATE TABLE orchestration_v2_projection_provider_threads(thread_id,driver,payload_json);`)
+  const projects = join(home, '.claude/projects/work')
+  mkdirSync(projects, { recursive: true })
+  for (const id of ['root', 'child']) {
+    const native = JSON.stringify({ nativeThreadRef: { nativeId: id } })
+    db.prepare('INSERT INTO orchestration_v2_projection_provider_threads VALUES(?,?,?)').run(id, 'claudeAgent', native)
+    writeFileSync(join(projects, id + '.jsonl'), '')
+  }
+  db.close()
+  env.T3CODE_THREAD_ID = 'root'
+  return { database: path, childTranscript: join(projects, 'child.jsonl') }
+}
+
+test('a budget stopped without the transcript of a child reports a lower bound and no verdict', (t) => {
+  const { home, env, invoke, text } = fixture(t)
+  const { childTranscript } = t3Threads(home, env)
+  invoke(0, 'start', '--usd', '10')
+  const { attempt } = invoke(0, ...reserve(home, 'opus', 1))
+  invoke(0, 'settle', '--attempt', attempt, '--actual', 'opus=0.5')
+  rmSync(childTranscript)
+  const r = invoke(1, 'stop')
+  assert.deepEqual(
+    [r.known_usd, r.fits, r.remaining_usd, r.incomplete],
+    [0.5, null, null, ['Missing transcript for claudeAgent:child']],
+  )
+  assert.doesNotMatch(text('history').stdout, /Within budget|OVER BUDGET/)
+})
+
+for (const [condition, damage] of [
+  ['missing', (file) => rmSync(file)],
+  ['not a database', (file) => writeFileSync(file, 'private words '.repeat(100))],
+])
+  test(`with a T3 database that is ${condition}, a child settles its run and launches no other`, (t) => {
+    const { home, env, invoke } = fixture(t)
+    const { database } = t3Threads(home, env)
+    invoke(0, 'start', '--usd', '10')
+    env.T3CODE_THREAD_ID = 'child'
+    const { attempt } = invoke(0, ...reserve(home, 'opus', 1))
+    damage(database)
+    invoke(2, ...reserve(home, 'opus', 1))
+    const settled = invoke(1, 'settle', '--attempt', attempt, '--actual', 'opus=0.5')
+    assert.deepEqual([settled.scope, settled.known_usd, settled.pending], ['t3:root', 0.5, []])
+    env.T3CODE_THREAD_ID = 'root'
+    assert.equal(invoke(1, 'stop').known_usd, 0.5)
+  })
+
+test('stop prints for each pending run the command that settles it', (t) => {
+  const { home, env, invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10')
+  invoke(0, ...reserve(home, 'opus', 1), ...task)
+  invoke(0, ...reserve(home, 'sonnet', 2), ...task)
+  const refused = text('stop', ...task)
+  assert.equal(refused.status, 2)
+  const commands = refused.stderr.split('\n').filter((line) => line.startsWith('node '))
+  assert.equal(commands.length, 2, refused.stderr)
+  for (const command of commands) {
+    const r = spawnSync('sh', ['-c', command.replace('=USD', '=0.25')], { env, encoding: 'utf8' })
+    assert.equal(r.status, 0, command + '\n' + r.stderr)
+  }
+  assert.equal(invoke(0, 'stop', ...task).known_usd, 0.5)
+})
+
+test('usage that disappears from the transcript is noticed while a run is pending', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const session = claudeSession(home, env, opus5, 100000)
+  invoke(0, 'start', '--usd', '10')
+  invoke(0, ...reserve(home, opus5, 1))
+  session.write(opus5, 50000)
+  assert.deepEqual(invoke(1, 'status').warnings, ['History changed for ' + opus5])
+})
+
+test('a reservation is shown apart from the recorded spend of its model', (t) => {
+  const { home, invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10')
+  const { attempt } = invoke(0, ...reserve(home, 'opus', 1), ...task)
+  invoke(0, 'settle', ...task, '--attempt', attempt, '--actual', 'opus=0.5')
+  invoke(0, ...reserve(home, 'opus', 2), ...task)
+  const { stdout } = text('status', ...task)
+  assert.match(stdout, /^claude opus \$2\.5000 unknown tokens including \$2\.0000 reserved$/m)
+  assert.match(stdout, /^Known API equivalent: \$0\.5000$/m)
+  assert.match(stdout, /^Including reservations: \$2\.5000$/m)
+})
+
+test('a refused launch names the limit, what is left of it and where the estimate comes from', (t) => {
+  const { home, invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '2', '--default-estimate', 'opus=3')
+  const r = text('reserve', ...task, '--case-dir', home, '--model', 'opus')
+  assert.equal(r.status, 3)
+  assert.match(
+    r.stderr,
+    /^Not launched: the \$3\.0000 estimate for opus \(--default-estimate of the budget\) .*usd has \$2\.0000 left of \$2\.0000 and the estimate takes \$3\.0000/,
+  )
+})
+
+test('an active budget keeps the prices it started with after the cached catalog changes', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const cache = (input) =>
+    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time: Date.now(), rates: { [opus5]: [input, 0.2, 20, 5, 8] } }))
+  const session = claudeSession(home, env, null)
+  cache(4)
+  invoke(0, 'start', '--usd', '10')
+  cache(40)
+  session.write(opus5, 100000)
+  assert.equal(invoke(0, 'status').known_usd, 0.4)
+  assert.equal(invoke(0, 'status', '--total').known_usd, 4, 'the whole session uses the cached catalog')
+})
+
+test('extend --price adds a cache-write price the budget lacks', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const { file } = claudeSession(home, env, null)
+  invoke(0, 'start', '--usd', '10', '--price', opus6Price)
+  const usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 100000 }
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message: { id: 'a', model: opus6, usage } }))
+  assert.deepEqual(invoke(1, 'status').warnings, ['Unknown cost for ' + opus6])
+  invoke(0, 'extend', '--price', opus6Price + ',cache_write:6')
+  assert.equal(invoke(0, 'status').known_usd, 0.6)
+})
+
+// 200000 cache-read tokens are above the 100000-token threshold of this model, which has a long-context price for a
+// five-minute cache write ($0.625) and none for a one-hour write.
+const haiku = 'claude-haiku-5-5'
+const haikuPrice = haiku + '=input:0.1,cache_read:0.01,output:0.5'
+function longRequest(home, env, cacheCreation, cacheRead = 200000) {
+  const { file } = claudeSession(home, env, null)
+  const usage = {
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_read_input_tokens: cacheRead,
+    cache_creation_input_tokens: 100000,
+    cache_creation: cacheCreation,
+  }
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message: { id: 'a', model: haiku, usage } }))
+}
+const hourWrites = { ephemeral_1h_input_tokens: 100000, ephemeral_5m_input_tokens: 0 }
+
+test('a supplied one-hour price is charged for a long-context request the catalog has no such price for', (t) => {
+  const { home, env, invoke } = fixture(t)
+  longRequest(home, env, hourWrites)
+  assert.deepEqual(invoke(1, 'status').warnings, ['Unknown cost for ' + haiku])
+  // $0.05 per million for the cache read above the threshold, and the supplied $0.20 for the write.
+  assert.equal(invoke(0, 'status', '--price', haikuPrice + ',cache_write_long:0.2').known_usd, 0.03)
+})
+
+test('extend --price adds the one-hour price of long-context requests to an active budget', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, null)
+  invoke(0, 'start', '--usd', '10')
+  longRequest(home, env, hourWrites)
+  invoke(0, 'extend', '--price', haikuPrice + ',cache_write_long:0.2')
+  assert.equal(invoke(0, 'status').known_usd, 0.03)
+})
+
+test('extend --price gives long-context requests a one-hour price of their own', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, null)
+  invoke(0, 'start', '--usd', '10')
+  invoke(0, 'extend', '--price', haikuPrice + ',cache_write_long:1')
+  longRequest(home, env, hourWrites)
+  assert.equal(invoke(0, 'status').known_usd, 0.11)
+  // Without the cache read, the request is not above the threshold and costs the $0.20 per million pinned at start.
+  longRequest(home, env, hourWrites, 0)
+  assert.equal(invoke(0, 'status').known_usd, 0.02)
+})
+
+test('a supplied cache-write price does not replace the long-context price of the catalog', (t) => {
+  const { home, env, invoke } = fixture(t)
+  longRequest(home, env, { ephemeral_1h_input_tokens: 0, ephemeral_5m_input_tokens: 100000 })
+  assert.equal(invoke(0, 'status', '--price', haikuPrice + ',cache_write:0.125').known_usd, 0.0725)
+})
+
+test('a model without a weekly equivalent is named at start and gets one from extend --weekly', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const session = claudeSession(home, env, opus6, 100000)
+  const weekly = ['--weekly', opus5 + '=100']
+  const started = invoke(0, 'start', '--claude', '10%', ...weekly, '--price', opus6Price)
+  assert.deepEqual(started.missing_weekly, [opus6])
+  session.write(opus6, 300000)
+  assert.deepEqual(invoke(1, 'status').warnings, ['Missing weekly USD equivalent for ' + opus6])
+  invoke(0, 'extend', '--weekly', opus6 + '=50')
+  assert.equal(invoke(0, 'status').limits.claude.spent, 2)
+})
+
+test('extend --weekly refuses to change an equivalent the budget started with', (t) => {
+  const { invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--claude', '10%', '--weekly', opus5 + '=100')
+  invoke(2, 'extend', ...task, '--weekly', opus5 + '=200')
+  assert.equal(invoke(0, 'status', ...task).alternatives.claude[opus5], 10)
+})
+
+test('extend --weekly refuses a model that the default of its provider already covers', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const session = claudeSession(home, env, null)
+  invoke(0, 'start', '--claude', '1%', '--claude-weekly-usd', '100')
+  session.write(opus5, 500000)
+  invoke(2, 'extend', '--weekly', opus5 + '=100000')
+  assert.equal(invoke(3, 'status').limits.claude.spent, 2)
+})
+
+test('an alias keeps its weekly equivalent when extend --weekly adds a newer version', (t) => {
+  const { invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--claude', '10%', '--weekly', opus5 + '=100')
+  invoke(0, 'extend', ...task, '--weekly', opus6 + '=50')
+  assert.equal(invoke(0, 'budget', ...task, '--estimate', 'opus=5').limits.claude.planned, 5)
+})
+
+for (const order of [[opus5 + '=100', opus6 + '=50'], [opus6 + '=50', opus5 + '=100']])
+  test(`an alias without an equivalent takes the newest version that extend adds in the order ${order.join(', ')}`, (t) => {
+    const { invoke } = fixture(t)
+    invoke(0, 'start', ...task, '--claude', '20%', '--weekly', 'sonnet=100')
+    invoke(0, 'extend', ...task, ...order.flatMap((pair) => ['--weekly', pair]))
+    assert.equal(invoke(0, 'budget', ...task, '--estimate', 'opus=5').limits.claude.planned, 10)
+  })
+
+for (const [versions, weekly] of [
+  ['two numbered versions', { 'claude-opus-5-5': 50, 'claude-opus-5-10': 100 }],
+  ['a dated ID and a later version', { 'claude-opus-4-20250514': 50, 'claude-opus-4-1': 100 }],
+])
+  test(`an alias takes the weekly equivalent of the newest of ${versions}`, (t) => {
+    const { invoke } = fixture(t)
+    const given = Object.entries(weekly).flatMap(([model, usd]) => ['--weekly', model + '=' + usd])
+    assert.equal(invoke(0, 'budget', '--claude', '10%', ...given, '--estimate', 'opus=5').limits.claude.planned, 5)
+  })
+
+test('extend refuses a limit the budget does not have and leaves the budget unchanged', (t) => {
+  const { invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '5')
+  const r = text('extend', ...task, '--usd', '1', '--gemini', '2%')
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /no --gemini limit to extend\. Its limits: \$/)
+  assert.equal(invoke(0, 'status', ...task).remaining_usd, 5)
+})
+
+test('extend needs a limit, a price or a weekly equivalent', (t) => {
+  const { invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '5')
+  const r = text('extend', ...task)
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /Supply a budget/)
+})
+
+test('an alias without runs of its own takes the estimate from the newest version recorded', (t) => {
+  const { home, invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10')
+  for (const [name, usd] of [['claude-opus-5-5', 5], ['claude-opus-5-10', 2], ['claude-sonnet-5-6', 7]])
+    writeFileSync(join(home, name + '.run.txt'), `model: ${name}\ncost_usd: ${usd}\n`)
+  assert.equal(invoke(0, 'reserve', ...task, '--case-dir', home, '--model', 'opus').usd, 2)
+})
+
+test('a price is accepted for a model of another vendor', (t) => {
+  const { invoke } = fixture(t)
+  assert.equal(invoke(0, 'budget', '--usd', '10', '--price', 'grok-5=input:3,cache_read:0.3,output:15').fits, true)
+})
+
+test('an invalid saved calibration is reported with its file', (t) => {
+  const { home, text } = fixture(t)
+  writeFileSync(join(home, 'weekly.json'), JSON.stringify({ opus: 'many' }))
+  const r = text('budget', '--claude', '1%')
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /weekly\.json: Expected a positive amount, got many/)
+})
+
+// Runs a stand-in for the CLI `name` that prints `output`, through `allowance run`, and returns the budget afterwards.
+function launched({ home, env, invoke }, name, output, model, ...args) {
+  const command = join(home, name)
+  writeFileSync(command, `#!/bin/sh\necho '${JSON.stringify(output)}'\n`, { mode: 0o700 })
+  invoke(0, 'start', ...task, '--usd', '8')
+  const launch = ['run', ...task, '--estimate', model + '=2', '--', command, ...args, '--model', model]
+  const r = spawnSync(process.execPath, [cliPath, ...launch], { env, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  return invoke(0, 'status', ...task)
+}
+
+test('a direct Claude run records its tokens', (t) => {
+  const usage = { input_tokens: 1, output_tokens: 20, cache_read_input_tokens: 300, cache_creation_input_tokens: 4000 }
+  const output = { total_cost_usd: 1, usage }
+  const status = launched(fixture(t), 'claude', output, 'opus', '-p', '--output-format', 'json')
+  assert.equal(status.models[0].tokens, 4321)
+})
+
+test('a direct Codex run is reported as a lower bound', (t) => {
+  const output = { type: 'turn.completed', usage: { input_tokens: 100000, cached_input_tokens: 0, output_tokens: 0 } }
+  const status = launched(fixture(t), 'codex', output, 'gpt-6.2-sol', 'exec', '--json')
+  assert.deepEqual([status.known_usd, status.models[0].lower_bound], [0.2, true])
+})
+
+test('the tokens of a settled run stay whole when the transcript that held the baseline cannot be read', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const { file } = claudeSession(home, env, opus5, 100000)
+  invoke(0, 'start', '--usd', '10')
+  const { attempt } = invoke(0, ...reserve(home, opus5, 1))
+  const input = JSON.stringify({ provider: 'claude', model: opus5, usd: 0.5, tokens: 4321 })
+  const settle = [cliPath, 'settle', '--attempt', attempt, '--receipt']
+  assert.equal(spawnSync(process.execPath, settle, { env, input, encoding: 'utf8' }).status, 0)
+  writeFileSync(file, 'not json\n{}\n')
+  assert.equal(invoke(1, 'stop').models[0].tokens, 4321)
+})
+
+for (const [age, calls] of [
+  [86399999, 0],
+  [86400000, 1],
+])
+  test(`a price catalog ${age} ms old is fetched ${calls} times`, async (t) => {
+    const { home } = fixture(t)
+    const time = 1700000000000
+    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time, rates: { [opus5]: [4, 0.2, 20, 5, 8] } }))
+    t.mock.method(Date, 'now', () => time + age)
+    const request = t.mock.fn(async () => ({ ok: false, status: 500 }))
+    await catalog(home, false, [opus5], request)
+    assert.equal(request.mock.callCount(), calls)
+  })
+
+const observation = (variantId, plan = 'Claude Pro') => ({
+  benchmarkId: 'subscription-token-price',
+  variantId,
+  note: 'Four weeks a month.',
+  details: { dataDate: '2026-12-20', confidence: 'high', plans: [{ plan, feeUsd: 20, ratio: 0.1 }] },
+})
+
+test('a Priors snapshot supplies every Claude model of a plan, known to the bundled table or not', () => {
+  const observations = ['claude-opus-5.6@max', 'claude-sonnet-5.6@max', 'claude-story-1@max'].map((id) => observation(id))
+  const { plans } = extract({ snapshot: { date: '2026-12-20', observations } })
+  assert.deepEqual(
+    Object.entries(plans['claude-pro']).map(([model, { usd }]) => [model, usd]),
+    [['claude-opus-5-6', 50], ['claude-sonnet-5-6', 50], ['claude-story-1', 50]],
+  )
+})
+
+test('a model a later Priors snapshot leaves out keeps the value and date of the snapshot that had it', async (t) => {
+  const { home } = fixture(t)
+  const bundled = ['claude-opus-5.5', 'claude-sonnet-5.5', 'claude-haiku-5.5', 'claude-fable-5.2']
+  const claude = ['Claude Pro', 'Claude Max 5x', 'Claude Ultra'].flatMap((p) => bundled.map((m) => observation(m, p)))
+  const codex = ['ChatGPT Plus', 'ChatGPT Pro 10x', 'ChatGPT Pro 20x', 'ChatGPT Pro 500'].flatMap((p) =>
+    ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra'].map((m) => observation(m, p)),
+  )
+  const refresh = (date, ...extra) =>
+    planRates(home, false, { claude: 'claude-pro' }, {}, async () => ({
+      ok: true,
+      json: async () => ({ snapshot: { date, observations: [...claude, ...codex, ...extra] } }),
+    }))
+  const time = Date.now()
+  t.mock.method(Date, 'now', () => time)
+  assert.equal((await refresh('2026-12-20', observation('claude-story-1'))).sources['claude-story-1'].snapshot, '2026-12-20')
+  Date.now.mock.mockImplementation(() => time + 86400000)
+  const { weekly, sources } = await refresh('2026-12-21')
+  assert.deepEqual(
+    [weekly['claude-story-1'], sources['claude-story-1'].snapshot, sources['claude-opus-5-5'].snapshot],
+    [50, '2026-12-20', '2026-12-21'],
+  )
+})

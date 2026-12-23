@@ -7,7 +7,7 @@ const valid = (n) => Number.isFinite(n) && n > 0
 const fields = (c) => [c.input, c.cache_read, c.output, c.cache_write ?? null]
 
 // USD per million: fresh input, cache read, output, short write, long write,
-// then optional context threshold and the first four prices above it.
+// then optional context threshold and the prices above it, where a missing long write is unknown.
 export function normalize(document) {
   const rates = {}
   for (const { models } of [document.anthropic, document.openai, document.google ?? { models: {} }]) {
@@ -61,7 +61,7 @@ export function price(rates, model, tokens, aggregate = false) {
   if (!Object.hasOwn(rates, model)) return null
   const r = rates[model]
   const long = !aggregate && tokens[0] + tokens[1] + tokens[3] + tokens[4] > r[5]
-  const prices = long ? [...r.slice(6), null] : r
+  const prices = long ? [...r.slice(6, 10), r[10] ?? null] : r
   if (tokens.some((n, i) => n && !valid(prices[i]))) return null
   return tokens.reduce((s, n, i) => s + n * prices[i], 0) / 1e6
 }

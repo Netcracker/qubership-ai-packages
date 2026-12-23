@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { closeSync, constants, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { spawn, spawnSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { catalog, price } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
 import { current } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/usage.mjs'
-import { cli, cliPath, fixture } from './fixture.mjs'
+import { claudeSession, cli, cliPath, fixture } from './fixture.mjs'
 
 const task = ['--session', 'task:demo']
 const calibration = [
@@ -427,7 +427,7 @@ test('a missing transcript can be archived with a warning', (t) => {
   writeFileSync(join(folder, 'test.jsonl'), '')
   invoke(0, 'start', '--usd', '10')
   rmSync(join(folder, 'test.jsonl'))
-  const r = invoke(0, 'stop')
+  const r = invoke(1, 'stop')
   assert.deepEqual(r.incomplete, ['Missing transcript for claude:test'])
   assert.equal(r.warnings.length, 0)
   assert.deepEqual(invoke(0, 'history')[0].incomplete, ['Missing transcript for claude:test'])
@@ -862,9 +862,7 @@ test('native Codex child costs follow spawn edges and exclude inherited turns an
     )
   }
   const db = new DatabaseSync(join(home, '.codex/state_5.sqlite'))
-  db.exec(`CREATE TABLE threads(id,agent_path,name,agent_nickname);
- CREATE TABLE thread_spawn_edges(parent_thread_id,child_thread_id);
- INSERT INTO threads VALUES ('${ids[0]}',NULL,'Migration',NULL),('${ids[1]}','/root/tests',NULL,NULL);
+  db.exec(`INSERT INTO threads VALUES ('${ids[0]}',NULL,'Migration',NULL),('${ids[1]}','/root/tests',NULL,NULL);
  INSERT INTO thread_spawn_edges VALUES ('${ids[0]}','${ids[1]}');`)
   db.close()
   const r = invoke(0, 'status', '--tree')
@@ -993,53 +991,54 @@ test('a manual settlement keeps the provider of the attempt it settles', (t) => 
   assert.deepEqual(invoke(0, 'status', ...task).pending, [])
 })
 
-test('a reservation does not hold the ledger lock while it reads the transcripts', async (t) => {
-  const { home, env, invoke } = fixture(t)
-  env.CLAUDE_CODE_SESSION_ID = 'test'
-  const project = join(home, '.claude/projects/data')
-  mkdirSync(project, { recursive: true })
-  const transcript = join(project, 'test.jsonl')
-  writeFileSync(transcript, '')
-  invoke(0, 'start', '--usd', '5')
+// A reader of a named pipe waits until a writer opens it, so the transcript read takes as long as the test wants.
+async function reservingReader(t, { home, env }, transcript) {
   rmSync(transcript)
-  // A reader of a named pipe waits until a writer opens it: the transcript read takes as long as the test wants.
   assert.equal(spawnSync('mkfifo', [transcript]).status, 0)
   const child = spawn(
     process.execPath,
     [cliPath, 'reserve', '--json', '--model', 'opus', '--case-dir', home, '--estimate', 'opus=1'],
     { env, stdio: ['ignore', 'pipe', 'pipe'] },
   )
-  const exit = new Promise((resolve) => child.on('close', resolve))
-  t.after(() => child.kill())
-  await new Promise((resolve) => setTimeout(resolve, 1500))
-  const db = new DatabaseSync(join(home, 'tasks.sqlite'))
-  try {
-    db.exec('PRAGMA busy_timeout=1500')
-    db.exec('BEGIN IMMEDIATE')
-    db.exec('ROLLBACK')
-  } finally {
-    db.close()
+  let output = ''
+  child.stdout.on('data', (data) => (output += data))
+  child.stderr.on('data', (data) => (output += data))
+  const exit = new Promise((resolve) => child.on('close', (code) => resolve([code, output])))
+  t.after(() => child.kill('SIGKILL'))
+  for (;;) {
+    try {
+      // This open fails with ENXIO until the pipe has a reader.
+      const fd = openSync(transcript, constants.O_WRONLY | constants.O_NONBLOCK)
+      return { exit, release: () => closeSync(fd) }
+    } catch (e) {
+      if (e.code !== 'ENXIO') throw e
+      assert.equal(child.exitCode, null, 'the reservation ended before it read the transcript: ' + output)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
   }
-  writeFileSync(transcript, '')
-  assert.equal(await exit, 0)
+}
+
+test('a settlement and another reservation finish while a reservation reads the transcripts', { timeout: 60000 }, async (t) => {
+  const run = fixture(t)
+  const { home, env, invoke } = run
+  const { file } = claudeSession(home, env, null)
+  invoke(0, 'start', '--usd', '5')
+  invoke(0, 'start', ...task, '--usd', '5')
+  const earlier = invoke(0, 'reserve', '--case-dir', home, '--model', 'opus', '--estimate', 'opus=3').attempt
+  const reader = await reservingReader(t, run, file)
+  // Neither command below reads the pipe: the settlement gets its cost on standard input, and the other budget is named.
+  const settle = [cliPath, 'settle', '--session', 'claude:test', '--attempt', earlier, '--receipt']
+  const input = JSON.stringify({ provider: 'claude', model: 'opus', usd: 4.5 })
+  const settled = spawnSync(process.execPath, settle, { env, input, encoding: 'utf8' })
+  assert.equal(settled.status, 0, settled.stderr)
+  invoke(0, 'reserve', ...task, '--case-dir', home, '--model', 'opus', '--estimate', 'opus=1')
+  reader.release()
+  const [code, output] = await reader.exit
+  assert.equal(code, 3, 'the $4.50 settled during the read leaves $0.50, less than the $1 estimate: ' + output)
 })
 
 const opus6 = 'claude-opus-5-6'
 const opus6Price = `${opus6}=input:5,cache_read:0.5,output:25`
-
-function claudeSession(home, env, model, tokens) {
-  env.CLAUDE_CODE_SESSION_ID = 'test'
-  const folder = join(home, '.claude/projects/work')
-  mkdirSync(folder, { recursive: true })
-  const file = join(folder, 'test.jsonl')
-  const write = (m, n) =>
-    writeFileSync(
-      file,
-      m ? JSON.stringify({ type: 'assistant', message: { id: 'a', model: m, usage: { input_tokens: n, output_tokens: 0 } } }) : '',
-    )
-  write(model, tokens)
-  return { file, write }
-}
 
 test('a price given on the command line lets a budget count a model the catalog does not list', (t) => {
   const { home, env, invoke } = fixture(t)
@@ -1072,7 +1071,7 @@ test('a price states every field it sets in USD per million tokens and no other'
     opus6 + '=input:5,cache_read:0.5,output:25,output:30',
     opus6 + '=input:5,cache_read:0.5,output:0',
     opus6 + '=5,0.5,25',
-    'gemma-4=input:3,cache_read:0.15,output:15',
+    'opus=input:5,cache_read:0.5,output:25',
   ])
     invoke(2, 'budget', '--usd', '10', '--price', bad)
 })
@@ -1098,10 +1097,10 @@ test('stop and settle --actual finish when a transcript cannot be read and repor
   invoke(0, 'start', '--usd', '10', '--default-estimate', 'opus=1')
   const run = invoke(0, 'reserve', '--model', 'opus', '--case-dir', home)
   writeFileSync(session.file, 'not json\n{}\n')
-  const settled = invoke(0, 'settle', '--attempt', run.attempt, '--actual', 'opus=0.5')
+  const settled = invoke(1, 'settle', '--attempt', run.attempt, '--actual', 'opus=0.5')
   assert.match(settled.incomplete[0], /^Transcripts unreadable: Invalid JSON/)
   assert.equal(settled.known_usd, 0.5)
-  const stopped = invoke(0, 'stop')
+  const stopped = invoke(1, 'stop')
   assert.match(stopped.incomplete[0], /^Transcripts unreadable/)
   assert.match(invoke(0, 'history')[0].incomplete[0], /^Transcripts unreadable/)
   const text = spawnSync(process.execPath, [cliPath, 'history'], { env, encoding: 'utf8' })
@@ -1134,9 +1133,9 @@ test('a settlement keeps the whole amount when the transcript that held the base
   invoke(0, 'start', '--usd', '10', '--default-estimate', 'claude-opus-5-5=1')
   const run = invoke(0, 'reserve', '--model', 'claude-opus-5-5', '--case-dir', home)
   writeFileSync(session.file, 'not json\n{}\n')
-  const settled = invoke(0, 'settle', '--attempt', run.attempt, '--actual', 'claude-opus-5-5=0.5')
+  const settled = invoke(1, 'settle', '--attempt', run.attempt, '--actual', 'claude-opus-5-5=0.5')
   assert.equal(settled.known_usd, 0.5)
-  assert.equal(invoke(0, 'stop').known_usd, 0.5)
+  assert.equal(invoke(1, 'stop').known_usd, 0.5)
 })
 
 test('extend --price refuses to change a price the budget started with', (t) => {

@@ -79,7 +79,12 @@ export function displayTree(result, money, percentage) {
   if (result.pending.length) console.log('Including reservations:', money(result.committed_usd))
   for (const m of result.models)
     if (m.lower_bound) console.log(m.model, 'lower bound: usage of its subagents is not included')
-  if (quotas.length) console.log('Estimated weekly usage:', quotas.join(', '))
+  for (const n of result.not_counted ?? []) console.log('Not counted:', n)
+  if (quotas.length)
+    console.log(
+      'Estimated weekly usage' + (result.pending.length ? ' including reservations:' : ':'),
+      quotas.join(', '),
+    )
   function show(node, indent) {
     const partial = node.models.some((m) => m.usd == null)
     const models = node.models

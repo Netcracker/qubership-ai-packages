@@ -32,7 +32,13 @@ An active budget groups isolated runs and pending reservations separately.
 
 Names come from local T3 titles, Claude custom titles and subagent metadata, or Codex thread names
 and agent paths. The CLI uses identifiers when labels are missing. Native Codex child discovery depends
-on the local `state_5.sqlite` spawn index. T3 uses its own delegation records.
+on the local `state_5.sqlite` spawn index in `$CODEX_SQLITE_HOME`, or else `$CODEX_HOME` or `~/.codex`. Where the CLI
+cannot read the index, it reports `Codex subagents not counted` and the total is incomplete. T3 uses its own delegation
+records.
+
+Codex keeps approval reviews and `/review` in sessions of their own, which are linked to no parent. Their usage is not
+in the total, and every report that includes Codex sessions prints `Not counted:` (`not_counted` in JSON).
+
 For a separate transcript total, use `allowance status --total --session t3:ID` for a T3 subtree or
 `--session claude:ID`, `--session codex:ID` or `--session antigravity:ID` for a native session. A parent already
 includes its tracked descendants, so adding a child's total to its parent's would count that work twice.
@@ -54,8 +60,8 @@ precedence. For missing Codex costs, the CLI uses aggregate input, cached input,
 prices.
 
 Use the exact model IDs recorded by your runner or transcripts. Aliases such as opus and versioned IDs
-are separate. Supply a fallback with `--claude-weekly-usd` or `--codex-weekly-usd`. To persist calibrations,
-put a JSON object such as `{"claude":2000,"sonnet":4000,"codex":800}` in `$ALLOWANCE_HOME/weekly.json`.
+are separate. Supply a fallback with `--claude-weekly-usd`, `--codex-weekly-usd` or `--gemini-weekly-usd`. To persist
+calibrations, put a JSON object such as `{"claude":2000,"sonnet":4000,"codex":800}` in `$ALLOWANCE_HOME/weekly.json`.
 The default directory is `~/.local/state/allowance`. Model entries take precedence over provider defaults.
 
 ## Estimate a weekly allowance from a subscription
@@ -82,7 +88,8 @@ session, supply a Codex plan or calibration to include it. The CLI never guesses
 Override detection with `--claude-plan` or `--codex-plan`. Claude plans are `claude-pro`,
 `claude-max-5x`, and `claude-ultra`. Codex plans are `chatgpt-plus`, `chatgpt-pro-10x`, `chatgpt-pro-20x`,
 and `chatgpt-pro-500`. Use your own calibration when available. A manual provider value replaces the
-provider's presets. A model value overrides its exact ID. Claude family aliases can use a matching preset.
+provider's presets. A model value overrides its exact ID. A Claude family alias uses the value
+of the newest version that has one. On an active budget it keeps the value it had before `extend --weekly`.
 
 The bundled estimates derive from the [Priors snapshot](https://mypriors.com/api/snapshot) of December 12, 2026.
 For each subscription-token-price observation, divide the API price of its token mix by the plan price
@@ -90,10 +97,14 @@ per million tokens, or invert the reported shared-limit ratio. Multiply by the m
 52/12 weeks, or four when the observation explicitly uses four weeks per month.
 The result approximates the [plan subsidy](https://mypriors.com/subsidies) under the source workload.
 It cannot predict account-specific promotions, resets, or a model's own sublimit. For instance, Fable may
-stop before the shared weekly quota runs out. The JSON report includes measurement dates and confidence.
-Models without a matching observation, including Terra in this snapshot, need manual calibration.
+stop before the shared weekly quota runs out. The report marks low-confidence and preliminary estimates, and the JSON
+report includes measurement dates.
+A model without a matching observation, including Terra in this snapshot, needs manual calibration: `--weekly MODEL=USD`
+at `start`, or `extend --weekly MODEL=USD` on an active budget. `start` names each such model it finds in the session
+(`missing_weekly` in JSON).
 
-Using a detected or explicit plan enables a daily refresh of the public snapshot. The CLI stores only derived rates,
+Using a detected or explicit plan enables a daily refresh of the public snapshot, which adds every Claude, Codex and
+Gemini model the snapshot measures on that plan. The CLI stores only derived rates,
 falls back to local estimates on failure, and honors `--offline`. Active tasks keep their initial calibration.
 
 ## Count Gemini usage in Antigravity
@@ -118,7 +129,7 @@ Usage the CLI cannot count is reported as unknown, not as zero:
 | The conversation file is missing | `Missing transcript for antigravity:ID` |
 | Token counts are missing or cannot be decoded | A model named `unknown`, and `Unreadable Antigravity usage in FILE` |
 
-In all three cases the total is incomplete: `status` exits with 1, and `start` and `reserve` refuse.
+In all three cases the total is incomplete: `status` exits with 1, and `start` and every launch refuse.
 
 The CLI reads the token counts from `conversations/ID.db` in the T3 Code profile of the provider instance, or in
 `~/.gemini/antigravity-cli` for a conversation outside T3 Code. Know these limits:
@@ -153,7 +164,9 @@ Each parallel case reserves independently. Check each process's exit status. The
 `--allowance-usd N` if supplied, otherwise the nearest-rank 75th percentile of positive recorded or priced costs
 for the requested model in this case, then other cases under the same `cases/` directory. If neither has data,
 it uses the model's `--default-estimate MODEL=USD` from `start` or refuses the launch. Repeat the option per model.
-Only matching model IDs count. An estimate can be lower than the final cost.
+Only matching model IDs count, except that an alias such as `opus` with no runs of its own takes the costs of the newest
+version recorded. Codex runs with `--workspace review` or `--workspace fixtures` are not used as history, because they
+record only the main session. An estimate can be lower than the final cost.
 
 A failure before launch releases the reservation. A complete receipt replaces the reservation even on a nonzero
 exit. Codex turns can combine several requests, so the CLI estimates their cost at standard short-context rates.
@@ -166,7 +179,7 @@ is not included. Where the subagents' cost matters, read it from their sessions 
 ## Price a model the catalog does not list
 
 Usage of a model without a price in the bundled table or the models.dev catalog is unknown, not zero: `start` and
-`reserve` refuse a session that used one. Give its price in USD per million tokens, with the same fields the catalog
+every launch refuse a session that used one. Give its price in USD per million tokens, with the same fields the catalog
 carries:
 
 ```sh
@@ -175,11 +188,18 @@ allowance extend --price OTHER_MODEL=input:N,cache_read:N,output:N
 ```
 
 `input`, `cache_read` and `output` are required. `cache_write` is the five-minute cache write, and `cache_write_long`
-the one-hour write. A field you leave out stays unknown, so a session that wrote to the cache with no `cache_write`
-price is still reported as unknown. The CLI never fills a price in. A budget keeps the prices it started with:
-`extend --price` adds a price for a model that has none and refuses to change one, because the baseline of the budget
-was priced at start. `status` and `budget` without an active budget accept `--price` too. A percentage cap also needs
-the model's weekly USD equivalent (`--weekly MODEL=USD` at `start`) where the plan data lacks the model.
+the one-hour write. The model can be of any vendor, but must be the full ID that the transcript records, not an alias
+such as `opus`.
+
+Your price takes precedence over the catalog. A field you leave out, and the price of long-context requests, come from
+the catalog where it lists the model, and otherwise stay unknown: a session that wrote to the cache with no
+`cache_write` price from either side is still reported as unknown. Where the catalog has no cache-write price for
+long-context requests, your price applies to them too, so give the higher of the two where they differ.
+
+A budget keeps the prices it started with, because its baseline was priced at start. `extend --price` adds a model or a
+field that has no price, and refuses to change one. A cache-write price that differs from the pinned one is accepted
+where only the long-context price is missing, and applies to long-context requests alone. `status` and `budget` without
+an active budget accept `--price` too.
 
 ## Track work
 
@@ -203,17 +223,22 @@ Antigravity conversation. Use `--session t3:ID`,
 ancestor's budget for status, estimates and reservations. Start, extend and stop budgets in the owning thread.
 Overlapping budgets on one ancestry chain are refused. Siblings can have separate budgets.
 
-`stop` and `settle --actual` finish even when a transcript cannot be read, such as a deleted file or a corrupt line.
-The report then lists the reason under `incomplete` (`Incomplete spend:` in text), and the total counts only what the
-ledger holds, plus the transcripts of the session tree when none of them is unreadable: one unreadable file drops them
-all. `known_usd` is recorded spend and `committed_usd` adds the estimates of
-pending reservations.
+`extend` raises a limit the budget has, and refuses to add another kind of limit. To set one, stop the budget and start
+a new one, which counts from zero.
 
-Use `budget` without caps to check an active task. Explicit caps check a hypothetical budget. A budget compares
-each provider separately and applies any global dollar cap across all of them. Limits are advisory outside the integrated
-runner and `run`.
-Reservations count against available funds as soon as the SQLite transaction commits. An attempt can cost more
-than its reservation. The wrapper refuses an over-budget estimate, but never kills paid work mid-run.
+`stop` and `settle --actual` finish even when a transcript or the T3 database cannot be read, such as a deleted file or
+a corrupt line. The report then lists the reason under `incomplete` (`Incomplete spend:` in text) and gives neither a
+verdict nor a remainder, and the command exits with 1 although it took effect. The total is a lower bound: a missing
+file leaves out its own usage, a corrupt one leaves out every transcript of the session tree, and a model whose
+transcripts hold less than at `start` counts only its receipts.
+
+`known_usd` is recorded spend, and `committed_usd` adds the estimates of pending reservations. The amount of a model and
+the percentages include the reservations. `reserved_usd` is the reserved part of a model's amount.
+
+Use `budget` without caps to check an active task. Explicit caps check a hypothetical budget. A budget compares each
+provider separately and applies any global dollar cap across all of them. Limits are advisory outside the integrated
+runner and `run`. Reservations count against available funds as soon as the SQLite transaction commits. An attempt can
+cost more than its reservation. The wrapper refuses an over-budget estimate, but never kills paid work mid-run.
 
 Wrap only isolated commands outside the tracked transcript tree. In addition to the receipt-aware runner,
 `run` accepts `claude -p --model MODEL --output-format json` and `codex exec --model MODEL --json`.
@@ -221,9 +246,10 @@ When wrapping the runner, `run` sets `ALLOWANCE_RECEIPT` to a temporary output p
 to the model in the estimate. The runner removes both before starting the model. Direct Claude and Codex
 commands under `run` report usage through stdout. There is no universal environment flag for an active budget.
 
-Direct CLI output goes to a temporary file and is replayed after the command exits. Codex events cover the main
-thread. If a receipt is missing or incomplete, check actual usage before releasing the reservation with
-`allowance settle --session task:pilot --attempt ID --actual opus=9`. Use zero only for verified unspent attempts.
+Direct CLI output goes to a temporary file and is replayed after the command exits. Codex events cover the main thread,
+so the report marks the model as a lower bound. If a receipt is missing or incomplete, check actual usage before
+releasing the reservation with `allowance settle --session task:pilot --attempt ID --actual opus=9`. Use zero only for
+verified unspent attempts.
 
 ## Prices and data
 
@@ -235,6 +261,7 @@ Use `--offline` or `ALLOWANCE_OFFLINE=1` to skip requests. Active tasks pin pric
 A failed refresh keeps local prices. Long writes use bundled rates when available. Estimates exclude premium
 speed, tool charges, and discounts. Subscription percentages depend on your calibration.
 
-Use `--json` for scripts. Exit 0 indicates a complete report, 1 incomplete coverage, 2 a command error, and 3
-an overrun. A launched command with a valid receipt returns its own exit code. History stays in tasks.sqlite.
-No session text is stored in the ledger.
+Use `--json` for scripts. Exit 0 indicates a complete report, 1 incomplete coverage, 2 a command error, and 3 an
+overrun. With exit 1, `start`, `extend` and a launch did not take effect, and `stop` and `settle --actual` did. A
+launched command with a valid receipt returns its own exit code. History stays in tasks.sqlite. No session text is
+stored in the ledger.

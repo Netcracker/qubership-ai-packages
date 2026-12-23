@@ -14,7 +14,7 @@ export function receipt(data, model) {
   if (!data.turns?.length || !data.turns.some((u) => u.input_tokens || u.output_tokens)) {
     throw Error('No Codex usage')
   }
-  // A review or fixtures run records only the main session, so its cost is a lower bound.
+  // Usage of the main session alone is a lower bound of what the run cost.
   return data.turns.map((u) => ({ ...usage(data.model || model, u), aggregate: true, lower_bound: !!data.main_only }))
 }
 
@@ -47,8 +47,12 @@ export function execute(cmd, model) {
     if (direct) process.stdout.write(output)
     process.exitCode = child.status ?? 1
     let data
-    if (cli === 'claude') data = { provider: 'claude', usd: JSON.parse(output).total_cost_usd }
-    else if (cli === 'codex') {
+    if (cli === 'claude') {
+      const { total_cost_usd, usage: u } = JSON.parse(output)
+      const counts = [u?.input_tokens, u?.output_tokens, u?.cache_read_input_tokens, u?.cache_creation_input_tokens]
+      const tokens = counts.every(Number.isSafeInteger) ? counts.reduce((sum, n) => sum + n) : null
+      data = { provider: 'claude', usd: total_cost_usd, tokens }
+    } else if (cli === 'codex') {
       const events = output
         .toString()
         .trim()
@@ -65,6 +69,8 @@ export function execute(cmd, model) {
         throw Error('Codex changed the requested model')
       data = {
         provider: 'codex',
+        // The events cover the main thread and not the subagents it launched.
+        main_only: true,
         turns: events.filter((e) => e.type === 'turn.completed').map((e) => e.usage),
       }
     } else data = JSON.parse(readFileSync(file))

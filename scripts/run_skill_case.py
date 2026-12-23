@@ -19,7 +19,8 @@ launch and writes usage to ALLOWANCE_RECEIPT outside the published results.
 The evaluated session receives neither variable. Missing or incomplete
 receipts leave the reservation open. Codex review and fixtures runs record
 only the main session, so the run settles at that cost and the report marks
-the model as a lower bound.
+the model as a lower bound. Such a run is not taken as cost history either, so
+its model needs `--allowance-usd` or `--default-estimate`.
 
 A case directory may hold two files that change the run:
 
@@ -43,6 +44,7 @@ Usage:
         [--effort <level>] [--language <name>] [--require-multiple-turns] \\
         [--references as-needed] [--workspace fixtures|repository|review] \\
         [--artifact SUFFIX=FILE ...] \\
+        [--allowance-usd <N>] \\
         [--run-name <name>] [--keep-workspace] [--dry-run <directory>] \\
         <case directory> <model> <out name>
 
@@ -1478,8 +1480,19 @@ def write_session(session: dict, out: Path, results: list[str], args: argparse.N
         return
     if results[0] not in args.artifact:
         (out / results[0]).write_text(answer, encoding="utf-8")
+    tokens = session_tokens(session)
+    (out / results[1]).write_text(
+        f"cost_usd: {session['total_cost_usd']:.4f}\ntokens: {tokens}\n"
+        f"turns: {turns}\n"
+        f"duration_s: {session['duration_ms'] // 1000}\n"
+        f"effort: {args.effort}\nmodel: {args.model}\n",
+        encoding="utf-8",
+    )
+
+
+def session_tokens(session: dict) -> int:
     usage = session["usage"]
-    tokens = sum(
+    return sum(
         usage.get(key, 0)
         for key in (
             "input_tokens",
@@ -1487,13 +1500,6 @@ def write_session(session: dict, out: Path, results: list[str], args: argparse.N
             "cache_read_input_tokens",
             "output_tokens",
         )
-    )
-    (out / results[1]).write_text(
-        f"cost_usd: {session['total_cost_usd']:.4f}\ntokens: {tokens}\n"
-        f"turns: {turns}\n"
-        f"duration_s: {session['duration_ms'] // 1000}\n"
-        f"effort: {args.effort}\nmodel: {args.model}\n",
-        encoding="utf-8",
     )
 
 
@@ -1684,6 +1690,28 @@ def terminate(signum: int, frame) -> None:
     raise Terminated(signum)
 
 
+@contextlib.contextmanager
+def signals_held() -> Iterator[None]:
+    """Deliver SIGINT, SIGTERM, and SIGHUP once the block ends rather than inside it.
+
+    Put in the block a step whose result the cleanup needs, such as a reservation and the variable that holds it. Only
+    the first signal is delivered.
+    """
+    held = []
+    previous = {signum: signal.getsignal(signum) for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    try:
+        for signum, handler in previous.items():
+            # An ignored signal stays ignored for a process the block starts, as under nohup.
+            if handler is not signal.SIG_IGN:
+                signal.signal(signum, lambda received, frame: held.append(received))
+        yield
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+        if held:
+            signal.raise_signal(held[0])
+
+
 def run_session(argv: list[str], args: argparse.Namespace, **kwargs) -> int:
     """Run the CLI in a process group of its own, and kill the whole group if the run is interrupted.
 
@@ -1698,14 +1726,17 @@ def run_session(argv: list[str], args: argparse.Namespace, **kwargs) -> int:
     settles the reservation from the session's output and the runner keeps the
     work directory where the CLI may have produced it.
     """
-    process = subprocess.Popen(argv, start_new_session=True, **kwargs)
+    process = None
     try:
-        args.allowance_started = True
+        with signals_held():
+            process = subprocess.Popen(argv, start_new_session=True, **kwargs)
+            args.allowance_started = True
         return process.wait()
     except BaseException:
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(process.pid, signal.SIGKILL)
-        process.wait()
+        if process is not None:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
         raise
 
 
@@ -1720,6 +1751,7 @@ def t3_budget_covers(scope: str, active: set[str]) -> bool:
 
     A T3 child shares the budget of its ancestor, so a runner in a thread with no budget of its own may still be
     covered. A T3 database that cannot be read refuses the case: the budget that may cover it cannot be ruled out.
+    `budgetOwner` in usage.mjs looks for the owner in the same table, so a change to one query belongs in both.
     """
     path = Path.home() / ".t3/userdata/statev2.sqlite"
     try:
@@ -1744,10 +1776,14 @@ def reserve_allowance(args: argparse.Namespace, case: Path) -> dict | None:
     """
     database = Path(os.environ.get("ALLOWANCE_HOME") or Path.home() / ".local/state/allowance") / "tasks.sqlite"
     explicit = os.environ.get("ALLOWANCE_SESSION")
-    if not database.is_file():
+    try:
+        database.stat()
+    except (FileNotFoundError, NotADirectoryError):
         if explicit:
-            raise Refusal(f"no active allowance budget for {explicit}")
+            raise Refusal(f"no active allowance budget for {explicit}") from None
         return None
+    except OSError as error:
+        raise Refusal(f"cannot check allowance budgets in {database}: {error}") from error
     scope = explicit
     if not scope:
         for key, provider in SESSION_VARIABLES:
@@ -1774,12 +1810,10 @@ def reserve_allowance(args: argparse.Namespace, case: Path) -> dict | None:
     if args.allowance_usd is not None:
         command.extend(["--estimate", f"{args.model}={args.allowance_usd}"])
     try:
-        result = subprocess.run(command, capture_output=True, text=True)
+        # A session of its own keeps Ctrl-C from ending the CLI between its write to the ledger and its output.
+        result = subprocess.run(command, capture_output=True, text=True, start_new_session=True)
         if result.returncode:
-            raise Refusal(f"allowance refused {args.model}: {result.stderr or result.stdout}\n"
-                          "The estimate is --allowance-usd, else the 75th percentile of the costs recorded for "
-                          "the model in this case, else the --default-estimate of the budget. Pass "
-                          "--allowance-usd N to set it.")
+            raise Refusal(f"allowance refused {args.model}: {(result.stderr or result.stdout).strip()}")
         reservation = json.loads(result.stdout)
         if reservation is None and explicit:
             raise Refusal(f"no active allowance budget for {scope}")
@@ -1794,8 +1828,13 @@ def allowance_usage(captured: bytes, args: argparse.Namespace) -> dict:
         receipt = {"turns": [e["usage"] for e in events if e.get("type") == "turn.completed"],
                    "main_only": args.workspace in ("review", "fixtures")}
     else:
-        session = json.loads(captured.splitlines()[-1] if args.workspace == "fixtures" or args.audit_tools else captured)
-        receipt = {"usd": session["total_cost_usd"]}
+        # With stream-json output, other events can follow the result event.
+        if args.workspace == "fixtures" or args.audit_tools:
+            events = [json.loads(line) for line in captured.splitlines() if line.strip()]
+            session = [event for event in events if event.get("type") == "result"][-1]
+        else:
+            session = json.loads(captured)
+        receipt = {"usd": session["total_cost_usd"], "tokens": session_tokens(session)}
     return dict(receipt, provider=args.harness, model=args.model)
 
 
@@ -1825,10 +1864,12 @@ def finish_allowance(args: argparse.Namespace | None, reservation: dict | None, 
         else:
             subprocess.run(["node", str(ALLOWANCE), "settle", "--session", reservation["scope"],
                             "--attempt", reservation["attempt"], "--receipt"],
-                           input=json.dumps(data), text=True, check=True)
+                           input=json.dumps(data), text=True, check=True, start_new_session=True)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         if reservation:
-            print(f"could not record the cost of allowance attempt {reservation['attempt']} ({error}). Check what "
+            # The CLI has printed its own reason to stderr.
+            reason = "" if isinstance(error, subprocess.CalledProcessError) else f" ({error})"
+            print(f"could not record the cost of allowance attempt {reservation['attempt']}{reason}. Check what "
                   f"the session cost, then run: node {ALLOWANCE} settle --session {reservation['scope']} "
                   f"--attempt {reservation['attempt']} --actual {args.model}=USD", file=sys.stderr)
         else:
@@ -1961,34 +2002,44 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         argv = session_argv(args, work, instructions, plan.repo_skills)
         if plan.skills_in_home:
             env["HOME"] = str(work / CODEX_REVIEW_HOME)
-        reservation = None if receipt_path else reserve_allowance(args, plan.case_dir)
     except BaseException:
         resources.close()
         shutil.rmtree(work)
         raise
+    reservation = None
     try:
         started = time.monotonic()
         # On any exception, Terminated included, run_session kills the CLI and waits for it.
         try:
+            if not receipt_path:
+                with signals_held():
+                    reservation = reserve_allowance(args, plan.case_dir)
+                started = time.monotonic()
             returncode = run_session(argv, args, cwd=work / "session", stdin=stdin, stdout=capture, env=env)
         finally:
             elapsed = time.monotonic() - started
-            if args.allowance_started:
-                finish_allowance(args, reservation, work / capture_name(args))
-            elif reservation:
-                finish_allowance(args, reservation, None)
+            with signals_held():
+                if args.allowance_started:
+                    finish_allowance(args, reservation, work / capture_name(args))
+                elif reservation:
+                    finish_allowance(args, reservation, None)
     except OSError as error:
         if args.allowance_started:
             # The CLI had started, so its output may hold the only record of what the run cost; keep `work`.
             print(f"the session's output is in {work}", file=sys.stderr)
             resources.close()
             raise
+        # The CLI did not start, so no session ran and work holds nothing to keep.
         resources.close()
         shutil.rmtree(work, ignore_errors=True)
         sys.exit(f"cannot start {args.harness}: {error}; the run starts {args.harness} from PATH")
     except BaseException:
-        print(f"the session's output is in {work}", file=sys.stderr)
-        resources.close()
+        if args.allowance_started:
+            print(f"the session's output is in {work}", file=sys.stderr)
+            resources.close()
+        else:
+            resources.close()
+            shutil.rmtree(work, ignore_errors=True)
         raise
     # A signal can arrive while the temporary CODEX_HOME is removed.
     try:

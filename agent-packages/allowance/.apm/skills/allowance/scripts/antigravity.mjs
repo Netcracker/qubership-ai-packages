@@ -44,8 +44,9 @@ const all = (message, key) => message.get(key) ?? []
 const number = (message, key) => all(message, key)[0] ?? 0
 const text = (message, key) => Buffer.from(all(message, key)[0] ?? []).toString()
 
-// The usage of one model response. `parts` has the order `usage` in usage.mjs gives: fresh input, cache read, output
-// with thinking, cache write, one-hour cache write.
+// The usage of one model response. Field 3 is the whole output, and fields 9 and 10 are its thinking and its visible
+// text; a record can hold the total, the two parts, or all three. `parts` has the order `usage` in usage.mjs gives:
+// fresh input, cache read, output with thinking, cache write, one-hour cache write.
 function response(bytes) {
   const u = fields(bytes)
   const output = Math.max(number(u, 3), number(u, 9) + number(u, 10))
@@ -54,7 +55,8 @@ function response(bytes) {
   return { id: text(u, 11) || text(u, 12) || text(u, 7), modelId: number(u, 1), parts }
 }
 
-// A primary usage and the usage of each retry. A request that needed no retry lists its primary usage as one.
+// The primary usage and the usage of each retry. A request without a retry still has one entry in its retry list, a
+// copy of the primary usage, so the result can hold one response twice.
 function responses(message, primary, retries) {
   const found = [
     ...all(message, primary),
@@ -80,7 +82,7 @@ function launches(payload) {
 function read(path) {
   const db = new DatabaseSync(path, { readOnly: true })
   const found = [],
-    children = [],
+    steps = [],
     names = new Map()
   let gaps = 0
   function each(sql, decode) {
@@ -100,20 +102,21 @@ function read(path) {
       const used = responses(message, 4, 17)
       if (!used.length) throw Error('no usage')
       const name = text(message, 19)
-      if (/^[\w.-]+$/.test(name)) names.set(used[0].modelId, name)
-      found.push(...used)
+      const model = /^[\w.-]+$/.test(name) ? name : undefined
+      if (model && used[0].modelId) names.set(used[0].modelId, model)
+      found.push(...used.map((r) => ({ ...r, model })))
     })
     // A step repeats the usage of the request that produced it.
     each('SELECT metadata AS data FROM steps WHERE metadata IS NOT NULL ORDER BY idx', (data) =>
       found.push(...responses(fields(data), 9, 28)),
     )
     each(`SELECT step_payload AS data FROM steps WHERE step_type = ${INVOKE_SUBAGENT} ORDER BY idx`, (data) =>
-      children.push(...launches(data)),
+      steps.push(launches(data)),
     )
   } finally {
     db.close()
   }
-  return { found: found.map((r) => ({ ...r, model: names.get(r.modelId) })), children, gaps }
+  return { found: found.map((r) => ({ ...r, model: r.model ?? names.get(r.modelId) })), steps, gaps }
 }
 
 function locate(key, instance) {
@@ -132,10 +135,12 @@ function locate(key, instance) {
 }
 
 // Reads a conversation and the subagent conversations it launched into `requests`, keyed by response ID, because a
-// conversation stores the usage of one response up to three times. Returns the number of subagents launched and a row
-// of unknown cost for each conversation with usage that cannot be read.
+// conversation stores the usage of one response up to three times. Returns the number of launch steps
+// of the session itself and a row of unknown cost for each conversation with usage that cannot be read. T3 records one
+// subagent per launch step, whatever number of conversations the step launched.
 export function antigravity(session, visited, requests, warnings, labels) {
   const queue = [{ key: session.key, source: session.id }]
+  let launched = 0
   const unknown = []
   for (const { key, source } of queue) {
     const path = locate(key, session.instance)
@@ -147,7 +152,7 @@ export function antigravity(session, visited, requests, warnings, labels) {
     try {
       data = read(path)
     } catch (e) {
-      data = { found: [], children: [], gaps: 1, reason: ': ' + e.message }
+      data = { found: [], steps: [], gaps: 1, reason: ': ' + e.message }
     }
     if (data.gaps) {
       warnings.add('Unreadable Antigravity usage in ' + path + (data.reason ?? ''))
@@ -161,16 +166,18 @@ export function antigravity(session, visited, requests, warnings, labels) {
         parts: known ? parts.map((n, i) => Math.max(n, known.parts[i])) : parts,
       })
     }
-    for (const child of data.children) {
-      const native = 'antigravity:' + child.key
-      if (visited.has(native)) continue
-      visited.add(native)
-      const id = session.id + '/agent:' + child.key
-      labels?.set(id, { parent: source, title: child.title })
-      queue.push({ key: child.key, source: id })
+    for (const step of data.steps) {
+      const fresh = step.filter(({ key }) => !visited.has('antigravity:' + key))
+      for (const child of fresh) {
+        visited.add('antigravity:' + child.key)
+        const id = session.id + '/agent:' + child.key
+        labels?.set(id, { parent: source, title: child.title })
+        queue.push({ key: child.key, source: id })
+      }
+      if (fresh.length && source === session.id) launched++
     }
   }
-  return { launched: queue.length - 1, unknown }
+  return { launched, unknown }
 }
 
 // Antigravity also serves models of other vendors. They use neither the Gemini quota nor the vendor's subscription, so

@@ -18,6 +18,13 @@ export function ledger(folder, create) {
         .all()
         .map((row) => row.scope)
     },
+    // The scope of the active budget that holds a pending reservation, or undefined.
+    scopeOf(attempt) {
+      return db
+        .prepare('SELECT scope, data FROM tasks WHERE closed IS NULL')
+        .all()
+        .find((row) => JSON.parse(row.data).pending.some((r) => r.id === attempt))?.scope
+    },
     get(scope) {
       const row = db.prepare('SELECT data FROM tasks WHERE scope=? AND closed IS NULL').get(scope)
       return row && JSON.parse(row.data)

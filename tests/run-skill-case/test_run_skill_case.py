@@ -160,8 +160,7 @@ class RunSkillCaseTest(unittest.TestCase):
         os.environ["ALLOWANCE_HOME"] = str(self.tmp / "allowance")
         os.environ.pop("ALLOWANCE_RECEIPT", None)
         os.environ.pop("ALLOWANCE_MODEL", None)
-        for name in ("ALLOWANCE_SESSION", "T3CODE_THREAD_ID", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID",
-                     "CODEX_SESSION_ID"):
+        for name in ("ALLOWANCE_SESSION", *(name for name, _ in runner.SESSION_VARIABLES)):
             os.environ.pop(name, None)
         self.repo = self.tmp / "repo"
         self.repo.mkdir()
@@ -1521,6 +1520,58 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertEqual(0, result.returncode, result.stderr)
 
+    def test_an_explicit_session_and_a_ledger_without_its_table_are_refused(self):
+        (self.tmp / "allowance").mkdir()
+        sqlite3.connect(self.tmp / "allowance/tasks.sqlite").close()
+        os.environ["ALLOWANCE_SESSION"] = "task:eval"
+
+        result = self.run_with_session(SESSION)
+
+        self.assertIn("cannot check allowance budgets in", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads a directory whatever its mode")
+    def test_a_ledger_in_a_directory_that_cannot_be_read_refuses_the_launch(self):
+        folder = self.tmp / "allowance"
+        self.allowance("start", "--usd", "1")
+        os.environ.pop("ALLOWANCE_SESSION")
+        folder.chmod(0)
+        self.addCleanup(folder.chmod, 0o700)
+
+        result = self.run_with_session(SESSION)
+
+        self.assertIn("cannot check allowance budgets in", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
+
+    def test_a_native_session_beside_a_t3_budget_runs_without_the_t3_database(self):
+        home = self.tmp / "home"
+        self.t3_budget_for_owner(home)
+        (home / ".t3/userdata/statev2.sqlite").unlink()
+        os.environ["CLAUDE_CODE_SESSION_ID"] = "native"
+        os.environ.pop("ALLOWANCE_SESSION", None)
+
+        result = self.run_with_session(SESSION)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_a_run_in_a_child_thread_is_charged_to_the_budget_of_its_ancestor(self):
+        home = self.tmp / "home"
+        self.t3_budget_for_owner(home)
+        with contextlib.closing(sqlite3.connect(home / ".t3/userdata/statev2.sqlite")) as db:
+            db.execute("INSERT INTO orchestration_v2_projection_subagents VALUES ('owner', 'child')")
+            db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES "
+                       "('child', 'claudeAgent', '{\"nativeThreadRef\": {\"nativeId\": \"child-native\"}}')")
+            db.commit()
+        write(self.tmp / "config/projects/demo/child-native.jsonl", "")
+        os.environ["T3CODE_THREAD_ID"] = "child"
+        os.environ.pop("ALLOWANCE_SESSION", None)
+
+        result = self.run_with_session(SESSION, args=("--allowance-usd", "0.5"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        report = self.allowance("status", scope="t3:owner")
+        self.assertEqual((0.123456, []), (report["known_usd"], report["pending"]))
+
     def test_an_unreadable_t3_database_refuses_a_launch_while_another_thread_has_a_budget(self):
         home = self.tmp / "home"
         self.t3_budget_for_owner(home)
@@ -1596,7 +1647,7 @@ class RunSkillCaseTest(unittest.TestCase):
                 release.touch()
             errors = [job.communicate(timeout=30)[1] for job in jobs]
         self.assertEqual([0, 0, 1, 1], sorted(job.returncode for job in jobs), errors)
-        self.assertEqual(2, sum("OVER BUDGET" in message for message in errors), errors)
+        self.assertEqual(2, sum("does not fit the budget" in message for message in errors), errors)
         report = self.allowance("status")
         self.assertEqual([], report["pending"])
         self.assertEqual(1, report["limits"]["claude"]["spent"])
@@ -1633,7 +1684,8 @@ class RunSkillCaseTest(unittest.TestCase):
         self.allowance("start", "--usd", "1")
         self.assertIn("--allowance-usd", self.run_with_session(SESSION).stderr)
         result = self.run_with_session(SESSION, args=("--allowance-usd", "1.01"))
-        self.assertIn("OVER BUDGET", result.stderr)
+        self.assertIn("does not fit the budget", result.stderr)
+        self.assertNotIn("--allowance-usd", result.stderr, "a lower estimate is no way past an exhausted budget")
         self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
         self.assertEqual([], self.allowance("status")["pending"])
 
@@ -1642,6 +1694,74 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_with_session(SESSION, during='test -z "$ALLOWANCE_HOME$ALLOWANCE_SESSION" || exit 42')
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(0.876544, self.allowance("status")["remaining_usd"])
+
+    def run_interrupted_during(self, command: str, written: bool) -> subprocess.CompletedProcess:
+        """Run the script and send it SIGTERM while it waits for allowance to run command.
+
+        The signal arrives after command has written the ledger, or before it does where written is False.
+        """
+        self.allowance("start", "--usd", "1", "--default-estimate", "opus=1")
+        bin_dir = self.tmp / "bin"
+        node = os.readlink(bin_dir / "node")
+        (bin_dir / "node").unlink()
+        reached, release = self.tmp / "reached", self.tmp / "release"
+        output = shlex.quote(str(self.tmp / "node-output"))
+        wait = (f"if [ \"$2\" = {command} ]; then touch {shlex.quote(str(reached))};"
+                f" while [ ! -f {shlex.quote(str(release))} ]; do sleep 0.05; done; fi")
+        write(bin_dir / "node", shell_script(
+            "" if written else wait, f"{shlex.quote(node)} \"$@\" > {output}", "status=$?",
+            wait if written else "", f"cat {output}", "exit $status"))
+        write(bin_dir / "claude", shell_script("cat <<'EOF'", SESSION, "EOF"))
+        for name in ("node", "claude"):
+            (bin_dir / name).chmod(0o755)
+        env = dict(os.environ, PATH=stand_in_path(bin_dir), TMPDIR=str(self.tmp))
+        with subprocess.Popen([sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE, "--rev", "HEAD",
+                               str(self.case), "opus", "result"], cwd=self.repo, env=env, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+            try:
+                until = time.monotonic() + 30
+                while not reached.exists() and process.poll() is None and time.monotonic() < until:
+                    time.sleep(0.05)
+                self.assertTrue(reached.exists(), f"allowance {command} did not run; exit {process.poll()}")
+                process.send_signal(signal.SIGTERM)
+                time.sleep(0.2)  # an unprotected runner ends here, before allowance returns
+            finally:
+                release.touch()
+            stdout, stderr = process.communicate(timeout=30)
+        return subprocess.CompletedProcess(process.args, process.returncode, stdout, stderr)
+
+    def test_a_signal_during_the_reservation_releases_it_and_starts_no_session(self):
+        result = self.run_interrupted_during("reserve", written=True)
+
+        self.assertEqual(-signal.SIGTERM, result.returncode, result.stderr)
+        report = self.allowance("status")
+        self.assertEqual((0, []), (report["known_usd"], report["pending"]))
+        self.assertEqual([], [p.name for p in self.tmp.glob("run_skill_case-*")], "the work directory of no session")
+
+    def test_a_signal_during_the_settlement_keeps_the_recorded_cost(self):
+        result = self.run_interrupted_during("settle", written=False)
+
+        self.assertEqual(-signal.SIGTERM, result.returncode, result.stderr)
+        self.assertNotIn("could not record the cost", result.stderr)
+        report = self.allowance("status")
+        self.assertEqual((0.123456, []), (report["known_usd"], report["pending"]))
+
+    def test_the_result_event_of_a_streamed_session_settles_its_cost_whatever_follows_it(self):
+        write(self.case / "files/input.txt", "before\n")
+        events = "\n".join(['{"type": "system", "subtype": "init"}', SESSION.replace("{", '{"type": "result", ', 1),
+                            '{"type": "system", "subtype": "hook_response"}'])
+        self.allowance("start", "--usd", "2", "--default-estimate", "opus=1")
+
+        self.run_with_session(events, args=("--workspace", "fixtures"))
+
+        report = self.allowance("status")
+        self.assertEqual((0.123456, 122, []),
+                         (report["known_usd"], report["models"][0]["tokens"], report["pending"]))
+
+    def test_the_list_prices_of_codex_models_match_the_allowance_table(self):
+        table = json.loads(runner.ALLOWANCE.with_name("prices.json").read_text(encoding="utf-8"))
+        ours = {model: list(price) for model, price in runner.CODEX_PRICE_PER_MTOK.items()}
+        self.assertEqual({model: table[model][:3] for model in ours}, ours)
 
     def test_missing_executable_releases_the_reservation(self):
         self.allowance("start", "--usd", "1", "--default-estimate", "opus=1")
@@ -1688,7 +1808,8 @@ class RunSkillCaseTest(unittest.TestCase):
                                        during='if [ -n "$ALLOWANCE_RECEIPT" ]; then exit 42; fi')
 
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual({"provider": "claude", "model": "opus", "usd": 0.123456}, json.loads(receipt.read_text()))
+        self.assertEqual({"provider": "claude", "model": "opus", "usd": 0.123456, "tokens": 122},
+                         json.loads(receipt.read_text()))
 
     def test_allowance_rejects_a_different_model_before_starting_claude(self):
         result = self.run_with_session(SESSION, environ={"ALLOWANCE_RECEIPT": str(self.tmp / "receipt.json"),
