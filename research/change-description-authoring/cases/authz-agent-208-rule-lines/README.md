@@ -67,6 +67,9 @@ and in the description, and pass all seven checks, as they did on tree `07639bc5
 marker for check 3 fails Sol r1, which passes by reading: it says in prose that rules are deferred "to the wiring
 change", and that this change has no pull request yet.
 
+These results also stand for tree `56b4730c`, which drops only the form `ADR-0012 rule 7` for a rule numbered without a
+letter. No rule of this input is.
+
 Runs of 2026-11-10 on tree `6eb5690b`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. All four results pass all seven checks: the description and the commit end with
 `Implements: ADR-0091 R23, R37, R38, R39` and no `Defers:` trailer, the `**Scope.**` paragraph names the three waiting

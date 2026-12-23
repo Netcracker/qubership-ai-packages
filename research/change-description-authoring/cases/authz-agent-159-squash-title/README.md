@@ -46,6 +46,9 @@ which stated the form in §2. The changed text does not govern that lead-in, and
 to compare with. The marker for the waiting rule fails Sol r1 and Terra r2, which pass by reading: each says that the
 change that brings ADR-0094 R1 has no pull request or issue yet.
 
+These results also stand for tree `56b4730c`, which drops only the form `ADR-0012 rule 7` for a rule numbered without a
+letter. No rule of this input is.
+
 Runs of 2026-11-10 on tree `6eb5690b`, graded by reading; both models at the default effort. All four results pass all
 six checks. Each ends its description with the same two trailers as `authz-agent-159-defers-targets`, and asks in one
 sentence, in its `**Scope.**` paragraph or in a paragraph of its own after it, that whoever merges paste those trailers

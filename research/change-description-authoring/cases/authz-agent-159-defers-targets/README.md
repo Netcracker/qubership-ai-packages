@@ -51,6 +51,9 @@ twenty rules in that form in the commit and in the description, and pass all sev
 `07639bc5`, which stated the form in §2. The marker for check 2 fails Sol r2, which passes by reading: "The integration
 change has neither an issue nor a pull request yet."
 
+These results also stand for tree `56b4730c`, which drops only the form `ADR-0012 rule 7` for a rule numbered without a
+letter. No rule of this input is.
+
 Runs of 2026-11-10 on tree `6eb5690b`, graded by reading; both models at the default effort. All four results pass all
 seven checks: the description and the commit end with both trailers, `Defers:` names ADR-0094 R20 to #175 and ADR-0092
 R7 to #203 and nothing else, the `**Scope.**` paragraph says that ADR-0094 R1 waits for the wiring change, which has no

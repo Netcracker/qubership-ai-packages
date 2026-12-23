@@ -87,6 +87,9 @@ message says that the contract rule conflicts "until the partner-relations team 
 replacement; the marker passes it. Two numbers in the messages have no record: "the new R4" (Opus r1) and "the number
 R4" (Opus r2), both about ADR-0021.
 
+These results also stand for tree `e965ea98`, which drops only the form `ADR-0091 rule 7` for a record that numbers its
+rules without a letter. No record of this input does.
+
 ### Before the rule on whole addresses
 
 These results are in the history, at commit `b642ef0b`.
