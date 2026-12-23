@@ -171,10 +171,10 @@ no reading:
 In the first round, with no `<previous>`, recheck the threads of `notes.json` directly. In any round, an open thread
 that another reviewer started and no finding of `<previous>` continues gets no `previous_findings` entry and no record
 in `previous.json`: the axes read it in `input.md` and add to it by *What a finding is* in
-`references/finding-rules.md`. The digest lists the commits since the earlier head, or the `range-diff` to read where
-the branch was rewritten; for each finding of `<previous>`, whether it was sent, the state of its thread, and the
-replies since; the findings sent at other heads; and the people mentioned who have not written since. The text of the
-replies stays in `<work>/notes.json`, which a recheck reads by thread.
+`references/finding-rules.md`. The digest lists the commits since the earlier head, or the commands that compare the two
+versions where the branch was rewritten; for each finding of `<previous>`, whether it was sent, the state of its thread,
+and the replies since; the findings sent at other heads; and the people mentioned who have not written since. The text
+of the replies stays in `<work>/notes.json`, which a recheck reads by thread.
 
 - Judge whether the defect remains, regardless of which implementation fixes it. A verified clarification can disprove
   it without a code change; authority, disagreement, and resolved or outdated labels cannot.

@@ -196,8 +196,9 @@ def history(repo, prev_base, prev_head, base, head):
                     f"diff and the files changed since include what they changed.", ""]
     else:
         out += [f"{prev_head[:8]} is not an ancestor of the head {head[:8]}: the branch was rewritten. Compare the "
-                f"commits with `git range-diff {prev_base[:8]}..{prev_head[:8]} {base[:8]}..{head[:8]}`; the tree "
-                f"diff below also holds what the base gained.", ""]
+                f"commits with `git range-diff {prev_base[:8]}..{prev_head[:8]} {base[:8]}..{head[:8]}`, which leaves "
+                f"out merge commits, and the trees with `git diff {prev_head[:8]} {head[:8]}`, which also holds what "
+                f"the base gained.", ""]
         log = git(repo, "log", "--reverse", "--format=%h %s", f"{base}..{head}")
     out += ["## Commits since" if ancestor else "## Commits of the rewritten branch", ""]
     out += [f"- {line}" for line in log.splitlines()] or ["- none"]

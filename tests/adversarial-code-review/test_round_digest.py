@@ -244,11 +244,17 @@ class HistoryTest(RoundDigestTest):
         self.assertEqual(["unknown", "no file"], [row(digest, "F1")[6], row(digest, "F2")[6]])
         self.assertEqual(["architect"], re.findall(r"^- @(\S+),", digest, re.M))
 
-    def test_a_rewritten_branch_points_at_range_diff(self):
+    def test_a_rewritten_branch_names_the_comparison_of_its_commits_and_the_one_of_its_trees(self):
         self.git("reset", "-q", "--hard", self.base)
-        rewritten = self.commit("earlier round, reworded", {"a.txt": "b\n"})
-        self.assertIn(f"`git range-diff {self.base[:8]}..{self.earlier[:8]} {self.base[:8]}..{rewritten[:8]}`",
-                      self.digest([], []))
+        rewritten = self.commit("reworded", {"a.txt": "b\n"})
+        digest = self.digest([], [])
+        self.assertIn(f"`git range-diff {self.base[:8]}..{self.earlier[:8]} {self.base[:8]}..{rewritten[:8]}`", digest)
+        self.assertIn(f"`git diff {self.earlier[:8]} {rewritten[:8]}`", digest)
+
+    def test_the_commits_of_a_rewritten_branch_are_listed(self):
+        self.git("reset", "-q", "--hard", self.base)
+        rewritten = self.commit("reworded", {"a.txt": "b\n"})
+        self.assertIn(f"## Commits of the rewritten branch\n\n- {rewritten[:7]} reworded\n", self.digest([], []))
 
 
 class MentionTest(RoundDigestTest):
