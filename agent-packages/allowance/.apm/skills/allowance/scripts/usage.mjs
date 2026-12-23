@@ -266,9 +266,9 @@ export function detectPlan(provider, scope, plans) {
   }
 }
 
-// Returns the usage rows of a session and its descendants, and whether a Codex session is among them, with or without
-// usage of its own.
-export function transcripts(scope, warnings, plans = new Map(), labels) {
+// Returns the usage rows of a session and its descendants. Adds to `notCounted` the sessions whose usage no transcript
+// links to them, before any transcript is read, so that the report names them where reading fails.
+export function transcripts(scope, warnings, notCounted, plans = new Map(), labels) {
   const match = /^(t3|codex|claude|antigravity):(.+)$/.exec(scope)
   if (!match) throw Error('Expected t3:ID, claude:ID, codex:ID or antigravity:ID')
   const [, driver, key] = match
@@ -278,6 +278,7 @@ export function transcripts(scope, warnings, plans = new Map(), labels) {
       : driver === 'codex'
         ? codexSessions(key, warnings)
         : [{ driver, key, id: scope }]
+  if (sessions.some((s) => s.driver === 'codex' && s.key)) notCounted.add('Codex approval reviews and /review sessions')
   const visited = new Set()
   const delegated = sessions.filter((s) => !s.key && s.agent)
   const agents = new Map(
@@ -359,10 +360,7 @@ export function transcripts(scope, warnings, plans = new Map(), labels) {
     warnings.add('Missing transcript for ' + s.driver + ':' + s.key)
   }
   for (const s of [...agents.values(), ...launched.values()]) warnings.add('Missing transcript for ' + s.id)
-  return {
-    rows: rows.concat([...messages.values()], requestRows(requests)),
-    codex: [...visited].some((native) => native.startsWith('codex:')),
-  }
+  return rows.concat([...messages.values()], requestRows(requests))
 }
 
 export function runs(dir, warnings, { completeOnly = false } = {}) {

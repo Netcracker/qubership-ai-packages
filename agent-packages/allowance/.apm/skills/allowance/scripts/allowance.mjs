@@ -388,20 +388,21 @@ async function main() {
   // lists what is missing and gives neither a verdict nor a remainder.
   const finishing = command === 'stop' || command === 'settle'
   const incomplete = []
+  const notCounted = new Set()
   const readTranscript = () => {
-    if (!scope || scope.startsWith('task:')) return { rows: [], codex: false }
+    if (!scope || scope.startsWith('task:')) return []
     try {
-      return transcripts(scope, warnings, plans, labels)
+      return transcripts(scope, warnings, notCounted, plans, labels)
     } catch (e) {
       if (!finishing) throw e
       incomplete.push('Transcripts unreadable: ' + e.message)
-      return { rows: [], codex: scope.startsWith('codex:') }
+      return []
     }
   }
   // The transcripts are read before the ledger's write lock is taken: the read grows with the session tree, and a
   // parallel launch waits for the lock for only five seconds. The runs that other launches reserve and settle meanwhile
   // are outside the tracked transcripts, so the reservations and receipts read under the lock complete these rows.
-  const { rows, codex } = a.runs ? { rows: runs(a.runs, warnings), codex: false } : readTranscript()
+  const rows = a.runs ? runs(a.runs, warnings) : readTranscript()
   if (!rows.length && !warnings.size && (a.runs || (!active && command !== 'start' && !standalone)))
     throw Error('No usage recorded')
   const plan = estimates(a.estimate)
@@ -541,8 +542,7 @@ async function main() {
     }
     result.priors = sources
     result.pending = [...reserved]
-    if (codex)
-      result.not_counted = ['Codex approval reviews and /review sessions']
+    if (notCounted.size) result.not_counted = [...notCounted]
     // known_usd is recorded spend only; the estimates of pending reservations are counted in committed_usd.
     result.committed_usd = result.known_usd
     result.known_usd = Math.max(0, result.known_usd - reserved.reduce((sum, r) => sum + r.usd, 0))

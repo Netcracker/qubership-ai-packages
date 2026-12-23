@@ -136,6 +136,24 @@ test('the report of a Codex session without usage names what it does not count',
   assert.deepEqual(invoke(0, 'status').not_counted, ['Codex approval reviews and /review sessions'])
 })
 
+test('stop names the uncounted Codex reviews of a T3 thread whose rollout cannot be read', (t) => {
+  const { home, env, invoke } = fixture(t)
+  env.T3CODE_THREAD_ID = 'root'
+  mkdirSync(join(home, '.t3/userdata'), { recursive: true })
+  const db = new DatabaseSync(join(home, '.t3/userdata/statev2.sqlite'))
+  const native = JSON.stringify({ nativeThreadRef: { nativeId: main } })
+  db.exec(`CREATE TABLE orchestration_v2_projection_subagents(thread_id,child_thread_id);
+    CREATE TABLE orchestration_v2_projection_provider_threads(thread_id,driver,payload_json);
+    INSERT INTO orchestration_v2_projection_provider_threads VALUES ('root','codex','${native}');`)
+  db.close()
+  rollout(join(home, '.codex/sessions'), main, [turn])
+  invoke(0, 'start', '--usd', '10')
+  writeFileSync(join(home, '.codex/sessions', `rollout-test-${main}.jsonl`), 'not json\n{}\n')
+  const stopped = invoke(1, 'stop')
+  assert.match(stopped.incomplete[0], /^Transcripts unreadable/)
+  assert.deepEqual(stopped.not_counted, ['Codex approval reviews and /review sessions'])
+})
+
 test('the report of a Claude session says nothing about Codex reviews', (t) => {
   const { home, env, invoke } = fixture(t)
   claudeSession(home, env, 'claude-opus-5-5', 1000)
