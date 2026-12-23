@@ -765,8 +765,8 @@ consumer decides whether it is worth writing.
   space inside it, on one line, and a link has it as its text. A search for `ADR-0012 R7` finds
   neither the range `ADR-0012 R4 to R8` nor `R7` alone. The record is spelled as its repository's
   guide to the records does or, without one, as most citations among those records do; where there
-  are none, as `ADR-` and the number in its filename. A rule numbered without a letter is
-  `ADR-0012 rule 7`, and the address of a record in another repository starts with `owner/repo`.
+  are none, as `ADR-` and the number in its filename. The address of a
+  record in another repository starts with `owner/repo`.
 - A section of a document in the repository, with its heading text at the first mention:
   `TESTING.md §4 Running the test suite` where the headings are numbered, or `the "Running the test
   suite" section of TESTING.md`; later mentions may say `§4` or `that section`. The number changes

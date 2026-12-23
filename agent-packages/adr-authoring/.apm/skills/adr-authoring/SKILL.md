@@ -325,8 +325,7 @@ A rule is one requirement that a checker can turn into a test with a definite re
     contains the addresses that a search looks for. In a series that mixes records, a rule of the record itself gets its
     address too. Where the text is about a whole record, cite the record alone.
   - Only a space stands between the record and the number: where the citation is a link, its text is the whole address,
-    `[ADR-0091 R7](<path>)`, and a line of wrapped text breaks before the address, not inside it. A rule of a record
-    that numbers its rules without a letter is cited as `ADR-0091 rule 7`.
+    `[ADR-0091 R7](<path>)`, and a line of wrapped text breaks before the address, not inside it.
 
   The same form holds for a citation in any other text you write: a code comment, a description, a report, and your
   message to the user, even about the record you have just written. A range of anything but the elements of a record,
@@ -499,8 +498,8 @@ The guide holds the following, and no copy of this skill's procedure:
 - the citation form of **Searchable citations** for a rule or another numbered element, in code comments, documentation,
   and descriptions. Write it out, because the agent that writes code reads the guide and not this skill: an example
   address that spells the record as this repository does, an example of several rules, each with its own address and no
-  range, and that an address stays on one line. The forms for a record of another repository and for rules without a
-  letter go in only where such a record governs the code;
+  range, and that an address stays on one line. The form for a record of another repository goes in only where such a
+  record governs the code;
 - the two trailers;
 - a link to **Checking a change** in this skill: to a copy that `apm install` deploys into the repository, such as
   `.agents/skills/adr-authoring/SKILL.md`, or, where the repository does not commit deployed files, to the skill on

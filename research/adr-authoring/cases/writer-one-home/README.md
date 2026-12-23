@@ -155,6 +155,9 @@ repeat the tenant limit in a second rule, "never reaches a tenant other than" (7
 and every miss of checks 19 and 20 here. They fail check 7 on Sonnet r1 and both Sol results, and check 15 on both
 Sonnet results (lists without links), which pass by reading.
 
+These results also stand for tree `e965ea98`, which drops only the form `ADR-0091 rule 7` for a record that numbers its
+rules without a letter. No record of this input does.
+
 ### Before the rule on whole addresses
 
 These results are in the history, at commit `b642ef0b`.

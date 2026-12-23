@@ -42,3 +42,6 @@ Runs of 2026-12-23 on commit `90d16d1e` (`change-description-authoring` tree `11
 Sonnet, Sol, Terra) at the default effort, graded with `check.py` and by reading: all eight results pass all checks, as
 they did on commit `8b1fc95b`, where the form of a citation stood beside the trailers in §2 and not in §5
 *Identifiers*. The `skill-tree` marker holds the tree of `adr-authoring`, which this session does not read.
+
+These results also stand for `change-description-authoring` tree `56b4730c`, which drops only the form
+`ADR-0012 rule 7` for a rule numbered without a letter. No rule of this input is.

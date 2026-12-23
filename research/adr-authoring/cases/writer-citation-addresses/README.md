@@ -57,3 +57,6 @@ stay bare, as the rule allows. Local runs on an earlier wording of "Superseding 
 record", passed in 10 of 12: one Sonnet and one Terra result wrote "R10 of this record" under **Related ADRs**, so the
 text now names the rules of the new record. Every record of this input is cited as its filename spells it, so the case
 does not read the spelling rule.
+
+These results also stand for tree `e965ea98`, which drops only the form `ADR-0091 rule 7` for a record that numbers its
+rules without a letter. No record of this input does.
