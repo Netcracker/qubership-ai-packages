@@ -69,3 +69,25 @@ paragraph; gives the rule on identifiers that do not exist yet a bullet of its o
 of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
 that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
 loads the same skills and reads the same rules, so none of this reaches the checks of this case.
+
+## Runs of 2026-12-22 on tree `4688d3e9`
+
+Runs for pull request #273, which sets the present tense for a problem statement that describes code existing without
+the change. This case ran because a wording shift could move its word count across the `prose_under` limit. The new arm
+ran on change-description-authoring tree `4688d3e9` into `<model>/`, with `claude-opus-5-6` and `claude-sonnet-5-6` at
+the default effort (`medium`), two runs each; where a new-arm result failed a check, the old arm of that cell ran too,
+on tree `366b96e9`, the skill before it, into `<model>/old/` (`--run-name old`), which `check.py pgjdbc-4420-test-sites`
+does not collect: pass those results as arguments. Every result was graded by `check.py` and read by a fresh
+`claude-sonnet-5-6` grader that did not know the arm; the grader agreed with `check.py` and decided the READ items.
+
+| Model | Arm | Prose words, r1 / r2 | Checks |
+| --- | --- | --- | --- |
+| Opus | new | 258 / 251 | r1 fails 3 ("I broke"); r2 passes all |
+| Opus | old | 188 / 174 | all pass |
+| Sonnet | new | 211 / 169 | fail 1 and 3 ("I broke") |
+| Sonnet | old | 154 / 160 | fail 1 and 3 ("I checked") |
+
+Every result stays under the limit of 330 words. Sonnet fails checks 1 and 3 in both arms. Opus r1 of the new arm
+narrates the mutation route ("I broke it one place at a time to check that the tests can fail"), where neither old-arm
+Opus result does. The rule this change adds is about the tense of the problem statement and does not touch the route, so
+this is recorded as a miss of the model in one run of two. Cost: Opus $1.91, Sonnet $0.97.

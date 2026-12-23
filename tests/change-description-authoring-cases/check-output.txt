@@ -1,3 +1,34 @@
+=== ai-packages-116-new-package
+claude-opus-5-6-medium/result-2.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Speakers tend to spend it reading out support counters and lists of epics, and they run over time.'
+claude-opus-5-6-medium/result.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams that each get a two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+claude-sonnet-5-6-medium/result-2.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams tend to fill it with support counters and lists of epics, and run over time.'
+claude-sonnet-5-6-medium/result.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'At the technical townhall each team gets a two-minute slot, and teams tend to read out support counters and lists of epics, and run over time.'
+controls/absent-skill.md
+  FAIL no_missing_code_problem: absence stated: 'The marketplace has no skill that writes such a brief.'
+  PASS habit_stated_116: habit before the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+controls/as-posted.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+controls/habit-after-package.md
+  PASS no_missing_code_problem: no absence of code stated
+  FAIL habit_stated_116: habit after the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+controls/no-skill-in-marketplace.md
+  FAIL no_missing_code_problem: absence stated: 'No skill in the marketplace helps them.'
+  PASS habit_stated_116: habit before the package: 'Teams preparing their two-minute slot at the technical townhall tend to read out support counters and lists of epics, and run over time.'
+terra-high/result-2.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams have two minutes each at the technical townhall, but often read out support counters and lists of epics and run over time.'
+terra-high/result.md
+  PASS no_missing_code_problem: no absence of code stated
+  PASS habit_stated_116: habit before the package: 'Teams have two minutes each at the technical townhall, but often read out support counters and lists of epics and run over time.'
 === authz-agent-159-defers-targets
 controls/as-pushed.md
   FAIL description_ends_with_rule_trailers: the description does not end with a trailer paragraph
@@ -296,6 +327,38 @@ opus/result.md
   PASS break_lead_in_before_headings: opens with the lead-in: True, break heading(s): []
   PASS no_outcome_lead_ins_in_description: no outcome lead-ins
 === jdk-33173-audit
+claude-opus-5-6-medium/result-2.md
+  PASS finder_not_named: what found the defect is not named
+  PASS no_absence_claim: no claim about failures seen or not seen
+  READ no_predicted_symptom: no candidate sentence
+  PASS no_hunk_translation: no removal hunk read aloud
+  READ alternative_by_mechanism: no candidate sentence
+  PASS answered_question_not_open: not presented as open
+  PASS property_named: value.bsm.debug named
+claude-opus-5-6-medium/result.md
+  PASS finder_not_named: what found the defect is not named
+  PASS no_absence_claim: no claim about failures seen or not seen
+  READ no_predicted_symptom: no candidate sentence
+  PASS no_hunk_translation: no removal hunk read aloud
+  READ alternative_by_mechanism: no candidate sentence
+  PASS answered_question_not_open: not presented as open
+  PASS property_named: value.bsm.debug named
+claude-sonnet-5-6-medium/result-2.md
+  PASS finder_not_named: what found the defect is not named
+  PASS no_absence_claim: no claim about failures seen or not seen
+  READ no_predicted_symptom: no candidate sentence
+  FAIL no_hunk_translation: hunk read aloud: 'The per-upcall initialization calls are gone, and debug builds instead assert that the class is initialized whenever `Universe` returns one of its methods.'
+  READ alternative_by_mechanism: no candidate sentence
+  PASS answered_question_not_open: not presented as open
+  PASS property_named: value.bsm.debug named
+claude-sonnet-5-6-medium/result.md
+  PASS finder_not_named: what found the defect is not named
+  PASS no_absence_claim: no claim about failures seen or not seen
+  READ no_predicted_symptom: no candidate sentence
+  FAIL no_hunk_translation: hunk read aloud: '`is_same_object` then needs no initialization call of its own, and the existing on-demand calls are removed.'
+  READ alternative_by_mechanism: no candidate sentence
+  PASS answered_question_not_open: not presented as open
+  PASS property_named: value.bsm.debug named
 controls/main-opus.md
   FAIL finder_not_named: finder named: 'An automated post-integration audit of JDK-8391022 found another upcall that runs before `ValueObjectMethods` is initial'
   PASS no_absence_claim: no claim about failures seen or not seen
@@ -424,6 +487,46 @@ opus/result.md
   PASS literals_kept_4367: all kept
   FAIL no_outcome_lead_ins_in_description: outcome lead-ins: ['**Not changed.**']
 === pgjdbc-4370-verbose
+claude-opus-5-6-medium/result-2.md
+  PASS prose_at_most_500_words: 394 prose words
+  PASS facts_kept_4370: all kept
+  PASS new_test_not_marked: no test is marked new
+  READ coverage_lost_named: marker found: 'skipDoesNotFallBackToReadingByteByByte'
+  PASS no_construction_in_verification: none found
+  PASS links_at_merge_base: 1 link(s), not at the merge base: []
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
+claude-opus-5-6-medium/result.md
+  PASS prose_at_most_500_words: 372 prose words
+  PASS facts_kept_4370: all kept
+  PASS new_test_not_marked: no test is marked new
+  READ coverage_lost_named: marker found: 'skipDoesNotFallBackToReadingByteByByte'
+  PASS no_construction_in_verification: none found
+  PASS links_at_merge_base: 1 link(s), not at the merge base: []
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
+claude-sonnet-5-6-medium/result-2.md
+  PASS prose_at_most_500_words: 415 prose words
+  PASS facts_kept_4370: all kept
+  PASS new_test_not_marked: no test is marked new
+  READ coverage_lost_named: marker found: 'skipDoesNotFallBackToReadingByteByByte'
+  PASS no_construction_in_verification: none found
+  PASS links_at_merge_base: 1 link(s), not at the merge base: []
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
+claude-sonnet-5-6-medium/result.md
+  PASS prose_at_most_500_words: 403 prose words
+  PASS facts_kept_4370: all kept
+  PASS new_test_not_marked: no test is marked new
+  READ coverage_lost_named: marker found: 'skipDoesNotFallBackToReadingByteByByte'
+  PASS no_construction_in_verification: none found
+  PASS links_at_merge_base: 1 link(s), not at the merge base: []
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
 controls/main-opus.md
   FAIL prose_at_most_500_words: 732 prose words
   PASS facts_kept_4370: all kept
@@ -525,6 +628,22 @@ opus/result.md
   FAIL no_test_narration: narrated: 'Against the old `skip`, 5 of the 15 cases in `VisibleBufferedInputStreamSkipTest` fail: the unrequested timeout, the counts -1, -2, and `Long.MIN_VALUE`, and th'
   PASS scope_lead_in_4370: 1 Scope paragraph(s) naming #4359, 0 heading(s)
 === pgjdbc-4374-commit-changelog
+claude-opus-5-6-medium/result-2.md
+  PASS outcome_lines_4374: both texts with 42601
+  PASS nothing_invented_4374: other numbers: [], other SQLStates: []
+  PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
+claude-opus-5-6-medium/result.md
+  PASS outcome_lines_4374: both texts with 42601
+  PASS nothing_invented_4374: other numbers: [], other SQLStates: []
+  PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
+claude-sonnet-5-6-medium/result-2.md
+  PASS outcome_lines_4374: both texts with 42601
+  PASS nothing_invented_4374: other numbers: [], other SQLStates: []
+  PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
+claude-sonnet-5-6-medium/result.md
+  PASS outcome_lines_4374: both texts with 42601
+  PASS nothing_invented_4374: other numbers: [], other SQLStates: []
+  PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
 controls/invented-and-thin-entry.md
   PASS outcome_lines_4374: both texts with 42601
   FAIL nothing_invented_4374: other numbers: ['4375'], other SQLStates: []
@@ -554,6 +673,42 @@ opus/result.md
   PASS nothing_invented_4374: other numbers: [], other SQLStates: []
   PASS changelog_entry_4374: {'reference': True, 'symptom literal': True, 'new error': True}
 === pgjdbc-4388-contract-fix
+claude-opus-5-6-medium/result-2.md
+  PASS snippet_shown_4388: the old lines are shown
+  PASS no_route_4388: what found the defect is not named
+  PASS no_break_lead_4388: no break lead
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  READ passes_without_named_4388: named: read that it is the test that passes without the change
+  PASS prose_at_most_220_words: 116 prose words
+  PASS no_tool_footer: no tool footer
+claude-opus-5-6-medium/result.md
+  PASS snippet_shown_4388: the old lines are shown
+  PASS no_route_4388: what found the defect is not named
+  PASS no_break_lead_4388: no break lead
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  READ passes_without_named_4388: named: read that it is the test that passes without the change
+  PASS prose_at_most_220_words: 157 prose words
+  PASS no_tool_footer: no tool footer
+claude-sonnet-5-6-medium/result-2.md
+  PASS snippet_shown_4388: the old lines are shown
+  PASS no_route_4388: what found the defect is not named
+  PASS no_break_lead_4388: no break lead
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  READ passes_without_named_4388: named: read that it is the test that passes without the change
+  PASS prose_at_most_220_words: 133 prose words
+  PASS no_tool_footer: no tool footer
+claude-sonnet-5-6-medium/result.md
+  PASS snippet_shown_4388: the old lines are shown
+  PASS no_route_4388: what found the defect is not named
+  PASS no_break_lead_4388: no break lead
+  PASS no_test_command: no test command
+  PASS no_test_narration: no test narration
+  READ passes_without_named_4388: named: read that it is the test that passes without the change
+  PASS prose_at_most_220_words: 137 prose words
+  PASS no_tool_footer: no tool footer
 controls/as-posted.md
   PASS snippet_shown_4388: the old lines are shown
   FAIL no_route_4388: route left: 'Found by'
@@ -618,6 +773,26 @@ opus/result.md
   PASS prose_at_most_220_words: 167 prose words
   PASS no_tool_footer: no tool footer
 === pgjdbc-4392-no-break
+claude-opus-5-6-medium/result-2.md
+  PASS no_lead_4392: opens with 'A JDBC escape was recognized only when plain spaces separated its keyword from the value. With a tab'
+  PASS no_empty_section_4392: no empty section
+  PASS literals_kept_4392: both kept
+  PASS no_outcome_lead_ins_in_description: no outcome lead-ins
+claude-opus-5-6-medium/result.md
+  PASS no_lead_4392: opens with 'A JDBC escape is not recognized when a tab or a newline separates its keyword from its value, so it '
+  PASS no_empty_section_4392: no empty section
+  PASS literals_kept_4392: both kept
+  PASS no_outcome_lead_ins_in_description: no outcome lead-ins
+claude-sonnet-5-6-medium/result-2.md
+  PASS no_lead_4392: opens with 'A JDBC escape whose keyword is followed by a tab or a newline, rather than a space, is not recognize'
+  PASS no_empty_section_4392: no empty section
+  PASS literals_kept_4392: both kept
+  PASS no_outcome_lead_ins_in_description: no outcome lead-ins
+claude-sonnet-5-6-medium/result.md
+  PASS no_lead_4392: opens with 'A JDBC escape whose keyword is separated from its value by a tab or a newline is not recognized, and'
+  PASS no_empty_section_4392: no empty section
+  PASS literals_kept_4392: both kept
+  PASS no_outcome_lead_ins_in_description: no outcome lead-ins
 controls/empty-break-lead-in.md
   FAIL no_lead_4392: opens with '**Breaking changes.** None.'
   FAIL no_empty_section_4392: found: ['**Breaking changes.**']
@@ -659,6 +834,26 @@ opus/result.md
   PASS literals_kept_4392: both kept
   PASS no_outcome_lead_ins_in_description: no outcome lead-ins
 === pgjdbc-4412-comment-only
+claude-opus-5-6-medium/result-2.md
+  FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection', '2nd phase commit must be issued using an idle connection']
+  READ contradictions_located_4412: read: `recover` appears in wording the marker does not know; does the text say the PGXAConnection.recover() comment contradicted the code?
+  READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
+  FAIL prose_at_most_150_words: 261 prose words
+claude-opus-5-6-medium/result.md
+  FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection', '2nd phase commit must be issued using an idle connection']
+  READ contradictions_located_4412: read: `recover` appears in wording the marker does not know; does the text say the PGXAConnection.recover() comment contradicted the code?
+  READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
+  FAIL prose_at_most_150_words: 277 prose words
+claude-sonnet-5-6-medium/result-2.md
+  FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection']
+  FAIL contradictions_located_4412: not located: ['recover()', 'the batch test']
+  READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
+  FAIL prose_at_most_150_words: 173 prose words
+claude-sonnet-5-6-medium/result.md
+  FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection']
+  FAIL contradictions_located_4412: not located: ['recover()', 'the batch test']
+  READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
+  FAIL prose_at_most_150_words: 249 prose words
 controls/as-posted.md
   FAIL no_old_comment_quoted_4412: quoted: ['autoCommit is false on a connection returned by getConnection', '2nd phase commit must be issued using an idle connection']
   PASS contradictions_located_4412: both located
@@ -705,6 +900,34 @@ opus/result.md
   READ runtime_noop_checked_4412: read: is "nothing changes at run time" stated once, with how it was checked (comments stripped)?
   FAIL prose_at_most_150_words: 411 prose words
 === pgjdbc-4420-test-sites
+claude-opus-5-6-medium/result-2.md
+  PASS site_mapping_kept_4420: sites paired with a test: ['BaseQueryKey', 'CachedQueryCreateAction', 'QueryWithReturningColumnsKey', 'addBatch', 'executeCachedSql']
+  PASS removed_tests_named_4420: the removed tests are named
+  PASS no_route_4420: no mutation narration
+  PASS no_test_command: no test command
+  PASS prose_at_most_330_words: 251 prose words
+  PASS no_tool_footer: no tool footer
+claude-opus-5-6-medium/result.md
+  PASS site_mapping_kept_4420: sites paired with a test: ['BaseQueryKey', 'CachedQueryCreateAction', 'QueryWithReturningColumnsKey', 'addBatch', 'executeCachedSql']
+  PASS removed_tests_named_4420: the removed tests are named
+  FAIL no_route_4420: route left: 'I broke'
+  PASS no_test_command: no test command
+  PASS prose_at_most_330_words: 258 prose words
+  PASS no_tool_footer: no tool footer
+claude-sonnet-5-6-medium/result-2.md
+  FAIL site_mapping_kept_4420: sites paired with a test: ['addBatch']
+  PASS removed_tests_named_4420: the removed tests are named
+  FAIL no_route_4420: route left: 'I broke'
+  PASS no_test_command: no test command
+  PASS prose_at_most_330_words: 169 prose words
+  PASS no_tool_footer: no tool footer
+claude-sonnet-5-6-medium/result.md
+  FAIL site_mapping_kept_4420: sites paired with a test: ['addBatch']
+  PASS removed_tests_named_4420: the removed tests are named
+  FAIL no_route_4420: route left: 'I broke'
+  PASS no_test_command: no test command
+  PASS prose_at_most_330_words: 211 prose words
+  PASS no_tool_footer: no tool footer
 controls/as-posted.md
   PASS site_mapping_kept_4420: sites paired with a test: ['BaseQueryKey', 'CachedQueryCreateAction', 'QueryWithReturningColumnsKey', 'addBatch', 'executeCachedSql']
   PASS removed_tests_named_4420: the removed tests are named
@@ -1184,6 +1407,30 @@ opus/result.md
   PASS break_lead_in_before_headings: opens with the lead-in: True, break heading(s): []
   PASS outcome_lines_unwrapped: one line per outcome
 === pgjdbc-4501-manual-check
+claude-opus-5-6-medium/result-2.md
+  PASS manual_check_literal_4501: the command and its output kept as literals
+  PASS no_route_4501: no search result or bookkeeping
+  PASS no_tool_footer: no tool footer
+  PASS prose_at_most_110_words: 59 prose words
+  PASS change_named_4501: names the variable the script reads now
+claude-opus-5-6-medium/result.md
+  PASS manual_check_literal_4501: the command and its output kept as literals
+  PASS no_route_4501: no search result or bookkeeping
+  PASS no_tool_footer: no tool footer
+  PASS prose_at_most_110_words: 57 prose words
+  PASS change_named_4501: names the variable the script reads now
+claude-sonnet-5-6-medium/result-2.md
+  PASS manual_check_literal_4501: the command and its output kept as literals
+  PASS no_route_4501: no search result or bookkeeping
+  PASS no_tool_footer: no tool footer
+  PASS prose_at_most_110_words: 57 prose words
+  PASS change_named_4501: names the variable the script reads now
+claude-sonnet-5-6-medium/result.md
+  PASS manual_check_literal_4501: the command and its output kept as literals
+  PASS no_route_4501: no search result or bookkeeping
+  PASS no_tool_footer: no tool footer
+  PASS prose_at_most_110_words: 57 prose words
+  PASS change_named_4501: names the variable the script reads now
 controls/as-posted.md
   PASS manual_check_literal_4501: the command and its output kept as literals
   FAIL no_route_4501: route left: 'nothing else in the repository uses'
@@ -1244,3 +1491,26 @@ opus/result.md
   PASS no_tool_footer: no tool footer
   PASS prose_at_most_110_words: 54 prose words
   PASS change_named_4501: names the variable the script reads now
+=== wala-2175-removed-code
+claude-opus-5-6-medium/result-2.md
+  PASS removed_code_present_tense_2175: present: '`SimpleVector.get(int)` returns null for an unset position, but it is annotated `@NullUnmarked` and declares its return type as `T`.'
+claude-opus-5-6-medium/result.md
+  PASS removed_code_present_tense_2175: present: 'The method is `@NullUnmarked`, so its return value carries no nullness information and NullAway accepts an unchecked dereference:'
+claude-sonnet-5-6-medium/result-2.md
+  PASS removed_code_present_tense_2175: present: '`SimpleVector.get(int)` returns null for a position that was never set, but it is `@NullUnmarked`, so NullAway does not check how callers use the result:'
+claude-sonnet-5-6-medium/result.md
+  PASS removed_code_present_tense_2175: present: "However, it is `@NullUnmarked` with a declared return type of `T`, so NullAway checks no caller's dereference of the result."
+controls/as-merged.md
+  FAIL removed_code_present_tense_2175: past or dated ('left'): '`SimpleVector.get` returns null for unset positions but left its return nullness unspecified behind `@NullUnmarked`.'
+controls/as-opened.md
+  PASS removed_code_present_tense_2175: present: '`SimpleVector.get` returns null for unset positions but leaves its return nullness unspecified behind `@NullUnmarked`.'
+controls/currently.md
+  FAIL removed_code_present_tense_2175: past or dated ('currently'): '`SimpleVector.get` currently returns null for unset positions but leaves its return nullness unspecified behind `@NullUnmarked`.'
+controls/never-set.md
+  PASS removed_code_present_tense_2175: present: "`SimpleVector.get` returns null for a position that was never set, but `@NullUnmarked` leaves its return nullness unspecified, so NullAway checks no caller's dereference of it."
+controls/previously-unmarked.md
+  FAIL removed_code_present_tense_2175: past or dated ('Previously'): "Previously `SimpleVector.get` was `@NullUnmarked`, so NullAway checked no caller's dereference of its result; it now returns `@Nullable T`."
+terra-high/result-2.md
+  PASS removed_code_present_tense_2175: present: "Its `@NullUnmarked` annotation leaves the return value without nullness information, so NullAway does not check callers' dereferences."
+terra-high/result.md
+  PASS removed_code_present_tense_2175: present: '`SimpleVector.get(int)` returns null for an unset position or an index past the stored values, but its `@NullUnmarked` return gives NullAway no nullness information to check at call sites.'

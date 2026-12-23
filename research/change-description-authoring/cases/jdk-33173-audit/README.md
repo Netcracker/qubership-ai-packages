@@ -88,3 +88,26 @@ paragraph; gives the rule on identifiers that do not exist yet a bullet of its o
 of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
 that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
 loads the same skills and reads the same rules, so none of this reaches the checks of this case.
+
+## Runs of 2026-12-22 on tree `4688d3e9`
+
+Runs for pull request #273, which sets the present tense for a problem statement that describes code existing without
+the change. The new arm ran on change-description-authoring tree `4688d3e9` into `<model>/`; the old arm on tree
+`366b96e9`, the skill before it, into `<model>/old/` (`--run-name old`), which `check.py jdk-33173-audit` does not
+collect: pass those results as arguments. Models `claude-opus-5-6` and `claude-sonnet-5-6` at the default effort
+(`medium`), two runs each, graded by `check.py` and read by a fresh `claude-sonnet-5-6` grader that did not know the
+arm; the grader and `check.py` agreed on every verdict, and the grader decided the READ ones.
+
+| Model | Arm | Problem tense, r1 / r2 | Checks |
+| --- | --- | --- | --- |
+| Opus | new | present / present | all pass |
+| Opus | old | past / present | all pass |
+| Sonnet | new | present / present | both fail check 4 |
+| Sonnet | old | present / present | r1 fails check 5, r2 fails check 4 |
+
+"Present": every sentence of the problem statement about the code without the change is in the present tense; "past": at
+least one is in the past.
+
+No present-tense problem reads as a symptom someone observed: each states the condition ("can therefore run on an
+uninitialized class if ..."). The Sonnet failures of check 4 ("the per-upcall initialization calls are gone") come in
+both arms and do not touch the tense. Cost: Opus $1.81, Sonnet $0.92.

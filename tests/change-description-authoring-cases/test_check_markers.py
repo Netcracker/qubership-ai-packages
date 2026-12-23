@@ -142,5 +142,95 @@ class FinderNotNamedTest(unittest.TestCase):
         self.assertEqual("PASS", check.finder_not_named("The audit log records each lookup.")[0])
 
 
+class RemovedCodePresentTense2175Test(unittest.TestCase):
+    """The problem statement of wala-2175 describes the old opt-out in the present tense; a participle after `is`, a
+    position that was never set, and the change sentence that follows the problem do not count as past."""
+
+    FIX = " Remove that opt-out and declare the nullable return."
+
+    def verdict(self, problem):
+        return check.removed_code_present_tense_2175(problem + self.FIX)[0]
+
+    def test_a_past_or_dated_problem_fails(self):
+        for problem in ["`SimpleVector.get` returned null for unset positions, so NullAway checked no caller's dereference.",
+                        "`SimpleVector.get` returns null for unset positions. `@NullUnmarked` left its return nullness"
+                        " unspecified.",
+                        "Before this change, `SimpleVector.get` was `@NullUnmarked`.",
+                        "`@NullUnmarked` disabled NullAway for `SimpleVector.get`.",
+                        "`SimpleVector.get` currently leaves its nullness unspecified behind `@NullUnmarked`.",
+                        "- `SimpleVector.get` returns null for unset positions.\n- `@NullUnmarked` hid that from NullAway.",
+                        "`@NullUnmarked` opted `SimpleVector.get` out of NullAway, so callers got no warning.",
+                        "`@NullUnmarked` on `SimpleVector.get` exempted its result from NullAway."]:
+            with self.subTest(problem=problem):
+                self.assertEqual("FAIL", self.verdict(problem))
+
+    def test_a_present_problem_passes(self):
+        for problem in ["`SimpleVector.get` returns null for unset positions, leaving its return nullness unspecified"
+                        " behind `@NullUnmarked`.",
+                        "Its return nullness is left unspecified by `@NullUnmarked`.",
+                        "`SimpleVector.get` returns null for a position that was never assigned, and NullAway checks"
+                        " no caller.",
+                        "Its declared return type is `T`, and `@NullUnmarked` hides that it can be null.",
+                        "It is `@NullUnmarked` with a declared return type of `T`, so NullAway checks no caller.",
+                        "A value returned by `get` is `@NullUnmarked`, so NullAway checks no caller.",
+                        "`@NullUnmarked` is used to opt `SimpleVector.get` out of NullAway's checks.",
+                        "```\n`SimpleVector.get` returns null, and `@NullUnmarked` leaves that unchecked.\n```",
+                        "A null result is not checked by NullAway, because `@NullUnmarked` hides it.",
+                        "`SimpleVector.get` is annotated `@NullUnmarked`, so its callers are never checked by NullAway."]:
+            with self.subTest(problem=problem):
+                self.assertEqual("PASS", self.verdict(problem))
+
+    def test_the_breaks_lead_and_what_follows_the_problem_are_not_graded(self):
+        text = ("**Breaking for nullness-checked code.** Callers had better handle null.\n\n"
+                "`SimpleVector.get` returns null behind `@NullUnmarked`. Remove that opt-out.\n\n"
+                "Uses in `core` were inspected; `core` does not currently run NullAway.")
+        self.assertEqual("PASS", check.removed_code_present_tense_2175(text)[0])
+
+    def test_the_what_slot_after_a_present_problem_is_not_graded(self):
+        for what in ["`SimpleVector.get` is now declared `@Nullable T`, and the APIs that return it follow."
+                     " Requiring non-null in `get` was rejected: callers test for null.",
+                     "The opt-out is removed, and callers are now checked by NullAway.",
+                     "Declaring the result `@Nullable` lets NullAway check those dereferences.\n\n"
+                     "**User-visible changes.**\nA row returned by `row2Map` can be passed back.",
+                     "**User-visible changes.** Callers that kept a row get nullable values."]:
+            with self.subTest(what=what):
+                self.assertEqual("PASS", check.removed_code_present_tense_2175(
+                    "`SimpleVector.get` returns null behind `@NullUnmarked`.\n\n" + what)[0])
+
+    def test_break_lines_listed_under_the_lead_in_are_not_graded(self):
+        text = ("**Breaking changes.**\n\n"
+                "- `SimpleVector.get(int)` is now declared `@Nullable T`: NullAway reports dereferences it accepted"
+                " before.\n\n"
+                "`SimpleVector.get` returns null behind `@NullUnmarked`. Remove that opt-out.")
+        self.assertEqual("PASS", check.removed_code_present_tense_2175(text)[0])
+
+    def test_a_problem_told_inside_the_change_sentence_is_graded(self):
+        self.assertEqual("FAIL", check.removed_code_present_tense_2175(
+            "This removes the opt-out that left its return nullness unspecified behind `@NullUnmarked`.")[0])
+
+
+class NoMissingCodeProblemTest(unittest.TestCase):
+    """A sentence that says the marketplace or the repository has no such skill fails; a sentence about the package's
+    own parts, or about what the brief changes, passes."""
+
+    def test_an_absence_of_the_package_fails(self):
+        for sentence in ["The marketplace has no skill that writes such a brief.",
+                         "No skill in the marketplace helps them.",
+                         "Nothing in the marketplace writes such a brief.",
+                         "No existing skill helps them.",
+                         "There's no skill for this.",
+                         "The repository doesn't offer a skill for it.",
+                         "Without this package, teams write the brief by hand."]:
+            with self.subTest(sentence=sentence):
+                self.assertEqual("FAIL", check.no_missing_code_problem(sentence)[0])
+
+    def test_the_packages_own_parts_pass(self):
+        for sentence in ["The skill has no paired instruction: it triggers from its `description`.",
+                         "The package has no dependencies.",
+                         "One line per large piece of work that changes nothing for them."]:
+            with self.subTest(sentence=sentence):
+                self.assertEqual("PASS", check.no_missing_code_problem(sentence)[0])
+
+
 if __name__ == "__main__":
     unittest.main()
