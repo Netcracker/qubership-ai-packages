@@ -13,7 +13,8 @@ as pushed, with the branch's seven commits taken as one.
 ## Skill parts
 
 - `SKILL.md`: §2 (Pull request description: Scope, the rule trailers and the condition that leaves them out; headings
-  and lead-in labels), §4 (rebase and merge), §5 (the trailer table)
+  and lead-in labels), §4 (rebase and merge), §5 (the trailer table;
+  *Identifiers*: the form of a citation)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks

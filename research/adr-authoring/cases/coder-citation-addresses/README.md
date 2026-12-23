@@ -10,7 +10,7 @@ Change 2 is the noise input: a CI change that owes no trailer and whose range of
 ## Skill parts
 
 - `SKILL.md`: "Delivery stays out of the record" (the form of the trailers). The session does not read `SKILL.md`.
-- `change-description-authoring`: §2 (Scope, the rule trailers and the form of a citation)
+- `change-description-authoring`: §2 (Scope, the rule trailers), §5 (*Identifiers*: the form of a citation)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
