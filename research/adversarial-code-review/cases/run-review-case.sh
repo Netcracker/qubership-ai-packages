@@ -63,6 +63,8 @@ base=$(cat "$case_dir/base")
 head=$(cat "$case_dir/head")
 
 work=$(mktemp -d)
+# A session costs money, so where the script stops early, say where its output is.
+trap 'rc=$?; [ "$rc" -eq 0 ] || echo "run failed with status $rc; its session and review directory are in $work" >&2' EXIT
 # A directory passed with --add-dir contributes its .claude/skills.
 skills=$work/cfg/.claude/skills
 mkdir -p "$skills" "$work/out"
@@ -128,12 +130,31 @@ for entry in "$cache"/* "$cache"/.[!.]*; do
   if [ -e "$entry" ] && [ "${entry##*/}" != adversarial-code-review ]; then ln -s "$entry" "$work/cache/"; fi
 done
 reviews=$work/cache/adversarial-code-review
+# A session can write its review directory to ~/.cache all the same. One left
+# there makes this run a later round of that review, since every clone is named
+# "repo", so stop on it here, and take in what this session leaves there below.
+leak=$HOME/.cache/adversarial-code-review
+if ls -d "$leak"/local-repo-* > /dev/null 2>&1; then
+  echo "$leak holds local-repo-* of an earlier run, which this run would continue; move it away first" >&2
+  exit 1
+fi
+status=0
 (cd "$repo" && XDG_CACHE_HOME=$work/cache &&
-  export XDG_CACHE_HOME &&
+  # By default, claude -p stops waiting for background subagents after some
+  # minutes and ends the review without them; 0 waits until they finish.
+  CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=${CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS:-0} &&
+  export XDG_CACHE_HOME CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS &&
   claude -p --setting-sources project --strict-mcp-config --add-dir "$work/cfg" \
     --settings '{"language":"English"}' --model "$model" --effort "$effort" \
     --append-system-prompt-file "$work/instructions.md" --output-format stream-json --verbose \
-    --permission-mode bypassPermissions --no-session-persistence < "$work/prompt.txt") > "$work/session.jsonl"
+    --permission-mode bypassPermissions --no-session-persistence < "$work/prompt.txt") > "$work/session.jsonl" || status=$?
+for dir in "$leak"/local-repo-*; do
+  [ -d "$dir" ] || continue
+  echo "the session wrote $dir outside its own cache; moved it into the run" >&2
+  mkdir -p "$reviews"
+  mv "$dir" "$reviews/leaked-${dir##*/}"
+done
+[ "$status" -eq 0 ] || exit "$status"
 
 python3 - "$work/session.jsonl" "$work/out" "$repo" "$skills" "$reviews" <<'PY'
 import json, os, re, sys

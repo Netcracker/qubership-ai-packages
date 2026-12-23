@@ -117,11 +117,8 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
    It prints `class=full` where the run spawned at least two axis subagents and a verifier, wrote a `review.json` valid
    against the `review-delivery` schema, and rendered it through `review-delivery` into a ledger; `class=skip` where it
    spawned no subagent; `class=partial` otherwise. Its header says how it tells the subagents apart.
-   - Before the classification, look for a review directory the run wrote under
-     `~/.cache/adversarial-code-review/local-*` instead of the run's own cache: its `result.md` then names a
-     `review.json` that the run directory lacks. Move that directory into the run directory, copy its `review.json`,
-     its `ledger*.md`, and the file list of its `axes/` (as `axes.txt`) beside the other files, and classify again.
-     Left in `~/.cache`, it makes the next run review as round 2.
+   - Where the runner says that it moved a review directory from `~/.cache` into the run, read `review-dirs.txt` before
+     grading: more than one directory there means that the files beside `result.md` are those of the last one.
    - Where an Opus run is not `full`, stop and post its `result.md` and the line on #247: the rest of the matrix would
      measure nothing.
    - A Sonnet run that is not `full` fails the case, whatever its report says; keep it and go on. Sonnet skips the
@@ -131,9 +128,9 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
    `research/review-delivery/check_render.py`.
 5. Commit the results of each model as one commit,
    `test(adversarial-code-review): run the #247 matrix on <model> at <head sha>, ungraded`, with the costs from each
-   `run.txt` and the line `classify-run.py` printed for each review run in its body. Commit every file the runner
-   wrote, the moved `~/.cache` directories included, and change nothing else. Push to a branch of your fork that starts
-   at the head of #247, and link it in a comment on #247.
+   `run.txt` and the line `classify-run.py` printed for each review run in its body. Commit every file the runner wrote,
+   and change nothing else. Push to a branch of your fork that starts at the head of #247, and link it in a comment on
+   #247.
 
 The `authz-agent-205-r2-plan-from-earlier-round` case runs no review, and `run-review-case.sh` has no Codex harness, so
 the matrix has neither that case nor a review case on a Codex model.
