@@ -89,7 +89,7 @@ export function summarize(rows, rates, warnings, baseline = []) {
     if (row.aggregate) total.basis = 'standard short-context estimate from aggregate tokens'
     const usd = parts ? price(rates, model, parts, row.aggregate) : row.usd
     const tokens = parts ? parts.reduce((a, b) => a + b) : row.tokens
-    if (usd === null) warnings.add('Unknown cost for ' + model)
+    if (usd === null) total.unknown = true
     else if (!Number.isFinite(usd) || usd < 0) throw Error('Invalid cost for ' + model)
     else {
       total.usd += usd
@@ -104,6 +104,7 @@ export function summarize(rows, rates, warnings, baseline = []) {
     }
     totals.set(key, total)
   }
+  for (const { model, unknown } of totals.values()) if (unknown) warnings.add('Unknown cost for ' + model)
   // The baseline is what the transcripts held at start, so only the rows read from them are compared with it. A
   // receipt or a reservation is new spend and stays whole. Where less is left than the baseline, how much of it is new
   // is unknown, so none of it counts and the total is a lower bound.
@@ -126,7 +127,10 @@ export function summarize(rows, rates, warnings, baseline = []) {
   }
   const models = [...totals.values()].sort((a, b) => a.model.localeCompare(b.model))
   const known_usd = models.reduce((sum, m) => sum + m.usd, 0)
-  for (const m of models) if (warnings.has('Unknown cost for ' + m.model)) m.usd = null
+  for (const m of models) {
+    if (m.unknown) m.usd = null
+    delete m.unknown
+  }
   return { models, known_usd }
 }
 

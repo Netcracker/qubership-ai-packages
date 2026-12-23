@@ -38,6 +38,15 @@ function t3Threads(home, env) {
   return { database: path, childTranscript: join(projects, 'child.jsonl') }
 }
 
+test('a planned amount stays known when the session used the same model without a price', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const session = claudeSession(home, env, null)
+  invoke(0, 'start', '--usd', '10')
+  session.write(opus6, 1000)
+  const { models, batch } = invoke(1, 'budget', '--estimate', opus6 + '=5')
+  assert.deepEqual([models[0].usd, batch.models[0].usd], [null, 5])
+})
+
 test('a budget stopped without the transcript of a child reports a lower bound and no verdict', (t) => {
   const { home, env, invoke, text } = fixture(t)
   const { childTranscript } = t3Threads(home, env)

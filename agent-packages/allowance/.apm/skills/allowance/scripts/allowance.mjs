@@ -556,10 +556,9 @@ async function main() {
     if (task) result.started = task.started
     if (command === 'start') {
       // The baseline counts as zero, so `evaluate` accepts a model whose later usage it could not turn into a percentage.
-      const gaps = new Set()
-      const capped = Object.fromEntries(Object.entries(caps).filter(([key]) => key !== 'usd'))
-      evaluate({ models: task.baseline.filter((m) => capped[m.provider]) }, planned, capped, weekly, gaps)
-      const missing = [...gaps].map((g) => /^Missing weekly USD equivalent for (\S+-\S+)$/.exec(g)?.[1]).filter(Boolean)
+      const missing = task.baseline
+        .filter((m) => caps[m.provider] && m.usd !== 0 && !weeklyFor(m.model, m.provider, weekly))
+        .map((m) => m.model)
       if (missing.length) result.missing_weekly = missing
     }
     if (admitting && result.fits) {
@@ -579,7 +578,7 @@ async function main() {
           ? `Not launched: the budget cannot be checked for ${plan[0].model}, because usage or calibration is incomplete.`
           : overrun(result.limits, plan[0], origin),
       )
-    const unpriced = [...warnings].some((w) => w.startsWith('Unknown cost for ') && w !== 'Unknown cost for unknown')
+    const unpriced = [...spent.models, ...planned.models].some((m) => m.usd == null && m.model !== 'unknown')
     if (unpriced && (refused || admitting))
       console.error('A model without a price makes the session total incomplete. Give its price in USD per million tokens with start --price or, on an active budget, extend --price: MODEL=input:N,cache_read:N,output:N, plus cache_write:N and cache_write_long:N where the session wrote to the cache. Or start the budget with --session task:NAME, which counts only its own launches; a Claude model it launches needs no price, a Codex model does.')
     if (command === 'stop') task.report = { ...result, stopped: new Date().toISOString() }
