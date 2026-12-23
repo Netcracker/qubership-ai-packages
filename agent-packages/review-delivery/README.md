@@ -21,3 +21,7 @@ existing report first, and the comment links it. A defect older than the change 
 published as a proposal to handle it here, with the follow-up as the alternative. Neither counts in the result.
 
 Writing to GitHub or GitLab needs the user's authorization, given once per review: publish now, or prepare a draft.
+Publishing also sets the state of the request: a GitHub review approves it or requests changes, and on GitLab an
+`approve` result approves the merge request and a `request_changes` result revokes the account's earlier approval. The
+question names that effect. A draft can be submitted by a later request to this skill, or in the web UI. The ledger
+script needs Python 3.

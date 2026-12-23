@@ -5,10 +5,10 @@ key, and does an upgrade with the operator's own values files keep meaning what 
 its rules are this axis's rulebook.
 
 Some of those rules belong to other axes, and this axis leaves them there. The shape of the values (member names, a map
-or a list), the keywords of `values.schema.json`, and an old key that a values file still sets and the chart accepts
-silently belong to formats. Whether a released key may be removed or change its meaning at all belongs to
-compatibility. What a `fail` or `required` message carries belongs to telemetry, and which render tests the change owes
-belongs to tests.
+or a list), the keywords of `values.schema.json` other than the type that §1 of `helmchart-authoring` asks for to keep a
+value as set, and an old key that a values file still sets and the chart accepts silently belong to formats. Whether a
+released key may be removed or change its meaning at all belongs to compatibility. What a `fail` or `required` message
+carries belongs to telemetry, and which render tests the change owes belongs to tests.
 
 ## Check
 

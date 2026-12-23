@@ -10,16 +10,18 @@ confirmed it is still the merge request's current `diff_refs`.
 
 ## Write commands
 
-Add `--hostname <host>`, the merge request's host, to every `glab api` command in this file.
+`<host>` is the merge request's host, and `<repository-url>` the full URL of its project. Pass them as shown: without
+them `glab` takes the host of the current directory's repository, or gitlab.com.
 
 ```text
 Published summary glab api --hostname <host> --method POST projects/<id>/merge_requests/<iid>/notes --field body=@/path/to/summary.md
-Published inline  glab mr note create <iid> --repo <namespace/project> --file <path> --line <line or start:end> < /path/to/comment.md
-Removed-line note glab mr note create <iid> --repo <namespace/project> --file <path> --old-line <line> < /path/to/comment.md
-Published notes   glab api 'projects/<id>/merge_requests/<iid>/notes?per_page=100' --paginate
-Published note    glab api projects/<id>/merge_requests/<iid>/notes/<note-id>
-Published thread  glab api projects/<id>/merge_requests/<iid>/discussions/<discussion-id>
-Draft Notes       glab api 'projects/<id>/merge_requests/<iid>/draft_notes?per_page=100' --paginate
+Published inline  glab mr note create <iid> --repo <repository-url> --file <path> --line <line or start:end> < /path/to/comment.md
+Removed-line note glab mr note create <iid> --repo <repository-url> --file <path> --old-line <line> < /path/to/comment.md
+Published notes   glab api --hostname <host> 'projects/<id>/merge_requests/<iid>/notes?per_page=100' --paginate
+Published note    glab api --hostname <host> projects/<id>/merge_requests/<iid>/notes/<note-id>
+Published threads glab api --hostname <host> 'projects/<id>/merge_requests/<iid>/discussions?per_page=100' --paginate
+Published thread  glab api --hostname <host> projects/<id>/merge_requests/<iid>/discussions/<discussion-id>
+Draft Notes       glab api --hostname <host> 'projects/<id>/merge_requests/<iid>/draft_notes?per_page=100' --paginate
 ```
 
 The summary goes through the Notes API, which posts a note that cannot be resolved, so it does not block a merge request
@@ -45,15 +47,15 @@ if they ask. Pass the reviewed head when approving, so that GitLab refuses the a
 review:
 
 ```text
-Approvals glab api projects/<id>/merge_requests/<iid>/approvals
-Approve   glab mr approve <iid> --repo <namespace/project> --sha <head>
-Revoke    glab mr revoke <iid> --repo <namespace/project>
+Approvals glab api --hostname <host> projects/<id>/merge_requests/<iid>/approvals
+Approve   glab mr approve <iid> --repo <repository-url> --sha <head>
+Revoke    glab mr revoke <iid> --repo <repository-url>
 ```
 
 Read the approvals again to confirm the change. A draft operation changes no approval: where `result` is `approve`, the
-user approves when publishing the draft, and where it is `request_changes` and `approved_by` lists the publishing
-account, ask the user to revoke that approval when publishing; where it is `review_incomplete` and `approved_by` lists
-the account, tell the user that the approval stands.
+user approves when publishing the draft in the web UI, and where it is `request_changes` and `approved_by` lists the
+publishing account, ask the user to revoke that approval when publishing; where it is `review_incomplete` and
+`approved_by` lists the account, tell the user that the approval stands.
 
 ## Reply to and resolve discussions
 
@@ -110,11 +112,12 @@ say so when handing over the draft. For each inline draft note, supply the pinne
 `old_line` for removed lines, and both only when GitLab identifies an unchanged line in both sides. Where the finding's
 `end_line` is after `start_line`, publish the range as a multiline draft (described below), or, for a published note on
 lines of the new side, as `--line <start_line>:<end_line>`, clipped in both to the hunk that holds most of its lines.
+Either way GitLab anchors the note at the last line of the range.
 
 Create a summary from a Markdown file:
 
 ```shell
-glab api --method POST projects/<id>/merge_requests/<iid>/draft_notes \
+glab api --hostname <host> --method POST projects/<id>/merge_requests/<iid>/draft_notes \
   --field note=@/path/to/summary.md
 ```
 
@@ -138,31 +141,31 @@ For an inline draft, write a JSON request body with this shape:
 Then send the structured body:
 
 ```shell
-glab api --method POST projects/<id>/merge_requests/<iid>/draft_notes \
+glab api --hostname <host> --method POST projects/<id>/merge_requests/<iid>/draft_notes \
   --input /path/to/draft.json \
   --header 'Content-Type: application/json'
 ```
 
-A finding's `suggestion` is a ```` ```suggestion:-0+<n> ```` block, at the place the main skill's *One finding* gives
-it, where `<n>` is `end_line` minus `start_line`: GitLab counts the lines it replaces from the line the note is anchored
-at, which is `start_line` in both a draft and a published note (`--line`). Where the range had to be clipped, render
-the suggestion as a plain code block, as *One finding* says for a platform that cannot take it. Read the note back and
-check that GitLab shows the suggestion on the intended lines.
+A finding's `suggestion` is a ```` ```suggestion:-<n>+0 ```` block, at the place the main skill's *One finding* gives
+it, where `<n>` is `end_line` minus `start_line`: GitLab counts the lines it replaces up and down from the line the note
+is anchored at, which is `end_line` in both a draft and a published note (`--line`). Where the range had to be clipped,
+render the suggestion as a plain code block, as *One finding* says for a platform that cannot take it. Read the note
+back and check that GitLab shows the suggestion on the intended lines.
 
-For a multiline draft, keep the top-level `old_line` or `new_line` on the range start and add
-`position.line_range.start` and `position.line_range.end`. Each boundary needs `line_code`, `type`, and its old or new
-line. A line code has the form `<SHA1(file path)>_<old>_<new>`; use `0` for the side that does not exist. Verify the
-returned range exactly instead of trusting the create response alone.
+For a multiline draft, set the top-level `old_line` or `new_line` to the end of the range, as in
+`position.line_range.end`, and add `position.line_range.start` and `position.line_range.end`. Each boundary needs
+`line_code`, `type`, and its old or new line. A line code has the form `<SHA1(file path)>_<old>_<new>`; use `0` for the
+side that does not exist. Verify the returned range exactly instead of trusting the create response alone.
 
-Before the first create, list the draft notes; where the publishing account already has draft notes on the merge
-request that this operation did not create, stop and report them rather than adding to them or deleting them. Update or
-delete only draft notes this skill created, and only as the main skill's *Write protocol* allows:
+Before the first create, list the draft notes; where the publishing account already has draft notes on the merge request
+that this delivery did not create, stop and report them rather than adding to them or deleting them. Update or delete
+only draft notes this skill created, and only as the main skill's *Write protocol* allows:
 
 ```text
-List    glab api 'projects/<id>/merge_requests/<iid>/draft_notes?per_page=100' --paginate
-Read    glab api projects/<id>/merge_requests/<iid>/draft_notes/<draft-id>
-Update  glab api --method PUT projects/<id>/merge_requests/<iid>/draft_notes/<draft-id> --field note=@<file>
-Delete  glab api --method DELETE projects/<id>/merge_requests/<iid>/draft_notes/<draft-id> --silent
+List    glab api --hostname <host> 'projects/<id>/merge_requests/<iid>/draft_notes?per_page=100' --paginate
+Read    glab api --hostname <host> projects/<id>/merge_requests/<iid>/draft_notes/<draft-id>
+Update  glab api --hostname <host> --method PUT projects/<id>/merge_requests/<iid>/draft_notes/<draft-id> --field note=@<file>
+Delete  glab api --hostname <host> --method DELETE projects/<id>/merge_requests/<iid>/draft_notes/<draft-id> --silent
 ```
 
 Send an inline `position` as a structured JSON object through `glab api --input` and set
@@ -177,6 +180,22 @@ and API error to the main skill. Do not mutate anything else from this reference
 The user may delete draft notes before publishing the review. To render the summary again, list the draft notes, match
 each one that carries a finding, inline or a reply, to that finding by the tag at the start of its `note`, and replace
 the summary draft with the *Update* command above.
+
+## Submit the draft
+
+To publish a draft this delivery created, first list the draft notes: publishing takes every draft note the account has
+on the merge request, so where one is not this delivery's, stop and report it. Where the user deleted any, render the
+summary again as above. Then publish them all, replies included:
+
+```shell
+glab api --hostname <host> --method POST projects/<id>/merge_requests/<iid>/draft_notes/bulk_publish
+```
+
+Read the draft notes, which are now gone, and the published threads back. Then post the replies that the main skill's
+*Authorization and attribution* names for a submitted draft, resolve or reopen the discussions, and set the approval by
+*Approve the merge request*, as for an immediate publication.
+
+## Inspection and errors
 
 Draft Notes responses can omit a per-note `web_url`; expose `<mr.web_url>/diffs` as the inspection URL when that occurs.
 If a documented API call fails, return the exact command, endpoint, status, and error to the main skill.

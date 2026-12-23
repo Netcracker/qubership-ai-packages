@@ -14,11 +14,10 @@ meaning each result has to keep.
 - **The same field, the same meaning.** For every result the change computes, records, or emits differently, state what
   it meant at the base revision and what it means at the head, on each dimension the field has: the interval or the set
   of items it covers, its unit, time zone, and precision, and for a diagnostic, the condition it claims and which inputs
-  it now reports or stops reporting. A timestamp a database driver now converts in the JVM's default time zone instead
-  of the session's returns the same type and a different instant. A nullness checker that keeps a suppression key but
-  widens the condition it covers makes every existing suppression silence defects its author never reviewed. A
-  difference the description states as intended is not a finding here; ask where users who compare the result with an
-  earlier one learn of it, such as a changelog entry.
+  it now reports or stops reporting. A route planner that now returns a distance in kilometers where it returned miles
+  keeps the type and changes the value. A spell checker that keeps an ignore code but widens the words it covers makes
+  every existing ignore comment hide mistakes its author never saw. A difference the description states as intended is
+  not a finding here; ask where users who compare the result with an earlier one learn of it, such as a changelog entry.
 - **Work inside the measured interval.** Where the result is a measurement, find the points that start and stop it, and
   list what the change adds between them: a wait for a scheduler, a lock, a queue, or a pool; I/O; a retry; other work
   whose cost is comparable to the smallest interval users measure. A single allocation or a log call that the default

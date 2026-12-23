@@ -1,39 +1,47 @@
 #!/usr/bin/env python3
 """Print every doc comment a change adds or edits, with the declaration it documents.
 
-Usage: extract-comments.py --diff-base <base> [--repo <repo>]
+Usage: extract-comments.py --diff-base <base> [--repo <repo>] [--exclude <pathspec>]...
 
-<repo> is a checkout at the reviewed head, the current directory by default. Line numbers are at HEAD. Declarations and
-their doc comments come from `sb map` (ast-bro), so only a comment sb attaches to a declaration is printed: a module
-docstring, a Go package comment, a `//` comment above a Java member, and a comment inside a body are not. A comment is
-printed where its text differs from the text the same declaration has at the merge base of <base> and HEAD, or where
-the merge base has no such declaration. A declaration keeps its identity by its qualified name, so the comment of a
-renamed one is printed too. A renamed file is compared with the file it was renamed from. A changed file in which sb
-finds no declaration, or that HEAD holds as something other than a file, such as a submodule, is printed as its diff.
-Where `sb` is not on PATH, or fails, the whole diff is printed instead, with a note on stderr.
+<repo> is a checkout at the reviewed head, the current directory by default. An --exclude pathspec drops the paths the
+review does not read, such as generated files. Line numbers are at HEAD. Declarations and their doc comments come from
+`sb map` (ast-bro), so only a comment sb attaches to a declaration is printed: a module docstring, a Go package comment,
+a `//` comment above a Java member, and a comment inside a body are not. A comment is printed where its text differs
+from the text the same declaration has at the merge base of <base> and HEAD, or where the merge base has no such
+declaration. A declaration keeps its identity by its qualified name, so the comment of a renamed one is printed too. A
+renamed file is compared with the file it was renamed from. A changed file in which sb finds no declaration, or that
+HEAD holds as something other than a file, such as a submodule, is printed as its diff; where that diff is longer than
+1000 lines, as for a lock file, the command that shows it is printed instead. Where `sb` is not on PATH, or fails, the
+whole diff is printed instead, with a note on stderr.
 """
 import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+
+# The longest diff printed for a file sb does not outline, in lines.
+MAX_DIFF_LINES = 1000
 
 
 def git(repo, *args):
     return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=True).stdout
 
 
-def changed_files(repo, base):
+def changed_files(repo, base, spec):
     """Return (path, head blob, base path, base blob) for each path at HEAD the change adds, modifies, or renames.
+
+    spec is the pathspec arguments that select the paths, or an empty list for every path.
 
     The base path differs from path only in a renamed file. A blob is None where that side holds no regular file: the
     base of an added file, or a submodule or a symbolic link.
     """
     raw = git(repo, "diff", "--raw", "-z", "--no-abbrev", "-M", "--no-relative", "--diff-filter=AMR",
-              f"{base}...HEAD")
+              f"{base}...HEAD", *spec)
     fields, files = iter(raw.split(b"\0")[:-1]), []
     for field in fields:
         base_mode, head_mode, base_blob, head_blob, status = field.decode("ascii").lstrip(":").split()
@@ -164,26 +172,37 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--diff-base", required=True, help="the commit the change is compared with, as in base...HEAD")
     parser.add_argument("--repo", default=".", help="a checkout at the reviewed head (default: the current directory)")
+    parser.add_argument("--exclude", action="append", default=[], metavar="PATHSPEC",
+                        help="leave out the paths the pathspec matches; may be repeated")
     args = parser.parse_args()
     repo, base = args.repo, args.diff_base
-    files = changed_files(repo, base)
+    spec = ["--", ".", *(f":(exclude){e}" for e in args.exclude)] if args.exclude else []
+    files = changed_files(repo, base, spec)
     heads = outline(repo, {path: blob for path, blob, _, _ in files if blob})
     bases = heads and outline(repo, {old: blob for path, _, old, blob in files if blob and path in heads})
     if heads is None or bases is None:
         sys.stdout.flush()
-        sys.stdout.buffer.write(git(repo, "diff", f"{base}...HEAD"))
+        sys.stdout.buffer.write(git(repo, "diff", f"{base}...HEAD", *spec))
         return
     rest = []
     for path, _, old, _ in files:
         if path not in heads:
-            rest.append(path)
+            rest.append((path, old))
             continue
         report(path, heads[path], bases[old][1] if old in bases else ())
-    for path in rest:
+    for path, old in rest:
+        # Both names of a renamed file: with the new one alone, git diffs it as an added file.
+        args = "--literal-pathspecs", "diff", "-M", f"{base}...HEAD", "--", *dict.fromkeys((old, path))
+        diff = git(repo, *args)
+        lines = diff.count(b"\n")
+        if lines > MAX_DIFF_LINES:
+            print(f"## {path}: sb found no declaration in it, and its diff has {lines} lines; to read it, run\n")
+            print(f"```bash\ngit {shlex.join(('-C', os.path.abspath(repo), *args))}\n```\n")
+            continue
         print(f"## {path}: sb found no declaration in it, so here is its diff\n")
         print("```diff")
         sys.stdout.flush()
-        sys.stdout.buffer.write(git(repo, "diff", f"{base}...HEAD", "--", path))
+        sys.stdout.buffer.write(diff)
         print("```\n")
 
 

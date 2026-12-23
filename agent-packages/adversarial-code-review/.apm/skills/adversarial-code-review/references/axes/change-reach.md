@@ -7,8 +7,10 @@ What else does the change have to reach that a search for the changed code does 
 **Sets.** A change that adds a member to a set (a variable, a flag, a configuration option, an enum constant) has a
 sibling in every place that lists the other members: a page's table of options, a help text, a CI matrix, a schema, a
 switch over the enum. Search for two existing members by name, or for the one where the set had one, and read every file
-that names both: a list there without the new member is a finding. Then search the prose for the set's old size, in
-digits and in words (`4`, `four`, `all four`): a sentence that still counts the members as before is a finding.
+that names both: a list there that is meant to hold every member and lacks the new one is a finding. A list that selects
+members by a property, such as the error codes a client retries, is one only where the new member has that property.
+Then search the prose for the set's old size, in digits and in words (`4`, `four`, `all four`): a sentence that still
+counts the members as before is a finding.
 
 **Extension points.** Where the change adds behavior to one implementation of an interface, a plugin point, or a
 service-provider contract, list the other implementations: those in the repository, and the third-party ones its

@@ -1,6 +1,7 @@
 """extract-comments.py on a change committed to a scratch repository: which doc comments it selects through sb, and
 what it prints where sb cannot outline a file or is not there."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -41,9 +42,9 @@ class ExtractCommentsTest(unittest.TestCase):
         self.commit(files)
         self.base = self.git("rev-parse", "HEAD").strip()
 
-    def run_script(self, env=None):
-        """Run the script; its output is decoded without newline translation, so a `\\r` in a path survives."""
-        result = subprocess.run([sys.executable, SCRIPT, "--diff-base", self.base, "--repo", self.repo],
+    def run_script(self, *extra, env=None):
+        """Run the script with the extra arguments; its output is decoded without newline translation, so a `\\r` in a path survives."""
+        result = subprocess.run([sys.executable, SCRIPT, "--diff-base", self.base, "--repo", self.repo, *extra],
                                 capture_output=True, env=env)
         return subprocess.CompletedProcess(result.args, result.returncode, result.stdout.decode("utf-8"),
                                            result.stderr.decode("utf-8"))
@@ -368,11 +369,44 @@ class SelectionTest(ExtractCommentsTest):
         self.assertEqual((0, "## b/Example.java\n\n" + EXAMPLE_REPORT + rest, ""),
                          (result.returncode, result.stdout, result.stderr))
 
+    def test_a_renamed_file_sb_does_not_outline_comes_as_the_diff_of_the_rename(self):
+        lines = [f"key{i}: {i}\n" for i in range(20)]
+        self.rebase_on_head({"old.yaml": "".join(lines)})
+        self.git("mv", "old.yaml", "new.yaml")
+        self.commit({"new.yaml": "".join(lines).replace("key7: 7\n", "key7: 70\n")})
+        result = self.run_script()
+        self.assertEqual((0, ""), (result.returncode, result.stderr))
+        self.assertIn("rename from old.yaml\nrename to new.yaml\n", result.stdout)
+        self.assertEqual(["-key7: 7", "+key7: 70"],
+                         [line for line in result.stdout.splitlines() if re.match(r"[-+](?![-+])", line)])
+
+    def test_a_diff_is_printed_up_to_1000_lines_and_replaced_by_its_command_above_that(self):
+        # The diff of an added file has six lines above its content.
+        self.commit({"a.yaml": "k: 1\n" * 994, "b lock.yaml": "k: 1\n" * 995})
+        result = self.run_script()
+        shown = ("## a.yaml: sb found no declaration in it, so here is its diff\n\n```diff\n"
+                 f"{self.git('diff', self.base + '...HEAD', '--', 'a.yaml')}```\n\n")
+        replaced = ("## b lock.yaml: sb found no declaration in it, and its diff has 1001 lines; to read it, run\n\n"
+                    f"```bash\ngit -C {self.repo} --literal-pathspecs diff -M {self.base}...HEAD -- 'b lock.yaml'\n"
+                    "```\n\n")
+        self.assertEqual((0, shown + replaced, ""), (result.returncode, result.stdout, result.stderr))
+
+    def test_an_excluded_path_is_left_out(self):
+        self.commit({"b/Example.java": EXAMPLE_JAVA, "gen/Example.java": EXAMPLE_JAVA, "gen/c.yaml": "port: 1\n"})
+        result = self.run_script("--exclude", "gen/")
+        self.assertEqual((0, "## b/Example.java\n\n" + EXAMPLE_REPORT, ""),
+                         (result.returncode, result.stdout, result.stderr))
+
 
 class FallbackTest(ExtractCommentsTest):
+    def test_without_sb_an_excluded_path_is_left_out_of_the_diff(self):
+        self.commit({"b/Example.java": EXAMPLE_JAVA, "gen/c.yaml": "port: 1\n"})
+        result = self.run_script("--exclude", "gen/", env=self.path_with())
+        self.assertEqual((0, self.git("diff", self.base + "...HEAD", "--", "b")), (result.returncode, result.stdout))
+
     def test_without_sb_the_whole_diff_is_printed(self):
         self.commit({"b/Example.java": EXAMPLE_JAVA})
-        result = self.run_script(self.path_with())
+        result = self.run_script(env=self.path_with())
         self.assertEqual((0, self.git("diff", self.base + "...HEAD"),
                           "extract-comments: sb is not on PATH; printing the diff instead."
                           " sb is the CLI of ast-bro: https://github.com/aeroxy/ast-bro\n"),
@@ -380,7 +414,7 @@ class FallbackTest(ExtractCommentsTest):
 
     def test_when_sb_fails_the_whole_diff_is_printed_with_its_reason(self):
         self.commit({"b/Example.java": EXAMPLE_JAVA})
-        result = self.run_script(self.path_with("echo 'error: index is locked' >&2\nexit 3\n"))
+        result = self.run_script(env=self.path_with("echo 'error: index is locked' >&2\nexit 3\n"))
         self.assertEqual((0, self.git("diff", self.base + "...HEAD"),
                           "extract-comments: sb map exited with 3: error: index is locked;"
                           " printing the diff instead\n"),

@@ -9,7 +9,7 @@ Use `glab` for every GitLab operation. Run one preflight check before collecting
 
 1. Confirm that `~/.agents/skills/glab/SKILL.md` exists, then read it completely before the first `glab` command.
 2. Run `glab --version`.
-3. Read the target MR with `glab mr view <iid> --repo <namespace/project> --output json`.
+3. Read the target MR with `glab mr view <iid> --repo <project URL> --output json`.
 
 If all three checks pass, reuse the MR response and proceed directly to collection. Skip separate authentication, host
 configuration, transport, and push preflights.
@@ -28,16 +28,17 @@ commands do not cover, including unpublished Draft Notes.
 
 ## API map
 
-Use the authenticated `glab` host and a numeric project ID or URL-encoded project path:
+Use a numeric project ID or URL-encoded project path. Pass the merge request's host and the full URL of its project as
+shown: without them `glab` takes the host of the current directory's repository, or gitlab.com:
 
 ```text
-MR metadata       glab mr view <iid> --repo <namespace/project> --output json
-Commits           glab api projects/<id>/merge_requests/<iid>/commits
-Diff versions     glab api projects/<id>/merge_requests/<iid>/versions
-Changed files     glab api 'projects/<id>/merge_requests/<iid>/diffs?per_page=100' --paginate
-Discussions       glab mr note list <iid> --repo <namespace/project> -F json
-Full discussions  glab api 'projects/<id>/merge_requests/<iid>/discussions?per_page=100' --paginate
-Approvals         glab api projects/<id>/merge_requests/<iid>/approvals
+MR metadata       glab mr view <iid> --repo <project URL> --output json
+Commits           glab api --hostname <host> projects/<id>/merge_requests/<iid>/commits
+Diff versions     glab api --hostname <host> projects/<id>/merge_requests/<iid>/versions
+Changed files     glab api --hostname <host> 'projects/<id>/merge_requests/<iid>/diffs?per_page=100' --paginate
+Discussions       glab mr note list <iid> --repo <project URL> -F json
+Full discussions  glab api --hostname <host> 'projects/<id>/merge_requests/<iid>/discussions?per_page=100' --paginate
+Approvals         glab api --hostname <host> projects/<id>/merge_requests/<iid>/approvals
 ```
 
 Do not pick a diff version by array position. Select the version whose base, start, and head SHAs match the MR's current

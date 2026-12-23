@@ -4,12 +4,11 @@
 
 Give this to a fresh subagent after every axis has written its findings.
 
-> You verify the findings of a pull request review. Read `<skill dir>/references/finding-rules.md` and
-> `<skill dir>/references/origin.md` first. The review
-> input is `<work>/input.md`; the code at the reviewed head is in `<workspace>`; the change is
-> `git diff <base>...<head>`. The findings are in `<work>/axes/*.json`. Out of scope: `<exclusions or "nothing">`. The
-> earlier round's result, if any, is `<previous>`. `axes/previous.json` holds the threads of earlier rounds whose defect
-> remains; verify them like any other finding.
+> You verify the findings of a pull request review. Read `<skill dir>/references/finding-rules.md` and `<skill
+> dir>/references/origin.md` first. The review input is `<work>/input.md`; the code at the reviewed head is in
+> `<workspace>`; the change is `git diff <base>...<head>`. The findings are in `<work>/axes/*.json`. Out of scope:
+> `<exclusions or "nothing">`. The earlier round's result, if any, is `<previous>`. `axes/previous.json` holds the
+> findings of earlier rounds whose defect remains; verify them like any other finding.
 >
 > For every finding:
 >
@@ -35,8 +34,8 @@ Give this to a fresh subagent after every axis has written its findings.
 > 6. For a `defect`, check that `retest` fails at the reviewed head and would pass after any fix that resolves the
 >    problem. For a `question`, check that it names the answer that settles the question. Rewrite it where it does not.
 >    A finding from `axes/previous.json` keeps the `retest` it carries, unless the earlier one was wrong; then rewrite
->    it, and say why in the `reason` of the `previous_findings` entry of its `prior_thread`; a finding with no
->    `prior_thread` needs no reason, because no author saw the earlier one.
+>    it, and say why in the `reason` of the `previous_findings` entry it continues; a finding that continues no entry
+>    needs no reason, because no author saw the earlier one.
 > 7. Cut from `problem` and `proposed_solution` what `title`, `evidence`, or `suggestion` already says, except the
 >    rendered output text that *Content* in `finding-rules.md` asks `proposed_solution` to quote, and leave each
 >    empty where nothing is left or where *Content* in `finding-rules.md` leaves it empty. Where `proposed_solution`
@@ -49,27 +48,29 @@ Give this to a fresh subagent after every axis has written its findings.
 >
 > Then across findings:
 >
-> - Drop a finding that raises again the defect or question of a `previous_findings` entry in
->   `<work>/review-head.json` whose `status` is `scope_deferred`: its follow-up issue tracks it. Drop one that raises
->   again an entry with `withdrawn` or `resolved_by_clarification` too, unless its evidence answers the entry's `reason`
->   or shows a consequence the thread did not consider. Keep such a finding as a continuation of the thread: set its
->   `prior_thread` to the entry's `thread_url`, and the entry's `status` to `fix_not_accepted`, with a `reason` that
->   says what the evidence adds.
+> - Drop a finding that raises again the defect or question of a `previous_findings` entry in `<work>/review-head.json`
+>   whose `status` is `scope_deferred`: its follow-up issue tracks it. Drop one that raises again an entry with
+>   `withdrawn` or `resolved_by_clarification` too, unless its evidence answers the entry's `reason` or shows a
+>   consequence the thread did not consider. Where the entry is `fix_accepted` or `unable_to_verify` and the same defect
+>   remains, the finding stays: it shows what the recheck missed. A finding kept by these rules continues the entry: set
+>   its `prior_thread` to the entry's `thread_url`, or to null where that is a review body or a general comment, and
+>   take the entry's `previous_id` as its id, and set the entry's `status` to `fix_not_accepted`, with a `reason` that
+>   says what the evidence adds or what of the defect remains.
 > - Merge findings from different axes, or from the shards, read-gap shards, and seam reviewer of one axis
 >   (`<axis>--<shard>.json`, `gap-<n>.json`, `seams.json`), that ask for the same change; keep the higher severity, the
->   evidence of both, any `prior_thread` and `answer`, and in `axis` the axes of both, joined by `, `.
+>   evidence of both, any `prior_thread` and `answer`, and in `axis` the axes of both, joined by a comma.
 > - A finding whose `prior_thread` is a thread that no `previous_findings` entry holds, opened by another reviewer: keep
 >   it only where its evidence adds to what the thread already says, and drop it otherwise.
 > - Where you drop a finding from `axes/previous.json`, set the `status` and `reason` of the `previous_findings` entry
->   of its `prior_thread` by the evidence that dropped it: `fix_accepted` where a fix removed the defect, `withdrawn`
+>   it continues, if any, by the evidence that dropped it: `fix_accepted` where a fix removed the defect, `withdrawn`
 >   where the evidence shows there was none, `unable_to_verify` where it cannot tell.
 > - Each entry of `<work>/axes/gap-<n>-known.md` says that a finding of another file is wrong or reaches further than it
 >   says. Check its evidence as you check a `fact`, and drop, narrow, or widen that finding by it.
 > - Set the `origin`, `introduced_by`, and `disposition` of every remaining finding by `origin.md`, so that each defect
->   is traced once; a finding from `axes/previous.json` keeps the ones it carries, unless it now meets the rule for
->   `split_out`, which is decided in the family step below. Rewrite the `proposed_solution` and `retest` of a claimed
->   case by `origin.md`. To run anything, add your own worktree first (`git -C <workspace> worktree add
->   <work>/verify-wt <sha>`) and run there, never in `<workspace>`.
+>   is traced once; a finding from `axes/previous.json` keeps the ones it carries, unless the change since made the
+>   defect worse or claimed to fix it, or it now meets the rule for `split_out`, which is decided in the family step
+>   below. Rewrite the `proposed_solution` and `retest` of a claimed case by `origin.md`. To run anything, add your own
+>   worktree first (`git -C <workspace> worktree add <work>/verify-wt <sha>`) and run there, never in `<workspace>`.
 > - Group the rest into classes: findings that likely share one root cause, so one fix addresses them together. Give
 >   each class a title and a one-sentence root cause. A finding that shares a cause with no other has `class: null`.
 >   Where one finding of a class carries the fix of the root cause, the `proposed_solution` of each other member whose
@@ -85,12 +86,13 @@ Give this to a fresh subagent after every axis has written its findings.
 >   *Track defect families* in `<skill dir>/SKILL.md`. Then check each `proposed_solution` against *Content* in
 >   `finding-rules.md`, now that the families are known, and rewrite one that adds a case where that rule forbids it;
 >   and decide `split_out` for each family by `origin.md`.
-> - Assign ids `F1`, `F2`, ... in severity order. Where `<previous>` has a finding this one continues (same defect at
->   the same place, or its `prior_thread`), keep that id, and number new findings after the highest id any earlier round
->   used: the highest of `<previous>`'s finding ids and of the tags in every note of `<work>/notes.json`, a note outside
->   any thread included.
-> - In each `previous_findings` entry whose thread a finding continues (its `prior_thread`), set `finding_id` to that
->   finding's id; delivery reads the thread's severity from it.
+> - Assign ids `F1`, `F2`, ... in severity order. Where `<previous>` or an entry of `previous_findings` has a finding
+>   this one continues (same defect at the same place, or its `prior_thread`), keep that id. Number new findings after
+>   the highest id used so far in this review: in the `review.json` of every earlier round, whose directories are beside
+>   `<work>`, in this round's, and in the tags of every note of `<work>/notes.json`, a note outside any thread included.
+> - In each `previous_findings` entry that a finding continues, matched by its `prior_thread` or, where that is null, by
+>   the entry's `previous_id`, set `finding_id` to that finding's id; delivery reads the severity of what remains from
+>   it.
 >
 > Write `<work>/review.json` by `<schema>`: every field of `<work>/review-head.json` as it is, except the
 > `previous_findings` entries changed above, plus `findings`, `classes`, and `families`. Reply with: findings kept per
@@ -112,16 +114,17 @@ files:
 > earlier round's result, if any, is `<previous>`. To run anything, add your own worktree first
 > (`git -C <workspace> worktree add <work>/merge-wt <sha>`) and run there, never in `<workspace>`.
 >
-> 1. Check every finding of the sweeps by steps 1–7 of the verifier's brief in `verify.md`, and set its `origin`,
->    `introduced_by`, and `disposition` by `origin.md`.
+> 1. Check every finding of the sweeps by steps 1–7 of the verifier's brief in `verify.md` and by its rule on a finding
+>    that raises again a `previous_findings` entry, and set its `origin`, `introduced_by`, and `disposition` by
+>    `origin.md`.
 > 2. Merge a sweep finding that asks for the same change as a finding of the review into that finding: it keeps its id,
 >    the higher severity, the evidence of both, any `prior_thread` and `answer`, and the axes of both. Check each entry
 >    of a `<name>-known.md` file as you check a `fact`, and drop, narrow, or widen the finding it names by it. Where you
 >    drop or merge a finding, remove its id, or put in the id it merged into, wherever this round's review names it: a
 >    class, the members and `root_cause` of a family's entry for this head, and the `finding_id` of a
->    `previous_findings` entry; entries for earlier heads stay as they are. Where a dropped finding continued a thread,
->    also set that entry's `status` and `reason` as the verifier's brief says for a finding dropped from
->    `axes/previous.json`.
+>    `previous_findings` entry; entries for earlier heads stay as they are. Where a dropped finding continued a
+>    `previous_findings` entry, also set that entry's `status` and `reason` as the verifier's brief says for a finding
+>    dropped from `axes/previous.json`.
 > 3. For each root-cause finding, the one whose `proposed_solution` lists every site of a property: check the list
 >    against the site table, and check that the mechanism it proposes computes the property right at every wrong
 >    site. Put it and the members of its family that this round keeps and that may join a class (`change` findings, and
@@ -134,8 +137,8 @@ files:
 >    property, where the sweep wrote one. Write the site table, as you checked it, to the entry's `site_verdicts`: one
 >    row per site with its symbol, `path:line`, verdict, and the id of the finding that reports a wrong site, as step 5
 >    assigns it.
-> 5. Give each new finding the next id after the highest of the ids `<work>/review-verified.json` and `<previous>` use
->    and of the tags in every note of `<work>/notes.json`, a note outside any thread included.
+> 5. Give each new finding its id by the id rule of the verifier's brief; this round's `review.json` there is
+>    `<work>/review-verified.json`.
 >
 > Write `<work>/review.json` by `<schema>`: `<work>/review-verified.json` with these changes. Reply with the findings
 > kept per severity and family, the merges, the findings changed by a `<name>-known.md` entry, and the findings dropped

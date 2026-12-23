@@ -1,4 +1,4 @@
-"""unread.py --gaps on a hand-written map and coverage directory: what it prints when the pass gets no shard."""
+"""unread.py on a hand-written map and coverage directory: the lines it credits, and the shards of the read-gap pass."""
 import os
 import shutil
 import subprocess
@@ -40,6 +40,91 @@ class NoShardTest(unittest.TestCase):
                            for axis in ("correctness", "security", "performance", "reliability"))
         self.assertEqual("# Read-gap shards\n\nNo shards: no axis of the pass left a line unread.\n\n",
                          self.gaps(coverage, "--min-lines", "100"))
+
+
+class ReportTest(unittest.TestCase):
+    """The counts and the shards for a map of two code files and one test file."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        os.mkdir(os.path.join(self.dir, "axes"))
+        self.write("map.md", "# Code map\n\n## src/lib.go (+30)\n\nAdded: 1-30\n\n"
+                             "## src/util.go (+10)\n\nAdded: 1-10\n\n"
+                             "## Tests\n\n- src/lib_test.go (+5), added 1-5\n")
+
+    def write(self, path, content):
+        full = os.path.join(self.dir, path)
+        with open(full, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        return full
+
+    def run_script(self, *args):
+        result = subprocess.run([sys.executable, SCRIPT, "--map", os.path.join(self.dir, "map.md"), "--coverage",
+                                 os.path.join(self.dir, "axes"), *args], capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        return result
+
+    def counts(self, result, axis):
+        """Return the Added, Read, Scanned only, and Unread cells of the axis."""
+        line = next(line for line in result.stdout.splitlines() if line.startswith(f"| {axis} |"))
+        return [cell.strip() for cell in line.strip("|").split("|")][1:]
+
+    def test_an_entry_credits_lines_by_its_form(self):
+        for name, entry, expected in (
+                ("a range list", "src/lib.go: 1-9, 12", ["40", "10", "0", "30 (75%)"]),
+                ("lines outside the added ones", "src/lib.go: 21-90", ["40", "10", "0", "30 (75%)"]),
+                ("the whole file", "src/lib.go: all added lines", ["40", "30", "0", "10 (25%)"]),
+                ("none", "src/lib.go: none", ["40", "0", "0", "40 (100%)"]),
+                ("a search", "src/lib.go: scanned 1-10 for `TODO`", ["40", "0", "10", "30 (75%)"]),
+                ("reading and a search", "src/lib.go: 1-10; scanned 5-20 for `TODO`", ["40", "10", "10", "20 (50%)"]),
+                ("two files", "src/lib.go: 1-10; src/util.go: all", ["40", "20", "0", "20 (50%)"]),
+                ("a shorter path", "util.go: all", ["40", "10", "0", "30 (75%)"])):
+            with self.subTest(name):
+                self.write("axes/correctness-coverage.md", f"## correctness\n\n- {entry}\n")
+                result = self.run_script("--axis", "correctness")
+                self.assertEqual((expected, ""), (self.counts(result, "correctness"), result.stderr))
+
+    def test_an_entry_that_credits_no_line_is_reported_on_stderr(self):
+        for name, item, report in (
+                ("a limited all", "src/lib.go: all (except 20-30)", "1 coverage entries have a part that is not"),
+                ("a file outside the map", "src/other.go: all", "1 entries name a file that is not a code or test"),
+                ("no ranges", "src/lib.go was read in full", "1 list items of a coverage section are not")):
+            with self.subTest(name):
+                self.write("axes/correctness-coverage.md", f"## correctness\n\n- {item}\n")
+                result = self.run_script("--axis", "correctness")
+                self.assertEqual(["40", "0", "0", "40 (100%)"], self.counts(result, "correctness"))
+                self.assertIn(report, result.stderr)
+
+    def test_the_test_files_count_only_for_the_tests_axis(self):
+        self.write("axes/group-1-coverage.md", "## tests\n\n- src/lib_test.go: all\n\n"
+                                               "## correctness\n\n- src/lib_test.go: all\n")
+        result = self.run_script("--axis", "tests", "--axis", "correctness")
+        self.assertEqual([["45", "5", "0", "40 (89%)"], ["40", "0", "0", "40 (100%)"]],
+                         [self.counts(result, "tests"), self.counts(result, "correctness")])
+
+    def test_a_checklist_section_is_not_coverage(self):
+        self.write("axes/tests-coverage.md", "## tests checklist\n\n- src/lib.go: all\n")
+        result = self.run_script("--axis", "tests")
+        self.assertEqual((["45", "0", "0", "45 (100%) (no coverage)"], ""),
+                         (self.counts(result, "tests"), result.stderr))
+
+    def test_a_seam_section_counts_for_the_axes_that_have_shards(self):
+        self.write("axes/security--1-coverage.md", "## security\n\n- src/util.go: 1-5\n")
+        self.write("axes/seams-coverage.md", "## Reader and writer\n\n- src/lib.go: 1-10\n")
+        result = self.run_script("--axis", "security", "--axis", "correctness")
+        self.assertEqual([["40", "15", "0", "25 (62%)"], ["40", "0", "0", "40 (100%) (no coverage)"]],
+                         [self.counts(result, "security"), self.counts(result, "correctness")])
+
+    def test_the_gap_shards_follow_the_plan_up_to_the_maximum(self):
+        plan = self.write("PLAN.md", "1. src/util.go\n2. src/lib.go\n")
+        result = self.run_script("--gaps", "--plan", plan, "--full-axes", "correctness", "--path-axes", "",
+                                 "--full-size", "20", "--max-shards", "1")
+        self.assertEqual("# Read-gap shards\n\n"
+                         "## gap-1 (full: correctness)\n\n"
+                         "- src/util.go: correctness 1-10\n- src/lib.go: correctness 1-10\n\n"
+                         "Total: 20 lines.\n\n"
+                         "## Not assigned\n\n- full kind: 20 lines in src/lib.go\n", result.stdout)
 
 
 if __name__ == "__main__":

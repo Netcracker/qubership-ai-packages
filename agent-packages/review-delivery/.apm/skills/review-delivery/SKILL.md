@@ -38,8 +38,8 @@ Only the last two need authorization (see *Publish to a platform*).
 
 **Language.** The chat report uses the language of the user's request. The ledger is in English, the language of
 `review.json`, because a script renders it. An email and a platform publication are in English unless the user names
-another language. Translate headings and labels; keep identifiers,
-paths, severities, and result labels as they are.
+another language. Translate headings and labels; keep identifiers, paths, severities, result labels, and the words
+`Reviewed at` as they are: the next round finds the reviewed head by them.
 
 **Every finding is rendered.** There is no cap on the number of findings: the user reads the draft and deletes what is
 not worth sending. The exceptions are held findings (next paragraph), findings an earlier round already settled, which
@@ -101,7 +101,8 @@ Proposed solution: cap the list at N reasons with "and M more", quote each value
   said is left out; one whose fact is new is rendered as it stands, without a path the author cannot open, and nothing
   is added. Where `problem` is empty, the review judged the first line enough: the paragraph is then one sentence that
   gives the locators of the items outside the lines the comment is on, and is absent where every item is on those lines.
-- A `reproducer` is a code block tagged with its `language`, after a lead-in that says what the block is, read from the
+- A code block, a suggestion included, is fenced with more backticks than the longest run of backticks inside it. A
+  `reproducer` is a code block tagged with its `language`, after a lead-in that says what the block is, read from the
   block and the finding: `Reproducer:` where it shows the current wrong result, `Test to add:` where it is the case a
   missing test needs, `To check:` for the scenario of a question. Where the file does not tell which, the lead-in is
   `Example:`, so that no lead-in claims a run the file does not show. A code block of more than 10 lines, here or in
@@ -199,7 +200,8 @@ that tracks it rather than asking for a fix here.
 | `preexisting`, `follow_up`, with `follow_up_url` | Published, with the last paragraph below. |
 | `preexisting`, `follow_up`, no `follow_up_url` | Not published. |
 
-The last paragraph of a published `preexisting` finding, in place of `Proposed solution:` and the suggestion:
+The last paragraph of a published `preexisting` finding, in place of `Proposed solution:`, `Accepted when:`, and the
+suggestion:
 
 ```markdown
 Follow-up: this fails before this change too, so I filed <follow_up_url> to fix it separately.
@@ -224,6 +226,8 @@ about every `split_out` finding with no family and no `follow_up_url`. A `preexi
 shares the family's issue and gets no question of its own:
 
 > F7 and F9 are older than this change. File a follow-up issue for each, and link it from the review?
+
+For a `split_out` finding:
 
 > F4 asks to fix the other renderers in a separate change. File an issue for it, and link it from the review?
 
@@ -332,11 +336,24 @@ Sending is the user's step.
 Select the mode once. A reply that names publishing, in any words ("publish", "post it"), authorizes immediate
 publication, and a bare "yes" or "go ahead" to the question below names neither mode; "draft" or "prepare comments"
 authorizes an unpublished draft. Publication gives the request the state the result calls for, an approval included,
-with no separate consent. Other replies authorize no write. If no mode was selected, ask after a completed `APPROVE` or
-`REQUEST_CHANGES` result:
+with no separate consent. Other replies authorize no write. If the target is a GitHub or GitLab request and no mode was
+selected, ask after a completed `APPROVE` or `REQUEST_CHANGES` result:
 
-> Publish now or prepare a draft? To include `Assessed by`, explicitly confirm that you personally reviewed the report
-> and agree with its findings.
+> Publish now (this `<approves the pull request>`) or prepare a draft? To include `Assessed by`, explicitly confirm that
+> you personally reviewed the report and agree with its findings.
+
+The words in parentheses name what publication does to the state of the request besides adding comments: it approves the
+request, requests changes, or revokes the approval the account gave earlier. Leave the parentheses out where it does
+none of these, as on a pull request the account itself opened.
+
+Where this delivery already left a draft on the platform, publishing means submitting that draft, by *Submit the draft*
+of the platform reference, with its inline comments and replies as they stand: the user may have deleted or reworded
+them, and rendering or posting them again would undo that. Only the general comment is rendered again, where a comment
+is gone. Everything else publication does in immediate mode follows the submission: the replies that *Synchronize
+discussion state* asks for on an entry that no finding continues, such as the explanation of a withdrawn claim, then the
+discussion states, and the request's state. A finding's reply that is gone from the draft was deleted by the user: do
+not post it. A draft is this delivery's, also when an earlier session wrote it, where each comment in it opens with the
+id of a finding in this `review.json` or is the general comment, whose `Reviewed at` line names `revision.head`.
 
 Do not ask after `REVIEW_INCOMPLETE`, repeat an answered question, or follow up on an ambiguous answer. Once authorized,
 proceed without further confirmation.
@@ -349,8 +366,10 @@ the user without that confirmation.
 ### Synchronize discussion state
 
 Only resolve or reopen discussions whose first comment was authored by the publishing account on the same host
-(`thread_author`); prefer account IDs. Human or model origin and signatures do not matter. Later replies do not
-transfer ownership. Unknown or other original authors mean no state change, even when platform permissions allow it.
+(`thread_author`); prefer account IDs. Human or model origin and signatures do not matter. Later replies do not transfer
+ownership. Unknown or other original authors mean no state change, even when platform permissions allow it. A
+`previous_findings` entry whose `thread_url` is a review body or a general comment has no discussion to change:
+*Previous findings* of the general comment reports it.
 
 Follow-up publication authorizes these operations. In chat, ledger, email, and draft modes, leave published discussions
 untouched. Resolution neither approves the request nor dismisses a review.
@@ -410,10 +429,12 @@ The parts are paragraphs with no headings, except the lead-in of *Not inline*, a
 empty:
 
 - *Out of scope* and *Not checked*: one line each, first (*Scope*).
-- *Previous findings*: only the earlier threads the publishing account does not own, with a status other than
-  `fix_accepted`, one line each: `- [F6](<thread_url>): <status>; <reason>`. A `fix_accepted` thread is resolved, the
-  other statuses are answered in their own thread (*Synchronize discussion state*), and a remaining defect is a finding
-  of this round, so the general comment does not repeat them.
+- *Previous findings*: the entries whose status the author learns nowhere else, one line each: `- [F6](<thread_url>):
+  <status>; <reason>`, with the entry's `previous_id`, or `thread` where it has none, as the link text. These are the
+  threads the publishing account does not own and the findings it sent in a review body, which has no thread to answer
+  in; in both, only a status other than `fix_accepted`, and only where no published finding of this round continues the
+  entry. An owned thread is resolved or answered in place (*Synchronize discussion state*), so the general comment does
+  not repeat it.
 - *What blocks the merge*: one clause for each published `major` finding of this change, saying what goes wrong for
   which input in the author's terms, with its id in parentheses, in the order of *Order*. A commit hash or the inner
   workings of a method do not belong here; the inline comment carries them. Past five such findings, the first five get
@@ -432,13 +453,13 @@ empty:
   its answer can change the result.
 - *Not inline*: the findings that cannot be placed inline, each in the *One finding* form, with the location and the
   reason after the tag, and nothing between them.
-- *Reviewed at*, last, with `Assessed by` and `Coverage` (for `REVIEW_INCOMPLETE` only) on lines before it: the head as
-  a link to the reviewed range. On GitHub that is `https://github.com/<owner>/<repo>/compare/<base>...<head>`: the
-  pull request's files view accepts only its own commits, and the base is not one. On GitLab it is
-  `<project web_url>/-/compare/<base>...<head>`.
+- *Reviewed at*, last, with `Assessed by` on a line before it: the head as a link to the reviewed range. On GitHub that
+  is `https://github.com/<owner>/<repo>/compare/<base>...<head>`: the pull request's files view accepts only its own
+  commits, and the base is not one. On GitLab it is `<project web_url>/-/compare/<base>...<head>`.
 
-Write the general comment to `review-body.md` next to `ledger.md`, and give the user its path with the review's URL:
-GitHub does not show the body of a pending review in its web UI.
+Write the general comment to `review-body.md` next to `ledger.md`, and give the user its path with the review's URL. The
+GitHub web UI does not show the body of a pending review, and the text of its submit dialog replaces that body, so for a
+GitHub draft tell the user to paste `review-body.md` into the dialog, or to ask for the draft to be submitted here.
 
 The general comment carries what the inline comments cannot: what blocks the merge, the findings that are not inline,
 the fixes that several inline findings share, the causes that keep recurring, and the open questions. Do not copy
@@ -469,7 +490,8 @@ For every platform write:
 4. On failure or an uncertain outcome, inspect before retrying; stop writing if ambiguity remains. Report limitations,
    such as a missing permission, and partial completion. Do not undo earlier writes. Delete created entries only with
    explicit cleanup authorization; never change review or note bodies that existed before. The one exception is the
-   general comment of the publishing account's unsubmitted review or draft, rewritten when the user asks for it again.
+   general comment of the publishing account's unsubmitted review or draft, rewritten when the user asks for it again or
+   has the draft submitted.
 
 At the end, report what was written, the number of earlier findings accepted as fixed, and, separately, every thread
 state change the table above called for that was not performed, with the reason.

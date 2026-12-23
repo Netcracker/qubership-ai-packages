@@ -13,7 +13,7 @@ implements one.
 
 1. Find the terms. Read the added and changed comments, the names of added or renamed members, and the output text the
    change adds or rewords, in its rendered samples. List every word or phrase used as a term: a noun or verb that
-   recurs, a phrase used as if the reader knew it, the words a member name is built from, and every symbol, arrow, or
+   recurs, a phrase used as if the reader knew it, the words a member name is built from, and every symbol or
    abbreviation the output text uses as notation. Name in the coverage file the rendered samples you read or rendered,
    or that the change has no output text.
 2. Find the source of each. Search the standards above and the repository at the base revision. A term with a source in
@@ -43,13 +43,13 @@ implements one.
      index on it, the status code called by the name of the error class. Read each defined term in the output text
      against the standard's definition; a user who knows the standard reads the defined sense, so the text says
      something else.
-   - *Notation the output invents.* A symbol, an arrow, a bracket form, or an abbreviation that none of the standard,
-     the program's other output, and the tools of its kind its users already run use, such as `::` to join a file and a
-     setting in a CLI message or `[!]` in a report. A user cannot look it up; write the relation it stands for in words,
-     or use the notation of the standard. A code, a key, or a token that programs match, such as an error code a client
-     checks, is not such notation: whether it may change is the compatibility axis's question.
-   - *A metaphor* for a mechanism (`the token rides along with the request`, `the cache swallows the error`): name the
-     mechanism (`is copied into the request header`, `catches and discards the exception`).
+   - *Notation the output invents.* A symbol, a bracket form, or an abbreviation that none of the standard, the
+     program's other output, and the tools of its kind its users already run use, such as `~~` before a late shipment in
+     a delivery report. A user cannot look it up; write the relation it stands for in words, or use the notation of the
+     standard. A code, a key, or a token that programs match, such as an error code a client checks, is not such
+     notation: whether it may change is the compatibility axis's question.
+   - *A metaphor* for a mechanism (`the token rides along with the request`): name the mechanism (`is copied into the
+     request header`).
 4. For each coinage, give the field's word with its source (a section of the standard, a class in the language API,
    an existing identifier), and list every place the change uses the coinage: comments, names, and output text together.
 

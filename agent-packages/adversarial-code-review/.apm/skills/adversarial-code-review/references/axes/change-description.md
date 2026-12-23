@@ -16,9 +16,10 @@ commit it describes. Whether a hunk is claimed at all belongs to `intent-scope`.
 
 ### Check
 
-- The pull request title and description, and every commit message, against what the diff does: a claim the diff does
-  not keep, a behavior change of the claimed change that the description does not
-  state (a hunk outside the claimed change is `intent-scope`'s), a missing `User-visible` outcome or break.
+- The pull request title and description against what the diff does, and, where the commits will survive the merge, each
+  commit message against what its own commit does: a claim that is not kept, a behavior change of the claimed change
+  that the description does not state (a hunk outside the claimed change is `intent-scope`'s), a missing `User-visible`
+  outcome or break.
 - Whether the change owes a changelog entry, by `change-description-authoring` and the repository's rules, and whether
   it has one in the right form.
 - A break a user will meet on upgrade that the description does not lead with.

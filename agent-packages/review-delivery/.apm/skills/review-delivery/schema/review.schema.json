@@ -298,7 +298,7 @@
       }
     },
     "previous_findings": {
-      "description": "Earlier review threads rechecked in this round.",
+      "description": "Earlier review threads, and findings sent in a review body or a general comment, rechecked in this round.",
       "type": "array",
       "items": {
         "type": "object",
@@ -317,14 +317,21 @@
           },
           "thread_author": {
             "type": "string",
-            "description": "Account that opened the thread; delivery changes state only on its own threads."
+            "description": "Account that wrote the first note of the thread, or the body; delivery changes state only on its own threads."
+          },
+          "previous_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The id, in the earlier round, of the finding this entry rechecks. Findings sent in one review body share its thread_url, and only this id tells them apart."
           },
           "finding_id": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The finding in this file that continues the thread, if any."
+            "description": "The finding in this file that continues the entry, if any."
           },
           "status": {
             "enum": [
@@ -593,7 +600,7 @@
             "string",
             "null"
           ],
-          "description": "URL of an earlier thread this finding continues."
+          "description": "URL of an earlier thread this finding continues; null also where it continues one sent in a review body or a general comment."
         },
         "answer": {
           "type": [

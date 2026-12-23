@@ -135,6 +135,15 @@ class RenderLedgerTest(unittest.TestCase):
                       ledger)
         self.assertNotIn("long recheck", ledger)
 
+    def test_previous_findings_sent_in_one_review_body_are_told_apart_by_their_earlier_ids(self):
+        body = "https://example.test/review/1"
+        data = review([finding("F50", "minor")], previous_findings=[
+            {"thread_url": body, "previous_id": "F40", "status": "fix_accepted", "reason": "fixed."},
+            {"thread_url": body, "previous_id": "F50", "status": "fix_not_accepted", "reason": "still there.",
+             "finding_id": "F50"}])
+        self.assertIn(f"- F50, {body}: fix_not_accepted (continued by F50); still there.\n"
+                      f"- fix_accepted, 1 threads: [F40]({body}).\n", self.ledger(data))
+
     def test_the_result_line_counts_only_the_findings_the_change_makes(self):
         data = review([finding("F1", "minor"), older("F2", "major", "follow_up"), stacked("F3", "major"),
                        older("F4", "major", "extend_scope")], result="approve")

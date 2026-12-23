@@ -10,13 +10,13 @@ compute each property it depends on rather than list the inputs it has met?
 - **Existing helpers.** For every helper, utility, or non-trivial computation the change adds, search the repository and
   its declared dependencies (the language's standard library, the frameworks in the build file) for one that already
   does it. Name the existing one by its full name.
-- **A case list in place of a computed property.** Where the change decides a property of its input (whether a value
-  may be null, whether a caller holds a lock, whether a path stays inside a root) by listing the input's shapes, such as
-  a chain of type tests on syntax nodes, a list of exemptions, or a walk that stops at hard-coded kinds of node, state
-  the property in one sentence. Then try the neighbors of the listed shapes: the same input one level deeper, passed
-  through a generic call or a wrapper, reached through a subtype or an inherited member, or combined with another listed
-  shape. A neighbor that gets a different answer than the property gives is a failure of the list, and two or more show
-  that the list approximates a property the code does not compute.
+- **A case list in place of a computed property.** Where the change decides a property of its input (whether a day is a
+  working day, whether a caller holds a lock, whether a path stays inside a root) by listing the input's shapes, such as
+  a chain of checks on the file extension, a list of exemptions, or a search that stops at a fixed depth, state the
+  property in one sentence. Then try the neighbors of the listed shapes: the same input one level deeper, passed through
+  a generic call or a wrapper, reached through a subtype or an inherited member, or combined with another listed shape.
+  A neighbor that gets a different answer than the property gives is a failure of the list, and two or more show that
+  the list approximates a property the code does not compute.
 - **The fixes so far.** Where `input.md` names `families.json`, read every family whose `sites` the change touches. For
   a `recurring` family, or one whose latest fix is `adds_case`, try the neighbors of the inputs that fix named, as
   above: the family's next member is usually one of them.
@@ -26,7 +26,8 @@ compute each property it depends on rather than list the inputs it has met?
   per-test-plan or per-connection setting, a public static utility where callers will need to override the behavior, a
   compatibility shim with no version or condition for its removal where the issue plans to drop the old path. Where no
   next step is named, there is nothing to check.
-- A refactor must reduce the number of concepts or branches a reader tracks, not merely move them.
+- A refactor whose stated purpose is simplification reduces the number of concepts or branches a reader tracks, and does
+  not merely move them.
 
 Repeated conditionals, feature logic in shared modules, gratuitous casts or fallbacks, and growth of an already-large
 file are inspection signals, not automatic findings. For each structural defect that creates a demonstrated failure or a

@@ -161,10 +161,10 @@ One seam reviewer runs per review, for all the sharded axes, in the same wave as
 > (`git -C <workspace> worktree add <work>/axes/seams-wt <sha>`) and run there, never in `<workspace>`. Write your
 > findings as a JSON array of finding records (the `finding` definition in `<schema>`, without `id` and `class`) to
 > `<work>/axes/seams.json`, and `[]` if there are none, and what you read to `<work>/axes/seams-coverage.md`, in the
-> coverage format above, one section per seam and no checklist section. Do not edit the workspace, run nothing that
-> writes outside `<work>` except the caches a build tool fills on its own while building, which stay where the tool
-> keeps them, and post nothing. Reply with the number of findings per seam and severity, any context gap with
-> what it leaves unchecked, and the skills you loaded.
+> coverage format of `<skill dir>/references/sharding.md`, one section per seam and no checklist section. Do not edit
+> the workspace, run nothing that writes outside `<work>` except the caches a build tool fills on its own while
+> building, which stay where the tool keeps them, and post nothing. Reply with the number of findings per seam and
+> severity, any context gap with what it leaves unchecked, and the skills you loaded.
 
 ## Read-gap pass
 

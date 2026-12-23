@@ -7,8 +7,9 @@ in `input.md` as the claim, and the diff as what was done.
 
 - The change solves the stated problem: the symptom the issue describes no longer happens on the path it names, and the
   fix reaches the cause rather than making the symptom rarer.
-- No missing consumer of a new API or option, no accidental generated output, no refactoring mixed with separable
-  feature work.
+- No new internal API or option that nothing uses, where a public one is for callers outside the repository; no
+  accidental generated output; no refactoring that hides the claimed change from a reader of the diff and could be a
+  change of its own.
 - A hunk that changes behavior, a version, or a dependency beyond what the claimed change needs is a finding however
   small, where no sentence of the description or a commit message claims it: a default timeout raised in a shared
   configuration module, a logging library moved to its next major version in a build file the change otherwise leaves
@@ -23,8 +24,8 @@ in `input.md` as the claim, and the diff as what was done.
 
 ## Not a finding
 
-A hunk outside the claimed scope that changes no behavior, such as a fixed typo, needs no claim, and the review does not
-mention it.
+A hunk outside the claimed scope that changes no behavior, such as a renamed local variable or reordered imports, needs
+no claim, and the review does not mention it, unless it hides the claimed change as *Check* says.
 
 ## Severity
 

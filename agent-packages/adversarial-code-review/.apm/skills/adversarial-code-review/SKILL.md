@@ -133,31 +133,44 @@ review any other changed file. Name each repository axis `local-` followed by it
 
 ## Measure the changed lines
 
-Where the tests or correctness axis applies, one subagent measures diff coverage and diff mutation coverage with [the
-measurement brief](references/measure.md), at the same time as the axes that do not need the reports (see *Run the
-axes*). It decides whether the build has a tool. Do not measure yourself: a mutation run takes minutes of builds and
-logs that the orchestrator does not need to hold.
+Where the tests or correctness axis runs (*Choose the axes*), one subagent measures diff coverage and diff mutation
+coverage with [the measurement brief](references/measure.md), at the same time as the axes that do not need the reports
+(see *Run the axes*). It decides whether the build has a tool. Do not measure yourself: a mutation run takes minutes of
+builds and logs that the orchestrator does not need to hold.
 
 Record its reply in `axes` as `measurements`. Where the step is skipped (`input.md` says the request's code may not run,
-or neither axis applies) or the subagent fails or does not reply, record `skipped` or `failed` with the reason.
+or neither axis runs) or the subagent fails or does not reply, record `skipped` or `failed` with the reason.
 
 ## Reassess previous findings
 
-Before the axes run, recheck every earlier review thread, other than those excepted below, against the current code and
-the existing contract, and record each as a `previous_findings` entry with its `thread_url`, status, reason, and the
-`reply_urls` of the replies that decided it.
+Before the axes run, recheck every earlier review thread, and every finding an earlier round sent in a review body or a
+general comment, other than those excepted below, against the current code and the existing contract. Record each as a
+`previous_findings` entry with its `thread_url` (the URL of the thread, or of that body), `thread_author` (who wrote the
+thread's first note, or the body), `previous_id` (the id of the finding it rechecks, where this review raised it),
+status, reason, and the `reply_urls` of the replies that decided it.
 
 Start from a digest that a script builds from the platform and `<previous>`, so that matching findings to threads costs
-no reading: `<skill dir>/scripts/round-digest.py --fetch-github <owner>/<repo>#<number> > <work>/notes.json` (on GitLab,
-write the same array from the discussions, as the script's header describes), then `<skill dir>/scripts/round-digest.py
---previous <previous> --notes <work>/notes.json --base <base> --repo <workspace> > <work>/since-previous.md`, and name
-the file in `input.md`. In the first round, with no `<previous>`, skip the second command and recheck the threads of
-`notes.json` directly. In any round, an open thread that another reviewer started and no finding of `<previous>`
-continues gets no `previous_findings` entry and no record in `previous.json`: the axes read it in `input.md` and add to
-it by *What a finding is* in `references/finding-rules.md`. The digest lists the commits since the earlier head, or the
-`range-diff` to read where the branch was rewritten; for each finding of `<previous>`, whether it was sent, the state of
-its thread, and the replies since; the findings sent at other heads; and the people mentioned who have not written
-since. The text of the replies stays in `<work>/notes.json`, which a recheck reads by thread.
+no reading:
+
+1. Where `<previous>` exists, fetch its head, `<previous head>` (its `revision.head`), into the workspace. A platform may
+   no longer have it after a rewrite of the branch; the digest then leaves out the commits since.
+2. Write every note of the request to `<work>/notes.json`: `<skill dir>/scripts/round-digest.py --fetch-github
+   <owner>/<repo>#<number>` prints it. On GitLab, write the same array from the discussions, as the script's header
+   describes. Where no platform discussion could be collected, write `[]`.
+3. Where `<previous>` exists, write the digest to `<work>/since-previous.md`, and name the file in `input.md`:
+
+   ```shell
+   <skill dir>/scripts/round-digest.py --previous <previous> --notes <work>/notes.json \
+     --base <base> --repo <workspace> > <work>/since-previous.md
+   ```
+
+In the first round, with no `<previous>`, recheck the threads of `notes.json` directly. In any round, an open thread
+that another reviewer started and no finding of `<previous>` continues gets no `previous_findings` entry and no record
+in `previous.json`: the axes read it in `input.md` and add to it by *What a finding is* in
+`references/finding-rules.md`. The digest lists the commits since the earlier head, or the `range-diff` to read where
+the branch was rewritten; for each finding of `<previous>`, whether it was sent, the state of its thread, and the
+replies since; the findings sent at other heads; and the people mentioned who have not written since. The text of the
+replies stays in `<work>/notes.json`, which a recheck reads by thread.
 
 - Judge whether the defect remains, regardless of which implementation fixes it. A verified clarification can disprove
   it without a code change; authority, disagreement, and resolved or outdated labels cannot.
@@ -177,12 +190,13 @@ since. The text of the replies stays in `<work>/notes.json`, which a recheck rea
   to miss inputs the others name, and the members read together show it; a round cut short has rechecked the threads
   most likely to remain.
 - Where the finding in `<previous>` has a `retest`, decide by it first. For a defect, run it where it names a test or a
-  command and `input.md` says the request's code may run; otherwise read the code at the current head against it. Where
-  it names a test or a command that may not run, say in `reason` that it was not run. Where it asks for a test that
-  fails without the fix, check that the test exists and, where the code may run, that it fails at the earlier round's
-  head. A fix that passes it is accepted unless the change makes the same defect reachable another way. A fix that fails
-  it is not accepted, unless the `retest` holds only for one implementation; then judge the defect directly and rewrite
-  the `retest`. For a question, check whether the thread or the code gives the answer the `retest` names.
+  command and `input.md` says the request's code may run, in a worktree of its own under `<work>`, never in
+  `<workspace>`; otherwise read the code at the current head against it. Where it names a test or a command that may not
+  run, say in `reason` that it was not run. Where it asks for a test that fails without the fix, check that the test
+  exists and, where the code may run, that it fails at the earlier round's head. A fix that passes it is accepted unless
+  the change makes the same defect reachable another way. A fix that fails it is not accepted, unless the `retest` holds
+  only for one implementation; then judge the defect directly and rewrite the `retest`. For a question, check whether
+  the thread or the code gives the answer the `retest` names.
 - For a fix the author made since `<previous>` to a finding about what the code does, read its commits and record in
   `fix_shape` what they did to the code that decides the property the finding is about: `removes_cause` where they
   change how that property is computed, so that inputs the finding did not name change with it; `adds_case` where they
@@ -191,32 +205,34 @@ since. The text of the replies stays in `<work>/notes.json`, which a recheck rea
   where they relocate code without changing what it decides. Leave it `null` for a finding about a comment, the
   description, or a test. The shape does not decide whether the fix is accepted; it feeds *Track defect families*.
 - A thread for a `preexisting` finding whose `follow_up_url` is set is `scope_deferred`, with that URL. Where the author
-  answered an `extend_scope` finding by choosing the follow-up, the finding continues with `disposition: follow_up`.
-  Any other remaining thread keeps its finding's `origin`, `disposition`, and `follow_up_url`.
-- Where `<previous>` was published to the platform, a finding that the digest marks as not sent, because it was held
-  until the code settles or the user left it out of the publication, never reached the author, so no reply or fix
-  answers it. It gets no `previous_findings` entry, whose statuses describe what became of a sent finding; recheck only
-  whether its defect remains at the head. A finding whose id the digest lists as sent at another head is not one of
-  these where it continues that finding: recheck it in the thread or body listed there. It gets a `previous_findings`
-  entry, and where its defect remains, `prior_thread` is that thread, or null for a body.
+  answered an `extend_scope` finding by choosing the follow-up, it is `scope_deferred` too where a reply links the issue
+  they filed, with the URL of that issue; with no issue yet, the finding continues with `disposition: follow_up`. Any
+  other finding whose defect remains keeps its `origin`, `disposition`, and `follow_up_url`, unless the change made the
+  defect worse or claimed to fix it since: `origin.md` then makes its `origin` `change`.
+- A finding that the digest marks as not sent never reached the author, so no reply or fix answers it: its round was not
+  published, it was held until the code settles, or the user left it out of the publication. It gets no
+  `previous_findings` entry, whose statuses describe what became of a sent finding. Recheck only whether its defect
+  remains at the head, and give the shape of a fix made to it straight to the `fixes` of its family (*Track defect
+  families*). A finding whose id the digest lists as sent at another head is not one of these where it continues that
+  finding: recheck it in the thread or body listed there.
 - Where a reply answers a finding by handing its decision to someone the digest lists as mentioned and silent since,
   the finding is open as a promised fix is, and the pending answer goes to `open_questions`.
 
-Every thread whose defect remains (`fix_not_accepted`, or a partial fix) is also a finding of this round: write it to
-`<work>/axes/previous.json` as a finding record with `axis: previous`, `prior_thread` set, its current severity, and the
-`retest` of the finding it continues, if any. So is a finding not sent whose defect remains, with its id, its `gate`,
-its current severity, its `retest`, and `prior_thread` null. A
-remaining `major` with `origin: change` from an earlier round keeps the change from being approved even when no axis
-finds it again.
+Every entry whose defect remains (`fix_not_accepted`, or a partial fix) is also a finding of this round: write it to
+`<work>/axes/previous.json` as a finding record with `axis: previous`, its current severity, and the id, `origin`,
+`disposition`, `follow_up_url`, and `retest` of the finding it continues, if any. Its `prior_thread` is the thread, or
+null where the finding was sent in a body. So is a finding not sent whose defect remains, with the same fields, its
+`gate`, and `prior_thread` null. A remaining `major` with `origin: change` from an earlier round keeps the change from
+being approved even when no axis finds it again.
 
 ## Track defect families
 
-A defect family is the set of findings, across rounds, in which the change computes one property wrongly at one
-place: which targets have unspecified nullness, which callers hold the lock, which inputs the parser accepts. A family
-whose fixes add cases keeps producing members, each round at an input the previous fix did not name; one round sees a
-single defect, and only the family shows the pattern. Only findings about what the code does join a family: a comment,
-the description, or a missing test is not a property the code computes. Only fixes of this review's findings count,
-those between the heads of two rounds; a fix made before the first round has no finding to measure it against.
+A defect family is the set of findings, across rounds, in which the change computes one property wrongly at one place:
+which dates count as working days, which callers hold the lock, which inputs the parser accepts. A family whose fixes
+add cases keeps producing members, each round at an input the previous fix did not name; one round sees a single defect,
+and only the family shows the pattern. Only findings about what the code does join a family: a comment, the description,
+or a missing test is not a property the code computes. Only fixes of this review's findings count, those between the
+heads of two rounds; a fix made before the first round has no finding to measure it against.
 
 Families carry from round to round in `review.json`, so a round classifies only the fixes made since `<previous>` and
 reads the older ones from it. Where `<previous>` has no `families`, as in a review that predates them, build them from
@@ -303,8 +319,9 @@ plan of the shards and one seam reviewer.
 Where the change has more than 1000 changed lines, generated and lock files not counted, run `medium` in place of `low`,
 and say so in the chat. On a change of 4700 lines, `low` found none of the three `major` findings that `high` found.
 
-Order the axes that run before choosing which to shard and which to group. Where `<previous>` exists, write
-`<work>/plan.md` first, by *Plan from the earlier round* at the end of this section; the order below does not read it.
+Order the axes that run before choosing which to shard and which to group. Where `<previous>` exists, take the yield of
+each axis first, by *Plan from the earlier round* at the end of this section, and write `<work>/plan.md` once the axes
+are ordered and grouped; the order below reads neither.
 
 1. First, the two axes most likely to find a `major` finding, judged from the description and the diff: a claim the
    description makes, a path the change alters, a contract it touches.
@@ -341,9 +358,8 @@ commits since the earlier round's head:
 - where an axis runs sharded, the **hot files**: the code files that the branch's own commits since the earlier head
   changed, and the files of the findings in `<work>/axes/previous.json`. The commits are `git log --no-merges
   --cherry-pick --right-only --name-only <previous head>...<head> ^<base>`, which leaves out what the target branch
-  brought by a merge or a rebase and the commits a rebase only rewrote. `<previous head>` is `revision.head` of
-  `<previous>`; fetch it into the workspace, and where the platform no longer has it, the hot files are those of
-  `previous.json` alone;
+  brought by a merge or a rebase and the commits a rebase only rewrote. Where the workspace lacks `<previous head>`,
+  because the platform no longer has it, the hot files are those of `previous.json` alone;
 - the pairs of code paths below, each with its contract;
 - the axes that run single because of their yield, and the subagents this adds. The `reason` of such an axis in `axes`
   names the yield too: "single, profile medium, 2 `major` in the previous round".
@@ -379,9 +395,6 @@ Run one subagent per axis or per group, in two waves:
 2. When the measurement subagent and the planners reply, fail, or were not started, spawn in one message the subagents
    that hold tests or correctness. Where an axis is sharded, write `<work>/shards/PLAN.md` first, and spawn in the same
    message every shard of every sharded axis and the seam reviewer, with the briefs in the sharding reference.
-
-Under `low`, and for most axes under `medium`, a group holds tests or correctness, so its other axes wait for the
-measurement subagent too: a cheaper profile is not a faster one.
 
 Give a subagent that holds one axis this brief:
 
@@ -504,14 +517,13 @@ read `review.json` as *Verify and group* says.
 Where the user names several requests that depend on one another, or asks to review a stack, review each request as
 above, with its own directory and its own `review.json`, from the bottom of the stack up. Hand nothing over until every
 request is verified. Then move each `stack` finding to the `review.json` of the request its `introduced_by.request`
-names, where that request was reviewed in this run: set its `origin` to `change` and `introduced_by` to `null`,
-recheck its location range against *Location* in `references/finding-rules.md` at that request's head (the lines can
-sit elsewhere there, and a finding whose lines are gone becomes `location: null` with the path in `title`), set its
-`suggestion` to `null` where the lines it replaces differ there, and give
-it an id there: the id of the same defect in that
-request's `<previous>`, or else the next id after the highest of that review's finding ids, those of its `<previous>`,
-and the tags in every note of its `notes.json`. Where that review already holds a finding for the same defect, drop
-the moved one and add its evidence to the existing one.
+names, where that request was reviewed in this run: set its `origin` to `change` and `introduced_by` to `null`, recheck
+its location range against *Location* in `references/finding-rules.md` at that request's head (the lines can sit
+elsewhere there, and a finding whose lines are gone becomes `location: null` with the path in `title`), set its
+`suggestion` to `null` where the lines it replaces differ there, and give it an id there: the id of the same defect in
+that request's `<previous>`, or else a new one by the id rule of the verifier's brief, applied to that request's rounds
+and notes. Where that review already holds a finding for the same defect, drop the moved one, add its evidence to the
+existing one, and give the existing one the higher severity of the two.
 
 A `stack` finding whose request was not reviewed stays where it is: delivery offers to review that request together
 with this one, as a stack, which moves the finding there.
@@ -530,12 +542,13 @@ Choose one result in this order and write it to `review.json`:
 A `stack` or `preexisting` finding never changes the result: the first belongs to another request, and the second was
 there before the change.
 
-Then write `unchecked`: one sentence for each axis that applies to the change and was skipped, failed, or ran without a
-step its brief requires, and for the `measurements` entry of `axes` where it failed, saying what behavior of the change
-went unchecked and why, in the author's terms, without model names, tool names, or paths of `<work>`. Where `input.md`
-says the request's code may not run and the change touches code or tests, add one sentence that the review ran neither
-the build nor the tests, and why. An axis that does not apply to the change, and a gap `coverage_gap` already names, get
-no sentence.
+Then write `unchecked`: one sentence together for the axes that apply to the change and that the request excluded or
+narrowed out, one sentence for each other axis that applies and was skipped, failed, or ran without a step its brief
+requires, and for the `measurements` entry of `axes` where it failed, saying what behavior of the change went unchecked
+and why, in the author's terms, without model names, tool names, or paths of `<work>`. Where `input.md` says the
+request's code may not run and the change touches code or tests, add one sentence that the review ran neither the build
+nor the tests, and why. An axis that does not apply to the change, and a gap `coverage_gap` already names, get no
+sentence.
 
 ## Hand over
 

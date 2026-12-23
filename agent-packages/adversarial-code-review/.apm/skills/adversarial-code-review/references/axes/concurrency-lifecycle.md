@@ -31,9 +31,8 @@ across a thread boundary.
   path too. A resource with two owners or none is a finding, and so is a constructor that fails halfway and leaks what
   it already opened.
 - **Close.** Is `close()` idempotent, safe to call while another thread uses the resource, and does it wait or abandon?
-  What does a use after close do: throw a clear error, hang, or corrupt state? A database driver that sends a query
-  cancel from a timer thread can reach a connection that the caller's thread has closed and returned to a pool, and
-  cancel the next user's query.
+  What does a use after close do: throw a clear error, hang, or corrupt state? A video player's decoder thread can
+  deliver a frame after the window closed, into a buffer the next window already uses.
 - **Growth under load.** A retry loop that opens a connection per attempt and does not close the failed one, a cache
   with no eviction, a map keyed by a request with no removal on the failure path, a listener registered and never
   removed, a queue that grows while the consumer is slower than the producer.

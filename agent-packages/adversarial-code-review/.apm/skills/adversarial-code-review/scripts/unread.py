@@ -22,8 +22,8 @@ every added line as unread, and the output says it has no coverage. An entry par
 nothing else: `all` or `full`, alone or with words that restate it (`all added lines`); `none` alone;
 a list of ranges; or `scanned` with `all` or a list of ranges, which a `for ...` tail may follow to say what the search
 looked for. An entry with a part of any other form, such as `all (except 20-30)`, `1-200 for the parser`, or `all; but
-not 20-30`, credits no line of its file, since that part may limit the others. Entries that name a code or test file the
-map does not list, and parts of no known form, are counted on stderr.
+not 20-30`, credits no line of its file, since that part may limit the others. Entries that name a file the map does not
+list, parts of no known form, and list items of a coverage section that are not entries are counted on stderr.
 
 With --gaps, the output is instead the shards of the read-gap pass, in two kinds. The full kind holds the lines the
 --full-axes (correctness, security) left unread or only scanned, in shards of at most --full-size lines (3000); the path
@@ -43,6 +43,7 @@ import sys
 SHARDABLE = ["correctness", "tests", "security", "reliability", "performance", "telemetry", "simplicity",
              "concurrency-lifecycle"]
 RANGE = re.compile(r"(\d+)(?:\s*[-–]\s*(\d+))?")
+ITEM = re.compile(r"^\s*[-*]\s+\S")
 ENTRY = re.compile(r"^\s*[-*]\s+`?([^`:\s][^`:]*?)`?\s*:\s*(.*)$")
 HEADING = re.compile(r"^##\s+(.*?)\s*$")
 # A part that says the whole file was read: `all`, or `all` with words that restate what `all` means. Any other wording
@@ -179,7 +180,7 @@ def main():
 
     read = collections.defaultdict(lambda: collections.defaultdict(set))
     scanned = collections.defaultdict(lambda: collections.defaultdict(set))
-    seen_axes, unknown, voided = set(), collections.Counter(), []
+    seen_axes, unknown, voided, malformed = set(), collections.Counter(), [], []
     for cov_name in files:
         seams = cov_name.startswith("seams")
         section = None
@@ -195,6 +196,8 @@ def main():
                 seen_axes.add(AXIS.match(section).group(0))
             m = ENTRY.match(line)
             if not m:
+                if ITEM.match(line):
+                    malformed.append(f"{cov_name}: {line.strip()}")
                 continue
             if seams:
                 axes = seam_axes
@@ -222,6 +225,12 @@ def main():
         print(f"unread: {len(voided)} coverage entries have a part that is not `all`, `none`, a range list, or "
               f"`scanned` with `all` or a range list, and credit no line; such as:", file=sys.stderr)
         for entry in voided[:5]:
+            print(f"  {entry}", file=sys.stderr)
+
+    if malformed:
+        print(f"unread: {len(malformed)} list items of a coverage section are not `- <path>: <ranges>` entries and "
+              f"credit no line; such as:", file=sys.stderr)
+        for entry in malformed[:5]:
             print(f"  {entry}", file=sys.stderr)
 
     def measure(axis):

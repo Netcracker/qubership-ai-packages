@@ -23,10 +23,10 @@ Write each finding as the entry a reader writes, what they expect from it, and w
   meaning, the allowed values, the effect, and what absence means, without a rule number or a document the reader does
   not have. Fill the documented example in from scratch with only that schema or page in view, and list what you had to
   guess.
-- **One concept per member.** A member that does two jobs, such as a `name` that also selects which database driver
-  loads, splits in two. A member whose value another member already determines is a second way to say one thing that has
-  to agree with the first. A property set on one entity that belongs to another, such as a timeout repeated on every URL
-  of a host when the client applies one timeout per host, moves to that entity.
+- **One concept per member.** A member that does two jobs, such as a `name` that also selects the theme of a page,
+  splits in two. A member whose value another member already determines is a second way to say one thing that has to
+  agree with the first. A property set on one entity that belongs to another, such as a tax rate repeated on every line
+  of an invoice that is taxed at one rate, moves to that entity.
 - **Alike things look alike.** One concept is expressed the same way everywhere: the discriminator of a kind, the
   casing of enum values, the type of a URL or a duration, a list or a map for the same kind of collection. Different
   concepts do not share a name. Compare with the format's siblings in the repository too, such as the chart values that

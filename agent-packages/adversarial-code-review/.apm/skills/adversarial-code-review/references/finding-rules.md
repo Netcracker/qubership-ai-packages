@@ -170,11 +170,11 @@ such as a missing changelog entry.
   list is not such a fix: the rule below decides it. For a finding about what the code does, name the decision that goes
   wrong, then what it should decide. Never instruct a step that a later sentence says fails: where the obvious step is
   not enough, state the results the fix must give and why that step does not give them. Where the decision is a list of
-  cases (a branch per kind of input, an exemption list, a walk that stops at listed node kinds) and the only local
-  change is one more case, propose computing the property the list approximates in the place that owns it, or removing
-  the change's dependence on that property; give the extra case only as a stopgap and call it one. Computing it there
+  cases (a branch per kind of input, an exemption list, a search that stops at a fixed depth) and the only local change
+  is one more case, propose computing the property the list approximates in the place that owns it, or removing the
+  change's dependence on that property; give the extra case only as a stopgap and call it one. Computing it there
   changes the answer for inputs the finding does not name; moving the same list to another method, or deciding it once
-  by the same walk, does not. Where the finding belongs to a family that has had an `adds_case` fix (the verifier
+  by the same list, does not. Where the finding belongs to a family that has had an `adds_case` fix (the verifier
   assigns families; only the architecture axis reads `families.json`), the outcome is never another case, not even as a
   stopgap. Say which inputs another case would still miss, not which family it would join: the author never sees
   `families.json` or the classes, so `title`, `problem`, `evidence`, and `proposed_solution` name no family or class id
@@ -198,12 +198,12 @@ such as a missing changelog entry.
   wrote it, and `proposed_solution` names what is missing for the author to word, unless the line is output text, which
   *Content* above has quoted whole. In code, it may rewrite the lines it covers, such as the assertions of a test that
   cannot fail, but changes nothing in them, such as a local's name, that the finding does not ask for.
-- `retest`: what a later round checks to accept a fix, such as an input and the result it must give, or a test that
-  must exist and fail without the fix. Write it so that it holds for any fix that resolves the problem, not only for
+- `retest`: what a later round checks to accept a fix, such as an input and the result it must give, or a test that must
+  exist and fail without the fix. Write it so that it holds for any fix that resolves the problem, not only for
   `proposed_solution`, and so that it fails at the reviewed head. Where the defect is one input of a property the code
   decides over several inputs, add one neighbor of that input that the reproducer does not show and that fails at the
-  reviewed head (the same input one level deeper, through a generic call or a wrapper, through a subtype), so that a fix
-  for the shown input alone does not pass. Run the neighbor where you can, and otherwise mark in `evidence`, as an
+  reviewed head (the same input one level deeper, in another encoding, or passed through a wrapper), so that a fix for
+  the shown input alone does not pass. Run the neighbor where you can, and otherwise mark in `evidence`, as an
   `inference`, that it fails by reading. For a `question`, name the answer that settles it. Word it as inputs and the
   results they must give, or as a test and what it asserts, so that a reader checks it without the review's own files;
   delivery restates it for the author.

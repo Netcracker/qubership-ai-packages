@@ -9,7 +9,7 @@ The first form writes the request's published discussion as a JSON array of note
 note has `thread` (the id of its discussion, or null for a review body or a conversation comment), `url`, `author`,
 `created_at` (ISO 8601), `body`, `commit` (the head the note was written at, or null), `resolved`, and `outdated`
 (null where the platform does not say). A platform other than GitHub gets the same array from its own API, with `url`
-in the form review-delivery records in a finding's `prior_thread`, since the two are compared as strings.
+in the form adversarial-code-review records in a finding's `prior_thread`, since the two are compared as strings.
 
 The second form reads the earlier round's review.json and the notes, and prints a Markdown digest. <repo> is a checkout
 that holds both heads, the current directory by default, and <head> defaults to its HEAD. A note with no `commit` is
@@ -18,7 +18,8 @@ where a line of a note placed at the earlier head opens with its tag, `**<id> <s
 in the first note of a thread or in a note outside any thread; or where its `prior_thread` is the URL of a note in a
 thread, since review-delivery posts such a finding as a reply in that thread. A finding whose tag opens a line of such a
 note placed at another head is listed apart, unless it counts as sent. The severity shown is the one in review.json,
-with the one the tag carried where the two differ.
+with the one the tag carried where the two differ. Where the checkout lacks the earlier head, the digest says so and
+lists the findings without the commits and files changed since.
 """
 import argparse
 import json
@@ -146,12 +147,20 @@ def thread_state(root):
 
 
 def replies(later, author):
-    """Summarize the notes in later written by someone other than author."""
-    others = [n for n in later if (n["author"] or "").casefold() != (author or "").casefold()]
+    """Summarize the notes in later that answer a finding author sent.
+
+    A note by author itself counts unless it opens with a finding tag, since one account may both publish the review
+    and answer it.
+    """
+    others = [n for n in later if (n["author"] or "").casefold() != (author or "").casefold() or not tags(n)]
     if not others:
         return "none"
     last = others[-1]
     return f"{len(others)}, last by {last['author']} on {last['created_at'][:10]} ({last['url']})"
+
+
+def n_commits(n):
+    return f"{n} commit" if n == 1 else f"{n} commits"
 
 
 def table_row(*cells):
@@ -172,19 +181,19 @@ def where(note, notes, threads, fid):
     return f"[body]({note['url']})", "", replies(citing(notes, note, fid), note["author"])
 
 
-def digest(previous, notes, repo, base, head):
-    prev_head = previous["revision"]["head"]
-    prev_base = previous["revision"]["base"]
-    out = [f"# Since the earlier round at {prev_head[:8]}", ""]
-
-    if not has_commit(repo, prev_head):
-        out += [f"The checkout does not hold {prev_head}; fetch it and run again.", ""]
-        return "\n".join(out)
+def history(repo, prev_base, prev_head, base, head):
+    """Return the digest lines on the commits since prev_head, and the set of paths changed since."""
+    out = []
     ancestor = subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", prev_head, head]).returncode == 0
     if ancestor:
         out += [f"{prev_head[:8]} is an ancestor of the head {head[:8]}: the change since is "
                 f"`git diff {prev_head[:8]} {head[:8]}`.", ""]
-        log = git(repo, "log", "--reverse", "--format=%h %s", f"{prev_head}..{head}")
+        log = git(repo, "log", "--reverse", "--format=%h %s", f"{prev_head}..{head}", f"^{base}")
+        since = f"{prev_head}..{head}"
+        merged = int(git(repo, "rev-list", "--count", since)) - int(git(repo, "rev-list", "--count", since, f"^{base}"))
+        if merged:
+            out += [f"The branch also took {n_commits(merged)} from its base, which the list below leaves out; the "
+                    f"diff and the files changed since include what they changed.", ""]
     else:
         out += [f"{prev_head[:8]} is not an ancestor of the head {head[:8]}: the branch was rewritten. Compare the "
                 f"commits with `git range-diff {prev_base[:8]}..{prev_head[:8]} {base[:8]}..{head[:8]}`; the tree "
@@ -196,6 +205,19 @@ def digest(previous, notes, repo, base, head):
     # -z keeps a name git would otherwise quote, such as one with a non-ASCII letter, as the finding spells it.
     changed = set(git(repo, "diff", "--name-only", "-z", "--no-renames", prev_head, head).split("\0")) - {""}
     out += ["", f"Files changed since: {len(changed)}.", ""]
+    return out, changed
+
+
+def digest(previous, notes, repo, base, head):
+    prev_head = previous["revision"]["head"]
+    out = [f"# Since the earlier round at {prev_head[:8]}", ""]
+    present = has_commit(repo, prev_head)
+    if present:
+        lines, changed = history(repo, previous["revision"]["base"], prev_head, base, head)
+        out += lines
+    else:
+        out += [f"The checkout does not hold {prev_head}, so the commits and files changed since are not listed. "
+                f"Fetch it and run again; where the platform no longer has it, use the tables as they are.", ""]
 
     threads = {}
     for n in notes:
@@ -218,10 +240,12 @@ def digest(previous, notes, repo, base, head):
         tagged = [n for n in threads[thread] if f["id"] in tags(n)]
         sent[f["id"]] = tagged[-1] if tagged else threads[thread][0]
     # The earlier round started with the first note it wrote; a thread root it only continued is older than that.
-    # With nothing sent, the commit time of the earlier head stands in for the start of the round.
-    round_start = min((n["created_at"] for fid, n in sent.items() if fid in tags(n)),
-                      default=datetime.fromtimestamp(int(git(repo, "log", "-1", "--format=%ct", prev_head)),
-                                                     timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    # With nothing sent, the commit time of the earlier head stands in for the start of the round, and without that
+    # commit every note counts.
+    round_start = min((n["created_at"] for fid, n in sent.items() if fid in tags(n)), default=None)
+    if round_start is None:
+        round_start = datetime.fromtimestamp(int(git(repo, "log", "-1", "--format=%ct", prev_head)),
+                                             timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if present else ""
 
     out += ["## Findings of the earlier round", "",
             "| Finding | Severity | Gate | Sent | State | Replies since | File changed since |",
@@ -229,7 +253,7 @@ def digest(previous, notes, repo, base, head):
     older = [(fid, root) for fid, root in older if fid not in sent]
     for f in previous["findings"]:
         fid, path = f["id"], (f.get("location") or {}).get("path")
-        file_changed = "no file" if not path else "yes" if path in changed else "no"
+        file_changed = "no file" if not path else "unknown" if not present else "yes" if path in changed else "no"
         severity, note = f["severity"], sent.get(fid)
         tagged = note and tags(note).get(fid)
         if tagged and tagged != severity:

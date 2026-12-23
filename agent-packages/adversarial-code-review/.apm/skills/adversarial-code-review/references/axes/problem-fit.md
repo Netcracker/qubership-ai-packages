@@ -22,10 +22,10 @@ Read the need from the linked issue, the discussions, and the open requests and 
   the repository or its documented examples uses, or a capacity gain that a limit elsewhere on the path caps, does not
   reach them. Name that path and what on it absorbs the gain.
 - **The need, not its restatement.** Where the linked issue states a need as an outcome for users and the description
-  restates it as a mechanism, check that the mechanism delivers the outcome. An issue that asks for faster batch
-  inserts becomes "cache prepared statements", while the batch spends its time in round trips the cache does not
-  remove; an issue that asks to catch a class of null dereference in real code becomes a check validated only on
-  synthetic test inputs. Where the issue reports a symptom to fix, the intent and scope axis checks it, not this one.
+  restates it as a mechanism, check that the mechanism delivers the outcome. An issue that asks for faster photo uploads
+  becomes "compress thumbnails", while an upload spends its time sending the originals; an issue that asks to find the
+  broken links of published pages becomes a check tried only on pages written for its tests. Where the issue reports a
+  symptom to fix, the intent and scope axis checks it, not this one.
 - **The same problem, other attempts.** Read the requests and issues under *Related work*. Where one of them addresses
   the same need by another route, or reports a measurement that bears on this one, name it and what it shows: an
   earlier attempt that was closed with a measurement, or a competing request that moves a different limit.

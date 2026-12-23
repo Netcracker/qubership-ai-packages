@@ -22,12 +22,14 @@ tense, sentence length, and dialect belong to the developer-style skill of the l
 - Read each rule the change adds against the rules an agent loads beside it: the rest of the file, the files that load
   it or that it names (a `SKILL.md` and its references, the `AGENTS.md` or `CLAUDE.md` at the root and on the paths it
   governs). Two rules that order different actions on one input are a finding; quote both.
-- Every file, section, script, command, flag, and placeholder the added text names exists at head under that name and
-  does what the text says. For each name, rule, or file the change renames or removes, search the other instruction
-  files and records for the places that still cite it.
+- Every file, section, script, command, flag, and placeholder that the added text names as part of this repository, or
+  of the package it installs, exists at head under that name and does what the text says. A file of the repository the
+  instruction will run in, or one a step creates, does not have to exist here. For each name, rule, or file the change
+  renames or removes, search the other instruction files and records for the places that still cite it.
 - For a decision record, apply *Decision records* in `<skill dir>/references/finding-rules.md` first, then the rules of
   `adr-authoring`. Check each rule the record adds or edits against the code the same change adds, against the code it
-  governs at head, and against the other records in force; a record it replaces or amends says so.
+  governs at head, and against the other records in force; a record it replaces or amends says so. Code at head that the
+  record sets out to change does not contradict it.
 
 ## Not a finding
 
@@ -37,7 +39,7 @@ agent would follow the same way in plainer words; that is wording, and a `nit` a
 ## Severity
 
 `major`: a rule that sends an agent to a wrong or irreversible action on an input the file serves; two rules an agent
-loads together that order different actions; a step that names a file, script, or section absent at head; a record rule
-that contradicts code the change adds or a record in force that it does not supersede. `minor`: a rule without the
-condition under which it does not apply; a rule restated in a second place; an identifier of one case, ticket, or
-repository in text that serves many.
+loads together that order different actions; a step that names a file, script, or section that has to exist at head and
+does not; a record rule that contradicts code the change adds or a record in force that it does not supersede. `minor`:
+a rule without the condition under which it does not apply; a rule restated in a second place; an identifier of one
+case, ticket, or repository in text that serves many.

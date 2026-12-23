@@ -243,14 +243,15 @@ def render(review):
             if p in accepted:
                 continue
             ref = f" (continued by {p['finding_id']})" if p.get("finding_id") else ""
-            line = f"- {p['thread_url']}: {p['status']}{ref}; {p['reason']}"
+            earlier = f"{p['previous_id']}, " if p.get("previous_id") else ""
+            line = f"- {earlier}{p['thread_url']}: {p['status']}{ref}; {p['reason']}"
             if p.get("reply_urls"):
                 line += f" Replies: {', '.join(p['reply_urls'])}."
             if p.get("follow_up_url"):
                 line += f" Follow-up: {p['follow_up_url']}."
             out.append(line)
         if accepted:
-            links = ", ".join(f"[{n}]({p['thread_url']})" for n, p in enumerate(accepted, 1))
+            links = ", ".join(f"[{p.get('previous_id') or n}]({p['thread_url']})" for n, p in enumerate(accepted, 1))
             out.append(f"- fix_accepted, {len(accepted)} threads: {links}.")
         out.append("")
     if review.get("open_questions"):

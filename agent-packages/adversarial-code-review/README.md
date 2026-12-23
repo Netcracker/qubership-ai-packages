@@ -8,14 +8,23 @@ skills its axes load: the doc-comment skills, `test-authoring`, `telemetry-autho
 among them; install the one for the language the repository writes in. Nor is `helmchart-authoring`; the Helm charts
 axis is skipped without it.
 
+Each of these skills comes with a trigger, a rule the agent loads outside a review too. Six apply in every session, so
+after the installation an ordinary coding task also loads `change-description-authoring`, `docs-page-authoring`,
+`telemetry-authoring`, `test-authoring`, `agent-instruction-authoring`, or `problem-report-authoring` (a dependency of
+`review-delivery`) when it reaches a commit message, a documentation page, a log call, a test, an instruction file, or a
+bug report. The triggers of the doc-comment skills and of `adr-authoring` name the files they apply to.
+
+A review needs `git`, Python 3, and `gh` for GitHub or `glab` for GitLab, authenticated for the request's host.
+
 How a review runs:
 
-1. Collect the request, its revision, its discussions, the repository's agent rules (`AGENTS.md`, `CLAUDE.md`), what
-   the change must agree with beyond its own tests, such as a specification, a golden suite, or the implementation it
-   replaces, and, where the change links an issue or claims a benefit to users, the other open requests and issues
-   that address the same need, into a work directory.
-2. Recheck every earlier review thread against the current code: the `major` findings first, then the findings that
-   share a root cause, one cause at a time.
+1. Collect the request, its revision, its discussions, the repository's agent rules (`AGENTS.md`, `CLAUDE.md`), what the
+   change must agree with beyond its own tests, such as a specification, a golden suite, or the implementation it
+   replaces, and, where the change links an issue or claims a benefit to users, the other open requests and issues that
+   address the same need, into a review directory that stays after the run, under
+   `${XDG_CACHE_HOME:-~/.cache}/adversarial-code-review/`.
+2. Recheck every earlier review thread, and every finding sent in a review body, against the current code: the `major`
+   findings first, then the findings that share a root cause, one cause at a time.
 3. Run the review axes that apply to the change in subagents, as the profile below decides. The axes are files under
    [`references/axes/`](.apm/skills/adversarial-code-review/references/axes/): intent and scope, correctness,
    compatibility, security, reliability, telemetry, performance, architecture, simplicity, least surprise, formats, Helm

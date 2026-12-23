@@ -7,15 +7,16 @@ longer notice what the text leaves out.
 
 ## Pass 1: comments and output text, before the code
 
-Run `<skill dir>/scripts/extract-comments.py --diff-base <base> --repo <workspace>` and read its output, which lists
-the doc comments the change adds or edits, each with the declaration it documents. Do not open the code yet. The script
-takes the doc comments from `sb map` (ast-bro), and its docstring names the kinds it does not print, such as a module
-docstring; read those from `git diff`, skipping the code lines. A file in which `sb` finds no declaration comes as its
-diff, and where `sb` is not installed, the whole output is the diff, with a note on stderr that links ast-bro; read the
-doc comments from it the same way, and say in your result that `sb` was missing, so the review can suggest installing
-ast-bro. Where the change touches many files, start with the main source files and leave tests for last.
-You may read the standard the project implements. For each comment, write down every question you could not answer
-from the comment itself and the other comments listed:
+Run `<skill dir>/scripts/extract-comments.py --diff-base <base> --repo <workspace> [--exclude <pathspec>]...`, with one
+`--exclude` per path the request put out of scope, and read its output, which lists the doc comments the change adds or
+edits, each with the declaration it documents. Do not open the code yet. The script takes the doc comments from `sb map`
+(ast-bro), and its docstring names the kinds it does not print, such as a module docstring; read those from `git diff`,
+skipping the code lines. A file in which `sb` finds no declaration comes as its diff, or, where that diff is long, as
+the command that prints it, which you run unless the file is generated or a lock file. Where `sb` is not installed, the
+whole output is the diff, with a note on stderr that links ast-bro; read the doc comments from it the same way, and say
+in your result that `sb` was missing, so the review can suggest installing ast-bro. Where the change touches many files,
+start with the main source files and leave tests for last. You may read the standard the project implements. For each
+comment, write down every question you could not answer from the comment itself and the other comments listed:
 
 - a term or phrase used as if you knew it, with no definition and no example (which cases does it include, which not?);
 - a claim you cannot picture without a concrete example, or a case analysis you cannot follow;

@@ -89,7 +89,7 @@ missing migration path, not the replacement.
 ## Severity
 
 An unannounced break for an input, call, or configuration that worked before is `major`. A passed value that means
-something else for the new consumer, or makes it ask for something nothing provides, is `major`. A stop between
-steps, or a retry, that loses or duplicates stored data, or repeats an irreversible step, is `major`.
-Under the platform policy, a break before the window ends, or a removal outside a new major version, is `major`. A
-deprecation that does not state its replacement, deprecation date, earliest removal date, or registry entry is `minor`.
+something else for the new consumer, or that it rejects or cannot use, is `major`. A stop between steps, or a retry,
+that loses or duplicates stored data, or repeats an irreversible step, is `major`. Under the platform policy, a break
+before the window ends, or a removal outside a new major version, is `major`. A deprecation that does not state its
+replacement, deprecation date, earliest removal date, or registry entry is `minor`.

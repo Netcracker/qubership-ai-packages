@@ -157,7 +157,7 @@ class CellsTest(RoundDigestTest):
             dict(self.note("2026-01-01T00:00:00Z", "**F1 minor** finding", thread="t1", commit=self.earlier),
                  resolved=True, outdated=True),
             self.note("2026-01-02T00:00:00Z", "Fixed.", thread="t1", author="author", commit=self.earlier),
-            self.note("2026-01-03T00:00:00Z", "Thanks.", thread="t1", commit=self.earlier),
+            self.note("2026-01-03T00:00:00Z", "**F1 minor** still holds", thread="t1", commit=self.earlier),
         ]
         self.assertEqual(["F1", "minor", "none", "[thread](https://example.test/2026-01-01T00:00:00Z)",
                           "resolved, outdated",
@@ -169,11 +169,24 @@ class CellsTest(RoundDigestTest):
         notes = [
             self.note("2026-01-01T00:00:00Z", "**F1 minor** one\n\n**F10 minor** ten", commit=self.earlier),
             self.note("2026-01-02T00:00:00Z", "F10 is fixed.", author="author"),
-            self.note("2026-01-03T00:00:00Z", "F1 is still open.", author="reviewer"),
+            self.note("2026-01-03T00:00:00Z", "**F2 minor** two, beside F1", author="reviewer"),
         ]
         digest = self.digest([finding("F1", path=None), finding("F10", path=None)], notes)
         self.assertEqual(["none", "1, last by author on 2026-01-02 (https://example.test/2026-01-02T00:00:00Z)"],
                          [row(digest, "F1")[5], row(digest, "F10")[5]])
+
+    def test_an_untagged_note_by_the_account_that_sent_the_finding_counts_as_a_reply(self):
+        self.commit("fix", {"a.txt": "c\n"})
+        notes = [
+            self.note("2026-01-01T00:00:00Z", "**F1 minor** in a thread", thread="t1", commit=self.earlier),
+            self.note("2026-01-02T00:00:00Z", "**F2 minor** in a body", commit=self.earlier),
+            self.note("2026-01-03T00:00:00Z", "Fixed.", thread="t1", commit=self.earlier),
+            self.note("2026-01-04T00:00:00Z", "F2 is by design."),
+        ]
+        digest = self.digest([finding("F1"), finding("F2")], notes)
+        self.assertEqual(["1, last by reviewer on 2026-01-03 (https://example.test/2026-01-03T00:00:00Z)",
+                          "1, last by reviewer on 2026-01-04 (https://example.test/2026-01-04T00:00:00Z)"],
+                         [row(digest, "F1")[5], row(digest, "F2")[5]])
 
     def test_a_file_renamed_since_counts_as_changed_under_its_old_and_its_new_path(self):
         self.git("mv", "a.txt", "b.txt")
@@ -193,6 +206,43 @@ class HistoryTest(RoundDigestTest):
         digest = self.digest([], [])
         self.assertIn(f"{self.earlier[:8]} is an ancestor of the head {fix[:8]}", digest)
         self.assertIn(f"- {fix[:7]} fix the finding", digest)
+
+    def test_commits_merged_from_the_base_are_counted_and_left_out_of_the_list(self):
+        self.git("checkout", "-q", "-b", "target", self.base)
+        merged_base = self.commit("upstream work", {"u.txt": "u\n"})
+        self.git("checkout", "-q", "-B", "topic", self.earlier)
+        self.git("merge", "-q", "--no-edit", "-m", "merge the target", "target")
+        fix = self.commit("fix the finding", {"a.txt": "c\n"})
+        self.base = merged_base
+        digest = self.digest([finding("F1", path="u.txt")], [])
+        commits = digest.split("## Commits since\n\n")[1].split("\n\n")[0]
+        self.assertEqual(["merge the target", "fix the finding"],
+                         [line.split(" ", 2)[2] for line in commits.splitlines()], f"up to {fix[:7]}")
+        self.assertIn("The branch also took 1 commit from its base", digest)
+        self.assertEqual("yes", row(digest, "F1")[6], "u.txt changed only in the merged commit")
+
+    def test_commits_the_base_gained_and_the_branch_did_not_merge_are_not_reported(self):
+        self.git("checkout", "-q", "-b", "target", self.base)
+        moved_base = self.commit("upstream work", {"u.txt": "u\n"})
+        self.git("checkout", "-q", "-B", "topic", self.earlier)
+        self.commit("fix the finding", {"a.txt": "c\n"})
+        self.base = moved_base
+        digest = self.digest([], [])
+        self.assertNotIn("from its base", digest)
+        self.assertIn("Files changed since: 1.", digest)
+
+    def test_an_earlier_head_the_checkout_lacks_still_gets_the_findings_and_the_mentions(self):
+        self.earlier = "0123456789abcdef0123456789abcdef01234567"
+        notes = [
+            self.note("2026-01-01T00:00:00Z", "**F1 minor** finding", thread="t1", commit=self.earlier),
+            self.note("2026-01-02T00:00:00Z", "@architect, please decide.", thread="t1", author="author",
+                      commit=self.earlier),
+        ]
+        digest = self.digest([finding("F1"), finding("F2", path=None)], notes)
+        self.assertIn(f"The checkout does not hold {self.earlier}", digest)
+        self.assertEqual({"F1": "thread", "F2": "no"}, sent_column(digest))
+        self.assertEqual(["unknown", "no file"], [row(digest, "F1")[6], row(digest, "F2")[6]])
+        self.assertEqual(["architect"], re.findall(r"^- @(\S+),", digest, re.M))
 
     def test_a_rewritten_branch_points_at_range_diff(self):
         self.git("reset", "-q", "--hard", self.base)
@@ -246,9 +296,15 @@ def comment(url, state="COMMENTED"):
             "body": "b", "originalCommit": {"oid": "abc1234"}, "pullRequestReview": {"state": state}}
 
 if args[:2] == ["api", "graphql"]:
-    if any("reviewThreads" in a for a in args):
+    if "cursor=threads-2" in args:
         print(json.dumps({"data": {"repository": {"pullRequest": {"reviewThreads": {
             "pageInfo": {"hasNextPage": False, "endCursor": None},
+            "nodes": [{"id": "t2", "isResolved": True, "isOutdated": False, "comments": {
+                "pageInfo": {"hasNextPage": False, "endCursor": None},
+                "nodes": [comment("u/6")]}}]}}}}}))
+    elif any("reviewThreads" in a for a in args):
+        print(json.dumps({"data": {"repository": {"pullRequest": {"reviewThreads": {
+            "pageInfo": {"hasNextPage": True, "endCursor": "threads-2"},
             "nodes": [{"id": "t1", "isResolved": False, "isOutdated": False, "comments": {
                 "pageInfo": {"hasNextPage": True, "endCursor": "c1"},
                 "nodes": [comment("u/1")]}}]}}}}}))
@@ -260,7 +316,9 @@ elif args[-1].endswith("/reviews"):
     print(json.dumps([[{"state": "PENDING", "body": "draft", "html_url": "r/9", "user": {"login": "reviewer"},
                         "commit_id": "abc1234"},
                        {"state": "COMMENTED", "body": "sent", "html_url": "r/4", "user": {"login": "reviewer"},
-                        "submitted_at": "2026-01-01T00:00:04Z", "commit_id": "abc1234"}]]))
+                        "submitted_at": "2026-01-01T00:00:04Z", "commit_id": "abc1234"}],
+                      [{"state": "APPROVED", "body": "last page", "html_url": "r/7", "user": {"login": "reviewer"},
+                        "submitted_at": "2026-01-01T00:00:07Z", "commit_id": "abc1234"}]]))
 else:
     print(json.dumps([[{"html_url": "i/5", "user": {"login": "author"}, "created_at": "2026-01-01T00:00:05Z",
                         "body": "c"}]]))
@@ -279,10 +337,11 @@ class FetchTest(unittest.TestCase):
         return subprocess.run([sys.executable, SCRIPT, "--fetch-github", "o/r#1"], capture_output=True, text=True,
                               env=dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"]))
 
-    def test_the_fetch_pages_through_a_thread_and_leaves_out_what_is_pending(self):
+    def test_the_fetch_reads_every_page_and_leaves_out_what_is_pending(self):
         result = self.fetch(FAKE_GH.replace("PYTHON", sys.executable))
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual([("u/1", "reviewer"), ("u/2", "reviewer"), ("r/4", "reviewer"), ("i/5", "author")],
+        self.assertEqual([("u/1", "reviewer"), ("u/2", "reviewer"), ("r/4", "reviewer"), ("i/5", "author"),
+                          ("u/6", "reviewer"), ("r/7", "reviewer")],
                          [(n["url"], n["author"]) for n in json.loads(result.stdout)])
 
     def test_a_failing_gh_ends_the_fetch_with_its_command_and_its_error(self):
