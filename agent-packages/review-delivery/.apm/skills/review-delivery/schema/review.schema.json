@@ -83,7 +83,7 @@
       ]
     },
     "scope_exclusions": {
-      "description": "What the requester put out of scope, as they said it. Rendered so a reader knows what was not reviewed.",
+      "description": "What the user who asked for the review put out of scope, as they said it. Rendered so a reader knows what was not reviewed.",
       "type": "array",
       "items": {
         "type": "string"

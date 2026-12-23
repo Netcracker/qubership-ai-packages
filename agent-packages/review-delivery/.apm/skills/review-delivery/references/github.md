@@ -86,6 +86,15 @@ gh api graphql -f query='mutation($r:ID!,$t:ID!,$b:String!){addPullRequestReview
   -f r=<review node_id> -f t=<thread-id> -F b=@/path/to/reply.md
 ```
 
+The latest notes of one thread, with their times, for the comparison with `threads_read_at`; a `PENDING` one is a reply
+of the account's own draft, and the second command deletes it by its node ID:
+
+```shell
+gh api graphql -f query='query($t:ID!){node(id:$t){... on PullRequestReviewThread{comments(last:20){nodes{
+  id url createdAt state author{login}}}}}}' -f t=<thread-id>
+gh api graphql -f query='mutation($c:ID!){deletePullRequestReviewComment(input:{id:$c}){clientMutationId}}' -f c=<id>
+```
+
 Resolving a thread needs GraphQL and the thread's node ID:
 
 ```shell

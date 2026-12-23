@@ -351,8 +351,8 @@ Publication, the submission of a draft included, gives the request the state `re
 with no separate consent. One case is the user's to decide: `result` is `request_changes`, and no `major` finding of the
 change is left to publish, because the user deleted its comment from the draft or its thread holds a note the review did
 not judge (*Write protocol*). Ask whether to request changes, approve, or only comment. With any answer but the first,
-leave the result line out of the general comment, and with only a comment, change no approval. `review.json` keeps its
-`result`.
+leave the result line out of the general comment, and with only a comment, change no approval. On a pull request the
+account itself opened, GitHub takes only a comment: do not ask, and take that answer. `review.json` keeps its `result`.
 
 Where this delivery already left a draft on the platform, publishing means submitting that draft, by *Submit the draft*
 of the platform reference, with its inline comments and replies as they stand: the user may have deleted or reworded
@@ -406,10 +406,11 @@ evidence, skip equivalent replies and state changes already satisfied.
 Publish each finding once, inline at its `location`. A finding with no location, or with `in_diff: false`, goes into the
 general comment.
 
-On GitLab, start the general comment with the result line. On GitHub, leave it out for `APPROVE` and `REQUEST_CHANGES`:
-the state of the submitted review (approved, or changes requested) shows the decision. Keep it where the
-review is sent as `COMMENT`, which shows no decision: for `REVIEW_INCOMPLETE`, and on a pull request the publishing
-account opened (`references/github.md`). The rest of the general comment is only these parts, in this order:
+Where the user chose a state other than the one `result` calls for (*Authorization and attribution*), the general
+comment has no result line. Otherwise, on GitLab, start it with the result line. On GitHub, leave it out for `APPROVE`
+and `REQUEST_CHANGES`: the state of the submitted review (approved, or changes requested) shows the decision. Keep it
+where the review is sent as `COMMENT`, which shows no decision: for `REVIEW_INCOMPLETE`, and on a pull request the
+publishing account opened (`references/github.md`). The rest of the general comment is only these parts, in this order:
 
 ```markdown
 Out of scope: the retry rules of `docs/decisions/0012-retries.md`, which an earlier request implements.
@@ -493,11 +494,12 @@ For every platform write:
 1. Reread the platform revision. If any of its commits differs from `revision` (`base`, `head`, and on GitLab `start`),
    stop: the positions and the diff were computed against that revision, and the review has to run again. For a write to
    an earlier thread, a draft reply included, also reread the thread: skip a duplicate action, and write nothing there
-   where it holds a note later than `threads_read_at` (or, without that field, later than the time `review.json` was
-   written) that this delivery did not post. The review did not judge that note, and delivery does not judge findings:
-   leave the thread's state as it is, name the note to the user as one the review still has to assess, and go on with
-   the other writes. Submitting a draft sends every reply in it, so check the threads of its replies first, and where
-   one holds such a note, ask the user whether to send that reply as it stands or to delete it from the draft.
+   where it holds a note later than `threads_read_at` that this delivery did not post. The review did not judge that
+   note, and delivery does not judge findings: leave the thread's state as it is, name the note to the user as one the
+   review still has to assess, and go on with the other writes. Where `review.json` has no `threads_read_at`, it does
+   not show which notes the review read: ask the user before the first write to an earlier thread. Submitting a draft
+   sends every reply in it, so check the threads of its replies first, and where one holds such a note, ask the user
+   whether to send that reply as it stands or to delete it from the draft.
 2. Treat a reply and a resolve or reopen as separate writes. After posting a required explanation, restart at step 1
    before changing the thread's state. Keep drafts unpublished unless submission was explicitly authorized.
 3. Read back each write: the exact review, note, or discussion ID, content, state, revision, path, side, and line
