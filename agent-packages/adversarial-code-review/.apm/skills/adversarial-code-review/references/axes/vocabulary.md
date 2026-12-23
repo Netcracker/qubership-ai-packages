@@ -16,12 +16,14 @@ implements one.
    recurs, a phrase used as if the reader knew it, the words a member name is built from, and every symbol or
    abbreviation the output text uses as notation. Name in the coverage file the rendered samples you read or rendered,
    or that the change has no output text.
-2. Find the source of each. Search the standards above and the repository at the base revision. A term with a source in
-   the same sense stays; for output text, a source in the repository counts only where users see it, such as its
-   documentation, its options, or its other output. A term with none is a coinage, unless it names a concept that
-   neither the standard nor the repository has a word for, and the change defines it where it first uses it. A comment
-   or message that refers to a declaration the change adds by its exact name uses no coinage there; the name itself is
-   still checked.
+2. Find the source of each. Search the standards above and the repository at the base revision. A word that the
+   repository's agent rules list for replacement has no source, even where the base uses it: the word they give is the
+   field's word there. An existing identifier, option, or message that the text cites keeps its exact spelling. Any
+   other term with a source in the same sense stays; for output text, a source in the repository counts only where users
+   see it, such as its documentation, its options, or its other output. A term with none is a coinage, unless it names a
+   concept that neither the standard nor the repository has a word for, and the change defines it where it first uses
+   it. A comment or message that refers to a declaration the change adds by its exact name uses no coinage there; the
+   name itself is still checked.
 3. Check these shapes word by word, verbs as hard as nouns:
    - *A role word for an operation.* Where a sentence says what part something plays (where a value comes from, where it
      ends up, what decides) and the language or the standard names the operation (assignment, argument passing,
@@ -56,9 +58,9 @@ implements one.
 ## Not a finding
 
 A plain phrase that states the relation correctly (`walks up the superclass chain`) stays in prose, even where the
-standard has a defined term for it. This exception does not cover member names: a name is what a reader searches
-for, so a member name uses the standard's term. A clear metaphor the codebase already uses throughout is not this
-change's to fix.
+standard has a defined term for it. This exception does not cover member names: a name is what a reader searches for, so
+a member name uses the standard's term. A clear metaphor the codebase already uses throughout, and that its agent rules
+do not list for replacement, is not this change's to fix.
 
 ## Severity
 
