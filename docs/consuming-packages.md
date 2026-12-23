@@ -114,6 +114,19 @@ apm outdated
 apm install --update
 ```
 
+**Install what the new version depends on.** Where a new version of a package adds dependencies, `apm install --update`
+in some APM versions (0.26.0 and 0.35.0 among them) updates the package and leaves the new dependencies out. A second,
+plain install adds them:
+
+<!-- skip doccmd[all]: next -->
+
+```bash
+apm install
+```
+
+`apm deps list` shows what is installed. After an update of `adversarial-code-review` from 1.x, for example, it lists
+`review-delivery`.
+
 You do not track changes by hand — `apm outdated` reports them and `apm install --update` applies them all.
 `apm update` does the same upgrade step but previews the plan and asks before writing.
 
