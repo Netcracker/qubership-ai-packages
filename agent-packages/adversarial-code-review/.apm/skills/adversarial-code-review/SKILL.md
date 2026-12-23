@@ -204,11 +204,11 @@ replies stays in `<work>/notes.json`, which a recheck reads by thread.
   `narrows` where they take out of the change the decisions that depend on the property, as `split_out` asks; `moves`
   where they relocate code without changing what it decides. Leave it `null` for a finding about a comment, the
   description, or a test. The shape does not decide whether the fix is accepted; it feeds *Track defect families*.
-- A thread for a `preexisting` finding whose `follow_up_url` is set is `scope_deferred`, with that URL. Where the author
-  answered an `extend_scope` finding by choosing the follow-up, it is `scope_deferred` too where a reply links the issue
-  they filed, with the URL of that issue; with no issue yet, the finding continues with `disposition: follow_up`. Any
-  other finding whose defect remains keeps its `origin`, `disposition`, and `follow_up_url`, unless the change made the
-  defect worse or claimed to fix it since: `origin.md` then makes its `origin` `change`.
+- What a finding whose defect remains keeps, and whether its deferral stands, is decided by *Carried findings* in
+  [the origin reference](references/origin.md). While the deferral stands, a thread for a `preexisting` finding whose
+  `follow_up_url` is set is `scope_deferred`, with that URL. Where the author answered an `extend_scope` finding by
+  choosing the follow-up, it is `scope_deferred` too where a reply links the issue they filed, with the URL of that
+  issue; with no issue yet, the finding continues with `disposition: follow_up`.
 - A finding that the digest marks as not sent never reached the author, so no reply or fix answers it: its round was not
   published, it was held until the code settles, or the user left it out of the publication. It gets no
   `previous_findings` entry, whose statuses describe what became of a sent finding. Recheck only whether its defect
@@ -219,8 +219,8 @@ replies stays in `<work>/notes.json`, which a recheck reads by thread.
   the finding is open as a promised fix is, and the pending answer goes to `open_questions`.
 
 Every entry whose defect remains (`fix_not_accepted`, or a partial fix) is also a finding of this round: write it to
-`<work>/axes/previous.json` as a finding record with `axis: previous`, its current severity, and the id, `origin`,
-`disposition`, `follow_up_url`, and `retest` of the finding it continues, if any. Its `prior_thread` is the thread, or
+`<work>/axes/previous.json` as a finding record with `axis: previous`, its current severity, and, from the finding it
+continues, if any, the id, the `retest`, and the fields *Carried findings* decides. Its `prior_thread` is the thread, or
 null where the finding was sent in a body. So is a finding not sent whose defect remains, with the same fields, its
 `gate`, and `prior_thread` null. A remaining `major` with `origin: change` from an earlier round keeps the change from
 being approved even when no axis finds it again.

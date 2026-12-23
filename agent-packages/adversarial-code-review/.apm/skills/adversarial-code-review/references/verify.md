@@ -49,13 +49,14 @@ Give this to a fresh subagent after every axis has written its findings.
 > Then across findings:
 >
 > - Drop a finding that raises again the defect or question of a `previous_findings` entry in `<work>/review-head.json`
->   whose `status` is `scope_deferred`: its follow-up issue tracks it. Drop one that raises again an entry with
->   `withdrawn` or `resolved_by_clarification` too, unless its evidence answers the entry's `reason` or shows a
->   consequence the thread did not consider. Where the entry is `fix_accepted` or `unable_to_verify` and the same defect
->   remains, the finding stays: it shows what the recheck missed. A finding kept by these rules continues the entry: set
->   its `prior_thread` to the entry's `thread_url`, or to null where that is a review body or a general comment, and
->   take the entry's `previous_id` as its id, and set the entry's `status` to `fix_not_accepted`, with a `reason` that
->   says what the evidence adds or what of the defect remains.
+>   whose `status` is `scope_deferred`: its follow-up issue tracks it, unless *Carried findings* in `origin.md` ends the
+>   deferral. Drop one that raises again an entry with `withdrawn` or `resolved_by_clarification` too, unless its
+>   evidence answers the entry's `reason` or shows a consequence the thread did not consider. Where the entry is
+>   `fix_accepted` or `unable_to_verify` and the same defect remains, the finding stays: it shows what the recheck
+>   missed. A finding kept by these rules continues the entry: set its `prior_thread` to the entry's `thread_url`, or to
+>   null where that is a review body or a general comment, and take the entry's `previous_id` as its id, and set the
+>   entry's `status` to `fix_not_accepted`, with a `reason` that says what the evidence adds or what of the defect
+>   remains.
 > - Merge findings from different axes, or from the shards, read-gap shards, and seam reviewer of one axis
 >   (`<axis>--<shard>.json`, `gap-<n>.json`, `seams.json`), that ask for the same change; keep the higher severity, the
 >   evidence of both, any `prior_thread` and `answer`, and in `axis` the axes of both, joined by a comma.
@@ -67,10 +68,9 @@ Give this to a fresh subagent after every axis has written its findings.
 > - Each entry of `<work>/axes/gap-<n>-known.md` says that a finding of another file is wrong or reaches further than it
 >   says. Check its evidence as you check a `fact`, and drop, narrow, or widen that finding by it.
 > - Set the `origin`, `introduced_by`, and `disposition` of every remaining finding by `origin.md`, so that each defect
->   is traced once; a finding from `axes/previous.json` keeps the ones it carries, unless the change since made the
->   defect worse or claimed to fix it, or it now meets the rule for `split_out`, which is decided in the family step
->   below. Rewrite the `proposed_solution` and `retest` of a claimed case by `origin.md`. To run anything, add your own
->   worktree first (`git -C <workspace> worktree add <work>/verify-wt <sha>`) and run there, never in `<workspace>`.
+>   is traced once; `split_out` is decided in the family step below. Rewrite the `proposed_solution` and `retest` of a
+>   claimed case by `origin.md`. To run anything, add your own worktree first
+>   (`git -C <workspace> worktree add <work>/verify-wt <sha>`) and run there, never in `<workspace>`.
 > - Group the rest into classes: findings that likely share one root cause, so one fix addresses them together. Give
 >   each class a title and a one-sentence root cause. A finding that shares a cause with no other has `class: null`.
 >   Where one finding of a class carries the fix of the root cause, the `proposed_solution` of each other member whose

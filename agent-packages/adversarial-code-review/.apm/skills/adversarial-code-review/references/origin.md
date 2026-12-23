@@ -1,8 +1,9 @@
 # Origin of a finding
 
-The verifier reads this file; the axes do not. An axis records a defect without deciding whether the change made it,
-and the verifier decides once per finding, here. Decide which commit made the defect, not which hunk shows it: a
-defect on a line the change rewrote can still be older than the change.
+The verifier reads this file, and the recheck of earlier findings reads *Carried findings* below; the axes do not read
+it. An axis records a defect without deciding whether the change made it, and the verifier decides once per finding,
+here. Decide which commit made the defect, not which hunk shows it: a defect on a line the change rewrote can still be
+older than the change.
 
 `input.md` names the branch the change merges into, and, under *Stack*, the other open requests whose commits the
 reviewed range carries or builds on. Take the steps in order and stop at the first that decides: each costs more than
@@ -75,3 +76,11 @@ keeps its severity, so the change does not merge until it is narrowed.
 Decide `split_out` for the family, not for one finding: every `change` member whose location the narrowing takes out is
 `split_out` with the same `Separate change:` line, and a `preexisting` member of the family is `follow_up` with the
 same fix in its `proposed_solution`. Delivery files one issue for them all.
+
+## Carried findings
+
+A finding carried from an earlier round, open or deferred to a follow-up issue, keeps the `origin`, `introduced_by`,
+`disposition`, and `follow_up_url` it had, and its deferral stands; `split_out` can still be chosen for it by the rule
+above. Where the commits since that round make its defect worse, claim to fix it, or claim behavior it breaks, and the
+defect remains, its deferral ends, and a `preexisting` or `stack` finding becomes a `change` finding of this round, with
+no `disposition` and no `follow_up_url`.
