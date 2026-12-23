@@ -1751,7 +1751,8 @@ def t3_budget_covers(scope: str, active: set[str]) -> bool:
 
     A T3 child shares the budget of its ancestor, so a runner in a thread with no budget of its own may still be
     covered. A T3 database that cannot be read refuses the case: the budget that may cover it cannot be ruled out.
-    `budgetOwner` in usage.mjs looks for the owner in the same table, so a change to one query belongs in both.
+    `budgetOwner` in usage.mjs looks for the owner in the same table, so a change to one query belongs in both. The
+    query is repeated here so that a run no budget covers starts without `node`.
     """
     path = Path.home() / ".t3/userdata/statev2.sqlite"
     try:
