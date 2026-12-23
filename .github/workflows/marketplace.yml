@@ -126,11 +126,18 @@ jobs:
         with:
           enable-cache: true
       # sb, the CLI of ast-bro: the tests of extract-comments.py run it, and skip the ones that need it where it is
-      # missing. Pinned to the version they were written against.
+      # missing. Pinned to the version they were written against, and built from source because the ast-bro package on
+      # PyPI has no Linux binary. The cache key hashes this file, so a new version here is built once.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: sb
+        with:
+          path: ~/.local/share/sb
+          key: sb-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/marketplace.yml') }}
       - name: Install sb
-        run: |
-          uv tool install ast-bro==4.2.0
-          uv tool dir --bin >> "$GITHUB_PATH"
+        if: ${{ steps.sb.outputs.cache-hit != 'true' }}
+        run: cargo install --locked --root ~/.local/share/sb ast-bro@4.2.0
+      - name: Add sb to PATH
+        run: echo "$HOME/.local/share/sb/bin" >> "$GITHUB_PATH"
       # The scripts skills ship promise Node 22 or later: run their suites on 22 first, then make test on 24.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

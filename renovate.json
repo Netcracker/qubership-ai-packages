@@ -23,15 +23,16 @@
       "versioningTemplate": "python"
     },
     {
-      "description": "Update a PyPI tool that a workflow installs with uv tool install <package>==<version>.",
+      "description": "Update a tool that a workflow installs with cargo install <crate>@<version>.",
       "customType": "regex",
       "managerFilePatterns": [
         "/^\\.github/workflows/.*\\.ya?ml$/"
       ],
       "matchStrings": [
-        "\\buv\\s+tool\\s+install\\s+(?<depName>[A-Za-z0-9][A-Za-z0-9._-]*)==(?<currentValue>[^\\s\"']+)"
+        "\\bcargo\\s+install\\s+(?:[^\\s|;&]+\\s+)*?(?<depName>[A-Za-z0-9][A-Za-z0-9_-]*)@(?<currentValue>[^\\s\"']+)"
       ],
-      "datasourceTemplate": "pypi"
+      "datasourceTemplate": "crate",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [
