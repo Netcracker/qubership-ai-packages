@@ -100,6 +100,18 @@ class SentTest(RoundDigestTest):
                       "author on 2026-01-02 (https://example.test/2026-01-02T00:00:00Z) |", other)
         self.assertEqual("no, the id was sent at another head", row(digest, "F4")[3])
 
+    def test_a_reply_listed_before_the_finding_it_answers_counts_as_a_reply(self):
+        self.commit("fix", {"a.txt": "c\n"})
+        notes = [self.note("2026-01-03T00:00:00Z", "Fixed.", thread="t1", author="author"),
+                 self.note("2026-01-01T00:00:00Z", "**F1 minor** x", thread="t1", commit=self.earlier)]
+        self.assertEqual("1, last by author on 2026-01-03 (https://example.test/2026-01-03T00:00:00Z)",
+                         row(self.digest([finding("F1")], notes), "F1")[5])
+
+    def test_a_thread_whose_notes_do_not_say_whether_it_is_resolved_has_an_unknown_state(self):
+        self.commit("fix", {"a.txt": "c\n"})
+        note = self.note("2026-01-01T00:00:00Z", "**F1 minor** x", thread="t1", commit=self.earlier)
+        self.assertEqual("state unknown", row(self.digest([finding("F1")], [dict(note, resolved=None)]), "F1")[4])
+
     def test_the_severity_the_author_saw_is_shown_where_it_differs(self):
         self.commit("fix", {"a.txt": "c\n"})
         notes = [self.note("2026-01-01T00:00:00Z", "**F1 major** first\n\n**F2 minor** second", commit=self.earlier)]
@@ -284,6 +296,15 @@ class MentionTest(RoundDigestTest):
         section = self.digest([finding("F1")], notes).split("## Mentions with no later note")[1]
         self.assertEqual(["architect"], re.findall(r"^- @(\S+),", section, re.M))
 
+    def test_an_email_address_mentions_nobody(self):
+        self.commit("fix", {"a.txt": "c\n"})
+        notes = [
+            self.note("2026-01-01T00:00:00Z", "**F1 minor** finding", thread="t1", commit=self.earlier),
+            self.note("2026-01-02T00:00:00Z", "Ask bob@example.test or @architect.", author="author"),
+        ]
+        section = self.digest([finding("F1")], notes).split("## Mentions with no later note")[1]
+        self.assertEqual(["architect"], re.findall(r"^- @(\S+),", section, re.M))
+
     def test_with_nothing_sent_a_mention_counts_from_the_earlier_head_commit(self):
         notes = [
             self.note("2000-01-01T00:00:00Z", "@before, please look.", author="author"),
@@ -299,13 +320,13 @@ args = sys.argv[1:]
 
 def comment(url, state="COMMENTED"):
     return {"url": url, "author": {"login": "reviewer"}, "createdAt": "2026-01-01T00:00:0" + url[-1] + "Z",
-            "body": "b", "originalCommit": {"oid": "abc1234"}, "pullRequestReview": {"state": state}}
+            "body": "text of " + url, "originalCommit": {"oid": "abc1234"}, "pullRequestReview": {"state": state}}
 
 if args[:2] == ["api", "graphql"]:
     if "cursor=threads-2" in args:
         print(json.dumps({"data": {"repository": {"pullRequest": {"reviewThreads": {
             "pageInfo": {"hasNextPage": False, "endCursor": None},
-            "nodes": [{"id": "t2", "isResolved": True, "isOutdated": False, "comments": {
+            "nodes": [{"id": "t2", "isResolved": True, "isOutdated": True, "comments": {
                 "pageInfo": {"hasNextPage": False, "endCursor": None},
                 "nodes": [comment("u/6")]}}]}}}}}))
     elif any("reviewThreads" in a for a in args):
@@ -349,6 +370,29 @@ class FetchTest(unittest.TestCase):
         self.assertEqual([("u/1", "reviewer"), ("u/2", "reviewer"), ("r/4", "reviewer"), ("i/5", "author"),
                           ("u/6", "reviewer"), ("r/7", "reviewer")],
                          [(n["url"], n["author"]) for n in json.loads(result.stdout)])
+
+    def test_a_fetched_note_carries_its_place_its_text_and_the_state_of_its_thread(self):
+        result = self.fetch(FAKE_GH.replace("PYTHON", sys.executable))
+        self.assertEqual(0, result.returncode, result.stderr)
+        notes = {n["url"]: n for n in json.loads(result.stdout)}
+        for name, expected in (
+                ("the root of a thread", {
+                    "thread": "t1", "url": "u/1", "author": "reviewer", "created_at": "2026-01-01T00:00:01Z",
+                    "body": "text of u/1", "commit": "abc1234", "resolved": False, "outdated": False}),
+                ("a reply", {
+                    "thread": "t1", "url": "u/2", "author": "reviewer", "created_at": "2026-01-01T00:00:02Z",
+                    "body": "text of u/2", "commit": "abc1234", "resolved": False, "outdated": False}),
+                ("a resolved, outdated thread", {
+                    "thread": "t2", "url": "u/6", "author": "reviewer", "created_at": "2026-01-01T00:00:06Z",
+                    "body": "text of u/6", "commit": "abc1234", "resolved": True, "outdated": True}),
+                ("a review body", {
+                    "thread": None, "url": "r/4", "author": "reviewer", "created_at": "2026-01-01T00:00:04Z",
+                    "body": "sent", "commit": "abc1234", "resolved": None, "outdated": None}),
+                ("a comment on the conversation", {
+                    "thread": None, "url": "i/5", "author": "author", "created_at": "2026-01-01T00:00:05Z",
+                    "body": "c", "commit": None, "resolved": None, "outdated": None})):
+            with self.subTest(name):
+                self.assertEqual(expected, notes[expected["url"]])
 
     def test_a_failing_gh_ends_the_fetch_with_its_command_and_its_error(self):
         result = self.fetch("#!/bin/sh\necho 'HTTP 401: Bad credentials (https://api.github.com/graphql)' >&2\n"

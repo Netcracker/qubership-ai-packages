@@ -41,6 +41,17 @@ class NoShardTest(unittest.TestCase):
         self.assertEqual("# Read-gap shards\n\nNo shards: no axis of the pass left a line unread.\n\n",
                          self.gaps(coverage, "--min-lines", "100"))
 
+    def test_a_kind_with_exactly_the_minimum_gets_a_shard(self):
+        self.assertEqual("# Read-gap shards\n\n"
+                         "## gap-1 (full: correctness)\n\n- lib.go: correctness 1-30\n\nTotal: 30 lines.\n\n",
+                         self.gaps("", "--min-lines", "30", "--full-axes", "correctness", "--path-axes", ""))
+
+    def test_the_shards_of_a_kind_have_near_equal_sizes(self):
+        self.assertEqual("# Read-gap shards\n\n"
+                         "## gap-1 (full: correctness)\n\n- lib.go: correctness 1-15\n\nTotal: 15 lines.\n\n"
+                         "## gap-2 (full: correctness)\n\n- lib.go: correctness 16-30\n\nTotal: 15 lines.\n\n",
+                         self.gaps("", "--full-size", "20", "--full-axes", "correctness", "--path-axes", ""))
+
 
 class ReportTest(unittest.TestCase):
     """The counts and the shards for a map of two code files and one test file."""
@@ -77,6 +88,7 @@ class ReportTest(unittest.TestCase):
                 ("the whole file", "src/lib.go: all added lines", ["40", "30", "0", "10 (25%)"]),
                 ("none", "src/lib.go: none", ["40", "0", "0", "40 (100%)"]),
                 ("a search", "src/lib.go: scanned 1-10 for `TODO`", ["40", "0", "10", "30 (75%)"]),
+                ("a search of the whole file", "src/lib.go: scanned all for `TODO`", ["40", "0", "30", "10 (25%)"]),
                 ("reading and a search", "src/lib.go: 1-10; scanned 5-20 for `TODO`", ["40", "10", "10", "20 (50%)"]),
                 ("two files", "src/lib.go: 1-10; src/util.go: all", ["40", "20", "0", "20 (50%)"]),
                 ("a shorter path", "util.go: all", ["40", "10", "0", "30 (75%)"])):
@@ -95,6 +107,41 @@ class ReportTest(unittest.TestCase):
                 result = self.run_script("--axis", "correctness")
                 self.assertEqual(["40", "0", "0", "40 (100%)"], self.counts(result, "correctness"))
                 self.assertIn(report, result.stderr)
+
+    def test_a_short_name_that_two_files_share_credits_neither_and_is_reported_on_stderr(self):
+        self.write("map.md", "# Code map\n\n## a/lib.go (+3)\n\nAdded: 1-3\n\n## b/lib.go (+3)\n\nAdded: 1-3\n\n")
+        self.write("axes/correctness-coverage.md", "## correctness\n\n- lib.go: all\n")
+        result = self.run_script("--axis", "correctness")
+        self.assertEqual(["6", "0", "0", "6 (100%)"], self.counts(result, "correctness"))
+        self.assertIn("1 entries name a file that is not a code or test file of the map, such as lib.go",
+                      result.stderr)
+
+    def test_entries_for_one_file_in_two_coverage_files_add_up(self):
+        self.write("axes/correctness--1-coverage.md", "## correctness\n\n- src/lib.go: 1-10\n")
+        self.write("axes/correctness--2-coverage.md", "## correctness\n\n- src/lib.go: 11-20\n")
+        self.assertEqual(["40", "20", "0", "20 (50%)"],
+                         self.counts(self.run_script("--axis", "correctness"), "correctness"))
+
+    def test_the_report_lists_the_unread_and_the_scanned_ranges_of_each_file(self):
+        self.write("axes/correctness-coverage.md", "## correctness\n\n"
+                                                   "- src/lib.go: 1-10; scanned 21-30 for `TODO`\n- src/util.go: all\n")
+        result = self.run_script("--axis", "correctness")
+        self.assertEqual("\n- src/lib.go (10 unread): unread 11-20; scanned 21-30\n",
+                         result.stdout.split("## correctness\n")[1])
+
+    def test_without_an_axis_the_report_covers_every_axis_that_reads_function_bodies(self):
+        lines = self.run_script().stdout.splitlines()
+        rows = lines[lines.index("| --- | ---: | ---: | ---: | ---: |") + 1:lines.index("## correctness") - 1]
+        self.assertEqual(["correctness", "tests", "security", "reliability", "performance", "telemetry", "simplicity",
+                          "concurrency-lifecycle"], [line.split(" | ")[0].strip("| ") for line in rows])
+
+    def test_a_test_file_entry_that_names_the_code_it_uses_keeps_its_added_lines(self):
+        for added, count in (("1-5", "5"), ("1-5, 9", "6")):
+            with self.subTest(added):
+                self.write("map.md", "# Code map\n\n## Tests\n\n"
+                                     f"- src/lib_test.go (+{count}), added {added}: uses declarations of src/lib.go\n")
+                self.assertEqual([count, "0", "0", f"{count} (100%) (no coverage)"],
+                                 self.counts(self.run_script("--axis", "tests"), "tests"))
 
     def test_the_test_files_count_only_for_the_tests_axis(self):
         self.write("axes/group-1-coverage.md", "## tests\n\n- src/lib_test.go: all\n\n"
@@ -115,6 +162,22 @@ class ReportTest(unittest.TestCase):
         result = self.run_script("--axis", "security", "--axis", "correctness")
         self.assertEqual([["40", "15", "0", "25 (62%)"], ["40", "0", "0", "40 (100%) (no coverage)"]],
                          [self.counts(result, "security"), self.counts(result, "correctness")])
+
+    def test_the_seam_axes_option_names_the_axes_a_seam_section_counts_for(self):
+        self.write("axes/security--1-coverage.md", "## security\n\n- src/util.go: 1-5\n")
+        self.write("axes/seams-coverage.md", "## Reader and writer\n\n- src/lib.go: 1-10\n")
+        result = self.run_script("--axis", "security", "--axis", "correctness", "--seam-axes", "correctness")
+        self.assertEqual([["40", "5", "0", "35 (88%)"], ["40", "10", "0", "30 (75%)"]],
+                         [self.counts(result, "security"), self.counts(result, "correctness")])
+
+    def test_a_scanned_line_needs_a_full_reader_and_no_path_reader(self):
+        entry = "- src/lib.go: 1-10; scanned 11-20 for `TODO`\n- src/util.go: all\n"
+        self.write("axes/all-coverage.md", f"## correctness\n\n{entry}\n## performance\n\n{entry}")
+        result = self.run_script("--gaps", "--full-axes", "correctness", "--path-axes", "performance")
+        self.assertEqual("# Read-gap shards\n\n"
+                         "## gap-1 (full: correctness)\n\n- src/lib.go: correctness 11-30\n\nTotal: 20 lines.\n\n"
+                         "## gap-2 (path: performance)\n\n- src/lib.go: performance 21-30\n\nTotal: 10 lines.\n\n",
+                         result.stdout)
 
     def test_the_gap_shards_follow_the_plan_up_to_the_maximum(self):
         plan = self.write("PLAN.md", "1. src/util.go\n2. src/lib.go\n")
