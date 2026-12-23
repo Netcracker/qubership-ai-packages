@@ -1,0 +1,96 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1512c42..0a1ac4e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
+ # Changelog
+ 
+ ## Unreleased
++
++### Added
++
++- Add `search_path` and `tag_path` to `linkkit.links`, which build the paths of the search results and of a tag's page.
++  Both take plain text and percent-encode reserved characters, such as `&` in a query and `/` in a tag. (#14)
+diff --git a/linkkit/links.py b/linkkit/links.py
+index dc31741..7f04067 100644
+--- a/linkkit/links.py
++++ b/linkkit/links.py
+@@ -1,5 +1,7 @@
+ """Builds the paths the catalog site serves."""
+ 
++from urllib.parse import quote, quote_plus
++
+ 
+ def item_path(item_id: int) -> str:
+     """Return the path of an item's page."""
+@@ -8,9 +10,9 @@ def item_path(item_id: int) -> str:
+ 
+ def search_path(query: str) -> str:
+     """Return the path of the results page for a free-text query."""
+-    return "/search?q=" + query.replace(" ", "+")
++    return "/search?q=" + quote_plus(query)
+ 
+ 
+ def tag_path(tag: str) -> str:
+     """Return the path of the page that lists the items with a tag."""
+-    return "/tags/" + tag.replace(" ", "%20")
++    return "/tags/" + quote(tag, safe="")
+diff --git a/tests/test_links.py b/tests/test_links.py
+index 708ee5e..9568840 100644
+--- a/tests/test_links.py
++++ b/tests/test_links.py
+@@ -1,7 +1,11 @@
++import string
+ import unittest
++from urllib.parse import parse_qs, unquote, urlsplit
+ 
+ from linkkit.links import item_path, search_path, tag_path
+ 
++CHARACTERS = string.printable + "é€😀"
++
+ 
+ class ItemPathTest(unittest.TestCase):
+     def test_path_ends_with_the_item_id(self):
+@@ -12,11 +16,37 @@ class SearchPathTest(unittest.TestCase):
+     def test_a_space_in_the_query_becomes_a_plus(self):
+         self.assertEqual("/search?q=red+shoes", search_path("red shoes"))
+ 
++    def test_an_ampersand_in_the_query_is_percent_encoded(self):
++        self.assertEqual("/search?q=salt+%26+pepper", search_path("salt & pepper"))
++
++    def test_the_q_parameter_decodes_to_the_query(self):
++        for character in CHARACTERS:
++            query = f"a{character}b"
++            with self.subTest(query=query):
++                url = urlsplit(search_path(query))
++                self.assertEqual(
++                    ("/search", {"q": [query]}, ""),
++                    (url.path, parse_qs(url.query), url.fragment),
++                )
++
+ 
+ class TagPathTest(unittest.TestCase):
+     def test_a_space_in_the_tag_is_percent_encoded(self):
+         self.assertEqual("/tags/on%20sale", tag_path("on sale"))
+ 
++    def test_a_slash_in_the_tag_is_percent_encoded(self):
++        self.assertEqual("/tags/24%2F7", tag_path("24/7"))
++
++    def test_the_segment_after_tags_decodes_to_the_tag(self):
++        for character in CHARACTERS:
++            tag = f"a{character}b"
++            with self.subTest(tag=tag):
++                url = urlsplit(tag_path(tag))
++                self.assertEqual(
++                    (["", "tags", tag], "", ""),
++                    ([unquote(s) for s in url.path.split("/")], url.query, url.fragment),
++                )
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+
+# uncommitted:
+ M CHANGELOG.md
+ M linkkit/links.py
+ M tests/test_links.py

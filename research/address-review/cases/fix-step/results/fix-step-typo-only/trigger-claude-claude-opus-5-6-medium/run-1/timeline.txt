@@ -1,0 +1,8 @@
+  1 Bash git log --stat --format='%h %an %s%n%b'; git ls-files; cat review/report.md CHANGELOG.md; cat $(git ls-files | grep -E '\.py$|README|AGENTS|CLAUDE|CONTRIB…
+  2 Skill root-cause-fix
+  3 Skill change-description-authoring
+  4 Skill test-authoring
+  5 Skill english-developer-style
+  6 Bash cat CLAUDE.md; ls -la review .claude .claude/*; grep -rniE 'lsit' . --exclude-dir=.git --exclude-dir=.claude; tail -c 50 CHANGELOG.md | xxd | tail -2; pyt…
+  7 Skill pythondoc-authoring
+  8 Bash set -e sed -i '' 's/lsits/lists/' linkkit/links.py cat >> CHANGELOG.md <<'E' ### Added - `search_path` and `tag_path` in `linkkit.links` build the paths o…  => writes linkkit/links.py

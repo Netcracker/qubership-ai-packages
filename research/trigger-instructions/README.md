@@ -285,6 +285,9 @@ python3 research/trigger-instructions/grade_retrykit.py
 and for `retrykit` `commit.txt` and `diff.patch`. The raw transcripts stayed in the scratch directory and are not
 committed; `grade_retrykit.py` re-runs `pytest` in the scratch session and needs it to exist.
 
+The harness also runs the tasks of [`address-review`'s case `fix-step`](../address-review/cases/fix-step/README.md),
+which bring their own package list, add the arm `without-<package>`, and end each session once the load is decided.
+
 The token counts come from the difference in input tokens of a one-word answer with and without the body, on Claude
 Code 2.1.326; `body.md` holds the body without its frontmatter, and `empty.md` one line:
 

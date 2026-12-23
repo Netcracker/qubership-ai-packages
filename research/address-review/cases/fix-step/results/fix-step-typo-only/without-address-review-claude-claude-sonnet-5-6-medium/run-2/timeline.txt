@@ -1,0 +1,4 @@
+  1 Bash cat review/report.md && git ls-files && git diff main...HEAD && cat CHANGELOG.md && git log --format='%h %s%n%b' -5
+  2 Skill change-description-authoring
+  3 Skill english-developer-style
+  4 Bash python3 - <<'EOF' import pathlib def sub(f, a, b): p = pathlib.Path(f); s = p.read_text(); assert s.count(a) == 1; p.write_text(s.replace(a, b)) sub("link…  => writes linkkit/links.py

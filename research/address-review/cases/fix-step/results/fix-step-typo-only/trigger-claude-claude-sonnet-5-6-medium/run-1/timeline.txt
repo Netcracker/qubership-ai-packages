@@ -1,0 +1,2 @@
+  1 Bash cat review/report.md && git ls-files && git log --oneline main..HEAD && git diff main...HEAD && cat CHANGELOG.md
+  2 Skill address-review

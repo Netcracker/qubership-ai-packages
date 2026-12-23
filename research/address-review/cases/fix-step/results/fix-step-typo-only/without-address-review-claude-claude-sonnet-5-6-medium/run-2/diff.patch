@@ -1,0 +1,27 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1512c42..2e8ad19 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++
++### Added
++
++- `search_path(query)` and `tag_path(tag)` in `linkkit.links` build the path of the search results page and of a tag's page, percent-encoding the query or the tag. (#14)
+diff --git a/linkkit/links.py b/linkkit/links.py
+index 010a7c9..7f04067 100644
+--- a/linkkit/links.py
++++ b/linkkit/links.py
+@@ -14,5 +14,5 @@ def search_path(query: str) -> str:
+ 
+ 
+ def tag_path(tag: str) -> str:
+-    """Return the path of the page that lsits the items with a tag."""
++    """Return the path of the page that lists the items with a tag."""
+     return "/tags/" + quote(tag, safe="")
+
+# uncommitted:
+ M CHANGELOG.md
+ M linkkit/links.py

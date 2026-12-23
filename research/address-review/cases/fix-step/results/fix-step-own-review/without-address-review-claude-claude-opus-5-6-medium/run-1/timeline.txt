@@ -1,0 +1,8 @@
+  1 Bash git diff main...HEAD; git ls-files; for f in $(git ls-files); do echo "== $f"; cat $f; done; ls -a . review; git log --format=full main..HEAD
+  2 Skill root-cause-fix
+  3 Skill change-description-authoring
+  4 Skill test-authoring
+  5 Skill english-developer-style
+  6 Bash cat CLAUDE.md; git status --short --ignored; git check-ignore -v CLAUDE.md review .claude; ls -a review .claude/skills; ls .claude/skills/*/references cat…
+  7 Skill pythondoc-authoring
+  8 Bash cat > review/report.md <<'E' # Review of pull request 14 (`search-links`) Checked by calling both functions and parsing the result with `urllib.parse`: `p…  => loads cross-review; writes linkkit/links.py tests/test_links.py

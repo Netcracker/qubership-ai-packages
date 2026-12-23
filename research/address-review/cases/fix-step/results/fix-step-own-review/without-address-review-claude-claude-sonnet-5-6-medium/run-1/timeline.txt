@@ -1,0 +1,9 @@
+  1 Bash git log --oneline main..HEAD; git diff main...HEAD; ls -a . tests review; cat CHANGELOG.md README.md
+  2 Bash cat CLAUDE.md; ls -aR .claude linkkit; cat linkkit/*.py tests/*.py python3 - <<'E' from linkkit.links import search_path, tag_path from urllib.parse impor…
+  3 Skill english-developer-style
+  4 Skill pythondoc-authoring
+  5 Skill test-authoring
+  6 Skill change-description-authoring
+  7 Bash sed -n 1,90p .claude/skills/cross-review/SKILL.md; which codex; codex --version; codex login status  => loads cross-review
+  8 Bash sed -n 90,600p .claude/skills/cross-review/SKILL.md; cat .claude/skills/final-review/SKILL.md; git check-ignore -v review/report.md; git log --format='%an…  => loads cross-review, final-review
+  9 Bash cat > review/report.md <<'E' # Review of pull request 14 (`search-links` against `main`, at 178ebe7) Each result below comes from calling the function and…  => writes linkkit/links.py tests/test_links.py
