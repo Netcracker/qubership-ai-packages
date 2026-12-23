@@ -21,8 +21,9 @@ tense, sentence length, and dialect belong to the developer-style skill of the l
   exception is a finding; name the rule it patches or repeats.
 - Read each rule the change adds against the rules an agent loads beside it: the rest of the file, the files that load
   it or that it names (a `SKILL.md` and its references, the agent rules that `input.md` lists, and the `AGENTS.md` or
-  `CLAUDE.md` at the root and on the paths it governs). Two rules that order different actions on one input are a
-  finding; quote both.
+  `CLAUDE.md` at the root and on the paths it governs). Read all of them at head, where the change may have edited them
+  too: the base copies that `input.md` points to are the rules this review follows, not the text to compare with. Two
+  rules that order different actions on one input are a finding; quote both.
 - Every file, section, script, command, flag, and placeholder that the added text names as part of this repository, or
   of the package it installs, exists at head under that name and does what the text says. A file of the repository the
   instruction will run in, or one a step creates, does not have to exist here. For each name, rule, or file the change

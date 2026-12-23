@@ -118,16 +118,16 @@ replies, and resolution state, but never reconstruct a missing line location.
 Inspect the pinned revision in an isolated Git worktree or in a clone under the work directory; do not use the target
 repository's active checkout. Record its path in `input.md`.
 
-Read the repository's agent rules at the base revision (`git -C <workspace> show <base>:<path>`): `AGENTS.md`,
-`CLAUDE.md`, and the other files that an agent harness loads by name, such as `GEMINI.md` and
-`.github/copilot-instructions.md`, at the root and on the changed paths; the files they include; and the rule files
-under `.claude/rules/`, `.cursor/rules/`, and `.github/instructions/` that apply to the change. A rule file applies
-where its path pattern matches a changed file. One with no pattern applies to every change under `.claude/rules/`, and
-in the other two directories only where its header says that it always applies or its description fits the change. List
-a rule that several of these files repeat once. Follow their review-relevant rules (how tests are run, what the
-changelog looks like, coding conventions), and list them in `input.md` for the subagents, each with the command that
-prints it at the base (`git -C <workspace> show <base>:<path>`), and say there that the copy in `<workspace>` is the
-head's and does not apply.
+Read the repository's agent rules at the base revision (`git -C <workspace> show <base>:<path>`): the files that an
+agent harness loads by name, such as `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md`, at the root and on
+the changed paths; the files they include; and the files that a harness loads from a rules directory of its own, such as
+`.claude/rules/`, `.cursor/rules/`, or `.github/instructions/`, where they apply to the change. A file whose header says
+that it always applies does. Otherwise, a file with a path pattern applies where the pattern matches a changed file, and
+a file with neither applies as its harness loads it: a file of `.claude/rules/` always, a file of `.cursor/rules/` or
+`.github/instructions/` where its description fits the change. Where several of these files repeat a rule, list it once.
+Follow their review-relevant rules (how tests are run, what the changelog looks like, coding conventions), and list them
+in `input.md` for the subagents, each with the command above that prints it at the base, and say there that the copy in
+`<workspace>` is the head's and does not apply.
 
 The agent rules may name **repository axes**: axis files in the format of `references/axes/`, each with a line that says
 when it applies, for invariants that only this project has. Read the repository axes and the domain-invariants document
@@ -278,7 +278,7 @@ compares the axes' coverage with it.
 | Concurrency and resource lifecycle | `concurrency-lifecycle.md` | threads, executors, locks, shared state, shutdown, or which code owns and releases a resource |
 | Security | `security.md` | a trust boundary, input handling, secrets, dependencies |
 | Reliability | `reliability.md` | timeouts, retries, limits, a replaced mechanism, a promise to resume after an interruption |
-| Telemetry | `telemetry.md` | logs, metrics, spans, error text, started tasks, an added outbound call, an added or replaced wait, worker, or scheduler, a clamped value, a failure, retry, or fallback branch |
+| Telemetry | `telemetry.md` | a signal (a log record, a metric, a span, error text), or code whose outcome or progress someone may have to find out while it runs or after it failed, such as a failure, retry, or fallback branch, a clamped value, a state someone waits on, a started task, an outbound call, or an added or replaced wait, worker, or scheduler |
 | Performance | `performance.md` | code on a path that runs per request, per item, or in a loop; a key for reusing a result |
 | Architecture | `architecture.md` | code |
 | Simplicity | `simplicity.md` | code |

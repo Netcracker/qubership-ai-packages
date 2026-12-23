@@ -17,12 +17,12 @@ the repository has no releases, treat the base branch as released.
 
 ## Terms for a break
 
-Keep a released contract working for the callers, configurations, and stored data that rely on it, unless the
-repository's own rules allow the break. Take the terms for deprecating and removing a contract (a period, a major
-version, what a deprecation has to state) from its agent rules, `CONTRIBUTING.md`, or compatibility policy, and judge
-the change by them. Where a term turns on a fact the repository does not record, such as the date of a deprecation or
-the version the change ships in, ask for it in a `kind: question` finding. Where the repository sets no terms, a break
-needs a statement in the description and a migration path.
+Keep a released contract working for the callers, configurations, and stored data that rely on it, unless the break
+meets the terms for one. Take the terms for deprecating and removing a contract (a period, a major version, what a
+deprecation has to state) from the repository's agent rules, `CONTRIBUTING.md`, or compatibility policy. Where the
+repository sets none, the terms are a statement in the description and a migration path. Where a term turns on a fact the
+repository does not record, such as the date of a deprecation or the version the change ships in, ask for it in a
+`kind: question` finding.
 
 ## Specifications
 
@@ -66,13 +66,13 @@ behavior the specification defines by *Specifications* in `finding-rules.md` bef
 
 ## Not a finding
 
-An intended break the description states, with the migration path a user follows, where the repository's terms allow it
-or the description says it was approved as an exception to them. Where exact compatibility with a replaced technology is
-impractical, the finding is a missing migration path, not the replacement.
+An intended break the description states, with the migration path a user follows, where it meets the terms of *Terms for
+a break* or the description says it was approved as an exception to them. Where exact compatibility with a replaced
+technology is impractical, the finding is a missing migration path, not the replacement.
 
 ## Severity
 
 An unannounced break for an input, call, or configuration that worked before is `major`. A passed value that means
 something else for the new consumer, or that it rejects or cannot use, is `major`. A stop between steps, or a retry,
-that loses or duplicates stored data, or repeats an irreversible step, is `major`. So is a break that the repository's
-terms do not allow. A deprecation that leaves out what those terms ask it to state is `minor`.
+that loses or duplicates stored data, or repeats an irreversible step, is `major`. So is a break that does not meet the
+terms for one. A deprecation that leaves out what those terms ask it to state is `minor`.

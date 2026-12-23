@@ -100,19 +100,24 @@ class CodeMapTest(unittest.TestCase):
                      "skills/review/scripts/run.py": "x\n", "AGENTS.md": "x\n", "pkg/CLAUDE.md": "x\n",
                      ".apm/instructions/style.instructions.md": "x\n", ".claude/rules/adr-authoring.md": "x\n",
                      ".claude/agents/reviewer.md": "x\n", ".cursor/rules/go.mdc": "x\n",
-                     ".cursor/rules/sql.md": "x\n", "prompts/review.prompt.md": "x\n",
-                     "prompts/review.agent.md": "x\n", "docs/guide.md": "x\n"})
+                     ".cursor/rules/sql.md": "x\n", ".cursor/commands/release.md": "x\n",
+                     ".windsurf/rules/go.md": "x\n", ".clinerules/java.md": "x\n", "web/.cursorrules": "x\n",
+                     "prompts/review.prompt.md": "x\n", "prompts/review.agent.md": "x\n",
+                     "docs/guide.md": "x\n", "billing/rules/pricing.md": "x\n", ".cursor/rules/notes.txt": "x\n"})
         out = self.run_script()
-        self.assertIn("| total | 1 | 0 | 13 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |\n", out)
+        self.assertIn("| total | 1 | 0 | 17 | 0 | 0 | 0 | 3 | 0 | 0 | 0 |\n", out)
         self.assertIn("## Instructions\n\n- .apm/instructions/style.instructions.md (+1), added 1\n"
                       "- .claude/agents/reviewer.md (+1), added 1\n"
-                      "- .claude/rules/adr-authoring.md (+1), added 1\n- .cursor/rules/go.mdc (+1), added 1\n"
-                      "- .cursor/rules/sql.md (+1), added 1\n- AGENTS.md (+1), added 1\n"
+                      "- .claude/rules/adr-authoring.md (+1), added 1\n- .clinerules/java.md (+1), added 1\n"
+                      "- .cursor/commands/release.md (+1), added 1\n- .cursor/rules/go.mdc (+1), added 1\n"
+                      "- .cursor/rules/sql.md (+1), added 1\n- .windsurf/rules/go.md (+1), added 1\n"
+                      "- AGENTS.md (+1), added 1\n"
                       "- pkg/CLAUDE.md (+1), added 1\n- prompts/review.agent.md (+1), added 1\n"
                       "- prompts/review.prompt.md (+1), added 1\n- skills/review/SKILL.md (+1), added 1\n"
                       "- skills/review/adr/0001-example.md (+1), added 1\n"
                       "- skills/review/references/axes.md (+1), added 1\n"
-                      "- skills/review/references/rules.markdown (+1), added 1\n\n", out)
+                      "- skills/review/references/rules.markdown (+1), added 1\n"
+                      "- web/.cursorrules (+1), added 1\n\n", out)
 
     def test_a_document_in_a_directory_of_records_or_named_adr_counts_as_a_decision_record(self):
         self.commit({"docs/decisions/0001-use-postgres.md": "x\n", "architecture/adr/0002-queue.md": "x\n",
