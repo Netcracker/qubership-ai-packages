@@ -6,8 +6,8 @@ Usage: code-map.py --diff-base <base> [--repo <repo>] [--exclude <pathspec>]...
 <repo> is a checkout at the reviewed head, the current directory by default. An --exclude pathspec drops a path the
 user excluded from the review. The map lists the lines the change adds per directory, by kind: code, tests,
 instructions for AI agents, decision records, deployment files, API contracts, documentation, data, configuration, and
-generated or lock files. Then, per changed code file, it gives the added line ranges at head (or the number of lines it removes,
-where it adds none), the top-level declarations with their line ranges, and the other changed files that use each
+generated or lock files. Then, per changed code file, it gives the added line ranges at head (or the number of lines it
+removes, where it adds none), the top-level declarations with their line ranges, and the other changed files that use each
 declaration; per changed test file, its added line ranges and the code files whose declarations it uses; per changed
 instruction file, decision record, deployment file, and API contract, its added line ranges, or the number of lines it
 removes where it adds none, and the old path of a renamed one. The deleted files, with the kind each had at the merge
@@ -59,11 +59,12 @@ NAMES = {"license": "docs", "licence": "docs", "notice": "docs", "copying": "doc
          "rakefile": "code", "gemfile": "code", "podfile": "code", "tiltfile": "code", "build": "code",
          "workspace": "code"}
 HEAD_LINES = 10
-# Text an AI agent follows: the files an agent harness loads by name, and every Markdown file in a skill directory.
-MARKDOWN = {"md", "markdown"}
+# Text an AI agent follows: the files an agent harness loads by name or from its own directories, and every Markdown file
+# in a skill directory. Cursor's rules have the extension mdc.
+MARKDOWN = {"md", "markdown", "mdc"}
 INSTRUCTION_NAMES = {"skill.md", "agents.md", "claude.md", "gemini.md", "copilot-instructions.md"}
 INSTRUCTION_SUFFIXES = (".instructions.md", ".prompt.md", ".agent.md", ".chatmode.md")
-INSTRUCTION_DIRS = re.compile(r"(^|/)\.claude/(rules|agents|commands|skills)/")
+INSTRUCTION_DIRS = re.compile(r"(^|/)\.(claude/(rules|agents|commands|skills)|cursor/(rules|commands))/")
 # Decision records: a documentation file in a directory of records, or one whose name starts with ADR in capitals, or
 # with adr in any case and then a character other than a letter.
 DECISION_DIRS = re.compile(r"(^|/)(adrs?|decisions)/", re.I)

@@ -18,11 +18,11 @@ A review needs `git`, Python 3, and `gh` for GitHub or `glab` for GitLab, authen
 
 How a review runs:
 
-1. Collect the request, its revision, its discussions, the repository's agent rules (`AGENTS.md`, `CLAUDE.md`, and the
-   rule files that apply to the changed paths under `.claude/rules/`, `.cursor/rules/`, and `.github/instructions/`),
-   what the change must agree with beyond its own tests, such as a specification, a golden suite, or the implementation
-   it replaces, and, where the change links an issue or claims a benefit to users, the other open requests and issues
-   that address the same need, into a review directory that stays after the run, under
+1. Collect the request, its revision, its discussions, the repository's agent rules (files such as `AGENTS.md` and
+   `CLAUDE.md`, and the rule files that apply to the change under `.claude/rules/`, `.cursor/rules/`, and
+   `.github/instructions/`), what the change must agree with beyond its own tests, such as a specification, a golden
+   suite, or the implementation it replaces, and, where the change links an issue or claims a benefit to users, the
+   other open requests and issues that address the same need, into a review directory that stays after the run, under
    `${XDG_CACHE_HOME:-~/.cache}/adversarial-code-review/`.
 2. Recheck every earlier review thread, and every finding sent in a review body, against the current code: the `major`
    findings first, then the findings that share a root cause, one cause at a time.
@@ -33,14 +33,13 @@ How a review runs:
    problem fit, result fidelity, concurrency and resource lifecycle, and agent instructions and decision records.
    Instructions for AI agents (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, the Markdown files of a skill) and decision records
    (ADRs) go to the agent instructions axis, not to the documentation pages axis. A repository adds axes of its own by
-   naming axis files in its agent rules (`AGENTS.md`, `CLAUDE.md`); the review reads them, and the rules that name them,
-   at the base revision, so a change cannot rewrite the checks it is reviewed by. The request can add axes, narrow to
-   some, and put surfaces out of scope. Where the tests or the correctness axis runs, one more subagent starts alongside
-   the first axes and looks for a build tool that reports diff coverage and mutation testing (cribro, for example). With
-   such a tool, it runs the changed modules' tests and the mutation tool; without one, it stops there. The tests and
-   correctness axes start once it reports. This runs the request's code on your machine; for a request from a fork
-   another account owns, the review asks first, and without a yes, including in a run with no one to ask, nothing runs
-   it.
+   naming axis files in its agent rules; the review reads them, and the rules that name them, at the base revision, so a
+   change cannot rewrite the checks it is reviewed by. The request can add axes, narrow to some, and put surfaces out of
+   scope. Where the tests or the correctness axis runs, one more subagent starts alongside the first axes and looks for
+   a build tool that reports diff coverage and mutation testing (cribro, for example). With such a tool, it runs the
+   changed modules' tests and the mutation tool; without one, it stops there. The tests and correctness axes start once
+   it reports. This runs the request's code on your machine; for a request from a fork another account owns, the review
+   asks first, and without a yes, including in a run with no one to ask, nothing runs it.
 
    Every profile orders the axes first: the two the reviewer judges most likely to find a `major` finding in this
    change, then a fixed order ranked by the findings of earlier reviews. The default profile, `medium`, runs the first
