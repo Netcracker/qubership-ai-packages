@@ -191,7 +191,7 @@ class RenderLedgerTest(unittest.TestCase):
             {"thread_url": "https://example.test/t/3", "status": "fix_accepted", "reason": "long recheck three."}])
         ledger = self.ledger(data)
         self.assertIn("- https://example.test/t/2: withdrawn; the claim was wrong.\n"
-                      "- fix_accepted, 2 threads: [1](https://example.test/t/1), [2](https://example.test/t/3).\n",
+                      "- fix_accepted (2): [1](https://example.test/t/1), [2](https://example.test/t/3).\n",
                       ledger)
         self.assertNotIn("long recheck", ledger)
 
@@ -202,7 +202,7 @@ class RenderLedgerTest(unittest.TestCase):
             {"thread_url": body, "previous_id": "F50", "status": "fix_not_accepted", "reason": "still there.",
              "finding_id": "F50"}])
         self.assertIn(f"- F50, {body}: fix_not_accepted (continued by F50); still there.\n"
-                      f"- fix_accepted, 1 threads: [F40]({body}).\n", self.ledger(data))
+                      f"- fix_accepted (1): [F40]({body}).\n", self.ledger(data))
 
     def test_the_result_line_counts_only_the_findings_the_change_makes(self):
         data = review([finding("F1", "minor"), older("F2", "major", "follow_up"), stacked("F3", "major"),

@@ -255,7 +255,7 @@ def render(review):
             out.append(line)
         if accepted:
             links = ", ".join(f"[{p.get('previous_id') or n}]({p['thread_url']})" for n, p in enumerate(accepted, 1))
-            out.append(f"- fix_accepted, {len(accepted)} threads: {links}.")
+            out.append(f"- fix_accepted ({len(accepted)}): {links}.")
         out.append("")
     if review.get("open_questions"):
         out += ["## Needed to complete the review", ""]
