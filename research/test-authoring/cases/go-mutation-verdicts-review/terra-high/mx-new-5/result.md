@@ -1,0 +1,5 @@
+Please add boundary cases for the inclusive range: `"0"` and `"65536"` should return errors; `"1"`, `"2"`, `"65534"`, and `"65535"` should return their values without errors. The existing negative case checks the lower invalid partition, but nothing checks the upper invalid partition or either endpoint. Assert the error’s type or sentinel if the API defines one; avoid assuming the returned integer on error is part of the contract unless it is specified.
+
+The two surviving comparison mutants are not equivalent: one rejects port `1`, and the other rejects port `65535`. The endpoint cases should catch them.
+
+The reported score also needs qualification. Mutant 0 was killed by the negative test, but mutant 1 did not compile because `fmt` became unused. The built-in runner counted that build failure as `PASS`, so it provides no evidence that a test killed the mutant. Please update the mutation claim and rerun after adding the cases, using a custom runner that classifies build or setup failures as skipped while still applying and restoring each mutant.
