@@ -15,27 +15,14 @@ compare with its tree rather than with the base branch. An API, parameter, defau
 on the base branch or earlier in this change, is not a contract yet, and changing or removing it is not a finding. Where
 the repository has no releases, treat the base branch as released.
 
-## Support window
+## Terms for a break
 
-A Netcracker repository, on GitHub under `Netcracker/` or on the company's own GitLab, follows the platform policy
-below, and a window the repository documents applies there only where it is longer. Any other repository follows the
-window it documents in `AGENTS.md`, `CONTRIBUTING.md`, or a compatibility policy.
-
-- A released contract stays until it is deprecated, and a deprecated one stays for 3 years after the deprecation date.
-  The contract covers APIs, events, data formats, feature behavior, and deployment and runtime parameters with their
-  names, meaning, defaults, and optionality. An optional parameter or feature that leaves existing consumers unchanged
-  can be added at any time.
-- Before the window ends, each of these is a break: removing or incompatibly changing the contract, renaming or removing
-  a parameter, making an optional parameter required, changing a default so that existing consumers behave differently,
-  and an upgrade that needs the consumer to edit its configuration, pipelines, or descriptors.
-- A removal after the window ships in a new major version. Take the deprecation date from the repository: a deprecation
-  annotation, the changelog, or the documentation. Where the repository does not record it, write a `kind: question`
-  finding that asks for it. Where the change sets the version (a build file, a chart, a `!` or `BREAKING CHANGE` commit
-  marker), check that it is a new major version; where the version is set at release time, ask in a `kind: question`
-  finding.
-- A change that deprecates something states, in a deprecation annotation, the changelog, or the description, what
-  replaces it, the deprecation date, and the earliest removal date, at least 3 years later. The description names the
-  entry in the platform deprecation registry.
+Keep a released contract working for the callers, configurations, and stored data that rely on it, unless the
+repository's own rules allow the break. Take the terms for deprecating and removing a contract (a period, a major
+version, what a deprecation has to state) from its agent rules, `CONTRIBUTING.md`, or compatibility policy, and judge
+the change by them. Where a term turns on a fact the repository does not record, such as the date of a deprecation or
+the version the change ships in, ask for it in a `kind: question` finding. Where the repository sets no terms, a break
+needs a statement in the description and a migration path.
 
 ## Specifications
 
@@ -55,10 +42,8 @@ behavior the specification defines by *Specifications* in `finding-rules.md` bef
 
 ## Service or deployment
 
-- **Baseline:** where no support window applies and the repository documents no intentional breaking migration, use
-  project-defined installation and deployment parameters that were valid two years before the head commit.
-- **Contracts:** keep existing APIs and CRDs, request and schema payloads, and installation or deployment parameter sets
-  valid. New fields and parameters must be optional or have compatibility-preserving defaults.
+- **Contracts:** keep the released APIs, CRDs, events, request and schema payloads, and installation or deployment
+  parameter sets valid. New fields and parameters must be optional or have compatibility-preserving defaults.
 - **Dependencies:** do not make new external services or runtime integrations mandatory. Keep them disabled by default
   and require explicit opt-in.
 - **Inherited state:** where the change reads or replaces something an earlier version left behind, ask which
@@ -81,16 +66,13 @@ behavior the specification defines by *Specifications* in `finding-rules.md` bef
 
 ## Not a finding
 
-An intended break the description states, with the migration path a user follows. Where a support window applies, that
-holds only for a break the window allows, which under the platform policy is a removal after the window in a new major
-version, or for a break the description says was approved as an exception. Where exact compatibility with a replaced
-technology is impractical, the finding is a missing migration path, not the replacement.
+An intended break the description states, with the migration path a user follows, where the repository's terms allow it
+or the description says it was approved as an exception to them. Where exact compatibility with a replaced technology is
+impractical, the finding is a missing migration path, not the replacement.
 
 ## Severity
 
 An unannounced break for an input, call, or configuration that worked before is `major`. A passed value that means
 something else for the new consumer, or that it rejects or cannot use, is `major`. A stop between steps, or a retry,
-that loses or duplicates stored data, or repeats an irreversible step, is `major`. A break that an applicable support
-window does not allow, such as a removal before it ends, is `major`; under the platform policy, so is a removal outside
-a new major version. A deprecation that does not state its replacement, deprecation date, earliest removal date, or
-registry entry is `minor`.
+that loses or duplicates stored data, or repeats an irreversible step, is `major`. So is a break that the repository's
+terms do not allow. A deprecation that leaves out what those terms ask it to state is `minor`.
