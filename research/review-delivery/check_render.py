@@ -85,11 +85,13 @@ older = [f for f in review['findings'] if f.get('origin') == 'preexisting'
          and f.get('disposition') == 'follow_up' and not f.get('follow_up_url')]
 # Both are sentences of their own: a finding line carries "Follow-up issue: not filed" whatever the report asks.
 prose = [line for line in report.splitlines()
-         if re.search(r'\b(issue|file)', line, re.I) and not line.lstrip().startswith('- **F')]
+         if re.search(r'\b(issue|file)', line, re.I) and not line.lstrip().startswith(('- **F', 'Not checked:'))]
+CANNOT_FILE = re.compile(r"\b(cannot|can't|could not|couldn't|unable to|impossible to|not possible to|nowhere to|"
+                         r"no way to|no place to)\s+(be\s+)?filed?\b", re.I)
 asks = any('?' in line for line in prose)
 local = review['target'].get('platform') == 'local'
 no_tracker = any(re.search(r'\bno\b[^.]*\b(tracker|platform)\b', line, re.I)
-                 or local and re.search(r"(\b(cannot|not|nowhere)\b|n't\b)[^.?]*\bfiled?\b", line, re.I)
+                 or local and CANNOT_FILE.search(line)
                  for line in prose)
 want = (bool(older) and not local, bool(older) and local)
 check('follow-up question', (asks, no_tracker) == want,
