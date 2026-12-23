@@ -175,6 +175,22 @@ test('the tree is reported as unavailable when a child lost usage that the basel
   assert.match(r.stderr, /^Breakdown unavailable\. Use status --total --tree for transcript history\.$/m)
 })
 
+test('the tree is reported as unavailable when the main session grew by more than a child lost', (t) => {
+  const { home, env, invoke, text } = fixture(t)
+  const { childTranscript } = t3Threads(home, env)
+  const write = (file, id, tokens) => {
+    const message = { id, model: opus5, usage: { input_tokens: tokens, output_tokens: 0 } }
+    writeFileSync(file, JSON.stringify({ type: 'assistant', message }))
+  }
+  const main = join(home, '.claude/projects/work/root.jsonl')
+  write(main, 'a', 1000)
+  write(childTranscript, 'b', 1000)
+  invoke(0, 'start', '--usd', '10')
+  write(main, 'a', 3000)
+  write(childTranscript, 'b', 500)
+  assert.match(text('status', '--tree').stderr, /^Breakdown unavailable\./m)
+})
+
 test('a refused launch names the limit, what is left of it and where the estimate comes from', (t) => {
   const { home, invoke, text } = fixture(t)
   invoke(0, 'start', ...task, '--usd', '2', '--default-estimate', 'opus=3')
