@@ -107,7 +107,7 @@ test('a Codex session bound to two T3 threads is charged once', (t) => {
 })
 
 test('a request pays the long-context price only above the threshold', () => {
-  const rates = { [sol]: [2, 0.1, 10, 2.5, 5, 272000, 4, 0.2, 15, 5] }
+  const rates = { [sol]: { input: 2, cache_read: 0.1, output: 10, threshold: 272000, above_input: 4, above_cache_read: 0.2, above_output: 15 } }
   assert.equal(price(rates, sol, [272000, 0, 0, 0, 0]), 0.544)
   assert.equal(price(rates, sol, [272001, 0, 0, 0, 0]), 1.088004)
 })

@@ -6,8 +6,9 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs'
 import { planRates } from './plans.mjs'
-import { catalog } from './prices.mjs'
-import { amount, estimates, evaluate, newestOf, pricedAs, prices, providerOf, summarize, weeklyFor, withPrice } from './budget.mjs'
+import { catalog, parsePrices, reprice } from './prices.mjs'
+import { amount, newestOf, providerOf } from './models.mjs'
+import { estimates, evaluate, summarize, weeklyFor } from './budget.mjs'
 import { breakdown, displayTree, sourceBaseline } from './breakdown.mjs'
 import { ledger } from './ledger.mjs'
 import { execute, receipt } from './run.mjs'
@@ -16,11 +17,13 @@ const help = `allowance status [--tree] [--total] [--session provider:id | --run
 allowance budget [P% | --claude P% --codex P% --gemini P%] [--usd N] [--batch DIR] [--estimate MODEL=USD ...] [--price MODEL=...]
 allowance start P% (each detected or calibrated Claude or Codex provider)
 allowance start [--default-estimate MODEL=USD ...] [--price MODEL=...] --claude P% | --codex P% | --gemini P% | --usd N (combine limits as needed)
-allowance extend --claude P% | --codex P% | --gemini P% | --usd N | --price MODEL=input:N,cache_read:N,output:N[,cache_write:N[,cache_write_long:N]] | --weekly MODEL=USD
+allowance extend --claude P% | --codex P% | --gemini P% | --usd N | --price MODEL=FIELD:N[,FIELD:N...] | --weekly MODEL=USD
 allowance run --estimate MODEL=USD -- python3 scripts/run_skill_case.py ...
 allowance settle --attempt ID --actual MODEL=USD
 allowance stop | history
---price gives USD per million tokens and takes precedence over the catalog; input, cache_read and output are required.
+--price gives USD per million tokens. FIELD is input, cache_read, output, cache_write or cache_write_long, or one of
+         these with the prefix above_ for requests over the long-context threshold of the catalog. It takes precedence
+         over the catalog. A model the catalog does not list needs input, cache_read and output.
 extend raises a limit the budget has, and adds a price or a weekly USD equivalent the budget lacks.
 Options: --claude-plan NAME, --codex-plan NAME, --gemini-plan NAME, --weekly MODEL=USD (repeatable),
          --claude-weekly-usd N, --codex-weekly-usd N, --gemini-weekly-usd N,
@@ -170,20 +173,10 @@ function caseEstimate(dir, model, task) {
 const settleCommand = (scope, id, model) =>
   `node ${process.argv[1]} settle --session ${scope} --attempt ${id} --actual ${model}=USD`
 
-// Fills the prices or weekly equivalents an active budget lacks. The baseline was priced at start, so a value the
-// budget already uses cannot change. A cache-write price may differ from the pinned one where the long-context price of
-// that write is missing: it fills only the missing price.
-function addRates(task, supplied, weekly) {
+// Adds the weekly equivalents an active budget lacks. The baseline was priced at start, so a value the budget already
+// uses cannot change.
+function addWeekly(task, weekly) {
   const started = { ...task.weekly }
-  for (const [model, given] of Object.entries(supplied)) {
-    const pinned = Object.hasOwn(task.rates, model) ? task.rates[model] : []
-    const fillsLong = (i) => i > 2 && pinned[5] != null && pinned[6 + i] == null
-    if (given.some((n, i) => n != null && pinned[i] != null && n !== pinned[i] && !fillsLong(i)))
-      throw Error(
-        `Prices are pinned at start, and ${model} has ${pricedAs(pinned)}. extend --price adds only a price the budget lacks: repeat these values and add the missing one.`,
-      )
-    task.rates[model] = withPrice(pinned, given).map((n, i) => (i < 5 ? (pinned[i] ?? n) : n))
-  }
   for (const { model, provider, usd } of weekly) {
     const pinned = task.weekly[model] ?? weeklyFor(model, provider, started)
     if (pinned && pinned !== usd)
@@ -447,19 +440,17 @@ async function main() {
     if (skipped.length === 2)
       throw Error('No subscription detected. Supply --claude-plan, --codex-plan or a weekly USD calibration.')
   }
-  const supplied = prices(a.price)
+  const supplied = parsePrices(a.price)
   const catalogRates =
     active?.rates ??
-    (rows.concat(plan).some((r) => r.parts) || command === 'start'
+    (rows.concat(plan).some((r) => r.parts) || a.price || command === 'start'
       ? await catalog(
           folder,
           a.offline || process.env.ALLOWANCE_OFFLINE === '1',
           rows.concat(plan).map((r) => r.model),
         )
       : {})
-  const rates = { ...catalogRates }
-  if (!active)
-    for (const [model, given] of Object.entries(supplied)) rates[model] = withPrice(rates[model], given)
+  const rates = active ? catalogRates : reprice(catalogRates, supplied)
   const { weekly, sources: extraSources } = Object.keys(selected).length
     ? await planRates(folder, a.offline || process.env.ALLOWANCE_OFFLINE === '1', selected, manual)
     : { weekly: manual, sources: {} }
@@ -479,7 +470,7 @@ async function main() {
         skipped,
         rates,
         baseline,
-        bySource: sourceBaseline(rows, rates, warnings),
+        bySource: sourceBaseline(rows, rates, new Set()),
         defaults,
         receipts: [],
         pending: [],
@@ -488,7 +479,8 @@ async function main() {
     }
     if (command === 'extend') {
       raise(task.caps, caps)
-      addRates(task, supplied, estimates(a.weekly))
+      task.rates = reprice(task.rates, supplied, { pinned: true })
+      addWeekly(task, estimates(a.weekly))
     }
     if (command === 'settle') {
       if (!task.pending.some((r) => r.id === a.attempt) || !a.actual)
@@ -580,7 +572,7 @@ async function main() {
       )
     const unpriced = [...spent.models, ...planned.models].some((m) => m.usd == null && m.model !== 'unknown')
     if (unpriced && (refused || admitting))
-      console.error('A model without a price makes the session total incomplete. Give its price in USD per million tokens with start --price or, on an active budget, extend --price: MODEL=input:N,cache_read:N,output:N, plus cache_write:N and cache_write_long:N where the session wrote to the cache. Or start the budget with --session task:NAME, which counts only its own launches; a Claude model it launches needs no price, a Codex model does.')
+      console.error('A model without a price makes the session total incomplete. Give the prices the warning names in USD per million tokens with start --price or, on an active budget, extend --price: MODEL=above_cache_write_long:N, for example. A model without any price needs MODEL=input:N,cache_read:N,output:N, plus cache_write:N and cache_write_long:N where the session wrote to the cache. Or start the budget with --session task:NAME, which counts only its own launches; a Claude model it launches needs no price, a Codex model does.')
     if (command === 'stop') task.report = { ...result, stopped: new Date().toISOString() }
     if (command === 'start' && refused && !a.json) for (const w of result.warnings) console.error('Warning:', w)
     else display(result, a.json)

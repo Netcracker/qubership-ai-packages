@@ -44,12 +44,13 @@ For budgeted work:
    `status` reports missing (steps 5 and 6), because a stopped budget cannot take them. Where usage is still incomplete,
    `stop` and `settle --actual` take effect, exit with 1, and give no verdict: do not repeat the command, and tell the
    user that the total is a lower bound and what the `Incomplete spend` lines name.
-5. A model with no price in a counted transcript makes `start` and every launch refuse. Ask the user for its price per
-   million tokens, including `cache_write:N` for five-minute and `cache_write_long:N` for one-hour cache writes where
-   the session used them, and pass `--price MODEL=input:N,cache_read:N,output:N` to `start`, or to `extend` on an active
-   budget. Where the model charges more for a cache write in a long-context request and the catalog has no such price,
-   pass that higher price. A `--session task:NAME` budget counts only its own launches, so a Claude
-   model it launches needs no price; a Codex model it launches still does.
+5. A price that a counted transcript needs and the catalog lacks makes `start` and every launch refuse. Ask the user for
+   it per million tokens, and pass it with `--price` to `start`, or to `extend` on an active budget. Where the report
+   says `Unknown cost for MODEL: no price for above_cache_write_long`, the model lacks only the prices named: pass
+   those, as `--price MODEL=above_cache_write_long:N`. Where it names no price, the model is not in the catalog: pass
+   `--price MODEL=input:N,cache_read:N,output:N`, with `cache_write:N` for five-minute and `cache_write_long:N` for
+   one-hour cache writes where the session used them. A `--session task:NAME` budget counts only its own launches, so a
+   Claude model it launches needs no price; a Codex model it launches still does.
 6. A percentage cap also needs a weekly USD equivalent for each model it counts. When a report names a model without
    one, ask the user for the amount, or whether to use a dollar cap and of how much, and pass the amount as
    `--weekly MODEL=USD` to `start`, or to `extend` on an active budget. `extend` saves nothing while a

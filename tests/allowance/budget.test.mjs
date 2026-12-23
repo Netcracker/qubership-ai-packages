@@ -131,7 +131,7 @@ test('a refused launch names the limit, what is left of it and where the estimat
 test('an active budget keeps the prices it started with after the cached catalog changes', (t) => {
   const { home, env, invoke } = fixture(t)
   const cache = (input) =>
-    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time: Date.now(), rates: { [opus5]: [input, 0.2, 20, 5, 8] } }))
+    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time: Date.now(), rates: { [opus5]: { input, cache_read: 0.2, output: 20, cache_write: 5, cache_write_long: 8 } } }))
   const session = claudeSession(home, env, null)
   cache(4)
   invoke(0, 'start', '--usd', '10')
@@ -147,8 +147,8 @@ test('extend --price adds a cache-write price the budget lacks', (t) => {
   invoke(0, 'start', '--usd', '10', '--price', opus6Price)
   const usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 100000 }
   writeFileSync(file, JSON.stringify({ type: 'assistant', message: { id: 'a', model: opus6, usage } }))
-  assert.deepEqual(invoke(1, 'status').warnings, ['Unknown cost for ' + opus6])
-  invoke(0, 'extend', '--price', opus6Price + ',cache_write:6')
+  assert.deepEqual(invoke(1, 'status').warnings, [`Unknown cost for ${opus6}: no price for cache_write`])
+  invoke(0, 'extend', '--price', opus6 + '=cache_write:6')
   assert.equal(invoke(0, 'status').known_usd, 0.6)
 })
 
@@ -169,33 +169,49 @@ function longRequest(home, env, cacheCreation, cacheRead = 200000) {
 }
 const hourWrites = { ephemeral_1h_input_tokens: 100000, ephemeral_5m_input_tokens: 0 }
 
-test('a supplied one-hour price is charged for a long-context request the catalog has no such price for', (t) => {
+test('a one-hour price for ordinary requests leaves the cost of a long-context request unknown', (t) => {
   const { home, env, invoke } = fixture(t)
   longRequest(home, env, hourWrites)
-  assert.deepEqual(invoke(1, 'status').warnings, ['Unknown cost for ' + haiku])
-  // $0.05 per million for the cache read above the threshold, and the supplied $0.20 for the write.
-  assert.equal(invoke(0, 'status', '--price', haikuPrice + ',cache_write_long:0.2').known_usd, 0.03)
+  const { models, warnings } = invoke(1, 'status', '--price', haikuPrice + ',cache_write_long:0.2')
+  assert.equal(models[0].usd, null)
+  assert.deepEqual(warnings, [`Unknown cost for ${haiku}: no price for above_cache_write_long`])
 })
 
-test('extend --price adds the one-hour price of long-context requests to an active budget', (t) => {
+test('extend --price adds only the one-hour price of long-context requests', (t) => {
   const { home, env, invoke } = fixture(t)
   claudeSession(home, env, null)
   invoke(0, 'start', '--usd', '10')
+  invoke(0, 'extend', '--price', haiku + '=above_cache_write_long:1')
   longRequest(home, env, hourWrites)
-  invoke(0, 'extend', '--price', haikuPrice + ',cache_write_long:0.2')
-  assert.equal(invoke(0, 'status').known_usd, 0.03)
-})
-
-test('extend --price gives long-context requests a one-hour price of their own', (t) => {
-  const { home, env, invoke } = fixture(t)
-  claudeSession(home, env, null)
-  invoke(0, 'start', '--usd', '10')
-  invoke(0, 'extend', '--price', haikuPrice + ',cache_write_long:1')
-  longRequest(home, env, hourWrites)
+  // $0.05 per million for the cache read above the threshold, and the supplied $1 for the write.
   assert.equal(invoke(0, 'status').known_usd, 0.11)
   // Without the cache read, the request is not above the threshold and costs the $0.20 per million pinned at start.
   longRequest(home, env, hourWrites, 0)
   assert.equal(invoke(0, 'status').known_usd, 0.02)
+})
+
+test('extend --price accepts the values it already saved', (t) => {
+  const { invoke } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10')
+  const priced = ['extend', ...task, '--price', haiku + '=cache_write_long:0.2,above_cache_write_long:1']
+  invoke(0, ...priced)
+  invoke(0, ...priced)
+})
+
+test('a refusal to change a price lists the prices of both context sizes', (t) => {
+  const { invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10')
+  const r = text('extend', ...task, '--price', haiku + '=above_input:1')
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /cache_write_long:0\.2,threshold:100000,above_input:0\.5,/)
+})
+
+test('a long-context price is refused for a model without a long-context threshold', (t) => {
+  const { invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10')
+  const r = text('extend', ...task, '--price', opus5 + '=above_input:8')
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, new RegExp(opus5 + ' has no long-context threshold'))
 })
 
 test('a supplied cache-write price does not replace the long-context price of the catalog', (t) => {
@@ -338,7 +354,7 @@ for (const [age, calls] of [
   test(`a price catalog ${age} ms old is fetched ${calls} times`, async (t) => {
     const { home } = fixture(t)
     const time = 1700000000000
-    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time, rates: { [opus5]: [4, 0.2, 20, 5, 8] } }))
+    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time, rates: { [opus5]: { input: 4, cache_read: 0.2, output: 20 } } }))
     t.mock.method(Date, 'now', () => time + age)
     const request = t.mock.fn(async () => ({ ok: false, status: 500 }))
     await catalog(home, false, [opus5], request)
@@ -383,3 +399,63 @@ test('a model a later Priors snapshot leaves out keeps the value and date of the
     [50, '2026-12-20', '2026-12-21'],
   )
 })
+
+// A request with 200000 tokens of one kind, at a price of $5 per million for that kind and $1 for every other. A request
+// is above the 100000-token threshold by its input and cache tokens, so the one with long output also reads the cache.
+const kinds = {
+  input: { input_tokens: 200000 },
+  cache_read: { cache_read_input_tokens: 200000 },
+  output: { output_tokens: 200000 },
+  cache_write: { cache_creation_input_tokens: 200000 },
+  cache_write_long: { cache_creation_input_tokens: 200000, cache_creation: { ephemeral_1h_input_tokens: 200000 } },
+}
+const ordinary = { input: 1, cache_read: 1, output: 1, cache_write: 1, cache_write_long: 1 }
+const above = { above_input: 1, above_cache_read: 1, above_output: 1, above_cache_write: 1, above_cache_write_long: 1 }
+const everyPrice = [
+  ...Object.entries(kinds).map(([kind, usage]) => [kind, ordinary, usage, 1]),
+  ...Object.entries(kinds).map(([kind, usage]) =>
+    kind === 'output'
+      ? ['above_output', { ...ordinary, threshold: 100000, ...above }, { ...usage, cache_read_input_tokens: 200000 }, 1.2]
+      : ['above_' + kind, { ...ordinary, threshold: 100000, ...above }, usage, 1],
+  ),
+]
+function catalogWith(home, card) {
+  writeFileSync(join(home, 'prices.json'), JSON.stringify({ time: Date.now(), rates: { [opus5]: card } }))
+}
+function request(file, usage) {
+  const message = { id: 'a', model: opus5, usage: { input_tokens: 0, output_tokens: 0, ...usage } }
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message }))
+}
+
+for (const [field, card, usage, usd] of everyPrice)
+  test(`a given ${field} price replaces the one of the catalog`, (t) => {
+    const { home, env, invoke } = fixture(t)
+    catalogWith(home, card)
+    request(claudeSession(home, env, null).file, usage)
+    assert.equal(invoke(0, 'status', '--price', `${opus5}=${field}:5`).known_usd, usd)
+  })
+
+for (const [field, card, usage, usd] of everyPrice.filter(([field]) => field.includes('cache_write')))
+  test(`extend --price adds a missing ${field} price`, (t) => {
+    const { home, env, invoke } = fixture(t)
+    const { [field]: _, ...lacking } = card
+    catalogWith(home, lacking)
+    const { file } = claudeSession(home, env, null)
+    invoke(0, 'start', '--usd', '10')
+    request(file, usage)
+    assert.deepEqual(invoke(1, 'status').warnings, [`Unknown cost for ${opus5}: no price for ${field}`])
+    invoke(0, 'extend', '--price', `${opus5}=${field}:5`)
+    assert.equal(invoke(0, 'status').known_usd, usd)
+  })
+
+for (const [content, card] of [
+  ['prices without names', [1, 1, 1, 1, 1]],
+  ['a price under an unknown name', { ...ordinary, speed: 1 }],
+  ['a threshold and no prices above it', { ...ordinary, threshold: 100000 }],
+])
+  test(`a cached catalog with ${content} is not used`, (t) => {
+    const { home, env, invoke } = fixture(t)
+    catalogWith(home, card)
+    request(claudeSession(home, env, null).file, kinds.input)
+    assert.equal(invoke(0, 'status').known_usd, 0.8, 'the bundled price is $4 per million')
+  })

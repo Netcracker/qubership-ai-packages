@@ -1761,7 +1761,8 @@ class RunSkillCaseTest(unittest.TestCase):
     def test_the_list_prices_of_codex_models_match_the_allowance_table(self):
         table = json.loads(runner.ALLOWANCE.with_name("prices.json").read_text(encoding="utf-8"))
         ours = {model: list(price) for model, price in runner.CODEX_PRICE_PER_MTOK.items()}
-        self.assertEqual({model: table[model][:3] for model in ours}, ours)
+        fields = ("input", "cache_read", "output")
+        self.assertEqual({model: [table[model][field] for field in fields] for model in ours}, ours)
 
     def test_missing_executable_releases_the_reservation(self):
         self.allowance("start", "--usd", "1", "--default-estimate", "opus=1")

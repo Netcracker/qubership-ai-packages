@@ -179,27 +179,33 @@ is not included. Where the subagents' cost matters, read it from their sessions 
 ## Price a model the catalog does not list
 
 Usage of a model without a price in the bundled table or the models.dev catalog is unknown, not zero: `start` and
-every launch refuse a session that used one. Give its price in USD per million tokens, with the same fields the catalog
-carries:
+every launch refuse a session that used one. The same holds for a listed model where the catalog lacks the one price a
+request needs, and the warning names it: `Unknown cost for MODEL: no price for above_cache_write_long`. Give the missing
+prices in USD per million tokens:
 
 ```sh
 allowance start --usd 10 --price MODEL=input:N,cache_read:N,output:N,cache_write:N
-allowance extend --price OTHER_MODEL=input:N,cache_read:N,output:N
+allowance extend --price LISTED_MODEL=above_cache_write_long:N
 ```
 
-`input`, `cache_read` and `output` are required. `cache_write` is the five-minute cache write, and `cache_write_long`
-the one-hour write. The model can be of any vendor, but must be the full ID that the transcript records, not an alias
-such as `opus`.
+| Field | Tokens it prices |
+| --- | --- |
+| `input` | Input that is neither read from the cache nor written to it |
+| `cache_read` | Input read from the cache |
+| `output` | Output |
+| `cache_write` | Cache writes kept for five minutes |
+| `cache_write_long` | Cache writes kept for one hour |
+| `above_` and any of these names | The same tokens in a request over the long-context threshold of the model |
 
-Your price takes precedence over the catalog. A field you leave out, and the price of long-context requests, come from
-the catalog where it lists the model, and otherwise stay unknown: a session that wrote to the cache with no
-`cache_write` price from either side is still reported as unknown. Where the catalog has no cache-write price for
-long-context requests, your price applies to them too, so give the higher of the two where they differ.
+A model the catalog does not list needs `input`, `cache_read` and `output`, and takes no `above_` price, because only
+the catalog gives the threshold. The model can be of any vendor, but must be the full ID that the transcript records,
+not an alias such as `opus`.
+
+Your price takes precedence over the catalog, and a field you leave out comes from the catalog. A price applies only to
+the requests its name describes: `cache_write` does not price a long-context request.
 
 A budget keeps the prices it started with, because its baseline was priced at start. `extend --price` adds a model or a
-field that has no price, and refuses to change one. A cache-write price that differs from the pinned one is accepted
-where only the long-context price is missing, and applies to long-context requests alone. `status` and `budget` without
-an active budget accept `--price` too.
+field that has no price, and refuses to change one. `status` and `budget` without an active budget accept `--price` too.
 
 ## Track work
 
