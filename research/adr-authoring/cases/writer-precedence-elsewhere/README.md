@@ -20,9 +20,9 @@ items of **Precedence** for a rule outside the branch, and the edit that another
 
 ## Skill parts
 
-- `SKILL.md`: "Template" (Goals), "Rules" (**Precedence**, **Numbers freeze**, the form `owner/repo ADR-NNNN Rn`;
-  **Cite only what the reader needs**), "Local conventions" (superseding part of a record), "Consequences"
-  (**Follow-ups**), "Delivery stays out of the record" (no section tracks delivery)
+- `SKILL.md`: "Template" (Goals), "Rules" (**Precedence**; **Searchable citations**: the form
+  `owner/repo ADR-NNNN Rn`; **Cite only what the reader needs**), "Local conventions" (superseding part of a record),
+  "Consequences" (**Follow-ups**), "Delivery stays out of the record" (no section tracks delivery)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks

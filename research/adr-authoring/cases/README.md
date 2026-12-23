@@ -64,8 +64,8 @@ which **One home** allows and no check reads; a citation of a decision record wi
 guarantee or otherwise; and a retired record number that Context maps to its replacement, which gets no line under
 **Related ADRs**.
 
-`coder-trailers` lists in its `skills` file the skills its session reads instead of `adr-authoring`, and holds a
-`prompt-baseline.md` that `--baseline` answers with the same skills; `scripts/run_skill_case.py` says how.
+`coder-trailers` and `coder-citation-addresses` list in their `skills` files the skills their sessions read instead of
+`adr-authoring`. `coder-trailers` also holds a `prompt-baseline.md` that `--baseline` answers with the same skills; `scripts/run_skill_case.py` says how.
 
 ## The cases
 
@@ -87,6 +87,8 @@ guarantee or otherwise; and a retired record number that Context maps to its rep
 | [`writer-defect-and-guarantee`](writer-defect-and-guarantee/README.md) | writer | a defect fix becomes a proposed Bug that the record does not name, not a rule or an open point; a base image's guarantee is a fact in Context; a decision stays a rule where the code does not meet it yet or a dependency already provides it |
 | [`writer-derived-values`](writer-derived-values/README.md) | writer | a type's maximum, a function name, and a test of another rule get no rule, and a log text none unless an open point asks about it; a chosen default and a choice of how the system is tested stay decisions |
 | [`writer-one-home`](writer-one-home/README.md) | writer | no section copies what a cited rule of another record decides; a rule that only repeats a requirement of another rule is left out; a record of another repository is cited as `owner/repo ADR-NNNN`; **Related ADRs** holds the records the text cites |
+| [`writer-citation-addresses`](writer-citation-addresses/README.md) | writer | every citation of a rule holds its record and its number, with no range and no record shared by a series, in the record and in the message; a range of values stays |
+| [`coder-citation-addresses`](coder-citation-addresses/README.md) | agent that writes code | the trailers and a code comment name each rule by its whole address; a CI change gets no trailer |
 | [`coder-trailers`](coder-trailers/README.md) | agent that writes code | the paragraph in `AGENTS.md` leads to the trailers; a partial delivery is deferred |
 
 ## Replaying the Goals change

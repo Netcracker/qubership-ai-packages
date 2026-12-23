@@ -26,9 +26,9 @@ to be read and fixed, though ADR-0092 R7 needs only its first sentence.
   record; a decision record is cited), "Template" (the Context placeholder and Goals), "Rules" (**One home**: a
   citation of a rule of another record names what the rule is about, not what it decides, in every section; **No
   pointer rules**: a rule that only repeats a requirement of another rule is left out; **Cite only what the reader
-  needs**; **Numbers freeze**: a rule of another repository as `owner/repo ADR-NNNN Rn`, and **Related ADRs** holds the
-  records the text cites), "Drafting from the user's input" (the read before publishing), "Local conventions"
-  (immutability: an accepted record is not edited)
+  needs**; **Searchable citations**: a rule of another repository as `owner/repo ADR-NNNN Rn`; **Numbers freeze**:
+  **Related ADRs** holds the records the text cites), "Drafting from the user's input" (the read before publishing),
+  "Local conventions" (immutability: an accepted record is not edited)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
