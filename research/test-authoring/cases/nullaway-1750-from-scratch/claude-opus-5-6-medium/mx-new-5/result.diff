@@ -1,0 +1,135 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..7511b94 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1826,9 +1826,14 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
+-  @Test
+-  public void springValueFieldTest() {
+-    defaultCompilationHelper
++  /**
++   * Adds a source stub for Spring's {@code @Value} annotation.
++   *
++   * @param helper the test helper to add the stub to
++   * @return the test helper, for chaining
++   */
++  private static CompilationTestHelper addSpringValueAnnotationStub(CompilationTestHelper helper) {
++    return helper
+         .addSourceLines(
+             "Value.java",
+             """
+@@ -1842,7 +1847,32 @@ public class FrameworkTests extends NullAwayTestsBase {
+             public @interface Value {
+               String value();
+             }
+-            """)
++            """);
++  }
++
++  /**
++   * Compiles a class that has the given fields and no constructor, and checks the diagnostics
++   * against the {@code // BUG:} markers among the fields.
++   *
++   * @param fields the complete field declarations, with their {@code @Value} annotations
++   */
++  private void checkSpringValueFields(String fields) {
++    addSpringValueAnnotationStub(defaultCompilationHelper)
++        .addSourceLines(
++            "Test.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Test {
++            """,
++            fields,
++            "}")
++        .doTest();
++  }
++
++  @Test
++  public void springValueFieldTest() {
++    addSpringValueAnnotationStub(defaultCompilationHelper)
+         .addSourceLines(
+             "NegativeCases.java",
+             """
+@@ -1888,6 +1918,78 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void springValueWithNotEqualsNullIsReportedOnlyForNullBranch() {
++    checkSpringValueFields(
++        """
++          @Value("#{someBean != null ? someBean.value : 'default'}")
++          String nonNullBranches;
++          @Value("#{someBean != null ? null : 'default'}")
++          // BUG: Diagnostic contains: @NonNull field 'nullBranch' not initialized
++          String nullBranch;
++        """);
++  }
++
++  @Test
++  public void springValueWithEqualsNullIsReportedOnlyForNullBranch() {
++    checkSpringValueFields(
++        """
++          @Value("#{someBean == null ? 'default' : someBean.value}")
++          String nonNullBranches;
++          @Value("#{someBean == null ? 'default' : null}")
++          // BUG: Diagnostic contains: @NonNull field 'nullBranch' not initialized
++          String nullBranch;
++        """);
++  }
++
++  @Test
++  public void springValueWithNullNotEqualsIsReportedOnlyForNullBranch() {
++    checkSpringValueFields(
++        """
++          @Value("#{null != someBean ? someBean.value : 'default'}")
++          String nonNullBranches;
++          @Value("#{null != someBean ? null : 'default'}")
++          // BUG: Diagnostic contains: @NonNull field 'nullBranch' not initialized
++          String nullBranch;
++        """);
++  }
++
++  @Test
++  public void springValueWithNullEqualsIsReportedOnlyForNullBranch() {
++    checkSpringValueFields(
++        """
++          @Value("#{null == someBean ? 'default' : someBean.value}")
++          String nonNullBranches;
++          @Value("#{null == someBean ? 'default' : null}")
++          // BUG: Diagnostic contains: @NonNull field 'nullBranch' not initialized
++          String nullBranch;
++        """);
++  }
++
++  @Test
++  public void springValueWithUnspacedNullComparisonIsReportedOnlyForNullBranch() {
++    checkSpringValueFields(
++        """
++          @Value("#{someBean!=null?someBean.value:'default'}")
++          String nonNullBranches;
++          @Value("#{someBean!=null?null:'default'}")
++          // BUG: Diagnostic contains: @NonNull field 'nullBranch' not initialized
++          String nullBranch;
++        """);
++  }
++
++  @Test
++  public void springValueWithTwoNullComparisonsIsReportedOnlyForNullBranch() {
++    checkSpringValueFields(
++        """
++          @Value("#{someBean != null && otherBean != null ? someBean.value : 'default'}")
++          String nonNullBranches;
++          @Value("#{someBean != null && otherBean != null ? null : 'default'}")
++          // BUG: Diagnostic contains: @NonNull field 'nullBranch' not initialized
++          String nullBranch;
++        """);
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper
