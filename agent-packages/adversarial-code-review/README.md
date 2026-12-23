@@ -18,10 +18,11 @@ A review needs `git`, Python 3, and `gh` for GitHub or `glab` for GitLab, authen
 
 How a review runs:
 
-1. Collect the request, its revision, its discussions, the repository's agent rules (`AGENTS.md`, `CLAUDE.md`), what the
-   change must agree with beyond its own tests, such as a specification, a golden suite, or the implementation it
-   replaces, and, where the change links an issue or claims a benefit to users, the other open requests and issues that
-   address the same need, into a review directory that stays after the run, under
+1. Collect the request, its revision, its discussions, the repository's agent rules (`AGENTS.md`, `CLAUDE.md`, and the
+   rule files that apply to the changed paths under `.claude/rules/`, `.cursor/rules/`, and `.github/instructions/`),
+   what the change must agree with beyond its own tests, such as a specification, a golden suite, or the implementation
+   it replaces, and, where the change links an issue or claims a benefit to users, the other open requests and issues
+   that address the same need, into a review directory that stays after the run, under
    `${XDG_CACHE_HOME:-~/.cache}/adversarial-code-review/`.
 2. Recheck every earlier review thread, and every finding sent in a review body, against the current code: the `major`
    findings first, then the findings that share a root cause, one cause at a time.

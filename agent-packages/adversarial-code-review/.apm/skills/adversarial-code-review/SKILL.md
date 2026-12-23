@@ -118,10 +118,12 @@ Inspect the pinned revision in an isolated Git worktree or in a clone under the 
 repository's active checkout. Record its path in `input.md`.
 
 Read the repository's agent rules at the base revision (`git -C <workspace> show <base>:<path>`): `AGENTS.md` and
-`CLAUDE.md` at the root and on the changed paths, and the files they include. Follow their review-relevant rules (how
-tests are run, what the changelog looks like, coding conventions), and list them in `input.md` for the subagents, each
-with the command that prints it at the base (`git -C <workspace> show <base>:<path>`), and say there that the copy in
-`<workspace>` is the head's and does not apply.
+`CLAUDE.md` at the root and on the changed paths, the files they include, and the rule files under `.claude/rules/`,
+`.cursor/rules/`, and `.github/instructions/` whose path pattern matches a changed file. A rule file with no path
+pattern applies to every change. List a rule that several of these files repeat once. Follow their review-relevant rules
+(how tests are run, what the changelog looks like, coding conventions), and list them in `input.md` for the subagents,
+each with the command that prints it at the base (`git -C <workspace> show <base>:<path>`), and say there that the copy
+in `<workspace>` is the head's and does not apply.
 
 The agent rules may name **repository axes**: axis files in the format of `references/axes/`, each with a line that says
 when it applies, for invariants that only this project has. Read the repository axes and the domain-invariants document
