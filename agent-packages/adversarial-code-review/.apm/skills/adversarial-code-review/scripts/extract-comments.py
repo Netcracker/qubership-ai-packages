@@ -32,18 +32,6 @@ def git(repo, *args):
     return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=True).stdout
 
 
-def failure_reason(stderr):
-    """Return the line of stderr that states the error, or "" where stderr is blank.
-
-    That is the first line, or, where a Python traceback comes first, the first line of the last exception in it.
-    """
-    lines = stderr.decode("utf-8", "replace").strip().splitlines()
-    if lines and lines[0].startswith("Traceback "):
-        last = max(i for i, line in enumerate(lines) if line.startswith("Traceback "))
-        lines = [line for line in lines[last + 1:] if line and not line[0].isspace()] or lines
-    return lines[0] if lines else ""
-
-
 def changed_files(repo, base, spec):
     """Return (path, head blob, base path, base blob) for each path at HEAD the change adds, modifies, or renames.
 
@@ -92,9 +80,8 @@ def outline(repo, blobs):
     try:
         files = json.loads(result.stdout)["files"]
     except (ValueError, KeyError):
-        reason = failure_reason(result.stderr)
-        print(f"extract-comments: sb map exited with {result.returncode}"
-              f"{': ' + reason if reason else ''}; printing the diff instead", file=sys.stderr)
+        print(f"extract-comments: sb map exited with {result.returncode}; printing the diff instead\n"
+              f"{result.stderr.decode('utf-8', 'replace')}".strip(), file=sys.stderr)
         return None
     outlines = {}
     for f in files:

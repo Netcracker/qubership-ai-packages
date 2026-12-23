@@ -377,13 +377,13 @@ print(json.dumps(found))
         self.commit({"lib.go": "x\n"})
         out, err = self.run_script(sb="import sys\nprint('boom')\nsys.exit(3)\n", stderr=True)
         self.assertIn("## lib.go (+1)\n\nAdded: 1\n\n\n", out)
-        self.assertIn("sb map exited with 3; the map has no declarations", err)
+        self.assertEqual("code-map: sb map exited with 3; the map has no declarations\n", err)
 
-    def test_a_failed_sb_map_is_reported_with_the_last_exception_of_its_traceback(self):
+    def test_a_failed_sb_map_is_reported_with_every_line_sb_wrote_to_stderr(self):
         self.commit({"lib.go": "x\n"})
-        _, err = self.run_script(stderr=True, sb="try:\n    {}['linux']\nexcept KeyError:\n"
-                                                 "    raise RuntimeError('download failed: 404\\nFor more: x')\n")
-        self.assertIn("sb map exited with 1: RuntimeError: download failed: 404; the map has no declarations", err)
+        _, err = self.run_script(stderr=True, sb="import sys\nsys.exit('warning: old index\\nerror: index is locked')\n")
+        self.assertEqual("code-map: sb map exited with 1; the map has no declarations\n"
+                         "warning: old index\nerror: index is locked\n", err)
 
 
 if __name__ == "__main__":

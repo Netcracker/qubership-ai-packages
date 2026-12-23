@@ -398,7 +398,8 @@ class SelectionTest(ExtractCommentsTest):
                          (result.returncode, result.stdout, result.stderr))
 
 
-CRASHING_SB = """echo 'Traceback (most recent call last):
+CRASH = """sb:3: DeprecationWarning: pkgutil is deprecated
+Traceback (most recent call last):
   File "sb", line 5, in fetch
 KeyError: linux-x86_64
 
@@ -407,8 +408,7 @@ During handling of the above exception, another exception occurred:
 Traceback (most recent call last):
   File "sb", line 10, in <module>
 RuntimeError: download failed: 404
-For more information check: https://example.com/404' >&2
-exit 1
+For more information check: https://example.com/404
 """
 
 
@@ -426,20 +426,19 @@ class FallbackTest(ExtractCommentsTest):
                           " sb is the CLI of ast-bro: https://github.com/aeroxy/ast-bro\n"),
                          (result.returncode, result.stdout, result.stderr))
 
-    def test_when_sb_fails_the_whole_diff_is_printed_with_its_reason(self):
+    def test_when_sb_fails_the_whole_diff_is_printed_with_the_error_sb_wrote(self):
         self.commit({"b/Example.java": EXAMPLE_JAVA})
         result = self.run_script(env=self.path_with("echo 'error: index is locked' >&2\nexit 3\n"))
         self.assertEqual((0, self.git("diff", self.base + "...HEAD"),
-                          "extract-comments: sb map exited with 3: error: index is locked;"
-                          " printing the diff instead\n"),
+                          "extract-comments: sb map exited with 3; printing the diff instead\n"
+                          "error: index is locked\n"),
                          (result.returncode, result.stdout, result.stderr))
 
-    def test_when_sb_fails_with_a_traceback_the_last_exception_is_the_reason(self):
+    def test_when_sb_crashes_every_line_it_wrote_to_stderr_is_printed(self):
         self.commit({"b/Example.java": EXAMPLE_JAVA})
-        result = self.run_script(env=self.path_with(CRASHING_SB))
+        result = self.run_script(env=self.path_with(f"echo '{CRASH}' >&2\nexit 1\n"))
         self.assertEqual((0, self.git("diff", self.base + "...HEAD"),
-                          "extract-comments: sb map exited with 1: RuntimeError: download failed: 404;"
-                          " printing the diff instead\n"),
+                          "extract-comments: sb map exited with 1; printing the diff instead\n" + CRASH),
                          (result.returncode, result.stdout, result.stderr))
 
 

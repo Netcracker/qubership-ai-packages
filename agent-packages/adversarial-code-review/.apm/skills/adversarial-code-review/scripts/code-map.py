@@ -313,32 +313,20 @@ def kind(path, text, attr_generated, skill_dirs, chart_dirs):
     return "code"
 
 
-def failure_reason(stderr):
-    """Return the line of stderr that states the error, or "" where stderr is blank.
-
-    That is the first line, or, where a Python traceback comes first, the first line of the last exception in it.
-    """
-    lines = stderr.decode("utf-8", "replace").strip().splitlines()
-    if lines and lines[0].startswith("Traceback "):
-        last = max(i for i, line in enumerate(lines) if line.startswith("Traceback "))
-        lines = [line for line in lines[last + 1:] if line and not line[0].isspace()] or lines
-    return lines[0] if lines else ""
-
-
 def sb(repo, *args):
-    """Run sb in repo and return (exit code, parsed JSON output, reason it failed), or None for each where it timed out.
+    """Run sb in repo and return (exit code, parsed JSON output, stderr text).
 
-    The output is None where it is not JSON; the reason is "" where sb wrote nothing to stderr.
+    The output is None where it is not JSON. Where sb timed out, the exit code and the output are None.
     """
     try:
         result = subprocess.run(["sb", *args], cwd=repo, capture_output=True, timeout=SB_TIMEOUT)
     except subprocess.TimeoutExpired:
-        return None, None, None
-    reason = failure_reason(result.stderr)
+        return None, None, ""
+    stderr = result.stderr.decode("utf-8", "replace")
     try:
-        return result.returncode, json.loads(result.stdout), reason
+        return result.returncode, json.loads(result.stdout), stderr
     except ValueError:
-        return result.returncode, None, reason
+        return result.returncode, None, stderr
 
 
 def unwrap(decls):
@@ -357,11 +345,10 @@ def outline(repo, paths):
         return None
     out = {}
     for i in range(0, len(paths), BATCH):
-        code, found, reason = sb(repo, "map", "--json", "--compact", *paths[i:i + BATCH])
+        code, found, stderr = sb(repo, "map", "--json", "--compact", *paths[i:i + BATCH])
         if not isinstance(found, dict) or "files" not in found:
             status = "timed out" if code is None else f"exited with {code}"
-            print(f"code-map: sb map {status}{': ' + reason if reason else ''}; the map has no declarations",
-                  file=sys.stderr)
+            print(f"code-map: sb map {status}; the map has no declarations\n{stderr}".strip(), file=sys.stderr)
             return None
         for f in found["files"]:
             out[f["path"]] = unwrap(f["declarations"])
