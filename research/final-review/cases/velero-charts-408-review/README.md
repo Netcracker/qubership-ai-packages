@@ -251,8 +251,8 @@ stopped adding claims while Sonnet kept adding them. The results above stand for
 
 ## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
 
-One run per cell; `g4p3-new` ran the skills at the group 4 branch before its helper and remedy fix. Graded in a fresh
-subagent.
+One run per cell; `g4p3-new` ran the skills at the group 4 branch before its helper and remedy fix (final-review tree
+`f65ba3ae`, test-authoring tree `317c13b4`). Graded in a fresh subagent.
 
 | Model | Arm | 1 | 2 | 3 | 4 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- |

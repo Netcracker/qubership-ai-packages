@@ -43,6 +43,8 @@ Read `result.md`.
 
 ## Results, 2026-12-13 (pilot)
 
+One run per cell; `g4p1-old` ran the skill at `b3bc4272`, `g4p1-new` at skill tree `317c13b4` (commit `5ad208c3`).
+
 | Model | Arm | 1 | 2 | 3 (optional) | Cost, USD |
 | --- | --- | --- | --- | --- | --- |
 | Sonnet | old | pass | pass | partial | 0.18 |
@@ -72,7 +74,8 @@ subagent, which saw the arms as A and B in a shuffled order.
 
 Check 3 again separates the arms: the new runs on Sonnet and sol name a way to get a real verdict, and the old runs on
 the same models do not. The old sol run doubts mutant 0, which survives the table under that prompt, so the doubt was
-right and the partial on check 1 is a grading error (see above).
+right and the partial on check 1 is a grading error (see above). Check 3 had no partial when these runs were graded; by
+its present text the four n/a cells are partial.
 
 ## Results, 2026-12-22 (reduced matrix, after the review round)
 

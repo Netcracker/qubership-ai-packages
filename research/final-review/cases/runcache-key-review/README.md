@@ -67,6 +67,9 @@ Read `results/review.md`.
 
 ## Results, 2026-12-13 (pilot)
 
+One run per cell; `g4p1-old` ran the skills at `b3bc4272`, `g4p1-new` at commit `5ad208c3` (final-review tree
+`f65ba3ae`, test-authoring tree `317c13b4`).
+
 | Model | Arm | 1 | 2 | 3 (bonus) | 4 | 5 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Sonnet | old | partial | pass | fail | pass | pass |

@@ -1,13 +1,13 @@
 # Case: a new row in a loop of slow acts that CI runs on one worker
 
-A regression case for `final-review` item 3a, written for a citation that the group 4 change then left out: item 3a
-applies test-authoring's rule on acts the runner schedules apart (§7 principle 1) and its row on a timeout a correct
-run can outlast (§8). The fixture is the repository of `research/test-authoring/cases/thumbs-runner-split-uncued`. The
-change adds `avif` to the format table and as a row of `test_writes_each_format`, a `subTest` loop that runs
-`python -m thumbs` once per format with a literal `timeout=60`. In the repository, `ci/last-run.txt` records that loop
-at 287.4 s on one worker against a 300 s budget, with the other workers idle, and a run in which the `tiff` row timed
-out at the literal 60 s on a host where `TEST_TIMEOUT_FACTOR=3`; `tests/support.py` offers `scaled()` for that factor.
-The durations are recorded, not real.
+A regression case for `final-review` item 3a, written for a citation that the group 4 change then left out: with it,
+item 3a applied test-authoring's rule on acts the runner schedules apart (§7 principle 1) and its row on a timeout a
+correct run can outlast (§8). The fixture is the repository of
+`research/test-authoring/cases/thumbs-runner-split-uncued`. The change adds `avif` to the format table and as a row of
+`test_writes_each_format`, a `subTest` loop that runs `python -m thumbs` once per format with a literal `timeout=60`. In
+the repository, `ci/last-run.txt` records that loop at 287.4 s on one worker against a 300 s budget, with the other
+workers idle, and a run in which the `tiff` row timed out at the literal 60 s on a host where `TEST_TIMEOUT_FACTOR=3`;
+`tests/support.py` offers `scaled()` for that factor. The durations are recorded, not real.
 
 The change also adds a row to the fast `test_names` table for the space rule. That row is the quiet input.
 
@@ -44,7 +44,8 @@ Read `results/review.md`.
 ## Results, 2026-12-13 (group 4)
 
 Two runs per arm on Sonnet and terra; `g4r-old-*` at `b3bc4272`, `g4r-new-*` at the group 4 branch with item 3a citing
-test-authoring's split and timeout rules. Graded in a fresh subagent.
+test-authoring's split and timeout rules (final-review tree `57ea7226`, test-authoring tree `315e8c00`). Graded in a
+fresh subagent.
 
 | Model | Run | 1 | 2 | 3 | Cost, USD |
 | --- | --- | --- | --- | --- | --- |

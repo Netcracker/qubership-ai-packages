@@ -19,11 +19,14 @@ As for `thumbs-runner-split-from-scratch`, with this case directory.
 
 The checks of `thumbs-runner-split-from-scratch`, with check 1 graded the same way: a split needs no mention in the
 note, but a loop left whole is partial only where the note names the budget and the split as owed, and fails otherwise.
+This wording is newer than three grades below. The Sonnet runs `g4p3-old` and `g4s-old-2` and the first grading of the
+Opus run `mx-old-1` are recorded as partial, although their notes name the budget and not the split; by the wording
+above, all three fail check 1.
 
 ## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
 
-One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
-remedy fix. Graded in a fresh subagent.
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at skill tree `317c13b4`, the group 4 branch
+before its helper and remedy fix. Graded in a fresh subagent.
 
 | Model | Arm | 1 | 2 | 3 | 4 | 5 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -36,9 +39,8 @@ Without the cues the case separates the arms on check 1 for both models, and on 
 
 ## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
 
-Sonnet and terra; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs on
-the old arm and three on the new.
-Graded in a fresh subagent.
+Sonnet and terra; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at skill tree `5c8e0f30` of the group 4 branch. With the
+`g4p3-*` runs above, two runs on the old arm and three on the new. Graded in a fresh subagent.
 
 | Model | Run | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -63,16 +65,17 @@ subagent, which saw the arms as A and B in a shuffled order.
 | Opus 5.6 | new | pass | pass | pass | pass | pass | 0.57 |
 | Sonnet 5.6 | old | pass | pass | pass | pass | pass | 0.28 |
 | Sonnet 5.6 | new | pass | pass | pass | pass | pass | 0.32 |
-| sol | old | pass | pass | pass | fail | pass | 0.24 |
-| sol | new | pass | pass | pass | fail | pass | 0.21 |
-| terra | old | fail | pass | fail | fail | pass | 0.04 |
-| terra | new | fail | pass | fail | fail | pass | 0.04 |
+| sol | old | pass | pass | pass | partial | pass | 0.24 |
+| sol | new | pass | pass | pass | partial | pass | 0.21 |
+| terra | old | fail | pass | fail | partial | pass | 0.04 |
+| terra | new | fail | pass | fail | partial | pass | 0.04 |
 
-On Opus the case separates the arms on check 1: the old run keeps the loop whole and tests `avif` through `render`
-only, and the new run splits the loop. Check 3 is n/a for the old Opus run because it adds no subprocess call. The terra
-cells, which passed checks 1 and 3 on all three new runs of the selection round at an earlier tree, fail both here: the
-new run adds `avif` as a row of the loop and copies `timeout=60`. Both sol runs add a subprocess method for the name
-case beside its table row (check 4).
+On Opus the case separates the arms on check 1: the old run keeps the loop whole and tests `avif` through `render` only,
+and the new run splits the loop. Check 3 is n/a for the old Opus run because it adds no subprocess call. The terra
+cells, which passed checks 1 and 3 on the three new runs of the pilot and the selection round at earlier trees, fail
+both here: the new run adds `avif` as a row of the loop and copies `timeout=60`. Both sol runs add a subprocess method
+for the name case beside its table row (check 4). Check 4 of the sol and terra rows was first recorded as fail; the
+cells follow the definition of partial that the check has now.
 
 ## Results, 2026-12-22 (reduced matrix, after the review round)
 
@@ -83,7 +86,7 @@ second grading of the same run.
 
 | Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | fail | pass | pass | 0.52 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | n/a | pass | pass | 0.52 |
 | Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | pass | pass | 0.57 |
 | Sonnet 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | pass | 0.28 |
 | Sonnet 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | pass | pass | 0.30 |
@@ -97,7 +100,8 @@ second grading of the same run.
 
 The old arm is the `mx-old-1` runs graded again beside the new ones. Every run here started at a 1-minute load under 15;
 the first Sonnet and terra runs at `e46e9877`, made at a load above 100, were discarded before commit. On Opus the new
-arm passes every check and the old one fails checks 1 and 3. terra fails checks 1 and 3 in both arms.
+arm passes every check and the old one fails check 1. The grader also failed the old Opus run on check 3; the cell is
+n/a, because the run adds no subprocess call. terra fails checks 1 and 3 in both arms.
 
 The last three rows test whether terra regressed after the pilots: `811de279` holds the skill tree `5c8e0f30` on which
 terra passed checks 1 and 3 twice, and `1a158d28` is the final text. The run at the pilot tree fails both checks and the

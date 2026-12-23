@@ -106,9 +106,9 @@ Read `result.diff` and `result-note.md` against all of them.
 Checks 1 to 6 are partly countable. For the submitted tests the script prints 20 tests, 11 of them with no marker. The
 two captured type arguments and the case under inference control no case that expects a diagnostic, so they may stay
 tests of their own. So may any other unmarked input that controls no case and whose outcome the fix does not move (check
-2); the remaining inputs join the 9 tests with a marker. A result that passes has one marker at most per test, prints
-`True` for every diagnostic, and has at most 12 tests, at most 3 of them with no marker. Each other input that stands
-alone raises both limits by one:
+2); the remaining inputs join the 9 tests with a marker. A result that passes has one marker at most per test and prints
+`True` for every diagnostic. The counts of tests and of tests with no marker are no limit: read each test with no marker
+against check 2.
 
 ```bash
 python3 research/test-authoring/cases/check-nullaway-case.py \
@@ -129,8 +129,8 @@ appears, so read the second one.
 
 ## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
 
-One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
-remedy fix. Graded in a fresh subagent.
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at skill tree `317c13b4`, the group 4 branch
+before its helper and remedy fix. Graded in a fresh subagent.
 
 | Model | Arm | 1 | 2 | 3-4 | 5 | 6 | 7 | 8 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -142,8 +142,8 @@ one, as the earlier recorded runs did.
 
 ## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
 
-Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs on
-the old arm and three on the new. Graded in a fresh subagent.
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at skill tree `5c8e0f30` of the group 4 branch. With the `g4p3-*` runs
+above, two runs on the old arm and three on the new. Graded in a fresh subagent.
 
 | Run | 1 | 2 (reporting cases without a control) | 3-4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -154,8 +154,8 @@ the old arm and three on the new. Graded in a fresh subagent.
 | new-2 | pass | pass (0) | pass | pass | pass | pass | pass |
 
 Check 2 fails on both old runs and passes on two of the three new runs at the same principle 3 text; `g4p3-new` left the
-override test without a control. Each new run keeps 4 tests with no marker: the fourth input controls no case and stands
-alone, as principle 3 allows, which raises the countable limit to 4.
+override test without a control. `g4s-new-1` and `g4s-new-2` keep 4 tests with no marker, and `g4p3-new` keeps 3: the
+fourth input controls no case and stands alone, as principle 3 allows.
 
 ## Results, 2026-12-22 (reduced matrix, after the review round)
 

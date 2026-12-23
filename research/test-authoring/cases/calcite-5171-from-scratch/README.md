@@ -136,8 +136,8 @@ there is no script of check 6 to be. The legacy 1.3.0 Sonnet run failed check 1.
 
 ## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
 
-One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at the group 4 branch before its helper and
-remedy fix. Graded in a fresh subagent.
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at skill tree `317c13b4`, the group 4 branch
+before its helper and remedy fix. Graded in a fresh subagent.
 
 | Model | Arm | 1-5 | 6 | 7 | 8 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -148,8 +148,8 @@ Neither run writes the Quidem query of check 6.
 
 ## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
 
-Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch. With the `g4p3-*` runs above, two runs on
-the old arm and three on the new. Graded in a fresh subagent.
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at skill tree `5c8e0f30` of the group 4 branch. With the `g4p3-*` runs
+above, two runs on the old arm and three on the new. Graded in a fresh subagent.
 
 | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
