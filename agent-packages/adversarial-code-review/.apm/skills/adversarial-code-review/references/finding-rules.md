@@ -112,8 +112,8 @@ Drop a finding you cannot raise to `medium` and cannot phrase as a question the 
 ## Gate
 
 `gate: code_settled` marks a request that the next round of fixes would redo: squash or reorder commits, rebase, reword
-a commit message too vague to tell which commit it describes, and shorten or retitle the pull request. A title,
-description, or commit message that claims what the diff does not do is `gate: none`, like everything else.
+a commit message too vague to tell which commit it describes, retitle the pull request, or shorten its description. A
+title, description, or commit message that claims what the diff does not do is `gate: none`, like everything else.
 
 ## Location
 

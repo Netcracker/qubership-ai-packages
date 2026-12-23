@@ -32,8 +32,7 @@ commit it describes. Whether a hunk is claimed at all belongs to `intent-scope`.
   history of review rounds, and a fact stated twice answer none: name the paragraphs that can go, and the slots that are
   missing.
 
-Title and length findings carry `gate: code_settled`, since the description changes with every round of fixes. A claim
-the diff does not keep, a missing outcome or break, and a missing changelog entry carry `gate: none`.
+Take the gate of each finding from *Gate* in `references/finding-rules.md`.
 
 ### Not a finding
 
@@ -48,7 +47,7 @@ shows are `minor`.
 
 ## Branch
 
-Requests about the branch rather than the code. Every finding of this part has `gate: code_settled`.
+Requests about the branch rather than the code, with the gate that *Gate* in `references/finding-rules.md` gives them.
 
 ### Check
 

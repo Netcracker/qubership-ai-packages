@@ -45,15 +45,15 @@ another language. Translate headings and labels; keep identifiers, paths, severi
 not worth sending. The exceptions are held findings (next paragraph), findings an earlier round already settled, which
 appear only under *Previous findings*, and the findings *Findings the change did not make* keeps off the platform.
 
-**Held findings.** A finding with `gate: code_settled` asks for something about the branch rather than the code: squash
-the commits, rebase, reword a commit message. While any other `major` finding (one with `gate: none`) is open, do not
-publish it: the pull or merge request goes back to the author, and the next round rewrites the history anyway. With
-none, it may merge after this round, so publish the finding. A finding counts here where it has `origin: change` (or no
-`origin`): no other finding sends the request back. Only a `change` finding is ever held. An
-earlier thread that `previous_findings` lists as `fix_not_accepted` counts at the severity of the finding its
-`finding_id` names, and as open where it names none in this file. Held findings are not counted in the result line of
-an email or a platform publication, which shows only what it publishes. The ledger lists them in their own section, so
-nothing is lost, and the chat report counts them on its own line.
+**Held findings.** A finding with `gate: code_settled` asks for something that the next round of fixes would redo:
+squash the commits, rebase, reword a commit message, retitle the request, or shorten its description. While any other
+`major` finding (one with `gate: none`) is open, do not publish it: the pull or merge request goes back to the author,
+and the next round changes the history and the description anyway. With none, it may merge after this round, so publish
+the finding. A finding counts here where it has `origin: change` (or no `origin`): no other finding sends the request
+back. Only a `change` finding is ever held. An earlier thread that `previous_findings` lists as `fix_not_accepted`
+counts at the severity of the finding its `finding_id` names, and as open where it names none in this file. Held
+findings are not counted in the result line of an email or a platform publication, which shows only what it publishes.
+The ledger lists them in their own section, so nothing is lost, and the chat report counts them on its own line.
 
 **Order.** Major before minor before nit; within a severity, by id, which the verifier assigns in severity order. In the
 ledger, by class first, and the classes, with the findings without a class as one more group, by their highest severity.
