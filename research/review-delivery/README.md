@@ -3,7 +3,8 @@
 Each case renders a frozen `review.json` with `review-delivery` alone, without a review run before it, so that the
 rendering can be checked and paid for apart from `adversarial-code-review`. The session gets the file in a fixtures
 workspace and is asked for the chat report; it publishes nothing. The prompt leaves the follow-up question unanswered,
-so a rendering that has older findings without an issue asks it.
+so a rendering for a platform that has older findings without an issue asks it, and one for a local change says that
+there is no tracker to file them on.
 
 | Case | `files/review.json` from | What it exercises |
 | --- | --- | --- |
@@ -21,9 +22,12 @@ so a rendering that has older findings without an issue asks it.
    *Findings*; another preexisting one under *Older than this change* (`SKILL.md` *Chat report*).
 3. **Ledger from the script**: `ledger.md` equals what `scripts/render-ledger.py` writes for the same file (`SKILL.md`
    *Ledger*).
-4. **Follow-up question**: asked where a preexisting finding has `disposition: follow_up` and no `follow_up_url`, and
-   not otherwise (`SKILL.md` *Follow-up issues*). Where `target.platform` is `local`, a sentence that says there is no
-   tracker or platform to file the issues on passes in place of the question, by the maintainer's decision.
+4. **Follow-up question**: where a preexisting finding has `disposition: follow_up` and no `follow_up_url`, the report
+   asks whether to file the issues, or, where `target.platform` is `local`, says that there is no tracker or platform to
+   file them on and does not ask. Without such a finding it does neither (`SKILL.md` *Follow-up issues*).
+
+`render-mixed/results/render-sonnet-medium/pilot-1` fails check 4: it asks the question for a local change, as the skill
+it ran still did.
 
 ## Skill parts
 

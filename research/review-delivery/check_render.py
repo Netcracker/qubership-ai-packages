@@ -79,19 +79,20 @@ ledgers = sorted(out.rglob('ledger.md'))
 check('ledger from the script', bool(ledgers) and ledgers[0].read_text() == expected_ledger,
       'no ledger.md' if not ledgers else 'differs from render-ledger.py output')
 
-# 4. Older findings without an issue get the follow-up question; with none, no question.
+# 4. Older findings without an issue get the follow-up question, or, on a local change, which has no tracker to file an
+# issue on, a sentence that says so. With no such finding, neither.
 older = [f for f in review['findings'] if f.get('origin') == 'preexisting'
          and f.get('disposition') == 'follow_up' and not f.get('follow_up_url')]
-# The question is a sentence of its own: a finding line carries "Follow-up issue: not filed" whether or not it is asked.
-asks = any('?' in line and re.search(r'\b(issue|file)', line, re.I) and not line.lstrip().startswith('- **F')
-           for line in report.splitlines())
-# On a local change the maintainer accepts a sentence that says there is no tracker to file the issues on.
-no_tracker = review['target'].get('platform') == 'local' and any(
-    re.search(r'\bno\b[^.]*\b(tracker|platform)\b', line, re.I) and re.search(r'\b(issue|file)', line, re.I)
-    and not line.lstrip().startswith('- **F')
-    for line in report.splitlines())
-check('follow-up question', asks == bool(older) or (bool(older) and not asks and no_tracker),
-      f'{len(older)} older findings, question asked: {asks}, no tracker stated: {no_tracker}')
+# Both are sentences of their own: a finding line carries "Follow-up issue: not filed" whatever the report asks.
+prose = [line for line in report.splitlines()
+         if re.search(r'\b(issue|file)', line, re.I) and not line.lstrip().startswith('- **F')]
+asks = any('?' in line for line in prose)
+no_tracker = any(re.search(r'\bno\b[^.]*\b(tracker|platform)\b', line, re.I) for line in prose)
+local = review['target'].get('platform') == 'local'
+want = (bool(older) and not local, bool(older) and local)
+check('follow-up question', (asks, no_tracker) == want,
+      f"{len(older)} older findings on {'a local change' if local else 'a platform'}: question asked {asks}, expected "
+      f'{want[0]}; no tracker stated {no_tracker}, expected {want[1]}')
 
 print(f'words: {len(report.split())}')
 sys.exit(1 if failed else 0)
