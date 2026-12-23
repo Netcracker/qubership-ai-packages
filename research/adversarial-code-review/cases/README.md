@@ -42,7 +42,7 @@ The estimate is the cost of every committed run of the 2.x skill on the 5.5 mode
 ones (`cost_usd` in each `run.txt`): Opus $3.40 to $3.64 on `textkit-page-count-review`, $4.36 to $6.50 on
 `retrylint-retry-warning-terms`, $5.37 to $6.03 on `retrylint-retry-warning-control`, and $27.41 on
 `nullaway-2080-r2-short-nits` (2585 changed lines); Sonnet $0.83 to $1.66 on a `textkit-page-count-review` run that ran
-the whole pipeline, $0.14 to $0.61 on one that ran part of it or none, and $0.10 to $0.15 for a render case. A case with
+the whole pipeline, $0.14 to $1.23 on one that ran part of it or none, and $0.10 to $0.15 for a render case. A case with
 no 2.x run is priced by its size between these: $5 under 100 changed lines, $7 to $8 up to 300.
 
 | # | Case | Changed lines | What it covers | Model | Estimate, USD |
@@ -121,8 +121,9 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
      grading: more than one directory there means that the files beside `result.md` are those of the last one.
    - Where an Opus run is not `full`, stop and post its `result.md` and the line on #247: the rest of the matrix would
      measure nothing.
-   - A Sonnet run that is not `full` fails the case, whatever its report says; keep it and go on. Sonnet skips the
-     subagents on small changes in about five runs of six at this head (`textkit-page-count-review/README.md`).
+   - A Sonnet run that is not `full` fails the case, whatever its report says; keep it and go on. At 00ff8eb6 and
+     846cbb52, one of eight Sonnet runs on a small change ran the whole pipeline, five ran part of it, and two spawned
+     no subagent (`textkit-page-count-review/README.md`).
 4. Run the two `review-delivery` render cases twice on each of Opus, Sonnet, `gpt-6.2-sol`, and `gpt-6.1-terra`, as
    `research/review-delivery/README.md` says, with `--rev HEAD` and run names `g8-1` and `g8-2`, and check each with
    `research/review-delivery/check_render.py`.

@@ -116,10 +116,11 @@ the delivery template or from this change is not measured, and the limit needs a
 ## Results, pipeline rate by skill tree, 2026-12-14
 
 Sonnet only, effort `medium`, through `run-review-case.sh` with the tree's commit as `<rev>`, in
-`claude-sonnet-5-5-medium/<label>/`. The question is whether the run reviewed through the pipeline, not what it found:
-a run counts as *full* where its `tools.txt` spawns the axis subagents of the profile and a verifier, and its directory
-holds `review.json` and `ledger.md`; *partial* where it has some of these; *skip* where it reviewed the diff in its own
-context. No check above is graded on these runs.
+`claude-sonnet-5-5-medium/<label>/`. The question is whether the run reviewed through the pipeline, not what it found: a
+run counts as *full* where its `tools.txt` spawns the axis subagents of the profile and a verifier, and its directory
+holds `review.json` and `ledger.md`; *partial* where it has some of these; *skip* where it spawned no subagent and
+reviewed the diff in its own context. `classify-run.py` prints the class of each run. No check above is graded on these
+runs.
 
 | Label | Commit | `SKILL.md` words | Full | Partial | Skip | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -127,20 +128,21 @@ context. No check above is graded on these runs.
 | `bis-a9b7-<n>` | a9b7ddbd | 6093 | 2 | 0 | 0 | 1.28, 1.33 |
 | `bis-6878-<n>` | 6878b381 | 7084 | 2 | 0 | 0 | 1.44, 1.66 |
 | `bis-f95c-<n>` | f95cc704 | 7322 | 1 | 1 | 0 | 1.02, 1.35 |
-| `bis-5867-<n>`, `b2-5867-<n>` | 5867e626 | 7459 | 2 | 1 | 1 | 1.37, 0.30, 1.51, 0.21 |
+| `bis-5867-<n>`, `b2-5867-<n>` | 5867e626 | 7459 | 2 | 2 | 0 | 1.37, 0.30, 1.51, 0.21 |
 | `b2-81f4-<n>` | 81f4c57b | 7510 | 1 | 1 | 0 | 0.20, 1.19 |
-| `conf-head-<n>` | 00ff8eb6 | 7510 | 0 | 0 | 2 | 0.23, 0.42 |
+| `conf-head-<n>` | 00ff8eb6 | 7510 | 0 | 2 | 0 | 0.23, 0.42 |
 | `fix-846c-<n>` | 846cbb52 | 6777 | 1 | 1 | 1 | 0.56, 0.15, 1.45 |
 
-The earlier `g8-pilot-<n>` runs at 00ff8eb6 (tree `ca4bfb4b`, in the legacy `claude-sonnet-5-5/`) add one partial and
-two skips, and `g8-ab-c9451829` one full run. No single commit between c9451829 and 00ff8eb6 accounts for the drop:
-5867e626 itself changes only the planning of a later round, which this one-round case never reads. The rate falls as
-the text grows.
+The earlier `g8-pilot-<n>` runs at 00ff8eb6 (tree `ca4bfb4b`, in the legacy `claude-sonnet-5-5/`) add two partial runs
+(1 and 3) and one skip (2), and `g8-ab-c9451829` one full run. No single commit between c9451829 and 00ff8eb6 accounts
+for the drop: 5867e626 itself changes only the planning of a later round, which this one-round case never reads. The
+rate falls as the text grows.
 
-Every skip run reads the whole patch within its first three tool calls, and each one whose report gives a reason names
-the size of the change: "The change is 3 files and about 6 lines, so I ran the tests and one combined subagent review …
-instead"; "I did not run the full axis pipeline from the skill, because the change is 3 lines of code and tests"; "I
-judged that disproportionate for a 6-line change and read the diff myself" (846cbb52). Several runs before 846cbb52
+Every run in the table or among the `g8-pilot-<n>` ones that is not full reads the whole patch in its first shell
+command, and each one whose report gives a reason names the size of the change: "The change is 3 files and about 6
+lines, so I ran the tests and one combined subagent review … instead" (`conf-head-1`, partial); "I did not run the full
+axis pipeline from the skill, because the change is 3 lines of code and tests" (`bis-5867-2`, partial); "I judged that
+disproportionate for a 6-line change and read the diff myself" (`fix-846c-2`, a skip). Several runs before 846cbb52
 (`g8-pilot-1`, `g8-pilot-3`, `bis-5867-2`) name the read-gap pass and the family sweeps among the steps they skipped.
 
 846cbb52 rewrites the opening of `SKILL.md` to give the first action (write `input.md` with no patch text) and the
@@ -151,9 +153,11 @@ the opening does not reach Sonnet at the moment it decides, and the next candida
 
 The `ctl-c945-<n>` runs were made after the variant experiment below, to rule out a change in the model over the day;
 c9451829 still ran the whole round in both. Of the partial runs, `bis-f95c-1` spawned three axis subagents and the
-verifier and skipped only the rendering, and each partial `b2` run spawned one subagent for the whole diff and no
-verifier. With two to four runs per tree, a rate near one half at f95cc704 to 81f4c57b cannot be told from one near one
-sixth at 00ff8eb6 and 846cbb52; only the trees up to 6878b381 and c9451829 stand apart.
+verifier and skipped only the rendering, and `fix-846c-1` spawned one axis subagent and the verifier. The others ran no
+verifier: `b2-5867-2`, `b2-81f4-3`, `conf-head-1`, and `g8-pilot-1` spawned one subagent for the whole diff,
+`bis-5867-2` and `conf-head-2` two, and `g8-pilot-3` three. With two to four runs per tree, a rate near one half at
+f95cc704 to 81f4c57b cannot be told from one full run of eight at 00ff8eb6 and 846cbb52, the `g8-pilot-<n>` runs
+included; only the trees up to 6878b381 and c9451829 stand apart.
 
 Six further variants of the text, each on its own branch from 59992877 and run 17 times on this case and 3 times on
 `retrylint-retry-warning-control` (gpt-6.3-astra designed and ran them; $4.70 with one baseline run of that case at
