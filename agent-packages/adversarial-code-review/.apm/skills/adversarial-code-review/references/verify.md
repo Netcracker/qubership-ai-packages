@@ -137,7 +137,8 @@ files:
 >    property, where the sweep wrote one. Write the site table, as you checked it, to the entry's `site_verdicts`: one
 >    row per site with its symbol, `path:line`, verdict, and the id of the finding that reports a wrong site, as step 5
 >    assigns it.
-> 5. Give each new finding its id by the id rule of the verifier's brief; this round's `review.json` there is
+> 5. Give each new finding its id by the id rule of the verifier's brief, and set the `finding_id` of each
+>    `previous_findings` entry that a finding continues by its rule on that field; this round's `review.json` there is
 >    `<work>/review-verified.json`.
 >
 > Write `<work>/review.json` by `<schema>`: `<work>/review-verified.json` with these changes. Reply with the findings

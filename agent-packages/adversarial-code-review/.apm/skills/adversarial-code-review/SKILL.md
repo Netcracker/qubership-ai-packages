@@ -477,7 +477,7 @@ read-gap pass. For tests, where *Measure the changed lines* ran a coverage or mu
 changed lines that no test checks; where it ran none, nothing does, and the tests `reason` says so.
 
 When the read-gap shards reply or fail, run `unread.py` again as above; where no wave ran, its first count stands.
-Append to the `reason` that *Plan the subagents* gave each shardable axis that applies its lines left unread and only
+Append to the `reason` that *Plan the subagents* gave each shardable axis that ran its lines left unread and only
 scanned after the pass, as counts and a share, and a pointer to `shards/unread.md`: "not read: 568 of 25732 lines (2%),
 scanned only: 0, shards/unread.md". An axis the pass did not cover says why: "not in the read-gap pass", "profile low",
 "read-gap cap reached", or "under the 200-line minimum of profile medium".
