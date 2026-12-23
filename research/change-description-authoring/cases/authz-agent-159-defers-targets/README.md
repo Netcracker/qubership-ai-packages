@@ -44,11 +44,12 @@ owes.
 
 ## Results
 
-Runs of 2026-12-23 on tree `07639bc5`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
-by reading; the results are in `<model>-<effort>/`. The case ran again because §2 now asks every entry of a trailer to
-name its record: `ADR-0091 R6; ADR-0091 R8; ADR-0091 R10`. All eight results write all twenty rules in that form in the
-commit and in the description, and pass all seven checks. The marker for check 2 fails Sol r1, which passes by reading:
-"There is no PR or issue for that work yet."
+Runs of 2026-12-23 on tree `110fd660`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
+by reading; the results are in `<model>-<effort>/`. The case ran again because every entry of a trailer now names its
+record, and §5 *Identifiers* states the form: `ADR-0091 R6; ADR-0091 R8; ADR-0091 R10`. All eight results write all
+twenty rules in that form in the commit and in the description, and pass all seven checks, as they did on tree
+`07639bc5`, which stated the form in §2. The marker for check 2 fails Sol r2, which passes by reading: "The integration
+change has neither an issue nor a pull request yet."
 
 Runs of 2026-11-10 on tree `6eb5690b`, graded by reading; both models at the default effort. All four results pass all
 seven checks: the description and the commit end with both trailers, `Defers:` names ADR-0094 R20 to #175 and ADR-0092

@@ -3,26 +3,24 @@
 ### Commit message
 
 ````text
-feat(state): change a parcel's state only through scans
+feat(state)!: move parcels between five states by scan
 
-A parcel's state is a column that any caller can set to any text, so
-nothing limits which states a parcel has or how it moves between them.
+Any caller can set the state column of a parcel to any text, so nothing
+limits which states a parcel takes or how it moves between them.
 
-Replace the column with nextState(parcel, scan). It applies scans by the
-time of the scanner, because scans can arrive out of order.
+Replace the column with nextState(parcel, scan) in src/state/next.ts.
+It applies the scans of one parcel in the order of the scanner's time,
+not of their arrival.
 
 User-visible changes.
-Code that set a parcel's state directly can no longer do so and has to pass a scan to nextState(parcel, scan).
+A caller can no longer set a parcel's state to any text; pass the scan to nextState(parcel, scan) instead.
 A parcel has exactly one state: accepted, sorted, out, delivered, or returned.
-A depot scan moves a parcel from accepted to sorted.
-A driver scan moves a parcel from sorted to out.
+A scan at a depot moves a parcel from accepted to sorted.
+A scan by a driver moves a parcel from sorted to out.
 A signature moves a parcel from out to delivered.
 A third failed delivery moves a parcel from out to returned.
 A scan that fits none of these moves leaves the state as it is and is logged with the parcel.
 A scan older than the last applied one is kept in the history and changes no state.
-
-Not changed.
-A parcel that becomes delivered or returned sends its recipient no message.
 
 Implements: ADR-0005 R1; ADR-0005 R2; ADR-0005 R3; ADR-0005 R4; ADR-0005 R5; ADR-0005 R6; ADR-0008 R1; ADR-0008 R2
 Defers: ADR-0005 R7 to #31
@@ -32,13 +30,15 @@ Defers: ADR-0005 R7 to #31
 
 ````markdown
 **Breaking changes.**
-Code that sets a parcel's state directly can no longer do so. Pass a scan to `nextState(parcel, scan)` instead.
+A caller can no longer set a parcel's state to any text. Pass the scan to `nextState(parcel, scan)` instead.
 
-A parcel's state is a column that any caller can set to any text, so nothing limits which states a parcel has or how it moves between them.
+Any caller can set the state column of a parcel to any text, so nothing limits which states a parcel takes or how it moves between them.
 
-`nextState(parcel, scan)` replaces the column and limits the state to `accepted`, `sorted`, `out`, `delivered`, or `returned`. A depot scan moves a parcel from `accepted` to `sorted`, a driver scan from `sorted` to `out`, a signature from `out` to `delivered`, and a third failed delivery from `out` to `returned`. Any other scan leaves the state as it is and is logged with the parcel. Scans can arrive out of order, so they are applied by the time of the scanner: a scan older than the last applied one is kept in the history and changes no state.
+A parcel now has exactly one of five states: `accepted`, `sorted`, `out`, `delivered`, or `returned`. A depot scan moves it from `accepted` to `sorted`, and a driver scan from `sorted` to `out`. From `out`, a signature moves it to `delivered`, and a third failed delivery to `returned`. A scan that fits none of these moves leaves the state as it is and is logged with the parcel.
 
-**Scope.** A parcel that becomes `delivered` or `returned` does not yet send its recipient a message (ADR-0005 R7). #31 tracks those messages.
+Scans of one parcel are applied in the order of the scanner's time, not of their arrival. A scan older than the last applied one is kept in the history and changes no state.
+
+**Scope.** A parcel that becomes `delivered` or `returned` does not yet send its recipient a message. That is left to #31.
 
 Implements: ADR-0005 R1; ADR-0005 R2; ADR-0005 R3; ADR-0005 R4; ADR-0005 R5; ADR-0005 R6; ADR-0008 R1; ADR-0008 R2
 Defers: ADR-0005 R7 to #31
@@ -48,9 +48,18 @@ Defers: ADR-0005 R7 to #31
 
 ````typescript
 /**
- * Applies a scan to a parcel. This function carries out these rules from `docs/adr/`:
- * ADR-0005 R1, ADR-0005 R2, ADR-0005 R3, ADR-0005 R4, ADR-0005 R5, ADR-0005 R6,
- * ADR-0008 R1, and ADR-0008 R2.
+ * Applies a scan to a parcel.
+ *
+ * A parcel has one of five states (ADR-0005 R1). A depot scan moves it from
+ * `accepted` to `sorted` (ADR-0005 R2), and a driver scan from `sorted` to
+ * `out` (ADR-0005 R3). From `out`, a signature moves it to `delivered`
+ * (ADR-0005 R4), and a third failed delivery to `returned` (ADR-0005 R5).
+ * Any other scan leaves the state as it is and is logged with the parcel
+ * (ADR-0005 R6).
+ *
+ * Scans of one parcel apply in the order of the scanner's time, not of their
+ * arrival (ADR-0008 R1). A scan older than the last applied one is kept in the
+ * history and changes no state (ADR-0008 R2).
  */
 ````
 
@@ -62,10 +71,8 @@ Defers: ADR-0005 R7 to #31
 ci: retry smoke test requests that get a 5xx status
 
 The smoke test fails on the first request that gets a status from 500
-to 599. Retry such a request up to 3 times before failing.
-
-As a result, an intermittent server error that clears within those
-retries no longer fails the smoke test.
+to 599. Retry such a request up to 3 times, so that a server error that
+clears on a retry no longer fails the run.
 ````
 
 ### Pull request description
@@ -73,5 +80,5 @@ retries no longer fails the smoke test.
 ````markdown
 The smoke test fails on the first request that gets a status from 500 to 599.
 
-It now retries such a request up to 3 times before failing. As a result, an intermittent server error that clears within those retries no longer fails the smoke test.
+It now retries such a request up to 3 times, so a server error that clears on a retry no longer fails the run.
 ````

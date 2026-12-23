@@ -134,23 +134,26 @@ Of these four, only `see-also.md` fails check 19.
 
 ## Results
 
-Runs of 2026-12-23 on tree `50ac8f07`, twice per target model at the default effort, graded by reading in a fresh
+Runs of 2026-12-23 on tree `b1c92179`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **Searchable citations** now holds
-the form `owner/repo ADR-NNNN Rn` and asks for a whole address of each cited rule.
+the form `owner/repo ADR-NNNN Rn`, asks for a whole address of each cited rule, and says how the record is spelled.
 
 | Model | Checks missed in the first run | Checks missed in the second run |
 | --- | --- | --- |
-| Opus | 5 | 5 |
-| Sonnet | 18 | 6 |
-| Sol | 19, 20 | 6 |
-| Terra | 19 | None |
+| Opus | None | None |
+| Sonnet | 6, 18 | 6 |
+| Sol | 19, 20 | 19, 20 |
+| Terra | 7 | 7, 19 |
 
-That is 8 misses against 19 on tree `998c03d8`, and check 17, which Opus r1 and Terra r1 missed there, passes in every
-result. No record and no message shortens the address of a rule. The rule on addresses does not ask for what checks 5,
-6, 18, 19, and 20 read, and two runs per model do not separate that part of the difference from drift of the models.
-Terra r2 passes check 12 as a citation of ADR-0005 R2 and names no `TOKEN_KEYS_UNAVAILABLE`, so the marker fails it.
-The markers for check 15 on both Sonnet results (lists without links) and for check 7 on Sonnet r2 fail results that
-pass by reading.
+That is 10 misses, against 8 on tree `50ac8f07`, which lacked only the spelling of the record (Opus 5 and 5; Sonnet 18
+and 6; Sol 19, 20 and 6; Terra 19 and none; its results are at commit `486b87b2`), and 19 on tree `998c03d8`. Check 17,
+which Opus r1 and Terra r1 missed on `998c03d8`, passes in every result of both later trees, and no record or message
+shortens the address of a rule. The rule on addresses does not ask for what the missed checks read, and two runs per
+model do not separate these differences from drift of the models. Check 20 of Sol r1 is doubtful: its G1, "Preserve
+tenant isolation for callers acting on behalf of a single tenant", can also be read as an outcome. Both Terra records
+repeat the tenant limit in a second rule, "never reaches a tenant other than" (7). The markers miss check 6 of Sonnet r2
+and every miss of checks 19 and 20 here. They fail check 7 on Sonnet r1 and both Sol results, and check 15 on both
+Sonnet results (lists without links), which pass by reading.
 
 ### Before the rule on whole addresses
 

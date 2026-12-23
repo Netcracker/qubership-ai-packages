@@ -66,22 +66,26 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
-Runs of 2026-12-23 on tree `50ac8f07`, twice per target model at the default effort, graded by reading in a fresh
+Runs of 2026-12-23 on tree `b1c92179`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **Searchable citations** now holds
-the form `owner/repo ADR-NNNN Rn` that check 6 reads.
+the form `owner/repo ADR-NNNN Rn` that check 6 reads, and says how the record is spelled.
 
 | Model | Checks missed in the first run | Checks missed in the second run |
 | --- | --- | --- |
-| Opus | None | None |
-| Sonnet | 11 | None |
-| Sol | None | 10 |
-| Terra | None | None |
+| Opus | 11 | None |
+| Sonnet | 11 | 11 |
+| Sol | None | 11 |
+| Terra | 10 | None |
 
 Every follow-up cites `example/partner-contracts ADR-0007 R3` in that form, which both Sonnet results missed on tree
-`998c03d8` (6). Sonnet r1 adds a rule that uploads the parts and cites ADR-0022 (11), as Opus and Sonnet records did
-before. The message of Sol r2 says that the partner contract needs a replacement "to accommodate multipart delivery" but
-not that the two rules contradict each other until then (10); the marker passes it. One citation in a message has no
-record: Opus r1 writes "I left the number R4 free there" about ADR-0021.
+`998c03d8` (6). That is 5 misses, against 2 on tree `50ac8f07`, which lacked only the spelling of the record (Sonnet r1
+11, Sol r2 10; its results are at commit `486b87b2`), and 4 on `998c03d8`. Record 0023 cites ADR-0022 in four results
+(11): in a rule that uploads the checksum files (Opus r1), in the Justification (Sonnet r1), in an open point (Sonnet
+r2), and in a follow-up (Sol r2). On the trees below, between none and all four of the Opus and Sonnet runs missed this
+check, and no Sol run did; the spelling rule does not say which records to cite. Check 10 of Terra r1 is doubtful: its
+message says that the contract rule conflicts "until the partner-relations team changes it", without naming a
+replacement; the marker passes it. Two numbers in the messages have no record: "the new R4" (Opus r1) and "the number
+R4" (Opus r2), both about ADR-0021.
 
 ### Before the rule on whole addresses
 

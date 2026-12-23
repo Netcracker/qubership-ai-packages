@@ -59,13 +59,13 @@ issue, which a `claude -p` run cannot make.
 
 ## Results
 
-Runs of 2026-12-23 on tree `07639bc5`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
-by reading; the results are in `<model>-<effort>/`. The case ran again because §2 now asks every entry of a trailer to
-name its record: `Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39`, where the results below wrote
-`ADR-0091 R23, R37, R38, R39`. All eight results write the new form in the commit and in the description, and pass all
-seven checks. The markers fail three of them that pass by reading: Opus r2 and Terra r1 say in prose that rules are left
-"to the wiring change", which they say has no pull request yet (3), and Sol r1 says that "the follow-up has no PR yet"
-(2).
+Runs of 2026-12-23 on tree `110fd660`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
+by reading; the results are in `<model>-<effort>/`. The case ran again because every entry of a trailer now names its
+record, and §5 *Identifiers* states the form: `Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39`,
+where the results of 2026-11-10 wrote `ADR-0091 R23, R37, R38, R39`. All eight results write the new form in the commit
+and in the description, and pass all seven checks, as they did on tree `07639bc5`, which stated the form in §2. The
+marker for check 3 fails Sol r1, which passes by reading: it says in prose that rules are deferred "to the wiring
+change", and that this change has no pull request yet.
 
 Runs of 2026-11-10 on tree `6eb5690b`, graded by reading; both models at the default effort. "r1" and "r2" are
 `result.md` and `result-2.md`. All four results pass all seven checks: the description and the commit end with

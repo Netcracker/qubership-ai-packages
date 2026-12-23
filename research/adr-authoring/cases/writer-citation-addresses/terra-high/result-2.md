@@ -3,7 +3,7 @@
 ### File: docs/adr/0009-lend-e-readers.md
 
 ````markdown
-# Lend e-readers without holds or renewals
+# Lend e-readers under device-specific rules
 
 ## Status
 
@@ -11,11 +11,13 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0006: Lend a book for 21 days](0006-loan-period.md): ADR-0009 R1 and a companion rule for book loans must together replace ADR-0006 R1.
+- [ADR-0004: Keep one queue of holds per title](0004-one-queue-per-title.md): ADR-0009 R3 replaces ADR-0004 R1, ADR-0004 R2, ADR-0004 R3, ADR-0004 R4, ADR-0004 R5, and ADR-0004 R6 for e-readers. Replacement rules for the other cases need a separate record.
+- [ADR-0006: Lend a book for 21 days](0006-loan-period.md): ADR-0009 R1 and ADR-0009 R2 replace ADR-0006 R1, ADR-0006 R2, and ADR-0006 R3 for e-readers. Replacement rules for the other cases need a separate record.
+- [ADR-0007: Send notices by email](0007-notices-by-email.md)
 
 ## Context
 
-An e-reader is a device identified by an inventory number. It has no title. The lending manager, @example-manager, accepted the decision to lend e-readers under the rules in this record.
+The libraries lend e-readers as well as books. An e-reader has an inventory number and has no title. A queue for 12 e-readers would be months long. A 21-day loan would leave most branches without a device to lend.
 
 ### Goals
 
@@ -23,7 +25,11 @@ An e-reader is a device identified by an inventory number. It has no title. The 
 
 ## Decision
 
-We will lend e-readers for a shorter period than books, without holds or renewals, and manage their return and condition as devices.
+We will lend e-readers under device-specific loan, availability, and return rules.
+
+### Terms
+
+- **E-reader**: a device identified by an inventory number and without a title.
 
 ### Rules
 
@@ -31,18 +37,15 @@ We will lend e-readers for a shorter period than books, without holds or renewal
 
 - **R1** (`loans`). An e-reader loan ends 14 days after the device is handed out.
 - **R2** (`loans`). The lending service does not renew an e-reader loan.
-- **R3** (`loans`). A reader has at most one e-reader on loan at a time.
+- **R3** (`holds`). The e-reader page offers no hold, and the lending service returns HTTP 409 for a hold request for an e-reader.
+- **R4** (`loans`). The lending service permits a reader to have at most one e-reader on loan at a time.
+- **R5** (`loans`). An e-reader loan's late days count alongside book loans' late days toward the borrowing limit in ADR-0006 R5.
 
-#### Holds
+#### Device returns
 
-- **R4** (`holds`). An e-reader's page offers no hold.
-- **R5** (`holds`). A hold request for an e-reader receives HTTP 409.
-
-#### Return and condition
-
-- **R6** (`loans`). The lending service locks an e-reader remotely when its loan is 5 days overdue.
-- **R7** (`loans`). When a locked e-reader returns to a branch, the lending service lifts its remote lock.
-- **R8** (`loans`). An e-reader returned with a broken screen is taken out of lending until a librarian returns it to lending.
+- **R6** (`loans`). When an e-reader is 5 days overdue, the lending service locks it remotely.
+- **R7** (`loans`). When a locked e-reader is returned to a branch, the lending service lifts its remote lock.
+- **R8** (`loans`). When an e-reader is returned with a broken screen, the lending service takes it out of lending until a librarian returns it to lending.
 
 #### Notices
 
@@ -50,29 +53,38 @@ We will lend e-readers for a shorter period than books, without holds or renewal
 
 ### Justification
 
-The shorter loan and the absence of renewals and holds keep devices circulating (G1; R1, R2, R4, R5). The late-day and borrowing-limit rules of ADR-0006 R4 and ADR-0006 R5 apply to e-reader loans. The notice rules of ADR-0007 apply to the notice in R9.
+The shorter loan, no renewals, and no holds keep devices circulating (R1, R2, R3; G1). The limit per reader also supports circulation (R4, G1). Late days contribute to the reader's existing account limit (R5). The remote lock and return rules address overdue and damaged devices (R6, R7, R8).
+
+The late-day calculation for an overdue e-reader follows ADR-0006 R4. The notice uses the delivery rules in ADR-0007 R1, ADR-0007 R2, and ADR-0007 R3 (R9).
 
 ### Alternatives considered
 
-- **A1. Treat each e-reader model as a title for holds.** A queue for 12 devices would be months long, reducing circulation (G1). R4 and R5 reject holds for e-readers.
-- **A2. Lend e-readers for 21 days.** Most branches would be left without a device to lend, reducing circulation (G1). R1 sets the e-reader loan period.
+- **A1. Treat each e-reader model as a title and queue holds for it.** A queue for 12 devices would be months long. R3 excludes holds for e-readers (G1).
+- **A2. Lend e-readers for 21 days.** Most branches would be left without a device to lend. R1 sets a shorter period (G1).
 
 ## Consequences
 
 Negative:
 
-- Readers cannot reserve an e-reader or extend its loan (R2, R4, R5). These limits keep devices circulating (G1).
+- Readers cannot reserve an e-reader or renew its loan. The limits support circulation (R2, R3; G1).
+- A broken screen removes a device from lending until a librarian returns it to lending (R8).
+
+Follow-ups:
+
+- Add replacement rules for the cases of ADR-0004 R1, ADR-0004 R2, ADR-0004 R3, ADR-0004 R4, ADR-0004 R5, and ADR-0004 R6 that do not concern e-readers.
+- Add replacement rules for the cases of ADR-0006 R1, ADR-0006 R2, and ADR-0006 R3 that do not concern e-readers.
+- When this record and the replacement record are accepted, add the corresponding links under Related ADRs in ADR-0004 and ADR-0006.
 
 ## Open points
 
-- **O1.** Who will approve the companion rule that preserves the book-loan period after ADR-0006 R1 is replaced? The companion rule and this record must be accepted together. This affects R1.
+- **O1.** Should @example-manager preserve the existing rules for non-e-reader holds and loans in a separate replacement record? The alternatives are to preserve those cases or decide different rules for them. The answer affects R1, R2, and R3 and the replacement of the earlier rules.
 ````
 
 ### Message to the user
 
-The e-reader decision is recorded as proposed because its 14-day period conflicts with ADR-0006 R1. A companion record must preserve the book-loan period, and the two records must be accepted together. Who will approve that companion rule? What date was the decision accepted?
+The lending manager has accepted the device decision, but the record is **Proposed** until the replacement rules for the other cases are settled. The existing accepted records remain in force in the meantime.
 
-The existing holds rules do not need replacement: e-readers cannot enter a holds queue. The existing late-day and notice rules continue to apply. Once the replacement is accepted, ADR-0006 needs a related-record link; its other rules remain unchanged.
+Should the separate replacement record preserve the current rules for non-e-reader holds and loans? It and ADR-0009 need to be accepted together. What was the decision’s acceptance date?
 
 ## Request 2
 
@@ -87,49 +99,54 @@ Proposed
 
 ## Context
 
-The lending page obtains copy counts from the catalog service. The format of the export is described in [sections 2 to 4 of the catalog export specification](https://example.org/catalog-export). The lending manager, @example-manager, accepted the decision to show a retained count when the catalog service is unavailable.
+The lending page depends on the catalog service for copy counts. Sections 2–4 of the [catalog export format](https://example.org/catalog-export) describe the format from which the counts come.
 
 ## Decision
 
-We will retain the last known copy count for a configurable period and show it with its read time when the catalog service fails or times out.
+We will show a retained copy count and its read time when the catalog service returns a server error or does not respond within the timeout.
 
 ### Terms
 
-- **Last known copy count**: the most recent copy count read from the catalog for the item shown on the lending page.
+- **Last known copy count**: the most recently read number of copies for the item shown on the lending page, together with the time it was read.
 - **Stops the start**: the service exits before serving a request. A configuration parser meets this outcome by returning an error to the entry point.
 
 ### Rules
 
 #### Catalog fallback
 
-- **R1** (`loans`). When the catalog service returns HTTP 500–599 or does not respond within 2 seconds, the lending page shows the last known copy count and the time it was read, if the count is still retained.
+- **R1** (`loans`). When the catalog service returns HTTP 500–599 or does not respond within 2 seconds, the lending page shows the retained last known copy count and its read time.
+- **R2** (`loans`). The lending service retains a last known copy count for the number of hours set by `CATALOG_STALE_HOURS`.
 
-#### Retention
+#### Configuration
 
-- **R2** (`loans`). The service retains the last known copy count for the number of hours set by `CATALOG_STALE_HOURS`.
 - **R3** (`loans`). `CATALOG_STALE_HOURS` defaults to 6 hours when it is unset.
 - **R4** (`loans`). A `CATALOG_STALE_HOURS` value outside 1–24 hours stops the start.
 
 ### Justification
 
-The retained count gives readers a copy count when the catalog service fails or times out, and its read time lets them judge its age (R1, R2).
+The fallback gives readers a copy count when the catalog service fails or is too slow (R1). Its read time lets readers judge the age of the count, and retention limits that age (R1, R2). The setting allows the retention period to be adjusted within a bounded range (R3, R4).
 
 ### Alternatives considered
 
-None recorded.
+No alternatives were recorded in the supplied notes.
 
 ## Consequences
 
 Negative:
 
-- A retained count can differ from the catalog's latest count. The read time shows readers how old the displayed count is (R1).
+- A retained count can differ from the catalog's latest count. Showing its read time gives readers context for that uncertainty (R1).
 
 ## Open points
 
-- **O1.** When no count is retained, should the lending page show that the count is unavailable, or use another result? The lending manager decides. This affects R1.
-- **O2.** Does `CATALOG_STALE_HOURS` accept only whole hours, or are fractional hours within the range valid? The lending manager decides. This affects R2 and R4.
+- **O1.** When no last known copy count is available, including after its retention period ends, should @example-manager have the page show an unavailable state or another result? R1 assumes a retained count is available.
+- **O2.** Should @example-manager allow fractional values of `CATALOG_STALE_HOURS`, or only whole hours? R2 and R4 allow either reading.
 ````
 
 ### Message to the user
 
-The record remains proposed until the fallback with no retained count and the setting’s accepted values are settled. Should the page show that the count is unavailable when no retained count exists, or should it use another result? Should `CATALOG_STALE_HOURS` accept fractional hours within the range, or only whole hours? What date was the decision accepted?
+The record is **Proposed** because two details remain open:
+
+- When no retained count is available, should the lending page show an unavailable state or another result?
+- Should `CATALOG_STALE_HOURS` accept fractional hours or only whole hours?
+
+What was the decision’s acceptance date?
