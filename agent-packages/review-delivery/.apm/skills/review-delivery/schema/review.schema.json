@@ -312,6 +312,27 @@
           "status",
           "reason"
         ],
+        "if": {
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "scope_deferred"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "follow_up_url"
+          ],
+          "properties": {
+            "follow_up_url": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "additionalProperties": false,
         "properties": {
           "thread_url": {
@@ -366,7 +387,7 @@
               "string",
               "null"
             ],
-            "description": "Tracked follow-up for scope_deferred."
+            "description": "The issue that tracks the defect. Required for scope_deferred, whose thread delivery resolves."
           },
           "reply_urls": {
             "type": "array",

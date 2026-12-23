@@ -31,6 +31,10 @@ and round 2 reviewed `1872c610` (tag `review/pr-205/round-2`) against base `e2c7
   tags fetched, and `<skill>`, `<prevhead>`, `<head>`, `<base>`, `<out>`, and `<request>` as their names say. Hide the
   variant's name from the run (a symlink with a neutral name works).
 
+`previous_findings.json` and `round-2-review.json` predate the rule that a `scope_deferred` thread names its issue in
+`follow_up_url`. Three such threads in each have none, so `round-2-review.json` does not validate against the current
+`review-delivery` schema.
+
 ## How round 2 ran, and who found its `major` findings
 
 The skill's own plan for round 2 (2.6.0, profile `medium`) sharded correctness and tests into 9 shards with a seam

@@ -46,6 +46,9 @@ def check(review):
             fail(f"findings[{n}].disposition: required for a preexisting finding")
         if f.get("disposition") == "split_out" and origin(f) != "change":
             fail(f"findings[{n}].disposition: split_out is only for a change finding")
+    for n, p in enumerate(review.get("previous_findings", [])):
+        if p.get("status") == "scope_deferred" and not p.get("follow_up_url"):
+            fail(f"previous_findings[{n}].follow_up_url: required when status is scope_deferred")
 
 
 def origin(f):

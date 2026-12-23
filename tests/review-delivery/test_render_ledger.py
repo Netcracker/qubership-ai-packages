@@ -49,11 +49,11 @@ class RenderLedgerTest(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
 
-    def run_script(self, data):
+    def run_script(self, data, *output):
         src = os.path.join(self.dir, "review.json")
         with open(src, "w", encoding="utf-8") as fh:
             json.dump(data, fh)
-        return subprocess.run([sys.executable, SCRIPT, src], capture_output=True, text=True)
+        return subprocess.run([sys.executable, SCRIPT, src, *output], capture_output=True, text=True)
 
     def ledger(self, data):
         result = self.run_script(data)
@@ -79,6 +79,66 @@ class RenderLedgerTest(unittest.TestCase):
                       classes=[{"id": "C1", "title": "nits"}, {"id": "C2", "title": "minors"}])
         self.assertEqual(["## Findings without a class", "## Class C2: minors", "## Class C1: nits"],
                          self.headings(data, "## "))
+
+    def test_a_group_ranks_by_its_highest_severity_whichever_finding_has_it(self):
+        data = review([finding("F1", "nit", cls="C1"), finding("F2", "major", cls="C1"),
+                       finding("F3", "minor", cls="C2")],
+                      classes=[{"id": "C2", "title": "minors"}, {"id": "C1", "title": "mixed"}])
+        self.assertEqual(["## Class C1: mixed", "## Class C2: minors"], self.headings(data, "## "))
+
+    def test_a_class_shows_its_root_cause(self):
+        data = review([finding("F1", "minor", cls="C1")],
+                      classes=[{"id": "C1", "title": "limits", "root_cause": "Two places read the limit."}])
+        self.assertIn("## Class C1: limits\n\nRoot cause: Two places read the limit.\n\n### F1 ", self.ledger(data))
+
+    def test_the_ledger_names_the_reviewed_revision(self):
+        self.assertIn("https://example.test/pr/1 · revision 0123abc\n",
+                      self.ledger(review([], revision={"base": "b", "head": "0123abc"})))
+
+    def test_the_line_of_a_finding_says_where_it_is(self):
+        for name, extra, expected in (
+                ("an added line", {}, "`a.py:3`"),
+                ("a range", {"end_line": 5}, "`a.py:3-5`"),
+                ("a removed line", {"side": "old"}, "`a.py:3` (removed line)"),
+                ("a line outside the diff", {"in_diff": False}, "`a.py:3` (outside the diff)")):
+            with self.subTest(name):
+                location = {"path": "a.py", "side": "new", "start_line": 3, "in_diff": True, **extra}
+                self.assertIn(f"\n{expected} · Confidence: high\n",
+                              self.ledger(review([finding("F1", "minor", location=location)])))
+
+    def test_an_incomplete_review_shows_its_coverage_gap_in_place_of_the_counts(self):
+        data = review([finding("F1", "minor")], result="review_incomplete", coverage_gap="src/big.sql was too large")
+        self.assertIn("\nResult: REVIEW_INCOMPLETE\nCoverage: src/big.sql was too large\n", self.ledger(data))
+
+    def test_open_questions_are_listed_as_needed_to_complete_the_review(self):
+        data = review([], open_questions=["Which releases are supported?"])
+        self.assertIn("## Needed to complete the review\n\n- Which releases are supported?\n", self.ledger(data))
+
+    def test_the_ledger_goes_to_the_path_given_and_its_path_is_printed(self):
+        path = os.path.join(self.dir, "named.md")
+        result = self.run_script(review([]), path)
+        self.assertEqual((0, path + "\n"), (result.returncode, result.stdout), result.stderr)
+        self.assertEqual(["named.md", "review.json"], sorted(os.listdir(self.dir)))
+
+    def test_a_field_with_a_value_the_ledger_cannot_use_is_named_and_no_ledger_is_written(self):
+        untitled = finding("F2", "minor")
+        del untitled["title"]
+        deferred = {"thread_url": "https://example.test/t/1", "status": "scope_deferred", "reason": "later."}
+        for name, data, field in (
+                ("an unknown result", review([], result="rejected"), "result"),
+                ("an incomplete review without its gap", review([], result="review_incomplete"), "coverage_gap"),
+                ("a finding without a title", review([finding("F1", "nit"), untitled]), "findings[1]: missing 'title'"),
+                ("an unknown severity", review([finding("F1", "blocker")]), "findings[0].severity"),
+                ("an unknown gate", review([finding("F1", "minor", gate="later")]), "findings[0].gate"),
+                ("an unknown origin", review([finding("F1", "minor", origin="base")]), "findings[0].origin"),
+                ("a deferral without its issue", review([], previous_findings=[deferred]),
+                 "previous_findings[0].follow_up_url"),
+                ("a deferral whose issue is null", review([], previous_findings=[dict(deferred, follow_up_url=None)]),
+                 "previous_findings[0].follow_up_url")):
+            with self.subTest(name):
+                result = self.run_script(data)
+                self.assertEqual((2, f"render-ledger: {field}"), (result.returncode, result.stderr[:15 + len(field)]))
+                self.assertFalse(os.path.exists(os.path.join(self.dir, "ledger.md")), "a ledger was written")
 
     def test_a_branch_request_is_held_while_a_major_code_finding_is_open(self):
         data = review([finding("F1", "major"), finding("F2", "nit", gate="code_settled")])

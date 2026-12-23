@@ -5,7 +5,8 @@ One run of `adversarial-code-review` on [uber/NullAway#2069](https://github.com/
 review was not published to the pull request; the files here are what the skill wrote locally:
 
 - [`ledger.md`](ledger.md): the ledger `review-delivery` rendered, every finding grouped by root-cause class;
-- [`review.json`](review.json): the verified findings, in the `review-delivery` schema.
+- [`review.json`](review.json): the verified findings, in the `review-delivery` schema of that run. Two of its
+  `scope_deferred` threads have no `follow_up_url`, which the current schema requires.
 
 The result is `request_changes` with 34 findings: 1 major, 21 minor, and 12 nit, in 4 root-cause classes. 17 of the
 findings are earlier review threads whose defect remained at this head. 15 axes ran; security and reliability were
