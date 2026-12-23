@@ -15,7 +15,7 @@ SCRIPT = os.path.join(os.path.dirname(__file__), "..", "..", "agent-packages", "
 
 
 def finding(fid, severity, cls=None, gate="none", **extra):
-    """Return a finding whose title is its id, so the ledger's order can be read from the headings."""
+    """Return a finding whose title is built from its id."""
     data = {"id": fid, "title": f"title {fid}", "kind": "defect", "severity": severity, "confidence": "high",
             "axis": "tests", "class": cls, "gate": gate, "location": None, "problem": "p",
             "proposed_solution": "s"}

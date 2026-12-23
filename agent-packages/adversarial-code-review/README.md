@@ -35,11 +35,12 @@ How a review runs:
    (ADRs) go to the agent instructions axis, not to the documentation pages axis. A repository adds axes of its own by
    naming axis files in its agent rules (`AGENTS.md`, `CLAUDE.md`); the review reads them, and the rules that name them,
    at the base revision, so a change cannot rewrite the checks it is reviewed by. The request can add axes, narrow to
-   some, and put surfaces out of scope. Where the build reports diff coverage and mutation testing (cribro, for
-   example), one more subagent runs the changed modules' tests and the mutation tool alongside the first axes, and the
-   tests and correctness axes start once it reports. This runs the request's code on your machine; for a request from a
-   fork another account owns, the review asks first, and without a yes, including in a run with no one to ask, nothing
-   runs it.
+   some, and put surfaces out of scope. Where the tests or the correctness axis runs, one more subagent starts alongside
+   the first axes and looks for a build tool that reports diff coverage and mutation testing (cribro, for example). With
+   such a tool, it runs the changed modules' tests and the mutation tool; without one, it stops there. The tests and
+   correctness axes start once it reports. This runs the request's code on your machine; for a request from a fork
+   another account owns, the review asks first, and without a yes, including in a run with no one to ask, nothing runs
+   it.
 
    Every profile orders the axes first: the two the reviewer judges most likely to find a `major` finding in this
    change, then a fixed order ranked by the findings of earlier reviews. The default profile, `medium`, runs the first
@@ -66,16 +67,17 @@ How a review runs:
    [ast-bro](https://github.com/aeroxy/ast-bro) where it is on `PATH`; without it, the map has no declarations, and the
    planners partition the files without them.
 
-   Where the same request was reviewed before, the earlier round plans this one. At `medium` and `high` an axis that
-   found a `major` finding in it gets a subagent of its own, even where that adds subagents to the profile; every other
-   axis keeps its shards, slot, or group, because what a subagent found in part of a large change says little about the
-   rest. The risk planner's brief lists the hot files: the code files the branch's own commits changed since the earlier
-   round, and the files of the defects still open. Where an earlier defect came from two code paths that have to agree
-   and that fall in different shards, such as a check and the filter that must admit no more than it, the seam reviewer
-   gets that contract as a seam. Every axis that applies still runs, and no reviewer's brief names an earlier finding
-   or says why a file is hot: the recheck in step 2 and the verifier handle those findings. Over 23 reviews with more
-   than one round, an axis that found a `major` finding in one round found one in the next in 14 of 61 cases; an axis
-   that had found none did so in 23 of 592.
+   Where the same request was reviewed before on this machine, the earlier round plans this one, from the `review.json`
+   in its review directory. Without that file, the review rechecks the earlier threads and plans its axes as in a first
+   round. At `medium` and `high` an axis that found a `major` finding in it gets a subagent of its own, even where that
+   adds subagents to the profile; every other axis keeps its shards, slot, or group, because what a subagent found in
+   part of a large change says little about the rest. The risk planner's brief lists the hot files: the code files the
+   branch's own commits changed since the earlier round, and the files of the defects still open. Where an earlier
+   defect came from two code paths that have to agree and that fall in different shards, such as a check and the filter
+   that must admit no more than it, the seam reviewer gets that contract as a seam. Every axis that applies still runs,
+   and no reviewer's brief names an earlier finding or says why a file is hot: the recheck in step 2 and the verifier
+   handle those findings. Over 23 reviews with more than one round, an axis that found a `major` finding in one round
+   found one in the next in 14 of 61 cases; an axis that had found none did so in 23 of 592.
 4. A fresh subagent verifies every finding against the code, merges duplicates, and groups the rest into root-cause
    classes and into defect families: findings, across rounds, that compute one property wrongly.
 5. Where a family recurs, because its fixes each added a case, or has two members in this round, one subagent per
@@ -96,4 +98,5 @@ to that request, and a review of several dependent requests moves it there. One 
 branch is either proposed for this change, where the change's purpose reaches it, or left to a follow-up issue that
 `review-delivery` files with the user's agreement and links from the comment.
 
-Invoke `adversarial-code-review` with a pull or merge request URL, or an unambiguous repository and request number.
+Invoke `adversarial-code-review` with a pull or merge request URL, or an unambiguous repository and request number. For
+a local branch or revision that has no request, name the checkout, the base, and the head.

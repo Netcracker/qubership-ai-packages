@@ -42,7 +42,7 @@
 #                 review directory. It is a pointer into tools.txt, not a
 #                 verdict: a path is resolved against the clone, so an empty
 #                 file does not show a clean run
-#   skill-tree    the tree id of each skill that ran, see scripts/skill-tree.sh
+#   skill-tree    the tree id of each skill copy the session could load, see scripts/skill-tree.sh
 #   init.txt      the skills, plugins, MCP servers, and memory paths the
 #                 session started with, which show what reached it beside
 #                 the copies: built-in skills and plugins, and any skill the
