@@ -33,6 +33,8 @@ A Google AI plan is not detected: give --gemini-plan or --gemini-weekly-usd with
 const folder = process.env.ALLOWANCE_HOME || join(homedir(), '.local/state/allowance')
 const money = (n) => (n == null ? 'unknown' : '$' + n.toFixed(4))
 const percentage = (n) => (n == null ? 'unknown' : n.toFixed(4) + '%')
+// Whether the amounts of a limit, `usd` or a provider, contain the estimate of a pending run.
+const reservedIn = (key, pending = []) => pending.some((r) => key === 'usd' || r.provider === key)
 
 function display(result, json) {
   if (json) return console.log(JSON.stringify(result))
@@ -67,8 +69,9 @@ function display(result, json) {
     console.log(
       key,
       fmt(l.spent),
-      result.pending?.length ? 'used, including reservations' : 'used',
+      'used',
       ...(l.cap == null ? [] : ['of', fmt(l.cap), 'remaining', fmt(l.remaining)]),
+      ...(reservedIn(key, result.pending) ? ['(including reservations)'] : []),
     )
     if (l.planned != null && result.batch.models.length && l.cap != null)
       console.log('  planned', key === 'usd' ? batchCost : fmt(l.planned), 'after batch', fmt(l.after))
@@ -87,9 +90,11 @@ function display(result, json) {
         )
   }
   for (const [p, choices] of Object.entries(result.alternatives)) {
+    // A dollar limit bounds the remainder of every provider.
+    const reserved = reservedIn(p, result.pending) || (result.limits.usd && reservedIn('usd', result.pending))
     console.log(
       p,
-      'shared remainder:',
+      reserved ? 'shared remainder after reservations:' : 'shared remainder:',
       Object.entries(choices)
         .map(([m, n]) => m + ' ' + money(n))
         .join(' OR '),
@@ -203,12 +208,12 @@ function raise(caps, by) {
   }
 }
 
-function overrun(limits, { model, usd }, origin) {
+function overrun(limits, { model, usd }, origin, pending) {
   const over = Object.entries(limits)
     .filter(([, l]) => l.after < -1e-10)
     .map(([key, l]) => {
       const fmt = key === 'usd' ? money : percentage
-      return `${key} has ${fmt(l.remaining)} left of ${fmt(l.cap)} and the estimate takes ${fmt(l.planned)}`
+      return `${key} has ${fmt(l.remaining)} left of ${fmt(l.cap)}${reservedIn(key, pending) ? ' after reservations' : ''} and the estimate takes ${fmt(l.planned)}`
     })
   return `Not launched: the ${money(usd)} estimate for ${model} (${origin}) does not fit the budget: ${over.join('; ')}. Report this to the user, and raise a limit with extend only at their request.`
 }
@@ -569,7 +574,7 @@ async function main() {
       console.error(
         warnings.size
           ? `Not launched: the budget cannot be checked for ${plan[0].model}, because usage or calibration is incomplete.`
-          : overrun(result.limits, plan[0], origin),
+          : overrun(result.limits, plan[0], origin, reserved),
       )
     const unpriced = [...spent.models, ...planned.models].some((m) => m.usd == null && m.model !== 'unknown')
     if (unpriced && (refused || admitting))

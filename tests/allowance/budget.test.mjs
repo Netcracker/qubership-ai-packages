@@ -127,9 +127,35 @@ test('the limits in the report say that they include reservations only while a r
   ])
   invoke(0, ...reserve(home, 'opus', 2), ...task)
   assert.deepEqual(limits(), [
-    'usd $2.0000 used, including reservations of $10.0000 remaining $8.0000',
-    'claude 2.0000% used, including reservations of 10.0000% remaining 8.0000%',
+    'usd $2.0000 used of $10.0000 remaining $8.0000 (including reservations)',
+    'claude 2.0000% used of 10.0000% remaining 8.0000% (including reservations)',
   ])
+})
+
+test('a limit of a provider without pending runs says nothing about reservations', (t) => {
+  const { home, invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--claude', '10%', '--codex', '10%', '--weekly', 'opus=100', '--codex-weekly-usd', '100')
+  invoke(0, ...reserve(home, 'opus', 2), ...task)
+  const { stdout } = text('status', ...task)
+  assert.match(stdout, /^codex 0\.0000% used of 10\.0000% remaining 10\.0000%$/m)
+  assert.match(stdout, /^codex shared remainder: codex \$10\.0000$/m)
+  assert.match(stdout, /^claude shared remainder after reservations: opus \$8\.0000$/m)
+})
+
+test('a dollar limit shared with a pending run marks the remainder of the other provider', (t) => {
+  const { home, invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10', '--codex', '50%', '--codex-weekly-usd', '100')
+  invoke(0, 'extend', ...task, '--weekly', 'opus=100')
+  invoke(0, ...reserve(home, 'opus', 2), ...task)
+  assert.match(text('status', ...task).stdout, /^codex shared remainder after reservations: codex \$8\.0000$/m)
+})
+
+test('a refused launch says that the remainder leaves out the reservations of other runs', (t) => {
+  const { home, invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--usd', '10')
+  invoke(0, ...reserve(home, 'opus', 2), ...task)
+  const { stderr } = text(...reserve(home, 'opus', 9), ...task)
+  assert.match(stderr, /usd has \$8\.0000 left of \$10\.0000 after reservations and the estimate takes \$9\.0000/)
 })
 
 test('the tree is reported as unavailable when a child lost usage that the baseline counts', (t) => {
