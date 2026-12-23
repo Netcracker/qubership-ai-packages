@@ -1606,16 +1606,65 @@ class RunSkillCaseTest(unittest.TestCase):
 
         self.assertEqual(re.findall(r"\['([A-Z0-9_]+)', '(\w+)'\]", current), list(runner.SESSION_VARIABLES))
 
-    def test_a_codex_review_or_fixtures_run_settles_at_the_main_session_cost_as_a_lower_bound(self):
+    def test_a_codex_fixtures_run_settles_at_the_main_session_cost_as_a_lower_bound(self):
         write(self.case / "files/input.txt", "before\n")
+        self.assert_codex_settles_as_a_lower_bound(answer=None, args=("--effort", "high", "--workspace", "fixtures"))
+
+    def test_a_codex_review_run_settles_at_the_main_session_cost_as_a_lower_bound(self):
+        self.review_case({"README.md": "readme\n"})
+        self.assert_codex_settles_as_a_lower_bound(args=("--workspace", "review"))
+
+    def assert_codex_settles_as_a_lower_bound(self, **run) -> None:
         self.allowance("start", "--usd", "1", "--default-estimate", "gpt-6.2-sol=1")
 
-        result = self.run_with_codex(answer=None, args=("--effort", "high", "--workspace", "fixtures"))
+        result = self.run_with_codex(**run)
 
         self.assertEqual(0, result.returncode, result.stderr)
         report = self.allowance("status")
         self.assertEqual([], report["pending"])
-        self.assertTrue(report["models"][0]["lower_bound"], "usage of the run's subagents is not recorded")
+        self.assertTrue(report["models"][0].get("lower_bound"), "usage of the run's subagents is not recorded")
+
+    def test_a_claude_review_that_audits_tools_settles_at_the_cost_of_its_result_event(self):
+        self.review_case({"README.md": "readme\n"})
+        self.allowance("start", "--usd", "1", "--default-estimate", "opus=1")
+        usage = {"actual-model": {"costUSD": 0.123456, "inputTokens": 10, "outputTokens": 7,
+                                  "cacheReadInputTokens": 100, "cacheCreationInputTokens": 5}}
+        events = "\n".join(['{"type": "system", "subtype": "init"}',
+                            json.dumps(dict(json.loads(SESSION), type="result", modelUsage=usage))])
+
+        result = self.run_with_session(events, args=("--workspace", "review", "--audit-tools"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        report = self.allowance("status")
+        self.assertEqual((0.123456, []), (report["known_usd"], report["pending"]))
+
+    def test_a_ledger_that_is_not_a_database_refuses_the_launch(self):
+        write(self.tmp / "allowance/tasks.sqlite", "not a database " * 100)
+        os.environ["CLAUDE_CODE_SESSION_ID"] = "native"
+
+        result = self.run_with_session(SESSION)
+
+        self.assertIn("cannot check allowance budgets in", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
+
+    def test_a_reservation_that_is_not_json_refuses_the_launch(self):
+        self.assert_reservation_refused("no reservation", "cannot reserve allowance:")
+
+    def test_an_explicit_session_whose_budget_ends_before_the_reservation_is_refused(self):
+        self.assert_reservation_refused("null", "no active allowance budget for task:eval")
+
+    def assert_reservation_refused(self, printed: str, message: str) -> None:
+        """Run a case under an active budget with a `node` that prints printed in place of the reservation."""
+        self.allowance("start", "--usd", "1", "--default-estimate", "opus=1")
+        node = self.tmp / "bin/node"
+        node.unlink()
+        write(node, shell_script(f"echo {shlex.quote(printed)}"))
+        node.chmod(0o755)
+
+        result = self.run_with_session(SESSION)
+
+        self.assertIn(message, result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
 
     def test_four_parallel_cases_share_two_reservations_without_a_wrapper(self):
         self.allowance("start", "--claude", "1%", "--claude-weekly-usd", "200", "--default-estimate", "opus=1")

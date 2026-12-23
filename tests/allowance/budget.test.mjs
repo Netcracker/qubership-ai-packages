@@ -132,6 +132,18 @@ test('the limits in the report say that they include reservations only while a r
   ])
 })
 
+test('the tree is reported as unavailable when a child lost usage that the baseline counts', (t) => {
+  const { home, env, invoke, text } = fixture(t)
+  const { childTranscript } = t3Threads(home, env)
+  const message = { id: 'a', model: opus5, usage: { input_tokens: 1000, output_tokens: 0 } }
+  writeFileSync(childTranscript, JSON.stringify({ type: 'assistant', message }))
+  invoke(0, 'start', '--usd', '10')
+  writeFileSync(childTranscript, '')
+  const r = text('status', '--tree')
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /^Breakdown unavailable\. Use status --total --tree for transcript history\.$/m)
+})
+
 test('a refused launch names the limit, what is left of it and where the estimate comes from', (t) => {
   const { home, invoke, text } = fixture(t)
   invoke(0, 'start', ...task, '--usd', '2', '--default-estimate', 'opus=3')

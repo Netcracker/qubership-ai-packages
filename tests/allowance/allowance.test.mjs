@@ -256,6 +256,20 @@ test('refreshes stale prices, suppresses fresh lookups and preserves the last go
   assert.deepEqual(JSON.parse(readFileSync(path)), expired)
 })
 
+test('a refreshed catalog prices requests above the context size of its tier', async (t) => {
+  const { home } = fixture(t)
+  const tier = { tier: { type: 'context', size: 200000 }, input: 12, output: 30, cache_read: 2, cache_write: 15 }
+  const cost = { input: 6, output: 20, cache_read: 1, cache_write: 7, tiers: [tier] }
+  const document = {
+    anthropic: { models: { 'claude-sonnet-5-5': { cost } } },
+    openai: { models: { 'gpt-6.3-astra': { cost } } },
+  }
+  const model = 'claude-sonnet-5-5'
+  const rates = await catalog(home, false, [model], async () => ({ ok: true, json: async () => document }))
+  assert.equal(price(rates, model, [200000, 0, 0, 0, 0]), 1.2)
+  assert.equal(price(rates, model, [100000, 100000, 100000, 100000, 0]), 5.9)
+})
+
 test('batch totals distinguish unknown costs from a known subtotal and a free run', (t) => {
   const { home, env } = fixture(t)
   const report = (exit) => {
@@ -329,6 +343,35 @@ with open(os.environ['ALLOWANCE_RECEIPT'],'x') as f:
   invoke(0, 'settle', ...task, '--attempt', r.pending[0].id, '--actual', 'gpt-unknown=2')
   assert.equal(invoke(0, 'stop', ...task).known_usd, 2)
 })
+
+for (const [condition, args, reason] of [
+  ['of another model', ['claude', '-p', '--model', 'sonnet', '--output-format', 'json'], /Specify --model matching the estimate/],
+  ['that reports no usage', ['claude', '-p', '--model', 'opus'], /Use codex exec --json, claude -p/],
+  ['of an unsupported program', ['other-tool', '--model', 'opus'], /Use codex exec --json, claude -p/],
+])
+  test(`run refuses a command ${condition} without starting it`, (t) => {
+    const { home, invoke, text } = fixture(t)
+    const command = join(home, args[0])
+    writeFileSync(command, '#!/bin/sh\necho started\n', { mode: 0o700 })
+    invoke(0, 'start', ...task, '--usd', '10')
+    const r = text('run', ...task, '--estimate', 'opus=2', '--', command, ...args.slice(1))
+    assert.deepEqual([r.status, r.stdout], [2, ''])
+    assert.match(r.stderr, reason)
+    assert.deepEqual(invoke(0, 'status', ...task).pending, [])
+  })
+
+for (const [condition, turns] of [['no turns', []], ['a turn of zero tokens', [{ input_tokens: 0, output_tokens: 0 }]]])
+  test(`a Codex receipt with ${condition} keeps its reservation pending`, (t) => {
+    const { home, invoke, text } = fixture(t)
+    const script = join(home, 'run_skill_case.py')
+    const data = JSON.stringify({ provider: 'codex', model: 'gpt-6.2-sol', turns })
+    writeFileSync(script, `import os\nopen(os.environ['ALLOWANCE_RECEIPT'], 'x').write('${data}')\n`)
+    invoke(0, 'start', ...task, '--usd', '10')
+    const r = text('run', ...task, '--estimate', 'gpt-6.2-sol=4', '--', 'python3', script)
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /No Codex usage/)
+    assert.deepEqual(invoke(0, 'status', ...task).pending.map((p) => p.usd), [4])
+  })
 
 test('a legacy Claude breakdown supplies model and tokens without charging the total twice', (t) => {
   const { home, invoke } = fixture(t)
@@ -462,6 +505,19 @@ test('Priors plans map aliases, flag provisional models and respect explicit rat
       .fits,
     null,
   )
+})
+
+test('the report marks plan estimates of low confidence and preliminary ones', (t) => {
+  const { text } = fixture(t)
+  const plans = ['--claude', '1%', '--claude-plan', 'claude-ultra', '--codex', '1%', '--codex-plan', 'chatgpt-pro-10x']
+  const r = text('budget', ...plans, '--estimate', 'sonnet=10')
+  assert.equal(r.status, 0, r.stderr)
+  const marked = [...r.stdout.matchAll(/^(\S+: \S+ estimate) from data of \d{4}-\d\d-\d\d/gm)].map((m) => m[1])
+  assert.deepEqual(marked.sort(), [
+    'claude-haiku-5-5: low-confidence estimate',
+    'claude-sonnet-5-5: low-confidence estimate',
+    'gpt-6.3-astra: preliminary estimate',
+  ])
 })
 
 test('Priors refresh uses published mix and retains a complete offline snapshot on failure', async (t) => {

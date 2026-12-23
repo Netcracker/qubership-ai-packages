@@ -26,8 +26,8 @@ const blob = (field, ...content) => {
 }
 
 // At `neonPrice`, 100000 fresh, 1000000 cached and 10000 output tokens cost $0.10 each, $0.30 in total.
-function tokens(id, { input = 100000, cached = 1000000, output = [int(3, 10000)] } = {}) {
-  return [int(1, 7), int(2, input), int(5, cached), ...output, ...(id ? [blob(11, id)] : [])]
+function tokens(id, { input = 100000, cached = 1000000, output = [int(3, 10000)], modelId = 7 } = {}) {
+  return [int(1, modelId), int(2, input), int(5, cached), ...output, ...(id ? [blob(11, id)] : [])]
 }
 const generation = (model, usage, ...retries) =>
   blob(1, blob(4, ...usage), ...retries.map((r) => blob(17, blob(2, ...r))), blob(19, model))
@@ -159,6 +159,20 @@ test('a request recorded only in a step takes its model from the generations', (
   assert.deepEqual(summary(r), [['gemini', neon, 0.6, 2220000]])
 })
 
+test('requests recorded only in steps take the model of their own numeric ID', (t) => {
+  const { home, invoke } = fixture(t)
+  const other = 'gemini-other'
+  conversation(home, 'talk', {
+    generations: [generation(neon, tokens('r1')), generation(other, tokens('r2', { modelId: 8 }))],
+    steps: [tokens('r3', { modelId: 8 })],
+  })
+  const r = invoke(0, 'status', '--session', 'antigravity:talk', ...neonPrice, '--price', other + '=input:2,cache_read:0.2,output:20')
+  assert.deepEqual(summary(r), [
+    ['gemini', neon, 0.3, 1110000],
+    ['gemini', other, 1.2, 2220000],
+  ])
+})
+
 for (const [condition, output] of [
   ['a total that includes thinking', [int(3, 10000), int(9, 6000), int(10, 4000)]],
   ['thinking and visible tokens without a total', [int(9, 6000), int(10, 4000)]],
@@ -261,13 +275,17 @@ test('a conversation file that is not a database is unknown usage', (t) => {
   ])
 })
 
-test('a conversation is read from the profile of the provider instance its thread names', (t) => {
-  const { home, env, invoke } = fixture(t)
-  threads(home, env, ['root', null, 'antigravity', 'talk', 'work'])
-  conversation(home, 'talk', { generations: [generation('gemini-other', tokens('r1'))] })
-  conversation(home, 'talk', { generations: [generation(neon, tokens('r2'))], folder: t3Folder(workProfile) })
-  assert.deepEqual(summary(invoke(0, 'status', ...neonPrice)), [['gemini', neon, 0.3, 1110000]])
-})
+for (const [instance, own, foreign] of [
+  ['work', workProfile, defaultProfile],
+  ['antigravity', defaultProfile, workProfile],
+])
+  test(`a conversation is read from the profile of the provider instance ${instance} that its thread names`, (t) => {
+    const { home, env, invoke } = fixture(t)
+    threads(home, env, ['root', null, 'antigravity', 'talk', instance])
+    conversation(home, 'talk', { generations: [generation('gemini-other', tokens('r1'))], folder: t3Folder(foreign) })
+    conversation(home, 'talk', { generations: [generation(neon, tokens('r2'))], folder: t3Folder(own) })
+    assert.deepEqual(summary(invoke(0, 'status', ...neonPrice)), [['gemini', neon, 0.3, 1110000]])
+  })
 
 test('a conversation of the Antigravity CLI is read from its own folder', (t) => {
   const { home, env, invoke } = fixture(t)
