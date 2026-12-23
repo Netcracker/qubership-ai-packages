@@ -178,15 +178,15 @@ such as a missing changelog entry.
   assigns families; only the architecture axis reads `families.json`), the outcome is never another case, not even as a
   stopgap. Say which inputs another case would still miss, not which family it would join: the author never sees
   `families.json` or the classes, so `title`, `problem`, `evidence`, and `proposed_solution` name no family or class id
-  and no `fix_shape` value. Where the family is `recurring`, its `sites` have absorbed cases twice, so the property
-  belongs somewhere else. Name what the code would have to represent for the property to travel with the value, such as
-  a state on the type or a field the analysis carries, and say whether this change can do without it. Where the fix is
-  new text for a few adjacent lines of the new side, such as a wrong constant or a changed condition, put the
-  replacement lines in `suggestion`, and keep `proposed_solution` to what they do not show, or empty. Where the fix
-  changes output text (*Output text* above), quote in `proposed_solution` the whole message a user would see after it,
-  rendered for the input the finding names, or for a long report the changed lines and the lines around them;
-  `suggestion` stays the source lines, such as the changed format string. A description such as "name the position in
-  the first line" leaves the author to write text no one has checked.
+  and no `fix_shape` value. Where the place that decides does not see enough to compute the property, name what the code
+  would have to represent for the property to travel with the value, such as a state on the type or a field the analysis
+  carries, and say whether this change can do without it. Where the fix is new text for a few adjacent lines of the new
+  side, such as a wrong constant or a changed condition, put the replacement lines in `suggestion`, and keep
+  `proposed_solution` to what they do not show, or empty. Where the fix changes output text (*Output text* above), quote
+  in `proposed_solution` the whole message a user would see after it, rendered for the input the finding names, or for a
+  long report the changed lines and the lines around them; `suggestion` stays the source lines, such as the changed
+  format string. A description such as "name the position in the first line" leaves the author to write text no one has
+  checked.
 - `suggestion`: the whole lines that replace the lines `location` covers, with their indentation, where applying them is
   the whole fix and `location` is on the new side and in the diff; otherwise `null`. A fix that also needs edits outside
   the range, such as a changed constant that a test in another file asserts, is not such a fix. It changes only what the

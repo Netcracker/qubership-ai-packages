@@ -277,10 +277,10 @@ compares the axes' coverage with it.
 | Simplicity | `simplicity.md` | code |
 | Least surprise | `least-surprise.md` | behavior a user or caller sees |
 | Formats | `formats.md` | a format a person writes by hand or through a chart: a configuration file, its schema, chart values |
-| Helm charts | `helm-charts.md` | a Helm chart: a template, a helper, a values file the chart ships, `values.schema.json`; and `helmchart-authoring` is installed |
-| Change reach | `change-reach.md` | a member of a set, a documented command, a remedy |
+| Helm charts | `helm-charts.md` | a Helm chart: a template, a helper, a values file the chart ships, `values.schema.json` |
+| Change reach | `change-reach.md` | a member of a set, behavior added to one implementation of an interface, a plugin point, or a service-provider contract, a documented command, a remedy |
 | Tests | `tests.md` | code or tests |
-| Comments | `comments.md` | added or changed doc comments or inline comments, or changed code under a doc comment or inline comment the change leaves as it was |
+| Comments | `comments.md` | added or changed doc comments or inline comments, changed code under a doc comment or inline comment the change leaves as it was, or a new member that is public or that the repository's rules require a doc comment on |
 | Vocabulary | `vocabulary.md` | added or changed comments, new member names, or output text |
 | Naive reader | `naive-reader.md` | added or changed doc comments, or output text |
 | Documentation pages | `docs-pages.md` | user-visible behavior, options, errors, or the pages themselves, other than the map's Instructions, Decision records, and Tests files |
@@ -293,7 +293,8 @@ change that only updates the program's text that tests or golden files expect to
 
 Run every axis that applies, plus the ones the user added, minus the ones the user excluded; where the user narrowed the
 review to some axes, run those alone. Record every axis in `axes` with `ran`, or `skipped` and the reason ("no comment
-changed, and none stands above changed code", "excluded by the request", "helmchart-authoring is not installed").
+changed, none stands above changed code, and no new member owes one", "excluded by the request"). Skip the Helm charts
+axis, whose rulebook is `helmchart-authoring`, where that skill is not installed.
 
 ## Plan the subagents
 
@@ -431,25 +432,27 @@ Give a subagent that holds a group this brief, with the group's axes in their or
 
 Never write an axis file yourself (`axes/previous.json` is the one exception), even where your own probes and test runs
 already hold the evidence: write that evidence to `<work>/` and name it in `input.md`, and let the axis read it. An axis
-written in this context loads none of the skills its file names. Run a subagent once more when it did not do what an
-axis file requires:
+written in this context loads none of the skills its file names. Run a subagent that holds an axis, a shard, a read-gap
+shard, or the seams once more, and only once for each axis it holds, in any of these cases:
 
 - The reply does not name a skill that the axis file requires for this change. A developer-style skill that is not
   installed does not count: the reply names it as missing.
 - The axis file has the subagent run a skill's review checklist, and the coverage file has no `## <axis> checklist`
   section, or the section has fewer list entries than the checklist has items and does not say that the axis covered
   nothing the checklist runs over. The seam reviewer writes no such section.
+- It failed, returned invalid JSON, or could not be spawned.
 
-Give the new run its own brief: the one-axis brief for an axis that ran alone or in a group, the shard or read-gap brief
-with the same `<name>` for a shard or a read-gap shard, and the seam reviewer's brief for the seam reviewer. The new
-run's files replace the old ones; for an axis that ran in a group, remove its findings and its coverage sections from
-the group's files. Where the second run again leaves out a required skill, treat that subagent as failed, by the
-paragraph below. Where it leaves out only the checklist record, keep its findings, and write in the axis's `reason` that
-its checklist record is incomplete.
+Where the first run failed, the new one gets the same brief, for a group the brief of the whole group. Otherwise give it
+its own brief: the one-axis brief for an axis that ran alone or in a group, the shard or read-gap brief with the same
+`<name>` for a shard or a read-gap shard, and the seam reviewer's brief for the seam reviewer. The new run's files
+replace the old ones; for an axis that ran in a group, remove its findings and its coverage sections from the group's
+files. Where the second run leaves out a skill that an axis requires, treat that axis, or that shard or seam reviewer,
+as failed by the paragraph below; the other axes of a group keep their findings and coverage. Where it leaves out only
+the checklist record, keep its findings, and write in the axis's `reason` that its checklist record is incomplete.
 
-Where a subagent fails, returns invalid JSON, or could not be spawned, every axis it held is recorded as `failed`, and
-its file and coverage file are removed, so the code it held counts as unread. A failed axis that applies to a
-risk-bearing part of the change makes the result `review_incomplete`. A sharded axis whose every shard failed is
+Where the second run also fails, returns invalid JSON, or could not be spawned, every axis it held is recorded as
+`failed`, and its file and coverage file are removed, so the code it held counts as unread. A failed axis that applies
+to a risk-bearing part of the change makes the result `review_incomplete`. A sharded axis whose every shard failed is
 `failed`; one with some shards left is `ran`, and the ranges of its failed shards go through *Check what the axes read*
 like any other unread code. A failed seam reviewer leaves every sharded axis `ran`, with the seams of `PLAN.md` named in
 `reason` as not reviewed. A failed read-gap shard leaves its axes as the first pass recorded them, and its ranges stay
@@ -476,11 +479,12 @@ performance and reliability over the ranges they left unread. At `low`, and for 
 read-gap pass. For tests, where *Measure the changed lines* ran a coverage or mutation tool, its reports name the
 changed lines that no test checks; where it ran none, nothing does, and the tests `reason` says so.
 
-When the read-gap shards reply or fail, run `unread.py` again as above; where no wave ran, its first count stands.
-For each shardable axis that ran, append to the `reason` that *Plan the subagents* gave it the lines left unread and
-only scanned after the pass, as counts and a share, and a pointer to `shards/unread.md`: "not read: 568 of 25732 lines
-(2%), scanned only: 0, shards/unread.md". An axis the pass did not cover says why: "not in the read-gap pass", "profile
-low", "read-gap cap reached", or "under the 200-line minimum of profile medium".
+When the read-gap shards, and every new run of one, have replied or failed, run `unread.py` again as above; where no
+wave ran, its first count stands. For each shardable axis that ran, append to the `reason` that *Plan the subagents*
+gave it the lines left unread and only scanned after the pass, as counts and a share, and a pointer to
+`shards/unread.md`: "not read: 568 of 25732 lines (2%), scanned only: 0, shards/unread.md". An axis the pass did not
+cover says why: "not in the read-gap pass", "profile low", "read-gap cap reached", or "under the 200-line minimum of
+profile medium".
 
 ## Verify and group
 
@@ -545,10 +549,11 @@ there before the change.
 Then write `unchecked`: one sentence together for the axes that apply to the change and that the request excluded or
 narrowed out, one sentence for each other axis that applies and was skipped, failed, or ran without a step its brief
 requires, and for the `measurements` entry of `axes` where it failed, saying what behavior of the change went unchecked
-and why, in the author's terms, without model names, tool names, or paths of `<work>`. Where `input.md` says the
-request's code may not run and the change touches code or tests, add one sentence that the review ran neither the build
-nor the tests, and why. An axis that does not apply to the change, and a gap `coverage_gap` already names, get no
-sentence.
+and why, in the author's terms, without model names, tool names, or paths of `<work>`. Where correctness or security ran
+and left lines unread after *Check what the axes read*, add one sentence that names the behavior those lines implement;
+lines that no behavior of the change depends on get none. Where `input.md` says the request's code may not run and the
+change touches code or tests, add one sentence that the review ran neither the build nor the tests, and why. An axis
+that does not apply to the change, and a gap `coverage_gap` already names, get no sentence.
 
 ## Hand over
 
@@ -557,6 +562,12 @@ the new revision; if a stable replacement cannot be reviewed, the result is `rev
 
 Then load `review-delivery` and give it the path of `review.json`, the renderers the request asked for, the request
 language, and any publication authorization the request already gave.
+
+Where `review-delivery` returns the file, correct a field this context wrote, such as `unchecked`, yourself. For
+anything the verifier wrote, start a fresh subagent: give it the returned field or passages, `<work>/review.json`,
+`<schema>`, and `finding-rules.md`, `origin.md`, and `verify.md` from `references/`, and have it read the code the
+passages cite and correct those parts alone. Then choose the *Result* again and hand the file over. Where delivery
+returns it a second time, show the user the passages and send nothing.
 
 ## Clean up
 

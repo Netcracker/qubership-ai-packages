@@ -38,8 +38,7 @@ described by the property they share, never by a family id. Its `proposed_soluti
 `proposed_solution` in `finding-rules.md` defines them: compute the property in the one place that owns it, saying what
 that place computes in place of the list; or, where that is larger than the change, remove from the change every
 decision that depends on the property, and leave the property to a change of its own. Another case is at most a stopgap,
-offered only where no fix in the family added one; for a `recurring` family the outcome is never a rewrite of the walk
-at the family's `sites`.
+offered only where no fix in the family added one.
 
 Duplication within the change, code that can be removed, and a simpler approach to the same behavior belong to the
 simplicity axis, and a single failing input with no list behind it to the correctness axis; do not repeat them here.

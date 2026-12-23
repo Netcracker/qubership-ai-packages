@@ -81,15 +81,16 @@ behavior the specification defines by *Specifications* in `finding-rules.md` bef
 
 ## Not a finding
 
-An intended break the description states, with the migration path a user follows. Under the platform policy, that
-holds only for a removal after the window in a new major version, or for a break the description says was approved as
-an exception to the policy. Where exact compatibility with a replaced technology is impractical, the finding is a
-missing migration path, not the replacement.
+An intended break the description states, with the migration path a user follows. Where a support window applies, that
+holds only for a break the window allows, which under the platform policy is a removal after the window in a new major
+version, or for a break the description says was approved as an exception. Where exact compatibility with a replaced
+technology is impractical, the finding is a missing migration path, not the replacement.
 
 ## Severity
 
 An unannounced break for an input, call, or configuration that worked before is `major`. A passed value that means
 something else for the new consumer, or that it rejects or cannot use, is `major`. A stop between steps, or a retry,
-that loses or duplicates stored data, or repeats an irreversible step, is `major`. Under the platform policy, a break
-before the window ends, or a removal outside a new major version, is `major`. A deprecation that does not state its
-replacement, deprecation date, earliest removal date, or registry entry is `minor`.
+that loses or duplicates stored data, or repeats an irreversible step, is `major`. A break that an applicable support
+window does not allow, such as a removal before it ends, is `major`; under the platform policy, so is a removal outside
+a new major version. A deprecation that does not state its replacement, deprecation date, earliest removal date, or
+registry entry is `minor`.

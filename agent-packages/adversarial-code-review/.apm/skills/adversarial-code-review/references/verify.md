@@ -86,7 +86,8 @@ Give this to a fresh subagent after every axis has written its findings.
 >   property and sites, or `null`. Add this round's members to each family, and mark it `recurring` by the rule in
 >   *Track defect families* in `<skill dir>/SKILL.md`. Then check each `proposed_solution` against *Content* in
 >   `finding-rules.md`, now that the families are known, and rewrite one that adds a case where that rule forbids it;
->   and decide `split_out` for each family by `origin.md`.
+>   and decide `split_out` by `origin.md`, for each family and for each architecture finding about a case list whose
+>   `family` is `null`.
 > - Assign ids `F1`, `F2`, ... in severity order. Where `<previous>` or an entry of `previous_findings` has a finding
 >   this one continues (same defect at the same place, or its `prior_thread`), keep that id. Number new findings after
 >   the highest id used so far in this review: in the `review.json` of every earlier round, whose directories are beside
