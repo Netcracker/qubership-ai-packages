@@ -79,13 +79,13 @@ same fix in its `proposed_solution`. Delivery files one issue for them all.
 
 ## Carried findings
 
-A finding carried from an earlier round, open or deferred to a follow-up issue, keeps its `origin`, `introduced_by`,
-`disposition`, and `follow_up_url`, and its deferral stands. Two decisions can still change the `disposition`: an author
-who chose the follow-up for an `extend_scope` finding made it `follow_up`, and the family can be `split_out` by the rule
-above.
+A finding carried from an earlier round whose defect remains, open or deferred to a follow-up issue, keeps its
+`origin`, `introduced_by`, `disposition`, and `follow_up_url`, and its deferral stands. Two decisions can still change
+the `disposition`: an author who chose the follow-up for an `extend_scope` finding made it `follow_up`, and the family
+can be `split_out` by the rule above.
 
-Where this request has since that round made the defect worse, claimed to fix it, or claimed behavior it breaks, and the
-defect remains, the deferral ends, and a `preexisting` or `stack` finding becomes a `change` finding, with
-`introduced_by`, `disposition`, and `follow_up_url` null. A claim counts wherever step 1 finds one, in the description
-or a closed issue as in a commit message. A commit of the base branch or of another request in *Stack*, which a merge or
-a rebase brought into the range, is not this request's.
+Where this request has since that round made the defect worse, or now claims to fix it or claims behavior it breaks,
+the deferral ends, and a `preexisting` or `stack` finding becomes a `change` finding, with `introduced_by`,
+`disposition`, and `follow_up_url` null. The claim can stand in a commit message, the description, an issue the request
+closes, or a reply that calls the defect fixed. A commit of the base branch or of another request in *Stack*, which a
+merge or a rebase brought into the range, is not this request's.

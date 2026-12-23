@@ -31,7 +31,7 @@ kind holds the lines the --path-axes (performance, reliability) left unread, in 
 (6000), since its reader reads only part of them. Each shard lists per file the lines of each axis it holds. The shards
 of a kind have near-equal sizes and follow the order in which --plan first names each file, which is the risk order of
 the shard plan; files it does not name come last, by path. Every axis of the two lists counts, whether or not a
-coverage file names it, so pass only the axes that apply to the change. A kind with fewer lines than --min-lines gets
+coverage file names it, so pass only the axes that run this round. A kind with fewer lines than --min-lines gets
 no shard, and the shards past --max-shards, counted full kind first, are listed as not assigned.
 """
 import argparse
