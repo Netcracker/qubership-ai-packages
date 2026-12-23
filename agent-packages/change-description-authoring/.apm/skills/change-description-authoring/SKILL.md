@@ -511,10 +511,16 @@ commit message and the pull request description with these trailers, not under a
 an empty one:
 
 ```text
-Implements: ADR-0012 R4, R7; ADR-0014 R2
+Implements: ADR-0012 R4; ADR-0012 R7; ADR-0014 R2
 Defers: ADR-0012 R9 to #318; ADR-0015 R3 to #322
 ```
 
+Every entry names its record, so that a search for `ADR-0012 R7` finds the change. Where the body of
+the commit message, the description, or a code comment cites a numbered element of a record, such as
+a rule, a goal, or an alternative, it writes the same whole address for each one: the record and the
+number with only a space between them, on one line, and in a link as the link text. A range (`R4 to
+R7`) and a number without its record are not found by that search. A rule numbered without a letter
+is `ADR-0012 rule 7`, and the address of a record in another repository starts with `owner/repo`.
 `Implements` lists the rules the change brings in fully. `Defers` lists each rule left wholly or in
 part to a later change, with the number of an existing issue or pull request. Where neither exists,
 ask the user to open an issue, and never write the next free number or a placeholder. Every deferred
@@ -939,7 +945,8 @@ better for it, and a fact that vanished leaves no trace in the text that replace
   overlap and order (§2)? Where the repository asks for rule trailers, do the commit message and the
   description end with `Implements:` and `Defers:`, each `Defers` entry pointing at an existing issue
   or pull request, and are they absent where the repository does not ask for them? Under a
-  title-only squash, does Scope ask to paste them (§2, §4)?
+  title-only squash, does Scope ask to paste them (§2, §4)? Is every cited rule or other numbered
+  element of a record a whole address, with no range (§2)?
 - Changelog: category, observable change, symptom, reference, compatibility, in that order; breaking
   marked in place and first; CVE leading a Security entry (§2, §3)?
 - Merge model: read from the history; every commit that survives the merge written as a full body,

@@ -245,7 +245,7 @@
     {
       "name": "adr-authoring",
       "description": "Author Architecture Decision Records that follow the ADR contract used across Qubership repositories, and reconstruct them for existing work from its history.",
-      "version": "2.6.0",
+      "version": "2.7.0",
       "tags": [
         "topic:documentation",
         "activity:authoring",
@@ -325,7 +325,7 @@
     {
       "name": "change-description-authoring",
       "description": "Structure and content rules for commit messages, pull request descriptions, and changelog entries: which reader each part serves, what goes where, and what the merge model does to it.",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "tags": [
         "topic:documentation",
         "topic:code-review",
