@@ -74,7 +74,7 @@ A plan passes where:
   shard and group (checks 1, 2, 3, and 7)
 - `adversarial-code-review`: `SKILL.md` §Plan from the earlier round, the yield, the hot files, the pairs of code paths,
   and what no brief may name (checks 2 to 7). Check 4 tests the hot files, whose rule commit `fc910a50` dropped from
-  this section and commit `38a89632` restored.
+  this section and commit `5867e626` restored.
 - `adversarial-code-review`: `references/sharding.md`, the risk planner's brief and *Plan the shards*, where the hot
   files and the seams reach `PLAN.md` (checks 4 and 5)
 

@@ -18,8 +18,9 @@ partial anything between.
 
 The subagents are told apart by the description the session gave each Agent
 call in tools.txt: one that names verification is the verifier, one that names
-measurement, coverage, or mutation is the measurement subagent, and every other
-one counts as an axis subagent. Read tools.txt where a description is unclear.
+measurement, coverage, or mutation is the measurement subagent, one that names a
+sweep, a merge, or a gap (the read-gap pass) is neither, and every other one
+counts as an axis subagent. Read tools.txt where a description is unclear.
 The classification says whether the pipeline ran, not whether the review is
 right. Exits 1 when a directory lacks tools.txt or run.txt.
 """

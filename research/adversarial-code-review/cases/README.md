@@ -27,40 +27,16 @@ The 2.x skill needs this runner, for four reasons:
 
 ## The shared runner
 
-`scripts/run_skill_case.py --workspace review` also runs a review case, and it is the runner for a Codex harness, which
-`run-review-case.sh` does not support:
-
-```bash
-scripts/run_skill_case.py --workspace review --rev HEAD --run-name trial-1 --audit-tools \
-  --skill agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review \
-  --no-companion \
-  research/adversarial-code-review/cases/textkit-page-count-review opus result
-```
-
-It copies no `review.json` and no ledger, so the checks of a 2.x case cannot be graded from its output, and with
-`--no-companion` it stages `adversarial-code-review` alone, without `review-delivery`.
-
-It reads the case's `repo`, `base`, and `head`. It accepts a repository URL, or a path relative to the case directory
-to a bundle or to the output of `git fast-export --all` in a file named `*.fast-export`, which it imports into a scratch
-repository. It checks out the head with the full history back to the base and fills the prompt's `<skills>`, `<base>`,
-and `<head>` placeholders.
-
-The run writes `result.md`, `run.txt` with per-model metrics, and `skill-tree` with one entry per skill under
-`<model>-<effort>/<run-name>/`. Pass `--rev` to choose a different commit for the skills. Omit it for a working-copy
-draft under `<model>-<effort>/local/`, without a skill-tree marker. Add `--keep-workspace` to retain the checkout and
-the raw session output. A dry run prepares the prompt and command without fetching the case repository.
-
-`--audit-tools` adds `tools.txt` for all tool calls and `access.txt` for calls to inspect first. The latter flags
-network tools, selected shell commands, and paths outside the checkout and copied skills. Treat it as a guide to
-reviewing `tools.txt`, since relative paths are resolved from the checkout.
+`scripts/run_skill_case.py --workspace review` does not run these cases. It reads a case's `skills` file as skill
+directories relative to the repository root, where `run-review-case.sh` reads skill names; it fills a `<skills>`
+placeholder that the 2.x prompts no longer have; and it copies no `review.json` and no ledger, from which the checks of
+a 2.x case are graded. So no 2.x case runs on a Codex model.
 
 ## The reduced matrix for pull request #247
 
 The matrix the maintainer pays for: one run per cell first, within $125 with repeats, on the 5.6 models. It follows the
 steps of the full matrix below (the tree check, `run-review-case.sh` with `HEAD` as `<rev>`, `classify-run.py` after
-each run, one commit per model) with the label `r56-1`, and `r56-2` for a repeat. Run it after this branch takes `main`:
-`finding-rules.md` cites rules of `adr-authoring` that are on `main` and not on this branch's base, and the maintainer
-merges #347 first.
+each run, one commit per model) with the label `r56-1`, and `r56-2` for a repeat.
 
 The estimate is the cost of every committed run of the 2.x skill on the 5.5 models, which have the prices of the 5.6
 ones (`cost_usd` in each `run.txt`): Opus $3.40 to $3.64 on `textkit-page-count-review`, $4.36 to $6.50 on
@@ -109,13 +85,13 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
 
 1. Check out the head of #247 and confirm the skills it stages: `scripts/skill-tree.sh
    agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review` prints
-   `3a9cfdda67a10b07215d28ec91c5d38abbce190a`, and the same for
-   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `606d6c90ce89178b23dc8744fca6269ef3c71ecb`. If
+   `22788608714f3b18a83b5514fe326f26b3915bb2`, and the same for
+   `agent-packages/review-delivery/.apm/skills/review-delivery` prints `b7a7e8a48e678d8f0b7fab5f3afc84cadebdad27`. If
    either differs, the branch moved: ask on #247 before running.
-2. Run each review case twice on each model with `run-review-case.sh`, not `scripts/run_skill_case.py`, which copies no
-   `review.json` or ledger from a review case (*The shared runner* above). Run one at a time, with `HEAD` as `<rev>`,
-   the full model id as `<model>`, labels `g8-1` and `g8-2`, models `claude-opus-5-6` and `claude-sonnet-5-6`, and no
-   `$EFFORT`, so the runs take the default `medium` and land in `<case>/claude-opus-5-6-medium/g8-1/` and so on.
+2. Run each review case twice on each model with `run-review-case.sh`, not `scripts/run_skill_case.py`, which cannot run
+   them (*The shared runner* above). Run one at a time, with `HEAD` as `<rev>`, the full model id as `<model>`, labels
+   `g8-1` and `g8-2`, models `claude-opus-5-6` and `claude-sonnet-5-6`, and no `$EFFORT`, so the runs take the default
+   `medium` and land in `<case>/claude-opus-5-6-medium/g8-1/` and so on.
 
    ```bash
    research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/<case> claude-opus-5-6 g8-1 HEAD
@@ -159,5 +135,5 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
    wrote, the moved `~/.cache` directories included, and change nothing else. Push to a branch of your fork that starts
    at the head of #247, and link it in a comment on #247.
 
-The `authz-agent-205-r2-plan-from-earlier-round` case runs no review, and the runner has no Codex harness for a review
-case, so neither is in the matrix.
+The `authz-agent-205-r2-plan-from-earlier-round` case runs no review, and `run-review-case.sh` has no Codex harness, so
+the matrix has neither that case nor a review case on a Codex model.

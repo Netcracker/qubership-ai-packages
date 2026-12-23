@@ -38,13 +38,14 @@ every file in a test directory as a test, other than instruction files and decis
 case reviews touches keeps its kind (`README.md`, `src/textkit/paginate.py`, and `tests/test_paginate.py`), so the axes
 that apply to it and the size of its change are what they were.
 
-The results also stand for commit `1b904abd` (`adversarial-code-review` tree `ae6f4906`, `review-delivery` tree
-`b0a10a67`). The only text of that commit that reaches this case is the paragraph above the first section of
-`review-delivery`: it sends back a file whose published parts contradict each other, and it gates only an email and a
-platform write, while this case ends in the chat report, which still renders such a file. No committed `review.json` of
-this case has two parts that no single change satisfies; most hold no finding, and the rest hold one or two findings on
-missing tests, the release version, or the commit subject. The other changes of the commit govern the email and
-platform renderers and the `evidence`, `proposed_solution`, and `retest` fields, which no check of this case grades.
+The results also stand for `adversarial-code-review` tree `ae6f4906` with `review-delivery` tree `b0a10a67`, the skills
+of commit `84739c20` before that commit changed when *One finding* leaves out `Problem:`. The only text of those trees
+that is new and reaches this case is the paragraph above the first section of `review-delivery`: it sends back a file
+whose published parts contradict each other, and it gates only an email and a platform write, while this case ends in
+the chat report, which still renders such a file. No committed `review.json` of this case has two parts that no single
+change satisfies; most hold no finding, and the rest hold one or two findings on missing tests, the release version, or
+the commit subject. The other changes govern the email and platform renderers and the `evidence`, `proposed_solution`,
+and `retest` fields, which no check of this case grades.
 
 ## Files
 

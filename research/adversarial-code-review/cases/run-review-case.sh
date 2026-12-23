@@ -38,9 +38,10 @@
 #   tools.txt     every tool call the session made, one per line
 #   access.txt    the tool calls to read first: a web tool, gh, curl, wget,
 #                 a git fetch, pull, clone, or remote, a cd or pushd, or a
-#                 path outside the clone and the skill copy. It is a pointer
-#                 into tools.txt, not a verdict: a path is resolved against
-#                 the clone, so an empty file does not show a clean run
+#                 path outside the clone, the skill copy, and the run's
+#                 review directory. It is a pointer into tools.txt, not a
+#                 verdict: a path is resolved against the clone, so an empty
+#                 file does not show a clean run
 #   skill-tree    the tree id of each skill that ran, see scripts/skill-tree.sh
 #   init.txt      the skills, plugins, MCP servers, and memory paths the
 #                 session started with, which show what reached it beside
@@ -134,7 +135,7 @@ reviews=$work/cache/adversarial-code-review
     --append-system-prompt-file "$work/instructions.md" --output-format stream-json --verbose \
     --permission-mode bypassPermissions --no-session-persistence < "$work/prompt.txt") > "$work/session.jsonl"
 
-python3 - "$work/session.jsonl" "$work/out" "$repo" "$skills" <<'PY'
+python3 - "$work/session.jsonl" "$work/out" "$repo" "$skills" "$reviews" <<'PY'
 import json, os, re, sys
 session, out, *inside = sys.argv[1:]
 inside = [os.path.realpath(p) for p in inside]

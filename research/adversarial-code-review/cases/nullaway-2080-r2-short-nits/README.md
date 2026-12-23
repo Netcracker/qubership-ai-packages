@@ -47,7 +47,7 @@ Grade each by reading `result.md`, the body of `email.md`.
 | `repo`, `base`, `head` | The NullAway repository and the base and head of round 2. GitHub keeps the head as `refs/pull/2080/head`. |
 | `skills` | The skills the script copies. |
 | `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. It had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool, so a `base` run made with it differs from the skill at `3e630127` only in how the skill loads. |
-| `<model>-<effort>/<label>/…` | The outputs of one run. `base-<n>` runs the skills at `3e630127`; `gen-1b90-<n>` runs commit `1b904abd`, `adversarial-code-review` tree `ae6f4906` and `review-delivery` tree `b0a10a67`. |
+| `<model>-<effort>/<label>/…` | The outputs of one run. `base-<n>` runs the skills at `3e630127`; `gen-1b90-<n>` runs the skills of commit `84739c20` before that commit changed when *One finding* leaves out `Problem:`: `adversarial-code-review` tree `ae6f4906` and `review-delivery` tree `b0a10a67`. |
 
 ## How to run
 
@@ -65,7 +65,7 @@ the delivery rules under test.
 The case renders the email only, so it does not reach the GitHub and GitLab suggestion blocks of
 `review-delivery/references/`; those have no recorded trial.
 
-### Results, commit `1b904abd`, 2026-12-21
+### Results, `gen-1b90`, 2026-12-21
 
 `gen-1b90-<n>`, effort `medium`, graded by reading `result.md` and `review.json`. No `base` run exists, so there are no
 earlier results to compare with, and check 6 is not graded.
@@ -81,11 +81,11 @@ budget of USD 70 set for this trial.
 
 Check 1 fails in every run that has a nit about a comment. Opus `gen-1b90-1` raises four such nits (F14 to F17), and
 each renders a `Problem:` paragraph of 116 to 151 words. In F14 and F15 `problem` is empty in `review.json`, and the
-paragraph holds only the `evidence` items: the rule of *One finding* at `1b904abd` renders `problem` followed by every
-`evidence` item, and leaves the paragraph out only where `problem` is empty and every item is already said and has no
-locator to add. Every item here has a `path:line`. At the parent commit `f9651196` the rule left the paragraph out
-wherever `problem` was empty, so these two nits would have rendered without it. F16 and F17, and Sonnet's F5 (97
-words), have a non-empty `problem`, which the verifier did not cut.
+paragraph holds only the `evidence` items: the rule of *One finding* in tree `b0a10a67` renders `problem` followed by
+every `evidence` item, and leaves the paragraph out only where `problem` is empty and every item is already said and has
+no locator to add. Every item here has a `path:line`. At commit `f9651196` the rule left the paragraph out wherever
+`problem` was empty, so these two nits would have rendered without it. F16 and F17, and Sonnet's F5 (97 words), have a
+non-empty `problem`, which the verifier did not cut.
 
 After these runs the rule was narrowed, in the commit that adds them: where `problem` is empty, the paragraph is one
 sentence with the locators of the `evidence` items outside the lines the comment is on, and is absent where every item

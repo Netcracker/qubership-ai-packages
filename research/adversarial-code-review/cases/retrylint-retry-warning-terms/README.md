@@ -81,7 +81,7 @@ the axes that apply to the change and its size are what they were.
 | `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` replaced by `run-review-case.sh`. Before `pipe-<n>` and `hbase-<n>`, it had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool. |
 | `skills` | The skills `run-review-case.sh` copies and loads: `adversarial-code-review`, `review-delivery`, and the skills the axes load on a Python change. |
 | `<model>/<label>/…` | The outputs of one run. `out-<n>` ran tree `228a14bd` (commit `26bab5ec`), `base-<n>` tree `f469844c` (commit `fc910a50`, before the output-text rules). `hbase-<n>` ran tree `228a14bd` and `pipe-<n>` tree `a866e653`, through the Skill tool; see *Results, Skill tool*. `review.json` was copied by hand from the run's work directory. |
-| `<model>-<effort>/<label>/…` | The outputs of one run through the current runner, which copies `review.json` itself. `gen-1b90-<n>` ran commit `1b904abd`: `adversarial-code-review` tree `ae6f4906`, `review-delivery` tree `b0a10a67`. |
+| `<model>-<effort>/<label>/…` | The outputs of one run through the current runner, which copies `review.json` itself. `gen-1b90-<n>` ran the skills of commit `84739c20` before that commit changed when *One finding* leaves out `Problem:`: `adversarial-code-review` tree `ae6f4906`, `review-delivery` tree `b0a10a67`. |
 
 ## How to run
 
@@ -159,10 +159,10 @@ lines* allows.
 Across the three Skill-tool cases, Sonnet ran the pipeline in three of six runs at `a866e653`, and in about two of three
 runs of the earlier wordings of the same text, which are not kept; Opus ran it in every run.
 
-## Results, commit `1b904abd`, 2026-12-21
+## Results, `gen-1b90`, 2026-12-21
 
-`gen-1b90-<n>`, effort `medium`, in `claude-<model>-5-5-medium/`, graded by reading `result.md` and `review.json`. The
-commit changes `review-delivery` (the check of a file whose published parts contradict each other, *One finding*, and
+`gen-1b90-<n>`, effort `medium`, in `claude-<model>-5-5-medium/`, graded by reading `result.md` and `review.json`. These
+skills change `review-delivery` (the check of a file whose published parts contradict each other, *One finding*, and
 *The review's own material*) and, in `adversarial-code-review`, the `evidence`, `proposed_solution`, and `retest` rules
 of §Content of `references/finding-rules.md`, `references/origin.md`, and steps 1 and 6 of `references/verify.md`.
 
