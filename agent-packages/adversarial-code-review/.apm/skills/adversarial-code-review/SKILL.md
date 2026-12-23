@@ -208,7 +208,7 @@ replies stays in `<work>/notes.json`, which a recheck reads by thread.
   [the origin reference](references/origin.md). While the deferral stands, a thread for a `preexisting` finding whose
   `follow_up_url` is set is `scope_deferred`, with that URL. Where the author answered an `extend_scope` finding by
   choosing the follow-up, it is `scope_deferred` too where a reply links the issue they filed, with the URL of that
-  issue; with no issue yet, the finding continues with `disposition: follow_up`.
+  issue; with no issue yet, the finding continues. An entry whose deferral ended is `fix_not_accepted`.
 - A finding that the digest marks as not sent never reached the author, so no reply or fix answers it: its round was not
   published, it was held until the code settles, or the user left it out of the publication. It gets no
   `previous_findings` entry, whose statuses describe what became of a sent finding. Recheck only whether its defect
@@ -477,10 +477,10 @@ read-gap pass. For tests, where *Measure the changed lines* ran a coverage or mu
 changed lines that no test checks; where it ran none, nothing does, and the tests `reason` says so.
 
 When the read-gap shards reply or fail, run `unread.py` again as above; where no wave ran, its first count stands.
-Append to the `reason` that *Plan the subagents* gave each shardable axis that ran its lines left unread and only
-scanned after the pass, as counts and a share, and a pointer to `shards/unread.md`: "not read: 568 of 25732 lines (2%),
-scanned only: 0, shards/unread.md". An axis the pass did not cover says why: "not in the read-gap pass", "profile low",
-"read-gap cap reached", or "under the 200-line minimum of profile medium".
+For each shardable axis that ran, append to the `reason` that *Plan the subagents* gave it the lines left unread and
+only scanned after the pass, as counts and a share, and a pointer to `shards/unread.md`: "not read: 568 of 25732 lines
+(2%), scanned only: 0, shards/unread.md". An axis the pass did not cover says why: "not in the read-gap pass", "profile
+low", "read-gap cap reached", or "under the 200-line minimum of profile medium".
 
 ## Verify and group
 

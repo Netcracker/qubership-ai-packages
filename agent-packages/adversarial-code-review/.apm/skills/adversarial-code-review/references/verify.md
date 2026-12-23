@@ -68,9 +68,10 @@ Give this to a fresh subagent after every axis has written its findings.
 > - Each entry of `<work>/axes/gap-<n>-known.md` says that a finding of another file is wrong or reaches further than it
 >   says. Check its evidence as you check a `fact`, and drop, narrow, or widen that finding by it.
 > - Set the `origin`, `introduced_by`, and `disposition` of every remaining finding by `origin.md`, so that each defect
->   is traced once; `split_out` is decided in the family step below. Rewrite the `proposed_solution` and `retest` of a
->   claimed case by `origin.md`. To run anything, add your own worktree first
->   (`git -C <workspace> worktree add <work>/verify-wt <sha>`) and run there, never in `<workspace>`.
+>   is traced once: a finding that continues an earlier one by *Carried findings* there, any other by its steps.
+>   `split_out` is decided in the family step below. Rewrite the `proposed_solution` and `retest` of a claimed case by
+>   `origin.md`. To run anything, add your own worktree first (`git -C <workspace> worktree add <work>/verify-wt <sha>`)
+>   and run there, never in `<workspace>`.
 > - Group the rest into classes: findings that likely share one root cause, so one fix addresses them together. Give
 >   each class a title and a one-sentence root cause. A finding that shares a cause with no other has `class: null`.
 >   Where one finding of a class carries the fix of the root cause, the `proposed_solution` of each other member whose
@@ -91,8 +92,8 @@ Give this to a fresh subagent after every axis has written its findings.
 >   the highest id used so far in this review: in the `review.json` of every earlier round, whose directories are beside
 >   `<work>`, in this round's, and in the tags of every note of `<work>/notes.json`, a note outside any thread included.
 > - In each `previous_findings` entry that a finding continues, matched by its `prior_thread` or, where that is null, by
->   the entry's `previous_id`, set `finding_id` to that finding's id; delivery reads the severity of what remains from
->   it.
+>   the entry's `previous_id`, set `finding_id` to that finding's id, or to the id of the finding it was merged into;
+>   delivery reads the severity of what remains from it.
 >
 > Write `<work>/review.json` by `<schema>`: every field of `<work>/review-head.json` as it is, except the
 > `previous_findings` entries changed above, plus `findings`, `classes`, and `families`. Reply with: findings kept per
@@ -137,9 +138,9 @@ files:
 >    property, where the sweep wrote one. Write the site table, as you checked it, to the entry's `site_verdicts`: one
 >    row per site with its symbol, `path:line`, verdict, and the id of the finding that reports a wrong site, as step 5
 >    assigns it.
-> 5. Give each new finding its id by the id rule of the verifier's brief, and set the `finding_id` of each
->    `previous_findings` entry that a finding continues by its rule on that field; this round's `review.json` there is
->    `<work>/review-verified.json`.
+> 5. Give each new finding its id by the id rule of the verifier's brief; this round's `review.json` there is
+>    `<work>/review-verified.json`. Then set `finding_id` in the `previous_findings` entries by the brief's rule on that
+>    field.
 >
 > Write `<work>/review.json` by `<schema>`: `<work>/review-verified.json` with these changes. Reply with the findings
 > kept per severity and family, the merges, the findings changed by a `<name>-known.md` entry, and the findings dropped
