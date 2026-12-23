@@ -32,8 +32,10 @@ Or manually in `apm.yml`:
 ```yaml
 dependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/russian-developer-style@v1.0.0
+    - Netcracker/qubership-ai-packages/agent-packages/russian-developer-style#<ref>
 ```
+
+Replace `<ref>` with the release tag, branch, or commit SHA you want to pin.
 
 Then run `apm install` and `apm compile` so the skill trigger lands in your
 local `AGENTS.md` / `CLAUDE.md`.

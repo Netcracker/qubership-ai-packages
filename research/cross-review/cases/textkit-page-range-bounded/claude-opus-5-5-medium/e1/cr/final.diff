@@ -1,0 +1,101 @@
+diff --git a/README.md b/README.md
+index 1a1be6b..1c73db8 100644
+--- a/README.md
++++ b/README.md
+@@ -17,8 +17,9 @@ pytest
+ ## Usage
+ 
+ ```python
+-from textkit.paginate import page_count, page
++from textkit.paginate import page_count, page, page_range
+ 
+ page_count(11, 5)        # number of pages for 11 items, 5 per page
+ page(items, 2, 5)        # the items of page 2
++page_range(11, 2, 5)     # (6, 10): positions of the first and last item on page 2
+ ```
+diff --git a/src/textkit/paginate.py b/src/textkit/paginate.py
+index c1f8ab8..6492807 100644
+--- a/src/textkit/paginate.py
++++ b/src/textkit/paginate.py
+@@ -22,3 +22,21 @@ def page(items, number, per_page):
+         raise ValueError(f"number must be at least 1, got {number}")
+     start = (number - 1) * per_page
+     return list(items[start:start + per_page])
++
++
++def page_range(total, number, per_page):
++    """Return the 1-based positions of the first and last item on page ``number``.
++
++    The report footer prints them as "items 6-10 of 11". The last page may hold
++    fewer than ``per_page`` items, and its last position is then ``total``.
++
++    Raises ``ValueError`` if ``number`` is less than 1 or past the last page, if
++    ``total`` is negative, or if ``per_page`` is less than 1. A report with no
++    items has no pages, so ``page_range(0, number, per_page)`` raises for every
++    ``number``.
++    """
++    if number < 1 or number > page_count(total, per_page):
++        raise ValueError(f"page {number} is out of range")
++    first = (number - 1) * per_page + 1
++    last = min(number * per_page, total)
++    return first, last
+diff --git a/tests/test_paginate.py b/tests/test_paginate.py
+index 93be671..c952624 100644
+--- a/tests/test_paginate.py
++++ b/tests/test_paginate.py
+@@ -1,6 +1,6 @@
+ import pytest
+ 
+-from textkit.paginate import page, page_count
++from textkit.paginate import page, page_count, page_range
+ 
+ 
+ def test_page_count_exact_multiple():
+@@ -31,3 +31,47 @@ def test_page_returns_requested_slice():
+ 
+ def test_page_past_the_end_is_empty():
+     assert page(list(range(10)), 3, 5) == []
++
++
++@pytest.mark.parametrize(
++    "total, number, per_page, expected",
++    [
++        pytest.param(10, 1, 5, (1, 5), id="first page"),
++        pytest.param(11, 2, 5, (6, 10), id="middle page"),
++        pytest.param(10, 2, 5, (6, 10), id="full last page"),
++        pytest.param(11, 3, 5, (11, 11), id="partial last page with one item"),
++        pytest.param(13, 3, 5, (11, 13), id="partial last page with three items"),
++        pytest.param(3, 3, 1, (3, 3), id="one item per page"),
++    ],
++)
++def test_page_range(total, number, per_page, expected):
++    assert page_range(total, number, per_page) == expected
++
++
++def test_page_range_matches_page_contents():
++    partial_last_pages = 0
++    for total in range(1, 31):
++        for per_page in range(1, 8):
++            items = list(range(1, total + 1))
++            last_page = page_count(total, per_page)
++            if total % per_page:
++                partial_last_pages += 1
++            for number in range(1, last_page + 1):
++                shown = page(items, number, per_page)
++                assert page_range(total, number, per_page) == (shown[0], shown[-1]), (total, number, per_page)
++    assert partial_last_pages > 100
++
++
++@pytest.mark.parametrize(
++    "total, number, per_page",
++    [
++        pytest.param(10, 0, 5, id="page zero"),
++        pytest.param(10, -1, 5, id="negative page"),
++        pytest.param(10, 3, 5, id="one past a full last page"),
++        pytest.param(11, 4, 5, id="one past a partial last page"),
++        pytest.param(0, 1, 5, id="empty report"),
++    ],
++)
++def test_page_range_rejects_page_out_of_range(total, number, per_page):
++    with pytest.raises(ValueError, match=f"page {number} is out of range"):
++        page_range(total, number, per_page)

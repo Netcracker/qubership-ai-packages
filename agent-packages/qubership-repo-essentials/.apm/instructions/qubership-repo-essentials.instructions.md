@@ -1,11 +1,18 @@
 ---
-description: Repository-wide commit-message conventions.
+description: Backward compatibility of released contracts.
 applyTo: "**"
 ---
 
-## Commit messages
+## Backward compatibility
 
-Write all commit messages in Conventional Commits format.
+A contract is released once consumers can rely on it in a published or deployed version. Contracts include APIs for
+external callers, CLI flags, configuration keys, Helm values, CR fields, environment variables, defaults, stored data,
+and wire formats.
 
-Always end commit messages, including drafts, with `Assisted-by: <tool> (<model-id>)`, never `Co-Authored-By:`.
-Keep existing trailers and add yours when amending someone else's commit.
+For released contracts, keep existing callers (including clients compiled against earlier releases), configurations,
+and data written by earlier releases working unchanged. For example, keep a flag's old name as a deprecated alias or
+make new behavior opt-in to preserve defaults.
+
+Remove a released contract only in a new major version after at least 3 years of deprecation. Count from the first
+release whose notes or code marked it deprecated. If you can't verify both conditions or the task conflicts with this
+policy, ask the user before proceeding.

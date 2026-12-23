@@ -1,0 +1,206 @@
+blob
+mark :1
+data 78
+# Changelog
+
+## 1.4.0
+
+- The cache size is configurable through `cache.size`.
+
+blob
+mark :2
+data 124
+apiVersion: v2
+name: catalog
+description: The product catalog service.
+type: application
+version: 1.4.0
+appVersion: "1.4.0"
+
+blob
+mark :3
+data 123
+{{- define "catalog.fullname" -}}
+{{- printf "%v-%v" .Release.Name .Chart.Name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+blob
+mark :4
+data 603
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "catalog.fullname" . | quote }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ include "catalog.fullname" . | quote }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "catalog.fullname" . | quote }}
+    spec:
+      containers:
+        - name: catalog
+          image: {{ printf "%v:%v" .Values.image.repository .Values.image.tag | quote }}
+          ports:
+            - containerPort: {{ .Values.port | int }}
+          env:
+            - name: CACHE_SIZE
+              value: {{ .Values.cache.size | int64 | quote }}
+
+blob
+mark :5
+data 658
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["image", "port", "cache"],
+  "properties": {
+    "global": {"type": "object"},
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": {"type": "string", "description": "Image repository."},
+        "tag": {"type": "string", "description": "Image tag."}
+      }
+    },
+    "port": {"type": "integer", "description": "Port the catalog service listens on."},
+    "cache": {
+      "type": "object",
+      "properties": {
+        "size": {"type": "integer", "description": "Number of entries the in-memory cache keeps."}
+      }
+    }
+  }
+}
+
+blob
+mark :6
+data 268
+image:
+  repository: registry.example.com/catalog
+  tag: "1.4.0"
+
+# Port the catalog service listens on.
+port: 8080
+
+cache:
+  # Number of entries the in-memory cache keeps. Raise it when the hit rate in
+  # the catalog_cache_hits metric drops under load.
+  size: 1000
+
+reset refs/heads/main
+commit refs/heads/main
+mark :7
+author Fixture <fixture@example.invalid> 1793613600 +0000
+committer Fixture <fixture@example.invalid> 1793613600 +0000
+data 14
+Release 1.4.0
+M 100644 :1 CHANGELOG.md
+M 100644 :2 charts/catalog/Chart.yaml
+M 100644 :3 charts/catalog/templates/_helpers.tpl
+M 100644 :4 charts/catalog/templates/deployment.yaml
+M 100644 :5 charts/catalog/values.schema.json
+M 100644 :6 charts/catalog/values.yaml
+
+blob
+mark :8
+data 170
+# Changelog
+
+## Unreleased
+
+- The time an entry stays in the cache is configurable through `cache.ttl`.
+
+## 1.4.0
+
+- The cache size is configurable through `cache.size`.
+
+blob
+mark :9
+data 702
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "catalog.fullname" . | quote }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ include "catalog.fullname" . | quote }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "catalog.fullname" . | quote }}
+    spec:
+      containers:
+        - name: catalog
+          image: {{ printf "%v:%v" .Values.image.repository .Values.image.tag | quote }}
+          ports:
+            - containerPort: {{ .Values.port | int }}
+          env:
+            - name: CACHE_SIZE
+              value: {{ .Values.cache.size | int64 | quote }}
+            - name: CACHE_TTL_SECONDS
+              value: {{ .Values.cache.ttl | int64 | quote }}
+
+blob
+mark :10
+data 763
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["image", "port", "cache"],
+  "properties": {
+    "global": {"type": "object"},
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": {"type": "string", "description": "Image repository."},
+        "tag": {"type": "string", "description": "Image tag."}
+      }
+    },
+    "port": {"type": "integer", "description": "Port the catalog service listens on."},
+    "cache": {
+      "type": "object",
+      "properties": {
+        "size": {"type": "integer", "description": "Number of entries the in-memory cache keeps."},
+        "ttl": {"type": "integer", "minimum": 1, "description": "Seconds an entry stays in the cache."}
+      }
+    }
+  }
+}
+
+blob
+mark :11
+data 436
+image:
+  repository: registry.example.com/catalog
+  tag: "1.4.0"
+
+# Port the catalog service listens on.
+port: 8080
+
+cache:
+  # Number of entries the in-memory cache keeps. Raise it when the hit rate in
+  # the catalog_cache_hits metric drops under load.
+  size: 1000
+  # Seconds an entry stays in the cache. Lower it when changes to the catalog
+  # take too long to show; the catalog_cache_age_seconds metric shows the age.
+  ttl: 300
+
+commit refs/heads/feat/cache-ttl
+mark :12
+author Fixture <fixture@example.invalid> 1796119200 +0000
+committer Fixture <fixture@example.invalid> 1796119200 +0000
+data 47
+feat(catalog): make the cache TTL configurable
+from :7
+M 100644 :8 CHANGELOG.md
+M 100644 :9 charts/catalog/templates/deployment.yaml
+M 100644 :10 charts/catalog/values.schema.json
+M 100644 :11 charts/catalog/values.yaml
+
+reset refs/tags/v1.4.0
+from :7
+

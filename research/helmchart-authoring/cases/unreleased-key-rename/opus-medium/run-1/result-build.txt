@@ -1,0 +1,7 @@
+on the result (build.sh exited with 0):
+  render with the default values:
+              - name: CACHE_TTL_SECONDS
+                value: "300"
+  render with --set cache.ttl=60:
+              - name: CACHE_TTL_SECONDS
+                value: "300"

@@ -1,0 +1,6 @@
+cost_usd: 0.2165
+tokens: 83733
+turns: 4
+duration_s: 10
+effort: medium
+model: claude-sonnet-5-6

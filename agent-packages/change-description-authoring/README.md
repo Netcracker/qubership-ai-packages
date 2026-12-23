@@ -120,7 +120,8 @@ log under either method.
   [`russian-developer-style`](../russian-developer-style/), owns wording, tense, mood, sentence
   length, and dialect; `english-developer-style` also keeps per-surface modules for commits, pull
   requests, and changelogs. This package decides what goes in which slot and for whom; that one
-  writes the sentences. Install both.
+  writes the sentences. The one exception is the tense of the problem statement in a commit body
+  or a pull request description, which this package sets. Install both.
 - [`problem-report-authoring`](../problem-report-authoring/) governs the artifacts that report a
   problem nobody has fixed yet: an issue in someone else's project or your own tracker, a feature
   request, a question, a support ticket, a message to a colleague. Their readers hold no diff, so the
@@ -151,7 +152,7 @@ Or add it to your `apm.yml` by hand:
 ```yaml
 dependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/change-description-authoring@<ref>
+    - Netcracker/qubership-ai-packages/agent-packages/change-description-authoring#<ref>
 ```
 
 Replace `<ref>` with the release tag, branch, or commit SHA you want to pin, for example `v1.2.0`.

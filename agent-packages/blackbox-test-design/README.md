@@ -68,7 +68,7 @@ Or add it to your `apm.yml` by hand:
 ```yaml
 dependencies:
   apm:
-    - Netcracker/qubership-ai-packages/agent-packages/blackbox-test-design@<ref>
+    - Netcracker/qubership-ai-packages/agent-packages/blackbox-test-design#<ref>
 ```
 
 Replace `<ref>` with the release tag, branch, or commit SHA you want to pin.

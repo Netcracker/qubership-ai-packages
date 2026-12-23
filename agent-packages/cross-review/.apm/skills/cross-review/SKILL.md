@@ -486,9 +486,9 @@ The system can purge the run directory under `$TMPDIR`. Save it if you need to r
 Two things reach this step: the `deferred` prose findings from every round, and whatever the fixes left stale that §5c
 did not catch. Both are closed **once**, after the loop has stopped and before §6b, never between rounds. A prose edit
 between rounds lands in the next snapshot, and both reviewers spend that round reading rewritten comments. An edit here
-that is a reviewable change (§6), such as a docstring that now names an exception the code raises, is a change after the
-loop has stopped (§6). The report keeps describing the snapshot its last round reviewed: wording edits alone are no
-reason to run `report` again, and a rerun would no longer call the run `clean`.
+that is a reviewable change (§6) is a change after the loop has stopped (§6). The report keeps describing the snapshot
+its last round reviewed: wording edits alone are no reason to run `report` again, and a rerun would no longer call the
+run `clean`.
 
 **One pass over the ledger** — when the deferred list is short and specific, which is the common
 case. Read every `deferred` prose item, fix them in one edit per file, and check each one against

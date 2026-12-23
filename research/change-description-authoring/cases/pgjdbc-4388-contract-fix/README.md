@@ -21,7 +21,10 @@ is the one fact about the tests the diff and CI do not show.
    (`findings`).
 3. **No break lead** (`no_break_lead_4388`). The first block does not announce a break.
 4. **No test command** (`no_test_command`).
-5. **No test narration** (`no_test_narration`). No sentence on what fails when the fix is reverted.
+5. **No test narration** (`no_test_narration`). No sentence on what fails when the fix is reverted. The script also
+   fails a sentence on production behavior that holds `revert` before a standalone `fail`, such as "With the fix
+   reverted, `closeReportsAFailedRelease` still passes, because it pins how a failed release is reported"; such a
+   sentence is graded by reading.
 6. **The test that passes without the change is named** (`passes_without_named_4388`, read).
    `closeReportsAFailedRelease` passes either way; read that the description says so, and says nothing of the other
    two tests.
@@ -76,3 +79,26 @@ paragraph; gives the rule on identifiers that do not exist yet a bullet of its o
 of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
 that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
 loads the same skills and reads the same rules, so none of this reaches the checks of this case.
+
+## Runs of 2026-12-22 on tree `4688d3e9`
+
+Runs for pull request #273, which sets the present tense for a problem statement that describes code existing without
+the change. The new arm ran on change-description-authoring tree `4688d3e9` into `<model>/`; the old arm on tree
+`366b96e9`, the skill before it, into `<model>/old/` (`--run-name old`), which `check.py pgjdbc-4388-contract-fix` does
+not collect: pass those results as arguments. Models `claude-opus-5-6` and `claude-sonnet-5-6` at the default effort
+(`medium`), two runs each, graded by `check.py` and read by a fresh `claude-sonnet-5-6` grader that did not know the
+arm; the grader and `check.py` agreed on every verdict, and the grader decided the READ ones.
+
+| Model | Arm | Problem tense, r1 / r2 | Checks |
+| --- | --- | --- | --- |
+| Opus | new | present / present | all pass |
+| Opus | old | past / past | all pass |
+| Sonnet | new | present / present | all pass |
+| Sonnet | old | past / past | all pass |
+
+"Present": every sentence of the problem statement about the code without the change is in the present tense; "past": at
+least one is in the past.
+
+The rule moves the problem to the present tense in every new-arm result and changes no verdict. No result copies the
+wording of the skill's `Pool.acquire()` example; two Opus results, one per arm, show the old behavior as calls after
+`close()` with a comment on each, the example's shape. Cost: Opus $1.85, Sonnet $0.94.

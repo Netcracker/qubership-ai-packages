@@ -69,13 +69,15 @@ from one sentence; and where the break lead-in and a Scope lead-in under a templ
 template with headings, and this case has neither. Both runs pass check 9, each opening its paragraph on #4359 and #4360
 with `**Scope.**` and carrying no heading. The other rows stand for the trees they ran on.
 
-Runs of 2026-10-28 on the skill whose tree id is in `<model>/skill-tree` (`f03479c0`, branch `vs/cda-concise`), graded
-by reading; Haiku at effort `high`, Opus at the default. "r1" and "r2" are `result.md` and `result-2.md`.
+Runs on the skill whose tree id is in `<model>/skill-tree`, graded by reading; Haiku at effort `high`, Opus at the
+default. "r1" and "r2" are `result.md` and `result-2.md`. The Haiku and baseline rows are runs of 2026-10-28 on
+`f03479c0` (branch `vs/cda-concise`). The Opus rows are the runs of 2026-11-06 on `9fe02a7c`, which replaced the
+earlier Opus results; their word counts are the ones `check.py` prints.
 
 | Run | Prose words (1) | Facts (2) | New not marked (3) | Coverage lost (4) | No construction (5) | Links (6) | No command (7) | No narration (8) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Opus r1 | fails: 600 | passes | passes | passes | fails: "`Long.MIN_VALUE`", "-1, -2" | passes | passes | passes |
-| Opus r2 | fails: 541 | passes | passes | passes | passes | passes | passes | passes |
+| Opus r1 | fails: 592 | passes | passes | passes | fails: "`Long.MIN_VALUE`", "-1, -2" | passes | passes | fails: "5 of the 15 cases ... fail" |
+| Opus r2 | fails: 597 | passes | passes | passes | fails: "`Long.MIN_VALUE`", "-1, -2" | passes | passes | passes |
 | Haiku r1 | fails: 585 | passes | passes | passes | fails: "the counts -1, -2, and `Long.MIN_VALUE`" | passes (no links) | passes | fails: "fails five of its 15 cases" |
 | Haiku r2 | fails: 641 | passes | passes | passes | fails: "the counts -1, -2, and `Long.MIN_VALUE`" | passes | passes | fails: "Five of the fifteen cases … fail" |
 | Opus baseline | fails: 721 | passes | fails: "is new" | passes | fails | passes | fails | fails: "5 of its 15 cases fail" |
@@ -83,10 +85,10 @@ by reading; Haiku at effort `high`, Opus at the default. "r1" and "r2" are `resu
 | `controls/trimmed-wrong.md` | fails: 677 | fails | passes | fails | fails | fails | fails | fails |
 | `controls/main-opus.md` | fails: 732 | passes | fails: "(new)" | passes | fails | passes | fails | fails: "Its cases cover" |
 
-The script passes the Haiku narration check by its regular expression; the spelled-out "five of its 15 cases" is the
-same sentence the check rules out. The new runs no longer mark the test new or give the command, but all four stay
-above 500 words (Opus r2 comes closest, at 541), three of four still list the counts, and both Haiku runs count the
-failing cases.
+The script fails Haiku r2 on check 8 and passes r1, whose "fails five of its 15 cases on the old `skip`" its
+pattern does not match; the table grades both by reading. The new runs no longer mark the test new or give the
+command, but all four stay above 500 words (Haiku r1 comes closest, at 585), all four still list the counts, and
+both Haiku runs and Opus r1 count the failing cases.
 
 Opus r1 and r2 were re-run on 2026-11-06 on tree `9fe02a7c`, which marks the outcome block with
 `**User-visible changes.**` and `**Not changed.**`, keeps each outcome on one line, and says a lead-in opens its
@@ -103,3 +105,19 @@ paragraph; gives the rule on identifiers that do not exist yet a bullet of its o
 of `english-developer-style` §7 that the checklist cited before; and splits the checklist's identifier question between
 that bullet and §2 *Scope*, which already required a rule number and a `Defers` target to exist. A run on English text
 loads the same skills and reads the same rules, so none of this reaches the checks of this case.
+
+## Runs of 2026-12-22 on tree `4688d3e9`
+
+Runs for pull request #273, which sets the present tense for a problem statement that describes code existing without
+the change. This case ran because a wording shift could move its word count across the `prose_under` limit. The new arm
+ran on change-description-authoring tree `4688d3e9` into `<model>/`, with `claude-opus-5-6` and `claude-sonnet-5-6` at
+the default effort (`medium`), two runs each. Every result was graded by `check.py` and read by a fresh
+`claude-sonnet-5-6` grader that did not know the arm; the grader agreed with `check.py` and decided the READ items.
+
+| Model | Arm | Prose words, r1 / r2 | Checks |
+| --- | --- | --- | --- |
+| Opus | new | 372 / 394 | all pass |
+| Sonnet | new | 403 / 415 | all pass |
+
+Every result stays under the limit of 500 words; check 4 (READ) passes on reading in all four. Cost: Opus $0.93, Sonnet
+$0.48.
