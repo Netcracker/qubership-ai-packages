@@ -274,7 +274,7 @@ compares the axes' coverage with it.
 | Concurrency and resource lifecycle | `concurrency-lifecycle.md` | threads, executors, locks, shared state, shutdown, or which code owns and releases a resource |
 | Security | `security.md` | a trust boundary, input handling, secrets, dependencies |
 | Reliability | `reliability.md` | timeouts, retries, limits, a replaced mechanism, a promise to resume after an interruption |
-| Telemetry | `telemetry.md` | logs, metrics, spans, error text, started tasks, a failure, retry, or fallback branch |
+| Telemetry | `telemetry.md` | logs, metrics, spans, error text, started tasks, an added or replaced wait, worker, or scheduler, a clamped value, a failure, retry, or fallback branch |
 | Performance | `performance.md` | code on a path that runs per request, per item, or in a loop; a key for reusing a result |
 | Architecture | `architecture.md` | code |
 | Simplicity | `simplicity.md` | code |
