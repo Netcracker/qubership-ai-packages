@@ -316,8 +316,10 @@ A rule is one requirement that a checker can turn into a test with a definite re
   address, so a citation of a numbered element of a record, such as a rule, a goal, an alternative, or an open point,
   holds its whole address on one line:
   - The address is the record and the number, `ADR-0091 R7`, or `owner/repo ADR-NNNN Rn` for a record in another
-    repository. The number alone, `R7`, is enough only inside the record that defines it, and not under its **Related
-    ADRs**, where an entry is about two records: "ADR-0104 R3 replaces ADR-0091 R7".
+    repository. Spell the record as the reading guide of its repository does or, without one, as most citations among
+    that repository's records do; where there are none, as `ADR-` and the number in its filename: a search for
+    `ADR-0091 R7` does not find `ADR-91 R7`. The number alone, `R7`, is enough only inside the record that defines it,
+    and not under its **Related ADRs**, where an entry is about two records: "ADR-0104 R3 replaces ADR-0091 R7".
   - Each element of a series gets its own address: `ADR-0091 R7, ADR-0091 R8, and ADR-0091 R9`, and `R7, R8, and R9`
     inside the record. Neither a range, `R7 to R9`, nor a record named once for several numbers, `ADR-0091 R7, R8`,
     contains the addresses that a search looks for. In a series that mixes records, a rule of the record itself gets its
@@ -327,8 +329,8 @@ A rule is one requirement that a checker can turn into a test with a definite re
     that numbers its rules without a letter is cited as `ADR-0091 rule 7`.
 
   The same form holds for a citation in any other text you write: a code comment, a description, a report, and your
-  message to the user, which is outside every record, the one you have just written included. A range of anything but
-  the elements of a record, such as ports 8000 to 8100, stays a range.
+  message to the user, even about the record you have just written. A range of anything but the elements of a record,
+  such as ports 8000 to 8100, stays a range.
 - **One home**: a requirement is stated once, in one rule. Everywhere else, cite it by number (by section and a short
   quote where the record has no numbers). Where you cite a rule of another record, in any section, name what the rule is
   about, not what it decides: "the rounding mode of ADR-0031 R4", not "ADR-0031 R4 rounds half to even". A restatement
@@ -494,11 +496,11 @@ The guide holds the following, and no copy of this skill's procedure:
   until then;
 - what the agent that writes code reads in the records that govern it, **Terms**, **Rules**, **Confirmation**, and
   **Implementation notes**, and that anything no rule states is its choice;
-- the form in which code comments, documentation, and descriptions cite a rule or another numbered element, so that a
-  search for it finds them: the record and the number with only a space between them, on one line, as in `ADR-0091 R7`.
-  Several rules repeat the record, `ADR-0091 R7 and ADR-0091 R8`; a range hides the rules inside it. Where a record of
-  another repository, or one that numbers its rules without a letter, governs the code, the guide gives its form too
-  (**Searchable citations**);
+- the citation form of **Searchable citations** for a rule or another numbered element, in code comments, documentation,
+  and descriptions. Write it out, because the agent that writes code reads the guide and not this skill: an example
+  address that spells the record as this repository does, an example of several rules, each with its own address and no
+  range, and that an address stays on one line. The forms for a record of another repository and for rules without a
+  letter go in only where such a record governs the code;
 - the two trailers;
 - a link to **Checking a change** in this skill: to a copy that `apm install` deploys into the repository, such as
   `.agents/skills/adr-authoring/SKILL.md`, or, where the repository does not commit deployed files, to the skill on

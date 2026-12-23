@@ -515,23 +515,18 @@ Implements: ADR-0012 R4; ADR-0012 R7; ADR-0014 R2
 Defers: ADR-0012 R9 to #318; ADR-0015 R3 to #322
 ```
 
-Every entry names its record, so that a search for `ADR-0012 R7` finds the change. Where the body of
-the commit message, the description, or a code comment cites a numbered element of a record, such as
-a rule, a goal, or an alternative, it writes the same whole address for each one: the record and the
-number with only a space between them, on one line, and in a link as the link text. A range (`R4 to
-R7`) and a number without its record are not found by that search. A rule numbered without a letter
-is `ADR-0012 rule 7`, and the address of a record in another repository starts with `owner/repo`.
-`Implements` lists the rules the change brings in fully. `Defers` lists each rule left wholly or in
-part to a later change, with the number of an existing issue or pull request. Where neither exists,
-ask the user to open an issue, and never write the next free number or a placeholder. Every deferred
-rule is also an intentional gap for the Scope slot. Where its change has no issue or pull request
-yet, say so there, and leave the rule out of the trailers. In a pull request with several commits,
-each commit carries the trailers for its own part, and the description carries them for the whole
-change. A squash that keeps only the title (GitHub's "pull request title", GitLab's default
-template) drops both copies (§4), so the Scope slot asks whoever merges, in one sentence, to paste
-the description's trailers into the body of the squash commit. A repository whose records have no
-numbered rules, or that has no records, gets no rule trailers and no rule numbers; where the change
-carries out a recorded decision, name the record in the Why or the What slot instead.
+Every entry holds one whole address (§5, *Identifiers*). `Implements` lists the rules the change
+brings in fully. `Defers` lists each rule left wholly or in part to a later change, with the number
+of an existing issue or pull request. Where neither exists, ask the user to open an issue, and never
+write the next free number or a placeholder. Every deferred rule is also an intentional gap for the
+Scope slot. Where its change has no issue or pull request yet, say so there, and leave the rule out
+of the trailers. In a pull request with several commits, each commit carries the trailers for its
+own part, and the description carries them for the whole change. A squash that keeps only the title
+(GitHub's "pull request title", GitLab's default template) drops both copies (§4), so the Scope slot
+asks whoever merges, in one sentence, to paste the description's trailers into the body of the
+squash commit. A repository whose records have no numbered rules, or that has no records, gets no
+rule trailers and no rule numbers; where the change carries out a recorded decision, name the record
+in the Why or the What slot instead.
 
 **A question the issue or the review left open is answered, kept open, or left out.** Where the code,
 a test, or another source you verified answers it, give the answer and its evidence, and do not
@@ -764,6 +759,14 @@ consumer decides whether it is worth writing.
   as the code spells it. Future readers search the history by these strings. A private helper is
   named only where its name is what the reader will grep for.
 - The issue identifier, beside the one-line why, never instead of it (§2).
+- Where the text cites a numbered element of a decision record, such as a rule, a goal, or an
+  alternative, its whole address: the record and the number, `ADR-0012 R7`. This holds in a trailer,
+  a commit body, a description, and a code comment. Each element gets its own address, with only a
+  space inside it, on one line, and a link has it as its text. A search for `ADR-0012 R7` finds
+  neither the range `ADR-0012 R4 to R8` nor `R7` alone. The record is spelled as its repository's
+  guide to the records does or, without one, as most citations among those records do; where there
+  are none, as `ADR-` and the number in its filename. A rule numbered without a letter is
+  `ADR-0012 rule 7`, and the address of a record in another repository starts with `owner/repo`.
 - A section of a document in the repository, with its heading text at the first mention:
   `TESTING.md §4 Running the test suite` where the headings are numbered, or `the "Running the test
   suite" section of TESTING.md`; later mentions may say `§4` or `that section`. The number changes
@@ -945,8 +948,7 @@ better for it, and a fact that vanished leaves no trace in the text that replace
   overlap and order (§2)? Where the repository asks for rule trailers, do the commit message and the
   description end with `Implements:` and `Defers:`, each `Defers` entry pointing at an existing issue
   or pull request, and are they absent where the repository does not ask for them? Under a
-  title-only squash, does Scope ask to paste them (§2, §4)? Is every cited rule or other numbered
-  element of a record a whole address, with no range (§2)?
+  title-only squash, does Scope ask to paste them (§2, §4)?
 - Changelog: category, observable change, symptom, reference, compatibility, in that order; breaking
   marked in place and first; CVE leading a Security entry (§2, §3)?
 - Merge model: read from the history; every commit that survives the merge written as a full body,
@@ -958,13 +960,14 @@ better for it, and a fact that vanished leaves no trace in the text that replace
   one sentence why the issue stays open (§4)?
 - Identifiers: does every issue, pull request, commit, and version number exist, or stand as a
   visible placeholder (§5, *Identifiers*), and does every rule number and `Defers` target exist (§2,
-  *Scope*)? Does the first mention of a section of a repository document carry its heading text
-  (§5)? Links: does each first mention of a rendered section, code outside the diff, a
-  specification, or another project's documentation carry a link built from a known pattern, at the
-  merge-base commit for content the pull request leaves unchanged and at its head for content it
-  adds or changes, rebuilt after a push that changes it, never at a branch name, none to text inside
-  the diff, and in a commit body or under §4 rule 5 none to this repository's code and the external
-  ones only as a `Link:` trailer or a footnote (§5)?
+  *Scope*)? Is every cited rule or other numbered element of a record a whole address, with no range
+  (§5)? Does the first mention of a section of a repository document carry its heading text (§5)?
+  Links: does each first mention of a rendered section, code outside the diff, a specification, or
+  another project's documentation carry a link built from a known pattern, at the merge-base commit
+  for content the pull request leaves unchanged and at its head for content it adds or changes,
+  rebuilt after a push that changes it, never at a branch name, none to text inside the diff, and in
+  a commit body or under §4 rule 5 none to this repository's code and the external ones only as a
+  `Link:` trailer or a footnote (§5)?
 - House style: prefix, limit, sign-off applied only where the workflow consumes them (§6)?
 - Nothing: no entry for noise, no empty section, no diff paraphrase, no predicted merge difficulty
   (§7)?

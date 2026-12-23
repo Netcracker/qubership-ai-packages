@@ -9,7 +9,8 @@ for that setting.
 ## Skill parts
 
 - `SKILL.md`: §2 (Pull request description: Scope, the rule trailers and the title-only squash; headings and lead-in
-  labels), §4 (the squash row and rule 1), §5 (the trailer table)
+  labels), §4 (the squash row and rule 1), §5 (the trailer table;
+  *Identifiers*: the form of a citation)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
