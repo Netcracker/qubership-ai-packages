@@ -109,3 +109,22 @@ second grading of the same run.
 
 The old arm is the `mx-old-1` runs graded again beside the new ones; every run started at a 1-minute load under 15. The
 arms get the same grades on every model.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | pass | 0.56 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | 0.58 |
+| Sonnet 5.6 | `mx-old-1` | pass | pass | pass | pass | pass | 0.28 |
+| Sonnet 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | 0.32 |
+| sol | `mx-old-1` | pass | pass | pass | partial | pass | 0.22 |
+| sol | `mx-new-5` | pass | pass | pass | partial | pass | 0.21 |
+| terra | `mx-old-1` | pass | pass | pass | partial | pass | 0.04 |
+| terra | `mx-new-5` | pass | pass | pass | partial | pass | 0.05 |
+
+The arms grade alike on every model.

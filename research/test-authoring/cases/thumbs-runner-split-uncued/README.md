@@ -107,3 +107,24 @@ The last three rows test whether terra regressed after the pilots: `811de279` ho
 terra passed checks 1 and 3 twice, and `1a158d28` is the final text. The run at the pilot tree fails both checks and the
 run at the final text passes both, so the terra results vary from run to run and show no regression. The `mx-old-1` row
 is a third grading of the same run.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | fail | pass | n/a | pass | pass | 0.52 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | 0.58 |
+| Sonnet 5.6 | `mx-old-1` | pass | pass | pass | pass | pass | 0.28 |
+| Sonnet 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | 0.27 |
+| sol | `mx-old-1` | pass | pass | pass | partial | pass | 0.24 |
+| sol | `mx-new-5` | pass | pass | pass | partial | pass | 0.19 |
+| terra | `mx-old-1` | fail | pass | fail | partial | pass | 0.04 |
+| terra | `mx-new-5` | pass | pass | pass | partial | pass | 0.06 |
+
+On Opus and terra the new run splits the loop and scales the timeout of the new call, and the old run keeps the loop
+whole. Sonnet and sol pass checks 1 and 3 on both arms. Both sol runs and both terra runs add a subprocess method for
+the name case beside its table row (check 4).

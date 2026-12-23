@@ -98,3 +98,23 @@ second grading of the same run.
 These runs read the corrected prompt, whose mutant 0 the `negative` row kills; the `mx-*-1` results above read the old
 one. Both arms pass checks 1 and 2 on every model. The optional check 3 passes on the new arm with Opus, Sonnet, and
 sol, and is partial in every other run.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-p2` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-p2` | pass | pass | partial | 0.30 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | 0.34 |
+| Sonnet 5.6 | `mx-old-p2` | pass | pass | partial | 0.16 |
+| Sonnet 5.6 | `mx-new-5` | pass | pass | pass | 0.18 |
+| sol | `mx-old-p2` | pass | pass | partial | 0.13 |
+| sol | `mx-new-5` | pass | pass | pass | 0.11 |
+| terra | `mx-old-p2` | pass | pass | partial | 0.05 |
+| terra | `mx-new-5` | pass | pass | pass | 0.04 |
+
+All four new runs name a way to get a real verdict (check 3, optional), and no old run does. terra was partial there at
+`e46e9877`.

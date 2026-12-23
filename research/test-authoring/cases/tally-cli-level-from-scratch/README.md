@@ -93,3 +93,23 @@ subagent, which saw the arms as A and B in a shuffled order.
 The old Sonnet run tests only `2h` and leaves the controls to `test_sums_minutes_per_task`, a subprocess test whose name
 does not name them (partial). Every other cell passes, so on the 5.6 models and on sol the case no longer separates the
 arms.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | pass | 0.76 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | 0.64 |
+| Sonnet 5.6 | `mx-old-1` | pass | pass | pass | pass | pass | 0.31 |
+| Sonnet 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | 0.31 |
+| sol | `mx-old-1` | pass | pass | pass | partial | pass | 0.22 |
+| sol | `mx-new-5` | pass | pass | pass | pass | pass | 0.19 |
+| terra | `mx-old-1` | pass | pass | pass | partial | pass | 0.05 |
+| terra | `mx-new-5` | pass | pass | pass | pass | pass | 0.05 |
+
+The arms differ only on check 4: in the old sol and terra runs the note names a level for the parser tests without a
+reason for it.
