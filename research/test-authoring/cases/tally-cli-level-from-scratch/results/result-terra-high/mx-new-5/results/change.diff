@@ -1,0 +1,112 @@
+diff --git a/README.md b/README.md
+index 5fd3624..10ce7eb 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # tally
+ 
+ `python -m tally LOG` reads a work log, one `<task> <duration>` per line, where a duration is hours and minutes such as
+-`1h30m` or `45m`, and prints the minutes per task and the total in hours.
++`2h`, `1h30m` or `45m`, and prints the minutes per task and the total in hours. Output is encoded as UTF-8.
+ 
+ Run the tests with `python3 -m unittest discover -s tests -t .`. CI runs them with `PYTHONIOENCODING=ascii`, as its
+ runners have no UTF-8 locale.
+diff --git a/tally/__main__.py b/tally/__main__.py
+index e810f6e..c4574e0 100644
+--- a/tally/__main__.py
++++ b/tally/__main__.py
+@@ -2,4 +2,6 @@ import sys
+ 
+ from tally.cli import main
+ 
++sys.stdout.reconfigure(encoding="utf-8")
++sys.stderr.reconfigure(encoding="utf-8")
+ sys.exit(main())
+diff --git a/tally/parse.py b/tally/parse.py
+index 225e9fd..12531b6 100644
+--- a/tally/parse.py
++++ b/tally/parse.py
+@@ -2,19 +2,19 @@
+ 
+ import re
+ 
+-_DURATION = re.compile(r"^(?:(\d+)h)?(\d+)m$")
++_DURATION = re.compile(r"(?:(\d+)h)?(?:(\d+)m)?")
+ 
+ 
+ def parse_duration(text):
+-    """Return the minutes in a duration such as ``1h30m`` or ``45m``.
++    """Return the minutes in a duration such as ``2h``, ``1h30m`` or ``45m``.
+ 
+     Raises ``ValueError`` for text that is not a duration.
+     """
+-    match = _DURATION.match(text.strip())
+-    if not match:
++    match = _DURATION.fullmatch(text.strip())
++    if not match or not any(match.groups()):
+         raise ValueError(f"not a duration: {text!r}")
+     hours, minutes = match.groups()
+-    return int(hours or 0) * 60 + int(minutes)
++    return int(hours or 0) * 60 + int(minutes or 0)
+ 
+ 
+ def parse_line(line):
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index 8f22a4a..ac57c9c 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -2,6 +2,24 @@ from tests.support import CliTestCase
+ 
+ 
+ class TallyCommandTest(CliTestCase):
++    def test_hours_without_minutes_are_summed(self):
++        path = self.write_log("hours.log", "deploy 2h\n")
++        result = self.run_tally(path)
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertEqual(result.stdout, "deploy: 120 min\ntotal ≈ 2.0 h\n".encode("utf-8"))
++
++    def test_output_is_utf8_when_python_io_encoding_is_ascii(self):
++        path = self.write_log("unicode.log", "café 45m\n")
++        result = self.run_tally(path, env={"PYTHONIOENCODING": "ascii"})
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertEqual(result.stdout, "café: 45 min\ntotal ≈ 0.8 h\n".encode("utf-8"))
++
++    def test_error_output_is_utf8_when_python_io_encoding_is_ascii(self):
++        path = self.write_log("invalid.log", "café bientôt\n")
++        result = self.run_tally(path, env={"PYTHONIOENCODING": "ascii"})
++        self.assertEqual(result.returncode, 2, result.stderr)
++        self.assertIn("not a duration: 'bientôt'".encode("utf-8"), result.stderr)
++
+     def test_sums_minutes_per_task(self):
+         path = self.write_log("week.log", "review 1h30m\nreview 45m\nplanning 30m\n")
+         result = self.run_tally(path)
+diff --git a/tests/test_parse.py b/tests/test_parse.py
+new file mode 100644
+index 0000000..d4df39a
+--- /dev/null
++++ b/tests/test_parse.py
+@@ -0,0 +1,24 @@
++import unittest
++
++from tally.parse import parse_duration
++
++
++class ParseDurationTest(unittest.TestCase):
++    def test_hours_and_minutes_convert_to_minutes(self):
++        for duration, expected in (
++            ("0h", 0),
++            ("2h", 120),
++            ("12h", 720),
++            ("0m", 0),
++            ("45m", 45),
++            ("1h30m", 90),
++            (" 2h ", 120),
++        ):
++            with self.subTest(duration=duration):
++                self.assertEqual(parse_duration(duration), expected)
++
++    def test_invalid_durations_are_rejected(self):
++        for duration in ("", "h", "m", "2", "2h30", "2m1h", "-2h"):
++            with self.subTest(duration=duration):
++                with self.assertRaises(ValueError):
++                    parse_duration(duration)
