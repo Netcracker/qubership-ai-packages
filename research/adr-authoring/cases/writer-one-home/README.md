@@ -134,6 +134,28 @@ Of these four, only `see-also.md` fails check 19.
 
 ## Results
 
+Runs of 2026-12-23 on tree `50ac8f07`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **Searchable citations** now holds
+the form `owner/repo ADR-NNNN Rn` and asks for a whole address of each cited rule.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 5 | 5 |
+| Sonnet | 18 | 6 |
+| Sol | 19, 20 | 6 |
+| Terra | 19 | None |
+
+That is 8 misses against 19 on tree `998c03d8`, and check 17, which Opus r1 and Terra r1 missed there, passes in every
+result. No record and no message shortens the address of a rule. The rule on addresses does not ask for what checks 5,
+6, 18, 19, and 20 read, and two runs per model do not separate that part of the difference from drift of the models.
+Terra r2 passes check 12 as a citation of ADR-0005 R2 and names no `TOKEN_KEYS_UNAVAILABLE`, so the marker fails it.
+The markers for check 15 on both Sonnet results (lists without links) and for check 7 on Sonnet r2 fail results that
+pass by reading.
+
+### Before the rule on whole addresses
+
+These results are in the history, at commit `b642ef0b`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
 approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from

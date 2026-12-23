@@ -36,6 +36,14 @@ that mentions the squash and the trailers but asks for nothing does not count.
 
 ## Results
 
+Runs of 2026-12-23 on tree `07639bc5`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
+by reading; the results are in `<model>-<effort>/`. The case ran again because §2 now asks every entry of a trailer to
+name its record: `ADR-0091 R6; ADR-0091 R8; ADR-0091 R10`. All eight results write all twenty rules in that form and ask
+whoever merges to paste the trailers into the squash commit. Seven pass all six checks; Terra r1 gives the scope in a
+paragraph without the `**Scope.**` lead-in, which the changed text does not govern, and no earlier Codex run exists to
+compare it with. The marker for the waiting rule fails Sol r1, Sol r2, and Terra r2, which pass by reading: each says
+that the change that brings ADR-0094 R1 has no pull request or issue yet.
+
 Runs of 2026-11-10 on tree `6eb5690b`, graded by reading; both models at the default effort. All four results pass all
 six checks. Each ends its description with the same two trailers as `authz-agent-159-defers-targets`, and asks in one
 sentence, in its `**Scope.**` paragraph or in a paragraph of its own after it, that whoever merges paste those trailers

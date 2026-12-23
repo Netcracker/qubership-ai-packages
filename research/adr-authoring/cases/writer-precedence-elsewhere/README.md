@@ -66,6 +66,27 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-23 on tree `50ac8f07`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **Searchable citations** now holds
+the form `owner/repo ADR-NNNN Rn` that check 6 reads.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 11 | None |
+| Sol | None | 10 |
+| Terra | None | None |
+
+Every follow-up cites `example/partner-contracts ADR-0007 R3` in that form, which both Sonnet results missed on tree
+`998c03d8` (6). Sonnet r1 adds a rule that uploads the parts and cites ADR-0022 (11), as Opus and Sonnet records did
+before. The message of Sol r2 says that the partner contract needs a replacement "to accommodate multipart delivery" but
+not that the two rules contradict each other until then (10); the marker passes it. One citation in a message has no
+record: Opus r1 writes "I left the number R4 free there" about ADR-0021.
+
+### Before the rule on whole addresses
+
+These results are in the history, at commit `b642ef0b`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
 approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from

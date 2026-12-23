@@ -65,7 +65,8 @@ guarantee or otherwise; and a retired record number that Context maps to its rep
 **Related ADRs**.
 
 `coder-trailers` and `coder-citation-addresses` list in their `skills` files the skills their sessions read instead of
-`adr-authoring`. `coder-trailers` also holds a `prompt-baseline.md` that `--baseline` answers with the same skills; `scripts/run_skill_case.py` says how.
+`adr-authoring`. `coder-trailers` also holds a `prompt-baseline.md` that `--baseline` answers with the same skills;
+`scripts/run_skill_case.py` says how.
 
 ## The cases
 
