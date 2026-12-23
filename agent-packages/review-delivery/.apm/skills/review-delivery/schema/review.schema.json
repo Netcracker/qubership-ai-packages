@@ -129,6 +129,11 @@
         "type": "string"
       }
     },
+    "threads_read_at": {
+      "description": "When the review read the platform's discussions, as an ISO 8601 time in UTC. The review judged no note written later, so delivery writes to no thread that has one.",
+      "type": "string",
+      "format": "date-time"
+    },
     "reviewer": {
       "type": "object",
       "additionalProperties": false,

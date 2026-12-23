@@ -40,9 +40,10 @@ operation.
 
 ## Approve the merge request
 
-A GitLab approval outlives later notes, so an immediate-publication operation sets it from `result` after the notes are
-published. Read the approvals first: where `result` is `approve` and `approved_by` does not list the publishing account,
-approve; where `result` is `request_changes` and it does, revoke the approval from an earlier round; where `result` is
+A GitLab approval outlives later notes, so an immediate-publication operation sets it from `result`, or from the user's
+answer where the main skill's *Authorization and attribution* asks for the state, after the notes are published. Read
+the approvals first: where `result` is `approve` and `approved_by` does not list the publishing account, approve; where
+`result` is `request_changes` and it does, revoke the approval from an earlier round; where `result` is
 `review_incomplete` and it does, leave the approval, tell the user it stands from an earlier round, and revoke it only
 if they ask. Pass the reviewed head when approving, so that GitLab refuses the approval if a commit was pushed after the
 review:

@@ -337,9 +337,8 @@ Sending is the user's step.
 
 Select the mode once. A reply that names publishing, in any words ("publish", "post it"), authorizes immediate
 publication, and a bare "yes" or "go ahead" to the question below names neither mode; "draft" or "prepare comments"
-authorizes an unpublished draft. Publication gives the request the state the result calls for, an approval included,
-with no separate consent. Other replies authorize no write. If the target is a GitHub or GitLab request and no mode was
-selected, ask after a completed `APPROVE` or `REQUEST_CHANGES` result:
+authorizes an unpublished draft. Other replies authorize no write. If the target is a GitHub or GitLab request and no
+mode was selected, ask after a completed `APPROVE` or `REQUEST_CHANGES` result:
 
 > Publish now (this `<approves the pull request>`) or prepare a draft? To include `Assessed by`, explicitly confirm that
 > you personally reviewed the report and agree with its findings.
@@ -347,6 +346,13 @@ selected, ask after a completed `APPROVE` or `REQUEST_CHANGES` result:
 The words in parentheses name what publication does to the state of the request besides adding comments: it approves the
 request, requests changes, or revokes the approval the account gave earlier. Leave the parentheses out where it does
 none of these, as on a pull request the account itself opened.
+
+Publication, the submission of a draft included, gives the request the state `result` calls for, an approval included,
+with no separate consent. One case is the user's to decide: `result` is `request_changes`, and no `major` finding of the
+change is left to publish, because the user deleted its comment from the draft or its thread holds a note the review did
+not judge (*Write protocol*). Ask whether to request changes, approve, or only comment. With any answer but the first,
+leave the result line out of the general comment, and with only a comment, change no approval. `review.json` keeps its
+`result`.
 
 Where this delivery already left a draft on the platform, publishing means submitting that draft, by *Submit the draft*
 of the platform reference, with its inline comments and replies as they stand: the user may have deleted or reworded
@@ -358,7 +364,8 @@ not post it. A draft is this delivery's, also when an earlier session wrote it, 
 id of a finding in this `review.json` or is the general comment, whose `Reviewed at` line names `revision.head`.
 
 Do not ask after `REVIEW_INCOMPLETE`, repeat an answered question, or follow up on an ambiguous answer. Once authorized,
-proceed without further confirmation.
+proceed without further confirmation, apart from the state above and a draft reply whose thread holds a later note
+(*Write protocol*).
 
 Include `Assessed by: <publishing account display name, or exact login>` only with explicit confirmation of both
 personal review and agreement. Publication authorization, generic approval, or agreement alone is insufficient; omit
@@ -461,7 +468,9 @@ empty:
 
 Write the general comment to `review-body.md` next to `ledger.md`, and give the user its path with the review's URL. The
 GitHub web UI does not show the body of a pending review, and the text of its submit dialog replaces that body, so for a
-GitHub draft tell the user to paste `review-body.md` into the dialog, or to ask for the draft to be submitted here.
+GitHub draft tell the user to paste `review-body.md` into the dialog and which of its options to choose (`Comment`,
+`Approve`, or `Request changes`, by the event that **Publish** in `references/github.md` gives), or to ask for the draft
+to be submitted here.
 
 The general comment carries what the inline comments cannot: what blocks the merge, the findings that are not inline,
 the fixes that several inline findings share, the causes that keep recurring, and the open questions. Do not copy
@@ -482,8 +491,13 @@ comment loses its code spans.
 For every platform write:
 
 1. Reread the platform revision. If any of its commits differs from `revision` (`base`, `head`, and on GitLab `start`),
-   stop: the positions and the diff were computed against that revision, and the review has to run again. For a
-   discussion write, also reread the thread and skip a duplicate action.
+   stop: the positions and the diff were computed against that revision, and the review has to run again. For a write to
+   an earlier thread, a draft reply included, also reread the thread: skip a duplicate action, and write nothing there
+   where it holds a note later than `threads_read_at` (or, without that field, later than the time `review.json` was
+   written) that this delivery did not post. The review did not judge that note, and delivery does not judge findings:
+   leave the thread's state as it is, name the note to the user as one the review still has to assess, and go on with
+   the other writes. Submitting a draft sends every reply in it, so check the threads of its replies first, and where
+   one holds such a note, ask the user whether to send that reply as it stands or to delete it from the draft.
 2. Treat a reply and a resolve or reopen as separate writes. After posting a required explanation, restart at step 1
    before changing the thread's state. Keep drafts unpublished unless submission was explicitly authorized.
 3. Read back each write: the exact review, note, or discussion ID, content, state, revision, path, side, and line
@@ -495,8 +509,8 @@ For every platform write:
    general comment of the publishing account's unsubmitted review or draft, rewritten when the user asks for it again or
    has the draft submitted.
 
-At the end, report what was written, the number of earlier findings accepted as fixed, and, separately, every thread
-state change the table above called for that was not performed, with the reason.
+At the end, report what was written, the number of earlier findings accepted as fixed, and, separately, every reply and
+every thread state change the table above called for that was not performed, with the reason.
 
 Use only the target platform's mechanics: a GitHub review is never written with GitLab's commands or field names, and
 the reverse.

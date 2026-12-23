@@ -157,9 +157,10 @@ no reading:
 
 1. Where `<previous>` exists, fetch its head, `<previous head>` (its `revision.head`), into the workspace. A platform may
    no longer have it after a rewrite of the branch; the digest then leaves out the commits since.
-2. Write every note of the request to `<work>/notes.json`: `<skill dir>/scripts/round-digest.py --fetch-github
-   <owner>/<repo>#<number>` prints it. On GitLab, write the same array from the discussions, as the script's header
-   describes. Where no platform discussion could be collected, write `[]`.
+2. Write every note of the request to `<work>/notes.json`:
+   `<skill dir>/scripts/round-digest.py --fetch-github <owner>/<repo>#<number>` prints it. On GitLab, write the same
+   array from the discussions, as the script's header describes. Where no platform discussion could be collected, write
+   `[]`. Note the time before you read them, in UTC: it is `threads_read_at` of `review.json`.
 3. Where `<previous>` exists, write the digest to `<work>/since-previous.md`, and name the file in `input.md`:
 
    ```shell
@@ -492,13 +493,13 @@ profile medium".
 ## Verify and group
 
 Write `<work>/review-head.json` by `<schema>`: `schema_version`, `target`, `revision`, `scope_exclusions`, `axes`,
-`open_questions`, `previous_findings`, `reviewer`, and a provisional `result` of `approve`. Put in `open_questions` each
-context gap a subagent's reply names. Then spawn one fresh subagent with [the verifier's brief](references/verify.md).
-It writes `<work>/review.json`, also where no axis reported a finding. The writer of a finding is not its judge, so do
-not skip this pass and do not run it in this context. Pass `<previous>` in the brief where it exists. If the verifier
-fails, run it once more. If it fails again, write `review.json` yourself from `review-head.json` with no findings, the
-result `review_incomplete`, and the coverage gap "findings not verified", skip the rest of this section and *Sweep
-recurring families*.
+`open_questions`, `previous_findings`, `threads_read_at` where the platform's threads were read, `reviewer`, and a
+provisional `result` of `approve`. Put in `open_questions` each context gap a subagent's reply names. Then spawn one
+fresh subagent with [the verifier's brief](references/verify.md). It writes `<work>/review.json`, also where no axis
+reported a finding. The writer of a finding is not its judge, so do not skip this pass and do not run it in this
+context. Pass `<previous>` in the brief where it exists. If the verifier fails, run it once more. If it fails again,
+write `review.json` yourself from `review-head.json` with no findings, the result `review_incomplete`, and the coverage
+gap "findings not verified", skip the rest of this section and *Sweep recurring families*.
 
 Read `review.json`. Where the verifier kept a finding that the user's scope exclusions cover, remove it. Do not restore
 a finding the verifier dropped: if you have evidence it holds that the verifier did not see, say so in the chat with the

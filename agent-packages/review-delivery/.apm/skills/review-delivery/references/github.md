@@ -43,14 +43,15 @@ report it rather than adding to it, submitting it, or deleting it.
   submitted. Where `result` is `review_incomplete` and the account's latest review with `state` `APPROVED`,
   `CHANGES_REQUESTED`, or `DISMISSED` is `APPROVED`, tell the user that the approval stands.
 - **Publish:** set `event` from `result`: `APPROVE` for `approve`, `REQUEST_CHANGES` for `request_changes`, and
-  `COMMENT` for `review_incomplete`. GitHub refuses `APPROVE` and `REQUEST_CHANGES` from the account that opened the
-  pull request: there, send `COMMENT` and keep the result line in the body, as for `review_incomplete`. A `COMMENT`
-  review leaves an approval the account gave in an earlier round in force: list the reviews (`gh api --paginate
-  repos/<owner>/<repo>/pulls/<number>/reviews`), and where the account's latest one with `state` `APPROVED`,
-  `CHANGES_REQUESTED`, or `DISMISSED` is `APPROVED`, tell the user it stands, and dismiss it (`gh api --method PUT
-  repos/<owner>/<repo>/pulls/<number>/reviews/<review-id>/dismissals -f message=<reason> -f event=DISMISS`, which needs
-  write access to the repository) only if they ask. Post the replies of *Replies and thread state* before the review, so
-  the review's state does not reach the author ahead of them.
+  `COMMENT` for `review_incomplete`, or from the user's answer where the main skill's *Authorization and attribution*
+  asks for the state. GitHub refuses `APPROVE` and `REQUEST_CHANGES` from the account that opened the pull request:
+  there, send `COMMENT` and keep the result line in the body, as for `review_incomplete`. A `COMMENT` review leaves an
+  approval the account gave in an earlier round in force: list the reviews
+  (`gh api --paginate repos/<owner>/<repo>/pulls/<number>/reviews`), and where the account's latest one with `state`
+  `APPROVED`, `CHANGES_REQUESTED`, or `DISMISSED` is `APPROVED`, tell the user it stands, and dismiss it
+  (`gh api --method PUT repos/<owner>/<repo>/pulls/<number>/reviews/<review-id>/dismissals -f message=<reason> -f event=DISMISS`,
+  which needs write access to the repository) only if they ask. Post the replies of *Replies and thread state* before
+  the review, so the review's state does not reach the author ahead of them.
 
 A comment on a line outside every hunk fails the whole request with HTTP 422 (`pull_request_review_thread.line`). Such a
 finding belongs in the body (`in_diff: false`); if the request still fails, move the finding the error names into the
