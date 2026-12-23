@@ -48,10 +48,11 @@ For budgeted work:
    it per million tokens, and pass it with `--price` to `start`, or to `extend` on an active budget. Where the report
    says `Unknown cost for MODEL: no price for FIELD, ...`, the model is listed without those prices: pass every field
    named in one option, such as `--price MODEL=cache_write_long:N,above_cache_write_long:N`. Where it names no field
-   and MODEL is not `unknown`, the catalog does not list the model: pass `--price MODEL=input:N,cache_read:N,output:N`,
-   with `cache_write:N` for five-minute and `cache_write_long:N` for one-hour cache writes where the session used them.
-   A `--session task:NAME` budget counts only its own launches, so a Claude model it launches needs no price; a Codex
-   model it launches still does.
+   for a model of a transcript other than `unknown`, the catalog does not list the model: pass
+   `--price MODEL=input:N,cache_read:N,output:N`, with `cache_write:N` for five-minute and `cache_write_long:N` for
+   one-hour cache writes where the session used them. A run of `--runs` or `--batch` that recorded no cost has the same
+   warning, and no price fixes it: plan such a run with `--estimate MODEL=USD`. A `--session task:NAME` budget counts
+   only its own launches, so a Claude model it launches needs no price; a Codex model it launches still does.
 6. A percentage cap also needs a weekly USD equivalent for each model it counts. When a report names a model without
    one, ask the user for the amount, or whether to use a dollar cap and of how much, and pass the amount as
    `--weekly MODEL=USD` to `start`, or to `extend` on an active budget. `extend` saves nothing while a

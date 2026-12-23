@@ -49,8 +49,8 @@ export function normalize(document) {
 /**
  * Reads the values of `--price` into the prices given for each model.
  *
- * Throws on an unknown or repeated field or model, and on an alias such as `opus`. A model may lack a required price
- * here, because {@link reprice} can take it from the catalog.
+ * Throws on an unknown field, on a field or model given twice, and on an alias such as `opus`. A model may lack a
+ * required price here, because {@link reprice} can take it from the catalog.
  */
 export function parsePrices(values = []) {
   const supplied = {}
@@ -76,7 +76,8 @@ export function parsePrices(values = []) {
  * Returns `rates` with the supplied prices put over the known ones.
  *
  * With `pinned`, a supplied price may only repeat a known one or add a missing one, and a different value throws. A
- * model that ends up without a required price, or that gets a long-context price and has no threshold, throws too.
+ * model that ends up without a required price, that gets a long-context price and has no threshold, or whose known prices
+ * an earlier version saved in another format throws too.
  */
 export function reprice(rates, supplied, { pinned = false } = {}) {
   const result = { ...rates }

@@ -266,8 +266,9 @@ export function detectPlan(provider, scope, plans) {
   }
 }
 
-// Returns the usage rows of a session and its descendants. Adds to `notCounted` the sessions whose usage no transcript
-// links to them, before any transcript is read, so that the report names them where reading fails.
+// Returns the usage rows of a session and its descendants. Adds to `notCounted` the kinds of Codex session that no record
+// links to this one, whose usage the rows therefore lack. It does so before it reads any transcript, so the report names
+// them even where reading fails.
 export function transcripts(scope, warnings, notCounted, plans = new Map(), labels) {
   const match = /^(t3|codex|claude|antigravity):(.+)$/.exec(scope)
   if (!match) throw Error('Expected t3:ID, claude:ID, codex:ID or antigravity:ID')
