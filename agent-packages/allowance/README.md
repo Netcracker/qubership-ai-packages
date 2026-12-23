@@ -125,7 +125,7 @@ Usage the CLI cannot count is reported as unknown, not as zero:
 
 | Situation | Report |
 | --- | --- |
-| No price for the model | Its tokens, and `Unknown cost for MODEL` |
+| No price for the model | Its tokens, and `Unknown cost for MODEL: no price for ...` |
 | The conversation file is missing | `Missing transcript for antigravity:ID` |
 | Token counts are missing or cannot be decoded | A model named `unknown`, and `Unreadable Antigravity usage in FILE` |
 
@@ -179,9 +179,9 @@ is not included. Where the subagents' cost matters, read it from their sessions 
 ## Price a model the catalog does not list
 
 Usage of a model without a price in the bundled table or the models.dev catalog is unknown, not zero: `start` and
-every launch refuse a session that used one. The same holds for a listed model where the catalog lacks the one price a
-request needs, and the warning names it: `Unknown cost for MODEL: no price for above_cache_write_long`. Give the missing
-prices in USD per million tokens:
+every launch refuse a session that used one. The same holds for a listed model where the catalog lacks a price that a
+request needs. The warning names each missing price, such as
+`Unknown cost for MODEL: no price for above_cache_write_long`. Give them in USD per million tokens:
 
 ```sh
 allowance start --usd 10 --price MODEL=input:N,cache_read:N,output:N,cache_write:N
@@ -203,6 +203,10 @@ not an alias such as `opus`.
 
 Your price takes precedence over the catalog, and a field you leave out comes from the catalog. A price applies only to
 the requests its name describes: `cache_write` does not price a long-context request.
+
+A price does not help where the warning gives another reason, such as
+`neither a cost nor a split of its tokens was recorded`. `--batch` shows it for a run without a recorded cost; for a
+Codex run, only where `run.txt` lacks the token split too.
 
 A budget keeps the prices it started with, because its baseline was priced at start. `extend --price` adds a model or a
 field that has no price, and refuses to change one. `status` and `budget` without an active budget accept `--price` too.

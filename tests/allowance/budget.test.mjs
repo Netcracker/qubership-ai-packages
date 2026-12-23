@@ -591,3 +591,38 @@ test('a budget with prices of another format launches nothing, but can be settle
   invoke(0, 'settle', ...task, '--attempt', attempt, '--actual', sol + '=0.5')
   assert.equal(invoke(0, 'stop', ...task).known_usd, 0.5)
 })
+
+const unrecorded = 'neither a cost nor a split of its tokens was recorded'
+for (const [run, lines, reason] of [
+  ['a Codex run of an unlisted model', ['harness: codex', 'model: gpt-new', 'cost_usd: n/a', ...split], 'gpt-new: no price for input, cache_read, output'],
+  ['a run of a listed model without a cost', ['model: ' + opus5, 'cost_usd: n/a'], `${opus5}: ${unrecorded}`],
+  ['a Codex run with only a token total', ['harness: codex', 'model: ' + sol, 'cost_usd: n/a', 'tokens: 500'], `${sol}: ${unrecorded}`],
+  ['a Codex run without a model', ['harness: codex', 'cost_usd: n/a', ...split], 'unknown: its model was not recorded'],
+])
+  test(`the warning on an unknown cost says what is missing: ${run}`, (t) => {
+    const { home, invoke } = fixture(t)
+    const batch = pastRun(home, 'a', ...lines)
+    assert.deepEqual(invoke(1, 'budget', '--usd', '10', '--batch', batch).warnings, ['Unknown cost for ' + reason])
+  })
+
+test('the warning on an unknown cost names the prices and the other reason where a batch has both', (t) => {
+  const { home, invoke } = fixture(t)
+  pastRun(home, 'a', 'harness: codex', 'model: gpt-new', 'cost_usd: n/a', ...split)
+  const batch = pastRun(home, 'b', 'harness: codex', 'model: gpt-new', 'cost_usd: n/a')
+  assert.deepEqual(invoke(1, 'budget', '--usd', '10', '--batch', batch).warnings, [
+    'Unknown cost for gpt-new: no price for input, cache_read, output; ' + unrecorded,
+  ])
+})
+
+test('the prices named for an unlisted model are enough to count it', (t) => {
+  const { home, env, invoke } = fixture(t)
+  env.CLAUDE_CODE_SESSION_ID = 'test'
+  const file = claudeSession(home, env, null).file
+  const usage = { input_tokens: 1000, output_tokens: 0, cache_creation: hourWrites, cache_creation_input_tokens: 100000 }
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message: { id: 'a', model: opus6, usage } }))
+  const named = 'input, cache_read, output, cache_write_long'
+  assert.deepEqual(invoke(1, 'status').warnings, [`Unknown cost for ${opus6}: no price for ${named}`])
+  // $0.001 for the input and $0.10 for the writes.
+  const price = opus6 + '=' + named.split(', ').map((field) => field + ':1').join(',')
+  assert.equal(invoke(0, 'status', '--price', price).known_usd, 0.101)
+})

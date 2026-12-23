@@ -212,7 +212,7 @@ test('a Gemini model without a price reports its tokens and an unknown cost', (t
   conversation(home, 'talk', { generations: [generation(neon, tokens('r1'))] })
   const r = invoke(1, 'status', '--session', 'antigravity:talk')
   assert.deepEqual(summary(r), [['gemini', neon, null, 1110000]])
-  assert.deepEqual(r.warnings, ['Unknown cost for gemini-4-neon'])
+  assert.deepEqual(r.warnings, ['Unknown cost for gemini-4-neon: no price for input, cache_read, output'])
 })
 
 test('a Gemini model takes its price from the catalog that lists Google', async (t) => {
@@ -260,7 +260,7 @@ for (const [condition, broken] of [
       ['gemini', neon, 0.3, 1110000],
       ['gemini', 'unknown', null, null],
     ])
-    assert.deepEqual(r.warnings, ['Unreadable Antigravity usage in ' + path, 'Unknown cost for unknown'])
+    assert.deepEqual(r.warnings, ['Unreadable Antigravity usage in ' + path, 'Unknown cost for unknown: neither a cost nor a split of its tokens was recorded'])
   })
 
 test('a conversation file that is not a database is unknown usage', (t) => {
@@ -271,7 +271,7 @@ test('a conversation file that is not a database is unknown usage', (t) => {
   assert.deepEqual(summary(r), [['gemini', 'unknown', null, null]])
   assert.deepEqual(r.warnings, [
     'Unreadable Antigravity usage in ' + path + ': file is not a database',
-    'Unknown cost for unknown',
+    'Unknown cost for unknown: neither a cost nor a split of its tokens was recorded',
   ])
 })
 

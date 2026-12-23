@@ -141,15 +141,18 @@ function charged(card, tokens, aggregate) {
   return !aggregate && size > card.threshold ? kinds.map(above) : kinds
 }
 
-/** Returns the names of the prices that a request needs and a listed model lacks. */
+/**
+ * Returns the names of the prices that a request needs and the model lacks. For a model without any price, `input`,
+ * `cache_read` and `output` are always among them.
+ */
 export function missingPrices(rates, model, tokens, aggregate = false) {
-  if (!Object.hasOwn(rates, model)) return []
+  if (!Object.hasOwn(rates, model)) return kinds.filter((kind, i) => tokens[i] || required.includes(kind))
   return charged(rates[model], tokens, aggregate).filter((field, i) => tokens[i] && !(field in rates[model]))
 }
 
-/** Returns the cost in USD, or null where the model has no price or {@link missingPrices} names one. */
+/** Returns the cost in USD, or null where {@link missingPrices} names a price. */
 export function price(rates, model, tokens, aggregate = false) {
-  if (!Object.hasOwn(rates, model) || missingPrices(rates, model, tokens, aggregate).length) return null
+  if (missingPrices(rates, model, tokens, aggregate).length) return null
   const card = rates[model]
   const usd = charged(card, tokens, aggregate).map((field, i) => tokens[i] && tokens[i] * card[field])
   return usd.reduce((a, b) => a + b) / 1e6

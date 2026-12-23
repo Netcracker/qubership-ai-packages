@@ -579,7 +579,7 @@ async function main() {
       )
     const unpriced = [...spent.models, ...planned.models].some((m) => m.usd == null && m.model !== 'unknown')
     if (unpriced && (refused || admitting))
-      console.error('A model without a price makes the session total incomplete. Give the prices the warning names in USD per million tokens with start --price or, on an active budget, extend --price: MODEL=above_cache_write_long:N, for example. A model without any price needs MODEL=input:N,cache_read:N,output:N, plus cache_write:N and cache_write_long:N where the session wrote to the cache. Or start the budget with --session task:NAME, which counts only its own launches; a Claude model it launches needs no price, a Codex model does.')
+      console.error('A model without a price makes the session total incomplete. Give every price the warning names for a model in one option, in USD per million tokens, with start --price or, on an active budget, extend --price: MODEL=input:N,cache_read:N,output:N, for example. Or start the budget with --session task:NAME, which counts only its own launches; a Claude model it launches needs no price, a Codex model does.')
     if (command === 'stop') task.report = { ...result, stopped: new Date().toISOString() }
     if (command === 'start' && refused && !a.json) for (const w of result.warnings) console.error('Warning:', w)
     else display(result, a.json)

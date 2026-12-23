@@ -23,8 +23,10 @@ export function summarize(rows, rates, warnings, baseline = []) {
     const usd = parts ? price(rates, model, parts, row.aggregate) : row.usd
     const tokens = parts ? parts.reduce((a, b) => a + b) : row.tokens
     if (usd === null) {
-      total.unknown ??= new Set()
-      if (parts) for (const field of missingPrices(rates, model, parts, row.aggregate)) total.unknown.add(field)
+      total.unknown ??= { prices: new Set(), reasons: new Set() }
+      if (!parts) total.unknown.reasons.add('neither a cost nor a split of its tokens was recorded')
+      else if (model === 'unknown') total.unknown.reasons.add('its model was not recorded')
+      else for (const field of missingPrices(rates, model, parts, row.aggregate)) total.unknown.prices.add(field)
     } else if (!Number.isFinite(usd) || usd < 0) throw Error('Invalid cost for ' + model)
     else {
       total.usd += usd
@@ -40,8 +42,11 @@ export function summarize(rows, rates, warnings, baseline = []) {
     totals.set(key, total)
   }
   for (const { model, unknown } of totals.values())
-    if (unknown)
-      warnings.add('Unknown cost for ' + model + (unknown.size ? ': no price for ' + [...unknown].join(', ') : ''))
+    if (unknown) {
+      const { prices, reasons } = unknown
+      const priced = prices.size ? ['no price for ' + [...prices].join(', ')] : []
+      warnings.add('Unknown cost for ' + model + ': ' + [...priced, ...reasons].join('; '))
+    }
   // The baseline is what the transcripts held at start, so only the rows read from them are compared with it. A
   // receipt or a reservation is new spend and stays whole. Where less is left than the baseline, how much of it is new
   // is unknown, so none of it counts and the total is a lower bound.

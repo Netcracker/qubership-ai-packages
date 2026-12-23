@@ -45,14 +45,14 @@ For budgeted work:
    `stop` and `settle --actual` take effect, exit with 1, and give no verdict: do not repeat the command, and tell the
    user that the total is a lower bound and what the `Incomplete spend` lines name.
 5. A price that a counted transcript needs and the catalog lacks makes `start` and every launch refuse. Ask the user for
-   it per million tokens, and pass it with `--price` to `start`, or to `extend` on an active budget. Where the report
-   says `Unknown cost for MODEL: no price for FIELD, ...`, the model is listed without those prices: pass every field
-   named in one option, such as `--price MODEL=cache_write_long:N,above_cache_write_long:N`. Where it names no field
-   for a model of a transcript other than `unknown`, the catalog does not list the model: pass
-   `--price MODEL=input:N,cache_read:N,output:N`, with `cache_write:N` for five-minute and `cache_write_long:N` for
-   one-hour cache writes where the session used them. A run of `--runs` or `--batch` that recorded no cost has the same
-   warning, and no price fixes it: plan such a run with `--estimate MODEL=USD`. A `--session task:NAME` budget counts
-   only its own launches, so a Claude model it launches needs no price; a Codex model it launches still does.
+   it per million tokens, and pass it with `--price` to `start`, or to `extend` on an active budget. The report names
+   what is missing: for `Unknown cost for MODEL: no price for FIELD, ...`, pass every field named in one option, such as
+   `--price MODEL=input:N,cache_read:N,output:N`. `cache_write` is the price of five-minute cache writes and
+   `cache_write_long` of one-hour ones. No price fixes the other reasons it gives, such as a cost that was not recorded:
+   tell the user that the total is a lower bound. Where `--batch` gives such a reason, plan the whole batch without it:
+   one `--estimate MODEL=USD` per model, for all its runs, those with a recorded cost included. A `--session task:NAME`
+   budget counts only its own launches, so a Claude model it launches needs no price; a Codex model it launches still
+   does.
 6. A percentage cap also needs a weekly USD equivalent for each model it counts. When a report names a model without
    one, ask the user for the amount, or whether to use a dollar cap and of how much, and pass the amount as
    `--weekly MODEL=USD` to `start`, or to `extend` on an active budget. `extend` saves nothing while a
