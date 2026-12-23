@@ -389,19 +389,19 @@ async function main() {
   const finishing = command === 'stop' || command === 'settle'
   const incomplete = []
   const readTranscript = () => {
-    if (!scope || scope.startsWith('task:')) return []
+    if (!scope || scope.startsWith('task:')) return { rows: [], codex: false }
     try {
       return transcripts(scope, warnings, plans, labels)
     } catch (e) {
       if (!finishing) throw e
       incomplete.push('Transcripts unreadable: ' + e.message)
-      return []
+      return { rows: [], codex: scope.startsWith('codex:') }
     }
   }
   // The transcripts are read before the ledger's write lock is taken: the read grows with the session tree, and a
   // parallel launch waits for the lock for only five seconds. The runs that other launches reserve and settle meanwhile
   // are outside the tracked transcripts, so the reservations and receipts read under the lock complete these rows.
-  const rows = a.runs ? runs(a.runs, warnings) : readTranscript()
+  const { rows, codex } = a.runs ? { rows: runs(a.runs, warnings), codex: false } : readTranscript()
   if (!rows.length && !warnings.size && (a.runs || (!active && command !== 'start' && !standalone)))
     throw Error('No usage recorded')
   const plan = estimates(a.estimate)
@@ -541,7 +541,7 @@ async function main() {
     }
     result.priors = sources
     result.pending = [...reserved]
-    if (!a.runs && rows.some((r) => r.provider === 'codex'))
+    if (codex)
       result.not_counted = ['Codex approval reviews and /review sessions']
     // known_usd is recorded spend only; the estimates of pending reservations are counted in committed_usd.
     result.committed_usd = result.known_usd

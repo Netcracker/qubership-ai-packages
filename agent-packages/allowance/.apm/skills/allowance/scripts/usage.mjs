@@ -266,6 +266,8 @@ export function detectPlan(provider, scope, plans) {
   }
 }
 
+// Returns the usage rows of a session and its descendants, and whether a Codex session is among them, with or without
+// usage of its own.
 export function transcripts(scope, warnings, plans = new Map(), labels) {
   const match = /^(t3|codex|claude|antigravity):(.+)$/.exec(scope)
   if (!match) throw Error('Expected t3:ID, claude:ID, codex:ID or antigravity:ID')
@@ -357,7 +359,10 @@ export function transcripts(scope, warnings, plans = new Map(), labels) {
     warnings.add('Missing transcript for ' + s.driver + ':' + s.key)
   }
   for (const s of [...agents.values(), ...launched.values()]) warnings.add('Missing transcript for ' + s.id)
-  return rows.concat([...messages.values()], requestRows(requests))
+  return {
+    rows: rows.concat([...messages.values()], requestRows(requests)),
+    codex: [...visited].some((native) => native.startsWith('codex:')),
+  }
 }
 
 export function runs(dir, warnings, { completeOnly = false } = {}) {

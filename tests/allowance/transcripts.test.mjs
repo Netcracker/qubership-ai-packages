@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { zstdCompressSync } from 'node:zlib'
 import { price } from '../../agent-packages/allowance/.apm/skills/allowance/scripts/prices.mjs'
-import { codexIndex, fixture } from './fixture.mjs'
+import { claudeSession, codexIndex, fixture } from './fixture.mjs'
 
 // The bundled price of this model is $2 per million input tokens.
 const sol = 'gpt-6.2-sol'
@@ -127,6 +127,20 @@ for (const view of [[], ['--tree']])
     rollout(join(home, '.codex/sessions'), main, [record(100000)])
     assert.match(text('status', ...view).stdout, /^Not counted: Codex approval reviews and \/review sessions$/m)
   })
+
+test('the report of a Codex session without usage names what it does not count', (t) => {
+  const { home, env, invoke } = fixture(t)
+  env.CODEX_THREAD_ID = main
+  rollout(join(home, '.codex/sessions'), main, [turn])
+  invoke(0, 'start', '--usd', '10')
+  assert.deepEqual(invoke(0, 'status').not_counted, ['Codex approval reviews and /review sessions'])
+})
+
+test('the report of a Claude session says nothing about Codex reviews', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, 'claude-opus-5-5', 1000)
+  assert.equal(invoke(0, 'status').not_counted, undefined)
+})
 
 for (const scope of ['claude:gone', 'codex:' + main, 'antigravity:gone'])
   test(`status names the missing transcript when ${scope} is the only session`, (t) => {
