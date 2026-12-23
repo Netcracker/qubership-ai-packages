@@ -398,6 +398,20 @@ class SelectionTest(ExtractCommentsTest):
                          (result.returncode, result.stdout, result.stderr))
 
 
+CRASHING_SB = """echo 'Traceback (most recent call last):
+  File "sb", line 5, in fetch
+KeyError: linux-x86_64
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "sb", line 10, in <module>
+RuntimeError: download failed: 404
+For more information check: https://example.com/404' >&2
+exit 1
+"""
+
+
 class FallbackTest(ExtractCommentsTest):
     def test_without_sb_an_excluded_path_is_left_out_of_the_diff(self):
         self.commit({"b/Example.java": EXAMPLE_JAVA, "gen/c.yaml": "port: 1\n"})
@@ -417,6 +431,14 @@ class FallbackTest(ExtractCommentsTest):
         result = self.run_script(env=self.path_with("echo 'error: index is locked' >&2\nexit 3\n"))
         self.assertEqual((0, self.git("diff", self.base + "...HEAD"),
                           "extract-comments: sb map exited with 3: error: index is locked;"
+                          " printing the diff instead\n"),
+                         (result.returncode, result.stdout, result.stderr))
+
+    def test_when_sb_fails_with_a_traceback_the_last_exception_is_the_reason(self):
+        self.commit({"b/Example.java": EXAMPLE_JAVA})
+        result = self.run_script(env=self.path_with(CRASHING_SB))
+        self.assertEqual((0, self.git("diff", self.base + "...HEAD"),
+                          "extract-comments: sb map exited with 1: RuntimeError: download failed: 404;"
                           " printing the diff instead\n"),
                          (result.returncode, result.stdout, result.stderr))
 

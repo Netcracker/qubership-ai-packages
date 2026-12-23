@@ -379,6 +379,12 @@ print(json.dumps(found))
         self.assertIn("## lib.go (+1)\n\nAdded: 1\n\n\n", out)
         self.assertIn("sb map exited with 3; the map has no declarations", err)
 
+    def test_a_failed_sb_map_is_reported_with_the_last_exception_of_its_traceback(self):
+        self.commit({"lib.go": "x\n"})
+        _, err = self.run_script(stderr=True, sb="try:\n    {}['linux']\nexcept KeyError:\n"
+                                                 "    raise RuntimeError('download failed: 404\\nFor more: x')\n")
+        self.assertIn("sb map exited with 1: RuntimeError: download failed: 404; the map has no declarations", err)
+
 
 if __name__ == "__main__":
     unittest.main()

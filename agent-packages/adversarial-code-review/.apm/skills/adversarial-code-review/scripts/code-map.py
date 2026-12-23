@@ -313,16 +313,32 @@ def kind(path, text, attr_generated, skill_dirs, chart_dirs):
     return "code"
 
 
+def failure_reason(stderr):
+    """Return the line of stderr that states the error, or "" where stderr is blank.
+
+    That is the first line, or, where a Python traceback comes first, the first line of the last exception in it.
+    """
+    lines = stderr.decode("utf-8", "replace").strip().splitlines()
+    if lines and lines[0].startswith("Traceback "):
+        last = max(i for i, line in enumerate(lines) if line.startswith("Traceback "))
+        lines = [line for line in lines[last + 1:] if line and not line[0].isspace()] or lines
+    return lines[0] if lines else ""
+
+
 def sb(repo, *args):
-    """Run sb in repo and return (exit code, parsed JSON output), or (None, None) where it timed out."""
+    """Run sb in repo and return (exit code, parsed JSON output, reason it failed), or None for each where it timed out.
+
+    The output is None where it is not JSON; the reason is "" where sb wrote nothing to stderr.
+    """
     try:
         result = subprocess.run(["sb", *args], cwd=repo, capture_output=True, timeout=SB_TIMEOUT)
     except subprocess.TimeoutExpired:
-        return None, None
+        return None, None, None
+    reason = failure_reason(result.stderr)
     try:
-        return result.returncode, json.loads(result.stdout)
+        return result.returncode, json.loads(result.stdout), reason
     except ValueError:
-        return result.returncode, None
+        return result.returncode, None, reason
 
 
 def unwrap(decls):
@@ -341,10 +357,11 @@ def outline(repo, paths):
         return None
     out = {}
     for i in range(0, len(paths), BATCH):
-        code, found = sb(repo, "map", "--json", "--compact", *paths[i:i + BATCH])
+        code, found, reason = sb(repo, "map", "--json", "--compact", *paths[i:i + BATCH])
         if not isinstance(found, dict) or "files" not in found:
             status = "timed out" if code is None else f"exited with {code}"
-            print(f"code-map: sb map {status}; the map has no declarations", file=sys.stderr)
+            print(f"code-map: sb map {status}{': ' + reason if reason else ''}; the map has no declarations",
+                  file=sys.stderr)
             return None
         for f in found["files"]:
             out[f["path"]] = unwrap(f["declarations"])
@@ -367,7 +384,7 @@ def callers(repo, path, decl):
     own = path + "::"
     files, left_out, failed = set(), 0, False
     for target in targets:
-        _, found = sb(repo, "callers", "--file", path, "--symbol", target, "--json", "--compact",
+        _, found, _ = sb(repo, "callers", "--file", path, "--symbol", target, "--json", "--compact",
                          "--limit", str(CALLERS_LIMIT))
         if not isinstance(found, dict) or "matches" not in found:
             failed = True
