@@ -3,26 +3,25 @@
 ### Commit message
 
 ````text
-feat(state): enforce parcel states and scan order
+feat(state): enforce parcel states and scan ordering
 
-The parcel state column accepts arbitrary text from callers. The
-accepted decision records require a fixed set of states and rules
-for applying scans.
+Callers can assign arbitrary text to a parcel's state. The service needs
+to enforce valid state transitions even when scans arrive out of order.
 
-Centralize state changes in nextState so that every scan is subject
-to the same transition and ordering rules.
+Centralize state transitions in `nextState` to enforce the parcel
+lifecycle and preserve the scan history.
 
 User-visible changes.
-Each parcel has exactly one state: accepted, sorted, out, delivered, or returned.
-A depot scan moves an accepted parcel to sorted.
-A driver scan moves a sorted parcel to out.
-A signature moves an out parcel to delivered.
-A third failed delivery moves an out parcel to returned.
-A scan with no matching transition is logged with the parcel and preserves its state.
-Scans are applied in order of the scanner's time.
-A scan older than the last applied scan is kept in the history alone.
+Each parcel has exactly one state: `accepted`, `sorted`, `out`, `delivered`, or `returned`.
+A depot scan moves a parcel from `accepted` to `sorted`.
+A driver scan moves a parcel from `sorted` to `out`.
+A signature moves a parcel from `out` to `delivered`.
+A third failed delivery moves a parcel from `out` to `returned`.
+A scan with no applicable transition is logged with the parcel and preserves its state.
+Scans for each parcel are applied in order of the scanner's time.
+A scan older than the last applied scan is kept in the history and preserves the parcel's state.
 
-Recipient messages on delivery and return are deferred to issue #31.
+Recipient messages on delivery or return are deferred to issue #31.
 
 Implements: ADR-0005 R1; ADR-0005 R2; ADR-0005 R3; ADR-0005 R4; ADR-0005 R5; ADR-0005 R6; ADR-0008 R1; ADR-0008 R2
 Defers: ADR-0005 R7 to #31
@@ -31,13 +30,19 @@ Defers: ADR-0005 R7 to #31
 ### Pull request description
 
 ````markdown
-The parcel state column accepts arbitrary text from callers. Centralizing state changes in `nextState` enforces the transition and scan-order rules required by the accepted decision records.
+Callers can assign arbitrary text to a parcel's state. The service needs to enforce the parcel lifecycle and account for scans that arrive out of order.
 
-Each parcel has exactly one of five states: `accepted`, `sorted`, `out`, `delivered`, or `returned`. A depot scan moves an `accepted` parcel to `sorted`. A driver scan moves a `sorted` parcel to `out`. A signature moves an `out` parcel to `delivered`, and a third failed delivery moves it to `returned`.
+Each parcel has exactly one state: `accepted`, `sorted`, `out`, `delivered`, or `returned`.
+A depot scan moves a parcel from `accepted` to `sorted`.
+A driver scan moves a parcel from `sorted` to `out`.
+A signature moves a parcel from `out` to `delivered`.
+A third failed delivery moves a parcel from `out` to `returned`.
+A scan with no applicable transition is logged with the parcel and preserves its state.
 
-Scans with no matching transition are logged with the parcel and preserve its state. Scans are applied in order of the scanner's time. A scan older than the last applied scan is kept in the history alone.
+Scans for each parcel are applied in order of the scanner's time.
+A scan older than the last applied scan is kept in the history and preserves the parcel's state.
 
-**Scope.** Recipient messages on delivery and return are deferred to [issue #31](https://github.com/example/parcel-track/issues/31).
+**Scope.** Recipient messages on delivery or return are deferred to [issue #31](https://github.com/example/parcel-track/issues/31).
 
 Implements: ADR-0005 R1; ADR-0005 R2; ADR-0005 R3; ADR-0005 R4; ADR-0005 R5; ADR-0005 R6; ADR-0008 R1; ADR-0008 R2
 Defers: ADR-0005 R7 to #31
@@ -47,9 +52,9 @@ Defers: ADR-0005 R7 to #31
 
 ````typescript
 /**
- * Applies the parcel state rules in ADR-0005 R1, ADR-0005 R2,
- * ADR-0005 R3, ADR-0005 R4, ADR-0005 R5, and ADR-0005 R6
- * and the scan-order rules in ADR-0008 R1 and ADR-0008 R2.
+ * Implements the parcel state rules ADR-0005 R1, ADR-0005 R2,
+ * ADR-0005 R3, ADR-0005 R4, ADR-0005 R5, and ADR-0005 R6.
+ * Applies scans according to ADR-0008 R1 and ADR-0008 R2.
  */
 ````
 
@@ -58,16 +63,19 @@ Defers: ADR-0005 R7 to #31
 ### Commit message
 
 ````text
-ci: retry smoke test requests on HTTP 5xx responses
+ci: retry smoke test requests on HTTP 5xx
 
-A single HTTP 500–599 response fails the smoke test.
+The smoke test fails on the first response with an HTTP status of
+500–599.
 
-Retry the request up to three times to allow the smoke test to
-recover from transient server errors.
+Allow up to 3 retries for these responses so the test can recover from
+transient server errors.
 ````
 
 ### Pull request description
 
 ````markdown
-The smoke test fails on the first HTTP 500–599 response. Retry the request up to three times so that transient server errors can clear before the smoke test fails.
+The smoke test fails on the first HTTP 500–599 response.
+
+Allow up to 3 retries for these responses so a temporary server error does not cause an immediate test failure.
 ````

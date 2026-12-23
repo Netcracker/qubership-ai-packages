@@ -38,6 +38,7 @@ The runs under `<model>-<effort>/before/` answer the case with the skills at `b6
 Each of the eight fails checks 1, 2, and 3: they name the record once for several rules, and seven of them also write a
 range.
 
-Runs of 2026-12-23 on commit `8b1fc95b` (`change-description-authoring` tree `07639bc5`), twice per target model (Opus,
-Sonnet, Sol, Terra) at the default effort, graded with `check.py` and by reading: all eight results pass all checks. The
-`skill-tree` marker holds the tree of `adr-authoring`, which this session does not read.
+Runs of 2026-12-23 on commit `90d16d1e` (`change-description-authoring` tree `110fd660`), twice per target model (Opus,
+Sonnet, Sol, Terra) at the default effort, graded with `check.py` and by reading: all eight results pass all checks, as
+they did on commit `8b1fc95b`, where the form of a citation stood beside the trailers in §2 and not in §5
+*Identifiers*. The `skill-tree` marker holds the tree of `adr-authoring`, which this session does not read.
