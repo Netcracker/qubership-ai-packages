@@ -303,7 +303,9 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **A rule stands alone**: it reads correctly without its neighbors. "Such a request", "those requests", and "these"
   lose their subject when a rule is split or moved, so repeat the subject. Where two inputs share a word, name the
   input: "a token in `Authorization`", not "a token".
-- **Result**: a constraint on a file or a setting names what happens when it is broken.
+- **Result**: a constraint on a file or a setting that a program reads names what happens when it is broken. A
+  structural invariant over the repository or its configuration names no runtime failure and leaves enforcement to
+  **Confirmation**.
 - **Exceptions**: an exception sits inside the rule it limits, or the rule points at it by number. A rule that reads as
   unconditional gets checked as unconditional.
 - **Precedence**: where two rules can apply to one case and decide it differently, one of them says which wins. Before
