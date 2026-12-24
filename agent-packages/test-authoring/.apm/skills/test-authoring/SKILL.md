@@ -676,37 +676,35 @@ conditions and the exceptions, and they decide the answer.
 
 - Which production change would make this test fail, and is it a bug rather than a decision (§1)?
 - For a regression test: was it seen red on the base commit (§1)?
-- Can the change alter behavior at all, and for a dependency bump, a regeneration, or a build change, is the surface the
-  green suite covers named (§3)?
-- Is each result the change has to establish asserted, at the smallest level that observes it (§3)?
+- Does the change owe a test, and is the evidence for a dependency bump, a regeneration, or a build or configuration
+  change enough (§3)?
+- Is each result the change has to establish asserted at the smallest level that observes it, and is any larger test
+  owed accounted for (§3)?
 - Does a small test mock the boundary the change altered (§3)?
 - Does every edited expectation assert behavior the change set out to move (§3)?
-- Is the change one of the kinds §3 gives a rule of its own: made for speed or memory, reading or replacing state an
+- Is the change of any kind that §3 gives a rule of its own: made for speed or memory, reading or replacing state an
   earlier version left behind, letting a setting reach another consumer, or replacing a mechanism that waits or
-  retries? Is everything that rule asks for there, the runs and what the pull request reports included (§3)?
+  retries? Is everything each such rule asks for there, the runs and what the pull request reports included (§3)?
 - Is a bug fix tested over the rule the bug broke (§4)?
-- Do the partitions come from the specification, with a case for each partition and boundary that §4's stopping rule
-  counts, other influencing arguments included, and the two cases of a changed limit (§4)?
+- Do the cases come from the specification, not from the branches of the code, and do they meet §4's stopping rule and
+  its rule on a limit set elsewhere on the same work (§4)?
 - Does a relation that stands in for an expected value carry what §4's relation bullet asks of it (§4)?
 - Where the change adds a member to an open set, does a test enumerate the set from the code (§4)?
 - Does any test have a shape of §5's table? Check first where the expected value came from and what is mocked.
-- Does the test break a rule of §6: an interaction the contract does not define, a private name reached or
-  exposed for the test, a mock of a type the repository does not own, logic on the path to an assertion?
+- Does the test break any of §6's rules on staying green across a refactoring?
 - Does the test name state the scenario and the outcome (§7)?
 - Does the assertion print the operands, in the framework's order and in the form its library's reference gives (§0,
   §7)?
 - Does the message give the reason for a surprising expected value, and otherwise only what the name and the values
   cannot (§7)?
-- Does every comment above a test answer a question that the name, the rows, and the report leave open (§7)?
+- Is every comment above a test one that §7 allows (§7)?
 - Is there an act after an assert that starts an unrelated scenario (§7)?
-- Does each case fail on its own, under its own name: with two cases broken, does the report name both, or does the test
-  hold one case (§7, principle 1)?
+- Does each case fail on its own, under a name of its own (§7, principle 1)?
 - Does the reader see each input whole, and the difference between two cases on one line (§7, principle 2)?
-- Does each case stand with its nearest control, and did a rewrite keep every input and outcome it found (§7,
-  principle 3)?
-- Does the form follow the assertions: no field that selects one, no table that asserts less than a case needs, no test
-  that should be a row (§7, principle 4)?
-- Is any cause of §8's table in the file (§8)?
+- Are the nearest controls that principle 3 asks for in place, and did a rewrite keep the inputs and outcomes it has to
+  keep (§7, principle 3)?
+- Does the form of the cases follow their assertions (§7, principle 4)?
+- Has each cause of flakiness in §8's table that applies been checked (§8)?
 - Is an expected value hidden in a fixture, a helper, or a file (§9)?
 - Is the new test beside the existing tests of the same unit, or joined to the one of the same rule, in the shape of its
   neighbors where §7 allows it, and on the file's helpers (§9)?
