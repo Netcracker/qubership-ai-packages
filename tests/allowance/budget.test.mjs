@@ -13,6 +13,7 @@ const task = ['--session', 'task:demo']
 const opus5 = 'claude-opus-5-5'
 // No bundled price and no weekly equivalent exists for this one.
 const opus6 = 'claude-opus-5-6'
+const sol = 'gpt-6.2-sol'
 const opus6Price = opus6 + '=input:5,cache_read:0.5,output:25'
 
 const reserve = (home, model, usd) => ['reserve', '--case-dir', home, '--model', model, '--estimate', `${model}=${usd}`]
@@ -200,7 +201,7 @@ test('a refused launch names the limit, what is left of it and where the estimat
 test('an active budget keeps the prices it started with after the cached catalog changes', (t) => {
   const { home, env, invoke } = fixture(t)
   const cache = (input) =>
-    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time: Date.now(), rates: { [opus5]: { input, cache_read: 0.2, output: 20, cache_write: 5, cache_write_long: 8 } } }))
+    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time: Date.now(), rates: { [opus5]: { input, cache_read: 0.2, output: 20, cache_write: 5, cache_write_long: 8, threshold: null } } }))
   const session = claudeSession(home, env, null)
   cache(4)
   invoke(0, 'start', '--usd', '10')
@@ -438,7 +439,7 @@ for (const [age, calls] of [
   test(`a price catalog ${age} ms old is fetched ${calls} times`, async (t) => {
     const { home } = fixture(t)
     const time = 1700000000000
-    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time, rates: { [opus5]: { input: 4, cache_read: 0.2, output: 20 } } }))
+    writeFileSync(join(home, 'prices.json'), JSON.stringify({ time, rates: { [opus5]: { input: 4, cache_read: 0.2, output: 20, threshold: null } } }))
     t.mock.method(Date, 'now', () => time + age)
     const request = t.mock.fn(async () => ({ ok: false, status: 500 }))
     await catalog(home, false, [opus5], request)
@@ -493,7 +494,7 @@ const kinds = {
   cache_write: { cache_creation_input_tokens: 200000 },
   cache_write_long: { cache_creation_input_tokens: 200000, cache_creation: { ephemeral_1h_input_tokens: 200000 } },
 }
-const ordinary = { input: 1, cache_read: 1, output: 1, cache_write: 1, cache_write_long: 1 }
+const ordinary = { input: 1, cache_read: 1, output: 1, cache_write: 1, cache_write_long: 1, threshold: null }
 const above = { above_input: 1, above_cache_read: 1, above_output: 1, above_cache_write: 1, above_cache_write_long: 1 }
 const everyPrice = [
   ...Object.entries(kinds).map(([kind, usage]) => [kind, ordinary, usage, 1]),
@@ -535,7 +536,7 @@ for (const [field, card, usage, usd] of everyPrice.filter(([field]) => field.inc
 for (const [content, card] of [
   ['prices without names', [1, 1, 1, 1, 1]],
   ['a price under an unknown name', { ...ordinary, speed: 1 }],
-  ['a threshold and no prices above it', { ...ordinary, threshold: 100000 }],
+  ['prices that do not say whether there is a threshold', { input: 1, cache_read: 1, output: 1 }],
 ])
   test(`a cached catalog with ${content} is not used`, (t) => {
     const { home, env, invoke } = fixture(t)
@@ -544,19 +545,102 @@ for (const [content, card] of [
     assert.equal(invoke(0, 'status').known_usd, 0.8, 'the bundled price is $4 per million')
   })
 
-test('a partial --price refreshes a recent catalog that does not list its model', (t) => {
-  const { home, env, invoke } = fixture(t)
-  claudeSession(home, env, opus5, 1000)
-  const listed = 'claude-new-9'
-  const cost = { input: 1, cache_read: 0.1, output: 5 }
-  const models = (...names) => ({ models: Object.fromEntries(names.map((name) => [name, { cost }])) })
-  const document = { anthropic: models('claude-sonnet-5-5', listed), openai: models('gpt-6.3-astra') }
-  const preload = `globalThis.fetch = async () => Response.json(${JSON.stringify(document)})`
-  writeFileSync(join(home, 'fetch.mjs'), preload)
+// Lets the CLI fetch a catalog that lists `model` at `cost`, in place of a cached one that is two minutes old and empty.
+function serveCatalog(home, env, model, cost) {
+  const complete = { cost: { input: 1, cache_read: 0.1, output: 5 } }
+  const document = {
+    anthropic: { models: { 'claude-sonnet-5-5': complete, [model]: { cost } } },
+    openai: { models: { 'gpt-6.3-astra': complete } },
+  }
+  writeFileSync(join(home, 'fetch.mjs'), `globalThis.fetch = async () => Response.json(${JSON.stringify(document)})`)
   writeFileSync(join(home, 'prices.json'), JSON.stringify({ time: Date.now() - 120000, rates: {} }))
   delete env.ALLOWANCE_OFFLINE
   env.NODE_OPTIONS = '--import=' + join(home, 'fetch.mjs')
+}
+const listed = 'claude-new-9'
+
+test('a partial --price refreshes a recent catalog that does not list its model', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, opus5, 1000)
+  serveCatalog(home, env, listed, { input: 1, cache_read: 0.1, output: 5 })
   invoke(0, 'status', '--price', listed + '=cache_write:1.25')
+})
+
+// What models.dev lists for gpt-5.5-pro: a long-context tier, and no price for reading the cache.
+const uncached = {
+  input: 30,
+  output: 180,
+  tiers: [{ input: 60, output: 270, tier: { type: 'context', size: 272000 } }],
+}
+const threePrices = 'input:30,cache_read:30,output:180'
+for (const [name, cost, given, tokens, usd] of [
+  ['the threshold and the price above it come from the catalog', uncached, threePrices, 1000000, 60],
+  ['a request of the size of the catalog threshold is an ordinary one', uncached, threePrices, 272000, 8.16],
+  ['a given threshold replaces the one of the catalog', uncached, threePrices + ',threshold:1000000', 1000000, 30],
+  ['a given price above the threshold replaces the one of the catalog', uncached, threePrices + ',above_input:50', 1000000, 50],
+  ['a listed model without a tier has one price for any size', { input: 30, output: 180 }, threePrices, 1000000, 30],
+  ['a missing price is enough for a listed model', uncached, 'cache_read:30', 1000000, 60],
+])
+  test(`--price for a listed model: ${name}`, (t) => {
+    const { home, env, invoke } = fixture(t)
+    claudeSession(home, env, listed, tokens)
+    serveCatalog(home, env, listed, cost)
+    assert.equal(invoke(0, 'status', '--price', `${listed}=${given}`).known_usd, usd)
+  })
+
+test('a listed model without a price for reading the cache is unknown only for a request that reads it', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const { file } = claudeSession(home, env, listed, 1000000)
+  serveCatalog(home, env, listed, uncached)
+  assert.equal(invoke(0, 'status').known_usd, 60)
+  const usage = { input_tokens: 1000, cache_read_input_tokens: 1000, output_tokens: 0 }
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message: { id: 'a', model: listed, usage } }))
+  assert.deepEqual(invoke(1, 'status').warnings, [`Unknown cost for ${listed}: no price for cache_read`])
+})
+
+test('a catalog that lacks a price of a bundled model does not replace its bundled prices', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const { file } = claudeSession(home, env, null)
+  serveCatalog(home, env, opus5, { input: 1, output: 1 })
+  request(file, kinds.cache_read)
+  assert.equal(invoke(0, 'status', '--price', listed + '=' + threePrices).known_usd, 0.04)
+})
+
+test('extend --price takes the threshold of a model the budget lacks from the catalog', (t) => {
+  const { home, env, invoke } = fixture(t)
+  const { write } = claudeSession(home, env, null)
+  invoke(0, 'start', '--usd', '100')
+  serveCatalog(home, env, listed, uncached)
+  invoke(0, 'extend', '--price', `${listed}=${threePrices}`)
+  write(listed, 1000000)
+  assert.equal(invoke(0, 'status').known_usd, 60)
+})
+
+for (const [name, given, tokens, usd] of [
+  ['above the given threshold', ',threshold:272000,above_input:60', 272001, 16.32006],
+  ['at the given threshold', ',threshold:272000,above_input:60', 272000, 8.16],
+  ['without a threshold', '', 1000000, 30],
+])
+  test(`--price for a model the catalog does not list: a request ${name}`, (t) => {
+    const { home, env, invoke } = fixture(t)
+    claudeSession(home, env, listed, tokens)
+    assert.equal(invoke(0, 'status', '--price', `${listed}=${threePrices}${given}`).known_usd, usd)
+  })
+
+test('a long request over a given threshold is unknown until its own price is given', (t) => {
+  const { home, env, invoke } = fixture(t)
+  claudeSession(home, env, listed, 1000000)
+  const { warnings } = invoke(1, 'status', '--price', `${listed}=${threePrices},threshold:272000`)
+  assert.deepEqual(warnings, [`Unknown cost for ${listed}: no price for above_input`])
+})
+
+test('only prices given for an unlisted model without a threshold are reported to cover any size', (t) => {
+  const { home, env, text } = fixture(t)
+  claudeSession(home, env, listed, 1000)
+  const note = /claude-new-9 and no threshold was given, so its prices are applied to requests of any size/
+  assert.match(text('status', '--price', `${listed}=${threePrices}`).stderr, note)
+  assert.equal(text('status', '--price', `${listed}=${threePrices},threshold:272000`).stderr, '')
+  assert.equal(text('status', '--price', `${opus5}=input:4`, '--price', `${listed}=${threePrices},threshold:1`).stderr.includes(opus5), false)
 })
 
 // Writes the run.txt of one past run into a folder of its own under `batch`, and returns `batch`.
@@ -565,32 +649,39 @@ function pastRun(home, name, ...lines) {
   writeFileSync(join(home, 'batch', name, 'run.txt'), lines.join('\n') + '\n')
   return join(home, 'batch')
 }
-const sol = 'gpt-6.2-sol'
 const split = ['input_tokens: 1000000', 'cached_input_tokens: 0', 'output_tokens: 0']
 
-test('a budget with prices of another format launches nothing, but can be settled and stopped', (t) => {
-  const { home, invoke, text } = fixture(t)
-  invoke(0, 'start', ...task, '--usd', '1', '--default-estimate', sol + '=0.25')
-  const { attempt } = invoke(0, 'reserve', ...task, '--case-dir', home, '--model', sol)
-  const history = pastRun(home, 'a', 'harness: codex', 'model: ' + sol, 'cost_usd: n/a', ...split)
-  const launch = ['reserve', ...task, '--case-dir', history, '--model', sol]
-  assert.match(text(...launch).stderr, /the \$2\.0000 estimate/)
-  const db = new DatabaseSync(join(home, 'tasks.sqlite'))
-  const data = JSON.parse(db.prepare('SELECT data FROM tasks').get().data)
-  data.rates[sol] = Object.values(data.rates[sol])
-  db.prepare('UPDATE tasks SET data=?').run(JSON.stringify(data))
-  db.close()
-  const extend = ['extend', ...task]
-  const prices = 'gpt-new=input:1,cache_read:1,output:1'
-  for (const command of [launch, ['status', ...task], [...extend, '--usd', '1'], [...extend, '--price', prices]]) {
-    const { status, stdout, stderr } = text(...command)
-    assert.deepEqual([status, stdout], [2, ''], command.join(' '))
-    assert.match(stderr, /another version of allowance saved\. Stop it/, command.join(' '))
-  }
-  assert.deepEqual(invoke(0, 'history', ...task), [])
-  invoke(0, 'settle', ...task, '--attempt', attempt, '--actual', sol + '=0.5')
-  assert.equal(invoke(0, 'stop', ...task).known_usd, 0.5)
-})
+// Both formats are of earlier versions. The second one saved a model priced by hand without the threshold of the catalog.
+for (const [format, saved] of [
+  ['without names', (rates) => ({ ...rates, [sol]: Object.values(rates[sol]) })],
+  [
+    'that do not say whether a model has a threshold',
+    (rates) => ({ ...rates, [listed]: { input: 30, cache_read: 30, output: 180 } }),
+  ],
+])
+  test(`a budget with prices ${format} launches nothing, but can be settled and stopped`, (t) => {
+    const { home, invoke, text } = fixture(t)
+    invoke(0, 'start', ...task, '--usd', '1', '--default-estimate', sol + '=0.25')
+    const { attempt } = invoke(0, 'reserve', ...task, '--case-dir', home, '--model', sol)
+    const history = pastRun(home, 'a', 'harness: codex', 'model: ' + sol, 'cost_usd: n/a', ...split)
+    const launch = ['reserve', ...task, '--case-dir', history, '--model', sol]
+    assert.match(text(...launch).stderr, /the \$2\.0000 estimate/)
+    const db = new DatabaseSync(join(home, 'tasks.sqlite'))
+    const data = JSON.parse(db.prepare('SELECT data FROM tasks').get().data)
+    data.rates = saved(data.rates)
+    db.prepare('UPDATE tasks SET data=?').run(JSON.stringify(data))
+    db.close()
+    const extend = ['extend', ...task]
+    const prices = 'gpt-new=input:1,cache_read:1,output:1'
+    for (const command of [launch, ['status', ...task], [...extend, '--usd', '1'], [...extend, '--price', prices]]) {
+      const { status, stdout, stderr } = text(...command)
+      assert.deepEqual([status, stdout], [2, ''], command.join(' '))
+      assert.match(stderr, /another version of allowance saved\. Stop it/, command.join(' '))
+    }
+    assert.deepEqual(invoke(0, 'history', ...task), [])
+    invoke(0, 'settle', ...task, '--attempt', attempt, '--actual', sol + '=0.5')
+    assert.equal(invoke(0, 'stop', ...task).known_usd, 0.5)
+  })
 
 const unrecorded = 'neither a cost nor a split of its tokens was recorded'
 for (const [run, lines, reason] of [

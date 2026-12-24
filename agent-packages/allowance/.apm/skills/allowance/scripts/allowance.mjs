@@ -22,8 +22,9 @@ allowance run --estimate MODEL=USD -- python3 scripts/run_skill_case.py ...
 allowance settle --attempt ID --actual MODEL=USD
 allowance stop | history
 --price gives USD per million tokens. FIELD is input, cache_read, output, cache_write or cache_write_long, or one of
-         these with the prefix above_ for requests over the long-context threshold of the catalog. It takes precedence
-         over the catalog. A model the catalog does not list needs input, cache_read and output.
+         these with the prefix above_ for requests over the long-context threshold. threshold:N gives that threshold
+         in tokens. Each takes precedence over the catalog, and what you leave out comes from the catalog. A model the
+         catalog does not list needs input, cache_read and output, and threshold if long requests cost more.
 extend raises a limit the budget has, and adds a price or a weekly USD equivalent the budget lacks.
 Options: --claude-plan NAME, --codex-plan NAME, --gemini-plan NAME, --weekly MODEL=USD (repeatable),
          --claude-weekly-usd N, --codex-weekly-usd N, --gemini-weekly-usd N,
@@ -447,16 +448,16 @@ async function main() {
       throw Error('No subscription detected. Supply --claude-plan, --codex-plan or a weekly USD calibration.')
   }
   const supplied = parsePrices(a.price)
-  const catalogRates =
-    active?.rates ??
-    (rows.concat(plan).some((r) => r.parts) || a.price || command === 'start'
-      ? await catalog(
-          folder,
-          a.offline || process.env.ALLOWANCE_OFFLINE === '1',
-          rows.concat(plan).map((r) => r.model).concat(Object.keys(supplied)),
-        )
-      : {})
-  const rates = active ? catalogRates : reprice(catalogRates, supplied)
+  const readCatalog = (models) => catalog(folder, a.offline || process.env.ALLOWANCE_OFFLINE === '1', models)
+  const listed = active
+    ? // An active budget reads the catalog only for a model it has no prices for.
+      Object.keys(supplied).some((model) => !Object.hasOwn(active.rates, model))
+      ? await readCatalog(Object.keys(supplied))
+      : {}
+    : rows.concat(plan).some((r) => r.parts) || a.price || command === 'start'
+      ? await readCatalog(rows.concat(plan).map((r) => r.model).concat(Object.keys(supplied)))
+      : {}
+  const rates = active?.rates ?? reprice(listed, supplied)
   const { weekly, sources: extraSources } = Object.keys(selected).length
     ? await planRates(folder, a.offline || process.env.ALLOWANCE_OFFLINE === '1', selected, manual)
     : { weekly: manual, sources: {} }
@@ -486,7 +487,7 @@ async function main() {
     }
     if (command === 'extend') {
       raise(task.caps, caps)
-      task.rates = reprice(task.rates, supplied, { pinned: true })
+      task.rates = reprice(task.rates, supplied, { pinned: true, listed })
       addWeekly(task, estimates(a.weekly))
     }
     if (command === 'settle') {

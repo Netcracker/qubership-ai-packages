@@ -197,19 +197,30 @@ allowance extend --price LISTED_MODEL=above_cache_write_long:N
 | `cache_write_long` | Cache writes kept for one hour |
 | `above_` and any of these names | The same tokens in a request over the long-context threshold of the model |
 
-A model the catalog does not list needs `input`, `cache_read` and `output`, and takes no `above_` price, because only
-the catalog gives the threshold. The model can be of any vendor, but must be the full ID that the transcript records,
-not an alias such as `opus`.
+`threshold:N` gives the long-context threshold: a request with more than `N` input and cache tokens pays the `above_`
+prices for all its tokens. It is a number of tokens, not a price.
 
-Your price takes precedence over the catalog, and a field you leave out comes from the catalog. A price applies only to
-the requests its name describes: `cache_write` does not price a long-context request.
+A model the catalog does not list needs `input`, `cache_read` and `output`. If its long requests cost more, give the
+threshold and the `above_` prices too:
+
+```sh
+allowance start --usd 10 \
+  --price MODEL=input:N,cache_read:N,output:N,threshold:N,above_input:N,above_cache_read:N,above_output:N
+```
+
+Without a threshold, the prices apply to requests of any size, and the command says so on stderr. The model can be of
+any vendor, but must be the full ID that the transcript records, not an alias such as `opus`.
+
+Your value takes precedence over the catalog, and a field you leave out, the threshold included, comes from the catalog.
+A price applies only to the requests its name describes: `cache_write` does not price a long-context request.
 
 A price does not help where the warning gives another reason, such as
 `neither a cost nor a split of its tokens was recorded`. `--batch` shows it for a run without a recorded cost; for a
 Codex run, only where `run.txt` lacks the token split too.
 
 A budget keeps the prices it started with, because its baseline was priced at start. `extend --price` adds a model or a
-field that has no price, and refuses to change one. `status` and `budget` without an active budget accept `--price` too.
+field that has no price, and refuses to change a price or a
+threshold. `status` and `budget` without an active budget accept `--price` too.
 
 ## Track work
 

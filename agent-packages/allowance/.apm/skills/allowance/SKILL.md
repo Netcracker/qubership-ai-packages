@@ -48,11 +48,13 @@ For budgeted work:
    it per million tokens, and pass it with `--price` to `start`, or to `extend` on an active budget. The report names
    what is missing: for `Unknown cost for MODEL: no price for FIELD, ...`, pass every field named in one option, such as
    `--price MODEL=input:N,cache_read:N,output:N`. `cache_write` is the price of five-minute cache writes and
-   `cache_write_long` of one-hour ones. No price fixes the other reasons it gives, such as a cost that was not recorded:
-   tell the user that the total is a lower bound. Where `--batch` gives such a reason, plan the whole batch without it:
-   one `--estimate MODEL=USD` per model, for all its runs, those with a recorded cost included. A `--session task:NAME`
-   budget counts only its own launches, so a Claude model it launches needs no price; a Codex model it launches still
-   does.
+   `cache_write_long` of one-hour ones. A missing `input` means that the catalog does not list the model: ask also from
+   how many tokens a request costs more, and at what prices, and add them to the same option as
+   `threshold:N,above_input:N,above_cache_read:N,above_output:N`, unless the model has one price for any size. No price
+   fixes the other reasons it gives, such as a cost that was not recorded: tell the user that the total is a lower
+   bound. Where `--batch` gives such a reason, plan the whole batch without it: one `--estimate MODEL=USD` per model,
+   for all its runs, those with a recorded cost included. A `--session task:NAME` budget counts only its own launches,
+   so a Claude model it launches needs no price; a Codex model it launches still does.
 6. A percentage cap also needs a weekly USD equivalent for each model it counts. When a report names a model without
    one, ask the user for the amount, or whether to use a dollar cap and of how much, and pass the amount as
    `--weekly MODEL=USD` to `start`, or to `extend` on an active budget. `extend` saves nothing while a
