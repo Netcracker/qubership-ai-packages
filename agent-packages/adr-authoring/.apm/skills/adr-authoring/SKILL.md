@@ -551,10 +551,13 @@ The guide holds the following, and no copy of this skill's procedure:
   `go.mod` under a rule about dependencies or a workflow under a rule about releases, belongs to a layer. A test
   beside its code belongs to the layer of that code, and a separate test directory belongs to the layer it tests or to
   no layer. A change that adds a file that neither the layers nor that list cover extends one of them;
-- which statuses bind a change: unless the repository decides otherwise, `Accepted` records bind a change, and
-  `Proposed`, `Superseded`, and `Rejected` records do not. Where the guide makes `Proposed` records bind, a `Proposed`
-  rule that replaces an accepted rule still binds nothing until its record is accepted, and the accepted rule governs
-  until then;
+- which rules bind a change: unless the repository decides otherwise, a rule of an `Accepted` record binds a change
+  unless its own record names it as replaced under **Related ADRs**, and `Proposed`, `Superseded`, and `Rejected` rules
+  bind nothing. Where the guide makes `Proposed` records bind, a rule of a `Proposed` record binds unless it replaces
+  an `Accepted` rule in whole or in part; until the replacement record is accepted, the accepted rule governs in full.
+  Where an accepted rule already carries an exception pointing at a `Proposed` rule, that `Proposed` rule does not
+  replace the accepted one: it keeps binding while `Proposed` and once `Accepted`, and stops binding only if its record
+  is `Rejected`, when the exception lapses;
 - what the agent that writes code reads in the records that govern it (**Related ADRs**, **Terms**, **Rules**,
   **Confirmation**, and **Implementation notes**), that a rule whose own record names it as replaced under **Related
   ADRs** does not apply and the replacing rule governs instead, and that anything no rule states is its choice;
@@ -584,27 +587,28 @@ message and the pull request description end with the trailers. It names the gui
 
 1. Read the two trailers in the pull request description. They are claims: `Implements` makes a rule touched, and
    `Defers` can make an untouched rule `Deferred`, but neither shows that the code meets a rule. An entry that names a
-   `Proposed` rule that binds nothing (step 4) counts for no verdict and is not an error, because code often lands
-   before its record is accepted; an entry that names a `Proposed` rule that binds the change counts like any other. Any
-   other entry that names no rule of a binding record counts for nothing in the steps that follow, and so does a
-   `Defers` target that is not an existing issue or pull request; the report lists each as a trailer error.
-2. Walk every rule of a binding record that sits in a layer the change touches, every other rule of a binding record
-   that the change touches, named or not, and every rule of a binding record that the change names under `Defers`. A
-   change touches a layer when it adds, changes, or removes a file that the guide maps to that layer. A changed file
-   that the guide neither maps to a layer nor lists as belonging to none is a guide error, and the report lists it.
-   Skip a rule whose own record names it as replaced under **Related ADRs**: that line, like the status `Superseded`,
-   is added when the replacement is accepted. A binding record without numbered rules is not walked, and the report
-   lists it as unchecked. A missing line of code shows in no diff, so this walk finds the rule a change forgot.
+   `Proposed` rule that binds nothing (**The reading guide**) counts for no verdict and is not an error, because code
+   often lands before its record is accepted; an entry that names a binding rule counts like any other. Any other entry
+   that names no binding rule counts for nothing in the steps that follow, and so does a `Defers` target that is not an
+   existing issue or pull request; the report lists each as a trailer error.
+2. Walk every binding rule (**The reading guide**) that sits in a layer the change touches, every other binding rule
+   that the change touches, named or not, and every binding rule that the change names under `Defers`. A change touches
+   a layer when it adds, changes, or removes a file that the guide maps to that layer. A changed file that the guide
+   neither maps to a layer nor lists as belonging to none is a guide error, and the report lists it. A binding record
+   without numbered rules is not walked, and the report lists it as unchecked. A missing line of code shows in no diff,
+   so this walk finds the rule a change forgot.
 3. Give each rule one verdict, and group the rows by root cause, because one defect can break several rules. Report
    `Not touched` rules as a count. Where the machine check that a rule's **Confirmation** names ran on the change and
    passed, and the change leaves that check and its configuration as they were, the cases the check covers meet the
    rule without further judgment, and the report names the check. The other cases of the rule are judged as usual, and
-   so is every case where the checker cannot see the result.
-4. Read each `Proposed` rule that binds nothing, because its record does not bind the change or because it replaces an
-   accepted rule, where the rule sits in a layer the change touches or the trailers name it, as if it bound the change,
-   and read each `Proposed` rule that an exception in it points at as if it bound too, to decide that exception alone.
-   For each such rule that the change would fail under every reading and every answer an open point lists, the report
-   adds the line `would violate ADR-NNNN Rn`, and gives the rule no verdict.
+   so is every case where the checker cannot see the result. Where two binding rules decide the same judged case
+   differently with no exception or replacement settling which wins, give both rules `Cannot tell` on that case and
+   report the contradiction.
+4. Read each `Proposed` rule that binds nothing (**The reading guide**), where the rule sits in a layer the change
+   touches or the trailers name it, as if it bound the change, and read each `Proposed` rule that an exception in it
+   points at as if it bound too, to decide that exception alone. For each such rule that the change would fail under
+   every reading and every answer an open point lists, the report adds the line `would violate ADR-NNNN Rn`, and gives
+   the rule no verdict.
 
 | Verdict | Meaning |
 | --- | --- |
@@ -647,7 +651,7 @@ guide error: step 2 walks only the rules the change touches, and no rule is `Def
 
 A `Proposed` record is rewritten in place. An accepted record is final once it merges, so its rewrite is a new
 `Proposed` record that supersedes the old one on acceptance, and the old record governs every change until then (**The
-reading guide**, on which statuses bind). Before rewriting accepted records, tell the user how many new records that
+reading guide**, on which rules bind). Before rewriting accepted records, tell the user how many new records that
 makes, and ask whether to proceed.
 
 Whenever a change edits, drops, replaces, or (where **Numbers freeze** allows) renumbers a rule or a premise, search the
