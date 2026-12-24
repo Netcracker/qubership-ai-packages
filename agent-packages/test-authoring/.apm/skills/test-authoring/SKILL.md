@@ -671,101 +671,50 @@ The rules above fall into four buckets, and a review says which bucket each find
 
 ## 11. Review checklist
 
-Run this over a test you wrote or one you are reviewing.
+Run this over a test you wrote or one you are reviewing. A question names its rule; the section it cites holds the
+conditions and the exceptions, and they decide the answer.
 
 - Which production change would make this test fail, and is it a bug rather than a decision (§1)?
 - For a regression test: was it seen red on the base commit (§1)?
-- Is a bug fix tested over the rule the bug broke (§4)?
-- Does every relation that stands in for an expected value carry what §4's relation bullet asks of it (§4)?
-- Can the change alter behavior at all? If not, is no test written for it; if it is a dependency bump, a
-  regeneration, or a build change, does the pull request name the surface the green suite covers (§3)?
-- For a change made for speed or memory, is the behavior preserved asserted, is the improvement measured where the
-  repository measures or reported with its conditions, and is no wall-clock bound in a functional test (§3)?
-- Is each result the change has to establish, where no existing test asserts it, asserted by a test at the smallest
-  level that observes that result, not only by a test of a step toward it? Where the level differs from the neighboring
-  tests' or a larger owed test is not added, does the pull request say why (§3)?
-- Does every existing test whose expectation moved assert the behavior that moved, and where its hunk does not show
-  which, does the pull request name it (§3)?
+- Can the change alter behavior at all, and for a dependency bump, a regeneration, or a build change, is the surface the
+  green suite covers named (§3)?
+- Is each result the change has to establish asserted, at the smallest level that observes it (§3)?
 - Does a small test mock the boundary the change altered (§3)?
-- Where the change reads or replaces state an earlier version left behind, does a test or a run start from a copy
-  taken from that version, with the outcome named: keeps working, migrates, or fails naming the remedy? Where the
-  project does not automate the transition, is the documented remedy shown run on that state (§3, §4)?
-- Where the change replaces a mechanism that waits or retries, are the fault the old one met most often and, for a loop,
-  the fault on which one attempt waits longest run on the new one, each attempt counted at its call's own timeout and a
-  deadline with its overrun (§3)?
-- Does the pull request state both durations and both outputs, and does a later failure get a deadline that holds at
-  the old time to fail, last attempt included, and a quieter one the old output back, or a reason (§3)?
-- Where an existing setting now reaches another consumer, are the names it shares with the old consumers listed, and
-  does a test or a run give it a value meant for the old ones, not only the documented example, with the effect
-  asserted and, where the fix keeps that value out, the control that §3 names (§3)?
-- Is there one case per partition the stopping rule of §4 counts, as a test of its own or in a form §7 allows, each
-  invalid partition alone, and a case at each boundary and its neighbors (§4)?
-- Where the change sets or moves a limit, is there a case just past each other limit on the same work, and one showing
-  that the inner limit fires first at the defaults (§4)?
-- Where another argument can influence the changed behavior, is it varied, one case per partition the behavior
-  distinguishes, and would each fail with the changed behavior wrong for that value alone (§4)?
-- Does the change add a member to an open set, and does a test enumerate the set from the code, rather than compare
-  it with a count or a list written by hand, where ordinary changes add members (§4, §9)?
-- Do the partitions come from the specification, or from the branches of the code, and is a partition named only where
-  it is left untested or the specification leaves it open, in a place §4 lists?
-- Any expected value computed by the code under test, other than a relation of §4, or pasted from its output (§5)?
-- Any assertion on a value the test supplied, or on the mock where the call is not the behavior (§5)?
-- Is the unit under test, or the collaborator the test names, replaced by a double (§5)?
-- Any test whose only failure is an exception, where the contract defines a result, or whose assertion was weakened
-  to pass (§5)?
-- Where a test checks every member of a set it selects by a glob, a path, or a package name, does it fail when the
-  selection misses a member, by comparing it with a second enumeration that does not reuse its pattern (§5)?
-- Any verification of a query, of call order, or of `no more interactions` that the contract does not define (§6)?
-- Any private name reached by reflection, a test-only export, or widened visibility (§6)?
-- Any mock of a type the repository does not own (§6)?
-- Any logic on the path to an assertion that §6 does not keep?
-- Does the test name state the scenario and the outcome, or a location, or the outcomes of two inputs or scenarios
-  joined by `and` or `but` (§7)?
-- Does the assertion print the operands, in the framework's order (§7)?
-- Do the grouping, error, and message forms come from the assertion library's reference, not the engine's (§0)?
-- Was a stack line proposed only where the session established a fact about a harness that neither a reference nor the
-  existing line records, and then to the user alone, never in a pull request or a review (§0)? Was an instructions file
-  edited only after the user agreed, in its source where the file is generated, and was none created unasked (§0)?
-- Does the message repeat the name or the values, or say only `failed` (§7)?
-- Where an expected value would look wrong to a reader who knows the specification, does the message say why it is
-  that value, rather than a comment (§7)?
-- Does any comment above a test restate its name or rows, call an input a case or a control, or narrate the change;
-  and does every remaining comment answer a question the name, the rows, and the report leave open (§7)?
-- Does a test of the change share its act and assertions with a parameterized test of the change and differ only in its
-  input, where a row of that test would do, unless principle 1 schedules them apart (§7)?
+- Does every edited expectation assert behavior the change set out to move (§3)?
+- Is the change one of the kinds §3 gives a rule of its own: made for speed or memory, reading or replacing state an
+  earlier version left behind, letting a setting reach another consumer, or replacing a mechanism that waits or
+  retries? Is everything that rule asks for there, the runs and what the pull request reports included (§3)?
+- Is a bug fix tested over the rule the bug broke (§4)?
+- Do the partitions come from the specification, with a case for each partition and boundary that §4's stopping rule
+  counts, other influencing arguments included, and the two cases of a changed limit (§4)?
+- Does a relation that stands in for an expected value carry what §4's relation bullet asks of it (§4)?
+- Where the change adds a member to an open set, does a test enumerate the set from the code (§4)?
+- Does any test have a shape of §5's table? Check first where the expected value came from and what is mocked.
+- Does the test break a rule of §6: an interaction the contract does not define, a private name reached or
+  exposed for the test, a mock of a type the repository does not own, logic on the path to an assertion?
+- Does the test name state the scenario and the outcome (§7)?
+- Does the assertion print the operands, in the framework's order and in the form its library's reference gives (§0,
+  §7)?
+- Does the message give the reason for a surprising expected value, and otherwise only what the name and the values
+  cannot (§7)?
+- Does every comment above a test answer a question that the name, the rows, and the report leave open (§7)?
 - Is there an act after an assert that starts an unrelated scenario (§7)?
-- Does each case fail on its own, under its own name: is every case that is a separate act a test, a row, or a subtest,
-  or under a continuing assertion that names the row; where a run shows separate acts in one unit running past a
-  runner's budget or finishing last while its workers idle, does each sit in a unit the runner schedules on its own,
-  without separating a case from a control that shares its act; do cases share one act only where it reports every
-  mismatch and names each by content, cited from the reference, the stack line, a run, or the harness's source; and
-  where the tests are written as if the harness did either before it does, does the stack line say so (§7)?
-- Is a case kept with its controls and counted as one case, and does every control differ from its case in one
-  respect, with an expectation that holds on the base commit (§7)?
-- Does every case that §7's principle 3 gives a nearest control share an act, a helper, or a setup short enough to
-  repeat with that control, and does each expectation of a shared act hold with the other inputs removed (§7)?
-- Does the reader see each input whole and the difference on one line: no two cases compared line by line; every line
-  the expectation depends on in the body in one piece; every argument of a helper that builds an input a value, one key
-  of a record, or the one whole fragment it wraps; input and outcome as literals in an example-based case, the generator
-  and the property in a property-based one, and the two results and the relation in a relation test (§7)?
-- Does a row field or a flag select which assertion runs, or did a case join a table that asserts less than it needs
-  (§7)?
-- Where the act names a case only by position, does each case carry a label where the harness offers one (§7)?
-- Did a rewrite drop an input of the tests as it found them, or an outcome asserted on that input that the change does
-  not alter (§7)?
-- Any sleep, wall-clock read, unseeded random, real host, unordered collection compared as a sequence, or timeout on an
-  operation expected to succeed that a correct run on a slower host can outlast (§8)?
-- Any expected value hidden in a fixture, a helper, or a file (§9)?
-- Is the new test beside the existing tests of the same unit, in the shape of its neighbors unless that shape breaks §7,
-  joined to the existing test of the same rule where §7 lets them share an act or a helper, and on the file's helpers
-  rather than on a new one that builds what an existing one builds with a few lines different? Where it moved an
-  existing test's setup into a helper, does that test now call the helper (§9)? Did the change edit an existing test, or
-  a part of one, that §9 leaves as it is?
-- Does adding or removing a test, or another member that ordinary changes add, edit a place that lists or counts
-  members kept in other files, such as a count, a suite list, an index, or a manifest? If so, is it a registration a
-  harness, a build tool, or a framework requires, or a list the specification or a reviewed interface fixes (§9)?
-- For each finding: which of the four buckets, and what settles it there: the diff, a run or a citation of the
-  harness, the tool's report, or a judgment, stated where a reviewer would decide otherwise (§10)?
+- Does each case fail on its own, under its own name: with two cases broken, does the report name both, or does the test
+  hold one case (§7, principle 1)?
+- Does the reader see each input whole, and the difference between two cases on one line (§7, principle 2)?
+- Does each case stand with its nearest control, and did a rewrite keep every input and outcome it found (§7,
+  principle 3)?
+- Does the form follow the assertions: no field that selects one, no table that asserts less than a case needs, no test
+  that should be a row (§7, principle 4)?
+- Is any cause of §8's table in the file (§8)?
+- Is an expected value hidden in a fixture, a helper, or a file (§9)?
+- Is the new test beside the existing tests of the same unit, or joined to the one of the same rule, in the shape of its
+  neighbors where §7 allows it, and on the file's helpers (§9)?
+- Did the change edit an existing test that §9 leaves as it is (§9)?
+- Does adding or removing a test, or another member that ordinary changes add, edit a list or a count of members kept
+  in other files (§9)?
+- Was a stack line proposed, or an instructions file edited, only as §0 allows (§0)?
+- For each finding: which bucket is it in, and what settles it there (§10)?
 
 ## 12. Worked examples
 
