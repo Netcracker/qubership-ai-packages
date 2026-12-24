@@ -77,8 +77,8 @@ Then run `apm install` and `apm compile` to merge the trigger into your local
 
 A pull request often carries decisions that the diff alone does not show: the goals the
 author weighed the options by, the designs tried and dropped, and the costs accepted. To
-have them written down, ask the author to install this package in the user scope (`apm
-install -g`, so that their repository does not gain a dependency) and run
+have them written down, ask the author to install this package in the user scope
+(`apm install -g`, so that their repository does not gain a dependency) and run
 `adr-reconstruction` (`/adr-reconstruction` in Claude Code, `$adr-reconstruction` in
 Codex) in the environment where they did the work, so that it can read their
 coding-agent sessions. For example:

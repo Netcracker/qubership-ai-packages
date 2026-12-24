@@ -1,5 +1,7 @@
 ---
-description: "Trigger for adr-authoring: author, amend, supersede, or rewrite Architecture Decision Records."
+description: >-
+  Trigger for adr-authoring: author, amend, supersede, or rewrite Architecture Decision Records, or edit an ADR reading
+  guide.
 applyTo: "**/docs/{adr,decisions}/**"
 ---
 
