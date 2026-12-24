@@ -403,7 +403,7 @@ before writing the next.
 | Part | Carries | Not |
 | --- | --- | --- |
 | **The container** (class, module path, `describe` block, parent test) | The unit under test and the condition every test in it shares | A file name; a fact true of one test |
-| **The test name** (method, subtest, `it` string, parameterized case id) | The scenario and the expected outcome, so the failure line reads as a sentence: `a negative count is refused`. A test that holds a case with its controls states the rule they establish, and the case's partition where the rule has several tests: `a type variable is rejected only when its declared bound admits null` | A location (`testEnsureBytes`), an ordinal (`case 3`), an issue number, `and` or `but` joining the outcomes of two inputs or two scenarios (`rejects a negative count and accepts zero`) |
+| **The test name** (method, subtest, `it` string, parameterized case id) | The scenario and the expected outcome, so the failure line reads as a sentence: `a negative count is refused`. A test that holds a case with its controls states the rule they establish, and the case's partition where the rule has several tests: `a type variable is rejected only when its declared bound admits null`. The name of a table whose rows test different rules states what the rows share | A location (`testEnsureBytes`), an ordinal (`case 3`), an issue number, `and` or `but` joining the outcomes of two inputs or two scenarios (`rejects a negative count and accepts zero`) |
 | **The assertion** | The values: got and want, printed by an assertion built to print them, in the operand order the framework labels | A boolean wrapped around a comparison, which prints `true` and `false` or the expression text |
 | **The comment above the test**, read only by someone who opened the file | Usually nothing. Otherwise one or two sentences on why a test that looks as if it cannot fail exists, or where a part of the expected value comes from when the arguments do not show it | The name or the rows retold, headings between the rows of a table included; the role of an input (`the case`, `a control`); what the code did before the change; why the expected value is that value, which the message carries |
 | **The message** | The function and the input where the assertion cannot print them: `ensureBytes(-2147483648)`. Where the expected value would look wrong to a reader who knows the specification, also why it is that value, naming the specification it departs from or the release that returns it too, not the mechanism that produces it: `size() after clear(); 2.4 returns the size before clear as well, where Collection asks for 0` | The scenario the name states; the values the assertion prints; `failed` |
@@ -615,15 +615,15 @@ before the test is. Each cause below has one fix, and every cause but the last i
   report does not name the row, a long setup copied into every test, and a case kept apart from its control. The
   neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). A new case joins an existing test
   where §7 lets it: in the act of the test of its rule (principles 1 and 3), or as a row of a table whose assertions fit
-  it (principles 1 and 4). Where the test's name no longer covers every case, restate it. Otherwise the new test stands
-  beside it, and where their setup is too long to repeat, both call one helper. Apart from that, an existing test stays
-  as it is wherever the change can meet §7 without an edit to it, unless the task is to rewrite or repair that test or
-  the change moves the behavior it asserts (§3); where the change cannot, only that test's form changes, and §7's
-  principle 3 says which inputs and outcomes a rewrite keeps. Such tests are one whose setup the new test moves into a
-  helper, as *A new test uses the helpers the file already has* says, and one whose acts principle 1 splits for the
-  runner. A reference file may name the ecosystem's idiom for a table and say which cases its comparisons fit; a case
-  they do not fit goes beside the table in the smallest form that asserts what §5 to §7 ask, and the table keeps its
-  rows.
+  it (principles 1 and 4). Where the test's name no longer covers every case, restate it. Where §7 does not let it join,
+  the new test stands beside the existing one, and where their setup is too long to repeat, both call one helper. Apart
+  from that, an existing test stays as it is wherever the change can meet §7 without an edit to it, unless the task is
+  to rewrite or repair that test or the change moves the behavior it asserts (§3); where the change cannot, only that
+  test's form changes, and §7's principle 3 says which inputs and outcomes a rewrite keeps. Such tests are one whose
+  setup the new test moves into a helper, as *A new test uses the helpers the file already has* says, and one whose acts
+  principle 1 splits for the runner. A reference file may name the ecosystem's idiom for a table and say which cases its
+  comparisons fit; a case they do not fit goes beside the table in the smallest form that asserts what §5 to §7 ask, and
+  the table keeps its rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
@@ -693,8 +693,7 @@ conditions and the exceptions, and they decide the answer.
 - Where the change adds a member to an open set, does a test enumerate the set from the code (§4)?
 - Does any test have a shape of §5's table? Check first where the expected value came from and what is mocked.
 - Does the test break any of §6's rules on staying green across a refactoring?
-- Do the container and the test name each carry what §7's table gives them, the scenario and the outcome in the name
-  (§7)?
+- Do the container and the test name follow §7's rules on names, the scenario and the outcome in the name (§7)?
 - Do the assertions, the error checks, and the waits follow §7's rules on operands and their order, grouping, error
   semantics, and the last state seen, in the form their library's reference gives (§0, §7)?
 - Does the message give the reason for a surprising expected value, and otherwise only what the name and the values
