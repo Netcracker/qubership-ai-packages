@@ -17,10 +17,10 @@ A checker, a person or an agent, holds a diff and has to reach a verdict on ever
 
 The format serves the agent that writes code and the checker without costing the other two much: requirements are
 numbered rules with a defined vocabulary, each rule names the check that confirms it where one exists, and the reasons
-stay in the record. The agent that writes code reads **Terms**, **Rules**, **Confirmation**, and **Implementation
-notes**, and anything no rule states is its choice. It works on code, not on a record, so you cannot rely on this skill
-loading for it; the repository's guide and the instruction that points at the guide carry what it needs (**The reading
-guide**).
+stay in the record. The agent that writes code reads **Related ADRs**, **Terms**, **Rules**, **Confirmation**, and
+**Implementation notes**, and anything no rule states is its choice. It works on code, not on a record, so you cannot
+rely on this skill loading for it; the repository's guide and the instruction that points at the guide carry what it
+needs (**The reading guide**).
 
 ## What belongs in an ADR
 
@@ -114,13 +114,18 @@ recording.
   checker can apply.
 - **Date**: ISO 8601 (`2025-02-16`), and only the date the decision was accepted. On acceptance, add the Date heading
   with that date after the status line, at the level of the other metadata headings.
+- **Related ADRs**: a record's **Related ADRs** lists every record the text cites (except a retired number that
+  **Context** maps to its replacement, which has no file to link), every background record the user supplied for this
+  scope, and every record that replaces or adds to this one or whose rule this one replaces or adds to. Where a
+  relation is a replacement or addition, the entry states it as **Superseding a whole record** or **Superseding part of
+  a record** says; any other entry carries the link alone.
 - **Immutability**: an accepted ADR is final once it merges. To change a decision, write a new ADR rather than editing
   the old one. The new record links the old one under **Related ADRs** at once, and the old record links back when the
   new one is accepted. A requirement added to an accepted record goes into a new record the same way; tell the user that
   the accepted record stays as it is. An accepted record takes these edits and no other: the Date heading on acceptance,
-  the status `Superseded` when a later record replaces it whole, a line under **Related ADRs** that names a later record
-  and what it replaces or adds, an addition to or a correction of **Confirmation** or **Implementation notes**, and an
-  editorial fix that changes no rule or premise, such as a broken link.
+  the status `Superseded` when a later record replaces it whole, a **Related ADRs** backlink added when a later record
+  is accepted (**Related ADRs**), an addition to or a correction of **Confirmation** or **Implementation notes**, and
+  an editorial fix that changes no rule or premise, such as a broken link.
 - **Superseding a whole record**: when the new record is accepted, set the old record's status to `Superseded`, and
   name the reason in the new record's **Justification** or **Alternatives considered**.
 - **Superseding part of a record**: the old record stays `Accepted`. Under **Related ADRs**, the new record names each
@@ -128,7 +133,8 @@ recording.
   no numbers, and each requirement it adds, by its own rule number. Each rule there takes its whole address, the rules
   of the new record included (**Searchable citations**). When the new record is accepted, the old record gains a line
   under **Related ADRs** that names the same. A `Proposed` record on this branch is not superseded in part: a rule of it
-  that loses gets its exception as **Precedence** says, and the new record names nothing of it as replaced or added.
+  that loses or is clarified is updated in place as **Precedence** says, and the new record names nothing of it as
+  replaced or added.
 
 ## Template
 
@@ -157,10 +163,9 @@ repository asks for it (**Location and metadata**).>
 
 ### Related ADRs
 
-- [ADR-NNNN: <title>](<link>): <"replaces it whole" or "replaced whole by it". Otherwise, what this record replaces
-  in the linked one or adds to it, or what the linked one replaces in this record or adds to it, named as
-  **Superseding part of a record** says. Any other record that the text cites, or that the user supplied as background,
-  gets the link alone.>
+- [ADR-NNNN: <title>](<link>): <"replaces it whole" or "replaced whole by it", or what is replaced or added by whole
+  rule addresses (**Superseding part of a record**); leave the description out for a record that is only cited or
+  supplied as background (**Related ADRs**).>
 
 ## Context
 
@@ -317,29 +322,32 @@ A rule is one requirement that a checker can turn into a test with a definite re
   **Confirmation**.
 - **Exceptions**: an exception sits inside the rule it limits, or the rule points at it by number. A rule that reads as
   unconditional gets checked as unconditional.
-- **Precedence**: where two rules can apply to one case and decide it differently, one of them says which wins. Before
-  numbering a rule, search the records of this repository, and of any other repository that the user or a **Related
-  ADRs** line names, for rules on the same case, by the result, the setting, or the subject they decide. The winning
-  rule stays in the record whose decision it follows from. Where the losing rule belongs to another record and decides
-  that case in another way, such as by requiring another result there or by forbidding the winner's, a checker reading
-  that record alone enforces it. To decide whether the losing rule conflicts with the winner in that case, disregard
-  every rule this change replaces in any record. An exception that points at one of those rules no longer applies once
-  that rule stops binding. The losing rule then gives way in that case alone: by an exception that points at the winning
-  rule by number, or by a replacement where its record is accepted. The exception, not the losing rule, holds only while
-  the winning rule binds the change, and the exception's own sentence says so.
-  What this change does depends on where the losing rule is; take the first item that fits:
+- **Precedence**: where a new rule exempts a case from an earlier rule, settles a case an earlier rule leaves unclear,
+  or applies to a case another rule decides differently, the two rules do not stand side by side without a stated
+  relation. Before numbering a rule, search the records of this repository, and of any other repository that the user
+  or a **Related ADRs** line names, for rules on the same case, by the result, the setting, or the subject they decide.
+  The new or winning rule stays in the record whose decision it follows from. Where the affected rule belongs to another
+  record and would still require another result there, forbid the new one, or leave the case with two readings, a
+  checker reading that record alone enforces it. To decide whether the affected rule conflicts with the new one in that
+  case, disregard every rule this change replaces in any record. An exception that points at one of those rules no
+  longer applies once that rule stops binding. What this change does to the affected rule depends on where it is; take
+  the first item that fits:
   - a rule outside this branch, such as one in another repository or in a record that only another open change adds:
-    tell the user which rule needs which exception, or which replacement where its record is accepted, and that the two
-    rules contradict each other until it gets one; add a follow-up for a rule in another repository;
-  - a rule of a `Proposed` record on this branch: add the exception in this change, correct a title or Decision sentence
-    of that record that the exception makes false, and tell the user which records and rules you edited;
-  - a rule of an accepted record: it is replaced whole (**Superseding part of a record**), because a checker skips a
-    replaced rule. Where the winning rule decides every case the old one decided, the winning rule is the replacement.
-    Otherwise a rule that decides the remaining cases replaces it, and goes into the new record where every case it
-    decides follows from that record's title and Decision sentence, or else into a record of its own that you propose to
-    the user (**What belongs in an ADR**). Where the replacement goes into a record of its own, the new record and that
-    record are accepted together, because until the replacement binds, the old rule binds beside the winning rule; tell
-    the user so.
+    tell the user which rule needs which exception or clarification, or which replacement where its record is accepted,
+    and that the two rules conflict until it gets one; add a follow-up for a rule in another repository;
+  - a rule of a `Proposed` record on this branch: update that rule in this change (add an exception that points at the
+    winning rule by number and states that the exception, not the affected rule, holds only while the winning rule binds
+    the change, or clarify the unclear case in place), correct any title or Decision sentence of that record that the
+    edit makes false, and tell the user which records and rules you edited;
+  - a rule of an accepted record: replace it whole (**Superseding part of a record**), whether the new rule exempts a
+    case from it, settles an unclear case in it, or overrides it, because an accepted record cannot take an inline
+    exception or clarification and both checkers and coding agents skip a rule named as replaced under **Related ADRs**.
+    Where the new rule decides every case the old one decided, the new rule is the replacement. Otherwise a replacement
+    rule states the remaining cases (with an exception pointing at the new rule, or with the settled case stated) and
+    goes into the new record where every case it decides follows from that record's title and Decision sentence, or else
+    into a record of its own that you propose to the user (**What belongs in an ADR**). Where the replacement goes into
+    a record of its own, the new record and that record are accepted together, because until the replacement binds, the
+    old rule binds beside the new rule; tell the user so.
 - **Layer**: `(<layer>)` names the code the rule constrains, and the checker looks there first, so read the code before
   you tag a rule. For a behavior rule, that is the component whose code produces the result; for a structural rule, it
   is the code the invariant ranges over, build files included. A rule over the whole repository carries the tag of every
@@ -348,8 +356,7 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Numbers freeze**: number rules in reading order, and renumber them freely until the record merges or one of its
   rule numbers appears in an issue, a commit, or another pull request. After either, never renumber or reuse a
   number. A rule added before the record is accepted and merged takes the next free number, under whichever topic it
-  belongs to, and a removed rule leaves a gap. Every record the text cites appears under **Related ADRs**, except a
-  retired number that Context maps to its replacement (**Record numbers**), which has no file to link.
+  belongs to, and a removed rule leaves a gap.
 - **Searchable citations**: an agent that changes or checks a rule finds what depends on it by searching for the rule's
   address, so a citation of a numbered element of a record, such as a rule, a premise, a goal, an alternative, or an
   open point, holds its whole address on one line:
@@ -548,8 +555,9 @@ The guide holds the following, and no copy of this skill's procedure:
   `Proposed`, `Superseded`, and `Rejected` records do not. Where the guide makes `Proposed` records bind, a `Proposed`
   rule that replaces an accepted rule still binds nothing until its record is accepted, and the accepted rule governs
   until then;
-- what the agent that writes code reads in the records that govern it, **Terms**, **Rules**, **Confirmation**, and
-  **Implementation notes**, and that anything no rule states is its choice;
+- what the agent that writes code reads in the records that govern it (**Related ADRs**, **Terms**, **Rules**,
+  **Confirmation**, and **Implementation notes**), that a rule whose own record names it as replaced under **Related
+  ADRs** does not apply and the replacing rule governs instead, and that anything no rule states is its choice;
 - the citation form of **Searchable citations** for a rule or another numbered element, in code comments, documentation,
   and descriptions. Write it out, because the agent that writes code reads the guide and not this skill: an example
   address that spells the record as this repository does, an example of several rules, each with its own address and no

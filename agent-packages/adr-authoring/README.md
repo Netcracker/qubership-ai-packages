@@ -3,9 +3,10 @@
 An APM package for writing Architecture Decision Records that coding agents can implement
 and reviewers can verify: one decision per record, defined terms, numbered behavior or
 structural rules with confirming checks, `Proposed | Accepted | Rejected | Superseded`
-statuses, ISO 8601 dates, and immutable accepted records (apart from confirming checks,
-implementation notes, and editorial fixes). Records follow the repository's existing
-directory and naming, or `docs/adr/NNNN-kebab-slug.md` where none exist.
+statuses, ISO 8601 dates, and immutable accepted records (apart from the acceptance date,
+`Superseded` status, **Related ADRs** backlinks, confirming checks, implementation notes,
+and editorial fixes). Records follow the repository's existing directory and naming, or
+`docs/adr/NNNN-kebab-slug.md` where none exist.
 
 Key authoring rules:
 
