@@ -1,0 +1,83 @@
+diff --git a/tests/test_rejected_import.py b/tests/test_rejected_import.py
+new file mode 100644
+index 0000000..9ac53c9
+--- /dev/null
++++ b/tests/test_rejected_import.py
+@@ -0,0 +1,77 @@
++import json
++import os
++import sqlite3
++import tempfile
++import unittest
++
++from stockroom import ImportRejected, connect, create_schema, import_batch
++
++
++class RejectedImportTest(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        self.path = os.path.join(directory.name, "stock.db")
++        self.conn = self.open()
++        create_schema(self.conn)
++        self.conn.executemany("INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 10), ("nut", 5)])
++
++    def open(self):
++        conn = connect(self.path, timeout=0)
++        self.addCleanup(conn.close)
++        return conn
++
++    def stored(self, conn=None):
++        conn = conn or self.conn
++        return {
++            "items": conn.execute("SELECT sku, on_hand FROM items ORDER BY sku").fetchall(),
++            "movements": conn.execute("SELECT batch_id, line, sku, quantity FROM movements ORDER BY 1, 2").fetchall(),
++            "messages": [json.loads(row[0]) for row in conn.execute("SELECT payload FROM outbox ORDER BY id")],
++        }
++
++    def test_a_line_that_cannot_be_applied_rejects_the_whole_batch(self):
++        for name, line in [("unknown SKU", ("rivet", 1)), ("more than is on hand", ("nut", -6))]:
++            with self.subTest(name):
++                before = self.stored()
++
++                with self.assertRaises(ImportRejected) as caught:
++                    import_batch(self.conn, "b1", [("bolt", 3), line, ("bolt", 1)])
++
++                error = caught.exception
++                self.assertEqual(("b1", 2, line[0]), (error.batch_id, error.line, error.sku))
++                self.assertEqual(before, self.stored(self.open()))
++
++    def test_another_connection_can_write_after_a_rejection(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "b1", [("rivet", 1)])
++
++        import_batch(self.open(), "b2", [("bolt", 1)])
++
++        self.assertEqual([("bolt", 11), ("nut", 5)], self.stored()["items"])
++
++    def test_a_corrected_batch_is_applied_under_the_rejected_id(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "b1", [("nut", -6)])
++
++        self.assertEqual((1, False), import_batch(self.conn, "b1", [("nut", -5)]))
++
++        self.assertEqual([("bolt", 10), ("nut", 0)], self.stored()["items"])
++
++    def test_an_applied_id_is_not_applied_again(self):
++        import_batch(self.conn, "b1", [("bolt", 1), ("nut", 1)])
++        after_first = self.stored()
++
++        self.assertEqual((2, True), import_batch(self.conn, "b1", [("bolt", 7)]))
++
++        self.assertEqual(after_first, self.stored())
++
++    def test_a_batch_whose_message_cannot_be_queued_is_not_applied(self):
++        self.conn.execute(
++            "CREATE TRIGGER full BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'outbox is full'); END"
++        )
++        before = self.stored()
++
++        with self.assertRaises(sqlite3.Error):
++            import_batch(self.conn, "b1", [("bolt", 1)])
++
++        self.assertEqual(before, self.stored(self.open()))
