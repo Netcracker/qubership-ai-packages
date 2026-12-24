@@ -32,8 +32,9 @@ Read every source that discusses the work, not a sample of it:
 
 - **Review threads, outdated and resolved ones included.** On GitHub, a pull request keeps them in three places:
   comments on lines (`gh api repos/<owner>/<repo>/pulls/<n>/comments --paginate`), review bodies
-  (`.../pulls/<n>/reviews`), and conversation comments (`.../issues/<n>/comments`). A thread marked outdated discussed
-  code that is gone, which is where rejected designs usually are.
+  (`gh api repos/<owner>/<repo>/pulls/<n>/reviews --paginate`), and conversation comments
+  (`gh api repos/<owner>/<repo>/issues/<n>/comments --paginate`). A thread marked outdated discussed code that is gone,
+  which is where rejected designs usually are.
 - **Commits, including the ones a force-push removed.** The REST timeline names only the commit after a force-push. The
   GraphQL `timelineItems` of the pull request, with `itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]`, gives `beforeCommit` and
   `afterCommit` for each one, and the host often still serves the removed commit by its hash; say so where it no longer
@@ -79,8 +80,8 @@ The ledger stays in the conversation or in a scratch file, not in the repository
   serves, in the form `adr-authoring` (**Justification and alternatives**) asks for; run it against the head only to
   show how the chosen design handles it. A result the history reports and you could not rerun stays an observation:
   name the revision it ran on where the source identifies one, and say that you did not rerun it.
-- **A departure from a contract** is sorted by `adr-authoring` (**What belongs in an ADR**, **Drafting from the user's
-  input**). Where the history suggests that the departure was deliberate and the author has not said so, ask in step 4.
+- **A departure from a contract** is sorted by `adr-authoring` (**What belongs in an ADR**). Where that section has you
+  ask whether a departure was deliberate, put the question in step 4.
 
 ## 4. Ask the author
 

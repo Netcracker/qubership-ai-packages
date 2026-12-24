@@ -47,10 +47,10 @@ where the evidence supports it.
   the verdicts of a check.
 - `.apm/skills/adr-authoring/references/structural-invariant.md` — a whole record
   with structural rules, as an example of the template.
-- `.apm/skills/adr-reconstruction/SKILL.md` — a skill the user invokes by name to
-  reconstruct the records of work that already exists, such as a pull request or a
-  stack of them, from its review threads, commits, issues, and coding-agent sessions,
-  and to ask the author what those sources leave open.
+- `.apm/skills/adr-reconstruction/SKILL.md` — a skill to reconstruct the records
+  of work that already exists, such as a pull request or a stack of them, from its
+  review threads, commits, issues, and coding-agent sessions, and to ask the author
+  what those sources leave open.
 - `.apm/skills/adr-reconstruction/references/session-logs.md` — where Claude Code
   and Codex keep their sessions.
 
