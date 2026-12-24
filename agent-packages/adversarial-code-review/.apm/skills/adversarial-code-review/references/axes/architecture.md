@@ -34,11 +34,8 @@ file are inspection signals, not automatic findings. For each structural defect 
 bounded maintainability cost, propose the smallest move that removes complexity rather than redistributing it.
 
 A finding about a case list names, in `evidence`, the property, the sites that list cases, and the failing neighbors,
-described by the property they share, never by a family id. Its `proposed_solution` is one of two outcomes, as
-`proposed_solution` in `finding-rules.md` defines them: compute the property in the one place that owns it, saying what
-that place computes in place of the list; or, where that is larger than the change, remove from the change every
-decision that depends on the property, and leave the property to a change of its own. Another case is at most a stopgap,
-offered only where no fix in the family added one.
+described by the property they share, never by a family id. Write its `proposed_solution` by *Content* in
+`finding-rules.md`.
 
 Duplication within the change, code that can be removed, and a simpler approach to the same behavior belong to the
 simplicity axis, and a single failing input with no list behind it to the correctness axis; do not repeat them here.
@@ -48,6 +45,6 @@ simplicity axis, and a single failing input with no list behind it to the correc
 A reimplemented helper that already diverges from the original, or a fix at a layer that leaves the same defect
 reachable elsewhere, is `major`. A case list with two or more failing neighbors, or a `recurring` family with a failing
 neighbor, is `major` where a neighbor gives a wrong result, and one step above the neighbors' own severity where they
-give a worse message or a missing detail. A case list with one failing neighbor takes that neighbor's severity. A
-shape that blocks a next step the issue or a sibling request already asks for is `minor`, and `major` where undoing it
-later breaks a public API or stored data. A real but undemonstrated maintainability benefit is `minor` or `nit`.
+give a worse message or a missing detail. Any other case list takes its failing neighbor's severity. A shape that blocks
+a next step the issue or a sibling request already asks for is `minor`, and `major` where undoing it later breaks a
+public API or stored data. A real but undemonstrated maintainability benefit is `minor` or `nit`.

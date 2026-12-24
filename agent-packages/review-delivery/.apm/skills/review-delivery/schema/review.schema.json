@@ -377,7 +377,7 @@
               "moves",
               null
             ],
-            "description": "What the fix commits since the previous round did to the code that decides the finding's property: removes_cause changes how the property is computed; adds_case adds a branch, an exemption, or a list entry for the inputs the finding named; narrows takes the decisions that depend on the property out of the change; moves relocates code without changing what it decides. Null where no fix was made, or where the finding is about a comment, the description, or a test."
+            "description": "What the fix commits since the previous round did to the code that decides the finding's property: removes_cause changes how the property is computed, or completes a list that is itself the rule's content; adds_case adds a branch, an exemption, or a list entry for the inputs the finding named; narrows takes the decisions that depend on the property out of the change; moves relocates code without changing what it decides. Null where no fix was made, or where the finding is about a comment, the description, or a test."
           },
           "reason": {
             "type": "string"
@@ -580,7 +580,7 @@
         },
         "proposed_solution": {
           "type": "string",
-          "description": "The smallest outcome that removes the cause; never one more case for a family that has had an adds_case fix. Only what title and suggestion do not show, and empty where they show all of it or where the fix is the standard one the author would write unasked."
+          "description": "The smallest outcome that removes the cause. Only what title and suggestion do not show, and empty where they show all of it or where the fix is the standard one the author would write unasked."
         },
         "reproducer": {
           "description": "Code that shows the defect, or the case a missing test needs, with the current and the expected result as comments; null where no code shows the claim better than the title.",

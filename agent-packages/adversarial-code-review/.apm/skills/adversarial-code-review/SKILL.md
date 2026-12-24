@@ -206,11 +206,12 @@ of the replies stays in `<work>/notes.json`, which a recheck reads by thread.
   the thread or the code gives the answer the `retest` names.
 - For a fix the author made since `<previous>` to a finding about what the code does, read its commits and record in
   `fix_shape` what they did to the code that decides the property the finding is about: `removes_cause` where they
-  change how that property is computed, so that inputs the finding did not name change with it; `adds_case` where they
-  add a branch, an exemption, or a list entry for the inputs the finding named, and leave the computation as it was;
-  `narrows` where they take out of the change the decisions that depend on the property, as `split_out` asks; `moves`
-  where they relocate code without changing what it decides. Leave it `null` for a finding about a comment, the
-  description, or a test. The shape does not decide whether the fix is accepted; it feeds *Track defect families*.
+  change how that property is computed, so that inputs the finding did not name change with it, or complete a list that
+  is itself the rule's content; `adds_case` where they add a branch, an exemption, or a list entry for the inputs the
+  finding named, and leave the computation as it was; `narrows` where they take out of the change the decisions that
+  depend on the property, as `split_out` asks; `moves` where they relocate code without changing what it decides. Leave
+  it `null` for a finding about a comment, the description, or a test. The shape does not decide whether the fix is
+  accepted; it feeds *Track defect families*.
 - What a finding whose defect remains keeps, and whether its deferral stands, is decided by *Carried findings* in
   [the origin reference](references/origin.md). While the deferral stands, a thread for a `preexisting` finding whose
   `follow_up_url` is set is `scope_deferred`, with that URL. Where the author answered an `extend_scope` finding by
