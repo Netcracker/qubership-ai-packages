@@ -1,0 +1,410 @@
+diff --git a/build/authz-agent-transfer/chart_files_test.go b/build/authz-agent-transfer/chart_files_test.go
+new file mode 100644
+index 0000000..3537cbd
+--- /dev/null
++++ b/build/authz-agent-transfer/chart_files_test.go
+@@ -0,0 +1,138 @@
++// Copyright 2024-2026 Netcracker Technology Corporation
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package transfer_test
++
++import (
++	"encoding/json"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"slices"
++	"strings"
++	"testing"
++)
++
++func TestParityRealmTakesTheUserFilesInNameOrder(t *testing.T) {
++	t.Parallel()
++	const (
++		alice = `[{"username": "alice"}]`
++		bob   = `[{"username": "bob"}]`
++	)
++	for _, tt := range []struct {
++		name      string
++		files     map[string]string
++		findOrder string // the sort flag that orders the output of find
++		want      []string
++	}{
++		{"find lists them by name", map[string]string{"a.json": alice, "b.json": bob}, "-f",
++			[]string{"own <>", "alice <alice@example.test>", "bob <bob@example.test>"}},
++		{"find lists them in reverse", map[string]string{"a.json": alice, "b.json": bob}, "-r",
++			[]string{"own <>", "alice <alice@example.test>", "bob <bob@example.test>"}},
++		{"file name with a space", map[string]string{"tenant a.json": alice}, "-f",
++			[]string{"own <>", "alice <alice@example.test>"}},
++		{"no user files", nil, "-f",
++			[]string{"own <>"}},
++	} {
++		t.Run(tt.name, func(t *testing.T) {
++			t.Parallel()
++			if got := parityRealmUsers(t, tt.files, tt.findOrder); !slices.Equal(got, tt.want) {
++				t.Errorf("users of parity-realm.json = %q, want %q", got, tt.want)
++			}
++		})
++	}
++}
++
++// parityRealmUsers runs the RUN instruction of the generate stage outside
++// Docker, over a parity realm that declares the user "own" and the given user
++// files, and returns the users of the realm it writes as "username <email>".
++func parityRealmUsers(t *testing.T, userFiles map[string]string, findOrder string) []string {
++	t.Helper()
++	src, out, home, bin := t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()
++	write := func(path, content string, mode os.FileMode) {
++		t.Helper()
++		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
++			t.Fatal(err)
++		}
++		if err := os.WriteFile(path, []byte(content), mode); err != nil {
++			t.Fatal(err)
++		}
++	}
++	write(filepath.Join(src, "e2e/authz-test-realm.json"), `{}`, 0o644)
++	write(filepath.Join(src, "parity/cloud-common-realm.json"), `{}`, 0o644)
++	write(filepath.Join(src, "parity/parity-mt-b-realm.json"), `{}`, 0o644)
++	write(filepath.Join(src, "parity/parity-realm.json"), `{"users": [{"username": "own"}]}`, 0o644)
++	write(filepath.Join(src, "pip-stub/responses.yaml"), "", 0o644)
++	write(filepath.Join(src, "users/README.md"), "", 0o644)
++	for name, content := range userFiles {
++		write(filepath.Join(src, "users", name), content, 0o644)
++	}
++	profile, err := os.ReadFile("profile.jq")
++	if err != nil {
++		t.Fatal(err)
++	}
++	write(filepath.Join(home, ".jq"), string(profile), 0o644)
++	// The order of find is the file system's, so the test fixes it.
++	write(filepath.Join(bin, "find"), `#!/bin/sh
++case "$*" in
++*-print0*) /usr/bin/find "$@" | sort -z "$FIND_ORDER" ;;
++*) /usr/bin/find "$@" | sort "$FIND_ORDER" ;;
++esac
++`, 0o755)
++
++	cmd := exec.CommandContext(t.Context(), "sh", "-c", strings.ReplaceAll(generateCommand(t), "/out", out))
++	cmd.Dir = src
++	cmd.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "HOME=" + home, "FIND_ORDER=" + findOrder}
++	if output, err := cmd.CombinedOutput(); err != nil {
++		t.Fatalf("RUN instruction of the generate stage: %v; output:\n%s", err, output)
++	}
++
++	content, err := os.ReadFile(filepath.Join(out, "realms/parity/parity-realm.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	var realm struct {
++		Users []struct{ Username, Email string }
++	}
++	if err := json.Unmarshal(content, &realm); err != nil {
++		t.Fatalf("parity-realm.json: %v; content:\n%s", err, content)
++	}
++	var users []string
++	for _, user := range realm.Users {
++		users = append(users, user.Username+" <"+user.Email+">")
++	}
++	return users
++}
++
++// generateCommand returns the shell command of the Dockerfile's only RUN
++// instruction.
++func generateCommand(t *testing.T) string {
++	t.Helper()
++	dockerfile, err := os.ReadFile("Dockerfile")
++	if err != nil {
++		t.Fatal(err)
++	}
++	parts := strings.Split(string(dockerfile), "\nRUN ")
++	if len(parts) != 2 {
++		t.Fatalf("the Dockerfile has %d RUN instructions, want 1", len(parts)-1)
++	}
++	var command strings.Builder
++	for line := range strings.Lines(parts[1]) {
++		command.WriteString(line)
++		if !strings.HasSuffix(line, "\\\n") {
++			break
++		}
++	}
++	return command.String()
++}
+diff --git a/test/k8s/makefile_test.go b/test/k8s/makefile_test.go
+new file mode 100644
+index 0000000..600af19
+--- /dev/null
++++ b/test/k8s/makefile_test.go
+@@ -0,0 +1,260 @@
++// Copyright 2024-2026 Netcracker Technology Corporation
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package k8s_test
++
++import (
++	"context"
++	"errors"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"reflect"
++	"strconv"
++	"strings"
++	"testing"
++	"time"
++)
++
++// The fakes stand in for the cluster and share the directory $STATE. Time is
++// simulated: only the fake sleep moves $STATE/clock, in seconds, so a target
++// that waits for minutes finishes in a few real seconds. The clock and the
++// deadline are moved into place, because helm runs in the background and reads
++// the files concurrently. The loops end when the test removes $STATE, so a test
++// that times out leaves no process behind.
++var fakes = map[string]string{
++	// The container of job/$JOB in $NAMESPACE starts at $STARTS_AT. As in
++	// kubectl before 1.31, `wait` knows no condition named create.
++	"kubectl": `#!/bin/sh
++[ "$1 $2 $3 $4" = "--context kind-authz-e2e -n $NAMESPACE" ] || { echo "kubectl: unexpected target: $*" >&2; exit 1; }
++shift 4
++case "$*" in
++"delete job $JOB "*) ;;
++"wait --for=create "*) echo 'error: unrecognized condition: "create"' >&2; exit 1 ;;
++"logs job/$JOB" | "logs -f job/$JOB")
++	[ "$2" != -f ] || touch "$STATE/followed"
++	if [ "$(cat "$STATE/clock")" -lt "$STARTS_AT" ]; then
++		echo "Error from server (BadRequest): container \"$JOB\" is waiting to start" >&2
++		exit 1
++	fi
++	echo "log of $JOB" ;;
++"get pods -l job-name=$JOB "*) echo "$JOB-x7k2p 0/1 ErrImageNeverPull" ;;
++*) echo "kubectl: unexpected arguments: $*" >&2; exit 1 ;;
++esac
++`,
++	// "helm test" ends with $SUITE_EXIT once the target follows the log of a
++	// container that starts in time, and with an error at its --timeout.
++	"helm": `#!/bin/sh
++case "$*" in
++*" upgrade --install "*)
++	printf '%s\n' "$@" >"$STATE/helm-args-$7"
++	exit 0 ;;
++"--kube-context kind-authz-e2e -n $NAMESPACE test authz-test-stand --timeout "*m) ;;
++*) echo "helm: unexpected arguments: $*" >&2; exit 1 ;;
++esac
++minutes=${8%m}
++deadline=$((minutes * 60))
++trap 'touch "$STATE/helm-stopped"; exit 143' TERM
++echo "$deadline" >"$STATE/deadline.new" && mv "$STATE/deadline.new" "$STATE/deadline"
++while [ -d "$STATE" ]; do
++	if [ -e "$STATE/followed" ] && [ "$STARTS_AT" -lt "$deadline" ]; then
++		exit "$SUITE_EXIT"
++	fi
++	if [ -e "$STATE/followed" ] || [ "$(cat "$STATE/clock")" -ge "$deadline" ]; then
++		echo "Error: timed out waiting for the condition" >&2
++		touch "$STATE/helm-timed-out"
++		exit 1
++	fi
++	/bin/sleep 0.05
++done
++`,
++	// Holds the clock at helm's deadline until helm has seen it.
++	"sleep": `#!/bin/sh
++until [ -e "$STATE/deadline" ] || [ ! -d "$STATE" ]; do /bin/sleep 0.05; done
++echo $(($(cat "$STATE/clock") + $1)) >"$STATE/clock.new" && mv "$STATE/clock.new" "$STATE/clock"
++[ "$(cat "$STATE/clock")" -lt "$(cat "$STATE/deadline")" ] ||
++	until [ -e "$STATE/helm-timed-out" ] || [ ! -d "$STATE" ]; do /bin/sleep 0.05; done
++`,
++	"docker": "#!/bin/sh\n",
++}
++
++type makeResult struct {
++	exitCode int
++	output   string
++	stateDir string
++}
++
++// runMake runs a target of the repository's Makefile with the fakes first on
++// PATH. The environment is built from scratch, since the Makefile takes its
++// defaults from variables a developer may have exported.
++func runMake(t *testing.T, env []string, args ...string) makeResult {
++	t.Helper()
++	// go test caches a result until a file the test itself opened changes, and
++	// make's own read of the Makefile does not count.
++	if _, err := os.ReadFile("../../Makefile"); err != nil {
++		t.Fatal(err)
++	}
++	bin, state := t.TempDir(), t.TempDir()
++	for name, script := range fakes {
++		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if err := os.WriteFile(filepath.Join(state, "clock"), []byte("0\n"), 0o644); err != nil {
++		t.Fatal(err)
++	}
++
++	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
++	defer cancel()
++	// -s: the echoed recipe contains the messages the tests look for.
++	cmd := exec.CommandContext(ctx, "make", append([]string{"-s", "-C", "../.."}, args...)...)
++	cmd.Env = append([]string{"PATH=" + bin + ":" + os.Getenv("PATH"), "STATE=" + state}, env...)
++	cmd.WaitDelay = time.Second
++	out, err := cmd.CombinedOutput()
++	if ctx.Err() != nil {
++		t.Fatalf("make %s still ran after 2 minutes; output:\n%s", strings.Join(args, " "), out)
++	}
++	var exit *exec.ExitError
++	if err != nil && !errors.As(err, &exit) {
++		t.Fatalf("make %s: %v", strings.Join(args, " "), err)
++	}
++	return makeResult{exitCode: cmd.ProcessState.ExitCode(), output: string(out), stateDir: state}
++}
++
++// suiteEnv describes the suite Job to the fakes: the second its container
++// starts at, and the exit status of the suite.
++func suiteEnv(namespace, job string, startsAt, suiteExit int) []string {
++	return []string{
++		"NAMESPACE=" + namespace,
++		"JOB=" + job,
++		"STARTS_AT=" + strconv.Itoa(startsAt),
++		"SUITE_EXIT=" + strconv.Itoa(suiteExit),
++	}
++}
++
++func (r makeResult) wantExit(t *testing.T, want int) {
++	t.Helper()
++	if r.exitCode != want {
++		t.Errorf("make exit status = %d, want %d; output:\n%s", r.exitCode, want, r.output)
++	}
++}
++
++func (r makeResult) wantOutput(t *testing.T, want string) {
++	t.Helper()
++	if !strings.Contains(r.output, want) {
++		t.Errorf("make output does not contain %q; output:\n%s", want, r.output)
++	}
++}
++
++func TestSuiteTargetStreamsTheLogAndReturnsTheSuiteOutcome(t *testing.T) {
++	t.Parallel()
++	for _, tt := range []struct {
++		name                   string
++		target, namespace, job string
++		startsAt, suiteExit    int
++		wantExit               int
++	}{
++		{"e2e container starts after 10 s", "e2e-suite", "authz-e2e", "runtime-suite", 10, 0, 0},
++		{"e2e container starts just before 3 minutes", "e2e-suite", "authz-e2e", "runtime-suite", 170, 0, 0},
++		{"e2e suite fails", "e2e-suite", "authz-e2e", "runtime-suite", 10, 1, 2},
++		{"parity container starts after 10 s", "parity-suite", "authz-parity", "parity-suite", 10, 0, 0},
++	} {
++		t.Run(tt.name, func(t *testing.T) {
++			t.Parallel()
++			got := runMake(t, suiteEnv(tt.namespace, tt.job, tt.startsAt, tt.suiteExit), tt.target)
++			got.wantExit(t, tt.wantExit)
++			got.wantOutput(t, "log of "+tt.job)
++		})
++	}
++}
++
++func TestSuiteTargetStopsHelmWhenTheContainerDoesNotStartWithin3Minutes(t *testing.T) {
++	t.Parallel()
++	for _, tt := range []struct {
++		name                   string
++		target, namespace, job string
++	}{
++		{"e2e", "e2e-suite", "authz-e2e", "runtime-suite"},
++		{"parity", "parity-suite", "authz-parity", "parity-suite"},
++	} {
++		t.Run(tt.name, func(t *testing.T) {
++			t.Parallel()
++			got := runMake(t, suiteEnv(tt.namespace, tt.job, 190, 0), tt.target)
++			got.wantExit(t, 2)
++			got.wantOutput(t, tt.job+" container did not start")
++			got.wantOutput(t, tt.job+"-x7k2p 0/1 ErrImageNeverPull")
++			if _, err := os.Stat(filepath.Join(got.stateDir, "helm-stopped")); err != nil {
++				t.Errorf("helm test was not stopped: %v; output:\n%s", err, got.output)
++			}
++		})
++	}
++}
++
++func TestSuiteTargetReportsAHelmTimeoutShorterThan3Minutes(t *testing.T) {
++	t.Parallel()
++	got := runMake(t, suiteEnv("authz-e2e", "runtime-suite", 190, 0), "e2e-suite", "E2E_SUITE_TIMEOUT=2m")
++	got.wantExit(t, 2)
++	got.wantOutput(t, "Error: timed out waiting for the condition")
++	got.wantOutput(t, "runtime-suite-x7k2p 0/1 ErrImageNeverPull")
++}
++
++func TestEachChartInstallTakesOnlyItsOwnHelmArgs(t *testing.T) {
++	t.Parallel()
++	standTag := map[string][]string{"authz-test-stand": {"TAG=stand"}}
++	productTags := map[string][]string{"authz-policy-admin": {"TAG=product"}, "authz-agent": {"TAG=product"}}
++	for _, tt := range []struct {
++		target string
++		want   map[string][]string
++	}{
++		{"e2e-harness", standTag},
++		{"parity-harness", standTag},
++		{"e2e-install", productTags},
++		{"parity-install", productTags},
++	} {
++		t.Run(tt.target, func(t *testing.T) {
++			t.Parallel()
++			// The harness targets delete the files directory of the chart.
++			got := runMake(t, nil, tt.target, "TEST_STAND_CHART="+t.TempDir(),
++				"E2E_HELM_ARGS=--set TAG=product", "TEST_STAND_HELM_ARGS=--set TAG=stand")
++			got.wantExit(t, 0)
++			if tags := tagsByRelease(t, got.stateDir); !reflect.DeepEqual(tags, tt.want) {
++				t.Errorf("TAG arguments by release = %v, want %v; the charts read TAG for different images", tags, tt.want)
++			}
++		})
++	}
++}
++
++// tagsByRelease returns the TAG assignments that each helm install received.
++func tagsByRelease(t *testing.T, stateDir string) map[string][]string {
++	t.Helper()
++	files, err := filepath.Glob(filepath.Join(stateDir, "helm-args-*"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	tags := map[string][]string{}
++	for _, file := range files {
++		args, err := os.ReadFile(file)
++		if err != nil {
++			t.Fatal(err)
++		}
++		release := strings.TrimPrefix(filepath.Base(file), "helm-args-")
++		tags[release] = nil
++		for _, arg := range strings.Fields(string(args)) {
++			if strings.HasPrefix(arg, "TAG=") {
++				tags[release] = append(tags[release], arg)
++			}
++		}
++	}
++	return tags
++}

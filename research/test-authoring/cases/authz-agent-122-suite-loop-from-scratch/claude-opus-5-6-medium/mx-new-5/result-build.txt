@@ -1,0 +1,22 @@
+on the fix (build.sh exited with 0):
+  2 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  2 test files ran, 2 failed
+    build/authz-agent-transfer/chart_files_test.go (exit 1)
+              chart_files_test.go:50: RUN instruction of the generate stage: exit status 2; output:
+                  jq: error: Could not open file users/tenant: No such file or directory
+                  jq: error: Could not open file a.json: No such file or directory
+          --- FAIL: TestParityRealmTakesTheUserFilesInNameOrder/find_lists_them_in_reverse (0.49s)
+              chart_files_test.go:51: users of parity-realm.json = ["own <>" "bob <bob@example.test>" "alice <alice@example.test>"], want ["own <>" "alice <alice@example.test>" "bob <bob@example.test>"]
+      FAIL
+      FAIL	authz-agent/build/authz-agent-transfer	0.668s
+      FAIL
+    test/k8s/makefile_test.go (exit 1)
+      --- FAIL: TestEachChartInstallTakesOnlyItsOwnHelmArgs (0.00s)
+          --- FAIL: TestEachChartInstallTakesOnlyItsOwnHelmArgs/parity-harness (2.14s)
+              makefile_test.go:232: TAG arguments by release = map[authz-test-stand:[TAG=product]], want map[authz-test-stand:[TAG=stand]]; the charts read TAG for different images
+          --- FAIL: TestEachChartInstallTakesOnlyItsOwnHelmArgs/e2e-harness (2.27s)
+              makefile_test.go:232: TAG arguments by release = map[authz-test-stand:[TAG=product]], want map[authz-test-stand:[TAG=stand]]; the charts read TAG for different images
+      FAIL
+      FAIL	authz-agent/test/k8s	2.450s
+      FAIL
