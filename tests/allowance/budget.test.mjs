@@ -748,8 +748,10 @@ for (const [format, saved] of [
       assert.match(stderr, /another version of allowance saved\. Stop it/, command.join(' '))
     }
     assert.deepEqual(invoke(0, 'history', ...task), [])
-    invoke(0, 'settle', ...task, '--attempt', attempt, '--actual', sol + '=0.5')
-    assert.equal(invoke(0, 'stop', ...task).known_usd, 0.5)
+    invoke(1, 'settle', ...task, '--attempt', attempt, '--actual', sol + '=0.5')
+    const stopped = invoke(1, 'stop', ...task)
+    assert.equal(stopped.known_usd, 0.5)
+    assert.match(stopped.incomplete.join(), /may have priced long requests too low/)
   })
 
 const unrecorded = 'neither a cost nor a split of its tokens was recorded'

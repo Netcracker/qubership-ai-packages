@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs'
 import { planModels, planRates } from './plans.mjs'
-import { bundledModels, catalog, parsePrices, reprice, savedPrices } from './prices.mjs'
+import { bundledModels, catalog, inCurrentFormat, parsePrices, reprice } from './prices.mjs'
 import { aliases, amount, newestOf, providerOf } from './models.mjs'
 import { aliasVersions, estimates, evaluate, summarize, weeklyFor } from './budget.mjs'
 import { breakdown, displayTree, sourceBaseline } from './breakdown.mjs'
@@ -386,7 +386,6 @@ async function main() {
   if (!active && !standalone && !['start', 'status'].includes(command))
     throw Error('No active budget')
   if (command === 'start' && active) throw Error('Budget already active')
-  if (active && !['stop', 'settle'].includes(command)) savedPrices(active.rates)
   if (
     active &&
     ((hasCaps && command !== 'extend') ||
@@ -406,6 +405,11 @@ async function main() {
   // lists what is missing and gives neither a verdict nor a remainder.
   const finishing = command === 'stop' || command === 'settle'
   const incomplete = []
+  if (active && !inCurrentFormat(active.rates)) {
+    const saved = 'The budget holds prices that another version of allowance saved'
+    if (!finishing) throw Error(saved + '. Stop it and start a new one.')
+    incomplete.push(saved + ', which may have priced long requests too low')
+  }
   const notCounted = new Set()
   const readTranscript = () => {
     if (!scope || scope.startsWith('task:')) return []

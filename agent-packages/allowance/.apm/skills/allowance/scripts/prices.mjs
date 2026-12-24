@@ -85,11 +85,8 @@ export function parsePrices(values = []) {
   return supplied
 }
 
-/** Returns the prices a budget saved, and throws where another version of allowance saved them in another format. */
-export function savedPrices(rates) {
-  if (Object.values(rates).every(isCard)) return rates
-  throw Error('The budget holds prices that another version of allowance saved. Stop it and start a new one.')
-}
+/** Returns whether the prices a budget saved are in the format of this version of allowance. */
+export const inCurrentFormat = (rates) => Object.values(rates).every(isCard)
 
 /**
  * Returns `rates` with the supplied prices put over the known ones.
