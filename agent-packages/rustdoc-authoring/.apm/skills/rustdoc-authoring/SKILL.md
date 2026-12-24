@@ -351,6 +351,9 @@ Every item on that list is a property of the value. Where the caller got the val
 sentence: `the caller computes this from the message header` describes one call path and ages the
 day a second one appears (§1).
 
+Where a helper's result could be mistaken for the outcome of the whole operation, say what the
+result establishes and what remains undecided.
+
 A function whose contract is exhausted by its name and types needs one line or nothing.
 
 ### The membership rule, not the membership list

@@ -386,6 +386,9 @@ Either name a parameter in prose, spelled exactly as in the signature, at the po
 encoded as JSON when it is not None`), or use the project's section dialect (§6). Do not walk the parameter list in
 order restating annotations; that is the signature, transcribed.
 
+Where a helper's result could be mistaken for the outcome of the whole operation, say what the
+result establishes and what remains undecided.
+
 A function whose contract is exhausted by its name and annotations needs one line or nothing.
 
 ### Generator, coroutine, and context manager

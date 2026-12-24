@@ -347,6 +347,9 @@ and only where the signature does not already:
 Every item on that list is a property of the value. Where the caller got the value is the caller's sentence: `the
 caller reads this from the Content-Length header` describes one call path and ages the day a second one appears (§1).
 
+Where a helper's result could be mistaken for the outcome of the whole operation, say what the
+result establishes and what remains undecided.
+
 A function whose contract is exhausted by its name and types needs one line or nothing.
 
 **Overloads document themselves separately.** In TypeScript each overload signature carries its own doc comment, and
