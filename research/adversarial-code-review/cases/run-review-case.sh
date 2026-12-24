@@ -65,7 +65,12 @@ head=$(cat "$case_dir/head")
 work=$(mktemp -d)
 # A session costs money, so where the script stops after it started one, say where its output is.
 started=
-trap 'rc=$?; [ "$rc" -eq 0 ] || [ -z "$started" ] || echo "run failed with status $rc; its session and review directory are in $work" >&2' EXIT
+report_failure() {
+  rc=$?
+  [ "$rc" -eq 0 ] || [ -z "$started" ] ||
+    echo "run failed with status $rc; its session and review directory are in $work" >&2
+}
+trap report_failure EXIT
 # A directory passed with --add-dir contributes its .claude/skills.
 skills=$work/cfg/.claude/skills
 mkdir -p "$skills" "$work/out"
