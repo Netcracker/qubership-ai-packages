@@ -614,15 +614,16 @@ before the test is. Each cause below has one fix, and every cause but the last i
   cases in one act that stops at the first mismatch, a loop whose assertion stops at the first failing row or whose
   report does not name the row, a long setup copied into every test, and a case kept apart from its control. The
   neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). A new case joins an existing test
-  where §7 lets it: in the act of the test of its rule, with the name restated for the rule (principles 1 and 3), or as
-  a row of a table whose assertions fit it (principles 1 and 4). Otherwise the new test stands beside it, and where
-  their setup is too long to repeat, both call one helper. Apart from that, an existing test stays as it is wherever the
-  change can meet §7 without an edit to it, unless the task is to rewrite or repair that test or the change moves the
-  behavior it asserts (§3); where the change cannot, only that test's form changes, and §7's principle 3 says which
-  inputs and outcomes a rewrite keeps. Such tests are one whose setup the new test moves into a helper, as *A new test
-  uses the helpers the file already has* says, and one whose acts principle 1 splits for the runner. A reference file
-  may name the ecosystem's idiom for a table and say which cases its comparisons fit; a case they do not fit goes beside
-  the table in the smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
+  where §7 lets it: in the act of the test of its rule (principles 1 and 3), or as a row of a table whose assertions fit
+  it (principles 1 and 4). Where the test's name no longer covers every case, restate it. Otherwise the new test stands
+  beside it, and where their setup is too long to repeat, both call one helper. Apart from that, an existing test stays
+  as it is wherever the change can meet §7 without an edit to it, unless the task is to rewrite or repair that test or
+  the change moves the behavior it asserts (§3); where the change cannot, only that test's form changes, and §7's
+  principle 3 says which inputs and outcomes a rewrite keeps. Such tests are one whose setup the new test moves into a
+  helper, as *A new test uses the helpers the file already has* says, and one whose acts principle 1 splits for the
+  runner. A reference file may name the ecosystem's idiom for a table and say which cases its comparisons fit; a case
+  they do not fit goes beside the table in the smallest form that asserts what §5 to §7 ask, and the table keeps its
+  rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
@@ -665,7 +666,7 @@ The rules above fall into four buckets, and a review says which bucket each find
 | **From the diff** | The shapes of §5; the robustness rules of §6; the report rules of §7; the file-visible causes of §8; placement and DAMP of §9; the shared places that §9's rule on adding a test names; the boundary cases of §4 | Reading the test file and the diff, and the build file for §9's shared places |
 | **A run of the suite, or a citation of the harness** | Red on the base commit; the random-order run; the run that starts from the state an earlier version left behind, or the run of the documented remedy on it, where no test starts from it (§3); the runs of a replaced mechanism's failures on its replacement, with both durations and outputs (§3); for a setting that now reaches another consumer, the names that consumer shares with the old ones, each cited by the file and line that reads it, and its run with a value users pass for the old ones, where no test calls, renders, or parses it with that value (§3); the other limits on the work a changed limit bounds, each cited by the file and line that sets it (§4); for a timeout on an operation expected to succeed, the duration of a correct run on the slowest host that CI uses, or the setting the suite documents for it (§8); the uniqueness of parameterized names; a property test's reproducer; which inputs of a test are cases and which are controls, settled on the base commit (§7); the unit a runner schedules, and the run that shows the budget overrun or the idle workers, where acts are split for the runner (§7); whether one act reports every mismatch and names each case by content, for each kind of mismatch, where no reference, stack line, or documentation of the harness records it: the run with two cases broken, or the harness's source cited by file and line | A run you make and whose output you paste, or the file and line you cite |
 | **A tool's verdict** | The mutation verdict, read as the tool defines it; coverage as the non-signal it is | The tool's own report, scoped to the diff |
-| **A judgment** | The partition set against the specification; the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step where a defect would break it (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases of one test belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
+| **A judgment** | The partition set against the specification; the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step where a defect would break it (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases that share an act belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
 
 ## 11. Review checklist
 
@@ -887,7 +888,7 @@ void aLocalThatIsReadIsNotReported() {
 ```
 
 **After**: one source holds the case beside its control, the name states the rule, and the reader sees the whole
-program. A rule about fields would be a second test, since one test holds the cases of one rule (§7).
+program. A rule about fields would be a second test, since cases of different rules do not share an act (§7).
 
 ```java
 @Test
