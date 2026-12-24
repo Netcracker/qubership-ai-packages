@@ -407,6 +407,16 @@ class RunSkillCaseTest(unittest.TestCase):
         published = self.case / "opus-medium/result.md"
         self.assertFalse(published.exists(), str(published))
 
+    def test_the_grading_of_a_fixture_case_is_not_staged_beside_the_session(self):
+        write(self.case / "README.md", "how the case is graded\n")
+        write(self.case / "controls/mutants.json", "[]\n")
+        write(self.case / "ignore-artifacts", "*.pyc\n")
+        write(self.case / "files/draft.md", "a\n")
+
+        out = self.dry_run("--workspace", "fixtures")
+
+        self.assertEqual(["ignore-artifacts", "prompt.md"], sorted(p.name for p in (out / "case-inputs").iterdir()))
+
     def test_fixture_workspace_collects_nested_outputs_diffs_and_skill_calls(self):
         write(self.case / "files/input.txt", "before\n")
         write(self.case / "ignore-artifacts", "/built.txt\n")
