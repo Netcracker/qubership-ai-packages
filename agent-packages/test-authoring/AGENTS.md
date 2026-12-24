@@ -35,16 +35,20 @@ cases that expect the same outcome.
 
 ## One rule, five places
 
-The skill states one rule in up to five places: the section body of `SKILL.md`, the bucket row in §10, the checklist
+The skill names one rule in up to five places: the section body of `SKILL.md`, the bucket row in §10, the checklist
 item in §11, the reference file of every library that restates it, and the bullet in `README.md`. Six rounds of review
 of the first version found the same three defects each time, and each is a rule that moved in one place and not the
 others. The rules below exist so that the next edit does not repeat them.
+
+A checklist item in §11 is a question that names a rule and cites its section. It may say which changes or tests it
+applies to. The rule's other conditions and its exceptions stay in the section, so an edit that only adds one of those
+leaves the item as it is.
 
 ## What an edit to a rule owes
 
 - **A rule moves in all of its places in the same change.** Before editing, list them: `grep -rn "§N\b"` over
   `SKILL.md` and `references/` for the section's number, and a search for the rule's own words over the same files
-  and the README. An exception added in §7 that the §11 checklist still flags is the defect, not a follow-up.
+  and the README. An exception added in §7 that a row in §10 still contradicts is the defect, not a follow-up.
 - **A carve-out ships with the check that tells it from the thing it is carved out of.** "Where the relation between
   the calls is the behavior" is not a rule until the next sentence says what the reviewer looks at (the test fails
   when the relation is violated). A rule the reviewer cannot check from the diff is not a rule; §1 of the skill says

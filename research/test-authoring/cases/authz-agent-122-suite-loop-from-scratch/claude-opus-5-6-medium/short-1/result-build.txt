@@ -1,0 +1,20 @@
+on the fix (build.sh exited with 0):
+  2 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  2 test files ran, 2 failed
+    test/scripts/test-chart-files.sh (exit 1)
+      FAIL: the user files are merged in name order when find prints them in another: expected 'seed null,ann ann@example.test,bob bob@example.test,cid cid@example.test', got 'seed null,cid cid@example.test,bob bob@example.test,ann ann@example.test'
+      FAIL: a user file with a space in its name is merged: expected 'seed null,ann ann@example.test', got 'the stage failed: jq: error: Could not open file users/tenant: No such file or directory
+      jq: error: Could not open file a.json: No such file or directory'
+      ok: the parity realm keeps its own users where there are no user files
+      
+      chart files checks: 2 failure(s)
+    test/scripts/test-make-targets.sh (exit 1)
+      FAIL: parity-suite with a container that never starts stops helm test: expected 'stopped', got 'timed out'
+      FAIL: parity-suite with a container that never starts gives up after 0 s, expected about 180 s
+      FAIL: e2e-harness keeps the TAG and IMAGE_PULL_POLICY of E2E_HELM_ARGS from the test stand: expected 'local/authz-runtime-suite:ci Never,local/pip-stub:ci Never,local/tenant-manager:ci Never', got 'local/authz-runtime-suite:x Always,local/pip-stub:x Always,local/tenant-manager:x Always'
+      FAIL: e2e-harness passes the TAG and IMAGE_PULL_POLICY of TEST_STAND_HELM_ARGS to the test stand: expected 'local/authz-runtime-suite:x Always,local/pip-stub:x Always,local/tenant-manager:x Always', got 'local/authz-runtime-suite:ci Never,local/pip-stub:ci Never,local/tenant-manager:ci Never'
+      FAIL: parity-harness keeps the TAG and IMAGE_PULL_POLICY of E2E_HELM_ARGS from the test stand: expected 'local/authz-parity-suite:ci Never,local/pip-stub:ci Never', got 'local/authz-parity-suite:x Always,local/pip-stub:x Always'
+      FAIL: parity-harness passes the TAG and IMAGE_PULL_POLICY of TEST_STAND_HELM_ARGS to the test stand: expected 'local/authz-parity-suite:x Always,local/pip-stub:x Always', got 'local/authz-parity-suite:ci Never,local/pip-stub:ci Never'
+      
+      make target checks: 16 failure(s)

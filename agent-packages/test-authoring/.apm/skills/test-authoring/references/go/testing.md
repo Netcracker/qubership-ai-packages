@@ -52,20 +52,20 @@ with `want` and `wantErr error` columns whose loop compares both, `errors.Is(err
 one table. So is the table the `gotests` generator writes: a `wantErr bool` column, `(err != nil) != tt.wantErr`
 compared for every row with a `return` on a mismatch, and `got` compared with `tt.want` for every row. A handwritten
 loop that checks `if tt.wantErr { …; return }` and compares `got` only on the other rows is not that table: its
-`wantErr` field chooses which assertions run, which §6 rules out, and a new case goes beside it (§9). The generated
-table is the idiom of the ecosystem, and a new row whose input the contract accepts joins it (§9): the row requires no
+`wantErr` field chooses which assertions run, which §6 rules out, and a new case goes beside it (§7). The generated
+table is the idiom of the ecosystem, and a new row whose input the contract accepts joins it (§7): the row requires no
 error and compares `got` with `want`, the comparisons §5 to §7 ask for there. A new row that expects an error does not
 join it, because the table is ill-suited to such a row in two ways. A `bool` establishes only that some error came back,
 which is §5's row *An assertion weakened until it passes*. An error row compares `got` with a zero `want`, which asserts
 more than the contract where the contract leaves the result undefined on an error. The new error case is a test of its
 own, or a table of its own where there are several, beside the old one. The old table keeps its rows and its assertions
 unless the task is to rewrite them. Where the setup is too long to repeat, the old loop and the new test share it
-through a helper that both call, as §9 lets the existing test of the same rule do. A new table avoids both weaknesses.
-It carries `wantErr error` and compares with `errors.Is`. Where the contract leaves the result undefined on an error,
-the accepting rows and the rejecting rows are two tables, each with its own loop, and only the accepting loop compares
-`got`. A row field that chooses between two blocks of assertions is the condition that decides whether an assertion
-runs, which §6 rules out. Such cases are separate test functions, or separate `t.Run` blocks written out under one
-parent, that call one helper. Many cases of each kind are one table for each kind.
+through a helper that both call, as §9 allows. A new table avoids both weaknesses. It carries `wantErr error` and
+compares with `errors.Is`. Where the contract leaves the result undefined on an error, the accepting rows and the
+rejecting rows are two tables, each with its own loop, and only the accepting loop compares `got`. A row field that
+chooses between two blocks of assertions is the condition that decides whether an assertion runs, which §6 rules out.
+Such cases are separate test functions, or separate `t.Run` blocks written out under one parent, that call one helper.
+Many cases of each kind are one table for each kind.
 
 ## Keep going, or stop
 

@@ -1,0 +1,150 @@
+diff --git a/tests/test_importer.py b/tests/test_importer.py
+index 79c9fab..f44f917 100644
+--- a/tests/test_importer.py
++++ b/tests/test_importer.py
+@@ -1,18 +1,43 @@
+ import json
++import os
++import sqlite3
++import tempfile
+ import unittest
+ 
+-from stockroom import connect, create_schema, import_batch
++from stockroom import ImportRejected, connect, create_schema, import_batch
++
++STOCK = [("bolt", 100), ("nut", 40), ("washer", 7)]
++
++
++def stocked_connection(path=":memory:"):
++    conn = connect(path)
++    create_schema(conn)
++    conn.executemany("INSERT INTO items (sku, on_hand) VALUES (?, ?)", STOCK)
++    return conn
++
++
++def contents(conn):
++    queries = {
++        "items": "SELECT sku, on_hand FROM items ORDER BY sku",
++        "movements": "SELECT batch_id, line, sku, quantity FROM movements ORDER BY batch_id, line",
++        "batches": "SELECT batch_id, line_count FROM batches ORDER BY batch_id",
++        "outbox": "SELECT topic, payload FROM outbox ORDER BY id",
++    }
++    return {table: conn.execute(query).fetchall() for table, query in queries.items()}
++
++
++class Interrupted:
++    """A line that is interrupted while the import reads it."""
++
++    def __iter__(self):
++        raise KeyboardInterrupt
+ 
+ 
+ class ImportBatchTest(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+-        cls.conn = connect(":memory:")
++        cls.conn = stocked_connection()
+         cls.addClassCleanup(cls.conn.close)
+-        create_schema(cls.conn)
+-        cls.conn.executemany(
+-            "INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 100), ("nut", 40), ("washer", 7)]
+-        )
+ 
+     def on_hand(self, sku):
+         return self.conn.execute("SELECT on_hand FROM items WHERE sku = ?", (sku,)).fetchone()[0]
+@@ -31,5 +56,95 @@ class ImportBatchTest(unittest.TestCase):
+         self.assertIn({"batch_id": "tuesday", "lines": 1}, payloads)
+ 
+ 
++class BatchAtomicityTest(unittest.TestCase):
++    def setUp(self):
++        self.conn = self.new_connection()
++
++    def new_connection(self, path=":memory:"):
++        conn = stocked_connection(path)
++        self.addCleanup(conn.close)
++        return conn
++
++    def test_rejection_names_the_first_line_that_cannot_be_applied_and_changes_nothing(self):
++        cases = [
++            ("unknown SKU", [("bolt", 20), ("gear", 1), ("nut", -1)], 2, "gear"),
++            ("one more than on hand", [("bolt", 20), ("washer", -8), ("nut", -1)], 2, "washer"),
++            ("first line", [("washer", -8), ("bolt", 20)], 1, "washer"),
++            ("two bad lines", [("bolt", 20), ("washer", -8), ("gear", 1)], 2, "washer"),
++            ("two lines together take too much", [("washer", -4), ("washer", -4)], 2, "washer"),
++            ("receipt comes too late", [("washer", -8), ("washer", 1)], 1, "washer"),
++        ]
++        for case, lines, line, sku in cases:
++            with self.subTest(case=case):
++                conn = self.new_connection()
++                before = contents(conn)
++
++                with self.assertRaises(ImportRejected) as raised:
++                    import_batch(conn, "monday", lines)
++
++                error = raised.exception
++                with self.subTest(check="rejection"):
++                    self.assertEqual(("monday", line, sku), (error.batch_id, error.line, error.sku))
++                with self.subTest(check="database"):
++                    self.assertEqual(before, contents(conn))
++
++    def test_a_batch_that_takes_exactly_what_is_on_hand_is_applied(self):
++        result = import_batch(self.conn, "monday", [("washer", -4), ("washer", -3)])
++
++        self.assertEqual((2, False), result)
++        self.assertEqual([("bolt", 100), ("nut", 40), ("washer", 0)], contents(self.conn)["items"])
++
++    def test_a_corrected_batch_is_applied_under_the_rejected_id(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "monday", [("bolt", 20), ("washer", -8)])
++
++        result = import_batch(self.conn, "monday", [("bolt", 20), ("washer", -7)])
++
++        self.assertEqual((2, False), result)
++        self.assertEqual([("bolt", 120), ("nut", 40), ("washer", 0)], contents(self.conn)["items"])
++
++    def test_an_applied_id_returns_the_first_result_and_changes_nothing(self):
++        import_batch(self.conn, "monday", [("bolt", 20)])
++        before = contents(self.conn)
++
++        result = import_batch(self.conn, "monday", [("nut", -1), ("washer", -1)])
++
++        self.assertEqual((1, True), result)
++        self.assertEqual(before, contents(self.conn))
++
++    def test_a_failure_to_queue_the_message_leaves_nothing_of_the_batch(self):
++        self.conn.execute(
++            "CREATE TRIGGER refuse_message BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'refused'); END"
++        )
++        before = contents(self.conn)
++
++        with self.assertRaises(sqlite3.IntegrityError):
++            import_batch(self.conn, "monday", [("bolt", 20)])
++
++        self.assertEqual(before, contents(self.conn))
++
++    def test_an_interrupted_import_leaves_nothing_of_the_batch(self):
++        before = contents(self.conn)
++
++        with self.assertRaises(KeyboardInterrupt):
++            import_batch(self.conn, "monday", [("bolt", 20), Interrupted()])
++
++        self.assertEqual(before, contents(self.conn))
++
++    def test_another_connection_can_write_after_a_rejection(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        path = os.path.join(directory.name, "stock.db")
++        conn = self.new_connection(path)
++        other = connect(path, timeout=0)
++        self.addCleanup(other.close)
++
++        with self.assertRaises(ImportRejected):
++            import_batch(conn, "monday", [("bolt", 20), ("washer", -8)])
++        result = import_batch(other, "tuesday", [("nut", -1)])
++
++        self.assertEqual((1, False), result)
++
++
+ if __name__ == "__main__":
+     unittest.main()
