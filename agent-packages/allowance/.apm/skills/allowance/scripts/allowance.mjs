@@ -629,7 +629,7 @@ async function main() {
     console.log(JSON.stringify({ scope, attempt: pending, usd: plan[0].usd }))
   if (command === 'run' && !process.exitCode) {
     try {
-      const receipts = execute(cmd, plan[0].model, pending)
+      const receipts = execute(cmd, plan[0].model, scope, pending)
       reconcile(store, scope, pending, () => receipts)
     } catch (e) {
       throw Error(

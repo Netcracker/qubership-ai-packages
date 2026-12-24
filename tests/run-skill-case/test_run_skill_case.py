@@ -1928,17 +1928,39 @@ class RunSkillCaseTest(unittest.TestCase):
         result = self.run_with_session(SESSION, environ=variables, during=f"test -e '{receipt}' || exit 42")
         self.assertEqual(0, result.returncode, result.stderr)
 
-    def test_allowance_run_settles_a_run_of_the_runner_under_one_reservation(self):
-        self.allowance("start", "--usd", "0.6")
+    def run_in_allowance_run(self, script: str, during: str = ""):
+        """Run a shell script under `allowance run`, which reserves $0.50 for opus. "$@" in it is a runner command."""
         os.environ.pop("ALLOWANCE_SESSION")
         with mock.patch.object(self, "run_script", side_effect=lambda *args, env, effort: subprocess.run(
                 ["node", str(runner.ALLOWANCE), "run", "--offline", "--session", "task:eval", "--estimate", "opus=0.5",
-                 "--", sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE, "--effort", effort, *args],
+                 "--", "/bin/sh", "-c", script, "run_skill_case.py", sys.executable, str(SCRIPT), "--skill", SKILL,
+                 "--companion", STYLE, "--effort", effort, *args],
                 cwd=self.repo, capture_output=True, text=True, env=env)):
-            result = self.run_with_session(SESSION)
+            return self.run_with_session(SESSION, during=during)
+
+    def test_allowance_run_settles_a_run_of_the_runner_under_one_reservation(self):
+        self.allowance("start", "--usd", "0.6")
+        result = self.run_in_allowance_run('"$@"')
 
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertNotIn("ignoring ALLOWANCE_RECEIPT", result.stderr)
+        status = self.allowance("status")
+        self.assertEqual([], status["pending"])
+        self.assertAlmostEqual(0.123456, status["known_usd"])
+
+    def test_a_second_launch_in_one_allowance_run_does_not_start_when_its_estimate_does_not_fit(self):
+        self.allowance("start", "--usd", "0.6", "--default-estimate", "opus=0.5")
+        launches = self.tmp / "launches"
+        result = self.run_in_allowance_run('"$@"; "$@"', during=f"echo launched >> {shlex.quote(str(launches))}")
+
+        self.assertEqual("launched\n", launches.read_text())
+        self.assertIn("allowance refused opus", result.stderr)
+
+    def test_a_launch_after_a_dry_run_in_one_allowance_run_is_recorded(self):
+        self.allowance("start", "--usd", "1", "--default-estimate", "opus=0.5")
+        result = self.run_in_allowance_run(f'"$@" --dry-run {shlex.quote(str(self.tmp / "dry"))} && "$@"')
+
+        self.assertEqual(0, result.returncode, result.stderr)
         status = self.allowance("status")
         self.assertEqual([], status["pending"])
         self.assertAlmostEqual(0.123456, status["known_usd"])

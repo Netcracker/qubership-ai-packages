@@ -273,11 +273,12 @@ A Claude run that uses two models is recorded under the requested one, both here
 right, but its weekly percentage is too low if the other model takes more of the week per dollar
 ([#395](https://github.com/Netcracker/qubership-ai-packages/issues/395)). A dollar cap is not affected.
 
-When wrapping the runner, `run` sets `ALLOWANCE_RECEIPT` to a temporary output path and `ALLOWANCE_ATTEMPT` to the ID of
-the reservation. The runner removes both before starting the model. If they are left over from a run that has ended, or
-the reservation is not pending, the runner prints `ignoring ALLOWANCE_RECEIPT` and reserves its own estimate. Direct
-Claude and Codex commands under `run` report usage through stdout. There is no universal environment flag for an active
-budget.
+When wrapping the runner, `run` sets `ALLOWANCE_RECEIPT` to a temporary output path, `ALLOWANCE_ATTEMPT` to the ID of
+the reservation and `ALLOWANCE_SESSION` to its budget. The runner removes them before starting the model. The
+reservation covers one launch: a second one under the same `run` reserves its own estimate in that budget. If the
+variables are left over from a run that has ended, or the reservation is not pending, the runner prints
+`ignoring ALLOWANCE_RECEIPT` and reserves its own estimate. Direct Claude and Codex commands under `run` report usage
+through stdout. There is no universal environment flag for an active budget.
 
 Direct CLI output goes to a temporary file and is replayed after the command exits. Codex events cover the main thread,
 so the report marks the model as a lower bound. If a receipt is missing or incomplete, check actual usage before

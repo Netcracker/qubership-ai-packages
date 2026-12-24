@@ -18,7 +18,7 @@ export function receipt(data, model) {
   return data.turns.map((u) => ({ ...usage(data.model || model, u), aggregate: true, lower_bound: !!data.main_only }))
 }
 
-export function execute(cmd, model, attempt) {
+export function execute(cmd, model, scope, attempt) {
   const dir = mkdtempSync(join(tmpdir(), 'allowance-'))
   const file = join(dir, 'receipt.json')
   const cli = basename(cmd[0])
@@ -27,6 +27,8 @@ export function execute(cmd, model, attempt) {
   if (!direct) {
     env.ALLOWANCE_RECEIPT = file
     env.ALLOWANCE_ATTEMPT = attempt
+    // The reservation covers one launch. A second one needs its own from the same budget.
+    env.ALLOWANCE_SESSION = scope
   }
   try {
     const capture = join(dir, 'stdout')
