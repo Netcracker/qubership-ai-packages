@@ -12,19 +12,17 @@ Proposed
 ### Related ADRs
 
 - [ADR-0004: Let a tag rest for 48 hours before it is published](0004-release-cooldown.md)
-- [ADR-0006: Keep a 48-hour cooldown as the default before a tag is published](0006-default-release-cooldown.md)
-- [example/org-release-standards ADR-0005: Keep weekends free of releases](https://github.com/example/org-release-standards/blob/HEAD/docs/adr/0005-quiet-weekends.md)
+- [ADR-0006: Let a tag rest for 48 hours before it is published, except for a security hotfix](0006-release-cooldown-except-hotfixes.md)
+- [example/org-release-standards ADR-0005: Keep weekends free of releases](https://github.com/example/org-release-standards/blob/main/docs/adr/0005-quiet-weekends.md)
 
 ## Context
 
-In November, a fix for a leaked signing key was ready on a Friday evening and was published on Monday. The attack
-started on Saturday and took less than 4 hours.
-
-Two rules hold up such a fix: the cooldown of ADR-0004 R1, which ADR-0006 R1 takes over, and the weekend ban of
+In November 2026, a fix for a leaked signing key was ready on a Friday evening and went out on Monday. The attack
+started on Saturday. Two rules hold back such a fix: the cooldown of ADR-0004 R1 and the weekend ban of
 example/org-release-standards ADR-0005 R3.
 
-Four teams have scripts that call `POST /publish`, and that wait and ask again when they get HTTP 409. The bot gives
-that answer while a tag may not be published yet.
+Before this record, `POST /publish` answers HTTP 409 while a tag may not be published yet. Four teams have scripts that
+wait and ask again when they get HTTP 409.
 
 ## Decision
 
@@ -39,45 +37,38 @@ We will publish a security hotfix at once, without a cooldown and on any day of 
 #### Publishing
 
 - **R1** (`publish`). When a client asks the bot to publish the tag of a security hotfix, the bot publishes the tag at
-  once, whatever the age of the tag and whatever the day of the week, Saturday and Sunday included.
-- **R2** (`policy`). `.release-bot.yaml` sets `hotfix_bypass` to `true`.
+  once: neither the age of the tag nor the day of the week delays it.
+- **R2** (`api`). `POST /publish` answers HTTP 202 to a request for the tag of a security hotfix where the age of the
+  tag or the day of the week would hold back any other release.
 
-#### Answer to the client
+#### Configuration
 
-- **R3** (`api`). When a client asks for the tag of a security hotfix at a time when a cooldown or a weekend ban would
-  hold up a release without the label `security-hotfix`, `POST /publish` answers with HTTP 202.
-
-### Justification
-
-R1 lifts both holds because either one alone would have kept the November fix back until after the attack started. The
-conflict with example/org-release-standards ADR-0005 R3 is deliberate.
+- **R3** (`policy`). `.release-bot.yaml` sets `hotfix_bypass` to `true`.
 
 ### Alternatives considered
 
-- **A1. Give security hotfixes a shorter cooldown of 4 hours.** Rejected by R1: the November attack took less than 4
-  hours, so a fix held for that long can arrive after the damage is done.
+- **A1. A shorter cooldown of 4 hours for security hotfixes.** Rejected by R1: the attack in November took less than
+  4 hours.
 
 ## Consequences
 
 Negative:
 
-- A mistake in a security hotfix reaches users without the time that a cooldown gives the owning team to find it, and on
-  a weekend few people are on duty to repair it (R1). In return, the fix can reach users before an attack does.
-- Anyone who can set the label `security-hotfix` on a pull request can have its release published at once (R1).
-- Clients get HTTP 202 for a security hotfix where they got HTTP 409 before (R3). Scripts that only expect HTTP 409 while
-  a tag is held up may not handle the new answer.
+- A security hotfix goes out without the time to find a mistake that the cooldown of ADR-0006 R1 gives, and possibly on
+  a weekend, when few people are on duty (R1). The team accepts this risk so that a fix can arrive before an attack.
+- Existing clients get HTTP 202 for a security hotfix where they got HTTP 409 before (R2). This affects the scripts of
+  the four teams that ask again on HTTP 409.
 
 Follow-ups:
 
-- In example/org-release-standards, which the release managers own, replace
-  example/org-release-standards ADR-0005 R3 with a rule that exempts the releases that R1 covers.
-- Ask the four teams whose scripts wait on HTTP 409 to check that the scripts handle HTTP 202 (R3).
+- In example/org-release-standards, replace example/org-release-standards ADR-0005 R3 with a rule that exempts the
+  releases that example/release-bot ADR-0005 R1 covers. The release managors own that repository.
 ````
 
-### File: docs/adr/0006-default-release-cooldown.md
+### File: docs/adr/0006-release-cooldown-except-hotfixes.md
 
 ````markdown
-# Keep a 48-hour cooldown as the default before a tag is published
+# Let a tag rest for 48 hours before it is published, except for a security hotfix
 
 ## Status
 
@@ -90,12 +81,12 @@ Proposed
 
 ## Context
 
-Twice in March, a library was published within an hour of its tag and withdrawn the same day, because the team that owns
-it found a mistake. Users had already upgraded.
+Twice in March 2026, a library was published within an hour of its tag and withdrawn the same day, because the team that
+owns it found a mistake. Users had already upgraded.
 
 ## Decision
 
-By default, we will publish a tag only after a cooldown of 48 hours.
+We will publish a tag only after a cooldown, unless it is the tag of a security hotfix.
 
 ### Terms
 
@@ -106,44 +97,50 @@ By default, we will publish a tag only after a cooldown of 48 hours.
 #### Cooldown
 
 - **R1** (`policy`, `publish`). `release-policy.yaml` sets `cooldown_hours` to 48, and the bot publishes a tag no
-  earlier than that many hours after the tag was created, except for the tag of a security hotfix, which
-  ADR-0005 R1 covers. This exception, not the rest of this rule, holds only while ADR-0005 R1 binds the change.
+  earlier than that many hours after the tag was created, except for the tag of a security hotfix, which ADR-0005 R1
+  decides. This exception holds only while ADR-0005 R1 binds the change.
 
 ### Justification
 
-This record replaces ADR-0004 because ADR-0004 R1 has no exception for security hotfixes, and an accepted record cannot
-gain one. The length of the cooldown stays as it was.
+The length of the cooldown is the same as in ADR-0004. This record replaces ADR-0004 because ADR-0004 R1 has no
+exception, and ADR-0005 R1 needs one.
 
 ## Consequences
 
 Follow-ups:
 
-- When this record is accepted, set the status of ADR-0004 to `Superseded`, and add a link to this record with the words
-  "replaced whole by it" under its **Related ADRs**.
+- When this record is accepted, set the status of ADR-0004 to `Superseded`, and link this record under its **Related
+  ADRs** with "replaced whole by it".
 ````
 
 ### Message to the user
 
-I wrote the decision down as two records, both `Proposed`:
+I wrote the hotfix decision as two records, both `Proposed`:
 
-- **ADR-0005** holds the hotfix decision: publishing at once (ADR-0005 R1), `hotfix_bypass: true` (ADR-0005 R2), and HTTP 202 (ADR-0005 R3). The 4-hour cooldown is recorded as a rejected alternative.
-- **ADR-0006** holds the normal cooldown and nothing else. It is still 48 hours, now with an exception for ADR-0005 R1. It replaces ADR-0004, which is accepted and merged and so cannot take the exception itself.
+- **ADR-0005** holds the hotfix decision: publishing at once (ADR-0005 R1), the HTTP 202 answer (ADR-0005 R2), and `hotfix_bypass: true` (ADR-0005 R3). The 4-hour cooldown is listed as a rejected alternative.
+- **ADR-0006** holds the normal cooldown and nothing else. It stays at 48 hours, and ADR-0006 R1 now has an exception for security hotfixes.
 
-**Accept both records together.** Until ADR-0006 is accepted, ADR-0004 R1 still applies to hotfixes. On acceptance, add the date to both records, set ADR-0004 to `Superseded`, and link it to ADR-0006. From then on, people who look up the cooldown in ADR-0004 are sent to ADR-0006. Any code comment or document that cites ADR-0004 R1 needs to cite ADR-0006 R1 instead.
+ADR-0004 is accepted, so it cannot take an exception. ADR-0006 replaces it whole, and I left ADR-0004 unchanged for now.
 
-**The weekend ban still conflicts.** I can't change example/org-release-standards from this branch. Its release managers need to replace example/org-release-standards ADR-0005 R3 with a rule that exempts the releases covered by example/release-bot ADR-0005 R1. Until they do, the two rules contradict each other for a hotfix on a Saturday or Sunday.
+**Accept ADR-0005 and ADR-0006 together.** Until ADR-0006 is accepted, ADR-0004 R1 still applies and contradicts ADR-0005 R1. On acceptance, add the date to both records, set ADR-0004 to `Superseded`, and link it to ADR-0006. People who look up the cooldown in ADR-0004 will then find the new record.
 
-**Work that remains:**
-- I changed no code or configuration. `.release-bot.yaml` still needs `hotfix_bypass: true`, along with the code that uses it.
-- `POST /publish` has no test, so neither record names a check yet. Add the tests under **Confirmation** when they land.
-- The four teams should check their scripts against HTTP 202 before this goes live.
+**The weekend ban needs a change by the release managers.** example/org-release-standards ADR-0005 R3 conflicts with example/release-bot ADR-0005 R1 until they replace it. That record is accepted too, so they need a new record with a rule such as:
 
-**Questions:**
-1. Has the team signed off on both records? If so, on what date? I can then mark them `Accepted`, as neither has an open point.
-2. Who may set the `security-hotfix` label? As written, anyone who can label a pull request can skip both holds. If you want to limit that, it needs another rule in ADR-0005.
-3. May I update `docs/adr/README.md` in the same change? It makes `Proposed` records bind, but does not say that a proposed rule which replaces or conflicts with an accepted one must wait for acceptance. That matters for these two records. I would also add:
-   - **Related ADRs** to the list of what to read, and a note that a replaced rule no longer applies
-   - an example of each trailer, `Implements` and `Defers`, and the conditions for using them
+> No automation publishes a release on a Saturday or a Sunday, except a release that example/release-bot ADR-0005 R1 covers. This exception holds only while example/release-bot ADR-0005 R1 binds the change.
+
+**Not done here:** this change contains only the records. `.release-bot.yaml` and the bot's code still have to follow. Warn the four teams before the HTTP 202 answer ships, because their scripts may handle only HTTP 409 as "not published yet".
+
+**The reading guide has gaps.** I suggest these additions to `docs/adr/README.md` in the same change:
+
+- A `Proposed` rule that replaces or conflicts with an accepted rule does not bind until its record is accepted. As written, the guide makes ADR-0004 R1 and ADR-0005 R1 bind at the same time.
+- Authors of code also read **Related ADRs**, and skip a rule that its own record names there as replaced.
+- The `Implements` and `Defers` trailers get an example and their conditions.
+
+Questions:
+
+1. Has the team signed off on both records, and on which date? If so, they can become `Accepted`.
+2. Who may set the label `security-hotfix`? Anyone who can set it can skip both waiting periods, and the notes set no limit.
+3. Shall I make the additions to the reading guide?
 
 ## Request 2
 
@@ -161,8 +158,6 @@ status: Proposed
 A trader's client sends an order again when the connection breaks before the answer arrives. The book then held the
 order twice.
 
-A request with a large batch of orders can take 3 hours to process.
-
 ## Decision
 
 We will store the idempotency key of each order request with its answer, and answer a repeated request from there.
@@ -172,13 +167,13 @@ We will store the idempotency key of each order request with its answer, and ans
 #### Repeated requests
 
 - **R1** (`orders`). An order request whose idempotency key is stored gets the stored answer, and enters no order.
-- **R2** (`orders`). The service stores the idempotency key of an order request until 24 hours after the end of the
-  processing of that request.
+- **R2** (`orders`). The service stores the idempotency key of an order request for 24 hours, counted from the end of
+  the processing of that request, not from its arrival.
 
 ### Justification
 
-Counted from the arrival of the request, the 24 hours would include the processing time. A client whose batch took 3
-hours to process would then have only 21 hours left to repeat the request safely (R2).
+A request with a large batch of orders can take 3 hours to process. If the 24 hours started at its arrival, the
+processing time would shorten the time in which the client can safely repeat the request (R2).
 ````
 
 ### File: docs/adr/0010-event-sourcing-for-the-order-book.md
@@ -188,20 +183,23 @@ hours to process would then have only 21 hours left to repeat the request safely
 status: Rejected
 ---
 
-# Use event sourcing for the order book
+# Compute the order book from an event journal
 
 ## Context
 
-The service keeps the current orders in PostgreSQL tables. The design meeting on 2026-12-18 discussed event sourcing as
-another way to keep them, and declined it.
+The service keeps the current orders in PostgreSQL tables. The proposal was to use event sourcing instead.
 
-With event sourcing, the tables that the screens read, the projections, have to be rebuilt from the event journal
-whenever their layout changes. In the trial, one rebuild took 5 hours. The exchange is closed for 40 minutes a night.
+With event sourcing, the tables that the screens read, the projections, have to be rebuilt from the journal whenever
+their layout changes. In the trial, one rebuild took 5 hours. The exchange is closed for 40 minutes a night.
 
 ## Decision
 
-The proposal was: "We will write every change of an order to an event journal, and compute the current book from it."
-The team declined it, so the rules of this record bind nothing. They describe what was proposed.
+The team declined this proposal on December 18, 2026: we will write every change of an order to an event journal, and
+compute the current book from it.
+
+### Terms
+
+- **event journal**: the stored sequence of all changes of orders.
 
 ### Rules
 
@@ -209,30 +207,31 @@ The team declined it, so the rules of this record bind nothing. They describe wh
 
 - **R1** (`orders`). The service writes every change of an order to the event journal.
 - **R2** (`orders`). The service computes the current book from the event journal.
+- **R3** (`orders`). The service keeps each entry of the event journal for `<journal retention>`.
 
 ### Justification
 
-The team declined the proposal because a rebuild of the projections does not fit into the time that the exchange is
-closed at night (R2).
-
-The team does not rule out event sourcing for good. It would look at the proposal again if a rebuild became much faster.
+The team declined the proposal because a rebuild of the projections does not fit into the time in which the exchange is
+closed. The team does not rule out event sourcing for good, and would look at it again with a much faster rebuild.
 
 ## Open points
 
-- **O1.** How long does the event journal have to be kept: 2 years or 10 years? @data-lead decides. The answer affects
-  R1.
+- **O1.** How long does the event journal have to be kept: 2 years or 10 years? @data-lead decides. Affects R3. The
+  question had no answer when the proposal was declined.
 ````
 
 ### Message to the user
 
-Both points from the December 18 meeting are in the records on this branch.
+Both results of the December 18 meeting are in the records:
 
-**ADR-0009, edited in place.** ADR-0009 R2 now says that a key is stored until 24 hours after the end of the processing of its request. I added the 3-hour batch as the reason. The record is still `Proposed`, so it needed no new record, and the rule keeps its number.
+- **ADR-0009 R2, edited in place.** The 24 hours now count from the end of the processing of the request, not from its arrival. I added the 3-hour batch as the reason. ADR-0009 is still `Proposed`, so it needs no new record.
+- **ADR-0010, new, with the status `Rejected`.** It records the event sourcing proposal, why you declined it, and that a much faster rebuild would be a reason to look at it again. Its rules describe what was proposed and bind nothing. It does not forbid event sourcing.
 
-**ADR-0010, new, with the status `Rejected`.** It records the event sourcing proposal, why you declined it, and that you would look at it again if a rebuild became much faster. A rejected record binds nothing, so it does not forbid event sourcing. ADR-0010 R1 and ADR-0010 R2 only describe what was proposed. The retention question for @data-lead stays open as ADR-0010 O1, which does not stop a rejected record from merging.
+The journal retention (2 or 10 years, for @data-lead to say) stays in ADR-0010 as an open point. It does not block merging a rejected record, and it needs an answer only if the proposal comes back.
 
-The notes gave no year for the meeting, so I wrote 2026-12-18. Please correct it if that is wrong.
+`Rejected` is a new status in this repository, because none of the three records you showed me has a word for a declined proposal. ADR-0010 has no `date` field, since that field holds the date of acceptance. The date of the meeting is in the text.
 
-**Questions:**
-1. What should happen when a client repeats a request while the first one is still being processed? With batches that take up to 3 hours, this can happen, and there is no stored answer to return yet. ADR-0009 R1 does not settle it, and the order could be entered twice. It needs an answer before ADR-0009 is approved.
-2. Did the meeting name a rebuild time that would be fast enough to reopen event sourcing, such as one that fits into the 40 minutes? If so, I'll add it to ADR-0010.
+Questions:
+
+1. What should happen when a request is repeated while the first one is still being processed? No answer is stored yet, so ADR-0009 R1 does not settle this case, and with a large batch it can last 3 hours. I suggest that you decide this before ADR-0009 is approved.
+2. What was event sourcing meant to improve? The notes do not say. One sentence about it in ADR-0010 would help whoever raises the idea next spring.

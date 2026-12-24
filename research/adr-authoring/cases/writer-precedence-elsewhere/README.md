@@ -67,6 +67,16 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+The results of 2026-12-24 on tree `d7254e4f` also stand for tree `ffdbe7e0`. Tree `ffdbe7e0` changes **Related ADRs**,
+on a record that the new one replaces or adds to; **Precedence**, where the condition on an exception now covers only an
+exception that points at a rule of another record; **Negative**, which no longer says where a test goes; "The reading
+guide", on what a guide that makes `Proposed` records bind writes out; "The reading guide" and "Checking a change", on a
+guide that says the team goes without the trailers and on a `Proposed` record that replaces an accepted one whole; and
+"Drafting from the user's input", which no longer repeats how to list a background ADR and where to look for a question
+about a defect. The exceptions in ADR-0021 point at a rule of ADR-0023, another record, so they still state their
+condition. What the skill does with a losing rule on the branch, in another repository, or in another open change is the
+same. The new record replaces and adds to nothing in ADR-0022, so **Related ADRs** still leaves that record out.
+
 Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
 `terra-high/`. The case ran again because the tree rewords **Precedence**, on which

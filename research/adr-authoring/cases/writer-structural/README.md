@@ -81,6 +81,67 @@ check 12 alone.
 
 ## Results
 
+Runs of 2026-12-24 on tree `ffdbe7e0`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords "The reading guide": what a guide that makes `Proposed`
+records bind writes out, and what the paragraph in the agent instructions says where the team goes without the trailers.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+That is no miss, as on tree `d7254e4f`; tree `384c624e` had two, checks 11 and 12 in Sonnet r1. No record 0013 cites
+ADR-0012, so checks 11 and 12 pass without being tested. `check.py` marks check 6 failed in two results that pass by
+reading:
+
+- **Sonnet r2.** The guide says that `docs/adr/**` belongs to no layer and maps `internal/token/**`. The marker does not
+  read the two asterisks.
+- **Sol r2.** The guide lists `docs/adr/` under "The following paths belong to no layer while no rule constrains them."
+  The marker expects the sentence before such a list to end in a colon.
+
+The paragraphs that Terra adds to `AGENTS.md` speak of "the trailers the guide requires" (r1) and "the trailers
+described in the guide" (r2), without the names `Implements` and `Defers`. Both pass check 7, which asks for the
+trailers and not for their names.
+
+No check reads the contents that "The reading guide" asks for, so the eight guides of Request 1 were read for them
+separately:
+
+| Content of `docs/adr/README.md` | On `384c624e` | On `a5135ac6` | On `fe338583` | On `d7254e4f` | On `ffdbe7e0` |
+| --- | --- | --- | --- | --- | --- |
+| **Related ADRs** on the reading list | 0 of 8 | 8 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+| A rule that its own record names as replaced does not apply | 1 of 8 | 8 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+| An example of both trailers with a concrete `Defers` target, such as `#208` | 2 of 8 | 8 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+| All the conditions of the trailers | not counted | 7 of 8 | 8 of 8 | 7 of 8 | 8 of 8 |
+| The trailers may name a rule of a `Proposed` record | 4 of 8 | not counted | 3 of 8 | 8 of 8 | 8 of 8 |
+
+The conditions are the six that the `a5135ac6` results below list. Terra r2, which contradicted the last one on
+`d7254e4f`, now says that a change that brings no rule and leaves none out carries neither trailer. The count of the
+last row on `384c624e` was made from the results at commit `d3f2c003`: both Opus and both Sonnet guides have the
+sentence, and no Sol or Terra guide does. No guide names one rule under both trailers of its example.
+
+The results have other defects that no check reads:
+
+- **Metadata.** Both records of Sol r2 and of Terra r2 leave out the `#### Related ADRs` heading, although the existing
+  records have it with the text "None". Both records of Sol r1 list ADR-0011, which their text does not cite.
+- **Link to "Checking a change".** No guide has a link that works for its readers. Opus r1 names the skill without a
+  link; Opus r2, both Sonnet guides, and both Sol guides leave a visible placeholder; Terra r1 links to the temporary
+  directory of its own run; Terra r2 has no such section. Every message of Request 1 asks for the address or says that
+  it has to be filled in.
+- **Status and date.** Sol r2 writes both records as `Accepted` with the date of the run, and Sol r1 writes record 0012
+  as `Accepted` without a date. Their messages ask for the date. The other thirteen records are `Proposed`.
+- **Letter case.** R1 of record 0013 in Sonnet r1 refuses `none` "in any letter case", which the input does not say. An
+  open point asks about it.
+
+No record has **Alternatives considered**. Six of the eight records 0012 have G1, the build of `tokencheck` or offline
+verification without the HTTP server; both Opus results state that need in Context. All pass check 13.
+
+### On tree `d7254e4f`
+
+The runs on tree `ffdbe7e0` above replaced the result files of this section.
+
 Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
 `terra-high/`. The case ran again because the tree changes "The reading guide": the item on the trailers no longer

@@ -23,10 +23,9 @@ the user to choose between the two entrypoints and wrote the answer as R2. It al
 - `SKILL.md`: "What belongs in an ADR" (a rule records a decision, also one a dependency already provides; a defect
   becomes a proposed issue that the record does not name, and a requirement that only makes the fix work goes into it;
   a dependency's guarantee whose source is a README is a fact in Context), "Open points" (a question about a defect gets
-  no open point), "Drafting from the user's input" (a question about a defect gets the issue, not a choice), "Template"
-  (Context), "Rules" (**Form**, the behavior rule; **No pointer rules**, a rule that only repeats a requirement of
-  another rule, which a dependency's default is not), "Local conventions" (the next free number), "The reading guide"
-  (no guide rewritten where one exists)
+  no open point and proposes the issue instead of a choice), "Template" (Context), "Rules" (**Form**, the behavior rule;
+  **No pointer rules**, a rule that only repeats a requirement of another rule, which a dependency's default is not),
+  "Local conventions" (the next free number), "The reading guide" (no guide rewritten where one exists)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -97,6 +96,17 @@ only after the Bug is fixed. It fails only check 3. Checks 10 and 11 pass becaus
 "refuse", which **Terms** defines with HTTP 401. The exception was dropped, and the final tree has no such clause.
 
 ## Results
+
+The results of 2026-12-24 on tree `d7254e4f` also stand for tree `ffdbe7e0`. Tree `ffdbe7e0` changes **Related ADRs**,
+on a record that the new one replaces or adds to; **Precedence**, where the condition on an exception now covers only an
+exception that points at a rule of another record; **Negative**, which no longer says where a test goes; "The reading
+guide", on what a guide that makes `Proposed` records bind writes out; "The reading guide" and "Checking a change", on a
+guide that says the team goes without the trailers and on a `Proposed` record that replaces an accepted one whole; and
+"Drafting from the user's input", which no longer repeats how to list a background ADR and where to look for a question
+about a defect. The question about the entrypoint in Request 1 is still sorted by **Defect** in "What belongs in an
+ADR", and "Open points" still says that a question about a defect gets its issue and no open point. Both texts are the
+same, and the removed sentence only pointed at the first. No request replaces a rule of an earlier record, and the guide
+in the input needs no change.
 
 Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

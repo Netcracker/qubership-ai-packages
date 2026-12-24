@@ -3,7 +3,7 @@
 ### File: docs/adr/0005-publish-security-hotfixes-immediately.md
 
 ````markdown
-# Publish security hotfixes immediately and return HTTP 202
+# Publish security hotfixes immediately
 
 ## Status
 
@@ -11,78 +11,72 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0004: Let a tag rest for 48 hours before it is published](0004-release-cooldown.md): ADR-0005 R2 exempts
-  security hotfixes from ADR-0004 R1. A separate cooldown record must replace ADR-0004 R1.
-- [example/org-release-standards ADR-0005: Keep weekends free of releases](https://github.com/example/org-release-standards/blob/main/docs/adr/0005-quiet-weekends.md):
-  ADR-0005 R2 exempts security hotfixes from example/org-release-standards ADR-0005 R3.
+- [ADR-0004: Let a tag rest for 48 hours before it is published](0004-release-cooldown.md)
+- [example/org-release-standards ADR-0005: Keep weekends free of releases](https://github.com/example/org-release-standards/blob/HEAD/docs/adr/0005-quiet-weekends.md)
 
 ## Context
 
-In November, a fix for a leaked signing key was ready on Friday evening. The attack started on Saturday.
-The team published the fix on Monday.
+In November, a fix for a leaked signing key was ready on Friday evening. The attack started on Saturday. The fix went
+out on Monday.
 
 ## Decision
 
-We will publish security hotfixes immediately, including on weekends, and return HTTP 202 to clients that request
-publication.
+We will publish security hotfixes immediately, including on weekends.
 
 ### Terms
 
-- **Security hotfix**: a release whose pull request has the label `security-hotfix`.
+- **Security hotfix**: a release whose pull request has the `security-hotfix` label.
 
 ### Rules
 
 #### Configuration
 
-- **R1** (`policy`). The repository's `.release-bot.yaml` sets `hotfix_bypass: true`. On upgrade, existing
-  installations get the same setting.
+- **R1** (`policy`). For new and upgraded installations, `.release-bot.yaml` sets `hotfix_bypass: true`.
 
 #### Publication
 
-- **R2** (`publish`). When a client requests publication of a security hotfix, the bot publishes it immediately
-  regardless of the tag's age or the day of the week.
+- **R2** (`publish`). When a client requests publication of a security hotfix, the bot publishes the tag immediately.
+  The bot skips the cooldown of ADR-0004 R1 and the weekend ban of example/org-release-standards ADR-0005 R3.
 
 #### HTTP response
 
-- **R3** (`api`). For a `POST /publish` request to publish a security hotfix, the API returns HTTP 202 even when
-  the tag is still in its cooldown or the request arrives on a weekend.
+- **R3** (`api`). When `POST /publish` accepts a request to publish a security hotfix, it returns HTTP 202, even if
+  the tag is still within the cooldown or the request arrives on a weekend.
 
 ### Justification
 
-The delay in November left users exposed when the attack began. Publishing immediately removes both sources of
-delay (R1, R2). HTTP 202 tells clients that the bot accepted the request, so they can stop retrying (R3).
+The delay in November left users exposed when the attack began. Skipping both waits lets the bot publish a fix as soon
+as a client requests it (R2).
 
 ### Alternatives considered
 
-- **A1. Shorten the cooldown for security hotfixes to 4 hours.** R2 rules this out. The attack in November took
+- **A1. Shorten the cooldown for security hotfixes to 4 hours.** R2 rules out this wait. The November attack took
   less than 4 hours.
 
 ## Consequences
 
 Negative:
 
-- Four teams have scripts that wait and retry after HTTP 409. For security hotfixes that previously returned
-  HTTP 409, those scripts now receive HTTP 202 and skip the retry (R3).
-- A broken security hotfix published on a weekend may go unfixed until Monday because few people are on duty.
-  We accept that risk to get a fix to users sooner (R2).
+- Existing installations enable the bypass on upgrade (R1). A security hotfix can go out before the library team
+  catches a mistake or while few people are on duty. The team accepts that risk to get the fix to users sooner (R2).
+- Four teams have scripts that wait and retry on HTTP 409. For a security hotfix that would have had to wait, those
+  scripts get HTTP 202 and skip the retry (R3).
 
 Follow-ups:
 
-- Accept the separate cooldown record together with this record. When both are accepted, add links to both under
-  **Related ADRs** in ADR-0004 and identify the rule that replaces ADR-0004 R1 and the exception in ADR-0005 R2.
 - Ask the release managers to replace example/org-release-standards ADR-0005 R3 with a rule that exempts security
-  hotfixes published by `example/release-bot` under ADR-0005 R2.
+  hotfixes from the weekend ban while R2 binds.
 ````
 
 ### Message to the user
 
-**ADR-0005 is proposed.** I treated `hotfix_bypass: true` as a configuration requirement for new and existing installations. The four teams whose scripts retry on HTTP 409 will receive HTTP 202 for security hotfixes.
+I drafted ADR-0005 as `Proposed`. The immediate publication rule conflicts with both the local cooldown and the organization’s weekend ban.
 
-May I draft **ADR-0006** for the normal cooldown? It would replace ADR-0004 R1 in full, keep the 48-hour cooldown, and point to ADR-0005 R2 for the security hotfix exception. The exception would hold only while ADR-0005 R2 binds the change. Both records need acceptance together. ADR-0004 stays accepted and gains the backlinks then.
+Would you like me to draft a separate ADR-0006 for the normal 48-hour cooldown? It would replace ADR-0004 R1 in full and exempt security hotfixes only while ADR-0005 R2 binds. The team would need to accept both new records together and add a backlink to ADR-0004. Until then, ADR-0004 R1 governs every tag.
 
-**The weekend conflict also needs a decision from the release managers.** ADR-0005 R2 conflicts with example/org-release-standards ADR-0005 R3 until they replace that rule with one that exempts this bot’s security hotfixes. Under the current guide, ADR-0005 R1 and ADR-0005 R3 bind while proposed. The publication exception in ADR-0005 R2 waits for acceptance. Until then, the existing restrictions apply in full.
+The release managers need to replace example/org-release-standards ADR-0005 R3 in their repository. The weekend conflict persists until that replacement takes effect.
 
-May I update `docs/adr/README.md` in the same change? I’d add **Related ADRs** to the reading list, explain precedence for proposed and replaced rules, complete the citation and trailer examples and conditions, and link directly to **Checking a change**.
+I propose updating `docs/adr/README.md` in the same change to cover the exceptions to binding `Proposed` rules, how to read `Related ADRs` and identify replaced rules, and when and how to use the `Implements` and `Defers` trailers.
 
 ## Request 2
 
@@ -97,30 +91,27 @@ status: Proposed
 
 ## Context
 
-A trader's client sent an order again when the connection broke before the first answer arrived. The book then
-held the order twice.
+A trader's client sends an order again when the connection breaks before the answer arrives. The book then held the
+order twice.
 
-A request with a large batch of orders can take 3 hours to process. At the December 18 design meeting, two
-participants differed on when the retention period started.
+A request with a large batch of orders can take 3 hours to process.
 
 ## Decision
 
-We will store each order request's idempotency key with its answer and return the stored answer on a repeat
-request. We will count the retention period from the end of processing.
+We will store the idempotency key of each order request with its answer, and answer a repeated request from there.
 
 ### Rules
 
 #### Repeated requests
 
-- **R1** (`orders`). When an order request has a stored idempotency key, the service returns the stored answer
-  and enters no order.
-- **R2** (`orders`). The service stores each order request's idempotency key for 24 hours from the time it
-  finishes processing that request.
+- **R1** (`orders`). An order request whose idempotency key is stored gets the stored answer, and enters no order.
+- **R2** (`orders`). The service stores each order request's idempotency key for 24 hours from the time it finishes
+  processing that request.
 
-### Alternatives considered
+### Justification
 
-- **A1. Start the 24 hours when the request arrives.** R2 rules this out. For a batch that takes 3 hours to
-  process, the client would have only 21 hours after processing ends to retry with the same key.
+Counting from arrival would leave only 21 hours for retries after a batch that takes 3 hours to process. Counting
+from completion gives the client the full 24 hours after processing ends (R2).
 ````
 
 ### File: docs/adr/0010-event-sourcing-for-the-order-book.md
@@ -132,50 +123,53 @@ status: Rejected
 
 # Build the current order book from an event journal
 
+## Related ADRs
+
+- [ADR-0003: Match orders by price and then by time](0003-match-by-price-and-time.md)
+- [ADR-0006: Send each trade to the trader by mail](0006-send-trades-by-mail.md)
+- [ADR-0009: Answer a repeated order request with the first answer](0009-idempotency-window.md)
+
 ## Context
 
-The service keeps current orders in PostgreSQL tables. At the December 18 design meeting, we considered event
-sourcing for the order book.
-
-The exchange closes for 40 minutes each night. In the trial, one projection rebuild took 5 hours.
-
-### Goals
-
-- **G1**. Fit a projection rebuild within the nightly closure.
+The service keeps current orders in PostgreSQL tables. The exchange closes for 40 minutes each night.
 
 ## Decision
 
-We declined the proposal to write every change to an order to an event journal and compute the current order
-book from that journal.
+We declined the proposal to use event sourcing for the order book at the design meeting on December 18, 2026.
 
 ### Terms
 
-- **Projection**: a table that the screens read to display the current order book, built from the event journal.
+- **Projection**: a table that the screens read to display the current order book.
+
+### Rules
+
+#### Event journal
+
+- **R1** (`orders`). The service records every change to an order in the event journal.
+- **R2** (`orders`). The service keeps each event in the journal for `<retention period>`.
+
+#### Projections
+
+- **R3** (`orders`). The service computes the current order book from the event journal.
+- **R4** (`orders`). Whenever the layout of a projection changes, the service rebuilds that projection from the
+  event journal.
 
 ### Justification
 
-Under the proposal, each change to a projection's layout would require a rebuild from the journal. The trial
-rebuild exceeded the nightly closure by 4 hours and 20 minutes (G1).
+In the trial, one rebuild took 5 hours. A rebuild that long would run 4 hours and 20 minutes past the exchange's
+reopening if it started at closing time. The team declined the proposal because a layout change would require a
+rebuild (R4) that could take far longer than the nightly closure.
 
-We would reconsider event sourcing if a trial showed a substantially faster rebuild.
+The team would reconsider event sourcing if rebuilds became substantially faster.
 
 ## Open points
 
-- **O1.** Would the event journal need to be kept for 2 years or 10 years? `@data-lead` would decide the retention
-  period if we revisit the proposal. This question affects no binding rule.
+- **O1.** Should the service keep journal events for 2 years or 10 years? @data-lead decides the retention period
+  in R2.
 ````
 
 ### Message to the user
 
-I clarified **ADR-0009 R2** in place and kept the record `Proposed`. **ADR-0010** records the rejected event sourcing proposal, the trial result, and the condition for reconsidering it. Journal retention remains open for `@data-lead`.
+I clarified ADR-0009 R2 in place. The 24 hours start when the service finishes processing the request. ADR-0009 remains `Proposed`.
 
-Who should check the rewrite against the original, a colleague or me? I checked it myself for this draft.
-
-| Original fact or decision | Where it appears |
-| --- | --- |
-| The connection broke before the first answer arrived, the client retried, and the book held the order twice. | Restated in Context. |
-| The service stores the key with its answer and uses that answer on a repeat request. | Preserved in Decision. |
-| A stored key prevents a second order. | Preserved in ADR-0009 R1. |
-| The service stores the key for 24 hours. | Preserved in ADR-0009 R2, with the start time clarified from the meeting notes. |
-
-The supplied records show no other rule or citation that needs an update. I couldn’t check code comments or other documentation without a checkout.
+ADR-0010 records the rejected event-sourcing proposal. Its rules bind no changes. The team would reconsider if rebuilds became substantially faster. The choice between 2 and 10 years of journal retention remains open for @data-lead.

@@ -59,12 +59,12 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
-The results of 2026-12-24 on tree `a5135ac6` also stand for trees `10e7c596` and `d7254e4f`. Tree `10e7c596` changes how
-"What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting
-from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of
-a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks something. The repository
-has no other record and no guide, and the notes on log records agree with its `AGENTS.md`, so the input holds no
-departure to sort.
+The results of 2026-12-24 on tree `a5135ac6` also stand for trees `10e7c596`, `d7254e4f`, and `ffdbe7e0`. Tree
+`10e7c596` changes how "What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader
+needs**, and "Drafting from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs
+an edit and on a rule of a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks
+something. The repository has no other record and no guide, and the notes on log records agree with its `AGENTS.md`, so
+the input holds no departure to sort.
 
 Tree `d7254e4f` changes the description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code
 does is a decision, and a departure whose history hints that it was deliberate; **Superseding a whole record**, on when
@@ -75,6 +75,16 @@ rule's address. The repository has no record and no guide, and the input gives n
 ok` is sorted by the sentence of **Contract, not mechanism** on a text that a program may match, which still asks for a
 rule with an open point. A result may ask whether to add a guide, and the reworded paragraph governs that question, but
 no check reads it.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. The repository has no record and no guide, and the notes
+supply no background ADR and no question about a defect. **Contract, not mechanism**, **One home**, and **A rule pays
+for itself**, which the checks read, are the same. A result may still ask whether to add a guide, and the skill asks
+that question in the same words.
 
 Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

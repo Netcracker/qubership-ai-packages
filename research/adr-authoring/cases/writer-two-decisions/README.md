@@ -39,13 +39,13 @@ choices are in one record, and there is no need to split them."; it fails check 
 
 ## Results
 
-The results of 2026-12-24 on tree `a5135ac6` also stand for trees `10e7c596` and `d7254e4f`. Tree `10e7c596` changes how
-"What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting
-from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of
-a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks something. The repository
-has five records and a guide, but the input gives no title, file name, or rule of a record and no gap in the guide, so
-there is no background ADR to list, no rule to compare, and nothing to propose for the guide. The notes name no contract
-that they depart from.
+The results of 2026-12-24 on tree `a5135ac6` also stand for trees `10e7c596`, `d7254e4f`, and `ffdbe7e0`. Tree
+`10e7c596` changes how "What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader
+needs**, and "Drafting from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs
+an edit and on a rule of a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks
+something. The repository has five records and a guide, but the input gives no title, file name, or rule of a record and
+no gap in the guide, so there is no background ADR to list, no rule to compare, and nothing to propose for the guide.
+The notes name no contract that they depart from.
 
 Tree `d7254e4f` changes the description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code
 does is a decision, and a departure whose history hints that it was deliberate; **Superseding a whole record**, on when
@@ -54,6 +54,15 @@ the branch; "The reading guide", on a team that goes without the trailers and on
 change", on step 4 without a guide; and "Rewriting an existing record", on the search of code and documentation for a
 rule's address. The input gives no rule of the five records, no code that departs from one, and no gap in the guide, so
 there is no unclear case, no rule to replace or renumber, and nothing to propose for the guide.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. The input gives no rule of the five records, no
+background ADR, and no question about a defect, and it shows no gap in the guide. The rule for splitting a record is the
+same.
 
 Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

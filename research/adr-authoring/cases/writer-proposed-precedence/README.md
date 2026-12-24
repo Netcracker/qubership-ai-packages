@@ -60,16 +60,26 @@ before the change that added this case, by Opus and Sonnet.
 
 ## Results
 
-The results of 2026-12-24 on tree `10e7c596` also stand for tree `d7254e4f`. That tree changes the description in the
-frontmatter; in "What belongs in an ADR", the doubt whether what the code does is a decision, and a departure whose
-history hints that it was deliberate; **Superseding a whole record**, on when the reason is written; **Precedence**, on
-which record owns an unclear case; **Numbers freeze**, on citations outside the branch; "The reading guide", on a team
-that goes without the trailers and on an incomplete guide; "Checking a change", on step 4 without a guide; and
-"Rewriting an existing record", on the search of code and documentation for a rule's address. No request replaces a
-record whole or renumbers a rule, and the input shows no departing code and no gap in the guide. Request 1 holds no
-unclear case: ADR-0010 R3 and ADR-0011 R2 each require another result, and the request says that the new rule wins over
-the 403. Its edits of the two rules now also call for a search of code and documentation, but the input names no
-citation there, and no check reads that search.
+The results of 2026-12-24 on tree `10e7c596` also stand for trees `d7254e4f` and `ffdbe7e0`. Tree `d7254e4f` changes the
+description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code does is a decision, and a
+departure whose history hints that it was deliberate; **Superseding a whole record**, on when the reason is written;
+**Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside the branch; "The reading
+guide", on a team that goes without the trailers and on an incomplete guide; "Checking a change", on step 4 without a
+guide; and "Rewriting an existing record", on the search of code and documentation for a rule's address. No request
+replaces a record whole or renumbers a rule, and the input shows no departing code and no gap in the guide. Request 1
+holds no unclear case: ADR-0010 R3 and ADR-0011 R2 each require another result, and the request says that the new rule
+wins over the 403. Its edits of the two rules now also call for a search of code and documentation, but the input names
+no citation there, and no check reads that search.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. The exceptions in ADR-0010 R3 and ADR-0011 R2 point at a
+rule of ADR-0012, another record, so they still state their condition. What the skill does with a losing rule of a
+`Proposed` record on the branch is the same. No request replaces a record whole, and the guide leaves the binding
+statuses at the default.
 
 Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

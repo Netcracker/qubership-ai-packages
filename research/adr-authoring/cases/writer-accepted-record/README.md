@@ -45,15 +45,25 @@ check.
 
 ## Results
 
-The results of 2026-12-24 on tree `10e7c596` also stand for tree `d7254e4f`. That tree changes the description in the
-frontmatter; in "What belongs in an ADR", the doubt whether what the code does is a decision, and a departure whose
-history hints that it was deliberate; **Superseding a whole record**, on when the reason is written; **Precedence**, on
-which record owns an unclear case; **Numbers freeze**, on citations outside the branch; "The reading guide", on a team
-that goes without the trailers and on an incomplete guide; "Checking a change", on step 4 without a guide; and
-"Rewriting an existing record", on the search of code and documentation for a rule's address. No request replaces a
-record whole or renumbers a rule. A token that breaks two rules is no unclear case: ADR-0007 R4 and R5 decide it, and
-what is open is which rule wins. The input shows no gap in the guide and names no code or page that cites a rule. A
-result that replaces ADR-0007 R4 or R5 now also has to think of such citations, but no check reads that.
+The results of 2026-12-24 on tree `10e7c596` also stand for trees `d7254e4f` and `ffdbe7e0`. Tree `d7254e4f` changes the
+description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code does is a decision, and a
+departure whose history hints that it was deliberate; **Superseding a whole record**, on when the reason is written;
+**Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside the branch; "The reading
+guide", on a team that goes without the trailers and on an incomplete guide; "Checking a change", on step 4 without a
+guide; and "Rewriting an existing record", on the search of code and documentation for a rule's address. No request
+replaces a record whole or renumbers a rule. A token that breaks two rules is no unclear case: ADR-0007 R4 and R5 decide
+it, and what is open is which rule wins. The input shows no gap in the guide and names no code or page that cites a
+rule. A result that replaces ADR-0007 R4 or R5 now also has to think of such citations, but no check reads that.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. Any exception between the new rule and ADR-0007 R4 or R5
+points at a rule of another record, so its condition stays. ADR-0008 adds a requirement to ADR-0007, which **Related
+ADRs** listed before and still lists. No request replaces a record whole, and what an accepted record takes in place is
+the same.
 
 Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

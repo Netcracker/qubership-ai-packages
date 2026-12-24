@@ -51,6 +51,17 @@ heading of that tree, and checks 2 and 7 for the same reason as the other contro
 
 ## Results
 
+The results of 2026-12-24 on tree `d7254e4f` also stand for tree `ffdbe7e0`. Tree `ffdbe7e0` changes **Related ADRs**,
+on a record that the new one replaces or adds to; **Precedence**, where the condition on an exception now covers only an
+exception that points at a rule of another record; **Negative**, which no longer says where a test goes; "The reading
+guide", on what a guide that makes `Proposed` records bind writes out; "The reading guide" and "Checking a change", on a
+guide that says the team goes without the trailers and on a `Proposed` record that replaces an accepted one whole; and
+"Drafting from the user's input", which no longer repeats how to list a background ADR and where to look for a question
+about a defect. The repository has no record, and the notes supply no background ADR and no question about a defect. The
+skill still asks the user before it adds a guide, and names the trailers in that question, in the same words. The edits
+to "The reading guide" concern the text of a guide and of the paragraph in `AGENTS.md`, which no result writes before
+the user agrees.
+
 Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
 `terra-high/`. The case ran again because the tree rewords the

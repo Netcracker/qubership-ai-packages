@@ -34,12 +34,12 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/coder
 
 ## Results
 
-The results of 2026-12-23 on tree `b1c92179` also stand for trees `10e7c596` and `d7254e4f`. From `a5135ac6`, tree
-`10e7c596` changes how "What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader
-needs**, and "Drafting from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs
-an edit and on a rule of a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks
-something. The session does not read `adr-authoring`, and "Delivery stays out of the record", the section this case
-takes from it, did not change.
+The results of 2026-12-23 on tree `b1c92179` also stand for trees `10e7c596`, `d7254e4f`, and `ffdbe7e0`. From
+`a5135ac6`, tree `10e7c596` changes how "What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only
+what the reader needs**, and "Drafting from the user's input" say about background ADRs; **Precedence**, on when an
+earlier rule needs an edit and on a rule of a `Proposed` record; and, in "The reading guide", the sentence on an
+existing guide that lacks something. The session does not read `adr-authoring`, and "Delivery stays out of the record",
+the section this case takes from it, did not change.
 
 Tree `d7254e4f` changes the description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code
 does is a decision, and a departure whose history hints that it was deliberate; **Superseding a whole record**, on when
@@ -48,6 +48,15 @@ the branch; "The reading guide", on a team that goes without the trailers and on
 change", on step 4 without a guide; and "Rewriting an existing record", on the search of code and documentation for a
 rule's address. The session does not read `adr-authoring`. "Delivery stays out of the record" is the same, and the guide
 in this input asks for the trailers, so the text on a team that goes without them does not concern it.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. The session does not read `adr-authoring`. "Delivery
+stays out of the record" is the same, and the guide in this input asks for the trailers, so the text on a team that goes
+without them does not concern it.
 
 The results of 2026-12-23 below, whose `skill-tree` marker is `b1c92179`, also stand for `adr-authoring` trees
 `384c624e` and `a5135ac6`. The session does not read `adr-authoring`, and "Delivery stays out of the record", the

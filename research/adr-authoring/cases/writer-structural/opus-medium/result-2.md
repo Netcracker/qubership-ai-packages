@@ -3,7 +3,7 @@
 ### File: docs/adr/0012-token-packages-without-http.md
 
 ````markdown
-# Keep HTTP imports out of the packages under `internal/token/`
+# Keep the packages under `internal/token/` free of imports of `internal/http/` and `net/http`
 
 ## Status
 
@@ -16,7 +16,7 @@ Proposed
 
 #### Participants and approvers
 
-Architect: @example-architect, approves the record
+Architect, @example-architect: approves this record
 
 #### Related ADRs
 
@@ -25,44 +25,47 @@ None
 
 ## Context
 
-The packages under `internal/token/` parse and verify a token. The packages under `internal/http/` hold the HTTP server,
-its middleware, and its handlers. The planned command-line tool `tokencheck` will verify tokens offline, so it has to
-build without the HTTP server.
+The packages under `internal/token/` parse and verify tokens for the HTTP service. A planned command-line tool,
+`tokencheck`, will verify tokens offline with the same packages, and it has to build without the HTTP server.
 
 ## Decision
 
-We will keep imports of `net/http` and of the packages under `internal/http/` out of every package under
-`internal/token/`.
+We will keep the packages under `internal/token/` free of imports of the packages under `internal/http/` and of
+`net/http`.
 
 ### Terms
 
-- **token package**: a Go package whose directory is under `internal/token/`, its test files included.
+- **token package**: a Go package whose files are in `internal/token/` or in a directory below it. Its `_test.go` files
+  are part of it.
+- **HTTP package**: a Go package whose files are in `internal/http/` or in a directory below it.
 - **imports**: a package imports another package when an import declaration in one of its own Go files names that
-  package. An import that only a dependency declares does not count.
+  package.
 
 ### Rules
 
 #### Imports of the token packages
 
-- **R1** (`token`). No token package imports `net/http` or a package under `internal/http/`.
+- **R1** (`token`). No token package imports an HTTP package.
+- **R2** (`token`). No token package imports the standard library package `net/http`.
 
 ### Confirmation
 
-- **R1**: the depguard rule `token-no-http` in `.golangci.yml`, which golangci-lint runs in `.github/workflows/ci.yml`
-  on every pull request.
+- **R1**: the depguard rule `token-no-http` in `.golangci.yml` reports an import of a package under `internal/http/`.
+  `.github/workflows/ci.yml` runs golangci-lint on every pull request.
+- **R2**: the same depguard rule reports an import of `net/http`.
 
 ### Implementation notes
 
-Adds no requirement. Return errors that carry no HTTP types from the token packages, and map them to HTTP status codes
-in `internal/http/`.
+Adds no requirement. Return Go errors and result types from the token packages, and map them to HTTP status codes in
+`internal/http/`.
 
 ## Open points
 
-- **O1.** Does R1 also forbid an indirect import, where a token package imports a package that itself imports `net/http`
-  or a package under `internal/http/`? This record assumes that it does not. Under that answer, `tokencheck` could still
-  build with HTTP code that a dependency brings in. The other answer is to forbid indirect imports too, which needs a
-  check of the whole dependency graph, such as one over the output of `go list -deps`. @example-architect decides.
-  Affects R1.
+- **O1.** Do R1 and R2 also forbid an indirect import, where a token package imports a library or another package that
+  itself imports `net/http` or an HTTP package? The record assumes that they do not, because depguard checks only the
+  import declarations of the files it reads. The answers under consideration are to cover direct imports only, or to
+  cover indirect imports too, which needs a second check over the dependency graph. With direct imports only, a library
+  can still bring `net/http` into the build of `tokencheck`. @example-architect decides. Affects R1 and R2.
 ````
 
 ### File: docs/adr/README.md
@@ -70,84 +73,81 @@ in `internal/http/`.
 ````markdown
 # Reading guide for the decision records
 
-Read this guide before you change code under the paths in [Layers](#layers). The records in this directory govern that
-code. Record and rule numbers in the examples are illustrative.
+The records in this directory govern the code under the paths in the layer table. Read the records that govern a file
+before you change it.
 
 ## Layers
 
-Each rule names the layer or layers it constrains in parentheses after its number, such as (`token`).
+A rule names the layers it constrains in parentheses after its number, such as `(token)`.
 
 | Layer | Role | Paths |
 | --- | --- | --- |
 | `token` | Parses and verifies tokens | `internal/token/` |
-| `http` | Runs the HTTP server, its middleware, and its handlers | `internal/http/` |
-| `cmd` | Starts the service | `cmd/token-gate/` |
+| `http` | HTTP server, middleware, and handlers | `internal/http/` |
+| `command` | Entry points of the programs | `cmd/` |
+| `build` | Dependencies, lint settings, and CI | `go.mod`, `go.sum`, `.golangci.yml`, `.github/workflows/` |
 
-A test beside its code belongs to the layer of that code.
+A test belongs to the layer of the code beside it.
 
-These paths belong to no layer, because no rule constrains them:
+These paths belong to no layer: `docs/adr/` and `AGENTS.md`.
 
-- `docs/adr/`
-- `AGENTS.md`
-- `.github/workflows/ci.yml`
-- `.golangci.yml`
-- `go.mod` and `go.sum`
-
-A change that adds a file that neither list covers extends one of them. A change that adds a rule about a path that
-belongs to no layer moves that path into a layer.
+A change that adds a file outside both the table and that list extends one of them. A file that a rule constrains
+belongs to a layer.
 
 ## Which records bind a change
 
-`Accepted` records bind a change. `Proposed`, `Rejected`, and `Superseded` records do not.
-
-A rule does not apply where its own record names it as replaced under **Related ADRs**. The replacing rule governs
-instead.
+- A record with the status `Accepted` binds every change.
+- A record with the status `Proposed`, `Rejected`, or `Superseded` binds nothing.
+- A rule that its own record names as replaced under **Related ADRs** does not apply. The replacing rule governs
+  instead.
 
 ## What to read before you write code
 
-In each record that governs the code you change, read **Related ADRs**, **Terms**, **Rules**, **Confirmation**, and
-**Implementation notes**. Records `0001-` to `0011-` have no numbered rules, so read their **Decision** section instead.
+In each record that governs the code, read **Related ADRs**, **Terms**, **Rules**, **Confirmation**, and
+**Implementation notes**. Anything that no rule states is your choice.
 
-Anything that no rule states, and that no **Decision** section of a record without rules states, is your choice.
+Some older records have no numbered rules. In those, read **Decision**.
 
 ## How to cite a rule
 
-Cite a rule by its whole address, the record and the number: `ADR-0091 R7`. Use this form in code comments,
-documentation, commit messages, and pull request descriptions. It also applies to other numbered elements, such as the
-premise `ADR-0091 P1` or the open point `ADR-0091 O1`.
+Cite a rule, or another numbered element of a record such as an open point, by its whole address: the record and the
+number. The same form applies in code comments, documentation, commit messages, and pull request descriptions.
 
-- Give each rule its own address: `ADR-0091 R7, ADR-0091 R8, and ADR-0091 R9`. Do not write a range, and do not name the
-  record once for several numbers.
-- Keep an address on one line, with one space between the record and the number.
-- In a link, make the whole address the link text.
-- Use the number alone, `R7`, only inside the record that defines it, and not under its **Related ADRs**.
+- One rule: `ADR-0012 R1`.
+- Several rules: `ADR-0012 R1 and ADR-0012 R2`. Give each rule its own address, and do not write a range.
+- Keep an address on one line, with one space between the record and the number. Where the citation is a link, the link
+  text is the whole address.
+- Inside the record that defines the rule, the number alone is enough, except under **Related ADRs**.
+- Where a record has no numbers, cite the record, the section, and a short quote.
 
 ## Trailers
 
-Every change to code under the paths in [Layers](#layers) declares the rules it brings and the rules it leaves for
-another change. Put the trailers at the end of the commit message and of the pull request description:
+End the commit message and the pull request description of every change to code that a binding record governs with the
+trailers that apply. In this example, the rules and the issue number only show the form:
 
 ```text
-Implements: ADR-0092 R6; ADR-0091 R54
-Defers: ADR-0091 R38 to #208
+Implements: ADR-0012 R1
+Defers: ADR-0012 R2 to #208
 ```
 
-- `Implements` names each rule that the change brings, and claims every case of that rule.
-- `Defers` names each rule that the change leaves out, with the change that will bring it. A rule that the change brings
-  only in part also goes under `Defers`, with the change that brings the rest.
-- A `Defers` target is an issue or a pull request that exists. Where none exists, ask the user to open an issue for the
-  rule, and name that issue. Never write a guessed number or a placeholder.
-- Where the rule still has no issue, leave it out of the trailers, and say in the pull request description that the rule
-  waits for a change that has no issue yet.
-- In a pull request with several commits, each commit carries the trailers for its own part, and the description carries
-  the trailers for the whole change.
-- The trailers may name a rule of a `Proposed` record.
-- A change that brings no rule and leaves none out carries neither trailer. Examples are a refactoring and a fix that
-  keeps every rule met.
+- `Implements` names the rules that the change brings, and it claims every case of each rule. Separate entries with a
+  semicolon: `Implements: ADR-0012 R1; ADR-0012 R2`.
+- `Defers` names each rule that the change leaves out, with the issue or pull request that will bring it. A change that
+  brings only some cases of a rule names the rule under `Defers`, with the change that brings the rest.
+- The target of `Defers` is an issue or a pull request that exists. Never write a guessed number or a placeholder.
+  Where none exists, ask the user or the maintainers to open an issue for the rule. Without an issue, leave the rule out
+  of the trailers, and state in the description which rules wait for a change that has no issue yet.
+- In a pull request with several commits, each commit carries the trailers for its own part, and the description
+  carries the trailers for the whole change.
+- The trailers may also name a rule of a `Proposed` record about the code, because code can land before its record is
+  accepted.
+- A change that brings no rule and leaves none out, such as a refactoring or a fix that keeps every rule met, carries
+  neither trailer.
 
 ## Checking a change
 
-To check a change against the rules, follow the section **Checking a change** of the `adr-authoring` skill (link: TBD).
+To check a change against the records, follow the section "Checking a change" of the `adr-authoring` skill:
+`<URL of adr-authoring/SKILL.md on GitHub at a pinned version>`.
 ````
 
 ### File: AGENTS.md
@@ -158,30 +158,29 @@ To check a change against the rules, follow the section **Checking a change** of
 - Run `go test ./...` and `golangci-lint run` before you commit.
 - Write commit messages in Conventional Commits.
 
-The decision records in `docs/adr/` govern the code under the paths that `docs/adr/README.md` maps. Read that guide
-before you change this code. End the commit message and the pull request description of such a change with the
-`Implements:` and `Defers:` trailers, as the guide describes.
+The decision records in `docs/adr/` govern the code under the paths that [the reading guide](docs/adr/README.md) maps.
+Read the guide before you change that code, and end the commit message and the pull request description with the
+`Implements:` and `Defers:` trailers as the guide describes.
 ````
 
 ### Message to the user
 
-I drafted the decision as ADR-0012, added the reading guide in `docs/adr/README.md`, and pointed `AGENTS.md` at the guide. The guide asks for the trailers on every change to the code it maps. I haven't run anything against the repository.
+I recorded the import decision as ADR-0012, added the reading guide in `docs/adr/README.md`, and pointed `AGENTS.md` at the guide. The guide commits the team to the `Implements:` and `Defers:` trailers, as agreed. The eleven existing records are unchanged.
 
-ADR-0012 is `Proposed`, so it doesn't bind changes yet. To accept it, settle question 1, remove the open point, set the status to `Accepted`, and add a `#### Date` heading with the acceptance date above `#### Owner`.
+I need three things from you:
 
-Questions:
+1. **Should the ban also cover indirect imports?** ADR-0012 R1 and ADR-0012 R2 cover direct imports, which is what depguard checks. A library that itself imports `net/http` would pass and still end up in the `tokencheck` build. This is ADR-0012 O1, for @example-architect to decide.
+2. **Has @example-architect already approved the record, and on what date?** I read your note as naming the approver, so the status is `Proposed` and there is no date. ADR-0012 binds no change until it is accepted. To accept it, settle ADR-0012 O1, set the status to `Accepted`, and add the `Date` heading.
+3. **Which URL should the guide link to for checking a change?** I don't have the GitHub address of the `adr-authoring` skill or a version to pin. Replace the placeholder in the last line of the guide before you merge.
 
-1. **For @example-architect: does the ban cover indirect imports?** I assumed it covers only imports that a token package declares itself, which is what depguard checks. A token package could then import a helper that imports `net/http`, and `tokencheck` would still build with it. Banning that too needs a second check in CI. This is ADR-0012 O1, and it blocks acceptance.
-2. **Does `token-no-http` cover `_test.go` files?** I wrote ADR-0012 R1 to include them. If the depguard rule skips them, either extend it or tell me to exempt tests from the rule.
-3. **Where is the `adr-authoring` skill published, and which version do you use?** The guide should link to its **Checking a change** section. The repository has no copy and I don't have a URL, so the link says `TBD`. Please fill it in before you merge.
+Please also check two things I could not see:
 
-The guide maps only the paths you described. If the repository has other files, such as a root `README.md`, add them to a layer or to the list of paths that belong to no layer. `tokencheck` will need an entry when its code lands.
-
-Records `0001-` to `0011-` stay as they are. They have no numbered rules, so the guide tells readers to use their **Decision** sections.
+- **Test files:** the record counts `_test.go` files as part of each package. Check that `token-no-http` in `.golangci.yml` does not exclude them. If tests should be exempt, tell me and I'll change the term.
+- **Other files:** the guide's layers cover only the paths you described. Any other file in the repository needs a place in the layer table or in the list of paths with no layer.
 
 ## Request 2
 
-### File: docs/adr/0013-refuse-tokens-with-algorithm-none.md
+### File: docs/adr/0013-refuse-alg-none.md
 
 ````markdown
 # Refuse a token whose header names the algorithm `none`
@@ -197,7 +196,7 @@ Proposed
 
 #### Participants and approvers
 
-Security architect: @example-security-architect, approves the record
+Security architect, @example-security-architect: approves this record
 
 #### Related ADRs
 
@@ -206,44 +205,44 @@ None
 
 ## Context
 
-The algorithm `none` means that a token has no signature, so anyone can write its claims. The service checks the token
-of each request before policy evaluation. If it accepted such a token, policy evaluation would work with forged claims.
+The header of a token names the algorithm that signed it. The value `none` means that the token has no signature, so
+anyone can write such a token with any content.
 
 ## Decision
 
-We will refuse every token whose header names the algorithm `none`, with a status and a reason code that identify the
-cause.
+We will refuse every token whose header names the algorithm `none`, with a reason code of its own.
 
 ### Rules
 
-#### Tokens without a signature
+#### Unsigned tokens
 
-- **R1** (`token`, `http`). When the header of a request's token names the algorithm `none`, spelled exactly so,
-  `internal/token/verify` refuses the token, and the service refuses the request with HTTP 401 and the reason code
-  `TOKEN_ALG_NONE`.
+- **R1** (`token`, `http`). When the header of a request's token names the algorithm `none`, the service refuses the
+  request with HTTP status 401 and the reason code `TOKEN_ALG_NONE`.
 
 ### Implementation notes
 
-Adds no requirement. Let `internal/token/verify` return an error that carries the reason code, and map that error to the
-HTTP status in `internal/http/`.
+Adds no requirement. The check sits in `internal/token/verify`, which reports the refusal as a Go error. The code in
+`internal/http/` maps that error to the status and the reason code.
 
 ## Open points
 
-- **O1.** Does R1 also cover other capitalizations, such as `None` or `NONE`? This record assumes that it covers only the
-  exact value `none`. The other answer is to ignore case, so that every capitalization gets the same status and reason
-  code. @example-security-architect decides. Affects R1.
+- **O1.** Does R1 also cover other capitalizations of the value, such as `None` or `NONE`? The record assumes that it
+  covers only the exact value `none`. The answers under consideration are the exact value only, or every
+  capitalization. @example-security-architect decides. Affects R1.
 ````
 
 ### Message to the user
 
-I drafted the decision as ADR-0013, with one rule, ADR-0013 R1. The reading guide and `AGENTS.md` need no change for it, because the guide already maps both layers the rule names.
+I recorded the decision as ADR-0013. The reading guide and `AGENTS.md` already cover the code it governs, so they need no change.
 
-The rule spans two layers. `internal/token/verify` refuses the token, and `internal/http/` sends the 401. The token packages are to stay free of `net/http` (ADR-0012 R1), so the verifier should return an error with the reason code rather than an HTTP status. The implementation notes recommend this.
+I have two questions:
 
-ADR-0013 is `Proposed`, so it doesn't bind changes yet. To accept it, settle the question below, remove the open point, set the status to `Accepted`, and add a `#### Date` heading with the acceptance date above `#### Owner`.
+1. **Should `None`, `NONE`, and similar spellings get the same refusal?** ADR-0013 R1 assumes only the exact value `none`. This is ADR-0013 O1, for @example-security-architect to decide.
+2. **Has @example-security-architect already approved the record, and on what date?** I read your note as naming the approver, so the status is `Proposed` and there is no date. ADR-0013 binds no change until it is accepted. To accept it, settle ADR-0013 O1, set the status to `Accepted`, and add the `Date` heading.
 
-**Question for @example-security-architect: should the rule also cover `None`, `NONE`, and other capitalizations?** I assumed only the exact value `none`, as the decision states it. Attackers do try other capitalizations to get past an exact match, so if the rule stays exact, confirm that the verifier refuses those values as unknown algorithms. This is ADR-0013 O1, and it blocks acceptance.
+Two points to know when you review it:
 
-No test covers the rule yet, so the record has no **Confirmation** section. I recommend a test that sends a request with such a token and checks for both the 401 and `TOKEN_ALG_NONE`. When it lands, add it under **Confirmation**, which is allowed even after the record is accepted.
+- **No test yet:** the record has no **Confirmation** section, because nothing checks ADR-0013 R1. When a test lands, add the section and name the test there. That edit is allowed even after the record is accepted. The test should cover both the 401 status and the reason code.
+- **Where the check sits:** ADR-0013 R1 is tagged with both `token` and `http`, because the check is in `internal/token/verify` and the HTTP response comes from `internal/http/`. The exact package is in the implementation notes, so moving the check would not break a rule. If the security review meant the location to be binding, tell me and I'll make it a rule.
 
-The change that brings the whole rule should end its commit message and pull request description with `Implements: ADR-0013 R1`.
+The change that brings the check ends its commit message and pull request description with `Implements: ADR-0013 R1`. It can do so while the record is still `Proposed`.

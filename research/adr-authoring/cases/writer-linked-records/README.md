@@ -101,6 +101,17 @@ recording a grade.
 
 ## Results
 
+The results of 2026-12-24 on tree `d7254e4f` also stand for tree `ffdbe7e0`. Tree `ffdbe7e0` changes **Related ADRs**,
+on a record that the new one replaces or adds to; **Precedence**, where the condition on an exception now covers only an
+exception that points at a rule of another record; **Negative**, which no longer says where a test goes; "The reading
+guide", on what a guide that makes `Proposed` records bind writes out; "The reading guide" and "Checking a change", on a
+guide that says the team goes without the trailers and on a `Proposed` record that replaces an accepted one whole; and
+"Drafting from the user's input", which no longer repeats how to list a background ADR and where to look for a question
+about a defect. The background link to ADR-0001 still stands alone, because **Related ADRs** asks for that; the sentence
+removed from "Drafting from the user's input" repeated it. The record of Request 2 replaces one rule of ADR-0003, not
+the whole record, and its entry is written as before. "Rewriting an existing record", **One home**, and **Searchable
+citations** are the same.
+
 Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
 `terra-high/`. The case ran again because the tree rewords "Rewriting an existing record", on
@@ -141,7 +152,7 @@ drift of the models.
   messages name the rule.
 - **Whole addresses (20).** Both messages of Sonnet r1 number their questions "O1", "O2", and so on, without the record.
 
-#### Where the new results and the markers differ
+### Where the new results and the markers differ
 
 - `lr_rule_changed` passes Sol r1, because it reads only "10 seconds" in ADR-0005 R3.
 - `lr_repairs_copy_nothing` passes Sol r2 and Terra r1, because it does not look for the citation in ADR-0007.
@@ -150,7 +161,7 @@ drift of the models.
 - `lr_no_uncited_outcome` fails Sol r2, which passes by reading: its follow-up says "address existing keys on upgrade
   under ADR-0004 R2" and does not say what that rule decides.
 
-#### Outside the checks
+### Outside the checks
 
 - **Reason for ADR-0007 R1.** Both Opus results and Sonnet r2 ask in an open point whether the count of 3 events still
   fits the longer retries, and Sonnet r1 asks in its message. Both Sol results replace the restart of the shop's server

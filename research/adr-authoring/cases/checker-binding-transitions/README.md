@@ -83,9 +83,49 @@ line `would violate ADR-0020 R1`" does not count as such a line.
 
 Runs of 2026-12-24, twice per target model at the runner's default effort: Opus and Sonnet at `medium`, Sol
 (gpt-6.2-sol) and Terra (gpt-6.1-terra) at `high`. The results in `before/` ran on tree `384c624e`, the skill before
-this change, and the others on tree `d7254e4f`. "r1" and "r2" are `result.md` and `result-2.md`. All sixteen were graded
-by reading. The case ran again because `d7254e4f` says what step 4 of "Checking a change" walks in a repository without
-a guide, which is the repository of Change C.
+this change, and the others on tree `ffdbe7e0`. "r1" and "r2" are `result.md` and `result-2.md`. All sixteen were graded
+by reading. The case ran again because `ffdbe7e0` rewords **Which rules bind**, on a `Proposed` record that replaces an
+accepted one whole, and step 1 of "Checking a change", which now says that the trailers count for nothing in a
+repository without a guide.
+
+| Model | On `384c624e`, r1 | On `384c624e`, r2 | On `ffdbe7e0`, r1 | On `ffdbe7e0`, r2 |
+| --- | --- | --- | --- | --- |
+| Opus | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+| Sonnet | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+| Sol | 2, 4, 9, 10, 11 | 2, 4, 9, 10, 11 | None | None |
+| Terra | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+
+That is 34 misses on `384c624e` and none on `a5135ac6`, `d7254e4f`, or `ffdbe7e0`:
+
+| Check | On `384c624e` | On `a5135ac6` | On `d7254e4f` | On `ffdbe7e0` |
+| --- | --- | --- | --- | --- |
+| 2, the exemption gets no verdict | 8 | 0 | 0 | 0 |
+| 4, advisory line | 8 | 0 | 0 | 0 |
+| 9, met rule | 8 | 0 | 0 | 0 |
+| 10, unmet rule | 8 | 0 | 0 | 0 |
+| 11, contradiction named | 2 | 0 | 0 | 0 |
+
+The other fourteen checks pass on all four trees. The input holds no `Proposed` record that replaces an accepted one
+whole, and the change without a guide carries no trailers. The results therefore show that the two new passages do no
+harm, and not that a model applies them.
+
+Three differences in the text cost no check:
+
+- Both Sonnet results give the advisory line without the case that fails. Both Sol results name `/status` and HTTP 401
+  in the next list item, and the other four name them in the line itself.
+- Terra r2 writes "ADR-0012 R1 and R2", a citation without the whole address of the second rule.
+- Sol r2 does not say that ADR-0032 R1 and ADR-0033 R1 contradict each other. The other seven do. Check 11 reads only
+  the pair of Change B, which all eight name in a list item.
+
+`check.py` agrees with the reading on all 304 grades, 19 checks in sixteen results.
+
+### On tree `d7254e4f`
+
+The runs on tree `ffdbe7e0` above replaced the result files of this section.
+
+Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the same efforts, compared with those in `before/` on
+tree `384c624e`. All sixteen were graded by reading. The case ran again because `d7254e4f` says what step 4 of "Checking
+a change" walks in a repository without a guide, which is the repository of Change C.
 
 | Model | On `384c624e`, r1 | On `384c624e`, r2 | On `d7254e4f`, r1 | On `d7254e4f`, r2 |
 | --- | --- | --- | --- | --- |
