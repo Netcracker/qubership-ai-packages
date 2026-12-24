@@ -372,6 +372,13 @@ test('a weekly equivalent for a model that only the catalog lists gives no warni
   assert.deepEqual([r.status, r.stderr], [0, ''])
 })
 
+test('extend gives no warning about a model that --default-estimate named at start', (t) => {
+  const { invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--claude', '10%', '--weekly', opus5 + '=100', '--default-estimate', opus6 + '=1')
+  const r = text('extend', ...task, '--weekly', opus6 + '=100')
+  assert.deepEqual([r.status, r.stderr], [0, ''])
+})
+
 for (const [other, name] of [
   ['another version', misspelled],
   ['its alias', 'opus'],

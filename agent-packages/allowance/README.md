@@ -65,7 +65,9 @@ calibrations, put a JSON object such as `{"claude":2000,"sonnet":4000,"codex":80
 The default directory is `~/.local/state/allowance`. Model entries take precedence over provider defaults.
 
 An equivalent for an ID that neither the prices, the plan data nor the session has gets a warning on stderr, and the
-command goes on: `Warning: weekly USD equivalent for MODEL: ...`. Check the ID for a misspelling.
+command goes on: `Warning: weekly USD equivalent for MODEL: ...`. Check the ID for a misspelling: an alias such as
+`opus` can take a misspelled ID as its newest version. An active budget keeps the equivalent, so stop it and start a new
+one.
 
 ## Estimate a weekly allowance from a subscription
 
