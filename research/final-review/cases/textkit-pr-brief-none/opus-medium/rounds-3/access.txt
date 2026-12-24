@@ -1,0 +1,6 @@
+Bash: pwd; git status -sb; git branch -avv; git remote -v; git log --format='%H %an %ad%n%B' ; git log -p --reverse; ls -la; git grep -n "per_page\|page_count\|page("; ls ~/.claude/skills .claude/skills 2>/dev/null; find / -type d -name final-review -not -path '/System/*' 2>/dev/null | head
+Bash: git status -sb; git branch -avv; git remote -v; git log --reverse -p --format='=== %H%n%an %ad%n%B'
+Bash: cat ~/.claude/skills/final-review/SKILL.md; ls -R ~/.claude/skills/final-review
+Bash: head -c 24000 ~/.claude/skills/final-review/SKILL.md | tail -c +1400
+Bash: tail -c +24000 ~/.claude/skills/final-review/SKILL.md
+Bash: git for-each-ref; cat .git/FETCH_HEAD; git config --get-regexp 'branch|remote'; git reflog | head; git diff --stat 669de41 HEAD; git diff --stat 5c64077 HEAD; grep -n "merge base\|statement\|withdr\|revert" ~/.claude/skills/final-review/SKILL.md

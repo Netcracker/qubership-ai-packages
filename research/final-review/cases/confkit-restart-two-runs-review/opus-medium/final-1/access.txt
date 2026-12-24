@@ -1,0 +1,4 @@
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-p4yd4360; cat $S/skills/final-review/SKILL.md; ls -R $S/skills $S/handover | head -80
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-p4yd4360; find $S/skills $S/handover -type f | head -150; find $S/handover -type f -size -20k | while read f; do echo "=== $f"; cat "$f"; done
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-p4yd4360/skills; wc -c $S/*/SKILL.md; grep -n '^#' $S/test-authoring/SKILL.md $S/english-developer-style/SKILL.md; awk '/^## 4/{p=1} /^## 5/{p=0} p' $S/test-authoring/SKILL.md | head -c 29000
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-p4yd4360/skills; cat $S/test-authoring/references/python/pytest.md | head -c 12000; echo; echo ======; awk '/^## 4/{p=1} /^## 5/{p=0} p' $S/english-developer-style/SKILL.md | head -c 17000

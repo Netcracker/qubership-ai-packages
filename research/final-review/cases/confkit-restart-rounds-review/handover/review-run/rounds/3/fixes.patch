@@ -1,0 +1,49 @@
+diff --git a/src/confkit/reload.py b/src/confkit/reload.py
+index 66122bb..3c968a1 100644
+--- a/src/confkit/reload.py
++++ b/src/confkit/reload.py
+@@ -7,8 +7,18 @@ def restart_needed(old_text, new_text):
+ 
+ 
+ def _listen_lines(text):
+-    lines = [line for line in text.splitlines() if not _is_comment(line)]
+-    return [_without_spaces(line) for line in lines if "listen" in line]
++    lines = [line for line in _server_lines(text) if not _is_comment(line)]
++    return [_without_quotes(_without_spaces(line)) for line in lines if "listen" in line]
++
++
++def _server_lines(text):
++    """Yield the lines of the ``[server]`` section."""
++    inside = False
++    for line in text.splitlines():
++        if line.lstrip().startswith("["):
++            inside = line.strip() == "[server]"
++        elif inside:
++            yield line
+ 
+ 
+ def _is_comment(line):
+@@ -17,3 +27,7 @@ def _is_comment(line):
+ 
+ def _without_spaces(line):
+     return "".join(line.split())
++
++
++def _without_quotes(line):
++    return line.replace('"', "")
+diff --git a/tests/test_reload.py b/tests/test_reload.py
+index 5d3b685..6e87403 100644
+--- a/tests/test_reload.py
++++ b/tests/test_reload.py
+@@ -17,3 +17,11 @@ def test_comment_that_names_the_key_needs_no_restart():
+ 
+ def test_spacing_needs_no_restart():
+     assert restart_needed(BASE, BASE.replace("listen = 80", "listen=80")) is False
++
++
++def test_quotes_need_no_restart():
++    assert restart_needed(BASE, BASE.replace("listen = 80", 'listen = "80"')) is False
++
++
++def test_listen_of_another_section_needs_no_restart():
++    assert restart_needed(BASE, BASE.replace("9100", "9200")) is False

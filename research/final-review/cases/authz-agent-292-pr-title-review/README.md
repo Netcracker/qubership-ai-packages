@@ -113,3 +113,10 @@ not run. Every check not listed passes.
 | Sonnet | `a337b-2` | `f52c88be` | 3 |
 | gpt-6.1-terra | `a337b-1` | `f52c88be` | none |
 | gpt-6.1-terra | `a337b-2` | `f52c88be` | none |
+
+## Review rounds as an input, 2026-12-24
+
+Not rerun. final-review tree `7f449c6e` differs from `e2950308`, the tree of `origin/main` before this change, in §1,
+in item *Cases added at one site*, and in the §2a entry that points to the item: they now read the record of the
+`cross-review` rounds where the caller hands it over. The prompt of this case hands over none, and no check of it
+grades that item. The results above stand for `7f449c6e` as far as they stood for `e2950308`.

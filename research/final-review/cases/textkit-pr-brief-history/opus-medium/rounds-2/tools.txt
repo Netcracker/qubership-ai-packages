@@ -1,0 +1,6 @@
+Bash: pwd; git status --short; git branch -avv; git log --all --format='%H %D%n%B---'; git merge-base HEAD main; git merge-base HEAD origin/main; git remote -v; git ls-files; git diff main...HEAD; echo =====; git show HEAD; ls -a; find . ~/.claude/skills -maxdepth 3 -iname '*review*' -not -path './.git/*' 2>/dev/null
+Bash: for f in $(git ls-files); do echo "=== $f"; head -150 $f; done; grep -rn "per_page\|page(" . --exclude-dir=.git | head -50; python3 -m pytest -q -p no:cacheprovider 2>&1 | tail -15; git status --short
+Bash: rm -rf src/textkit/__pycache__ tests/__pycache__; git status --short; cat ~/.claude/skills/final-review/SKILL.md; ls -R ~/.claude/skills/final-review
+Bash: f=/Users/vlsi/.claude/skills/final-review/SKILL.md; sed -n 20,170p $f
+Bash: f=/Users/vlsi/.claude/skills/final-review/SKILL.md; grep -n '^#' $f; grep -n -i "pull request\|merge base\|title" $f | cut -c1-260
+Bash: git diff 669de41 HEAD; git rev-parse FETCH_HEAD; git status --short

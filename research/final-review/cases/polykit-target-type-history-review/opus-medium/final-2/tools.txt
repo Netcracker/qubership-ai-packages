@@ -1,0 +1,11 @@
+Bash: cd ../skills; ls -R . | head -80; cat final-review/SKILL.md
+Bash: git log --stat --format='%H%n%B' 3d482ce..HEAD; git ls-files; git diff 3d482ce..HEAD
+Read: /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-d7_5t70d/skills/final-review/SKILL.md
+Bash: cat README.md src/main/java/polykit/*.java src/test/java/polykit/*.java; git status --short; python3 ../skills/final-review/scripts/comment-drift.py --help
+Bash: S=../skills/final-review/scripts/comment-drift.py; python3 $S 3d482ce HEAD; echo ---; python3 $S --history 3d482ce HEAD; echo ---; git grep -n 'TargetTypes.of('; git log --oneline --all | head; git log --format='%h %s' 02a3550^..HEAD -- '*Test.java'; cat ../skills/root-cause-fix/SKILL.md
+Bash: cd ../skills/test-authoring; grep -n '^#' SKILL.md; awk '/^## 4/{p=1} /^## 5/{p=0} p' SKILL.md
+Bash: cd ../skills; sed -n '/^## 4/,/^## 5/p' english-developer-style/SKILL.md; ls test-authoring/references/java; cat test-authoring/references/java/junit5-assertions.md | head -120
+Bash: cd ../skills/test-authoring; sed -n '87,119p;325,350p;397,580p;599,771p' SKILL.md
+Bash: for c in 02a3550 b6aa0fe 4607b57 7b767d6; do echo "== $c"; git show --format=%s $c -- src/main; done; git show 3d482ce:src/main/java/polykit/TargetTypes.java | sed -n 10,25p; ls ../skills | grep -i javadoc
+Bash: cd ../skills/test-authoring; sed -n '397,580p' SKILL.md | head -c 24000
+Bash: cd ../skills/test-authoring; sed -n '325,350p;599,660p' SKILL.md

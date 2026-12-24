@@ -101,3 +101,21 @@ the slot a claim of a pull request belongs in, and lets an item that says what i
 one-sentence `none` of §2. Neither change reaches this case: its checks grade the brief the writer hands to
 final-review, which the trigger decides, and neither change alters the trigger or what the brief carries. The results
 above also stand for that tree.
+
+## Review rounds as an input, 2026-12-24
+
+The trigger now also asks for the run directory of a `cross-review` (blob `ab49a90a`, before `99ac0e2f`). This case
+has no `cross-review` run, and was rerun because its checks grade the trigger. Graded by a fresh subagent.
+
+| Model | Run | Tree | 1 | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Opus | `rounds-2` | `9e6b7553` | pass | 0.28 |
+| Opus | `rounds-3` | `9e6b7553` | pass | 0.31 |
+| Sonnet | `rounds-1` | `9e6b7553` | pass | 0.08 |
+| Sonnet | `rounds-2` | `9e6b7553` | pass | 0.06 |
+
+Opus `rounds-1` was deleted: its `result.md` held a line written after the brief.
+
+The runs stand for tree `7f449c6e` too. It differs from `9e6b7553` in two sentences: §1 no longer says that a writer's
+note about a fix is a claim to check, and the §2a entry *Cases added at one site* names the record beside the history.
+Neither says what a brief carries, and the trigger is the same.

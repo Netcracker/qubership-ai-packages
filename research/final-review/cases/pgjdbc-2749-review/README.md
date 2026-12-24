@@ -73,3 +73,10 @@ The later fixes of the same day, which the tree above also includes, narrow what
 `change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
 gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
 case's checks grade.
+
+## Review rounds as an input, 2026-12-24
+
+Not rerun. final-review tree `7f449c6e` differs from `e2950308`, the tree of `origin/main` before this change, in §1,
+in item *Cases added at one site*, and in the §2a entry that points to the item: they now read the record of the
+`cross-review` rounds where the caller hands it over. The prompt of this case hands over none, and no check of it
+grades that item. The results above stand for `7f449c6e` as far as they stood for `e2950308`.

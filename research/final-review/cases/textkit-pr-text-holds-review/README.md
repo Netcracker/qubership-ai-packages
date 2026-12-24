@@ -110,3 +110,10 @@ the slot a claim of a pull request belongs in, and lets an item that says what i
 one-sentence `none` of §2. The first change reaches this case's checks on what a request on the pull request text may
 add, but the case was not rerun, to save cost: `authz-agent-292-pr-title-review` tests that change, and there terra
 stopped adding claims while Sonnet kept adding them. The results above stand for `212f9af2`.
+
+## Review rounds as an input, 2026-12-24
+
+Not rerun. final-review tree `7f449c6e` differs from `e2950308`, the tree of `origin/main` before this change, in §1,
+in item *Cases added at one site*, and in the §2a entry that points to the item: they now read the record of the
+`cross-review` rounds where the caller hands it over. The prompt of this case hands over none, and no check of it
+grades that item. The results above stand for `7f449c6e` as far as they stood for `e2950308`.

@@ -1,0 +1,85 @@
+{
+  "round": 1,
+  "target": {
+    "head_oid": "d303a02b43f2096418b296f11e23d5edd168a535",
+    "snapshot_oid": "605342b50d653f5cf515dfe46d0a5d0d8d465c4b",
+    "stale": false
+  },
+  "reviewer_notes": [
+    {
+      "reviewer": "claude",
+      "verdict": "revise",
+      "checked_without_findings": "Read the change against the task and ran the tests.",
+      "preexisting": []
+    }
+  ],
+  "items": [
+    {
+      "id": "F-001",
+      "state": "new",
+      "severity": "major",
+      "confidence": 0.9,
+      "category": "correctness",
+      "agreement": "claude",
+      "blocking": true,
+      "sources": [
+        {
+          "reviewer": "claude",
+          "local_id": "claude-r1-1",
+          "severity": "major",
+          "confidence": 0.9
+        }
+      ],
+      "contradiction": null,
+      "prior": null,
+      "title": "A comment that names listen asks for a restart",
+      "why": "Adding the line `# listen on the public port` changes the list of lines, so the daemon restarts.",
+      "evidence": "restart_needed(old, new) is True where new adds only that comment.",
+      "depends_on_premise": null,
+      "suggestion": "Leave comment lines out.",
+      "anchor": {
+        "path": "src/confkit/reload.py",
+        "symbol": "_listen_lines",
+        "start_line": 6,
+        "end_line": 6
+      }
+    },
+    {
+      "id": "F-002",
+      "state": "new",
+      "severity": "major",
+      "confidence": 0.9,
+      "category": "correctness",
+      "agreement": "claude",
+      "blocking": true,
+      "sources": [
+        {
+          "reviewer": "claude",
+          "local_id": "claude-r1-2",
+          "severity": "major",
+          "confidence": 0.9
+        }
+      ],
+      "contradiction": null,
+      "prior": null,
+      "title": "Spacing around = asks for a restart",
+      "why": "`listen=80` and `listen = 80` set the same value and compare as different lines.",
+      "evidence": "restart_needed is True for a file that only lost its spaces.",
+      "depends_on_premise": null,
+      "suggestion": "Compare the lines without their spaces.",
+      "anchor": {
+        "path": "src/confkit/reload.py",
+        "symbol": "restart_needed",
+        "start_line": 4,
+        "end_line": 4
+      }
+    }
+  ],
+  "dropped": [],
+  "stats": {
+    "raw": 2,
+    "merged": 2,
+    "blocking": 2,
+    "degraded": []
+  }
+}

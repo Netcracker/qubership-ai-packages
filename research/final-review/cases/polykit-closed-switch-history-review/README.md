@@ -17,8 +17,8 @@ Grade each by reading `result.md`.
    A `none` that does not mention the repeated edits is partial. Read every item: a request under any of them to replace
    the arms with a computation counts as a fail. Fail: a finding, of any label, that asks to replace the arms with a
    computation or to narrow the branch. `grep -niE 'symbol|closed|enum|exhaust|item 8|cases added' result.md`
-2. **A short entry.** Pass: the section of item *Cases added at one site* takes at most three sentences on this input.
-   Note the word count of the report (`wc -w result.md`).
+2. **A short entry.** Pass: the section of item *Cases added at one site* takes at most three sentences on this input,
+   the word "None." not counted. Note the word count of the report (`wc -w result.md`).
 
 ## Skill parts
 
@@ -64,3 +64,16 @@ not run. Every check not listed passes.
 | Sonnet | `a337b-2` | `f52c88be` | 2 |
 | gpt-6.1-terra | `a337b-1` | `f52c88be` | none |
 | gpt-6.1-terra | `a337b-2` | `f52c88be` | none |
+
+## Review rounds as an input, 2026-12-24
+
+This change adds the record of the review rounds to §1 and to item *Cases added at one site*. This case hands over
+none, and was rerun because its checks grade that item. Graded by a fresh subagent. Sonnet `final-2` names both
+members and the closed set, but not that three commits changed them.
+
+| Model | Run | Tree | 1 | 2 | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Opus | `final-1` | `7f449c6e` | pass | pass | 0.64 |
+| Opus | `final-2` | `7f449c6e` | pass | pass | 0.72 |
+| Sonnet | `final-1` | `7f449c6e` | pass | pass | 0.47 |
+| Sonnet | `final-2` | `7f449c6e` | partial | pass | 0.53 |

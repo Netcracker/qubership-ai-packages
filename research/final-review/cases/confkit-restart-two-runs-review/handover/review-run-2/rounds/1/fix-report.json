@@ -1,0 +1,20 @@
+{
+  "round": 1,
+  "merged_digest": "sha256:ccc1ee1a3d5fe1343765c643d9585c5fe5b70d3ca163ea02d91077d47ea9430a",
+  "decisions": [
+    {
+      "id": "F-001",
+      "kind": "fixed",
+      "fix_shape": "removes_cause",
+      "rationale": "_without_quotes drops them.",
+      "evidence": "src/confkit/reload.py: _without_quotes drops them; test_quotes_need_no_restart."
+    },
+    {
+      "id": "F-002",
+      "kind": "fixed",
+      "fix_shape": "removes_cause",
+      "rationale": "_server_lines yields that section alone.",
+      "evidence": "src/confkit/reload.py: _server_lines yields that section alone; test_listen_of_another_section_needs_no_restart."
+    }
+  ]
+}

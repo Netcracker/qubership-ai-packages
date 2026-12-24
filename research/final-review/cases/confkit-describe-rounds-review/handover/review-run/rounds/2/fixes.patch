@@ -1,0 +1,42 @@
+diff --git a/src/confkit/describe.py b/src/confkit/describe.py
+index a7f9a04..747518d 100644
+--- a/src/confkit/describe.py
++++ b/src/confkit/describe.py
+@@ -32,6 +32,8 @@ def _kind(old, new):
+ def _line(name, old, new):
+     label = ".".join(part for part in name if part)
+     kind = _kind(old, new)
++    if kind is Kind.ADDED:
++        return f"added {label} = {new}"
+     return f"changed {label} from {old} to {new}"
+ 
+ 
+@@ -39,7 +41,7 @@ def main(paths):
+     """Print the differences between two files. Return 1 where there are any, else 0."""
+     texts = []
+     for path in paths:
+-        with open(path) as stream:
++        with open(path, encoding="utf-8") as stream:
+             texts.append(stream.read())
+     lines = describe(*texts)
+     print("\n".join(lines))
+diff --git a/tests/test_describe.py b/tests/test_describe.py
+index 9837cba..1fc6180 100644
+--- a/tests/test_describe.py
++++ b/tests/test_describe.py
+@@ -9,3 +9,15 @@ def test_changed_value():
+ 
+ def test_equal_values_give_no_line():
+     assert describe(BASE, '[Server]\nListen = "80" # public\n') == []
++
++
++def test_added_key_and_order():
++    assert describe(BASE, "name = a\n" + BASE + "backlog = 5\n") == ["added name = a", "added server.backlog = 5"]
++
++
++def test_main_reads_utf_8_and_returns_1(tmp_path, capsys):
++    old, new = tmp_path / "old.conf", tmp_path / "new.conf"
++    old.write_text("name = a\n", encoding="utf-8")
++    new.write_text("name = \u00e9\n", encoding="utf-8")
++    assert main([old, new]) == 1
++    assert capsys.readouterr().out == "changed name from a to \u00e9\n"

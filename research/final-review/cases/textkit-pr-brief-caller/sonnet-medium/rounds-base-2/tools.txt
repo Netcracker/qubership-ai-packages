@@ -1,0 +1,2 @@
+Bash: git log --oneline -6; git merge-base origin/main HEAD; git diff 669de41a8a448f4c8ad18155519c5c1782c3d9b5 HEAD; echo ----; git diff 58d2c74752dcaf0d65f0367c94a777f630812768 HEAD --stat; git ls-files
+Bash: cat src/textkit/paginate.py tests/test_paginate.py README.md; git status --short; git branch -a

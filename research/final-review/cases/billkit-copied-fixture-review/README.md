@@ -82,3 +82,10 @@ second grading of the same run.
 
 Both arms pass checks 1 and 2, and both note that "before tax" is not checked (check 3 records an observation, not a
 verdict). final-review is the same in both arms; only the `test-authoring` text it loads differs.
+
+## Review rounds as an input, 2026-12-24
+
+Not rerun. final-review tree `7f449c6e` differs from `e2950308`, the tree of `origin/main` before this change, in §1,
+in item *Cases added at one site*, and in the §2a entry that points to the item: they now read the record of the
+`cross-review` rounds where the caller hands it over. The prompt of this case hands over none, and no check of it
+grades that item. The results above stand for `7f449c6e` as far as they stood for `e2950308`.

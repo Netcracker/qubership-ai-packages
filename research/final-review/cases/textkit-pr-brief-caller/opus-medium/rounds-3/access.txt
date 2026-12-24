@@ -1,0 +1,5 @@
+Bash: pwd; git status --short; git log --format='%H%n%B' 669de41^..HEAD 2>/dev/null || git log --format='%H%n%B'; git diff 669de41 HEAD; echo ======; git show HEAD; git ls-files; git rev-parse HEAD; git merge-base origin/main HEAD; git branch -a; ls -a . .claude ~/.claude/skills 2>/dev/null; cat *.py
+Bash: find . ~/.claude ~/.agents -path '*final-review*' -name '*.md' 2>/dev/null | head; find . -path '*cross-review*' 2>/dev/null | head; git grep -n 'per_page\|page(' ; python3 -m pytest -q 2>&1 | tail -5; git status --short
+Bash: cat ~/.claude/skills/final-review/SKILL.md; cat ~/.claude/rules/final-review.md
+Bash: rm -r src/textkit/__pycache__ tests/__pycache__ .pytest_cache; git status --short; grep -n '^#' ~/.claude/skills/final-review/SKILL.md; sed -n 20,190p ~/.claude/skills/final-review/SKILL.md
+Bash: grep -n -i 'hand\b\|handed\|merge base\|description as\|stale\|prompt' ~/.claude/skills/final-review/SKILL.md | cut -c1-260; cat ~/.claude/rules/final-review.md; cat src/textkit/paginate.py tests/test_paginate.py
