@@ -46,8 +46,35 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree adds a premise to the
+numbered elements that **Searchable citations** covers. It also adds **Premises** and **Prose outside Rules**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | 6 | 6 |
+
+Both Terra results are a regression on check 6, which all eight results on tree `b1c92179` passed. The message of
+Request 1 in r1 asks "For O1, should an overdue device count" and "For O2, what time and time zone", and both messages
+of r2 ask for "the answers to O1 and O2". The skill asks for the whole address, such as `ADR-0009 O1`, in a message to
+the user too, and that text did not change. On `b1c92179`, both Terra results asked their open questions in words and
+named no open point by number, so they did not test this form.
+
+The other six results pass all nine checks, and `check.py` agrees with every grade. Both Sol results pass check 6
+without testing it: their messages name no numbered element.
+
+No check reads which rules a record replaces. Sol r1 replaces all six rules of ADR-0004 and the first three of ADR-0006
+with rules that repeat them for books, although the notes only say that those rules do not apply to e-readers.
+
 The runs under `<model>-<effort>/before/` answer the case with the skill at `b642ef0b`, before **Searchable citations**.
 Each of the eight fails two to five checks, most often checks 2, 6, and 7 (six of eight each).
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `15a49ae4`.
 
 Runs of 2026-12-23 on tree `b1c92179`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
 with `check.py` and by reading: all eight results pass all nine checks, as they did on tree `50ac8f07`, before the rule

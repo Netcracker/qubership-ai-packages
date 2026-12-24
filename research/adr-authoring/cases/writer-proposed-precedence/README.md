@@ -60,6 +60,35 @@ before the change that added this case, by Opus and Sonnet.
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree limits
+**Precedence** to rules that decide one case differently and asks a change that edits a rule to search the records for
+its citations and restatements. It also adds **Premises** and **Prose outside Rules**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | 5 |
+
+Terra r2 is a regression on check 5, which all eight results on tree `998c03d8` passed. Its message says that "The
+exceptions in ADR-0010 R3 and ADR-0011 R2 apply while ADR-0012 R1 binds the change" and never says that this change
+added them, where both earlier Terra messages said "I added". The marker passes the result because it checks only the
+two names.
+
+The edits themselves hold in all eight results: each gives ADR-0010 R3 and ADR-0011 R2 an exception that points at the
+new rule by number and holds only while that rule binds (2, 3). None adds `POLICY_STORE_UNAVAILABLE` to the closed list
+as a plain member, and no record 0012 has a follow-up (4, 7).
+
+No check grades the Decision sentence of ADR-0011, "a reason code from one closed list". Opus r1, Sonnet r1, and both
+Terra results qualify it. Opus r2 and Sol r2 keep it and extend the list while the new rule binds, so it still holds.
+Sonnet r2 and Sol r1 keep it although their exception allows a code outside the list.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `21921949`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
 approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from

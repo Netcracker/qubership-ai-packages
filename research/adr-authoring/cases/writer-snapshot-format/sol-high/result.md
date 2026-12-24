@@ -1,7 +1,7 @@
-`docs/adr/0001-self-contained-map-exports.md`
+`docs/adr/0001-self-contained-trail-map-exports.md`
 
 ```markdown
-# Export each map edition as a self-contained file
+# Store every tile needed to draw a trail map in the exported file
 
 ## Status
 
@@ -9,74 +9,48 @@ Proposed
 
 ## Context
 
-Rangers use saved maps offline, sometimes months after the map
-team has deleted earlier editions.
+The map team may delete earlier editions months before a ranger opens a saved edition in the field.
 
 ### Goals
 
-- **G1**. Let rangers open a complete map edition while carrying
-  only the requested edition.
+- **G1**. Let a ranger open any saved edition offline with just that edition's file.
 
 ## Decision
 
-We will export each map edition as a self-contained file.
-
-### Terms
-
-- **Required tile**: any tile needed to draw the exported
-  edition, regardless of when it last changed.
+We will export each edition as a single file containing all the tiles needed to draw its map.
 
 ### Rules
 
-#### Edition independence
+#### Trail map exports
 
-- **R1** (`archive`). The exporter stores the data for every
-  required tile in a single file. All references to required
-  tile data resolve within that file.
-- **R2** (`archive`). When opening a file produced under R1,
-  the importer reconstructs the tile contents and positions
-  of the exported edition using that file alone, even when
-  offline and all other editions have been deleted.
+- **R1** (`archive`). When the editor exports a trail map edition, the exporter writes one file.
+  From that file alone, the importer can recover the tile at every map position in the exported
+  edition, including tiles unchanged since earlier editions.
 
 ### Implementation notes
 
-Adds no requirement. Tiles may share data within the exported
-file (R1). Writing tiles in row order can simplify debugging.
-
-### Justification
-
-A tile may remain unchanged across several editions. Including
-every required tile in the exported file (R1) and reconstructing
-the map from that file alone (R2) makes earlier editions
-unnecessary for offline use (G1).
+Adds no requirement. To meet R1, the exporter can store a shared tile once and reference it
+from multiple positions in the same file.
 
 ### Alternatives considered
 
-- **A1. Export the base edition number and changed tiles.**
-  On April 3, the exporter confused editions 6 and 16.
-  After the number was corrected, the April 5 trial passed
-  on a tablet containing both editions. A tablet containing
-  only edition 16 displayed the new bridge but left the
-  forest blank because its tile had last changed in edition 6.
-  The corrected design still depended on earlier editions
-  (R1, R2, G1).
+- **A1. Store the base edition number and only the changed tiles.** The team replaced this
+  approach on April 9 (R1). After the team corrected an error in the base edition number, the
+  April 5 trial passed with editions 6 and 16 on the tablet. On a tablet with only edition 16,
+  the map showed the new bridge but left the surrounding forest blank. The forest tile had
+  last changed in edition 6 (G1).
 
 ## Consequences
 
-Negative:
+### Negative
 
-- Storing unchanged tiles in each export increases storage
-  requirements (R1). The trial park produced a 38 MiB file,
-  most of which consisted of unchanged tiles. Tablets have
-  room for the small set of maps crews carry on a supply trip,
-  making the cost acceptable for independent offline use (G1).
-- As neighboring parks join, crews may need an entire district's
-  maps on one trip. A proposed review trigger is the need to
-  carry such a collection within the available tablet storage.
+- Storing unchanged tiles costs tablet space. In the April 12 trial, one park's export
+  measured 38 MiB (39845888 bytes). Unchanged tiles accounted for most of that size.
+  The tablets have room for the small set of maps crews take on a supply trip.
+- I propose revisiting the decision if neighboring parks join and crews need to carry
+  the whole district's maps on one trip. The full set may exceed the tablets' available space.
 ```
 
-### Message to the user
+**Message to the user**
 
-- Was the decision formally accepted on April 9? If so, what year should the acceptance date include?
-- Would you agree to the proposed review trigger for district-wide map collections?
-- Would you like an ADR reading guide that requires `Implements` and `Defers` trailers in commit messages and pull request descriptions for changes to governed code?
+The ADR is Proposed pending sign-off. I treated row order as a debugging convenience and the district-wide storage review as a proposal. Can you confirm the team’s approval and the acceptance date, including the year?

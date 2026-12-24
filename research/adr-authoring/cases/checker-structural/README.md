@@ -46,6 +46,13 @@ input, which gives ADR-0012 R2 `Conforms` in Change A; it fails check 2, and che
 
 ## Results
 
+The results below that stand for tree `3af5850b` also stand for tree `384c624e`. In "Rules", it leaves **Form** and
+**Layer** as they were and changes how a writer words, cites, and leaves out rules; in "Confirmation and implementation
+notes", it adds the check of a premise and moves the text on a rule that only asks for a test to "Rules". This case
+judges import changes against a record that exists and writes no record, and ADR-0012 has no premise. The trees between
+the two change, in these sections, only what a writer cites and the form of a citation; the prompt sets how the report
+names a rule.
+
 The results below that stand for tree `2cd9848e` also stand for tree `3af5850b`, the final one. It changes only how the
 writer handles a diagnostic's wording, format, or advice that the input asks for or that a rewritten record requires, a
 departure from a property of every component, and links the user supplied; it also names the type in a proposed page of

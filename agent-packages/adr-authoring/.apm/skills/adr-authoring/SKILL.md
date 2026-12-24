@@ -38,19 +38,24 @@ settles for this system. Sort each requirement before you write it as a rule:
 
 - **Decision**: it becomes a rule, also where the code does not meet it yet and where a dependency already provides it.
 - **Defect**: a contract, a convention, or an accepted record already settles the requirement for this system, and the
-  code departs from it with no recorded reason. An example is a Dockerfile that replaces the entrypoint that the
-  platform's images keep. Restoring the code is a fix, not a decision: it gets no rule, also where the input restates
-  the contract as a decision, unless this record replaces the accepted record that settles it, as a rewrite or a
-  superseding record does. Propose an issue to the user instead, with its type (such as Bug), a title, and the contract
-  the code departs from, or name the issue that already reports the departure. A requirement that only makes the fix
-  work, such as a volume the restored entrypoint writes to, goes into the same issue. The proposal goes into your
+  code departs from it with no recorded reason. An example is a migration script that drops audit columns that the
+  platform's schema convention requires. Restoring the code is a fix, not a decision: it gets no rule, also where the
+  input restates the contract as a decision, unless this record replaces the accepted record that settles it, as a
+  rewrite or a superseding record does. Propose an issue to the user instead, with its type (such as Bug), a title, and
+  the contract the code departs from, or name the issue that already reports the departure. A requirement that only
+  makes the fix work, such as a backfill of the restored columns, goes into the same issue. The proposal goes into your
   message to the user, and the record names neither the issue nor the fix.
 - **Guarantee of a dependency**: a library, a base image, or a platform promises it to code that follows its contract,
-  and no authority chose it for this system. An example is a base image whose entrypoint adds the certificates in a
-  directory to the trust store. The guarantee gets no rule, and code that does not follow the contract falls under
-  **Defect**. Where a rule or a reason depends on the guarantee and its source is not a decision record, such as a
-  library's documentation, state the guarantee in **Context** as a fact, with its source. Where its source is a decision
-  record, cite its rule by what it is about instead (**One home**).
+  and no authority chose it for this system. An example is a message broker whose client library deduplicates
+  redeliveries within its configured window. The guarantee gets no rule, and code that does not follow the contract
+  falls under **Defect**. Where its source is a decision record, cite its rule by what it is about instead (**One
+  home**). Where a rule depends on a behavior or limit controlled outside the repository, and a change to it would make
+  the rule give a wrong result while the build and existing checks still pass, number it under **Premises** in
+  **Context** (`P1`, `P2`, and so on): the dependent rules, the behavior or limit, its source where known, and what
+  those rules produce if it does not hold or changes. A source is a specification, vendor documentation, or a recorded
+  observation naming the version or environment it was made on. Unless the record is `Rejected`, a premise with no such
+  source gets an entry in **Open points**, keeping the record `Proposed` until verified. Any other guarantee that a rule
+  or a reason depends on is a fact in **Context**, with its source.
 - **Retelling of the code**: it states what the code happens to do, so a change to the code that leaves the decision
   alone would make the record wrong. Examples are the size of the buffer that a file copy happens to use and the order
   in which a seat allocator examines free seats. It gets no rule. The rule behind it states the decision at the level it
@@ -66,6 +71,12 @@ settles for this system. Sort each requirement before you write it as a rule:
   is a **Decision**, also where the code already behaves that way. **Contract, not mechanism** sorts the text of a
   diagnostic instead. Where you cannot tell whether the requirement is a **Decision**, ask the user; without an answer,
   write the rule and an open point that asks.
+
+A requirement excluded by **Defect**, **Contract, not mechanism**, or **A rule pays for itself** stays out even where
+the input asks for it: tell the user what you left out and why. For **Contract, not mechanism** and **A rule pays for
+itself**, it stays a **Decision** where an existing record you are rewriting already requires it (note its cost to the
+user instead). Any excluded requirement becomes a **Decision** where the user asks to keep it after you explain the
+omission. Where the user says that a departure from a contract is deliberate, the departure is the **Decision**.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -99,9 +110,9 @@ recording.
   the accepted record stays as it is. An accepted record takes these edits and no other: the Date heading on acceptance,
   the status `Superseded` when a later record replaces it whole, a line under **Related ADRs** that names a later record
   and what it replaces or adds, an addition to or a correction of **Confirmation** or **Implementation notes**, and an
-  editorial fix that changes no rule, such as a broken link.
+  editorial fix that changes no rule or premise, such as a broken link.
 - **Superseding a whole record**: when the new record is accepted, set the old record's status to `Superseded`, and
-  name the reason in the new record's **Consequences**.
+  name the reason in the new record's **Justification** or **Alternatives considered**.
 - **Superseding part of a record**: the old record stays `Accepted`. Under **Related ADRs**, the new record names each
   statement of the old record that it replaces, by rule number, or by section and a short quote where the old record has
   no numbers, and each requirement it adds, by its own rule number. Each rule there takes its whole address, the rules
@@ -138,12 +149,13 @@ repository asks for it (**Location and metadata**).>
 
 - [ADR-NNNN: <title>](<link>): <"replaces it whole" or "replaced whole by it". Otherwise, what this record replaces
   in the linked one or adds to it, or what the linked one replaces in this record or adds to it, named as
-  **Superseding part of a record** says. Any other record that the text cites gets the link alone.>
+  **Superseding part of a record** says. Any other record that the text cites, or that the user supplied as background,
+  gets the link alone.>
 
 ## Context
 
-<The problem and the forces at play, as facts. No requirement belongs here, and no rule of this record or another is
-restated (**One home**).>
+<Facts a reader needs to understand the problem, the constraints on the choice, or the evidence behind it. No
+requirement belongs here, and no rule of this record or another is restated (**One home**).>
 
 ### Goals
 
@@ -152,6 +164,15 @@ if the team chooses another design; the behavior or structure the team chose is 
 Number goals G1, G2, and so on. Give a priority only where the sources establish it.>
 
 - **G1**. <What matters when comparing the options.>
+
+### Premises
+
+<Include this section only where a rule depends on an external behavior or limit whose change would make the rule give
+a wrong result while the build and existing checks still pass (**Guarantee of a dependency**). Number premises P1, P2,
+and so on.>
+
+- **P1** (R1). <The external behavior or limit, its source where known, and what R1 produces if it does not hold or
+  changes.>
 
 ## Decision
 
@@ -171,6 +192,7 @@ Number goals G1, G2, and so on. Give a priority only where the sources establish
 ### Confirmation
 
 - **R1**: <The test, lint rule, or build check that shows the rule holds.>
+- **P1**: <The check against the real external system, dependency, or runtime that shows the premise holds.>
 
 ### Implementation notes
 
@@ -178,13 +200,13 @@ Adds no requirement. <The recommended way to meet the rules, an example, the mig
 
 ### Justification
 
-<Why this decision won, with the rules each reason supports: "(R3, R4)". Cite a goal where it explains the
-comparison: "(G1)".>
+<Why the chosen option won where the reason is not already clear from the rules or alternatives. Cite rules ("(R3, R4)")
+or goals ("(G1)") where they explain a choice; a record with no rules explains the Decision.>
 
 ### Alternatives considered
 
-- **A1. <The rejected design, as a reader would recognize it in code>.** <Why it lost.
-  Cite the rule that forbids it, if any.>
+- **A1. <A competing option the sources show was weighed, or an earlier answer this record reverses, named so a reader
+  recognizes it in the work or system>.** <Why it lost. Cite the rule that forbids it, if any.>
 
 ## Consequences
 
@@ -194,19 +216,20 @@ Positive:
 
 Negative:
 
-- <A cost this decision accepts, and what it buys.>
+- <A cost that counts against the decision, and what it buys.>
 
 Follow-ups:
 
-- <Work the record creates outside the code it governs that this change cannot do.>
+- <Work left outside the code the record governs that this change cannot do, with its target.>
 
 ## Open points
 
 - **O1.** <The question, the answers under consideration, who decides it, and the rules it affects.>
 ```
 
-A record with nothing to say under **Related ADRs**, **Goals**, **Terms**, **Confirmation**,
-**Implementation notes**, **Positive**, **Follow-ups**, or **Open points** leaves that heading out. A record
+A record with nothing to say under **Related ADRs**, **Goals**, **Premises**, **Terms**, **Confirmation**,
+**Implementation notes**, **Justification**, **Alternatives considered**, **Positive**, **Negative**, **Follow-ups**,
+**Consequences** (when none of its subsections has an entry), or **Open points** leaves that heading out. A record
 leaves **Rules** out only where **Form** says so.
 
 ## Terms
@@ -254,15 +277,18 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Contract, not mechanism**: a rule states what a component guarantees to its callers, not how a caller uses it today.
   Name the role, such as "policy evaluation", rather than the engine that fills it, such as OPA, unless the record is
   the one that chose the engine. An internal field layout or function name belongs in the code; a field of a published
-  interface or of a persisted format that the record decides is part of the contract, and a rule states it. For a
+  interface or of a persisted format that the record decides is part of the contract, and a rule states it. Where the
+  project owns or creates a machine-readable definition of that contract, such as a JSON Schema, an OpenAPI document,
+  or a `.proto` file, the fields live in that file in the repository, where code or tests load it, and the rules cite
+  its path (unlinked until the file exists, with no future issue or pull request named, per **Delivery stays out of the
+  record**) and state only the decisions behind it, such as required semantics, unknown-member handling, or versioning,
+  so compatible updates to the file need no new record; a short illustrative example may stay in the record. For a
   diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the setting, or
   the member at fault, and, where the accepted values form a set, those values. How the text is worded, formatted,
   escaped, or truncated, including any advice it gives, belongs in the code, also where someone chose it: "a
   circular-reference error names the spreadsheet cells in the cycle" is a rule, and "the message puts each cell address
-  in parentheses" is not. Such a choice, for text that only people read, is a **Decision** where the record you are
-  rewriting requires it or the user still asks for it after you explain its omission. Otherwise, where the input asks
-  for it, leave it out of the rules and tell the user what you left out and why. Where a program matches the text, such
-  as a print queue that pauses when a printer message starts with `Out of paper`, the text is a published interface.
+  in parentheses" is not (**What belongs in an ADR**). Where a program matches the text, such as a print queue that
+  pauses when a printer message starts with `Out of paper`, the text is a published interface.
   Where you cannot tell whether a program matches the text, and no one can answer now, keep the text in a rule with an
   open point that asks, as **Retelling of the code** does.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
@@ -279,16 +305,16 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Result**: a constraint on a file or a setting names what happens when it is broken.
 - **Exceptions**: an exception sits inside the rule it limits, or the rule points at it by number. A rule that reads as
   unconditional gets checked as unconditional.
-- **Precedence**: where two rules can apply to one case, one of them says which wins. Before numbering a rule, search
-  the records of this repository, and of any other repository that the user or a **Related ADRs** line names, for rules
-  on the same case, by the result, the setting, or the subject they decide. The winning rule stays in the record whose
-  decision it follows from. Where the losing rule belongs to another record and decides that case in another way, such
-  as by requiring another result there or by forbidding the winner's, a checker reading that record alone enforces it.
-  To decide whether the losing rule conflicts with the winner in that case, disregard every rule this change replaces
-  in any record. An exception that points at one of those rules no longer applies once that rule stops binding. The
-  losing rule then gives way in that case alone: by an exception that points at the winning rule by number, or by a
-  replacement where its record is accepted. The exception, not the losing rule, holds only while the winning rule binds
-  the change, and the exception's own sentence says so.
+- **Precedence**: where two rules can apply to one case and decide it differently, one of them says which wins. Before
+  numbering a rule, search the records of this repository, and of any other repository that the user or a **Related
+  ADRs** line names, for rules on the same case, by the result, the setting, or the subject they decide. The winning
+  rule stays in the record whose decision it follows from. Where the losing rule belongs to another record and decides
+  that case in another way, such as by requiring another result there or by forbidding the winner's, a checker reading
+  that record alone enforces it. To decide whether the losing rule conflicts with the winner in that case, disregard
+  every rule this change replaces in any record. An exception that points at one of those rules no longer applies once
+  that rule stops binding. The losing rule then gives way in that case alone: by an exception that points at the winning
+  rule by number, or by a replacement where its record is accepted. The exception, not the losing rule, holds only while
+  the winning rule binds the change, and the exception's own sentence says so.
   What this change does depends on where the losing rule is; take the first item that fits:
   - a rule outside this branch, such as one in another repository or in a record that only another open change adds:
     tell the user which rule needs which exception, or which replacement where its record is accepted, and that the two
@@ -313,8 +339,8 @@ A rule is one requirement that a checker can turn into a test with a definite re
   belongs to, and a removed rule leaves a gap. Every record the text cites appears under **Related ADRs**, except a
   retired number that Context maps to its replacement (**Record numbers**), which has no file to link.
 - **Searchable citations**: an agent that changes or checks a rule finds what depends on it by searching for the rule's
-  address, so a citation of a numbered element of a record, such as a rule, a goal, an alternative, or an open point,
-  holds its whole address on one line:
+  address, so a citation of a numbered element of a record, such as a rule, a premise, a goal, an alternative, or an
+  open point, holds its whole address on one line:
   - The address is the record and the number, `ADR-0091 R7`, or `owner/repo ADR-NNNN Rn` for a record in another
     repository. Spell the record as the reading guide of its repository does or, without one, as most citations among
     that repository's records do; where there are none, as `ADR-` and the number in its filename: a search for
@@ -331,9 +357,12 @@ A rule is one requirement that a checker can turn into a test with a definite re
   message to the user, even about the record you have just written. A range of anything but the elements of a record,
   such as ports 8000 to 8100, stays a range.
 - **One home**: a requirement is stated once, in one rule. Everywhere else, cite it by number (by section and a short
-  quote where the record has no numbers). Where you cite a rule of another record, in any section, name what the rule is
-  about, not what it decides: "the rounding mode of ADR-0031 R4", not "ADR-0031 R4 rounds half to even". A restatement
-  drifts. In the rule's own record, a section other than **Rules** and Context may say what the rule decides, with its
+  quote where the record has no numbers). In any section, do not state what a rule of another record decides, cited or
+  not, whether the sentence cites one rule, combines several, or cites none, except to describe an earlier decision that
+  this record replaces or reverses. Name what a cited rule is about instead: "the rounding mode of ADR-0031 R4", not
+  "ADR-0031 R4 rounds half to even". A restatement drifts. **One home** limits copying another record's answer, not the
+  reach of a rule of this record: a general rule of this record may still cover a case that another record settles the
+  same way. In the rule's own record, a section other than **Rules** and Context may say what the rule decides, with its
   number, as **Negative**, **Open points**, and **Confirmation** do. A table that summarizes rules holds rule numbers. A
   property that holds for every component of its kind, such as the license header of every source file or the prefix of
   every metric name, is not a decision about one feature. Its home is a record about that property, the repository's
@@ -344,28 +373,27 @@ A rule is one requirement that a checker can turn into a test with a definite re
   input only proposes an unexplained departure, ask the user whether it is deliberate and write the proposed rule with
   an open point until they answer. Where the property has no home yet, tell the user instead of giving it one in the
   feature's record.
-- **Cite only what the reader needs**: in any section, a citation earns its place where removing it would change what a
-  checker tests, or would leave an approver without the reason for a rule, the goal behind a trade-off, or the cost
-  of a consequence. Leave out a citation that only shows the writer knows the neighboring records: a "see also",
-  a rule that shares a word or a subject with this one, a rule the change must merely not break, a reminder that a
-  rule still applies. A rule in force applies to every change whether or not it is cited. Where a rule reads
-  unclearly without a citation, rewrite the citing rule rather than adding a citation. For links the user supplied,
-  follow **Drafting from the user's input**.
+- **Cite only what the reader needs**: in any section, a citation earns its place where the reader needs to open the
+  source to check a case, weigh a reason, goal, or cost, or act on a follow-up. Leave out a citation that only shows the
+  writer knows the neighboring records: a "see also", a rule that shares a word or a subject with this one, a rule the
+  change must merely not break, or a reminder that a rule still applies. A rule in force applies to every change whether
+  or not it is cited. Where a rule reads unclearly without a citation, rewrite the citing rule rather than adding a
+  citation. For links the user supplied, follow **Drafting from the user's input**.
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Where such a section refers to a requirement, it cites the
   rule that states it (**One home**), not the record.
 - **A rule pays for itself**: every rule costs code, a test, and a check of every change against it. For an improbable
   input or misconfiguration, write a rule, including one that asks for a diagnostic, only where the failure would
   otherwise go unnoticed or open a security hole: "an import that meets two rows with one key stops and names the key"
-  stays, and a warning for a chessboard theme that gives both colors of the squares one value is one to leave out. This
-  holds also where the input asks for the rule, though someone chose it: leave it out, and tell the user which one and
-  why. Where the user still asks for it once its cost is named, it is a **Decision**. Where you cannot tell how likely
-  the case is, write the rule and an open point that asks whether it is worth its cost. A rule that an existing record
-  already states stays in a rewrite (**Rewriting an existing record**); name its cost to the user instead.
+  stays, and a warning for a chessboard theme that gives both colors of the squares one value is one to leave out.
+  Apply **What belongs in an ADR** where the input asks for such a rule or a rewritten record already states it. Where
+  you cannot tell how likely the case is, write the rule and an open point that asks whether it is worth its cost.
 - **No position words**: "the addresses above" and "the check below" stop working when the text moves. Cite the rule.
-- **No pointer rules**: a rule that only repeats a requirement of another rule, or only says that another rule
-  applies, adds a number and no requirement. Leave it out; where an approver needs the link, give it in the
-  Justification.
+- **No pointer rules**: a rule that only repeats a requirement of another rule, only says that another rule applies, or
+  only asks for a test of another rule of the record adds a number and no requirement. Leave it out: a check of that
+  rule joins **Confirmation** when it lands, and where an approver needs a link to another rule, give it in the
+  Justification. How the system is tested, such as with no network access from any test or which kind of test every
+  endpoint has, is a decision.
 
 Reasons belong in the Justification. Keep a reason inside a rule only where it limits how the rule reads.
 
@@ -377,10 +405,11 @@ passing machine check covers need no judgment from the checker (**Checking a cha
 before its code, so the section starts with the checks that exist and gains entries as checks land; an accepted record
 takes those additions (**Immutability**). A rule with no check yet has no entry. A machine-readable artifact that the
 record governs, such as a JSON Schema, need not encode every rule: its validation confirms the rules it encodes, and for
-a rule it leaves out, name the separate check where one exists. A requirement that only asks for a test of another rule
-of the record is not a rule of its own: that rule is the requirement, and its check joins **Confirmation** when it
-lands. How the system is tested, such as with no network access from any test, or which kind of test every endpoint
-has, is a decision.
+a rule it leaves out, name the separate check where one exists. For a premise under **Premises**, **Confirmation** names
+a check against the real external system, dependency, or target runtime for the version, configuration, or environment
+the decision relies on, and says which external behavior it checks so that an agent reading **Confirmation** without
+**Context** knows what the check covers. A test against a fake or mock confirms how code handles a simulated input under
+a rule, never the premise itself; as with rules, leave a premise out of **Confirmation** until a real check exists.
 
 **Implementation notes** gives the agent that writes the code the recommended way to meet the rules, an example, and
 the migration of existing code. It opens with "Adds no requirement.", and a checker ignores it. A sentence there that a
@@ -388,20 +417,33 @@ change could fail belongs in **Rules**. A note stays true after the first change
 an approach, such as expand, backfill, then contract for a renamed column, and describes a migration by what changes,
 not by the functions, files, or lines that one change edits. Those belong in that change's description.
 
+## Prose outside Rules
+
+Unless another rule of this skill asks for it, keep a sentence in **Context**, **Justification**, **Alternatives
+considered**, **Positive**, or **Negative** only where removing it would leave an approver unable to weigh the decision,
+a maintainer likely to reopen a settled question or undo a choice for lack of its reason, or a checker likely to report
+an accepted cost as a defect. State each fact, reason, or cost once, in the section that owns it: forces, constraints,
+and evidence in **Context**; guiding outcomes in **Goals**; external behaviors that rules depend on under **Premises**;
+why the chosen option won in **Justification**; the objection to a competing option in **Alternatives considered**; and
+accepted effects in **Consequences**. Link to external documentation instead of summarizing it, and leave out draft or
+commit history that no reader needs to understand the decision. A rule whose reason already follows from the rules,
+**Context**, or **Alternatives considered** needs no sentence of its own.
+
 ## Justification and alternatives
 
-In **Justification** and **Alternatives considered**, cite a goal by number where it helps explain why one
-option serves it better or what the choice trades away. Keep requirements in **Rules** (see **Every
+In **Justification** and **Alternatives considered**, cite a goal by number where it helps explain why one option serves
+it better or what the choice trades away, and cite rules by number where a reason explains them. A shared reason covers
+several rules at once, and a record with no rules explains the Decision. Keep requirements in **Rules** (**Every
 requirement is a rule**).
 
-Cite rules by number, so that a checker who doubts a rule's reach can find its reason. A reason often settles an
-ambiguity that the rule left open, and the rule then needs fixing.
-
-Write each rejected alternative so that a reader recognizes it in code: "Find a key by `kid` alone", not "a simpler
-lookup". Where the record forbids the alternative, name the rule that rejects it, and make sure the text of that rule
-excludes it. The verdict on code that implements the alternative then lands on that rule, and a change that defers the
-rule defers the alternative too. An alternative with no such rule only explains the choice, so write it without a rule
-number. Where the record reverses an earlier answer, say so in that alternative.
+Include under **Alternatives considered** only competing options the sources show were weighed, or earlier answers this
+record reverses; if no alternative appears in the sources and one looks important, ask the user in the conversation
+instead of inventing one. Write each rejected alternative so that a reader recognizes it in the work or system the
+decision governs: "Find a key by `kid` alone", not "a simpler lookup". Where the record forbids the alternative, name
+the rule that rejects it, and make sure the text of that rule excludes it. The verdict on code that implements the
+alternative then lands on that rule, and a change that defers the rule defers the alternative too. An alternative with
+no such rule only explains the choice, so write it without a rule number. Where the record reverses an earlier answer,
+say so in that alternative.
 
 Where the code and tests leave the reason for a choice unclear, look for it in the supplied notes, earlier records,
 and change history. If the implementation changed but the requirement stayed the same, explain what prompted the
@@ -419,8 +461,10 @@ matters. Distinguish observed results from predictions and documented reasons fr
 ## Consequences
 
 **Positive** and **Negative** list only consequences a reader would not infer from the decision itself: "we chose
-PostgreSQL, so we have somewhere to store data" belongs in neither. Within that limit, Negative carries every cost the
-decision accepts. Explain what the cost buys and, where the evidence shows it, why the team accepted it.
+PostgreSQL, so we have somewhere to store data" belongs in neither. Within that limit, Negative carries each cost that
+counts against the decision (breaking or upgrade impacts, costs a checker could report as defects, and trade-offs or
+risks that matter to accepting or revisiting it), stated once rather than once per case that triggers it. Explain what
+the cost buys and, where the evidence shows it, why the team accepted it.
 Distinguish a measured cost from an agreed limit. Where the evidence supports revisiting the choice under different
 assumptions, say what would prompt review. Where the sources record a review condition, state it. Otherwise label
 the condition as your proposal, and say nothing about agreement the sources do not record.
@@ -431,18 +475,19 @@ the condition as your proposal, and say nothing about agreement the sources do n
 
 - **Follow-ups** carries work outside the code the record governs that this change cannot do, such as the line an
   accepted record gains under **Related ADRs** once this one is accepted, or the exception or replacement that a rule in
-  another repository needs (**Precedence**). A follow-up never holds a requirement or delivery state (**Delivery stays
-  out of the record**).
+  another repository needs (**Precedence**). Name the work and its target. A follow-up never holds a requirement or
+  delivery state (**Delivery stays out of the record**).
 
 ## Open points
 
 An open point is a question the record does not settle yet. It names who decides, the answers under consideration, and
-which rules it affects. A checker gives `Cannot tell` to a case whose outcome depends on which of those answers is
-chosen, and an open point that lists no answers gives `Cannot tell` to every case of the rules it affects. The status
-stays `Proposed` until the list is empty.
+which rules it affects. An open point for an unverified premise (**Guarantee of a dependency**) names the premise, who
+verifies it, and what evidence resolves it; it changes no verdict. A checker gives `Cannot tell` to a case whose outcome
+depends on which answer is chosen, and any other open point that lists no answers gives `Cannot tell` to every case of
+the rules it affects. The status stays `Proposed` until the list is empty.
 
 Where the user's input leaves a value open that a rule needs, such as a count, a timeout, an error name, or a setting,
-write a visible placeholder in the rule, such as `<retry count>`, and an open point that asks for it; never invent the
+write a visible placeholder in the rule, such as `<batch size>`, and an open point that asks for it; never invent the
 value. Where the record has an **Owner** or a **Participants and approvers** heading (**Location and metadata**) and
 the input names no one for it, ask for that person in the conversation rather than in an open point. Where the input
 leaves a question thin otherwise, make a reasonable assumption, write the rule as if it held, and add an open point
@@ -582,6 +627,12 @@ A `Proposed` record is rewritten in place. An accepted record is final once it m
 reading guide**, on which statuses bind). Before rewriting accepted records, tell the user how many new records that
 makes, and ask whether to proceed.
 
+Whenever a change edits, drops, replaces, or (where **Numbers freeze** allows) renumbers a rule or a premise, search the
+repository's records that are not `Superseded` or `Rejected` by both the element's address and its subject or outcome to
+find records that cite or restate it. Update affected `Proposed` records on the branch in the same change; for accepted
+records or records outside the branch, tell the user which records need an editorial repair or a superseding record, and
+apply **Precedence** where a binding conflict remains.
+
 A rewrite must keep every decision, and a lost fact leaves no trace in the new text. List the facts of the old record
 first, then mark each as present, restated, moved, or absent, and read the new text for what it adds. Ask the user once
 who does this check: a reader who did not write the new text, such as a fresh subagent or a colleague. Without an
@@ -593,24 +644,26 @@ settled against the source of the decision, not against the code that happens to
 
 Turn the user's notes, meeting summary, or free-text description into the template above. Write plain, simple technical
 prose in the language of the repository's records, or in English where there are none. Preserve each link the user
-supplied in the record or, where **Defect** or **Delivery stays out of the record** excludes it, in your message to the
-user. Write a link to a file of the repository, the user's or yours, as a relative link, so that it shows the file as
-merged: a link to the branch stops resolving once the branch is deleted, and a link to a commit of the branch shows the
-file as it was before review. A file the change deletes is linked by a commit of the default branch. Default the
-status to `Proposed`. Where the user states that the decision is accepted and the record has no open point, set
-`Accepted`; where it has one, keep `Proposed` and tell the user which open points block acceptance.
+supplied: a background link to another ADR goes under **Related ADRs** as the link alone, a link that supports a fact or
+comparison attaches to it, and any link that the record does not use (or that **Defect** or **Delivery stays out of the
+record** excludes) goes into your message to the user. Write a link to a file of the repository, the user's or yours,
+as a relative link, so that it shows the file as merged: a link to the branch stops resolving once the branch is
+deleted, and a link to a commit of the branch shows the file as it was before review. A file the change deletes is
+linked by a commit of the default branch. Default the status to `Proposed`. Where the user states that the decision is
+accepted and the record has no open point, set `Accepted`; where it has one, keep `Proposed` and tell the user which
+open points block acceptance.
 
 Where the input asks a question about a defect, or you would ask one, answer it as **What belongs in an ADR** says: name
 the contract the code departs from, and propose the issue. Do not ask the user to choose between the contract and the
-departure. Where the user says that the departure is deliberate, or asks for the rule after you name the defect, it is a
-decision, and it gets a rule.
+departure.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
 number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, **Every
-requirement is a rule**, and **A rule pays for itself**, across the whole set of related records. Then read each
-goal, and every sentence outside **Rules** that cites a rule, in Context, the Justification, and the Consequences too,
-against **One home** and **Cite only what the reader needs**, and every citation in the record and in your message to
-the user against **Searchable citations**. Two checks have no rule of their own:
+requirement is a rule**, and **A rule pays for itself**, across the whole set of related records. Then read each goal
+and every sentence outside **Rules** against **One home** and **Cite only what the reader needs**, and every sentence in
+**Context**, **Justification**, **Alternatives considered**, **Positive**, and **Negative** against **Prose outside
+Rules**. Read every citation in the record and in your message to the user against **Searchable citations**. Two checks
+have no rule of their own:
 
 1. Test each defined word on its least convenient member.
-2. Read each cited rule, and confirm that it says what the citation claims.
+2. Read each cited rule and premise, and confirm that it says what the citation claims.

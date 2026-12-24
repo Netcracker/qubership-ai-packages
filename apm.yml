@@ -147,7 +147,7 @@ marketplace:
     - name: adr-authoring
       description: Author Architecture Decision Records that follow the ADR contract used across Qubership repositories, and reconstruct them for existing work from its history.
       source: ./agent-packages/adr-authoring
-      version: 2.7.0
+      version: 2.8.0
       tags: ["topic:documentation", "activity:authoring", "audience:public"]
 
     - name: javadoc-authoring

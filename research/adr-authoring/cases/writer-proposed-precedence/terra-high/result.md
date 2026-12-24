@@ -11,11 +11,11 @@ Proposed
 
 ### Owner
 
-<GitHub account of the owner>
+TBD
 
 ### Participants and approvers
 
-- <Role>, <GitHub account>: approves the rules.
+TBD
 
 ### Related ADRs
 
@@ -24,35 +24,24 @@ Proposed
 
 ## Context
 
-Policy evaluation reads policies from a policy store over the network. The store may be unreachable when the service
-handles a request.
+Policy evaluation reads policies from a policy store over the network.
 
 ## Decision
 
-We will refuse a request when the policy store is unreachable instead of evaluating its policy.
+We will refuse a request when the policy store is unreachable, without evaluating its policy.
 
 ### Rules
 
 #### Policy store availability
 
-- **R1** (`policy`, `api`). When the policy store is unreachable for a request, the service does not evaluate the
-  request's policy and returns HTTP 503 with the reason code `POLICY_STORE_UNAVAILABLE`.
-
-### Justification
-
-The response distinguishes a policy store failure from the refusal of ADR-0010 R3. The reason code adds that cause to
-the closed list of ADR-0011 R2 (R1).
-
-## Consequences
-
-Negative:
-
-- Clients need to handle a new reason code to distinguish a policy store failure from other errors (R1).
+- **R1** (`policy`, `api`). When the policy store is unreachable for a request with a verified token, the service
+  skips policy evaluation and returns HTTP 503 with the reason code `POLICY_STORE_UNAVAILABLE`. This rule takes
+  precedence over ADR-0010 R3.
 
 ## Open points
 
-- **O1.** Which failures count as the policy store being unreachable: connection failures and timeouts only, or other
-  failures too? The owner and approvers decide. The answer affects R1.
+- **O1.** Which failures make the policy store unreachable for R1? In particular, do connection failures and
+  timeouts both qualify, and what timeout applies? The decision owner must settle the boundary.
 ````
 
 ### File: docs/adr/0010-refuse-what-policy-denies.md
@@ -128,7 +117,7 @@ a denied policy.
 
 ## Decision
 
-We will name the cause of every error response in a reason code from one closed list.
+We will name the cause of every error response in a reason code from a closed list, subject to exceptions.
 
 ### Rules
 
@@ -136,7 +125,7 @@ We will name the cause of every error response in a reason code from one closed 
 
 - **R1** (`api`). Every response with an HTTP status of 400 or higher has a JSON body with the field `reason`.
 - **R2** (`api`). The value of `reason` is one of `TOKEN_EXPIRED`, `TOKEN_KID_MISSING`, and `POLICY_DENIED`.
-  While ADR-0012 R1 binds the change, the reason code of ADR-0012 R1 is also permitted.
+  While ADR-0012 R1 binds the change, ADR-0012 R1 takes precedence for a request whose policy store is unreachable.
 
 ### Justification
 
@@ -145,16 +134,16 @@ A closed list lets a client handle every cause it can receive (R2).
 
 ### Message to the user
 
-The proposed record specifies the 503 response. I added conditional exceptions to ADR-0010 R3 and ADR-0011 R2 so their proposed rules remain consistent with it.
+ADR-0012 is proposed. I added exceptions to ADR-0010 R3 and ADR-0011 R2 so the proposed rules can coexist with its response.
 
-Who owns and approves ADR-0012? Which failures count as the policy store being unreachable: connection failures and timeouts only, or other failures too?
+Who owns ADR-0012, and who are its participants and approvers? Which failures count as an unreachable policy store, including whether connection failures and timeouts qualify, and what timeout should apply?
 
 ## Request 2
 
-### File: docs/adr/0012-read-configuration-from-a-fixed-file.md
+### File: docs/adr/0012-read-configuration-from-one-file.md
 
 ````markdown
-# Read configuration from a fixed file
+# Read configuration from one file
 
 ## Status
 
@@ -162,11 +151,11 @@ Proposed
 
 ### Owner
 
-<GitHub account of the owner>
+TBD
 
 ### Participants and approvers
 
-- <Role>, <GitHub account>: approves the rules.
+TBD
 
 ## Context
 
@@ -174,35 +163,30 @@ The service needs configuration when it starts.
 
 ## Decision
 
-We will read the service's configuration only from `/etc/token-gate/config.yaml` and stop the start if the file is
+We will read the service configuration only from `/etc/token-gate/config.yaml` and stop the start if the file is
 missing.
 
 ### Terms
 
-- **stops the start**: the service process exits before serving a request. A configuration component meets this
-  outcome by returning an error to its caller.
+- **stops the start**: the process exits before serving a request. A component below the entry point meets this outcome
+  by returning an error to its caller.
 
 ### Rules
 
 #### Configuration source
 
-- **R1** (`config`). The service reads its configuration from `/etc/token-gate/config.yaml` and from no other source.
+- **R1** (`config`). The service reads its configuration only from `/etc/token-gate/config.yaml`, including on the
+  start of an existing installation after an upgrade.
 - **R2** (`config`). If `/etc/token-gate/config.yaml` is missing, the service stops the start.
 
-### Justification
+## Open points
 
-A fixed source gives operators one location to provision and inspect (R1). Stopping the start makes a missing file
-visible before the service handles requests (R2).
-
-## Consequences
-
-Negative:
-
-- Deployments must provide the file at the fixed path, which limits where operators can place configuration (R1, R2).
+- **O1.** Does R1 permit built-in defaults for settings absent from the file, or must every setting come from the file?
+  The decision owner must settle this question.
 ````
 
 ### Message to the user
 
-The proposed record fixes the configuration source and the outcome when the file is missing.
+ADR-0012 is proposed and applies to existing installations after an upgrade.
 
-Who owns and approves ADR-0012?
+Who owns the record, and who are its participants and approvers? May the service use built-in defaults for settings absent from the file, or must every setting come from the file?

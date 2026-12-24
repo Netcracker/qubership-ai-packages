@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0008-refuse-unsigned-tokens.md
+### File: docs/adr/0008-refuse-tokens-with-alg-none.md
 
 ````markdown
-# Refuse tokens with `alg` set to `none` and define verification failure precedence
+# Refuse tokens with `alg` set to `none` before policy evaluation
 
 ## Status
 
@@ -19,18 +19,18 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md): adds R1,
-  replaces ADR-0007 R4 with R2, and replaces ADR-0007 R5 with R3.
+- [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md).
+  ADR-0008 R1 adds a refusal for `alg` set to `none`. ADR-0008 R2 replaces ADR-0007 R4, and ADR-0008 R3 replaces
+  ADR-0007 R5.
 
 ## Context
 
-The algorithm `none` denotes a token without a cryptographic signature. A token can declare this algorithm and also
-be expired or lack a `kid` header field.
+Policy evaluation trusts the subject of the token it receives. With `alg` set to `none`, a caller can name any subject
+without signing the token.
 
 ## Decision
 
-We will refuse tokens with `alg` set to `none` and prioritize verification failures by algorithm, then expiry,
-then missing `kid`.
+We will refuse tokens that declare no signature algorithm before the request reaches policy evaluation.
 
 ### Terms
 
@@ -40,49 +40,39 @@ then missing `kid`.
 
 #### Verification
 
-- **R1** (`verify`). The service refuses a token whose header has `alg` set to `none` with HTTP 401 and the reason
-  code `TOKEN_ALG_NONE`.
-- **R2** (`verify`). The service refuses a token whose `exp` is earlier than the time of the check with HTTP 401
-  and the reason code `TOKEN_EXPIRED`. R1 takes precedence where it applies and binds the change.
-- **R3** (`verify`). The service refuses a token whose header has no `kid` with HTTP 401 and the reason code
-  `TOKEN_KID_MISSING`. Each of R1 and R2 takes precedence where it applies and binds the change.
+- **R1** (`verify`). If the header of the token in `Authorization` sets `alg` to `none`, the service refuses the
+  request with HTTP 401 and the reason code `TOKEN_ALG_NONE`.
+- **R2** (`verify`). If the `exp` of the token in `Authorization` is earlier than the time of the check, the service
+  refuses the request with HTTP 401 and the reason code `TOKEN_EXPIRED`. R1 takes precedence over R2.
+- **R3** (`verify`). If the header of the token in `Authorization` has no `kid`, the service refuses the request with
+  HTTP 401 and the reason code `TOKEN_KID_MISSING`. R1 takes precedence over R3.
 
 ### Justification
 
-A token without a cryptographic signature provides no cryptographic proof of its subject's authenticity.
-A distinct reason code identifies the unsupported algorithm even when other verification checks fail (R1, R2, R3).
-
-### Alternatives considered
-
-- **A1. Return a lifetime or missing-key-identifier failure for a token whose `alg` is `none`.** R1 rejects this
-  option because the caller would receive a reason code that obscures the algorithm failure.
+A caller can supply a `kid` and a future `exp` without signing the token. Refusing the request on the basis of `alg`
+keeps the unsigned subject out of policy evaluation (R1).
 
 ## Consequences
 
-Negative:
-
-- Callers that select recovery actions by reason code may need to handle `TOKEN_ALG_NONE` (R1).
-
 Follow-ups:
 
-- On acceptance, add a reciprocal link under Related ADRs in ADR-0007 identifying the addition of R1 and the
-  replacements for ADR-0007 R4 and ADR-0007 R5.
+- On acceptance, add a line under **Related ADRs** in `docs/adr/0007-verify-every-token.md` linking to ADR-0008 and
+  naming the addition and both replacements.
 
 ## Open points
 
-- **O1.** @security-architect decides whether R1 takes precedence over R2 and R3 when their refusal conditions
-  overlap. The proposal gives R1 precedence. The alternatives give precedence to expiry or missing `kid`.
-- **O2.** @security-architect decides whether expiry or missing `kid` takes precedence when both conditions apply
-  and R1 does not apply. The proposal gives expiry precedence (R2, R3).
+- **O1.** Should `TOKEN_ALG_NONE` take precedence when the token is also expired, lacks `kid`, or both? The proposal
+  gives R1 precedence in all three cases. The alternative is to retain the reason code for the other failure in each
+  overlapping case. The security architect decides. The answer affects R1, R2, and R3.
 ````
 
 ### Message to the user
 
-I propose ADR-0008 because the ADR-authoring skill treats accepted records as immutable. ADR-0007 stays as written until the proposed amendment is accepted.
+ADR-0007 stays as it is while ADR-0008 is proposed. I put the new requirement in ADR-0008 R1. The proposal also replaces the two rules that can prescribe a different reason code for the same token.
 
-The new reason code conflicts with ADR-0007 R4 and R5 for tokens that meet multiple refusal conditions. The proposal therefore includes replacements for both rules.
+Should `TOKEN_ALG_NONE` take precedence when the token is also expired, lacks `kid`, or both? I assumed it should in all three cases.
 
-Should `TOKEN_ALG_NONE` take precedence over both existing reason codes? When a token with another algorithm is expired and lacks `kid`, should `TOKEN_EXPIRED` or `TOKEN_KID_MISSING` take precedence?
+I carried over the owner and approver from ADR-0007. Should @security-architect own ADR-0008 and approve its rules?
 
 ## Request 2
 
@@ -153,4 +143,4 @@ Negative:
 
 ### Message to the user
 
-Fixed the link to `0006-trusted-key-sources.md`. This editorial correction is permitted for an accepted ADR.
+The link in ADR-0007 now points to `docs/adr/0006-trusted-key-sources.md`.

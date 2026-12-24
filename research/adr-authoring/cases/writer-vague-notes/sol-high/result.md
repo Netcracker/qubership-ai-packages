@@ -1,7 +1,7 @@
-### File: docs/adr/0001-handle-policy-service-failures.md
+### File: docs/adr/0001-retry-failed-policy-service-calls.md
 
 ````markdown
-# Retry failed policy service calls and refuse requests when retries are exhausted
+# Retry failed policy service calls and refuse the request if every retry fails
 
 ## Status
 
@@ -9,65 +9,55 @@ Proposed
 
 ## Context
 
-Token Gate checks the token of each request before policy evaluation. Policy evaluation depends on an HTTP call to the policy service, which can experience temporary or prolonged failures.
-
-The platform team approved the approach at the meeting.
+`token-gate` checks each request's token before policy evaluation. The policy client calls the policy service over HTTP.
+The handler converts policy client errors into HTTP responses.
 
 ## Decision
 
-We will retry failed policy service calls with a timeout for each attempt and refuse requests when all attempts fail.
+We will retry failed calls to the policy service, limit the wait for each call, and refuse the request if the retries
+fail.
 
 ### Terms
 
-- **Attempt**: a single HTTP call to the policy service for a policy evaluation.
-- **Retry**: an additional attempt following a failed attempt for the same policy evaluation.
-- **Failed attempt**: an attempt that ends without a valid policy evaluation result, including a timeout.
+- **Retry** means a call to the policy service after a failed call for the same policy evaluation. The initial call
+  does not count as a retry.
+- **Failed call** means a call that ends in a transport error, times out, or receives an HTTP 5xx response.
 
 ### Rules
 
-#### Policy service calls
+#### Calls to the policy service
 
-- **R1** (`policyclient`). When an attempt fails, the policy client retries until an attempt succeeds or `<retry count>` retries have failed.
-- **R2** (`policyclient`). The policy client applies a timeout of 5 seconds to each attempt, including the initial attempt and every retry.
+- **R1** (`internal/policyclient`). The policy client applies a 5-second timeout to each call to the policy service,
+  including the initial call and each retry.
+- **R2** (`internal/policyclient`). After a failed call, the policy client retries until a call succeeds or
+  `<retry count>` retries have failed for the same policy evaluation.
 
 #### Request refusal
 
-- **R3** (`handler`). When the initial attempt and all retries fail, the handler refuses the incoming request with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
-
-### Implementation notes
-
-Adds no requirement. A per-attempt context with a timeout can implement R2 in `internal/policyclient`. A distinct error for exhausted retries can let `internal/handler` produce the response required by R3.
-
-### Justification
-
-Retries allow policy evaluation to recover from temporary service failures (R1). A timeout limits how long each attempt can wait for the policy service (R2). Refusing the request after exhausting retries preserves policy enforcement when the policy service is unavailable (R3).
-
-### Alternatives considered
-
-The following alternatives illustrate the trade-offs implied by the decision.
-
-- **A1. Refuse the request after the first failed attempt.** A temporary failure could cause an avoidable request refusal (R1).
-- **A2. Permit the request when policy evaluation is unavailable.** This could grant access without a policy evaluation result (R3).
+- **R3** (`internal/handler`). If the initial call to the policy service and all `<retry count>` retries fail,
+  the handler refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
 
 ## Consequences
 
 Negative:
 
-- Retries increase request latency during policy service failures in exchange for a chance to recover.
-- Retries can increase load on the policy service during an outage.
-- Requests with valid tokens can be refused during a prolonged policy service outage to preserve policy enforcement.
+- During a sustained outage, retries add traffic to the policy service and delay the response to the caller.
+  Each retry gives the service another chance to complete the evaluation if the failure was temporary (R1, R2).
 
 ## Open points
 
-- **O1.** The platform team must determine the exact number of retries after the initial failed attempt (R1, R3).
-- **O2.** The platform team must confirm which HTTP error responses qualify as failed attempts. The draft assumes that every attempt ending without a valid policy evaluation result qualifies (R1, R3).
+- **O1.** How many retries does the platform team require after the initial call? The meeting notes specify
+  “a few” retries. The count determines when the policy client stops retrying and the handler refuses the request
+  (R2, R3).
+- **O2.** Does the platform team count transport errors, timeouts, and HTTP 5xx responses as failed calls, or
+  should only transport errors and timeouts count? The draft assumes all three count (R2, R3).
 ````
 
 ### Message to the user
 
-ADR-0001 remains `Proposed` despite the platform team's approval of the approach, pending two decisions.
+The platform team approved the decision. ADR-0001 remains `Proposed` pending two answers.
 
-1. How many retries should follow the initial failed attempt?
-2. Should retries cover all failures to obtain a valid policy evaluation result, or only specific failures such as timeouts, connection errors, and HTTP 5xx responses?
+- How many retries should follow the initial call? The notes say “a few.” (ADR-0001 O1)
+- Should HTTP 5xx responses trigger retries alongside transport errors and timeouts, as the draft assumes, or should retries cover only transport errors and timeouts? (ADR-0001 O2)
 
-Would you also like to establish an ADR reading guide? This would require every code change under the covered paths to include `Implements` and `Defers` trailers, as applicable, in its commit message and pull request description.
+Would you like a reading guide in `docs/adr/README.md`? Adding it would require every change to code under the paths it maps to end both its commit message and its pull request description with `Implements` and `Defers` trailers identifying the rules the change implements or defers.

@@ -1,7 +1,7 @@
-### File: docs/adr/0001-limit-upload-size.md
+### File: docs/adr/0001-limit-http-upload-size.md
 
 ````markdown
-# Limit the size of uploaded files
+# Limit the size of HTTP file uploads
 
 ## Status
 
@@ -9,65 +9,48 @@ Proposed
 
 ## Context
 
-The service accepts file uploads through `POST /files`. `internal/config` reads integer settings from environment
-variables and stores them as `int32` values.
+The service accepts file uploads through `POST /files`.
 
 ## Decision
 
-We will limit the size of files uploaded through `POST /files` using a configurable limit.
+We will limit the size of HTTP file uploads using an environment setting and reject uploads that exceed it before storing their bodies.
+
+### Terms
+
+- **Upload size**: the number of bytes in the file supplied to `POST /files`.
+- **Stops the start**: the service process exits before serving a request. A settings loader stops the start by returning an error to the entry point.
 
 ### Rules
 
 #### Upload limit
 
-- **R1** (`internal/config`). When `UPLOAD_MAX_MB` is unset, the service uses a limit of 25 MB.
-- **R2** (`internal/config`, `main`). When `UPLOAD_MAX_MB` is not a base-10 integer or is outside the range of an
-  `int32`, the service exits before serving requests.
-- **R3** (`internal/upload`). When a file uploaded through `POST /files` exceeds the configured limit, the service
-  returns HTTP 413 without storing the body in the object store.
-- **R4** (`internal/upload`). When the service refuses an upload for exceeding the limit, it logs
-  `file too large: got <n> MB, limit <m> MB` at `info` level, with `<n>` replaced by the file size and `<m>` by the
-  configured limit.
+- **R1** (`config`). `UPLOAD_MAX_MB` sets the upload limit in megabytes. When the setting is absent, the limit is 25 MB.
+- **R2** (`upload`). When a file's upload size exceeds the configured limit, `POST /files` returns HTTP 413 and does not store the file body.
+- **R3** (`upload`). When `POST /files` rejects a file for exceeding the configured limit, the service logs its upload size and the configured limit at `info` level using `file too large: got <n> MB, limit <m> MB`.
+
+#### Invalid configuration
+
+- **R4** (`config`, `main`). When `UPLOAD_MAX_MB` is not a base-10 integer or cannot be represented by its storage type, the service stops the start.
 
 ### Implementation notes
 
-Adds no requirement. The CI test described in the meeting can exercise R3 with a file one byte over the limit. A
-service startup test using `UPLOAD_MAX_MB=abc` can exercise one case of R2.
-
-### Justification
-
-A configurable limit lets operators choose the maximum upload size, while the default applies when they leave the
-setting unset (R1). Rejecting invalid settings at startup prevents the service from running with an unintended limit
-(R2). The response and log make an oversized upload visible to the client and operator (R3, R4).
-
-### Alternatives considered
-
-The meeting notes do not record any alternatives.
-
-## Consequences
-
-Negative:
-
-- Clients uploading a file over the configured limit receive HTTP 413 and must reduce the file size or use a service
-  configured with a larger limit (R3).
+Adds no requirement. Convert the configured limit to bytes using arithmetic wide enough to hold the result before comparing it with an upload size (R1, R2).
 
 ## Open points
 
-- **O1.** Does one MB mean 1000000 bytes or 1048576 bytes? `@media-lead` decides; this affects R1, R3, and R4.
-- **O2.** Does a program match the exact log text, or is the message read only by people? `@media-lead` decides;
-  this affects whether R4 must preserve the wording and format.
-- **O3.** Are zero and negative `UPLOAD_MAX_MB` values valid, and if so, what upload limit does each represent?
-  `@media-lead` decides; this affects R2 and R3.
+- **O1.** Does one megabyte mean 1000000 bytes or 1048576 bytes? The platform team decides; the answer affects R1 and R2.
+- **O2.** Does a program match the exact text of the oversized-upload log message, or is the text for human readers only? The platform team decides; the answer affects R3.
+- **O3.** How should the service determine and report the upload size in R3 when it stops reading an oversized request before receiving the complete file? The platform team decides whether to read the remainder or report a different size.
 ````
 
 ### Message to the user
 
-The platform team approved the decision, but the record remains Proposed until the open points are resolved.
+The record is proposed because the meeting notes leave the megabyte definition and the logging questions in its open points. The platform team’s approval does not resolve those details.
+
+Should the repository add a page of limits documenting the `int32` bound for `UPLOAD_MAX_MB`, including its maximum of 2147483647? The bound follows from the existing storage type, so the ADR refers to that type’s representable range rather than treating the number as a separate decision.
+
+Should the configuration error aggregation and the move from the in-memory object-store fake to a MinIO container each have a separate ADR? They apply beyond upload-size enforcement and can change for different reasons. The proposed CI tests for an upload one byte over the limit and for `UPLOAD_MAX_MB=abc` can confirm the upload ADR’s rules once those tests exist.
 
 Should the repository add an ADR reading guide? It would commit changes to mapped code paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
 
-I propose separate decisions for collecting all invalid settings into one startup error and for moving integration tests to a MinIO container. Those choices have broader scopes than the upload limit. The startup test with `UPLOAD_MAX_MB=abc` can confirm one case of R2.
-
-I also propose a page of limits documenting the `int32` bound on `UPLOAD_MAX_MB`: 2147483647 is the maximum value. The ADR leaves that implementation-derived bound out of its rules.
-
-If no program matches the upload log text, I recommend retaining its severity and diagnostic information while leaving its exact wording to the implementation.
+Were any alternatives to the upload limit considered? The notes do not identify one, so the record does not invent an alternative or a reason for rejecting it.

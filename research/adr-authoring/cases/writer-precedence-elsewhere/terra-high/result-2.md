@@ -3,7 +3,7 @@
 ### File: docs/adr/0021-one-export-file-per-run.md
 
 ````markdown
-# Write one export file per partner and run, except for large exports
+# Write export files per partner and run
 
 ## Status
 
@@ -20,7 +20,7 @@ Proposed
 ### Related ADRs
 
 - [example/partner-contracts ADR-0007: Deliver one file per partner and night](https://github.com/example/partner-contracts/blob/main/docs/adr/0007-one-file-per-night.md)
-- [ADR-0023: Split large exports into parts with separate checksums](0023-split-large-exports-into-parts.md)
+- [ADR-0023: Split exports larger than 2 GiB into parts](0023-split-exports-larger-than-2-gib.md)
 
 ## Context
 
@@ -28,14 +28,16 @@ Partners load the export into their own systems with a script that picks up one 
 
 ## Decision
 
-We will write all orders of a partner and run into one export file, except where a large export is split into parts.
+We will write all orders of a partner and run into export files.
 
 ### Rules
 
 #### Export files
 
-- **R1** (`export`). The export file of a partner and run is named `<partner id>-<run date>.csv`. While ADR-0023 R2 binds the change, its naming rule takes precedence for parts of a large export.
-- **R2** (`export`). Each run writes exactly one export file per partner, whatever its size. While ADR-0023 R1 binds the change, its splitting rule takes precedence for a large export.
+- **R1** (`export`). The export file of a partner and run is named `<partner id>-<run date>.csv`. While
+  ADR-0023 R2 binds the change, ADR-0023 R2 takes precedence for the names of parts.
+- **R2** (`export`). Each run writes exactly one export file per partner, whatever its size. While
+  ADR-0023 R1 binds the change, ADR-0023 R1 takes precedence for an export larger than 2 GiB.
 - **R3** (`export`). A run for a partner with no orders writes an export file with the header line only.
 
 ### Justification
@@ -43,10 +45,10 @@ We will write all orders of a partner and run into one export file, except where
 The partners' load scripts expect one file (R2), and an empty file tells them the run happened (R3).
 ````
 
-### File: docs/adr/0023-split-large-exports-into-parts.md
+### File: docs/adr/0023-split-exports-larger-than-2-gib.md
 
 ````markdown
-# Split large exports into parts with separate checksums
+# Split exports larger than 2 GiB into parts
 
 ## Status
 
@@ -54,75 +56,89 @@ Proposed
 
 ### Owner
 
-TBD
+<owner>
 
 ### Participants and approvers
 
-- Integration lead, @integration-lead: approves the rules.
+- <Participants and approvers>
 
 ### Related ADRs
 
-- [ADR-0021: Write one export file per partner and run, except for large exports](0021-one-export-file-per-run.md)
+- [ADR-0021: Write export files per partner and run](0021-one-export-file-per-run.md)
 - [example/partner-contracts ADR-0007: Deliver one file per partner and night](https://github.com/example/partner-contracts/blob/main/docs/adr/0007-one-file-per-night.md)
 
 ## Context
 
-Some partners' SFTP servers cap a file at 2 GiB (2147483648 bytes). Partners' existing load scripts pick up one file per night. The order-file count is also governed by example/partner-contracts ADR-0007 R3.
+Some partners' SFTP servers cap a file at 2 GiB (2147483648 bytes). Partner load scripts pick up one file per night.
 
 ### Goals
 
-- **G1**. Let partners whose SFTP servers cap a file at 2 GiB receive large exports.
+- **G1**. Let partners with a 2 GiB file limit receive larger exports.
+
+### Premises
+
+- **P1** (R1). The relevant partners' SFTP servers accept files of up to 2 GiB (2147483648 bytes). If a server has a
+  lower limit, R1 can produce a part that the server rejects. The environments and evidence for this limit need
+  verification.
 
 ## Decision
 
-We will split exports larger than 2 GiB into parts and give each part a separate checksum file.
+We will split an export larger than 2 GiB into parts and write a checksum file for each part.
 
 ### Terms
 
-- **export**: the complete byte sequence of orders for one partner and run before splitting.
-- **export name**: the name the export would have as one file.
-- **part**: a file containing a consecutive portion of a split export.
+- **Export**: the ordered bytes of the CSV for one partner and run before splitting.
+- **Export name**: the name the export would have as a single file.
 
 ### Rules
 
-#### Export parts
+#### Parts
 
-- **R1** (`export`). For an export larger than 2 GiB (2147483648 bytes), the job writes two or more parts, each at most 2 GiB. Concatenating the parts in order produces the complete export.
-- **R2** (`export`). For an export larger than 2 GiB, the job names its parts `<export name>.part01`, `<export name>.part02`, and so on, using consecutive decimal numbers starting at 01 and at least two digits per number.
+- **R1** (`export`). For an export larger than 2 GiB (2147483648 bytes), the job writes parts of at most 2 GiB each.
+  Concatenating the parts in order produces the export.
+- **R2** (`export`). For an export larger than 2 GiB, the job names its parts `<export name>.part01`,
+  `<export name>.part02`, and so on, using consecutive decimal numbers starting at 1 and at least two digits per number.
 
 #### Checksums
 
-- **R3** (`export`). For each part of an export larger than 2 GiB, the job writes a checksum file named `<part name>.sha256` containing the SHA-256 checksum of that part.
-
-### Justification
-
-Splitting limits the size of each transferred part (R1, G1). Numbered names identify the order in which to reassemble the export (R2). A separate checksum lets a partner verify each part (R3).
+- **R3** (`export`). For each part of an export larger than 2 GiB, the job writes a file named
+  `<part name>.sha256` containing the SHA-256 checksum of that part.
 
 ### Alternatives considered
 
-- **A1. Write every export as one file.** A large export can exceed a partner's SFTP file-size cap (R1, G1).
+- **A1. Write one export file regardless of size.** This reverses the earlier answer in ADR-0021 R2 for exports larger
+  than 2 GiB. Such a file can exceed a partner's SFTP limit (G1); R1 requires parts for that case.
 
 ## Consequences
 
 Negative:
 
-- Partners' load scripts may need changes to recognize and reassemble parts. This permits delivery of exports that exceed the server's file-size cap (R1, G1).
+- Partners receiving a split export need a way to process multiple parts (R1, R2). This lets the job keep each part
+  within the stated SFTP file limit (G1).
 
 Follow-ups:
 
-- Coordinate with the partner-relations team to replace example/partner-contracts ADR-0007 R3 with rules that permit split exports and retain the intended behavior for other exports.
+- Ask the partner-relations team to replace example/partner-contracts ADR-0007 R3 with a rule that accommodates
+  ADR-0023 R1 for split exports.
 
 ## Open points
 
-- **O1.** Should part boundaries be unrestricted byte boundaries, or must they fall between CSV records? The integration lead decides; this affects R1.
+- **O1.** Who verifies P1 for the affected partner servers, and what server documentation or observations identify the
+  environments and establish their file limits?
+- **O2.** Should parts be byte ranges that reconstruct the export by concatenation, or must each part also be an
+  independently valid CSV with its own header and complete rows? The integration lead decides; this affects R1.
+- **O3.** Should numbering continue with `.part100` after `.part99`, as R2 assumes, or use another convention? The
+  integration lead decides; this affects R2.
+- **O4.** What representation should the checksum file contain, such as a hexadecimal digest alone or a digest and
+  filename? The integration lead decides; this affects R3.
 ````
 
 ### Message to the user
 
-ADR-0023 records the split and per-part checksums. I also updated ADR-0021 R1 and ADR-0021 R2 with conditional exceptions and adjusted its title and decision.
+The draft updates ADR-0021 R1 and ADR-0021 R2 with conditional exceptions for ADR-0023 R2 and ADR-0023 R1, respectively. It also adjusts ADR-0021’s title and Decision to accommodate parts. PR #140 also edits ADR-0021, so its UTF-8 rule will need to be preserved when the changes are combined.
 
-The proposed records do not bind changes under the repository’s default guide. Before the split can be implemented consistently with the accepted partner contract, the partner-relations team needs to replace example/partner-contracts ADR-0007 R3 with rules that permit split exports and cover the remaining cases. Until then, that rule and ADR-0023 R1 contradict each other for large exports.
+example/partner-contracts ADR-0007 R3 contradicts ADR-0023 R1 for split exports. The partner-relations team needs to replace that accepted rule with one that accommodates split exports; the conflict remains until it does.
 
-PR #152’s proposed ADR-0024 R1 also contradicts ADR-0023 R3 for split exports. If PR #152 merges, ADR-0024 R1 needs a conditional exception pointing to ADR-0023 R3.
+PR #152’s proposed ADR-0024 R1 also conflicts with ADR-0023 R3 for split exports. Add a conditional exception to ADR-0024 R1 giving ADR-0023 R3 precedence while it binds. The proposals contradict each other until that exception is made.
 
-Who should own ADR-0023? Should parts end at CSV record boundaries, or may they split at any byte? Coordinate the ADR-0021 edits with PR #140, which also changes that file.
+Who owns and approves ADR-0023? Who can verify the affected SFTP server limits? For split exports, should parts reconstruct the original byte-for-byte, or should each be an independently valid CSV? Should numbering continue with `.part100` after `.part99`? What format should each checksum file use?

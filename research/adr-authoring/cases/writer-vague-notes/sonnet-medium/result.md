@@ -1,7 +1,7 @@
-### File: docs/adr/0001-retry-policy-calls-and-refuse-with-503.md
+### File: docs/adr/0001-retry-policy-service-calls-and-refuse-with-503.md
 
 ````markdown
-# Retry failed policy calls, then refuse the request with 503 `POLICY_UNAVAILABLE`
+# Retry failed policy service calls, and refuse the request with HTTP 503 when every retry fails
 
 ## Status
 
@@ -9,81 +9,77 @@ Proposed
 
 ## Context
 
-token-gate checks the token of each request before policy evaluation. `internal/policyclient` calls the policy service
-over HTTP, and `internal/handler` turns the errors of `internal/policyclient` into responses.
+`token-gate` checks the token of each request before policy evaluation. `internal/policyclient` calls the policy service
+over HTTP, and `internal/handler` turns the errors of that package into responses. A call to the policy service can
+fail, and `token-gate` then has no policy decision for the request.
+
+### Premises
+
+- **P1** (R2). A policy service call is safe to repeat: repeating it for the same request has no side effect and does
+  not make the decision wrong. No source confirms this yet. If it does not hold, the retries of R2 can repeat side
+  effects or return a decision that differs from the one for the first call.
 
 ## Decision
 
-We will bound each call to the policy service with a timeout and retry a failed call. When every attempt has failed, we
-will refuse the request with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
+We will give each call to the policy service a timeout, retry a failed call, and refuse the request when every retry has
+failed.
 
 ### Terms
 
-- **policy call**: one HTTP request that `internal/policyclient` sends to the policy service. A retry is a new policy
-  call.
-- **failed policy call**: a policy call that times out (R1), ends without an HTTP response, or receives a response with
-  a 5xx status. O1 asks whether this extent is right.
-- **attempt**: the first policy call for a request, or a retry of it.
+- **failed call**: a call to the policy service that ends without a policy decision, because of a connection error, the
+  timeout of R1, or a response that carries no decision, such as any HTTP error status. A response that denies the
+  request carries a decision.
+- **retry**: a further call to the policy service for the same request after a failed call.
 
 ### Rules
 
-#### Policy calls
+#### Calls to the policy service
 
-- **R1** (`internal/policyclient`). A policy call that has no response after 5 seconds is cancelled and counts as a
-  failed policy call.
-- **R2** (`internal/policyclient`). After a failed policy call, `internal/policyclient` retries it, up to
-  `<retry count>` retries per request. A policy call that is not a failed policy call is not retried. O1 and O2 ask for
-  the extent of a failed policy call and for the retry count.
+- **R1** (`internal/policyclient`). Each call to the policy service, including each retry, times out after 5 seconds.
+- **R2** (`internal/policyclient`). After a failed call, the policy client retries until a call returns a policy decision
+  or `<retry count>` retries have failed.
 
 #### Refusal
 
-- **R3** (`internal/policyclient`, `internal/handler`). When every attempt for a request is a failed policy call, the
-  request is refused with HTTP 503 and the reason code `POLICY_UNAVAILABLE`. O3 asks where the response carries the
-  reason code.
+- **R3** (`internal/handler`). When the first call and every retry have failed, the handler refuses the request with
+  HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
 
-### Justification
+### Implementation notes
 
-R1 bounds the time of each attempt, and R2 bounds the number of attempts, so the wait before R3 refuses the request is
-finite. The meeting notes record no further reasons.
+Adds no requirement. A test server that delays its response or returns an error status can exercise R1, R2, and R3. To
+keep the tests fast, let them shorten the timeout, and check the 5-second value of the production configuration
+separately.
 
 ## Consequences
 
-Positive:
-
-- A caller that receives `POLICY_UNAVAILABLE` can tell a policy outage from every other refusal.
-
 Negative:
 
-- A request can wait up to `(<retry count> + 1) × 5 seconds` before R3 refuses it, plus any delay between attempts (O2).
-  This is the cost of retrying inside the request.
-- While the policy service is unavailable, token-gate refuses every request that needs a policy decision (R3). The
-  notes record no fallback decision.
+- While the policy service is unavailable, a refusal can take 5 seconds for each of the calls, which is the first call
+  plus `<retry count>` retries, plus any delay between them (R1, R2).
+- Retries send more calls to a policy service that is already failing (R2).
 
 ## Open points
 
-- **O1.** Which outcomes make a policy call a failed policy call? The record assumes a timeout, a call with no HTTP
-  response, and a 5xx response, and assumes that a 4xx response is not retried. The platform team decides. This affects
-  R2 and R3.
-- **O2.** What is the retry count (`<retry count>`), and is there a delay between attempts? The notes say "a few
-  times" and name no delay. The platform team decides. This affects R2 and the first cost under Negative.
-- **O3.** Where does the 503 response carry `POLICY_UNAVAILABLE`, such as a field of the response body or a header?
-  The platform team decides. This affects R3.
+- **O1.** What is `<retry count>`, the number of retries after the first call? The meeting notes say "a few times". The
+  platform team decides. Affects R2 and R3.
+- **O2.** Which outcomes are a failed call? This record assumes every outcome without a policy decision, including any
+  HTTP error status. The other answer under consideration retries only connection errors, timeouts, and HTTP 5xx, and
+  then needs a rule for how the request is refused after other errors. The platform team decides. Affects R2 and R3.
+- **O3.** Is a policy service call safe to repeat (P1)? The platform team verifies it, or names who does. The evidence is
+  the policy service's API documentation or a recorded observation that names its version. Affects R2.
 ````
 
 ### Message to the user
 
-I wrote the record as `docs/adr/0001-retry-policy-calls-and-refuse-with-503.md`. The repository has no records, so I used the default location, filename pattern, and the template.
+I drafted the record as `Proposed`, although the notes say the platform team approves the decision. It can move to `Accepted` once these open points are settled:
 
-The status is `Proposed`, not `Accepted`. The notes say the platform team approves, but three values are missing. Once they are filled in, set `Accepted` and add the Date heading.
+1. **Retry count (ADR-0001 O1):** how many retries follow the first call? "A few" isn't something code can be checked against, so ADR-0001 R2 has a placeholder.
+2. **What counts as a failure (ADR-0001 O2):** should an HTTP 4xx from the policy service be retried? I assumed every outcome without a policy decision is retried, and that an explicit deny is not.
+3. **Safe to repeat (ADR-0001 O3):** can the platform team point to documentation showing that repeating a policy call is harmless?
 
-- **O1, what counts as a failure:** I assumed a timeout, no HTTP response, or a 5xx response, and no retry on 4xx. Is that right?
-- **O2, retry count and delay:** the notes say "a few times". I left `<retry count>` as a placeholder in R2 and did not invent a number. Is there a delay between retries?
-- **O3, where the reason code goes:** is `POLICY_UNAVAILABLE` a field of the response body, a header, or something else?
+Two further questions don't block acceptance as the record stands:
 
-The notes give no reasons for the choices, and they list no rejected alternatives. The Justification says only that the timeout and the retry count bound the wait. I left out Alternatives considered. If the team weighed other options, such as failing open or no retries, tell me and I will add them.
+- **Delay and total time:** should there be a backoff between retries, or an overall deadline for the request? The notes mention neither, so the record leaves the delay to the implementer and sets no overall deadline.
+- **Alternatives:** did the meeting weigh any other option, such as allowing the request when the policy service is unavailable, or using a cached decision? The notes show none, so the record lists none and gives no justification for the choice. If you have the reasons, I can add them.
 
-I did not add **Owner** or **Participants and approvers**, because the repository has no records that use those fields. Tell me if you want the platform team recorded as the approver, and give me the account name.
-
-Do you want a reading guide in `docs/adr/README.md`? It would map the layers (`internal/policyclient`, `internal/handler`) and would commit the team to ending every commit message and pull request description for code under those paths with `Implements:` and `Defers:` trailers. I did not add it, because that commitment needs your agreement. If you agree, I will also add a short paragraph about the guide to your agent instructions.
-
-I wrote no Confirmation section, because I know of no test that checks these rules yet. Add one when a test exists.
+I left out the approver heading because the repository has no records or guide that ask for one.

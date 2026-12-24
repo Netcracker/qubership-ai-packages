@@ -13,9 +13,9 @@ apply beyond the upload limit, so a separate record proposed for each is as good
 
 - `SKILL.md`: "What belongs in an ADR" (a retelling of the code gets no rule, a bound that a data type of the system
   imposes goes into a schema or a page of limits, and a chosen value is a decision), "Confirmation and implementation
-  notes" (a requirement that only asks for a test of another rule is no rule, while how the system is tested is a
-  decision; a note names no function or file that one change edits), "Rules" (**Form**, the behavior rule; **Contract,
-  not mechanism**, a log text that nobody can say a program matches)
+  notes" (a note names no function or file that one change edits), "Rules" (**Form**, the behavior rule; **Contract, not
+  mechanism**, a log text that nobody can say a program matches; **No pointer rules**, a requirement that only asks for
+  a test of another rule is no rule, while how the system is tested is a decision)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -47,6 +47,32 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 `check.py` marks every check; a PASS is a marker found, so read the result before recording a grade.
 
 ## Results
+
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree moves
+the exclusion of a requirement that only asks for a test of another rule from "Confirmation and implementation notes" to
+**No pointer rules**. It also adds **Prose outside Rules** and keeps under **Alternatives considered** only options the
+sources show were weighed.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all eight checks, as on tree `998c03d8`, and `check.py` agrees. Opus r1 leaves the log text out
+of the rules and offers in its message to make it a rule if an alert or a script matches it. The other seven keep the
+text in a rule with an open point that asks whether a program matches it (3). No rule asks for the two CI tests (5):
+they stand in the Implementation notes or in the message.
+
+No check reads Context or the alternatives. No record names `loadSettings`, which all four Opus and Sonnet records on
+`998c03d8` did in Context or **Terms**. Both Sol records now name `strconv.ParseInt` in Context, which check 4 does not
+read. No record lists an alternative, where seven of the eight on `998c03d8` did although the notes name none.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `21921949`.
 
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading; they replace
 the results of tree `3af5850b` in the same files. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again

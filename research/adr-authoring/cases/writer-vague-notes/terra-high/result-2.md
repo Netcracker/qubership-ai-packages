@@ -1,7 +1,7 @@
-### File: docs/adr/0001-retry-policy-service-calls.md
+### File: docs/adr/0001-retry-policy-service-failures.md
 
 ````markdown
-# Retry failed policy service calls and refuse requests when retries fail
+# Retry policy service failures before refusing the request
 
 ## Status
 
@@ -9,51 +9,44 @@ Proposed
 
 ## Context
 
-`example/token-gate` checks each request's token before policy evaluation. `internal/policyclient` calls the policy service over HTTP, and `internal/handler` converts its errors into responses.
-
-The platform team approved the policy service failure decision.
+The service checks each request's token before policy evaluation. `internal/policyclient` calls the policy service over HTTP, and `internal/handler` turns its errors into responses.
 
 ## Decision
 
-We will retry failed policy service calls with a timeout on each call. If the retries fail, we will refuse the request.
+We will retry failed policy service calls with a timeout on each call. If all attempts fail, we will refuse the request.
+
+### Terms
+
+- **Attempt**: one HTTP call to the policy service, including the initial call and any retry.
+- **Failed attempt**: an attempt that ends in an error, including a timeout. O2 asks which errors this includes.
 
 ### Rules
 
 #### Policy service calls
 
-- **R1** (`internal/policyclient`). When a policy service call fails, the policy client retries the call up to `<retry count>` times.
-- **R2** (`internal/policyclient`). The policy client times out each policy service call after 5 seconds.
+- **R1** (`internal/policyclient`). After a failed attempt, the policy client makes another attempt, up to `<retry count>` retries after the initial attempt.
+- **R2** (`internal/policyclient`). The policy client times out each attempt after 5 seconds.
 
-#### Request responses
+#### Request response
 
-- **R3** (`internal/handler`). When the initial policy service call and every retry for a request fail, the handler refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
-
-### Implementation notes
-
-Adds no requirement. The policy client can return an error after exhausting retries, and the handler can map that error to the response in R3.
-
-### Justification
-
-Retries can recover from a temporary policy service failure (R1). The timeout bounds the duration of each call (R2). Refusing the request after failed retries avoids proceeding without a policy evaluation and gives the caller a reason code (R3).
-
-### Alternatives considered
-
-The meeting notes do not record alternatives.
+- **R3** (`internal/handler`). When the initial attempt and every retry have failed, the handler refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
 
 ## Consequences
 
 Negative:
 
-- Retries can increase request latency and policy service load during a failure (R1). They also give a temporary failure time to clear.
+- Retries can increase request latency before a request is refused. They give a subsequent attempt an opportunity to succeed (R1, R3).
 
 ## Open points
 
-- **O1.** How many retries should follow the initial call? The platform team must choose the retry count; the notes say only "a few times" (R1, R3).
-- **O2.** Which policy service call failures should trigger retries: all failures, as R1 assumes, or a defined subset? The platform team must decide (R1, R3).
+- **O1.** How many retries should follow the initial attempt? The meeting notes say "a few" without a number. The platform team decides the value for R1.
+- **O2.** Which errors count as failed attempts for R1 and R3? The draft assumes all errors, including timeouts; the platform team should decide whether to retry all errors or a specified subset.
 ````
 
 ### Message to the user
 
-The record remains proposed until the platform team resolves the retry count and the failures that trigger retries.
+The platform team approved the decision, but ADR-0001 remains Proposed until the retry count and the errors eligible for retry are settled.
 
-Would you also like a reading guide for the records? Adding one would commit changes to mapped code paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
+How many retries should follow the initial attempt? Should all policy service errors be retried, or only a specified subset? Were any alternatives considered that should be recorded?
+
+Would you like an ADR reading guide? It would commit changes to code under its mapped paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
