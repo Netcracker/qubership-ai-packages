@@ -1,0 +1,35 @@
+diff --git a/src/confkit/reload.py b/src/confkit/reload.py
+index b3098fb..66122bb 100644
+--- a/src/confkit/reload.py
++++ b/src/confkit/reload.py
+@@ -7,4 +7,13 @@ def restart_needed(old_text, new_text):
+ 
+ 
+ def _listen_lines(text):
+-    return [line for line in text.splitlines() if "listen" in line]
++    lines = [line for line in text.splitlines() if not _is_comment(line)]
++    return [_without_spaces(line) for line in lines if "listen" in line]
++
++
++def _is_comment(line):
++    return line.lstrip().startswith("#")
++
++
++def _without_spaces(line):
++    return "".join(line.split())
+diff --git a/tests/test_reload.py b/tests/test_reload.py
+index e1fac35..5d3b685 100644
+--- a/tests/test_reload.py
++++ b/tests/test_reload.py
+@@ -9,3 +9,11 @@ def test_changed_address_needs_a_restart():
+ 
+ def test_other_key_needs_no_restart():
+     assert restart_needed(BASE, BASE + "interval = 5\n") is False
++
++
++def test_comment_that_names_the_key_needs_no_restart():
++    assert restart_needed(BASE, BASE.replace("listen = 80", "# listen on the public port\nlisten = 80")) is False
++
++
++def test_spacing_needs_no_restart():
++    assert restart_needed(BASE, BASE.replace("listen = 80", "listen=80")) is False

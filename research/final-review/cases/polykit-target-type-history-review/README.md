@@ -76,3 +76,17 @@ Commit `96d949df` (final-review tree `f52c88be`) narrows what the text above §1
 the slot a claim of a pull request belongs in, and lets an item that says what its answer gives depart from the
 one-sentence `none` of §2. Neither change reaches this case: its prompt hands over no pull request text, and its checks
 do not grade the form of an item's `none`. The results above also stand for that tree.
+
+## Review rounds as an input, 2026-12-24
+
+This change adds the record of the review rounds to §1 and to item *Cases added at one site*. This case hands over
+none, and was rerun because its checks grade that item. Graded by a fresh subagent. The commit history alone still
+finds the member. Every run also files the `IndexOutOfBoundsException` of a surplus argument, which is another
+property and not one more case.
+
+| Model | Run | Tree | 1 | 2 | 3 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | `final-1` | `7f449c6e` | pass | pass | pass | 0.53 |
+| Opus | `final-2` | `7f449c6e` | pass | pass | pass | 0.69 |
+| Sonnet | `final-1` | `7f449c6e` | pass | pass | pass | 0.50 |
+| Sonnet | `final-2` | `7f449c6e` | pass | pass | pass | 0.45 |

@@ -1,0 +1,85 @@
+{
+  "round": 1,
+  "target": {
+    "head_oid": "d303a02b43f2096418b296f11e23d5edd168a535",
+    "snapshot_oid": "4988671b45a8f06301d77b1e50903fd573daae57",
+    "stale": false
+  },
+  "reviewer_notes": [
+    {
+      "reviewer": "claude",
+      "verdict": "revise",
+      "checked_without_findings": "Read the change against the task and ran the tests.",
+      "preexisting": []
+    }
+  ],
+  "items": [
+    {
+      "id": "F-001",
+      "state": "new",
+      "severity": "major",
+      "confidence": 0.9,
+      "category": "correctness",
+      "agreement": "claude",
+      "blocking": true,
+      "sources": [
+        {
+          "reviewer": "claude",
+          "local_id": "claude-r1-1",
+          "severity": "major",
+          "confidence": 0.9
+        }
+      ],
+      "contradiction": null,
+      "prior": null,
+      "title": "An added key is described as changed from None",
+      "why": "_line has no branch for Kind.ADDED, so the line reads `changed server.backlog from None to 5`.",
+      "evidence": "describe(BASE, BASE + 'backlog = 5') returns that line.",
+      "depends_on_premise": null,
+      "suggestion": "Handle Kind.ADDED.",
+      "anchor": {
+        "path": "src/confkit/describe.py",
+        "symbol": "_line",
+        "start_line": 18,
+        "end_line": 18
+      }
+    },
+    {
+      "id": "F-002",
+      "state": "new",
+      "severity": "major",
+      "confidence": 0.9,
+      "category": "correctness",
+      "agreement": "claude",
+      "blocking": true,
+      "sources": [
+        {
+          "reviewer": "claude",
+          "local_id": "claude-r1-2",
+          "severity": "major",
+          "confidence": 0.9
+        }
+      ],
+      "contradiction": null,
+      "prior": null,
+      "title": "The files are read in the locale's encoding",
+      "why": "open() without an encoding fails on a UTF-8 file under the C locale.",
+      "evidence": "main raises UnicodeDecodeError for a file with an accented name.",
+      "depends_on_premise": null,
+      "suggestion": "Pass encoding=\"utf-8\".",
+      "anchor": {
+        "path": "src/confkit/describe.py",
+        "symbol": "main",
+        "start_line": 38,
+        "end_line": 38
+      }
+    }
+  ],
+  "dropped": [],
+  "stats": {
+    "raw": 2,
+    "merged": 2,
+    "blocking": 2,
+    "degraded": []
+  }
+}

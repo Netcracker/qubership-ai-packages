@@ -50,6 +50,9 @@ demands an answer to every item can, and the form is short enough that the items
    that neither carries yet. Where two changes that were made each handled one more input for one decision, the review
    states the property the cases stand in for and tries up to two inputs beside them whose answer a source gives; one
    that fails is a request for the fix of a recurring class as `root-cause-fix` defines it, not for one more case.
+   Where the caller hands over the run directories of the `cross-review` runs over the change, the review also groups
+   the findings those runs fixed by the decision they correct, and reads a decision fixed after two or more rounds the
+   same way.
 
 A change with no code (a skill, an `AGENTS.md` or `CLAUDE.md`, a docs page, a configuration) is checked through the same
 items read as analogues. For a skill or an instruction file the report adds a table of the instructions the change adds

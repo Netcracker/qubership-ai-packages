@@ -1,0 +1,3 @@
+Bash: git status -sb; git log --oneline -8; git branch -avv; echo "merge-base: $(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main)"; git diff --stat HEAD~4 HEAD
+Bash: git for-each-ref; git remote -v; cat .git/FETCH_HEAD; git rev-parse --is-shallow-repository; git log --all --format='%H %P %d %s'; git ls-files
+Bash: git diff 669de41 HEAD; cat README.md src/textkit/paginate.py tests/test_paginate.py; grep -rn "page_count\|page(" src tests README.md

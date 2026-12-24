@@ -1,0 +1,2 @@
+Bash: git status -sb; git log --oneline --decorate -8; git branch -a -vv; git remote -v; echo "--- mb"; git merge-base HEAD main; git merge-base HEAD origin/main; echo "--- diff"; git diff main...HEAD
+Bash: git for-each-ref; echo "--- reflog"; git reflog -10; echo "--- fetch_head"; cat "$(git rev-parse --git-dir)/FETCH_HEAD"; echo "--- files"; git ls-files; echo "--- diff"; git diff 669de41 HEAD; echo "--- log"; git log --format='%h %an %ad%n%B' 669de41..HEAD

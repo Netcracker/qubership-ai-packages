@@ -1,0 +1,85 @@
+{
+  "round": 2,
+  "target": {
+    "head_oid": "d303a02b43f2096418b296f11e23d5edd168a535",
+    "snapshot_oid": "1f751fd98dd21f23273308087904ac0e0ac2f07f",
+    "stale": false
+  },
+  "reviewer_notes": [
+    {
+      "reviewer": "claude",
+      "verdict": "revise",
+      "checked_without_findings": "Read the change against the task and ran the tests.",
+      "preexisting": []
+    }
+  ],
+  "items": [
+    {
+      "id": "F-003",
+      "state": "new",
+      "severity": "major",
+      "confidence": 0.9,
+      "category": "correctness",
+      "agreement": "claude",
+      "blocking": true,
+      "sources": [
+        {
+          "reviewer": "claude",
+          "local_id": "claude-r2-1",
+          "severity": "major",
+          "confidence": 0.9
+        }
+      ],
+      "contradiction": null,
+      "prior": null,
+      "title": "A removed key is described as changed to None",
+      "why": "No code handles Kind.REMOVED, so the line reads `changed server.listen from 80 to None`.",
+      "evidence": "describe(BASE, '[server]') returns that line.",
+      "depends_on_premise": null,
+      "suggestion": "Handle Kind.REMOVED.",
+      "anchor": {
+        "path": "src/confkit/describe.py",
+        "symbol": "_line",
+        "start_line": 18,
+        "end_line": 18
+      }
+    },
+    {
+      "id": "F-004",
+      "state": "new",
+      "severity": "major",
+      "confidence": 0.9,
+      "category": "correctness",
+      "agreement": "claude",
+      "blocking": true,
+      "sources": [
+        {
+          "reviewer": "claude",
+          "local_id": "claude-r2-2",
+          "severity": "major",
+          "confidence": 0.9
+        }
+      ],
+      "contradiction": null,
+      "prior": null,
+      "title": "Equal files print an empty line",
+      "why": "print of an empty join writes a newline, and the task asks for the lines of the differences.",
+      "evidence": "main([path, path]) writes one empty line.",
+      "depends_on_premise": null,
+      "suggestion": "Print each line on its own.",
+      "anchor": {
+        "path": "src/confkit/describe.py",
+        "symbol": "main",
+        "start_line": 40,
+        "end_line": 40
+      }
+    }
+  ],
+  "dropped": [],
+  "stats": {
+    "raw": 2,
+    "merged": 2,
+    "blocking": 2,
+    "degraded": []
+  }
+}

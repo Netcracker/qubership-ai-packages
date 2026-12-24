@@ -1,0 +1,25 @@
+{
+  "round": 2,
+  "merged_digest": "sha256:b053c13919125549aadeba0945f41c3cadf552854b325f7894330d37e4cca900",
+  "decisions": [
+    {
+      "id": "F-003",
+      "kind": "fixed",
+      "fix_shape": "removes_cause",
+      "rationale": "_line returns `removed ...` for Kind.REMOVED, the last of the three kinds.",
+      "evidence": "src/confkit/describe.py: _line returns `removed ...` for Kind.REMOVED, the last of the three kinds; test_removed_key.",
+      "same_property": [
+        "F-001"
+      ],
+      "family": "which line each kind of difference gets"
+    },
+    {
+      "id": "F-004",
+      "kind": "fixed",
+      "fix_shape": "removes_cause",
+      "rationale": "main prints one line per difference.",
+      "evidence": "src/confkit/describe.py: main prints one line per difference; test_main_prints_nothing_and_returns_0_for_equal_files.",
+      "same_property": []
+    }
+  ]
+}

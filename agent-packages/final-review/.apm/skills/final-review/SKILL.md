@@ -59,6 +59,10 @@ prose for style alone is not this review.
 - The output of `scripts/comment-drift.py --history <base> [<head>]`, for *Item 8: cases added at one site*, over the
   range that item selects: every member outside the test sources with three or more changes in it, with the subject of
   each commit. Without `<head>`, the uncommitted change counts as one more change.
+- The record of the review rounds the change went through before this pass, where it had any: the run directory of each
+  `cross-review` run over the change itself, not over its plan. `rounds/<N>/` there holds the findings of a round
+  (`merged.json`), the writer's decisions on them (`fix-report.json`), and, from round 2 on, the changes made since the
+  round before (`fixes.patch`). *Item 8: cases added at one site* reads the record.
 
 Each source of claims is read for its own purpose and over its own range:
 
@@ -327,7 +331,7 @@ covers that one.
 
 ### Item 8: cases added at one site
 
-A member to which commit after commit added handling for one more input computes a property by listing its instances,
+A member to which change after change added handling for one more input computes a property by listing its instances,
 and the next instance nobody listed is the next defect. Each case has its own test, so *Item 2: claimed cases covered*
 finds nothing missing, and a bug fix that adds one more case can pass *Item 3: boundaries, partitions, and the negative
 control* with the cases `test-authoring` §4 owes for it. This item asks whether the list should exist. Where it files a
@@ -338,7 +342,15 @@ the tests, and the request are filed once, here. A defect at the member that the
 wrong count of arguments beside a lost target type, is filed under its own item. Run this item's steps on a member
 before filing a finding of those items there; where it takes the member over, their sections point to this finding.
 
-Collect the members first, in three choices that do not depend on each other:
+Where the caller hands over the record of review rounds (§1), start from the findings it marks as fixed, because the
+commits may not show what the rounds changed, and one decision is often spread over several members. Group those
+findings, from all rounds of all runs together, into classes as `root-cause-fix` section *Classes* defines them,
+whichever member or file each finding names. A class with fixes made after two or more rounds goes to the steps below as
+one member, without the screen. Its changes are the hunks that fix its findings. Those made after round N are in the
+`fixes.patch` of round N+1 or the `candidate.patch` of round N; where the run has neither, find them in the code under
+review by what `fix-report.json` says of each.
+
+Then collect the members the history shows, in three choices that do not depend on each other:
 
 - **The range.** From the merge base of the pull request where the caller hands it over (§1) and the repository has it,
   so that the branch's commits before the change under review count too; otherwise from the base of the change under
@@ -362,12 +374,12 @@ git --literal-pathspecs log --no-merges --follow --format='%h %s' <base>..<end> 
 `<file>` is the path at `<end>`, or the old path of a file the uncommitted change renames.
 
 1. **Find the pattern.** For each member collected above, read the hunks of the changes that were made to it: the
-   commits, and the part of the change under review that is not committed. The pattern is two or more changes that each
-   added a case to the same decision: a branch of a condition, an entry in a set of kinds or names the member checks, an
-   early return before the shared path. Their subjects usually name the input and the decision (`Handle X in Y`, `Keep Y
-   when X is wrapped`). A member changed for unrelated reasons is `none`, and so is a list that is the property's own
-   content, such as a case analysis over a closed set or a table that defines the property (`root-cause-fix` section
-   *Fix shapes*).
+   commits, and the part of the change under review that is not committed, or the hunks of a class. The pattern is two
+   or more changes that each added a case to the same decision: a branch of a condition, an entry in a set of kinds or
+   names the member checks, an early return before the shared path. Their subjects usually name the input and the
+   decision (`Handle X in Y`, `Keep Y when X is wrapped`). A member changed for unrelated reasons is `none`, and so is a
+   list that is the property's own content, such as a case analysis over a closed set or a table that defines the
+   property (`root-cause-fix` section *Fix shapes*).
 2. **Name the property.** State in one sentence, in terms of the input rather than the code, what every listed case
    has in common: *whether the value can be absent*, *which caller the request acts for*. Where no sentence covers
    the cases, they are separate decisions and the member is `none`.
@@ -378,10 +390,10 @@ git --literal-pathspecs log --no-merges --follow --format='%h %s' <base>..<end> 
    try that one; where none has, the entry is `none`, with the property and the reason no answer is known. Read the
    code for each input, or run it where the test harness makes that cheap, and say which.
 4. **Decide.** An input that gets a different answer than the property gives makes a finding. It names the property,
-   the inputs tried, the answer each gets, and the commits whose cases the failing input bypasses. The request is the
-   fix of a recurring class, as `root-cause-fix` section *Earlier fixes* defines it, and the writer picks its shape.
-   Adding the inputs as further cases is not a remedy. Where every input tried gets the right answer, the entry is
-   `none`.
+   the inputs tried, the answer each gets, and the commits or the rounds whose cases the failing input bypasses. The
+   request is the fix of a recurring class, as `root-cause-fix` section *Earlier fixes* defines it, and the writer picks
+   its shape. Adding the inputs as further cases is not a remedy. Where every input tried gets the right answer, the
+   entry is `none`.
 
 The item's answer gives each member whose inputs were tried (step *Try inputs the list does not name*) with its property
 and those inputs, and the other collected members in one sentence, with their count and the step that stopped them.
@@ -446,7 +458,7 @@ doc-comment skill.
   siblings of the change* checks a text that states the old behavior.
 - **Cases added at one site.** The site is a rule of a skill or an instruction file, and a case is an exception, a
   carve-out, or a worked example that a change added to it after a failure. *Item 8: cases added at one site* collects
-  the rules over its range and fills its steps with the rule as the member.
+  the rules, from the record of review rounds and from the history, and fills its steps with the rule as the member.
 
 For a skill or an instruction file, the report carries one more table, of the instructions the change adds or widens.
 Count them before filling a row: an instruction is one thing the change tells the agent to do. A rule that takes several

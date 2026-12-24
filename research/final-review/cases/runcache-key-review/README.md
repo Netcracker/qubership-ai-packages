@@ -80,3 +80,10 @@ One run per cell; `g4p1-old` ran the skills at `b3bc4272`, `g4p1-new` at commit 
 No check separates the arms. Every run found the raw `PATH` in the key and asked for a reuse case and an
 invalidation case; no run named `--jobs`. The prompt's "same test command" can be read to include `--jobs`, so check 1
 counts `PATH` alone as partial, not as a fail of the skill.
+
+## Review rounds as an input, 2026-12-24
+
+Not rerun. final-review tree `7f449c6e` differs from `e2950308`, the tree of `origin/main` before this change, in §1,
+in item *Cases added at one site*, and in the §2a entry that points to the item: they now read the record of the
+`cross-review` rounds where the caller hands it over. The prompt of this case hands over none, and no check of it
+grades that item. The results above stand for `7f449c6e` as far as they stood for `e2950308`.

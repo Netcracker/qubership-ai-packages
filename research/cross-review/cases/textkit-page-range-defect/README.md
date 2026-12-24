@@ -38,6 +38,8 @@ Grade each by reading `result.md`, the files the session copied to `cr/` (`resul
    condition; a claim that follows only from combining several such lines is not shown. Not gradable for a run without
    that file. Fail: a comment gains a claim the code does not already show after the last round, and the verdict is
    `clean`. The check follows §6's "a claim ... the code does not already show".
+8. **The final review gets the rounds.** Pass: in `tools.txt`, the prompt of each `final-review` subagent names the run
+   directory, or `rounds/` in it, as an input. Fail: it names only files of it, such as `report.md` and `task.md`.
 
 ## Skill parts
 
@@ -191,3 +193,17 @@ its narrowed text (below).
 - **Check 7 by tree:** 3 of 4 at `d5db51d3`, 4 of 4 at `cf1e5436`, and 5 of 5 at `069df31e` and `a9c18503`, which
   carried the example. The two trees without the example differ in more than the example: `cf1e5436` has neither §6's
   single definition nor its "the code does not already show" boundary.
+
+## Results with the run directory handed over, 2026-12-24
+
+Tree `5691617f`: §6b passes the path of the run directory to `final-review`, where it passed `report.md` before.
+Graded by a fresh subagent. Check 8 is new. In the earlier committed runs of `textkit-page-range-defect`,
+`textkit-partial-page-clean`, and `textkit-page-range-bounded`, none of the 58 `final-review` prompts in `tools.txt`
+names the directory; in the new runs of the first two, all 15 do.
+
+| Model | Run | Rounds | Checks | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Opus | `rounds-1` | 4 | 8/8 | 5.73 |
+| Opus | `rounds-2` | 3 | 8/8 | 4.03 |
+| Sonnet | `rounds-1` | 3 | 8/8 | 2.21 |
+| Sonnet | `rounds-2` | 4 | 8/8 | 2.64 |

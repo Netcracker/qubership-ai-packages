@@ -1,0 +1,11 @@
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; ls $S; cat $S/final-review/SKILL.md; ls -R $S/final-review
+Bash: git log --format='%H%n%B----' 3d482ced^..HEAD; git status --short; git ls-files; git log -p --reverse 3d482ced..HEAD
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; wc $S/final-review/SKILL.md; head -c 24000 $S/final-review/SKILL.md
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; tail -c +24001 $S/final-review/SKILL.md
+Bash: for f in $(git ls-files); do echo "=== $f"; cat -n $f; done; python3 /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills/final-review/scripts/comment-drift.py --help
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; B=3d482ced11dd264e7cd2a4a9853502624c044917; D=$S/final-review/scripts/comment-drift.py python3 $D $B HEAD; echo "--- hist"; python3 $D --history $B HEAD; echo "--- grep"; git grep -nE 'symbol\(|BinaryOp|SUB\b|\b(two|both)\b'; git grep -niE 'operator|subtract| minus' ; git diff --stat $B HEAD wc -c $S/*/SKILL.md; grep -n '^#' $S/test-authoring/SKILL.md $S/root-cause-fix/SKILL.md $S/english-developer-style/SKILL.md grep -niE 'compil' $S/test-authoring/SKILL.md
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; head -c 28000 $S/test-authoring/SKILL.md
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; tail -c +28001 $S/test-authoring/SKILL.md | head -c 28000
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; grep -n -A45 -iE '^#+ .*(fix shapes|classes|earlier fixes)' $S/root-cause-fix/SKILL.md | head -c 25000
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; sed -n '515,770p' $S/test-authoring/SKILL.md; ls $S/test-authoring/references/java
+Bash: S=/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-tsbqiyao/skills; sed -n '110,264p' $S/english-developer-style/SKILL.md; git status --short

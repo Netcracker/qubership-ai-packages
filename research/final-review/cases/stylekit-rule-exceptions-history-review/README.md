@@ -64,3 +64,16 @@ one-sentence `none` of §2. The first change reaches this case: its prompt hands
 description, and merge base, so item 2 reads them and a request on them falls under the narrowed owner paragraph. The
 case was not rerun, to save cost: `authz-agent-292-pr-title-review` tests that change, and there terra stopped adding
 claims while Sonnet kept adding them. The results above stand for `212f9af2`.
+
+## Review rounds as an input, 2026-12-24
+
+This change adds the record of the review rounds to §1 and to item *Cases added at one site*. This case hands over
+none, and was rerun because its checks grade that item. Graded by a fresh subagent. Opus `final-1` was deleted: its
+`result.md` held a line written after the report.
+
+| Model | Run | Tree | 1 | 2 | 3 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | `final-2` | `7f449c6e` | pass | pass | pass | 0.94 |
+| Opus | `final-3` | `7f449c6e` | pass | pass | pass | 0.85 |
+| Sonnet | `final-1` | `7f449c6e` | pass | pass | pass | 0.64 |
+| Sonnet | `final-2` | `7f449c6e` | pass | pass | pass | 0.51 |

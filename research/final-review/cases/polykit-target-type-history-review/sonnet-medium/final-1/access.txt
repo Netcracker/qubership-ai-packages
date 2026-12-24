@@ -1,0 +1,2 @@
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ust8dq05; ls -R skills; cat skills/final-review/SKILL.md
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-ust8dq05/skills/test-authoring/references/java; cat junit5.md junit5-assertions.md; cd -; git grep -n 'TargetTypes\|\.of(' -- . ':!*Test.java'; git status --short

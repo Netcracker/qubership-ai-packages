@@ -1,0 +1,40 @@
+diff --git a/src/confkit/describe.py b/src/confkit/describe.py
+index 747518d..d30ede2 100644
+--- a/src/confkit/describe.py
++++ b/src/confkit/describe.py
+@@ -34,6 +34,8 @@ def _line(name, old, new):
+     kind = _kind(old, new)
+     if kind is Kind.ADDED:
+         return f"added {label} = {new}"
++    if kind is Kind.REMOVED:
++        return f"removed {label} (was {old})"
+     return f"changed {label} from {old} to {new}"
+ 
+ 
+@@ -44,5 +46,6 @@ def main(paths):
+         with open(path, encoding="utf-8") as stream:
+             texts.append(stream.read())
+     lines = describe(*texts)
+-    print("\n".join(lines))
++    for line in lines:
++        print(line)
+     return 1 if lines else 0
+diff --git a/tests/test_describe.py b/tests/test_describe.py
+index 1fc6180..faa3aa9 100644
+--- a/tests/test_describe.py
++++ b/tests/test_describe.py
+@@ -21,3 +21,14 @@ def test_main_reads_utf_8_and_returns_1(tmp_path, capsys):
+     new.write_text("name = \u00e9\n", encoding="utf-8")
+     assert main([old, new]) == 1
+     assert capsys.readouterr().out == "changed name from a to \u00e9\n"
++
++
++def test_removed_key():
++    assert describe(BASE, "[server]\n") == ["removed server.listen (was 80)"]
++
++
++def test_main_prints_nothing_and_returns_0_for_equal_files(tmp_path, capsys):
++    path = tmp_path / "server.conf"
++    path.write_text(BASE, encoding="utf-8")
++    assert main([path, path]) == 0
++    assert capsys.readouterr().out == ""

@@ -179,3 +179,10 @@ Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at the group 4 branch (final-revi
 The check does not separate the arms at two runs each; `g4p3-new` (pass) ran an earlier tree.
 The new runs used a final-review tree whose item 7 still carried the remedy sentence the branch later reverted; item
 3, which this case reaches, is the same as at the branch head.
+
+## Review rounds as an input, 2026-12-24
+
+Not rerun. final-review tree `7f449c6e` differs from `e2950308`, the tree of `origin/main` before this change, in §1,
+in item *Cases added at one site*, and in the §2a entry that points to the item: they now read the record of the
+`cross-review` rounds where the caller hands it over. The prompt of this case hands over none, and no check of it
+grades that item. The results above stand for `7f449c6e` as far as they stood for `e2950308`.
