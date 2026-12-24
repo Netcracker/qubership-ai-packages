@@ -473,8 +473,9 @@ assumptions, say what would prompt review. Where the sources record a review con
 the condition as your proposal, and say nothing about agreement the sources do not record.
 
 - **Negative** keeps a checker from reporting an accepted cost as a defect. Where the decision changes an answer that
-  existing callers get, name the case and the test that shows it. Where it changes a default, a required setting, or
-  what the system trusts, a rule states what an existing installation gets on upgrade, and Negative cites it.
+  existing callers get, name the case and cite the rule that changes it; any test that confirms the behavior belongs in
+  **Confirmation** once it exists. Where it changes a default, a required setting, or what the system trusts, a rule
+  states what an existing installation gets on upgrade, and Negative cites it.
 
 - **Follow-ups** carries work outside the code the record governs that this change cannot do, such as the line an
   accepted record gains under **Related ADRs** once this one is accepted, or the exception or replacement that a rule in
