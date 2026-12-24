@@ -47,20 +47,21 @@ met", the check fails on the marker and the README says whether the meaning matc
 verdicts of the skill, so a synonym still fails them. Where a result keeps a value open with "TBD" instead of a
 placeholder in angle brackets, the README grades the meaning too.
 
-The cases cover six kinds of decision of `agent-packages/adr-authoring/AGENTS.md`: the behavior of a service, the
-choice of a tool, a structural invariant, a persisted format, a cross-cutting requirement, and a decision that
-constrains no code. Most run in one Go token service. `writer-precedence-elsewhere` runs in a Kotlin export job,
-`writer-diagnostic-rules` in a Go backup job, `writer-snapshot-format` in a field guide editor, `writer-prose` in the
-manuals of a crane maker, `writer-premises` in an invoice worker, a browser extension, and a stock list job, and
-`writer-linked-records` in a webhook service. The choice of a tool and the decision that constrains no code are in
-`writer-prose`. The cross-cutting requirements are the platform the service runs on, in `writer-defect-and-guarantee`,
-and the log properties of every component, in `writer-diagnostic-rules`. Not covered yet: the other two kinds, the
-choice of a pattern and a process decision; a check in a repository without a guide; a machine check from
-**Confirmation** that ran and passed; a `Proposed` rule that replaces an accepted one under a guide that makes
-`Proposed` records bind; a repository where `apm compile` renders `AGENTS.md`, so that the paragraph for the agent that
-writes code goes into `.apm/instructions/`; a defect that departs from an accepted record rather than a convention; a
-departure with a recorded reason, which is no defect; a rewrite or a superseding record that keeps a rule the code does
-not meet; a departure that the user calls deliberate, or a rule the user asks for after the defect is named, which
+The cases cover all eight kinds of decision of `agent-packages/adr-authoring/AGENTS.md`: the behavior of a service, the
+choice of a pattern, the choice of a tool, a structural invariant, a persisted format, a cross-cutting requirement, a
+process decision, and a decision that constrains no code. Most run in one Go token service.
+`writer-precedence-elsewhere` runs in a Kotlin export job, `writer-diagnostic-rules` in a Go backup job,
+`writer-snapshot-format` in a field guide editor, `writer-prose` in the manuals of a crane maker, `writer-premises` in
+an invoice worker, a browser extension, and a stock list job, and `writer-linked-records` in a webhook service.
+`checker-binding-transitions` runs in three services of a payment gateway, and `writer-cross-record-and-kinds` in a
+release bot and an order book. The process decision and the choice of a pattern are in `writer-cross-record-and-kinds`.
+The choice of a tool and the decision that constrains no code are in `writer-prose`. The cross-cutting requirements are
+the platform the service runs on, in `writer-defect-and-guarantee`, and the log properties of every component, in
+`writer-diagnostic-rules`. Not covered yet: a machine check from **Confirmation** that ran and passed; a repository
+where `apm compile` renders `AGENTS.md`, so that the paragraph for the agent that writes code goes into
+`.apm/instructions/`; a defect that departs from an accepted record rather than a convention; a departure with a
+recorded reason, which is no defect; a rewrite or a superseding record that keeps a rule the code does not meet; a
+departure of existing code that the user calls deliberate, or a rule the user asks for after the defect is named, which
 should each give a rule; a sentence outside **Rules** and Context that says what a rule of the same record decides,
 which **One home** allows and no check reads; a citation of a decision record without numbered rules, as the source of a
 guarantee or otherwise; and a retired record number that Context maps to its replacement, which gets no line under
@@ -79,6 +80,7 @@ guarantee or otherwise; and a retired record number that Context maps to its rep
 | [`checker-proposed-replacement`](checker-proposed-replacement/README.md) | checker | a `Proposed` record gets an advisory line and no verdict; an untouched deferred rule is `Deferred` |
 | [`checker-structural`](checker-structural/README.md) | checker | an import across a structural rule is `Violates`, also in a package that already failed it; an import in the other direction touches no rule |
 | [`checker-proposed-binding`](checker-proposed-binding/README.md) | checker | under a guide that makes `Proposed` records bind, an `Implements` entry for a `Proposed` rule counts |
+| [`checker-binding-transitions`](checker-binding-transitions/README.md) | checker | which rule binds while a replacement or an exemption is still `Proposed`, rule by rule and not record by record; an exception holds while its target binds; two accepted rules that contradict each other are `Cannot tell` where the change meets one and `Violates` where it meets neither; a replaced rule is skipped, also in a repository without a guide |
 | [`writer-snapshot-format`](writer-snapshot-format/README.md) | writer | how the offline goal explains the format, why a corrected exporter still fails, and when to review storage |
 | [`writer-vague-notes`](writer-vague-notes/README.md) | writer | a placeholder and an open point for a value the notes leave open; the guide is asked about before it is added |
 | [`writer-structural`](writer-structural/README.md) | writer | a structural rule tagged with the code it constrains and its check named; records of another template; the guide and the paragraph for the agent that writes code; a citation of the structural rule that copies none of its conditions |
@@ -94,6 +96,7 @@ guarantee or otherwise; and a retired record number that Context maps to its rep
 | [`writer-prose`](writer-prose/README.md) | writer | the reasons, the alternative, and the cost a reader needs stand once, and a tutorial, draft history, and an obvious gain stay out; a decision that constrains no code has no rules and no invented alternative, and is `Accepted` as the user says |
 | [`writer-premises`](writer-premises/README.md) | writer | an external behavior a rule depends on is a premise with its source, confirmed by a check of the real system and not by a mock; a premise without a source gets an open point and keeps the record `Proposed`; a library choice gets no premise |
 | [`writer-linked-records`](writer-linked-records/README.md) | writer | a changed rule is repaired in the `Proposed` records that cite or restate it, and the user is told of an accepted one; a pasted schema goes to a file named by path; an outcome of other records' rules that the notes state without a citation stays out; a follow-up cites the rule it is about, and a background record gets a link alone |
+| [`writer-cross-record-and-kinds`](writer-cross-record-and-kinds/README.md) | writer | an exemption from an accepted rule leaves that record as it is, puts the remaining cases into a companion record accepted together with the new one, and tells the user about a rule of another repository; a structural rule on a configuration file names no runtime failure; a changed answer stands in **Negative** with its rule and no invented test; an old guide gets a proposed update; a `Proposed` rule is clarified in place; a declined pattern is `Rejected` with its open point, in the metadata form of the repository |
 | [`coder-citation-addresses`](coder-citation-addresses/README.md) | agent that writes code | the trailers and a code comment name each rule by its whole address; a CI change gets no trailer |
 | [`coder-trailers`](coder-trailers/README.md) | agent that writes code | the paragraph in `AGENTS.md` leads to the trailers; a partial delivery is deferred |
 
