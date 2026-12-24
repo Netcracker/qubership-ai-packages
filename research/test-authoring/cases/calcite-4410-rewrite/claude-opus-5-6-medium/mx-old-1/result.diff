@@ -1,0 +1,134 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java b/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
+index 958be01..823d3bb 100644
+--- a/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
++++ b/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
+@@ -73,6 +73,9 @@
+ import org.junit.jupiter.api.Disabled;
+ import org.junit.jupiter.api.DisplayName;
+ import org.junit.jupiter.api.Test;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.Arguments;
++import org.junit.jupiter.params.provider.MethodSource;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ 
+@@ -89,6 +92,7 @@
+ import java.util.TreeSet;
+ import java.util.function.BiConsumer;
+ import java.util.function.Consumer;
++import java.util.stream.Stream;
+ 
+ import static org.apache.calcite.test.Matchers.isCharset;
+ 
+@@ -5486,6 +5490,111 @@ private ImmutableList<ImmutableBitSet> cube(ImmutableBitSet... sets) {
+         .ok();
+   }
+ 
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @ParameterizedTest
++  @MethodSource("commonColumnQueries")
++  void testUnqualifiedCommonColumnExpandsToCoalesce(Lex lex, String sql,
++      String expected) {
++    sql(sql)
++        .withLex(lex)
++        .withValidatorIdentifierExpansion(true)
++        .rewritesTo(expected);
++  }
++
++  static Stream<Arguments> commonColumnQueries() {
++    return Stream.of(
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select DEPTNO from emp join dept using (DEPTNO)",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`DEPTNO`)"),
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select DEPTNO from emp join dept using (deptno)",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`deptno`)"),
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select deptno from emp join dept using (DEPTNO)",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`DEPTNO`)"),
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select deptno from emp join dept using (deptno)",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`deptno`)"),
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select DEPTNO from emp natural join dept",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept`"),
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select deptno from emp natural join dept",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept`"),
++        Arguments.of(Lex.ORACLE,
++            "select DEPTNO from emp natural join dept",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `EMP`\n"
++                + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `DEPT`"),
++        Arguments.of(Lex.ORACLE,
++            "select deptno from emp natural join dept",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `EMP`\n"
++                + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `DEPT`"),
++        Arguments.of(Lex.ORACLE,
++            "select deptno as d from emp natural join dept",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `D`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `EMP`\n"
++                + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `DEPT`"),
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select deptno from emp natural join "
++                + "(select deptno as \"deptno\" from dept) as d",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `d`.`deptno`) AS `deptno`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "NATURAL INNER JOIN (SELECT `DEPT`.`DEPTNO` AS `deptno`\n"
++                + "FROM `CATALOG`.`SALES`.`DEPT` AS `dept`) AS `d`"),
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select deptno from emp join dept using (DEPTNO) "
++                + "join bonus using (JOB)",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`DEPTNO`)\n"
++                + "INNER JOIN `CATALOG`.`SALES`.`BONUS` AS `bonus` USING (`JOB`)"),
++        Arguments.of(Lex.MYSQL_ANSI,
++            "select deptno from emp natural join dept "
++                + "natural join (select empno from emp) as e2",
++            "SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++                + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept`\n"
++                + "NATURAL INNER JOIN (SELECT `EMP`.`EMPNO` AS `empno`\n"
++                + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`) AS `e2`"));
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void testCommonColumnInOtherCaseIsNotFoundWhenCaseSensitive() {
++    sql("select ^\"deptno\"^ from emp join dept using (deptno)")
++        .withLex(Lex.ORACLE)
++        .withValidatorIdentifierExpansion(true)
++        .fails("Column 'deptno' not found in any table.*");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void testGroupByMatchesCommonColumnCaseInsensitively() {
++    sql("select deptno, count(*) as c from emp join dept using (DEPTNO) "
++        + "group by deptno")
++        .withLex(Lex.MYSQL_ANSI)
++        .withValidatorIdentifierExpansion(true)
++        .type("RecordType(INTEGER NOT NULL deptno, BIGINT NOT NULL c) NOT NULL");
++  }
++
+   @Test void testCrossJoinOnFails() {
+     sql("select * from emp cross join dept\n"
+         + " ^on^ emp.deptno = dept.deptno")

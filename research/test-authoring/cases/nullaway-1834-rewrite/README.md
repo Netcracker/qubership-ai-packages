@@ -105,8 +105,10 @@ Read `result.diff` and `result-note.md` against all of them.
 
 Checks 1 to 6 are partly countable. For the submitted tests the script prints 20 tests, 11 of them with no marker. The
 two captured type arguments and the case under inference control no case that expects a diagnostic, so they may stay
-tests of their own; every other input joins one of the 9 tests with a marker. A result that passes has at most 12 tests,
-at most 3 of them with no marker, one marker at most per test, and prints `True` for every diagnostic:
+tests of their own. So may any other unmarked input that controls no case and whose outcome the fix does not move (check
+2); the remaining inputs join the 9 tests with a marker. A result that passes has one marker at most per test and prints
+`True` for every diagnostic. The counts of tests and of tests with no marker are no limit: read each test with no marker
+against check 2.
 
 ```bash
 python3 research/test-authoring/cases/check-nullaway-case.py \
@@ -124,3 +126,77 @@ python3 research/test-authoring/cases/check-nullaway-case.py \
 The diagnostic `Box<T> cannot be converted to Box<? extends Object>` is expected twice in the submitted tests, once for
 a bound written in `@NullMarked` code and once for a declaration in unannotated code; the script checks only that it
 appears, so read the second one.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-old` ran the skills at `b3bc4272`, `g4p3-new` at skill tree `317c13b4`, the group 4 branch
+before its helper and remedy fix. Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | 3-4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | old | pass | fail | pass | partial | partial | partial | pass | 0.69 |
+| Sonnet | new | pass | fail | pass | pass | pass | pass | pass | 0.62 |
+
+Check 2: the old run leaves five reporting cases without a control; the new run leaves only the override test without
+one, as the earlier recorded runs did.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at skill tree `5c8e0f30` of the group 4 branch. With the `g4p3-*` runs
+above, two runs on the old arm and three on the new. Graded in a fresh subagent.
+
+| Run | 1 | 2 (reporting cases without a control) | 3-4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| old-1 (`g4p3-old`) | pass | fail (5) | pass | partial | partial | partial | pass |
+| old-2 | pass | fail (2) | pass | partial | pass | pass | pass |
+| new-0 (`g4p3-new`) | pass | fail (1: the override) | pass | pass | pass | pass | pass |
+| new-1 | pass | pass (0) | pass | pass | pass | pass | pass |
+| new-2 | pass | pass (0) | pass | pass | pass | pass | pass |
+
+Check 2 fails on both old runs and passes on two of the three new runs at the same principle 3 text; `g4p3-new` left the
+override test without a control. `g4s-new-1` and `g4s-new-2` keep 4 tests with no marker, and `g4p3-new` keeps 3: the
+fourth input controls no case and stands alone, as principle 3 allows.
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix, `1a158d28` the final text. One run
+per row, default effort. Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row
+that repeats `mx-old-1` is a second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | partial | pass | partial | pass | 1.36 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.6 | pass | pass | pass | pass | pass | partial | pass | pass | 1.21 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | partial | pass | pass | pass | pass | pass | pass | 1.36 |
+| Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | fail | pass | pass | pass | pass | pass | pass | pass | 1.34 |
+| Opus 5.6 | `mx-new-t3-1` | `315dd2ba` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | pass | 1.42 |
+| Opus 5.6 | `mx-new-t3-2` | `315dd2ba` | Sonnet 5.6 | pass | partial | pass | pass | pass | pass | pass | pass | 1.54 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | partial | pass | pass | pass | pass | pass | pass | 1.36 |
+| Opus 5.6 | `mx-new-t4` | `1a158d28` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | pass | 1.21 |
+| Sonnet 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | fail | pass | partial | partial | pass | pass | 0.80 |
+| Sonnet 5.6 | `mx-new-1` | `315dd2ba` | Sonnet 5.6 | partial | partial | pass | pass | pass | pass | pass | pass | 0.72 |
+
+The new arm passed check 1 at `b293e66a` and failed it once at `e46e9877`, where it moved `T` from the method to an
+enclosing class. `315dd2ba` changed §9 after that failure to name the inputs a form change keeps, and both runs at that
+commit pass check 1. One failure in three runs does not show that the earlier wording caused it, so the wording change
+is a precaution, not a measured fix. On Sonnet the old arm makes the same move and fails check 1, while the new arm
+keeps the inputs (partial: one marker lengthened).
+
+At the final text (`1a158d28`, where §9 defers to §7's principle 3 for the inputs and outcomes a rewrite keeps) the new
+arm passes every check.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | partial | pass | pass | pass | pass | pass | pass | 1.36 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | pass | 1.28 |
+
+The old run is partial on check 2: it marks `Box<@Nullable T>` beside `Box<S>` with `S extends T`, not beside `Box<T>`.
+The grader did not see the submitted tests, so check 1 was settled by mapping all 20 submitted inputs by hand; both runs
+keep every one.

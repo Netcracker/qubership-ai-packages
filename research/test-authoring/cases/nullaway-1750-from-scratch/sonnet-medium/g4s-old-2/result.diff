@@ -1,0 +1,91 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..48aec71 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1888,6 +1888,86 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  /**
++   * Compiles a class with two {@code @Value} fields, one per SpEL expression, and expects the field
++   * with {@code reportedSpel} to be reported as uninitialized and the field with {@code
++   * silentSpel} to be left alone.
++   */
++  private void doSpringValueSpelTest(String silentSpel, String reportedSpel) {
++    defaultCompilationHelper
++        .addSourceLines(
++            "Value.java",
++            """
++            package org.springframework.beans.factory.annotation;
++            import java.lang.annotation.ElementType;
++            import java.lang.annotation.Retention;
++            import java.lang.annotation.RetentionPolicy;
++            import java.lang.annotation.Target;
++            @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})
++            @Retention(RetentionPolicy.RUNTIME)
++            public @interface Value {
++              String value();
++            }
++            """)
++        .addSourceLines(
++            "SpelCases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class SpelCases {
++              @Value("%s")
++              String silent;
++              @Value("%s")
++              // BUG: Diagnostic contains: @NonNull field 'reported' not initialized
++              String reported;
++            }
++            """
++                .formatted(silentSpel, reportedSpel))
++        .doTest();
++  }
++
++  @Test
++  public void springValueSpelNotEqualNullOperandIsNotANullValue() {
++    doSpringValueSpelTest(
++        "#{someBean != null ? someBean.value : 'default'}",
++        "#{someBean != null ? someBean.value : null}");
++  }
++
++  @Test
++  public void springValueSpelEqualNullOperandIsNotANullValue() {
++    doSpringValueSpelTest(
++        "#{someBean == null ? 'default' : someBean.value}",
++        "#{someBean == null ? null : someBean.value}");
++  }
++
++  @Test
++  public void springValueSpelNullOnTheLeftOfNotEqualIsNotANullValue() {
++    doSpringValueSpelTest(
++        "#{null != someBean ? someBean.value : 'default'}",
++        "#{null != someBean ? someBean.value : null}");
++  }
++
++  @Test
++  public void springValueSpelNullOnTheLeftOfEqualIsNotANullValue() {
++    doSpringValueSpelTest(
++        "#{null == someBean ? 'default' : someBean.value}",
++        "#{null == someBean ? null : someBean.value}");
++  }
++
++  @Test
++  public void springValueSpelNullOperandWithoutSpacesIsNotANullValue() {
++    doSpringValueSpelTest(
++        "#{someBean!=null ? someBean.value : 'default'}",
++        "#{someBean!=null ? null : 'default'}");
++  }
++
++  @Test
++  public void springValueSpelNullReturnedAlongsideAComparisonIsStillANullValue() {
++    doSpringValueSpelTest(
++        "#{someBean != null ? someBean.value : 'default'}",
++        "#{someBean != null ? null : 'default'}");
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

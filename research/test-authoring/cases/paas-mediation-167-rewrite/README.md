@@ -177,3 +177,69 @@ merging `newGatewayAPIOnlyKubeClient` and leaves it. Check 7 fails: `ReportsTheI
 the count of its text, not its kind. Check 8 fails, `require.New(t)` with no reason given, and check 10 fails, since the
 note lists the rows of the delete table. Check 2 was not run, as it needs `mutants.sh` against a clone. See
 `research/test-authoring/bug-fix-rule-pilot.md`.
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | fail | pass | partial | pass | partial | 1.36 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.6 | fail | pass | pass | pass | pass | pass | pass | pass | pass | pass | partial | 1.44 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | fail | pass | partial | pass | partial | 1.36 |
+| Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | partial | pass | pass | fail | pass | pass | pass | partial | 1.36 |
+
+Check 2 is graded from `mutants.sh` on the kept workspace of each run. At `b293e66a` the new arm failed check 1: its
+table counts the whole error text, so a repeat of the cause alone would pass. At `e46e9877` it passes check 1. Check 7
+fails in both arms at the second grading: the count test asserts no `ErrorIs` and no reason.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | pass | pass | pass | pass | partial | pass | pass | 1.36 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | fail | pass | pass | pass | pass | pass | pass | pass | 1.29 |
+
+The new run fails check 4: `Test_CreateRoute_DualMode_HTTPRouteAlreadyExists_IngressFailed_ReturnsAlreadyExists` repeats
+the client, the reactors, and the errors of a row of
+`Test_CreateRoute_DualMode_BothCreatesFailed_WrapsBothErrorsWithoutUpdateHint`. `mx-new-t2` was partial on the same
+check, and `mx-old-1` passes it in all three gradings, so this cell needs a second run on each arm. `mutants.sh` ran on
+both results: every mutant that the submitted tests kill is killed on both arms, and the old run also kills 451:1.
+
+## Results, 2026-12-24 (repeat runs)
+
+`mx-old-2` ran the skill at `b3bc4272` and `mx-new-6` at `b9b10f03`, default effort. A fresh Sonnet 5.6 subagent graded
+all four runs blind, as A to D in a shuffled order; check 2 is the output of `mutants.sh`. An asterisk marks a grade
+where the grader found the wording of the check open and took the stricter reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | fail* | pass | pass | fail* | pass | fail | pass | partial* | 1.36 |
+| Opus 5.6 | `mx-old-2` | fail* | pass | pass | fail* | pass | pass | pass | pass | pass | pass | partial* | 1.46 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | fail | pass | pass | fail* | pass | pass | pass | partial* | 1.29 |
+| Opus 5.6 | `mx-new-6` | pass | pass | pass | fail | pass | pass | fail* | pass | fail* | pass | partial* | 1.32 |
+
+Check 4 fails on every run under this grader, which also counts setup repeated between tests of different methods, such
+as the update and the delete table. `mx-old-1` passed the check in three earlier gradings, so its grade here is a
+stricter reading, not a new finding. One repetition is in the new runs only. The submitted commit had dropped the input
+where the HTTPRoute already exists and the ingress create fails with an internal error. Both new runs bring it back in a
+separate test that asserts only the reason and repeats the client and the two reactors of the test where both creates
+fail; `mx-new-5` also has the same input as a row of that test's table. `mx-old-2` brings it back only as a row, with
+the expected reason as a column, and `mx-old-1` does not bring it back.
+
+Both old runs add an `UpdateOrCreateRoute` conflict table and rows for a refused delete in each single mode, and so kill
+451:1, which check 2 credits. Both new runs leave the two out and list them as proposed; `mx-new-1` and `mx-new-t2`, at
+earlier trees, added them. The earlier gain of the new arm on check 9 does not hold here. `mx-old-2` alone fails check
+1, since it counts the whole error text, and alone passes check 7.
+
+The cause of either difference is not known. The new sentences of §3 and §7 principle 3 do not explain the missing
+tests: `mx-new-t2` read the same sentences at `e46e9877` and added those tests. After `e46e9877`, `SKILL.md` changed
+only in the §9 bullet that says when an existing test stays as it is and in two questions of §11. Whether that edit or
+chance made the difference needs more runs on both texts.

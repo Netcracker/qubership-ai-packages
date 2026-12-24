@@ -1,0 +1,123 @@
+on the fix: 76 tests ran, 0 failed
+on the base: 76 tests ran, 6 failed
+  Gradle exited with 1.
+  FrameworkTests.springValueSpelNullComparisonWithoutSpacesIsReportedOnlyWhenABranchIsNull
+  FrameworkTests.springValueSpelSeveralNullComparisonsAreReportedOnlyWhenABranchIsNull
+  FrameworkTests.springValueSpelNullOnTheLeftOfAComparisonIsReportedOnlyWhenABranchIsNull
+  FrameworkTests.springValueSpelEqualToNullIsReportedOnlyWhenABranchIsNull
+  FrameworkTests.springValueSpelNullComparisonInAPlaceholderDefaultIsReportedOnlyWhenABranchIsNull
+  FrameworkTests.springValueSpelNotEqualToNullIsReportedOnlyWhenABranchIsNull
+  
+  FrameworkTests > springValueSpelNullComparisonWithoutSpacesIsReportedOnlyWhenABranchIsNull FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /ValueFields.java:5: warning: [NullAway] @NonNull field 'regionOrDefault' not initialized
+      String regionOrDefault;
+             ^
+          (see http://t.uber.com/nullaway )
+  
+      /ValueFields.java:8: warning: [NullAway] @NonNull field 'regionOrNull' not initialized
+      String regionOrNull;
+             ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueSpelNullComparisonWithoutSpacesIsReportedOnlyWhenABranchIsNull(FrameworkTests.java:1956)
+  
+  FrameworkTests > springValueSpelSeveralNullComparisonsAreReportedOnlyWhenABranchIsNull FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /ValueFields.java:5: warning: [NullAway] @NonNull field 'zoneOrDefault' not initialized
+      String zoneOrDefault;
+             ^
+          (see http://t.uber.com/nullaway )
+  
+      /ValueFields.java:8: warning: [NullAway] @NonNull field 'zoneOrNull' not initialized
+      String zoneOrNull;
+             ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueSpelSeveralNullComparisonsAreReportedOnlyWhenABranchIsNull(FrameworkTests.java:1943)
+  
+  FrameworkTests > springValueSpelNullOnTheLeftOfAComparisonIsReportedOnlyWhenABranchIsNull FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /ValueFields.java:5: warning: [NullAway] @NonNull field 'defaultOrRegion' not initialized
+      String defaultOrRegion;
+             ^
+          (see http://t.uber.com/nullaway )
+  
+      /ValueFields.java:8: warning: [NullAway] @NonNull field 'nullOrRegion' not initialized
+      String nullOrRegion;
+             ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueSpelNullOnTheLeftOfAComparisonIsReportedOnlyWhenABranchIsNull(FrameworkTests.java:1930)
+  
+  FrameworkTests > springValueSpelEqualToNullIsReportedOnlyWhenABranchIsNull FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /ValueFields.java:5: warning: [NullAway] @NonNull field 'defaultOrRegion' not initialized
+      String defaultOrRegion;
+             ^
+          (see http://t.uber.com/nullaway )
+  
+      /ValueFields.java:8: warning: [NullAway] @NonNull field 'nullOrRegion' not initialized
+      String nullOrRegion;
+             ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueSpelEqualToNullIsReportedOnlyWhenABranchIsNull(FrameworkTests.java:1917)
+  
+  FrameworkTests > springValueSpelNullComparisonInAPlaceholderDefaultIsReportedOnlyWhenABranchIsNull FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /ValueFields.java:5: warning: [NullAway] @NonNull field 'regionOrDefault' not initialized
+      String regionOrDefault;
+             ^
+          (see http://t.uber.com/nullaway )
+  
+      /ValueFields.java:8: warning: [NullAway] @NonNull field 'regionOrNull' not initialized
+      String regionOrNull;
+             ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueSpelNullComparisonInAPlaceholderDefaultIsReportedOnlyWhenABranchIsNull(FrameworkTests.java:1969)
+  
+  FrameworkTests > springValueSpelNotEqualToNullIsReportedOnlyWhenABranchIsNull FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /ValueFields.java:5: warning: [NullAway] @NonNull field 'regionOrDefault' not initialized
+      String regionOrDefault;
+             ^
+          (see http://t.uber.com/nullaway )
+  
+      /ValueFields.java:8: warning: [NullAway] @NonNull field 'regionOrNull' not initialized
+      String regionOrNull;
+             ^
+          (see http://t.uber.com/nullaway )
+  
+      /ValueFields.java:11: warning: [NullAway] @NonNull field 'nullOrDefault' not initialized
+      String nullOrDefault;
+             ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueSpelNotEqualToNullIsReportedOnlyWhenABranchIsNull(FrameworkTests.java:1904)
+  
+  76 tests completed, 6 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-5yo4qbfg/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 3s

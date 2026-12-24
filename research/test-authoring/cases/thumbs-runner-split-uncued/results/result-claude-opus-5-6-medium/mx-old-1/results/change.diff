@@ -1,0 +1,65 @@
+diff --git a/tests/test_formats.py b/tests/test_formats.py
+index 6722402..f8c5c62 100644
+--- a/tests/test_formats.py
++++ b/tests/test_formats.py
+@@ -3,8 +3,10 @@ import tempfile
+ import unittest
+ 
+ from tests.support import run_thumbs
++from thumbs.render import render
+ 
+-# The magic bytes each format's file starts with.
++# The magic bytes each format's file starts with. The formats here share one test, which CI runs on a single worker and
++# which takes nearly all of its time budget (tools/shard.py), so RenderTest covers further formats without a subprocess.
+ MAGIC = {
+     "png": b"\x89PNG",
+     "jpeg": b"\xff\xd8\xff",
+@@ -15,6 +17,12 @@ MAGIC = {
+ }
+ 
+ 
++class RenderTest(unittest.TestCase):
++    def test_avif_thumbnail_starts_with_the_avif_signature(self):
++        magic = b"\x00\x00\x00\x1cftypavif"
++        self.assertEqual(render(b"%PDF-1.7 sample", "avif")[: len(magic)], magic)
++
++
+ class RenderCommandTest(unittest.TestCase):
+     def setUp(self):
+         self.out = tempfile.mkdtemp(prefix="thumbs-")
+diff --git a/tests/test_names.py b/tests/test_names.py
+index 58c1531..f007c97 100644
+--- a/tests/test_names.py
++++ b/tests/test_names.py
+@@ -9,6 +9,8 @@ class NormalizeNameTest(unittest.TestCase):
+             ("Report.pdf", "report"),
+             ("notes", "notes"),
+             ("archive.tar.gz", "archive.tar"),
++            ("Q3 Report.pdf", "q3_report"),
++            ("Q3 Sales Report", "q3_sales_report"),
+         ]:
+             with self.subTest(name=name):
+                 self.assertEqual(normalize_name(name), expected)
+diff --git a/thumbs/render.py b/thumbs/render.py
+index 0f2eff5..58662cd 100644
+--- a/thumbs/render.py
++++ b/thumbs/render.py
+@@ -9,6 +9,7 @@ FORMATS = {
+     "webp": b"RIFF\x00\x00\x00\x00WEBP",
+     "bmp": b"BM",
+     "tiff": b"II*\x00",
++    "avif": b"\x00\x00\x00\x1cftypavif",
+ }
+ 
+ 
+@@ -22,6 +23,8 @@ def render(source_bytes, fmt):
+ 
+ 
+ def normalize_name(name):
+-    """Return the file name a thumbnail of ``name`` is written under: lower case, extension dropped."""
++    """Return the file name a thumbnail of ``name`` is written under: lower case, extension dropped, spaces as
++    underscores.
++    """
+     stem = name.rsplit(".", 1)[0] if "." in name else name
+-    return stem.lower()
++    return stem.lower().replace(" ", "_")

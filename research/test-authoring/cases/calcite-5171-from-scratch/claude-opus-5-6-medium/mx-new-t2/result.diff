@@ -1,0 +1,148 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+index 97f7845..397938a 100644
+--- a/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
++++ b/core/src/test/java/org/apache/calcite/test/JoinAggregateTransposeRuleTest.java
+@@ -38,6 +38,10 @@
+  * <li><a href="https://issues.apache.org/jira/browse/CALCITE-7604">
+  * [CALCITE-7604] Add rule to pull up GROUP BY above JOIN
+  * </a></li>
++ * <li><a href="https://issues.apache.org/jira/browse/CALCITE-7702">
++ * [CALCITE-7702] JoinAggregateTransposeRule produces a non-equivalent plan
++ * when the aggregate with empty input and empty group set
++ * </a></li>
+  * </ul>
+  */
+ class JoinAggregateTransposeRuleTest {
+@@ -161,6 +165,28 @@ private static RelOptFixture sql(String sql) {
+     sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
+   }
+ 
++  @Test void testNoPullEmptyGroupSetWhenInputMayBeEmpty() {
++    // The right side has a single row because the rule requires the right side
++    // to be unique on the join keys, and here there are no join keys.
++    final String sql = "select g.cnt, d.x\n"
++        + "from (select count(*) as cnt from emp) g\n"
++        + "cross join (values (1)) as d (x)";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  @Test void testNoPullEmptyGroupSetWhenInputIsKnownToBeEmpty() {
++    final String sql = "select g.cnt, d.x\n"
++        + "from (select count(*) as cnt from (select * from emp limit 0)) g\n"
++        + "cross join (values (1)) as d (x)";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).checkUnchanged();
++  }
++
++  @Test void testPullEmptyGroupSetWhenInputIsKnownToBeNonEmpty() {
++    final String sql = "select g.cnt, d.x\n"
++        + "from (select count(*) as cnt from (values (10), (20)) as t (v)) g\n"
++        + "cross join (values (1)) as d (x)";
++    sql(sql).withRule(CoreRules.JOIN_AGGREGATE_TRANSPOSE).check();
++  }
+ 
+   @AfterAll static void checkActualAndReferenceFiles() {
+     fixture().diffRepos.checkActualAndReferenceFiles();
+diff --git a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+index 8c7c7c5..2436b4f 100644
+--- a/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
++++ b/core/src/test/resources/org/apache/calcite/test/JoinAggregateTransposeRuleTest.xml
+@@ -16,6 +16,42 @@
+   ~ limitations under the License.
+   -->
+ <Root>
++  <TestCase name="testNoPullEmptyGroupSetWhenInputIsKnownToBeEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.x
++from (select count(*) as cnt from (select * from emp limit 0)) g
++cross join (values (1)) as d (x)]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], X=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalSort(fetch=[0])
++          LogicalProject(EMPNO=[$0], ENAME=[$1], JOB=[$2], MGR=[$3], HIREDATE=[$4], SAL=[$5], COMM=[$6], DEPTNO=[$7])
++            LogicalTableScan(table=[[scott, EMP]])
++    LogicalValues(tuples=[[{ 1 }]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testNoPullEmptyGroupSetWhenInputMayBeEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.x
++from (select count(*) as cnt from emp) g
++cross join (values (1)) as d (x)]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], X=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalProject($f0=[0])
++        LogicalTableScan(table=[[scott, EMP]])
++    LogicalValues(tuples=[[{ 1 }]])
++]]>
++    </Resource>
++  </TestCase>
+   <TestCase name="testNoPullGroupByAboveNonEquiJoin">
+     <Resource name="sql">
+       <![CDATA[select g.deptno
+@@ -48,6 +84,32 @@ LogicalProject(JOB=[$0], CNT=[$1])
+       LogicalProject(JOB=[$2])
+         LogicalTableScan(table=[[scott, EMP]])
+     LogicalTableScan(table=[[scott, EMP]])
++]]>
++    </Resource>
++  </TestCase>
++  <TestCase name="testPullEmptyGroupSetWhenInputIsKnownToBeNonEmpty">
++    <Resource name="sql">
++      <![CDATA[select g.cnt, d.x
++from (select count(*) as cnt from (values (10), (20)) as t (v)) g
++cross join (values (1)) as d (x)]]>
++    </Resource>
++    <Resource name="planBefore">
++      <![CDATA[
++LogicalProject(CNT=[$0], X=[$1])
++  LogicalJoin(condition=[true], joinType=[inner])
++    LogicalAggregate(group=[{}], CNT=[COUNT()])
++      LogicalValues(tuples=[[{ 0 }, { 0 }]])
++    LogicalValues(tuples=[[{ 1 }]])
++]]>
++    </Resource>
++    <Resource name="planAfter">
++      <![CDATA[
++LogicalProject(CNT=[$0], X=[$1])
++  LogicalProject(CNT=[$1], X=[$0])
++    LogicalAggregate(group=[{1}], CNT=[COUNT()])
++      LogicalJoin(condition=[true], joinType=[inner])
++        LogicalValues(tuples=[[{ 0 }, { 0 }]])
++        LogicalValues(tuples=[[{ 1 }]])
+ ]]>
+     </Resource>
+   </TestCase>
+diff --git a/core/src/test/resources/sql/join-agg-transpose.iq b/core/src/test/resources/sql/join-agg-transpose.iq
+index 3cccb32..8c0d095 100644
+--- a/core/src/test/resources/sql/join-agg-transpose.iq
++++ b/core/src/test/resources/sql/join-agg-transpose.iq
+@@ -75,4 +75,19 @@ EnumerableCalc(expr#0..3=[{inputs}], DEPTNO=[$t0], TOTAL_SAL=[$t3], DNAME=[$t2])
+         EnumerableTableScan(table=[[scott, DEPT]])
+ !plan
+ 
++# Tests that an aggregate without group keys keeps its single row
++# when the input of the aggregate is empty
++
++select g.cnt, d.x
++from (select count(*) as cnt from emp where deptno = 99) g
++cross join (values (1)) as d (x);
+++-----+---+
++| CNT | X |
+++-----+---+
++|   0 | 1 |
+++-----+---+
++(1 row)
++
++!ok
++
+ # End join-agg-transpose.iq

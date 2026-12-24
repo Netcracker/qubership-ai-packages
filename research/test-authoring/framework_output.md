@@ -390,3 +390,69 @@ java.lang.AssertionError: host
 Expected: "b"
      but: was "a"
 ```
+
+## `go test` on a package that does not build, Go 1.27.3 (measured 2026-10-27)
+
+`go test ./...` on a module whose source refers to an undefined name, then on one whose test file imports a package no
+module provides, each followed by `echo "exit=$?"`. Tabs are shown as spaces:
+
+```text
+# example.com/m [example.com/m.test]
+./m.go:3:23: undefined: x
+FAIL    example.com/m [build failed]
+FAIL
+exit=1
+
+# example.com/m
+m_test.go:5:2: no required module provides package example.com/m/missing; to add it:
+    go get example.com/m/missing
+FAIL    example.com/m [setup failed]
+FAIL
+exit=1
+```
+
+Both exit 1, the code a failing test gets, so a mutation tool that reads only the exit code counts a mutant that does
+not compile as killed.
+
+## Python 3.14.7 (`unittest`, measured 2026-12-13)
+
+One `TestCase` per line below, run with `python3 -I probe.py` under `unittest.main(verbosity=2)`; the `-f` run is
+`python3 -m unittest -f -v probe.Probe.test_subtests`:
+
+```text
+self.assertEqual(ensure_bytes(-1), 0)                      AssertionError: -1 != 0
+self.assertTrue(ensure_bytes(-1) == 0)                     AssertionError: False is not true
+self.assertEqual(ensure_bytes(-1), 0, "ensure_bytes(-1)")  AssertionError: -1 != 0 : ensure_bytes(-1)
+  the same with longMessage = False on the class           AssertionError: ensure_bytes(-1)
+with self.assertRaises(ValueError): ensure_bytes(-1)       AssertionError: ValueError not raised
+with self.assertRaisesRegex(ValueError, "negative"):
+    raise ValueError("too small")                          AssertionError: "negative" does not match "too small"
+self.assertCountEqual([("r1", "A"), ("r1", "A")],
+                      [("r1", "A"), ("r2", "B")])          AssertionError: Element counts were not equal:
+                                                           First has 2, Second has 1:  ('r1', 'A')
+                                                           First has 0, Second has 1:  ('r2', 'B')
+self.assertCountEqual(["a", "a", "b"], ["b", "a", "a"])    ok
+self.assertEqual(list(range(200)), list(range(1, 201)))    Diff is 1530 characters long. Set self.maxDiff to None to see it.
+verbose progress line                                      test_assert_equal (__main__.Probe.test_assert_equal) ... FAIL
+two failing rows of one subTest loop                       FAIL: test_subtests (__main__.Probe.test_subtests) (case='minus one')
+                                                           FAIL: test_subtests (__main__.Probe.test_subtests) (case='minus two')
+                                                           Ran 9 tests ... FAILED (failures=9)   (9 methods: 7 others fail once, 1 passes)
+the same loop under -f                                     FAIL: test_subtests (probe.Probe.test_subtests) (case='minus one')
+                                                           Ran 1 test ... FAILED (failures=1)
+```
+
+A method with two failing subtests is one test in `Ran`, and two failures; under `-f` the first failing row ends it.
+
+## A `subTest` loop under pytest (measured 2026-12-23)
+
+On Python 3.14.7, one method of a `TestCase` loops over `"a"`, `"b"`, and `"c"` with
+`with self.subTest(s=s): self.assertEqual(s, "x")`:
+
+```text
+python3 -m unittest                 FAIL: test_rows (test_a.T.test_rows) (s='a') and the same for 'b' and 'c'; failures=3
+pytest 9.0.2                        SUBFAILED(s='a') test_a.py::T::test_rows and the same for 'b' and 'c'
+pytest 8.4.2 with pytest-subtests   (s='a') SUBFAIL test_a.py::T::test_rows  and the same for 'b' and 'c'
+pytest 8.4.2                        FAILED test_a.py::T::test_rows - AssertionError: 'a' != 'x'      1 failed
+```
+
+Without subtest support, pytest stops the method at the first failing block, and its report names no row.

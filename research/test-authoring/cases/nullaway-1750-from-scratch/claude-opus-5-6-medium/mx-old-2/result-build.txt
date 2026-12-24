@@ -1,0 +1,83 @@
+on the fix: 71 tests ran, 0 failed
+on the base: 71 tests ran, 1 failed
+  Gradle exited with 1.
+  FrameworkTests.springValueFieldIsReportedOnlyWhenNullCanBeTheResultOfItsSpel
+  
+  FrameworkTests > springValueFieldIsReportedOnlyWhenNullCanBeTheResultOfItsSpel FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Test.java:5: warning: [NullAway] @NonNull field 'notEqualToNull' not initialized
+        String notEqualToNull;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:7: warning: [NullAway] @NonNull field 'equalToNull' not initialized
+        String equalToNull;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:9: warning: [NullAway] @NonNull field 'nullNotEqualTo' not initialized
+        String nullNotEqualTo;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:11: warning: [NullAway] @NonNull field 'nullEqualTo' not initialized
+        String nullEqualTo;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:13: warning: [NullAway] @NonNull field 'comparisonWithoutSpaces' not initialized
+        String comparisonWithoutSpaces;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:15: warning: [NullAway] @NonNull field 'twoComparisons' not initialized
+        String twoComparisons;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:17: warning: [NullAway] @NonNull field 'comparisonInPlaceholderDefault' not initialized
+        String comparisonInPlaceholderDefault;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:20: warning: [NullAway] @NonNull field 'nullAfterNotEqualToNull' not initialized
+        String nullAfterNotEqualToNull;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:23: warning: [NullAway] @NonNull field 'nullAfterEqualToNull' not initialized
+        String nullAfterEqualToNull;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:26: warning: [NullAway] @NonNull field 'nullAfterNullNotEqualTo' not initialized
+        String nullAfterNullNotEqualTo;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:29: warning: [NullAway] @NonNull field 'nullAfterNullEqualTo' not initialized
+        String nullAfterNullEqualTo;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:32: warning: [NullAway] @NonNull field 'nullInPlaceholderDefault' not initialized
+        String nullInPlaceholderDefault;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueFieldIsReportedOnlyWhenNullCanBeTheResultOfItsSpel(FrameworkTests.java:1931)
+  
+  71 tests completed, 1 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-qoz12lwp/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 11s

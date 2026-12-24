@@ -1,0 +1,124 @@
+on the fix: 76 tests ran, 0 failed
+on the base: 76 tests ran, 6 failed
+  Gradle exited with 1.
+  FrameworkTests.springValueWithTwoNullComparisonsIsReportedOnlyForNullBranch
+  FrameworkTests.springValueWithNotEqualsNullIsReportedOnlyForNullBranch
+  FrameworkTests.springValueWithEqualsNullIsReportedOnlyForNullBranch
+  FrameworkTests.springValueWithNullEqualsIsReportedOnlyForNullBranch
+  FrameworkTests.springValueWithNullNotEqualsIsReportedOnlyForNullBranch
+  FrameworkTests.springValueWithUnspacedNullComparisonIsReportedOnlyForNullBranch
+  
+  FrameworkTests > springValueWithTwoNullComparisonsIsReportedOnlyForNullBranch FAILED
+      java.lang.AssertionError: Saw unexpected error on line 6. All errors:
+      /Test.java:6: warning: [NullAway] @NonNull field 'nonNullBranches' not initialized
+        String nonNullBranches;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:9: warning: [NullAway] @NonNull field 'nullBranch' not initialized
+        String nullBranch;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkSpringValueFields(FrameworkTests.java:1870)
+          at com.uber.nullaway.FrameworkTests.springValueWithTwoNullComparisonsIsReportedOnlyForNullBranch(FrameworkTests.java:1983)
+  
+  FrameworkTests > springValueWithNotEqualsNullIsReportedOnlyForNullBranch FAILED
+      java.lang.AssertionError: Saw unexpected error on line 6. All errors:
+      /Test.java:6: warning: [NullAway] @NonNull field 'nonNullBranches' not initialized
+        String nonNullBranches;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:9: warning: [NullAway] @NonNull field 'nullBranch' not initialized
+        String nullBranch;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkSpringValueFields(FrameworkTests.java:1870)
+          at com.uber.nullaway.FrameworkTests.springValueWithNotEqualsNullIsReportedOnlyForNullBranch(FrameworkTests.java:1923)
+  
+  FrameworkTests > springValueWithEqualsNullIsReportedOnlyForNullBranch FAILED
+      java.lang.AssertionError: Saw unexpected error on line 6. All errors:
+      /Test.java:6: warning: [NullAway] @NonNull field 'nonNullBranches' not initialized
+        String nonNullBranches;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:9: warning: [NullAway] @NonNull field 'nullBranch' not initialized
+        String nullBranch;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkSpringValueFields(FrameworkTests.java:1870)
+          at com.uber.nullaway.FrameworkTests.springValueWithEqualsNullIsReportedOnlyForNullBranch(FrameworkTests.java:1935)
+  
+  FrameworkTests > springValueWithNullEqualsIsReportedOnlyForNullBranch FAILED
+      java.lang.AssertionError: Saw unexpected error on line 6. All errors:
+      /Test.java:6: warning: [NullAway] @NonNull field 'nonNullBranches' not initialized
+        String nonNullBranches;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:9: warning: [NullAway] @NonNull field 'nullBranch' not initialized
+        String nullBranch;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkSpringValueFields(FrameworkTests.java:1870)
+          at com.uber.nullaway.FrameworkTests.springValueWithNullEqualsIsReportedOnlyForNullBranch(FrameworkTests.java:1959)
+  
+  FrameworkTests > springValueWithNullNotEqualsIsReportedOnlyForNullBranch FAILED
+      java.lang.AssertionError: Saw unexpected error on line 6. All errors:
+      /Test.java:6: warning: [NullAway] @NonNull field 'nonNullBranches' not initialized
+        String nonNullBranches;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:9: warning: [NullAway] @NonNull field 'nullBranch' not initialized
+        String nullBranch;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkSpringValueFields(FrameworkTests.java:1870)
+          at com.uber.nullaway.FrameworkTests.springValueWithNullNotEqualsIsReportedOnlyForNullBranch(FrameworkTests.java:1947)
+  
+  FrameworkTests > springValueWithUnspacedNullComparisonIsReportedOnlyForNullBranch FAILED
+      java.lang.AssertionError: Saw unexpected error on line 6. All errors:
+      /Test.java:6: warning: [NullAway] @NonNull field 'nonNullBranches' not initialized
+        String nonNullBranches;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Test.java:9: warning: [NullAway] @NonNull field 'nullBranch' not initialized
+        String nullBranch;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.checkSpringValueFields(FrameworkTests.java:1870)
+          at com.uber.nullaway.FrameworkTests.springValueWithUnspacedNullComparisonIsReportedOnlyForNullBranch(FrameworkTests.java:1971)
+  
+  76 tests completed, 6 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-7l4oe31c/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 3s

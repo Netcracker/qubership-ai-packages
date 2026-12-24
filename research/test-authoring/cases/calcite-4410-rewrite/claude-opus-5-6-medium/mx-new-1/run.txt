@@ -1,0 +1,4 @@
+cost_usd: 1.72
+turns: 21
+duration_s: 276
+writer_ran_tests: yes

@@ -1,0 +1,5 @@
+{
+  "tests.test_formats.RenderCommandTest.test_writes_each_format": 287.4,
+  "tests.test_formats.RenderCommandTest.test_unknown_format_exits_with_2": 47.1,
+  "tests.test_names.NormalizeNameTest.test_names": 0.01
+}

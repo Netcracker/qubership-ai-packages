@@ -1,0 +1,6 @@
+model: claude-sonnet-5-6
+cost_usd: 0.27
+turns: 7
+duration_s: 38
+skills_loaded: test-authoring
+session_paths_rewritten: 0

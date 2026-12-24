@@ -1,0 +1,116 @@
+diff --git a/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java b/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
+index 958be01..e7cde3f 100644
+--- a/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
++++ b/core/src/test/java/org/apache/calcite/test/SqlValidatorTest.java
+@@ -5486,6 +5486,111 @@ private ImmutableList<ImmutableBitSet> cube(ImmutableBitSet... sets) {
+         .ok();
+   }
+ 
++  /** Returns a fixture that keeps the case of the identifiers in {@code sql},
++   * matches them ignoring case, and expands them. */
++  private SqlValidatorFixture ignoringCase(String sql) {
++    return sql(sql)
++        .withCaseSensitive(false)
++        .withValidatorIdentifierExpansion(true)
++        .withQuotedCasing(Casing.UNCHANGED)
++        .withUnquotedCasing(Casing.UNCHANGED);
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void testLowerColumnIsCoalescedByUpperUsingIgnoringCase() {
++    ignoringCase("select deptno from emp join dept using (DEPTNO)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`DEPTNO`)");
++  }
++
++  @Test void testUpperColumnIsCoalescedByLowerUsingIgnoringCase() {
++    ignoringCase("select DEPTNO from emp join dept using (deptno)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`deptno`)");
++  }
++
++  @Test void testLowerColumnIsCoalescedByLowerUsingIgnoringCase() {
++    ignoringCase("select deptno from emp join dept using (deptno)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`deptno`)");
++  }
++
++  @Test void testUpperColumnIsCoalescedByUpperUsingIgnoringCase() {
++    ignoringCase("select DEPTNO from emp join dept using (DEPTNO)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`DEPTNO`)");
++  }
++
++  @Test void testLowerColumnIsNotMatchedByUpperUsingWhenCaseSensitive() {
++    sql("select ^\"deptno\"^ from emp join dept using (DEPTNO)")
++        .withCaseSensitive(true)
++        .withValidatorIdentifierExpansion(true)
++        .fails("Column 'deptno' not found in any table.*");
++  }
++
++  @Test void testAliasedUsingColumnKeepsOnlyItsAliasIgnoringCase() {
++    ignoringCase("select deptno as d from emp join dept using (deptno)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `d`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`deptno`)");
++  }
++
++  @Test void testUsingColumnOfNestedJoinIsCoalescedIgnoringCase() {
++    ignoringCase("select job from emp join bonus using (JOB) join dept using (DEPTNO)")
++        .rewritesTo("SELECT COALESCE(`EMP`.`JOB`, `BONUS`.`JOB`) AS `job`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`BONUS` AS `bonus` USING (`JOB`)\n"
++            + "INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept` USING (`DEPTNO`)");
++  }
++
++  /** Test case for
++   * <a href="https://issues.apache.org/jira/browse/CALCITE-7051">[CALCITE-7051]
++   * JOIN with USING does not match the appropriate columns when caseSensitive is false</a>. */
++  @Test void testLowerColumnOfNaturalJoinIsCoalescedIgnoringCase() {
++    ignoringCase("select deptno from emp natural join dept")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `deptno`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept`");
++  }
++
++  @Test void testUpperColumnOfNaturalJoinIsCoalescedIgnoringCase() {
++    ignoringCase("select DEPTNO from emp natural join dept")
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `emp`\n"
++            + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `dept`");
++  }
++
++  @Test void testUpperColumnOfNaturalJoinIsCoalescedWhenCaseSensitive() {
++    sql("select DEPTNO from emp natural join dept")
++        .withCaseSensitive(true)
++        .withValidatorIdentifierExpansion(true)
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `EMP`\n"
++            + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `DEPT`");
++  }
++
++  @Test void testUnquotedLowerColumnOfNaturalJoinIsCoalescedWhenCaseSensitive() {
++    sql("select deptno from emp natural join dept")
++        .withCaseSensitive(true)
++        .withValidatorIdentifierExpansion(true)
++        .rewritesTo("SELECT COALESCE(`EMP`.`DEPTNO`, `DEPT`.`DEPTNO`) AS `DEPTNO`\n"
++            + "FROM `CATALOG`.`SALES`.`EMP` AS `EMP`\n"
++            + "NATURAL INNER JOIN `CATALOG`.`SALES`.`DEPT` AS `DEPT`");
++  }
++
++  @Test void testQuotedLowerColumnOfNaturalJoinIsNotMatchedWhenCaseSensitive() {
++    sql("select ^\"deptno\"^ from emp natural join dept")
++        .withCaseSensitive(true)
++        .withValidatorIdentifierExpansion(true)
++        .fails("Column 'deptno' not found in any table.*");
++  }
++
+   @Test void testCrossJoinOnFails() {
+     sql("select * from emp cross join dept\n"
+         + " ^on^ emp.deptno = dept.deptno")

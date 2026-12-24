@@ -1,6 +1,14 @@
 {
   "exclusions": [
     {
+      "t-hash": "11a8831557b59e6e314ef817f1114798f16058799aa282cf5c7537cd2553f09e",
+      "f-hash": "16bcec57fddeaccdd510e7639ce01099f7eda7baa15911ac1c6ea71244fc7f55"
+    },
+    {
+      "t-hash": "60b9b4660b5faea066d33d88791a99c9dcabbfd1ebfda1000615c8052e5667a2",
+      "f-hash": "16bcec57fddeaccdd510e7639ce01099f7eda7baa15911ac1c6ea71244fc7f55"
+    },
+    {
       "t-hash": "02bc067b07a8198954a4d15eee6db48d423923d7bbc824f8650e205a0c2ee674",
       "f-hash": "232c3eee366f42a39dde91bd3c8460546ee6647bcfa62cc182a6bf6293f1ca44"
     },

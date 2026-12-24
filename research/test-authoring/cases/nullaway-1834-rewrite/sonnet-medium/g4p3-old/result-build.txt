@@ -1,0 +1,27 @@
+on the fix: 62 tests ran, 0 failed
+on the base: 62 tests ran, 11 failed
+  Gradle exited with 1.
+  WildcardTests.aTypeVariableThatMayBeNullFailsAWildcardBoundedByANonNullAnnotatedVariable
+  WildcardTests.aTypeVariableWhoseBoundAdmitsNullMeetsANullableWildcardRequirement
+  WildcardTests.aTypeVariableBoundedByAnotherWhoseBoundAdmitsNullFailsANonNullWildcardRequirement
+  WildcardTests.aTypeVariableMeetsAWildcardBoundedByThatSameTypeVariableUnderInference
+  WildcardTests.aTypeVariableMeetsAWildcardBoundedByANonNullVariableOnlyWhenItAdmitsNoNull
+  WildcardTests.aNonNullWrittenOnATypeVariableUseOverridesABoundThatAdmitsNull
+  WildcardTests.aTypeVariableFailsANonNullWildcardRequirementOnlyWhenItsDeclaredBoundAdmitsNull
+  WildcardTests.anOverrideThatWidensANonNullProjectionInItsReturnTypeIsReported
+  WildcardTests.aTypeVariableWhoseBoundAdmitsNullMeetsAnUnboundedWildcardRequirement
+  WildcardTests.aWildcardActualBoundedByATypeVariableThatAdmitsNullFailsANonNullWildcardRequirement
+  WildcardTests.aTypeVariableDeclaredInUnannotatedCodeFailsANonNullWildcardRequirement
+  
+  62 tests completed, 11 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-o0d0t7c_/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 5s

@@ -445,3 +445,17 @@ The later fixes of the same day, which the tree above also includes, narrow what
 `change-description-authoring` to the slot a claim of a pull request belongs in, let an item that says what its answer
 gives depart from the one-sentence `none` of §2, and reword two sentences of §2a. None of them changes a rule that this
 case's checks grade.
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | 2.20 |
+| Opus 5.6 | `mx-new-1` | `315dd2ba` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | 2.54 |
+
+Both arms pass every check. final-review is the same in both arms; only the `test-authoring` text it loads differs.

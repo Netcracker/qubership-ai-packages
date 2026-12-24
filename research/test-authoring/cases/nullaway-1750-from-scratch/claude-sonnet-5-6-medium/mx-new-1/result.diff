@@ -1,0 +1,122 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..60afdb4 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1826,23 +1826,27 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  /**
++   * Adds a source stub for Spring's {@code @Value} annotation.
++   *
++   * @param helper the test helper to add the stub to
++   * @return the test helper, for chaining
++   */
++  private static CompilationTestHelper addSpringValueAnnotationStub(CompilationTestHelper helper) {
++    return helper.addSourceLines(
++        "Value.java",
++        "package org.springframework.beans.factory.annotation;",
++        ANNOTATION_IMPORTS,
++        "@Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})",
++        RETENTION_RUNTIME,
++        "public @interface Value {",
++        "  String value();",
++        "}");
++  }
++
+   @Test
+   public void springValueFieldTest() {
+-    defaultCompilationHelper
+-        .addSourceLines(
+-            "Value.java",
+-            """
+-            package org.springframework.beans.factory.annotation;
+-            import java.lang.annotation.ElementType;
+-            import java.lang.annotation.Retention;
+-            import java.lang.annotation.RetentionPolicy;
+-            import java.lang.annotation.Target;
+-            @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})
+-            @Retention(RetentionPolicy.RUNTIME)
+-            public @interface Value {
+-              String value();
+-            }
+-            """)
++    addSpringValueAnnotationStub(defaultCompilationHelper)
+         .addSourceLines(
+             "NegativeCases.java",
+             """
+@@ -1888,6 +1892,74 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  /**
++   * Checks that a {@code @Value} field is not reported as uninitialized for one expression and is
++   * reported for another.
++   *
++   * @param nonNullValue an annotation value that cannot evaluate to {@code null}
++   * @param nullableValue an annotation value that can evaluate to {@code null}
++   */
++  private void assertOnlySecondSpringValueIsReported(String nonNullValue, String nullableValue) {
++    addSpringValueAnnotationStub(defaultCompilationHelper)
++        .addSourceLines(
++            "TestCase.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class TestCase {
++              @Value("%s")
++              String nonNullField;
++              @Value("%s")
++              // BUG: Diagnostic contains: @NonNull field 'nullableField' not initialized
++              String nullableField;
++            }
++            """
++                .formatted(nonNullValue, nullableValue))
++        .doTest();
++  }
++
++  @Test
++  public void springValueNotEqualToNullIsNotANullResult() {
++    assertOnlySecondSpringValueIsReported(
++        "#{someBean != null ? someBean.value : 'default'}",
++        "#{someBean != null ? someBean.value : null}");
++  }
++
++  @Test
++  public void springValueEqualToNullIsNotANullResult() {
++    assertOnlySecondSpringValueIsReported(
++        "#{someBean == null ? 'default' : someBean.value}",
++        "#{someBean == null ? null : someBean.value}");
++  }
++
++  @Test
++  public void springValueNullNotEqualToOperandIsNotANullResult() {
++    assertOnlySecondSpringValueIsReported(
++        "#{null != someBean ? someBean.value : 'default'}",
++        "#{null != someBean ? someBean.value : null}");
++  }
++
++  @Test
++  public void springValueNullEqualToOperandIsNotANullResult() {
++    assertOnlySecondSpringValueIsReported(
++        "#{null == someBean ? 'default' : someBean.value}",
++        "#{null == someBean ? null : someBean.value}");
++  }
++
++  @Test
++  public void springValueUnspacedComparisonWithNullIsNotANullResult() {
++    assertOnlySecondSpringValueIsReported(
++        "#{someBean!=null && null!=someBean.value ? someBean.value : 'default'}",
++        "#{someBean!=null && null!=someBean.value ? someBean.value : null}");
++  }
++
++  @Test
++  public void springValueComparisonWithNullInPlaceholderDefaultIsNotANullResult() {
++    assertOnlySecondSpringValueIsReported(
++        "${app.name:#{someBean != null ? someBean.value : 'default'}}",
++        "${app.name:#{someBean != null ? someBean.value : null}}");
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

@@ -1,0 +1,36 @@
+on the fix (build.sh exited with 0):
+  194 tests ran, 0 failed
+on the base (build.sh exited with 1):
+  194 tests ran, 32 failed
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[exact: missing label]
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[superset: missing label]
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[subset: extra label]
+    test_validate.test_package_validate_with_schema_issue_348
+    test_validate_schema.test_resource_validate_schema_extra_headers_and_cells
+    test_validate_schema.test_resource_validate_less_actual_fields_with_required_constraint_issue_950
+    test_validate_schema.test_resource_validate_fields_match_extra_label[exact-expected0]
+    test_validate_schema.test_resource_validate_fields_match_missing_field[exact-expected0]
+    test_validate_schema.test_resource_validate_exact_reports_only_rows_irregular_to_the_header[extra label]
+    test_validate_schema.test_resource_validate_exact_reports_only_rows_irregular_to_the_header[missing label]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_on_fields_with_a_label[exact-header_errors0]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_on_fields_with_a_label[equal-header_errors1]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_on_fields_with_a_label[subset-header_errors2]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_on_fields_with_a_label[superset-header_errors3]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_on_fields_with_a_label[partial-header_errors4]
+    test_validate_schema.test_resource_validate_primary_key_is_checked_only_when_all_its_fields_have_labels[no key field]
+    test_validate_schema.test_resource_validate_primary_key_is_checked_only_when_all_its_fields_have_labels[part of the key]
+    test_validate_schema.test_resource_validate_primary_key_is_checked_only_when_all_its_fields_have_labels[whole key]
+    test_validate_schema.test_resource_validate_foreign_key_is_checked_only_when_all_its_fields_have_labels[exact: no key field]
+    test_validate_schema.test_resource_validate_foreign_key_is_checked_only_when_all_its_fields_have_labels[exact: part of the key]
+    test_validate_schema.test_resource_validate_foreign_key_is_checked_only_when_all_its_fields_have_labels[exact: whole key]
+    test_validate_schema.test_resource_validate_foreign_key_is_checked_only_when_all_its_fields_have_labels[superset: no key field]
+    test_validate_schema.test_resource_fields_match_exact_reads_the_column_of_an_extra_label[new name]
+    test_validate_schema.test_resource_fields_match_exact_reads_the_column_of_an_extra_label[name of a declared field]
+    test_validate_schema.test_resource_fields_match_without_a_header_reads_cells_in_schema_order[equal]
+    test_validate_schema.test_resource_fields_match_without_a_header_reads_cells_in_schema_order[subset]
+    test_validate_schema.test_resource_fields_match_without_a_header_reads_cells_in_schema_order[superset]
+    test_validate_schema.test_resource_fields_match_without_a_header_reads_cells_in_schema_order[partial]
+    test_header.test_get_expected_fields[exact: extra labels get a default any-typed field]
+    test_header.test_get_expected_fields[exact: extra labels repeating a used name get a numeric suffix]
+    test_header.test_get_expected_fields[exact: fields beyond the labels are dropped]
+    test_header.test_get_expected_fields_default_field_is_any_typed[exact]

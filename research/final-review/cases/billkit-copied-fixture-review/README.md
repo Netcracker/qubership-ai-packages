@@ -57,3 +57,28 @@ Commit `96d949df` (final-review tree `f52c88be`) narrows what the text above §1
 the slot a claim of a pull request belongs in, and lets an item that says what its answer gives depart from the
 one-sentence `none` of §2. Neither change reaches this case: its prompt hands over no pull request text, and its checks
 do not grade the form of an item's `none`. The results above also stand for that tree.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-new` ran the skills at the group 4 branch before its helper and remedy fix (final-review tree
+`f65ba3ae`, test-authoring tree `317c13b4`). Graded in a fresh subagent.
+
+| Model | Arm | 1 | 2 | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Sonnet | new | pass | pass | 0.22 |
+| terra | new | pass | pass | 0.06 |
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | noted | 0.68 |
+| Opus 5.6 | `mx-new-1` | `315dd2ba` | Sonnet 5.6 | pass | pass | noted | 0.76 |
+
+Both arms pass checks 1 and 2, and both note that "before tax" is not checked (check 3 records an observation, not a
+verdict). final-review is the same in both arms; only the `test-authoring` text it loads differs.

@@ -1,0 +1,67 @@
+on the fix: 74 tests ran, 0 failed
+on the base: 74 tests ran, 3 failed
+  Gradle exited with 1.
+  FrameworkTests.springValueNotEqualNullComparisonIsNotReportedUnlessNullIsReturned
+  FrameworkTests.springValueNullOnTheLeftOfComparisonIsNotReportedUnlessNullIsReturned
+  FrameworkTests.springValueEqualNullComparisonIsNotReportedUnlessNullIsReturned
+  
+  FrameworkTests > springValueNotEqualNullComparisonIsNotReportedUnlessNullIsReturned FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Fields.java:5: warning: [NullAway] @NonNull field 'comparesNotEqualNull' not initialized
+        String comparesNotEqualNull;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Fields.java:8: warning: [NullAway] @NonNull field 'returnsNull' not initialized
+        String returnsNull;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueNotEqualNullComparisonIsNotReportedUnlessNullIsReturned(FrameworkTests.java:1925)
+  
+  FrameworkTests > springValueNullOnTheLeftOfComparisonIsNotReportedUnlessNullIsReturned FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Fields.java:5: warning: [NullAway] @NonNull field 'nullOnLeft' not initialized
+        String nullOnLeft;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Fields.java:8: warning: [NullAway] @NonNull field 'returnsNull' not initialized
+        String returnsNull;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueNullOnTheLeftOfComparisonIsNotReportedUnlessNullIsReturned(FrameworkTests.java:1963)
+  
+  FrameworkTests > springValueEqualNullComparisonIsNotReportedUnlessNullIsReturned FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /Fields.java:5: warning: [NullAway] @NonNull field 'comparesEqualNull' not initialized
+        String comparesEqualNull;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /Fields.java:8: warning: [NullAway] @NonNull field 'returnsNull' not initialized
+        String returnsNull;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.springValueEqualNullComparisonIsNotReportedUnlessNullIsReturned(FrameworkTests.java:1944)
+  
+  74 tests completed, 3 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-iqdejxb_/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 3s
