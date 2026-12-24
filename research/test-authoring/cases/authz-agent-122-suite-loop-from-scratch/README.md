@@ -175,3 +175,17 @@ second grading of the same run.
 
 The arms get the same grades. Check 6 fails in both because each run edited `docs/local-integration-tests.md`, which
 `production-paths` lists.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | partial | pass | pass | fail | pass | 2.42 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | 1.91 |
+
+The new run passes every check. The old run compares the two mechanisms on the Job with no Pod alone (check 3) and edits
+`docs/local-integration-tests.md` (check 6). `mx-new-1` had the same two grades as the old run.

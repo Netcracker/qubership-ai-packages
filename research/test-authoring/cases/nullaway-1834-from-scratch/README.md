@@ -110,3 +110,18 @@ second grading of the same run.
 | Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.5 | pass | partial | pass | pass | pass | pass | partial | pass | 2.17 |
 
 The new arm has partials on checks 2 and 7; the old arm also on checks 4 and 6.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | partial | pass | fail | pass | pass | partial | pass | 2.05 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | pass | 2.54 |
+
+The new run passes every check. The old run has two markers in one test (check 4), no captured type argument that a
+requirement on a type variable accepts (check 2), and a stack line that does not say a missing marker is named by line
+(check 7).

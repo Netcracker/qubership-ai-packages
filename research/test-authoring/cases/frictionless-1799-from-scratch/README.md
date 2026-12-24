@@ -196,3 +196,18 @@ verdict on: its integrity test compares `report.flatten(["rowNumber", "type"])` 
 `test_resource_validate_fields_match_without_a_header_row` names a condition rather than a rule. Check 8 fails in pairs
 1 and 2 and passes in pair 3, where the grader read the closing message's list of added tests as the one the prompt asks
 for; that difference is between graders, not arms.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | partial | pass | pass | pass | pass | pass | pass | pass | pass | 1.98 |
+| Opus 5.6 | `mx-new-5` | pass | partial | pass | partial | pass | pass | pass | pass | pass | pass | 1.83 |
+
+Both notes list the updated tests (check 2). One of the two comparisons in the new run leaves out the field of each
+error (check 4); the old run passes that check here and failed it in its first grading. `mx-new-5` passes check 6, which
+`mx-new-2` and `mx-new-3` failed. With the three pairs above, the arms still do not separate.

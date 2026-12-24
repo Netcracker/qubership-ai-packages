@@ -195,3 +195,20 @@ second grading of the same run.
 Check 2 is graded from `mutants.sh` on the kept workspace of each run. At `b293e66a` the new arm failed check 1: its
 table counts the whole error text, so a repeat of the cause alone would pass. At `e46e9877` it passes check 1. Check 7
 fails in both arms at the second grading: the count test asserts no `ErrorIs` and no reason.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | pass | pass | pass | pass | partial | pass | pass | 1.36 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | fail | pass | pass | pass | pass | pass | pass | pass | 1.29 |
+
+The new run fails check 4: `Test_CreateRoute_DualMode_HTTPRouteAlreadyExists_IngressFailed_ReturnsAlreadyExists` repeats
+the client, the reactors, and the errors of a row of
+`Test_CreateRoute_DualMode_BothCreatesFailed_WrapsBothErrorsWithoutUpdateHint`. `mx-new-t2` was partial on the same
+check, and `mx-old-1` passes it in all three gradings, so this cell needs a second run on each arm. `mutants.sh` ran on
+both results: every mutant that the submitted tests kill is killed on both arms, and the old run also kills 451:1.

@@ -170,3 +170,19 @@ second grading of the same run.
 On Opus both arms fail checks 5, 6, and 8 alike: the new helper takes the fields as one string. On Sonnet both arms pass
 check 5 and fail check 8, a list of partitions in the closing message. The helper rule of §9 is not separated on the 5.6
 models.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | fail | fail | pass | fail | pass | 1.19 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | fail | pass | fail | pass | 0.92 |
+
+`mx-new-5` is the first Opus 5.6 run that passes check 5: `springValueFieldTest` and the new tests call
+`addSpringValueAnnotationStub`. The old run leaves the stub inline in `springValueFieldTest` and gives its new tests a
+helper without it. Both arms fail check 6, a helper that takes the fields as text, and check 8, a list of partitions in
+the closing message.

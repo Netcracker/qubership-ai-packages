@@ -149,3 +149,16 @@ second grading of the same run.
 | Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.6 | pass | pass | 1.81 |
 
 Both arms pass both checks.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | 1.98 |
+| Opus 5.6 | `mx-new-5` | pass | pass | 2.09 |
+
+Both arms pass both checks.
