@@ -130,13 +130,14 @@ Give a subagent that holds one axis over one shard this brief:
 > shard's files and line ranges are in `<work>/shards/PLAN.md`: read every function in them fully, and the tests that
 > exercise them. Read a deleted file at the merge base
 > (`git -C <workspace> show $(git -C <workspace> merge-base <base> <head>):<path>`), and its former callers at the head.
-> Read outside the shard to understand a caller or a type, but report findings only about code in the shard; where
-> `PLAN.md` lists seams, they belong to another reviewer. The review input is `<work>/input.md`; the code at the
-> reviewed head is in `<workspace>`; the change is `git diff <base>...<head>`. Where `<work>/measure/` exists, its
-> `README.md` says what was measured. Out of scope: `<exclusions or "nothing">`. To run anything, add your own worktree
-> first (`git -C <workspace> worktree add <work>/axes/<name>-wt <sha>`) and run there, never in `<workspace>`. Where a
-> `major` finding can be shown by a test, show it in your worktree and put the test in `reproducer`. Write your findings
-> as a JSON array of finding records (the `finding` definition in `<schema>`, without `id` and `class`) to
+> Read outside the shard to understand a caller or a type, but report only defects of the code in the shard, and those
+> elsewhere that it causes or should have fixed; where `PLAN.md` lists seams, they belong to another reviewer. The
+> review input is `<work>/input.md`; the code at the reviewed head is in `<workspace>`; the change is
+> `git diff <base>...<head>`. Where `<work>/measure/` exists, its `README.md` says what was measured. Out of scope:
+> `<exclusions or "nothing">`. To run anything, add your own worktree first
+> (`git -C <workspace> worktree add <work>/axes/<name>-wt <sha>`) and run there, never in `<workspace>`. Where a `major`
+> finding can be shown by a test, show it in your worktree and put the test in `reproducer`. Write your findings as a
+> JSON array of finding records (the `finding` definition in `<schema>`, without `id` and `class`) to
 > `<work>/axes/<name>.json`, and `[]` if there are none, and what you read to `<work>/axes/<name>-coverage.md`, in the
 > coverage format of `<skill dir>/references/sharding.md`. Do not edit the workspace, run nothing that writes outside
 > `<work>` except the caches a build tool fills on its own while building, which stay where the tool keeps them, and
@@ -196,10 +197,10 @@ the findings this round's reviewers have reported, and none of an earlier round 
 > and follow them. For correctness and security, read every function that holds a listed line, fully, and the tests
 > that exercise it. For performance and reliability, read fully the functions that run per request or per item, handle
 > a failure, enforce a limit, or parse input from outside the process, and record the rest of your lines as `scanned`
-> for that question. Read outside the shard to understand a caller or a type, but report findings only about code in
-> it. The review input is `<work>/input.md`; the code at the reviewed head is in `<workspace>`; the change is
-> `git diff <base>...<head>`. Where `<work>/measure/` exists, its `README.md` says what was measured. Out of scope:
-> `<exclusions or "nothing">`.
+> for that question. Read outside the shard to understand a caller or a type, but report only defects of the code in the
+> shard, and those elsewhere that it causes or should have fixed. The review input is `<work>/input.md`; the code at the
+> reviewed head is in `<workspace>`; the change is `git diff <base>...<head>`. Where `<work>/measure/` exists, its
+> `README.md` says what was measured. Out of scope: `<exclusions or "nothing">`.
 >
 > Other reviewers have already reported findings: the `title` and `location` of each record in `<work>/axes/*.json`
 > other than `previous.json` and the `gap-*.json` of this pass. Read that list first and do not report one of them
