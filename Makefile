@@ -1,6 +1,7 @@
 # Local equivalents of the CI checks in .github/workflows/.
 # `apm`, `doccmd`, and the Python under scripts/ and tests/ all run through uv.
-# `make test` also needs Node 22 or later on PATH for the node:test suites; `make test-node` runs those alone.
+# `make test` also needs Node 22 or later on PATH for the node:test suites (Node 24 or later for the allowance suite,
+# which uses node:sqlite); `make test-node` runs the suites of the other scripts alone.
 #
 #   make check               # the marketplace gate (.github/workflows/marketplace.yml, validate job)
 #   make check-descriptions  # verify all skill description fields are <= 1020 chars
@@ -32,7 +33,7 @@ help:
 	@echo "check-descriptions  Verify all skill descriptions are <= 1020 chars"
 	@echo "verify-docs         Run the consumer guide commands (DOC_REPO=$(DOC_REPO) DOC_REF=<ref>, must be pushed)"
 	@echo "test                Network-free producer/consumer round-trip (tests/marketplace_roundtrip.sh), then test-node"
-	@echo "test-node           The node:test suites of the scripts skills ship (Node 22 or later)"
+	@echo "test-node           The node:test suites of the scripts skills ship (Node 22 or later; allowance needs Node 24 and runs from test)"
 	@echo "install-smoke       Install each package into a fresh project (MODE=all|diff, needs network)"
 
 install:
@@ -55,6 +56,7 @@ verify-docs:
 		'$(CURDIR)/docs/consuming-packages.md'
 
 test:
+	node --test tests/allowance/*.test.mjs
 	$(PYTHON) -m unittest discover -s tests/renovate-policy -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/troubleshooting-skill-creator -p 'test_*.py'
 	$(PYTHON) -m unittest discover -s tests/check-skill-descriptions -p 'test_*.py'
@@ -72,7 +74,8 @@ test:
 	$(MAKE) test-node
 	bash tests/marketplace_roundtrip.sh
 
-# The node:test suites of the scripts skills ship. CI also runs them on the oldest Node the skills name.
+# The node:test suites of the scripts skills ship, except the allowance suite, which needs Node 24 and runs from `test`.
+# CI also runs them on the oldest Node the skills name.
 test-node:
 	node --test tests/helmchart-authoring/check-chart.test.mjs
 

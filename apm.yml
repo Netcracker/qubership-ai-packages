@@ -24,6 +24,12 @@ marketplace:
 
   packages:
     # --- packages in this repository (local-path) ---
+    - name: allowance
+      description: Estimate agent spending and check planned work against shared task budgets.
+      source: ./agent-packages/allowance
+      version: 0.1.0
+      tags: ["topic:observability", "activity:authoring", "audience:public"]
+
     - name: apm-authoring
       description: Guidelines for authoring APM packages (instructions, skills, prompts, agents, hooks).
       source: ./agent-packages/apm-authoring
