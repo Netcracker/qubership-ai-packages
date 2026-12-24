@@ -503,20 +503,20 @@ of each entry open (§8). The reference file names the runner option that prints
      never separates a case from a control that shares its act, and never splits the inputs one act evaluates or the
      calls whose relation is the behavior; a case and a control that are separate acts may sit in separate units.
      Without such a run, or where the runner does not schedule its units on separate workers, the forms above serve.
-     Cases that one act evaluates share that act only where it evaluates each on its own (principle 3), reports every
-     mismatch, and names each by content; then the cases of one rule may share one test, named for the rule, and cases
-     of different rules are separate tests. Otherwise one act holds one case with its controls, and a second case of the
-     same rule is a second test whose name adds the case's partition. A case and its controls count as one case: a
-     control that fails shows the case's setup wrong, so one hiding the other loses nothing. Where the act names a case
-     only by position for some kind of mismatch, give each case a label where the harness offers one. Where it offers
-     none, the test's name is the only label; where the harness's source is in the repository being changed, propose the
-     label to the user as a change to the harness, unless the stack line records that it offers none. A name that joins
-     the outcomes of two inputs with `and` or `but` names two tests. The reviewer checks: with two cases of the test
-     broken, the report names both, or the test holds one case; where acts were split for the runner, the budget or the
-     idle workers and the unit the runner schedules are cited from its configuration or a run; the two facts of the
-     harness are cited from the reference, the stack line, a run, or the harness's source; a form ahead of the harness
-     is backed by the instructions and not by the writer or the neighbors; every case a report names only by position
-     carries a label where the harness offers one.
+     Cases and controls share an act only where it evaluates each on its own (principle 3). Such an act holds several
+     cases only where it reports every mismatch and names each by content; then the cases of one rule may share one
+     test, named for the rule, and cases of different rules are separate tests. Otherwise it holds one case with its
+     controls, and a second case of the same rule is a second test whose name adds the case's partition. A case and its
+     controls count as one case: a control that fails shows the case's setup wrong, so one hiding the other loses
+     nothing. Where the act names a case only by position for some kind of mismatch, give each case a label where the
+     harness offers one. Where it offers none, the test's name is the only label; where the harness's source is in the
+     repository being changed, propose the label to the user as a change to the harness, unless the stack line records
+     that it offers none. A name that joins the outcomes of two inputs with `and` or `but` names two tests. The reviewer
+     checks: with two cases of the test broken, the report names both, or the test holds one case; where acts were split
+     for the runner, the budget or the idle workers and the unit the runner schedules are cited from its configuration
+     or a run; the two facts of the harness are cited from the reference, the stack line, a run, or the harness's
+     source; a form ahead of the harness is backed by the instructions and not by the writer or the neighbors; every
+     case a report names only by position carries a label where the harness offers one.
   2. **The reader sees each input whole, and the difference between two cases on one line.** Write what related cases
      share once: in one act's input where principles 1 and 3 let the cases share it; in a helper beside the tests that
      takes the varying value; as the rows of one table; or in the engine's per-test fixture, for the part no expectation
@@ -549,18 +549,19 @@ of each entry open (§8). The reference file names the runner option that prints
      several inputs in one act and each on its own; otherwise, where their setup is longer than principle 2 lets a test
      repeat, they reach it through one helper. An act evaluates its inputs on their own where each has the outcome it
      would have alone: an atomic batch that rolls back the valid record with the rejected one does not, and neither does
-     a compilation where one declaration changes what the compiler infers for the next; there the inputs are separate
-     cases. Where the unit takes one input per act (a parser, a statement sent to a database), the case and its control
-     are separate acts, and principle 1 places them. A control is not a redundant case: §4's rule on a second value from
-     one class does not reach an input whose expectation holds on the base commit. A test whose outcome is a computed
-     value, not a report or its absence, has no control here; its nearby inputs come from §4's boundaries. A control
-     needs no control of its own, and an input whose outcome the change does not move, and that controls no case, may
-     stand as a test of its own. A rewrite keeps every input of the tests as it found them, a second value from one
-     class included, and each outcome asserted on that input unless the change alters it. The reviewer checks: every
-     case that this principle gives a nearest control has that control in the same act, on the same helper, or with a
-     setup short enough to repeat; every control differs from its case in one respect and its expectation holds on the
-     base commit; with the other inputs removed from the act, each expectation still holds; a rewrite dropped no input
-     of the tests as it found them, and no outcome asserted on that input that the change does not alter.
+     a compilation where one declaration changes what the compiler infers for the next; there the case and its control
+     are separate acts. Where the unit takes one input per act (a parser, a statement sent to a database), the case and
+     its control are separate acts, and principle 1 places them. A control is not a redundant case: §4's rule on a
+     second value from one class does not reach an input whose expectation holds on the base commit. A test whose
+     outcome is a computed value, not a report or its absence, has no control here; its nearby inputs come from §4's
+     boundaries. A control needs no control of its own, and an input whose outcome the change does not move, and that
+     controls no case, may stand as a test of its own. A rewrite keeps every input of the tests as it found them, a
+     second value from one class included, and each outcome asserted on that input unless the change alters it. The
+     reviewer checks: every case that this principle gives a nearest control has that control in the same act, on the
+     same helper, or with a setup short enough to repeat; every control differs from its case in one respect and its
+     expectation holds on the base commit; with the other inputs removed from the act, each expectation still holds; a
+     rewrite dropped no input of the tests as it found them, and no outcome asserted on that input that the change does
+     not alter.
   4. **The form follows the assertions.** Cases that run the same assertions are the rows of one table, the arguments of
      one parameterized test, or separate tests on one helper, and the file's neighbors choose among these (§9), except
      where principle 1 puts them in units the runner schedules apart. Cases that need different assertions, one
@@ -612,16 +613,16 @@ before the test is. Each cause below has one fix, and every cause but the last i
   neighbors' shape breaks §7, the skill wins: the new test takes the form §7 asks for. The usual such shapes are several
   cases in one act that stops at the first mismatch, a loop whose assertion stops at the first failing row or whose
   report does not name the row, a long setup copied into every test, and a case kept apart from its control. The
-  neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). A new case joins the existing test
-  of its rule where §7 lets it share that test's act (principles 1 and 3), with the name restated for the rule, or makes
-  it a row of that test's table (principles 1 and 4). Otherwise the new test stands beside it, and where their setup is
-  too long to repeat, both call one helper. Apart from that, an existing test stays as it is wherever the change can
-  meet §7 without an edit to it, unless the task is to rewrite or repair that test or the change moves the behavior it
-  asserts (§3); where the change cannot, only that test's form changes, and §7's principle 3 says which inputs and
-  outcomes a rewrite keeps. Such tests are one whose setup the new test moves into a helper, as *A new test uses the
-  helpers the file already has* says, and one whose acts principle 1 splits for the runner. A reference file may name
-  the ecosystem's idiom for a table and say which cases its comparisons fit; a case they do not fit goes beside the
-  table in the smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
+  neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). A new case joins an existing test
+  where §7 lets it: in the act of the test of its rule, with the name restated for the rule (principles 1 and 3), or as
+  a row of a table whose assertions fit it (principles 1 and 4). Otherwise the new test stands beside it, and where
+  their setup is too long to repeat, both call one helper. Apart from that, an existing test stays as it is wherever the
+  change can meet §7 without an edit to it, unless the task is to rewrite or repair that test or the change moves the
+  behavior it asserts (§3); where the change cannot, only that test's form changes, and §7's principle 3 says which
+  inputs and outcomes a rewrite keeps. Such tests are one whose setup the new test moves into a helper, as *A new test
+  uses the helpers the file already has* says, and one whose acts principle 1 splits for the runner. A reference file
+  may name the ecosystem's idiom for a table and say which cases its comparisons fit; a case they do not fit goes beside
+  the table in the smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
@@ -703,8 +704,8 @@ conditions and the exceptions, and they decide the answer.
 - Does the form of the cases follow their assertions (§7, principle 4)?
 - Is any cause of flakiness in §8's table left without its fix, the one the file does not show included (§8)?
 - Is an expected value hidden in a fixture, a helper, or a file (§9)?
-- Is the new test beside the existing tests of the same unit, or joined to the one of the same rule, in the shape of its
-  neighbors where §7 allows it, and on the file's helpers (§9)?
+- Is the new test beside the existing tests of the same unit, or joined to one of them where §7 lets it, in the shape
+  of its neighbors where §7 allows it, and on the file's helpers (§9)?
 - Did the change edit an existing test that §9 leaves as it is (§9)?
 - Does adding or removing a test, or another member that ordinary changes add, edit a list or a count of members kept
   in other files (§9)?
@@ -881,7 +882,7 @@ void aLocalThatIsReadIsNotReported() {
 ```
 
 **After**: one source holds the case beside its control, the name states the rule, and the reader sees the whole
-program. A rule about fields would be a second test, since this act stops at the first mismatch.
+program. A rule about fields would be a second test, since one test holds the cases of one rule (§7).
 
 ```java
 @Test

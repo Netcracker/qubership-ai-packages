@@ -60,7 +60,7 @@ which is §5's row *An assertion weakened until it passes*. An error row compare
 more than the contract where the contract leaves the result undefined on an error. The new error case is a test of its
 own, or a table of its own where there are several, beside the old one. The old table keeps its rows and its assertions
 unless the task is to rewrite them. Where the setup is too long to repeat, the old loop and the new test share it
-through a helper that both call, as §9 lets the existing test of the same rule do. A new table avoids both weaknesses.
+through a helper that both call, as §9 allows. A new table avoids both weaknesses.
 It carries `wantErr error` and compares with `errors.Is`. Where the contract leaves the result undefined on an error,
 the accepting rows and the rejecting rows are two tables, each with its own loop, and only the accepting loop compares
 `got`. A row field that chooses between two blocks of assertions is the condition that decides whether an assertion
