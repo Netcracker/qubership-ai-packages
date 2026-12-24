@@ -52,8 +52,8 @@ with `want` and `wantErr error` columns whose loop compares both, `errors.Is(err
 one table. So is the table the `gotests` generator writes: a `wantErr bool` column, `(err != nil) != tt.wantErr`
 compared for every row with a `return` on a mismatch, and `got` compared with `tt.want` for every row. A handwritten
 loop that checks `if tt.wantErr { …; return }` and compares `got` only on the other rows is not that table: its
-`wantErr` field chooses which assertions run, which §6 rules out, and a new case goes beside it (§9). The generated
-table is the idiom of the ecosystem, and a new row whose input the contract accepts joins it (§9): the row requires no
+`wantErr` field chooses which assertions run, which §6 rules out, and a new case goes beside it (§7). The generated
+table is the idiom of the ecosystem, and a new row whose input the contract accepts joins it (§7): the row requires no
 error and compares `got` with `want`, the comparisons §5 to §7 ask for there. A new row that expects an error does not
 join it, because the table is ill-suited to such a row in two ways. A `bool` establishes only that some error came back,
 which is §5's row *An assertion weakened until it passes*. An error row compares `got` with a zero `want`, which asserts

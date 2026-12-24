@@ -503,44 +503,44 @@ of each entry open (§8). The reference file names the runner option that prints
      never separates a case from a control that shares its act, and never splits the inputs one act evaluates or the
      calls whose relation is the behavior; a case and a control that are separate acts may sit in separate units.
      Without such a run, or where the runner does not schedule its units on separate workers, the forms above serve.
-     Cases that one act evaluates share that act only where it reports every mismatch and names each by content; then
-     the cases of one rule may share one test, named for the rule, and cases of different rules are separate tests.
-     Otherwise one act holds one case with its controls, and a second case of the same rule is a second test whose name
-     adds the case's partition. A case and its controls count as one case: a control that fails shows the case's setup
-     wrong, so one hiding the other loses nothing. Where the act names a case only by position for some kind of
-     mismatch, give each case a label where the harness offers one. Where it offers none, the test's name is the only
-     label; where the harness's source is in the repository being changed, propose the label to the user as a change to
-     the harness, unless the stack line records that it offers none. A name that joins the outcomes of two inputs with
-     `and` or `but` names two tests. The reviewer checks: with two cases of the test broken, the report names both, or
-     the test holds one case; where acts were split for the runner, the budget or the idle workers and the unit the
-     runner schedules are cited from its configuration or a run; the two facts of the harness are cited from the
-     reference, the stack line, a run, or the harness's source; a form ahead of the harness is backed by the
-     instructions and not by the writer or the neighbors; every case a report names only by position carries a label
-     where the harness offers one.
+     Cases that one act evaluates share that act only where it evaluates each on its own (principle 3), reports every
+     mismatch, and names each by content; then the cases of one rule may share one test, named for the rule, and cases
+     of different rules are separate tests. Otherwise one act holds one case with its controls, and a second case of the
+     same rule is a second test whose name adds the case's partition. A case and its controls count as one case: a
+     control that fails shows the case's setup wrong, so one hiding the other loses nothing. Where the act names a case
+     only by position for some kind of mismatch, give each case a label where the harness offers one. Where it offers
+     none, the test's name is the only label; where the harness's source is in the repository being changed, propose the
+     label to the user as a change to the harness, unless the stack line records that it offers none. A name that joins
+     the outcomes of two inputs with `and` or `but` names two tests. The reviewer checks: with two cases of the test
+     broken, the report names both, or the test holds one case; where acts were split for the runner, the budget or the
+     idle workers and the unit the runner schedules are cited from its configuration or a run; the two facts of the
+     harness are cited from the reference, the stack line, a run, or the harness's source; a form ahead of the harness
+     is backed by the instructions and not by the writer or the neighbors; every case a report names only by position
+     carries a label where the harness offers one.
   2. **The reader sees each input whole, and the difference between two cases on one line.** Write what related cases
-     share once: in one act's input where principle 3 puts the cases there; in a helper beside the tests that takes the
-     varying value; as the rows of one table; or in the engine's per-test fixture, for the part no expectation depends
-     on (§8, §9). Repeat a setup only where a reader takes it in without comparing two bodies, as §12's *Three behaviors
-     in one test* repeats one deposit; a document or a source of several lines is not that short, whether one line
-     differs or many, since copies of it state the difference nowhere and drift apart. A new helper that builds what an
-     existing helper builds, the same client, fixture, or document with a few settings or return values different, is
-     the copy one level up, however many lines differ: give the existing helper the differences as arguments or options,
-     have both callers use one body, and keep the existing tests' expectations (§9). Those arguments are settings and
-     values of the object the helper builds; a source or a document the expectation depends on stays out of them, and
-     the rest of this principle says what a helper may take there. A helper that builds a textual input takes a value
-     the input's grammar has a slot for (`configWithTimeout("-1")`, one literal in a query or a request body), sets or
-     omits one key of a record (`orderWithout("address")`), or wraps one whole fragment the test writes out in fixed
-     text no expectation depends on (`lintInMethod(body)`). It never assembles the input from two or more pieces of
-     syntax, and never splices a piece into text the expectation depends on: a query built from clauses, or a source
-     built from a type parameter list, a statement, and a marker, shows the reader the input only after the helper has
-     run. Cases that differ in the structure of the input each write it out whole, or stand side by side in one act's
-     input under principle 3; the copy is the price of an input the reader sees whole. An example-based case carries its
-     input and its outcome as literals; a property-based test shows its generator and its property, and its failure
-     carries the reproducer (§4). A relation test shows its input, the two results it compares, and the relation (§4).
-     The reviewer checks: no two cases have to be compared line by line to find what differs; every line the expectation
-     depends on is in the test body in one piece; every argument of a helper that builds an input is a value, one key of
-     a record, or the one whole fragment the helper wraps; no two helpers in the file build the same thing with a few
-     lines different.
+     share once: in one act's input where principles 1 and 3 let the cases share it; in a helper beside the tests that
+     takes the varying value; as the rows of one table; or in the engine's per-test fixture, for the part no expectation
+     depends on (§8, §9). Repeat a setup only where a reader takes it in without comparing two bodies, as §12's *Three
+     behaviors in one test* repeats one deposit; a document or a source of several lines is not that short, whether one
+     line differs or many, since copies of it state the difference nowhere and drift apart. A new helper that builds
+     what an existing helper builds, the same client, fixture, or document with a few settings or return values
+     different, is the copy one level up, however many lines differ: give the existing helper the differences as
+     arguments or options, have both callers use one body, and keep the existing tests' expectations (§9). Those
+     arguments are settings and values of the object the helper builds; a source or a document the expectation depends
+     on stays out of them, and the rest of this principle says what a helper may take there. A helper that builds a
+     textual input takes a value the input's grammar has a slot for (`configWithTimeout("-1")`, one literal in a query
+     or a request body), sets or omits one key of a record (`orderWithout("address")`), or wraps one whole fragment the
+     test writes out in fixed text no expectation depends on (`lintInMethod(body)`). It never assembles the input from
+     two or more pieces of syntax, and never splices a piece into text the expectation depends on: a query built from
+     clauses, or a source built from a type parameter list, a statement, and a marker, shows the reader the input only
+     after the helper has run. Cases that differ in the structure of the input each write it out whole, or stand side by
+     side in one act's input under principles 1 and 3; the copy is the price of an input the reader sees whole. An
+     example-based case carries its input and its outcome as literals; a property-based test shows its generator and its
+     property, and its failure carries the reproducer (§4). A relation test shows its input, the two results it
+     compares, and the relation (§4). The reviewer checks: no two cases have to be compared line by line to find what
+     differs; every line the expectation depends on is in the test body in one piece; every argument of a helper that
+     builds an input is a value, one key of a record, or the one whole fragment the helper wraps; no two helpers in the
+     file build the same thing with a few lines different.
   3. **A case stands with its nearest control, whichever of the two reports.** Silence establishes nothing on its own,
      since it may come from the setup rather than from the rule, and a report establishes nothing about the condition
      that decides it until the input one respect away stays silent. Where a case's outcome is a report (a diagnostic, a
@@ -556,14 +556,11 @@ of each entry open (§8). The reference file names the runner option that prints
      value, not a report or its absence, has no control here; its nearby inputs come from §4's boundaries. A control
      needs no control of its own, and an input whose outcome the change does not move, and that controls no case, may
      stand as a test of its own. A rewrite keeps every input of the tests as it found them, a second value from one
-     class included, and each outcome asserted on that input unless the change alters it. A new case joins an existing
-     test only where every input of that test is a control of the new case, with the existing expectations unchanged; a
-     test that already holds a case of its own takes no second case under an act that stops at the first mismatch
-     (principle 1), and the new test carries controls of its own. The reviewer checks: every case that this principle
-     gives a nearest control has that control in the same act, on the same helper, or with a setup short enough to
-     repeat; every control differs from its case in one respect and its expectation holds on the base commit; with the
-     other inputs removed from the act, each expectation still holds; a rewrite dropped no input of the tests as it
-     found them, and no outcome asserted on that input that the change does not alter.
+     class included, and each outcome asserted on that input unless the change alters it. The reviewer checks: every
+     case that this principle gives a nearest control has that control in the same act, on the same helper, or with a
+     setup short enough to repeat; every control differs from its case in one respect and its expectation holds on the
+     base commit; with the other inputs removed from the act, each expectation still holds; a rewrite dropped no input
+     of the tests as it found them, and no outcome asserted on that input that the change does not alter.
   4. **The form follows the assertions.** Cases that run the same assertions are the rows of one table, the arguments of
      one parameterized test, or separate tests on one helper, and the file's neighbors choose among these (§9), except
      where principle 1 puts them in units the runner schedules apart. Cases that need different assertions, one
@@ -615,16 +612,16 @@ before the test is. Each cause below has one fix, and every cause but the last i
   neighbors' shape breaks §7, the skill wins: the new test takes the form §7 asks for. The usual such shapes are several
   cases in one act that stops at the first mismatch, a loop whose assertion stops at the first failing row or whose
   report does not name the row, a long setup copied into every test, and a case kept apart from its control. The
-  neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). An existing test stays as it is
-  wherever the change can meet §7 without an edit to it, unless the task is to rewrite or repair that test or the change
-  moves the behavior it asserts (§3); where the change cannot, only that test's form changes, and §7's principle 3 says
-  which inputs and outcomes a rewrite keeps. The existing test of the same rule is one such test: the new case joins it
-  where §7's principle 3 lets the two share an act, or through a helper both now call, with the name restated for the
-  rule; otherwise the new test stands beside it and shares its setup through that helper. So are an existing test whose
-  setup the new test moves into a helper, as *A new test uses the helpers the file already has* says, and one whose acts
-  principle 1 splits for the runner. A reference file may name the ecosystem's idiom for a table and say which new cases
-  join it; any other case goes beside the table in the smallest form that asserts what §5 to §7 ask, and the table keeps
-  its rows.
+  neighbors' shape is not a stack line that accepts a form ahead of the harness (§7). A new case joins the existing test
+  of its rule where §7 lets it share that test's act (principles 1 and 3), with the name restated for the rule, or makes
+  it a row of that test's table (principles 1 and 4). Otherwise the new test stands beside it, and where their setup is
+  too long to repeat, both call one helper. Apart from that, an existing test stays as it is wherever the change can
+  meet §7 without an edit to it, unless the task is to rewrite or repair that test or the change moves the behavior it
+  asserts (§3); where the change cannot, only that test's form changes, and §7's principle 3 says which inputs and
+  outcomes a rewrite keeps. Such tests are one whose setup the new test moves into a helper, as *A new test uses the
+  helpers the file already has* says, and one whose acts principle 1 splits for the runner. A reference file may name
+  the ecosystem's idiom for a table and say which cases its comparisons fit; a case they do not fit goes beside the
+  table in the smallest form that asserts what §5 to §7 ask, and the table keeps its rows.
 - **A new test uses the helpers the file already has.** Read the helpers of the file, and of the package's shared test
   utilities, before writing one. Where an existing helper builds the same setup except for some values, settings, or
   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
