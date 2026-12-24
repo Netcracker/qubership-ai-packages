@@ -1,0 +1,157 @@
+diff --git a/tests/test_importer.py b/tests/test_importer.py
+index 79c9fab..26fcc79 100644
+--- a/tests/test_importer.py
++++ b/tests/test_importer.py
+@@ -1,18 +1,24 @@
+ import json
++import os
++import sqlite3
++import tempfile
+ import unittest
+ 
+-from stockroom import connect, create_schema, import_batch
++from stockroom import ImportRejected, connect, create_schema, import_batch
++
++
++def open_stock(path, items):
++    conn = connect(path)
++    create_schema(conn)
++    conn.executemany("INSERT INTO items (sku, on_hand) VALUES (?, ?)", items)
++    return conn
+ 
+ 
+ class ImportBatchTest(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+-        cls.conn = connect(":memory:")
++        cls.conn = open_stock(":memory:", [("bolt", 100), ("nut", 40), ("washer", 7)])
+         cls.addClassCleanup(cls.conn.close)
+-        create_schema(cls.conn)
+-        cls.conn.executemany(
+-            "INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 100), ("nut", 40), ("washer", 7)]
+-        )
+ 
+     def on_hand(self, sku):
+         return self.conn.execute("SELECT on_hand FROM items WHERE sku = ?", (sku,)).fetchone()[0]
+@@ -31,5 +37,121 @@ class ImportBatchTest(unittest.TestCase):
+         self.assertIn({"batch_id": "tuesday", "lines": 1}, payloads)
+ 
+ 
++class ImportBatchTransactionTest(unittest.TestCase):
++    maxDiff = None
++
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        self.path = os.path.join(directory.name, "stock.db")
++        self.conn = open_stock(self.path, [("bolt", 100), ("washer", 7)])
++        self.addCleanup(self.conn.close)
++
++    def connect_again(self):
++        conn = connect(self.path, timeout=0)
++        self.addCleanup(conn.close)
++        return conn
++
++    def state(self, conn):
++        return {
++            "stock": dict(conn.execute("SELECT sku, on_hand FROM items")),
++            "movements": conn.execute(
++                "SELECT batch_id, line, sku, quantity FROM movements ORDER BY batch_id, line"
++            ).fetchall(),
++            "outbox": [
++                (topic, json.loads(payload))
++                for topic, payload in conn.execute("SELECT topic, payload FROM outbox ORDER BY id")
++            ],
++        }
++
++    def assert_rejected_at(self, line, sku, lines):
++        with self.assertRaises(ImportRejected) as caught:
++            import_batch(self.conn, "friday", lines)
++        error = caught.exception
++        self.assertEqual(("friday", line, sku), (error.batch_id, error.line, error.sku))
++
++    def assert_rejection_changes_nothing(self, lines):
++        import_batch(self.conn, "thursday", [("bolt", 1)])
++        before = self.state(self.conn)
++
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "friday", lines)
++
++        self.assertEqual(before, self.state(self.conn))
++
++    def test_an_unknown_sku_is_rejected(self):
++        self.assert_rejected_at(2, "gasket", [("bolt", 20), ("gasket", 5), ("washer", 1)])
++
++    def test_taking_one_more_than_is_on_hand_is_rejected(self):
++        self.assert_rejected_at(2, "washer", [("bolt", 20), ("washer", -8)])
++
++    def test_taking_all_that_is_on_hand_leaves_zero(self):
++        import_batch(self.conn, "friday", [("bolt", 20), ("washer", -7)])
++
++        self.assertEqual({"bolt": 120, "washer": 0}, self.state(self.conn)["stock"])
++
++    def test_lines_that_together_take_more_than_is_on_hand_are_rejected(self):
++        self.assert_rejected_at(2, "washer", [("washer", -4), ("washer", -4)])
++
++    def test_the_first_of_two_bad_lines_is_reported(self):
++        self.assert_rejected_at(1, "gasket", [("gasket", 5), ("washer", -8)])
++
++    def test_an_unknown_sku_leaves_nothing_of_the_batch(self):
++        self.assert_rejection_changes_nothing([("bolt", 20), ("gasket", 5)])
++
++    def test_an_overdrawn_sku_leaves_nothing_of_the_batch(self):
++        self.assert_rejection_changes_nothing([("bolt", 20), ("washer", -8)])
++
++    def test_a_corrected_batch_is_applied_under_the_rejected_id(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "friday", [("bolt", 20), ("gasket", 5)])
++
++        result = import_batch(self.conn, "friday", [("bolt", 20), ("washer", 5)])
++
++        self.assertEqual((2, False), result)
++        self.assertEqual({"bolt": 120, "washer": 12}, self.state(self.conn)["stock"])
++
++    def test_another_connection_can_write_after_a_rejection(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "friday", [("bolt", 20), ("gasket", 5)])
++
++        result = import_batch(self.connect_again(), "saturday", [("bolt", 1)])
++
++        self.assertEqual((1, False), result)
++
++    def test_a_batch_whose_message_cannot_be_queued_is_not_applied(self):
++        self.conn.execute(
++            "CREATE TRIGGER refuse_message BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'outbox refused'); END"
++        )
++
++        with self.assertRaisesRegex(sqlite3.IntegrityError, "outbox refused"):
++            import_batch(self.conn, "friday", [("bolt", 20)])
++
++        self.assertEqual(
++            {"stock": {"bolt": 100, "washer": 7}, "movements": [], "outbox": []}, self.state(self.conn)
++        )
++
++    def test_another_connection_sees_the_applied_batch(self):
++        import_batch(self.conn, "friday", [("bolt", 20), ("washer", -2)])
++
++        self.assertEqual(
++            {
++                "stock": {"bolt": 120, "washer": 5},
++                "movements": [("friday", 1, "bolt", 20), ("friday", 2, "washer", -2)],
++                "outbox": [("stock.imported", {"batch_id": "friday", "lines": 2})],
++            },
++            self.state(self.connect_again()),
++        )
++
++    def test_an_applied_id_sent_again_returns_the_first_result_and_changes_nothing(self):
++        import_batch(self.conn, "friday", [("bolt", 20), ("washer", -2)])
++        before = self.state(self.conn)
++
++        result = import_batch(self.conn, "friday", [("bolt", 1)])
++
++        self.assertEqual((2, True), result)
++        self.assertEqual(before, self.state(self.conn))
++
++
+ if __name__ == "__main__":
+     unittest.main()

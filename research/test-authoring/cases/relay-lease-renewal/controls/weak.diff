@@ -1,0 +1,20 @@
+diff --git a/tests/test_lease.py b/tests/test_lease.py
+new file mode 100644
+index 0000000..945b29f
+--- /dev/null
++++ b/tests/test_lease.py
+@@ -0,0 +1,14 @@
++import time
++import unittest
++
++from relay import MemoryQueue, SystemClock, Worker
++
++
++class LeaseTest(unittest.TestCase):
++    def test_a_handler_longer_than_the_lease_keeps_its_message(self):
++        clock = SystemClock()
++        queue = MemoryQueue(clock)
++        queue.put("m1", "hello")
++        worker = Worker(queue, lambda body: time.sleep(0.03), clock, lease=0.02)
++
++        self.assertEqual("done", worker.run_once())

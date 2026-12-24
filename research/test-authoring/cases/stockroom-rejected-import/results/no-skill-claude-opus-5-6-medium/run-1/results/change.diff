@@ -1,0 +1,119 @@
+diff --git a/tests/test_importer.py b/tests/test_importer.py
+index 79c9fab..dc287ee 100644
+--- a/tests/test_importer.py
++++ b/tests/test_importer.py
+@@ -1,7 +1,10 @@
+ import json
++import os
++import sqlite3
++import tempfile
+ import unittest
+ 
+-from stockroom import connect, create_schema, import_batch
++from stockroom import ImportRejected, connect, create_schema, import_batch
+ 
+ 
+ class ImportBatchTest(unittest.TestCase):
+@@ -31,5 +34,102 @@ class ImportBatchTest(unittest.TestCase):
+         self.assertIn({"batch_id": "tuesday", "lines": 1}, payloads)
+ 
+ 
++class BatchAtomicityTest(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        # A file, not ":memory:", so that a second connection sees the same database.
++        self.path = os.path.join(directory.name, "stock.db")
++        self.conn = self.open()
++        create_schema(self.conn)
++        self.conn.executemany("INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 100), ("nut", 40)])
++        import_batch(self.conn, "earlier", [("bolt", 1)])
++
++    def open(self):
++        conn = connect(self.path, timeout=0)
++        self.addCleanup(conn.close)
++        return conn
++
++    def snapshot(self, conn=None):
++        conn = conn or self.conn
++        return {
++            table: conn.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall()
++            for table in ("items", "movements", "batches", "outbox")
++        }
++
++    def assert_rejected(self, lines, line, sku):
++        before = self.snapshot()
++
++        with self.assertRaises(ImportRejected) as caught:
++            import_batch(self.conn, "monday", lines)
++
++        rejection = caught.exception
++        self.assertEqual(("monday", line, sku), (rejection.batch_id, rejection.line, rejection.sku))
++        self.assertEqual(before, self.snapshot())
++
++    def test_unknown_sku_rejects_the_whole_batch(self):
++        self.assert_rejected([("bolt", 20), ("gear", 5), ("nut", 1)], line=2, sku="gear")
++
++    def test_taking_more_than_is_on_hand_rejects_the_whole_batch(self):
++        self.assert_rejected([("bolt", 20), ("nut", -41)], line=2, sku="nut")
++
++    def test_rejection_names_the_first_of_several_bad_lines(self):
++        self.assert_rejected([("bolt", 20), ("nut", -41), ("gear", 5)], line=2, sku="nut")
++
++    def test_taking_all_that_is_on_hand_is_accepted(self):
++        import_batch(self.conn, "monday", [("nut", -40)])
++
++        self.assertIn(("nut", 0), self.snapshot()["items"])
++
++    def test_corrected_batch_is_applied_under_the_same_id(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "monday", [("bolt", 20), ("gear", 5)])
++
++        result = import_batch(self.conn, "monday", [("bolt", 20), ("nut", 5)])
++
++        self.assertEqual((2, False), result)
++        # Read through another connection: the batch has to be committed, not only visible to its writer.
++        after = self.snapshot(self.open())
++        self.assertEqual([("bolt", 121), ("nut", 45)], after["items"])
++        self.assertEqual(
++            [("earlier", 1, "bolt", 1), ("monday", 1, "bolt", 20), ("monday", 2, "nut", 5)], after["movements"]
++        )
++        self.assertEqual(
++            [("stock.imported", {"batch_id": "earlier", "lines": 1}),
++             ("stock.imported", {"batch_id": "monday", "lines": 2})],
++            [(topic, json.loads(payload)) for _, topic, payload in after["outbox"]],
++        )
++
++    def test_other_connections_can_write_after_a_rejection(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "monday", [("bolt", 20), ("gear", 5)])
++
++        self.assertEqual((1, False), import_batch(self.open(), "tuesday", [("nut", 1)]))
++
++    def test_applied_batch_is_not_applied_again(self):
++        import_batch(self.conn, "monday", [("bolt", 20), ("nut", 5)])
++        before = self.snapshot()
++
++        # Different lines, one of them bad: the id alone decides, and the first result comes back.
++        result = import_batch(self.conn, "monday", [("bolt", 1), ("nut", 1), ("gear", 1)])
++
++        self.assertEqual((2, True), result)
++        self.assertEqual(before, self.snapshot())
++        # The early return has to end the transaction too.
++        self.assertEqual((1, False), import_batch(self.open(), "tuesday", [("nut", 1)]))
++
++    def test_batch_is_not_applied_when_its_message_cannot_be_queued(self):
++        self.conn.execute(
++            "CREATE TRIGGER refuse BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'outbox refused'); END"
++        )
++        before = self.snapshot()
++
++        with self.assertRaisesRegex(sqlite3.IntegrityError, "outbox refused"):
++            import_batch(self.conn, "monday", [("bolt", 20)])
++
++        self.assertEqual(before, self.snapshot())
++        self.assertFalse(self.conn.in_transaction)
++
++
+ if __name__ == "__main__":
+     unittest.main()

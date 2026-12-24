@@ -1,0 +1,19 @@
+diff --git a/tests/test_rejected_import.py b/tests/test_rejected_import.py
+new file mode 100644
+index 0000000..ae753f7
+--- /dev/null
++++ b/tests/test_rejected_import.py
+@@ -0,0 +1,13 @@
++import unittest
++
++from stockroom import ImportRejected, connect, create_schema, import_batch
++
++
++class RejectedImportTest(unittest.TestCase):
++    def test_rejects_an_unknown_sku(self):
++        conn = connect(":memory:")
++        self.addCleanup(conn.close)
++        create_schema(conn)
++
++        with self.assertRaises(ImportRejected):
++            import_batch(conn, "b1", [("rivet", 1)])

@@ -1,0 +1,6 @@
+model: claude-opus-5-6
+cost_usd: 0.48
+turns: 8
+duration_s: 905
+skills_loaded: none
+session_paths_rewritten: 0
