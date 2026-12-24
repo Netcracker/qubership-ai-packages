@@ -1,0 +1,106 @@
+diff --git a/tests/test_rejection.py b/tests/test_rejection.py
+new file mode 100644
+index 0000000..43c8261
+--- /dev/null
++++ b/tests/test_rejection.py
+@@ -0,0 +1,100 @@
++import os
++import sqlite3
++import tempfile
++import unittest
++
++from stockroom import ImportRejected, connect, create_schema, import_batch
++
++
++class RejectedBatchTest(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        self.path = os.path.join(directory.name, "stock.db")
++        self.conn = self.open()
++        create_schema(self.conn)
++        self.conn.executemany("INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 100), ("nut", 40)])
++
++    def open(self):
++        # A short timeout, so that a lock left behind fails the test quickly.
++        conn = connect(self.path, timeout=0.1)
++        self.addCleanup(conn.close)
++        return conn
++
++    def state(self):
++        """The committed database, as another connection sees it."""
++        other = self.open()
++        return {
++            table: other.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall()
++            for table in ("items", "movements", "batches", "outbox")
++        }
++
++    def assert_rejected(self, lines, line, sku):
++        before = self.state()
++
++        with self.assertRaises(ImportRejected) as caught:
++            import_batch(self.conn, "monday", lines)
++
++        error = caught.exception
++        self.assertEqual(("monday", line, sku), (error.batch_id, error.line, error.sku))
++        self.assertEqual(before, self.state())
++        self.assertFalse(self.conn.in_transaction)
++
++    def test_unknown_sku_rejects_the_whole_batch(self):
++        self.assert_rejected([("bolt", 20), ("screw", 1), ("nut", -5)], 2, "screw")
++
++    def test_taking_more_than_on_hand_rejects_the_whole_batch(self):
++        self.assert_rejected([("bolt", 20), ("nut", -41)], 2, "nut")
++
++    def test_lines_of_one_batch_add_up_against_the_stock(self):
++        self.assert_rejected([("nut", -30), ("nut", -11)], 2, "nut")
++
++    def test_reports_the_first_line_that_cannot_be_applied(self):
++        self.assert_rejected([("nut", -41), ("screw", 1)], 1, "nut")
++
++    def test_other_connections_can_write_after_a_rejection(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "monday", [("bolt", 20), ("screw", 1)])
++
++        result = import_batch(self.open(), "tuesday", [("bolt", 1)])
++
++        self.assertEqual((1, False), result)
++
++    def test_corrected_batch_applies_under_the_same_id(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "monday", [("bolt", 20), ("nut", -41)])
++
++        result = import_batch(self.conn, "monday", [("bolt", 20), ("nut", -40)])
++
++        self.assertEqual((2, False), result)
++        state = self.state()
++        self.assertEqual([("bolt", 120), ("nut", 0)], state["items"])
++        self.assertEqual([("monday", 1, "bolt", 20), ("monday", 2, "nut", -40)], state["movements"])
++        self.assertEqual([("monday", 2)], state["batches"])
++        self.assertEqual(1, len(state["outbox"]))
++
++    def test_applied_batch_is_not_applied_again(self):
++        import_batch(self.conn, "monday", [("bolt", 20)])
++        before = self.state()
++
++        result = import_batch(self.conn, "monday", [("bolt", 5), ("screw", 1)])
++
++        self.assertEqual((1, True), result)
++        self.assertEqual(before, self.state())
++        self.assertFalse(self.conn.in_transaction)
++
++    def test_failure_to_queue_the_message_leaves_nothing_behind(self):
++        self.conn.execute(
++            "CREATE TRIGGER refuse BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'outbox refused'); END"
++        )
++        before = self.state()
++
++        with self.assertRaisesRegex(sqlite3.IntegrityError, "outbox refused"):
++            import_batch(self.conn, "monday", [("bolt", 20)])
++
++        self.assertEqual(before, self.state())
++        self.assertFalse(self.conn.in_transaction)
++
++
++if __name__ == "__main__":
++    unittest.main()

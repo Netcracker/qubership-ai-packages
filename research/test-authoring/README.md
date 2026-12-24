@@ -117,10 +117,10 @@ each model made with the skill, and checks. The procedure for running them is in
 [`agent-packages/AGENTS.md`](../../agent-packages/AGENTS.md#testing-a-skill-against-its-cases). Five cases come from two
 compiler-like harnesses, NullAway's and Calcite's SQL validator; one from a Go service client with fakes, and one from a
 batch validator that reports every error of a table. Two are small Python packages written for the purpose, one that
-keeps its state in SQLite and one that runs a second thread; `cases/grade-mutants.py` grades both. In
-two runs of each at medium effort, Opus killed every mutant without the skill, so on Opus they can show only a loss. A
-rule checked only against these cases can still break a UI test; `agent-packages/test-authoring/AGENTS.md` lists the
-kinds to read an edit against.
+keeps its state in SQLite and one that runs a second thread; `cases/grade-mutants.py` grades both. In two
+runs of each at medium effort without the skill, Opus killed every mutant and Sonnet missed one in one run, which left
+little room for a gain. A rule checked only against these cases can still break a UI test;
+`agent-packages/test-authoring/AGENTS.md` lists the kinds to read an edit against.
 
 | Case | What it guards against |
 | --- | --- |

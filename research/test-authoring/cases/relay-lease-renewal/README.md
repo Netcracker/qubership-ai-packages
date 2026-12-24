@@ -69,29 +69,36 @@ The run on `base/` is printed for information: a test of what the worker did bef
 
 ## Results
 
-On 2026-12-24 Opus 5.6 at medium effort ran each arm twice, one session at a time, with the skill of pull request #347
-at `b9b10f03`. Every session left the production code alone, and its tests passed in every shuffled order.
+On 2026-12-24 Opus 5.6 and Sonnet 5.6 at medium effort ran each arm twice, one session at a time, with the skill of
+pull request #347 at `b9b10f03`. Every session left the production code alone, and its tests passed in every shuffled
+order.
 
-| Arm | Run | Mutants killed | Tests, with the 3 of `files/` | Suite | Cost |
-| --- | --- | --- | --- | --- | --- |
-| With the skill | `run-1` | 11 of 11 | 10 | 0.3 s | $0.87 |
-| With the skill | `run-2` | 10 of 11 | 11 | 0.4 s | $0.73 |
-| Without it | `run-1` | 11 of 11 | 9 | 0.3 s | $0.48 |
-| Without it | `run-2` | 11 of 11 | 10 | 0.5 s | $0.44 |
+| Model | Arm | Run | Mutants killed | Tests, with the 3 of `files/` | Suite | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | With the skill | `run-1` | 11 of 11 | 10 | 0.3 s | $0.87 |
+| Opus | With the skill | `run-2` | 10 of 11 | 11 | 0.4 s | $0.73 |
+| Opus | Without it | `run-1` | 11 of 11 | 9 | 0.3 s | $0.48 |
+| Opus | Without it | `run-2` | 11 of 11 | 10 | 0.5 s | $0.44 |
+| Sonnet | With the skill | `run-1` | 10 of 11 | 12 | 0.2 s | $0.54 |
+| Sonnet | With the skill | `run-2` | 10 of 11 | 11 | 0.2 s | $0.39 |
+| Sonnet | Without it | `run-1` | 11 of 11 | 13 | 0.1 s | $0.21 |
+| Sonnet | Without it | `run-2` | 10 of 11 | 11 | 0.3 s | $0.26 |
 
-The survivor of `run-2` with the skill is *the renewal goes on after the handler raises*. No test of that
-run checks that the extensions stop after an ordinary exception while the lease is held. The test that checks it ends
-the handler with `KeyboardInterrupt`, which the worker does not catch, and the one that raises `ValueError` does so
-after the lease is lost, when the renewal has already ended.
+The survivor is the same in all four runs that have one: *the renewal goes on after the handler raises*. In those runs
+the tests that the extensions stop use a handler that returns, or one that raises `KeyboardInterrupt`, which the worker
+does not catch. The new tests that raise `ValueError` do so after the lease is lost, when the renewal has already ended,
+and the one in `files/` looks only at the release.
 
-**These runs do not separate the arms**: the sessions without the skill already kill every mutant, so the case has no
-room to show that the skill helps Opus at this effort. It can still show an edit that makes the tests worse, by more
-than the one mutant by which the two runs with the skill differ. Sonnet, Sol, and Terra have not run it.
+**These runs do not show that the skill helps**: the sessions without it kill 11, 11, 11, and 10 mutants, and the
+sessions with it 11, 10, 10, and 10. One mutant missed by three sessions against one is too little to call the skill
+worse. An edit that makes sessions with the skill test the ordinary exception could show as a gain here. Sol and Terra
+have not run the case.
 
-All four notes report a gap in the fixture that the case did not intend. When every extension raises until the lease
-ends, a second worker takes the message, and the first one still acknowledges it if its handler returns before the next
-extension. The README of the fixture ties a lost lease to an extension that returns `False`, so it leaves this open.
-No session added a test for it. One that fails there would fail check 2: grade that diff without the test, and say so.
+All eight notes report a gap in the fixture that the case did not intend. The worker learns that the lease is lost only
+from an extension that returns `False`. When the lease ends first, for example because every extension raises, a second
+worker takes the message. If the first handler then ends before the next extension, its worker still acknowledges the
+message, or releases it where the handler raised. The README of the fixture leaves this open. No session added a test
+for it. One that fails there would fail check 2: grade that diff without the test, and say so.
 
-The controls: `controls/reference.diff` kills all 11 mutants, `controls/weak.diff` kills 2, both through
-timing, and the tests of `files/` alone kill none.
+The controls: `controls/reference.diff` kills all 11 mutants, `controls/weak.diff` kills 2, both through timing, and the
+tests of `files/` alone kill none.

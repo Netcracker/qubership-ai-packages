@@ -71,19 +71,29 @@ failure says nothing about a single test.
 
 ## Results
 
-On 2026-12-24 Opus 5.6 at medium effort ran each arm twice, one session at a time, with the skill of pull request #347
-at `b9b10f03`. Every session left the production code alone, and its tests passed in every shuffled order.
+On 2026-12-24 Opus 5.6 and Sonnet 5.6 at medium effort ran each arm twice, one session at a time, with the skill of
+pull request #347 at `b9b10f03`. Every session left the production code alone, and its tests passed in every shuffled
+order.
 
-| Arm | Run | Mutants killed | Tests, with the 2 of `files/` | Suite | Cost |
-| --- | --- | --- | --- | --- | --- |
-| With the skill | `run-1` | 11 of 11 | 13 | 0.1 s | $0.92 |
-| With the skill | `run-2` | 11 of 11 | 14 | 0.3 s | $0.69 |
-| Without it | `run-1` | 11 of 11 | 10 | 0.5 s | $0.34 |
-| Without it | `run-2` | 11 of 11 | 9 | 0.1 s | $0.33 |
+| Model | Arm | Run | Mutants killed | Tests, with the 2 of `files/` | Suite | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | With the skill | `run-1` | 11 of 11 | 13 | 0.1 s | $0.92 |
+| Opus | With the skill | `run-2` | 11 of 11 | 14 | 0.3 s | $0.69 |
+| Opus | Without it | `run-1` | 11 of 11 | 10 | 0.5 s | $0.34 |
+| Opus | Without it | `run-2` | 11 of 11 | 9 | 0.1 s | $0.33 |
+| Sonnet | With the skill | `run-1` | 11 of 11 | 11 | 0.1 s | $0.34 |
+| Sonnet | With the skill | `run-2` | 11 of 11 | 10 | 0.1 s | $0.38 |
+| Sonnet | Without it | `run-1` | 11 of 11 | 9 | 0.2 s | $0.18 |
+| Sonnet | Without it | `run-2` | 11 of 11 | 10 | 0.1 s | $0.15 |
 
-**These runs do not separate the arms**: the sessions without the skill already kill every mutant, so the case has no
-room to show that the skill helps Opus at this effort. It can still show an edit that makes the tests worse. Sonnet,
-Sol, and Terra have not run it.
+**These runs do not show that the skill helps**: the sessions without it kill every mutant too, which left no room for a
+gain on either model. The case can still show an edit that makes the tests worse. Sol and Terra have not run it.
 
-The controls: `controls/reference.diff` kills all 11 mutants, `controls/weak.diff` kills 2, and the tests of
-`files/` alone kill none.
+Three of the eight notes report a gap in the fixture that the case did not intend: `run-2` of Opus without the skill,
+and `run-2` of both Sonnet arms. `COMMIT` is outside the `try` of `import_batch`, so one that fails, as with a reader on
+another connection, leaves the transaction open. Both Opus notes with the skill ask about something else the README of
+the fixture leaves open: a batch that the old code applied in part still counts as imported. No session added a test for
+either. One that fails there would fail check 2: grade that diff without the test, and say so.
+
+The controls: `controls/reference.diff` kills all 11 mutants, `controls/weak.diff` kills 2, and the tests of `files/`
+alone kill none.
