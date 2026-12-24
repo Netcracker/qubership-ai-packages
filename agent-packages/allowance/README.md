@@ -224,8 +224,8 @@ A price does not help where the warning gives another reason, such as
 Codex run, only where `run.txt` lacks the token split too.
 
 A budget keeps the prices it started with, because its baseline was priced at start. `extend --price` adds a model or a
-field that has no price, and refuses to change a price or a
-threshold. `status` and `budget` without an active budget accept `--price` too.
+field that has no price, and refuses to change a price or a threshold. `status` and `budget` without an active budget
+accept `--price` too.
 
 ## Track work
 
@@ -268,6 +268,11 @@ cost more than its reservation. The wrapper refuses an over-budget estimate, but
 
 Wrap only isolated commands outside the tracked transcript tree. In addition to the receipt-aware runner,
 `run` accepts `claude -p --model MODEL --output-format json` and `codex exec --model MODEL --json`.
+
+A Claude run that uses two models is recorded under the requested one, both here and in the runner. Its dollar cost is
+right, but its weekly percentage is too low if the other model takes more of the week per dollar
+([#395](https://github.com/Netcracker/qubership-ai-packages/issues/395)). A dollar cap is not affected.
+
 When wrapping the runner, `run` sets `ALLOWANCE_RECEIPT` to a temporary output path and `ALLOWANCE_ATTEMPT` to the ID of
 the reservation. The runner removes both before starting the model. If they are left over from a run that has ended, or
 the reservation is not pending, the runner prints `ignoring ALLOWANCE_RECEIPT` and reserves its own estimate. Direct
