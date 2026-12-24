@@ -77,8 +77,9 @@ Reply to an earlier review comment, using the ID of the thread's first comment:
 gh api --method POST repos/<owner>/<repo>/pulls/<number>/comments/<comment-id>/replies -F body=@/path/to/reply.md
 ```
 
-That reply publishes at once, so use it only in publish mode. In draft mode, add the reply to the pending review
-instead, with the review's `node_id` from the create response and the thread's node ID from the query below:
+That reply publishes at once, so use it only in publish mode. In draft mode, add the reply of a finding with
+`prior_thread` to the pending review instead, with the review's `node_id` from the create response and the thread's node
+ID from the query below:
 
 ```shell
 gh api graphql -f query='mutation($r:ID!,$t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{

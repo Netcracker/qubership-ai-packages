@@ -177,7 +177,7 @@ enough; require non-null expected SHAs, paths, side and line, and `line_code` in
 
 List and read the draft notes after creation. Draft Notes do not appear in the regular Discussions list until
 publication, so use the Draft Notes endpoint. Return every created ID, response body, position, path, side, line, SHA,
-and API error to the main skill. Do not mutate anything else from this reference after a partial failure.
+and API error to the main skill.
 
 The user may delete draft notes before publishing the review. To render the summary again, list the draft notes, match
 each one that carries a finding, inline or a reply, to that finding by the tag at the start of its `note`, and replace

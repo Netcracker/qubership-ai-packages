@@ -222,10 +222,10 @@ In the chat report its tag ends with `, split out`: `**F4 major, split out**`.
 
 Before the first email or platform write, and in the chat report when nothing is published, ask once about every
 `preexisting` finding with `disposition: follow_up` and no `follow_up_url`, about every family of `split_out` findings
-with no `follow_up_url` (one issue per family, from its `Separate change:` line, set on every member), and about every
-`split_out` finding with no family and no `follow_up_url`. A `preexisting` member of a `split_out` family shares the
-family's issue and gets no question of its own. Where there is such a finding and `target.platform` is `local`, there is
-no tracker to file in: say so in one sentence in place of the question.
+with no `follow_up_url` (one issue per family, from its `Separate change:` line), and about every `split_out` finding
+with no family and no `follow_up_url`. A `preexisting` member of a `split_out` family shares the family's issue and gets
+no question of its own. Where there is such a finding and `target.platform` is `local`, there is no tracker to file in:
+say so in one sentence in place of the question.
 
 > F7 and F9 are older than this change. File a follow-up issue for each, and link it from the review?
 
@@ -234,15 +234,15 @@ For a `split_out` finding:
 > F4 asks to fix the other renderers in a separate change. File an issue for it, and link it from the review?
 
 Filing writes to the tracker, so it needs this answer even where publication is already authorized; a draft mode
-authorizes no issue. Where the user agrees, for each finding:
+authorizes no issue. Where the user agrees, for each issue:
 
 1. Load `problem-report-authoring`, and the developer-style skill of the language the issue is written in
-   (`english-developer-style` for English). It searches for a report that already exists and writes the issue from
-   the finding's `title`, `problem`, `evidence`, `reproducer`, `introduced_by.commit`, `proposed_solution`,
-   `suggestion`, and `retest`, at the reviewed head's revision.
+   (`english-developer-style` for English). It searches for a report that already exists and writes the issue from the
+   `title`, `problem`, `evidence`, `reproducer`, `introduced_by.commit`, `proposed_solution`, `suggestion`, and `retest`
+   of every finding the issue covers, at the reviewed head's revision.
 2. File the issue in the repository that `problem-report-authoring` finds owns the defect, or link the report its
    search found.
-3. Set the finding's `follow_up_url` in `review.json`, and render the ledger again.
+3. Set `follow_up_url` in `review.json` on every finding the issue covers, and render the ledger again.
 
 Where the user declines, a `preexisting` finding stays in the chat report and the ledger, and is not published: a
 comment that names an old defect with no issue to track it asks the author for a fix the change does not owe.
@@ -403,8 +403,8 @@ evidence, skip equivalent replies and state changes already satisfied.
 
 ### Content
 
-Publish each finding once, inline at its `location`. A finding with no location, or with `in_diff: false`, goes into the
-general comment.
+Publish each finding once: in its thread where `prior_thread` is set (*Synchronize discussion state*), otherwise inline
+at its `location`, or in the general comment where it has no location or `in_diff: false`.
 
 In the one case that *Authorization and attribution* makes the user's to decide, asked or not, the general comment has
 no result line, unless the user chose to request changes. Otherwise, on GitLab, start it with the result line. On
@@ -462,8 +462,8 @@ empty:
   The members' comments carry no mark of the family, and the sites the sweep checked stay in the ledger.
 - *Open questions*: each `open_questions` entry that no published finding already asks, once, as a question, with why
   its answer can change the result.
-- *Not inline*: the findings that cannot be placed inline, each in the *One finding* form, with the location and the
-  reason after the tag, and nothing between them.
+- *Not inline*: the findings without `prior_thread` that cannot be placed inline, each in the *One finding* form, with
+  the location and the reason after the tag, and nothing between them.
 - *Reviewed at*, last, with `Assessed by` on a line before it: the head as a link to the reviewed range. On GitHub that
   is `https://github.com/<owner>/<repo>/compare/<base>...<head>`: the pull request's files view accepts only its own
   commits, and the base is not one. On GitLab it is `<project web_url>/-/compare/<base>...<head>`.
@@ -474,9 +474,7 @@ GitHub draft tell the user to paste `review-body.md` into the dialog and which o
 `Approve`, or `Request changes`, by the event that **Publish** in `references/github.md` gives), or to ask for the draft
 to be submitted here.
 
-The general comment carries what the inline comments cannot: what blocks the merge, the findings that are not inline,
-the fixes that several inline findings share, the causes that keep recurring, and the open questions. Do not copy
-inline findings, their problems, or pointers such as "See inline comment".
+Do not copy inline findings, their problems, or pointers such as "See inline comment" into the general comment.
 
 The user may delete inline comments and replies from a draft before submitting it. When they ask for the general comment
 again, read the draft's comments back from the platform first (each platform reference says how), match each to its
