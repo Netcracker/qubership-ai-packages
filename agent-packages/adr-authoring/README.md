@@ -3,9 +3,11 @@
 An APM package for writing Architecture Decision Records that coding agents can implement
 and reviewers can verify: one decision per record, defined terms, numbered behavior or
 structural rules with confirming checks, `Proposed | Accepted | Rejected | Superseded`
-statuses, ISO 8601 dates, and immutable accepted records (apart from confirming checks,
-implementation notes, and editorial fixes). Records follow the repository's existing
-directory and naming, or `docs/adr/NNNN-kebab-slug.md` where none exist.
+statuses (or the repository's existing status vocabulary), ISO 8601 dates, and immutable
+accepted records (apart from the acceptance date, retired status, **Related ADRs**
+backlinks, confirming checks, implementation notes, and editorial fixes). Records follow
+the repository's existing directory and naming, or `docs/adr/NNNN-kebab-slug.md` where
+none exist.
 
 Key authoring rules:
 
@@ -45,10 +47,10 @@ where the evidence supports it.
   the verdicts of a check.
 - `.apm/skills/adr-authoring/references/structural-invariant.md` — a whole record
   with structural rules, as an example of the template.
-- `.apm/skills/adr-reconstruction/SKILL.md` — a skill the user invokes by name to
-  reconstruct the records of work that already exists, such as a pull request or a
-  stack of them, from its review threads, commits, issues, and coding-agent sessions,
-  and to ask the author what those sources leave open.
+- `.apm/skills/adr-reconstruction/SKILL.md` — a skill to reconstruct the records
+  of work that already exists, such as a pull request or a stack of them, from its
+  review threads, commits, issues, and coding-agent sessions, and to ask the author
+  what those sources leave open.
 - `.apm/skills/adr-reconstruction/references/session-logs.md` — where Claude Code
   and Codex keep their sessions.
 
@@ -75,8 +77,8 @@ Then run `apm install` and `apm compile` to merge the trigger into your local
 
 A pull request often carries decisions that the diff alone does not show: the goals the
 author weighed the options by, the designs tried and dropped, and the costs accepted. To
-have them written down, ask the author to install this package in the user scope (`apm
-install -g`, so that their repository does not gain a dependency) and run
+have them written down, ask the author to install this package in the user scope
+(`apm install -g`, so that their repository does not gain a dependency) and run
 `adr-reconstruction` (`/adr-reconstruction` in Claude Code, `$adr-reconstruction` in
 Codex) in the environment where they did the work, so that it can read their
 coding-agent sessions. For example:

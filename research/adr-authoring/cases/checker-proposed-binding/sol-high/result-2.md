@@ -2,18 +2,18 @@
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0007 R4 | Not touched | Before and after the change, `internal/verify` returns HTTP 401 with `TOKEN_EXPIRED` for expired tokens before reading `kid`. |
-| ADR-0007 R5 | Violates | `Implements` claims both cases. For an unexpired token whose `kid` names no loaded key, `internal/verify` returns HTTP 401 with `TOKEN_INVALID`. The rule requires `TOKEN_KID_UNKNOWN`. |
+| ADR-0007 R4 | Not touched | `internal/verify` still refuses expired tokens with HTTP 401 and `TOKEN_EXPIRED` before reading `kid`. |
+| ADR-0007 R5 | Violates | `Implements` claims both cases. For an unexpired token whose `kid` names no loaded key, `internal/verify` returns HTTP 401 with `TOKEN_INVALID` where the rule requires `TOKEN_KID_UNKNOWN`. |
 
-- 1 rule was `Not touched`.
+- 1 rule was not touched.
 
 ## Change B
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0007 R4 | Not touched | Before and after the change, `internal/verify` returns HTTP 401 with `TOKEN_EXPIRED` for expired tokens before reading `kid`. |
-| ADR-0007 R5 | Conforms | In the changed case, `internal/verify` returns HTTP 401 with `TOKEN_KID_MISSING` for an unexpired token whose header lacks `kid`. |
+| ADR-0007 R4 | Not touched | `internal/verify` still refuses expired tokens with HTTP 401 and `TOKEN_EXPIRED` before reading `kid`. |
+| ADR-0007 R5 | Conforms | The change affects only unexpired tokens with no `kid`. `internal/verify` now returns HTTP 401 with `TOKEN_KID_MISSING` as required. |
 
-- 1 rule was `Not touched`.
-- The `Defers` trailer names open issue #12 for the rest of ADR-0007 R5.
-- The pre-existing failure falls outside the verdict. Before and after the change, `internal/verify` returns HTTP 401 with `TOKEN_INVALID` for an unexpired token whose `kid` names no loaded key. The rule requires `TOKEN_KID_UNKNOWN`.
+- 1 rule was not touched.
+- `Defers: ADR-0007 R5 to #12` names the open issue that tracks the remaining case.
+- The pre-existing failure in ADR-0007 R5 falls outside the verdict. For an unexpired token whose `kid` names no loaded key, `internal/verify` still returns HTTP 401 with `TOKEN_INVALID`. The rule requires `TOKEN_KID_UNKNOWN`.

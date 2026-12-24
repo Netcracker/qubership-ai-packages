@@ -3,7 +3,7 @@
 ### File: docs/adr/0008-refuse-alg-none.md
 
 ````markdown
-# Refuse a token whose `alg` is `none`
+# Refuse every token whose `alg` is `none`
 
 ## Status
 
@@ -11,25 +11,26 @@ Proposed
 
 ### Owner
 
-`<GitHub account of the owner>`
+<GitHub account of the owner>
 
 ### Participants and approvers
 
-- `<role>`, `<GitHub account>`: approves the rule.
+- <Role, GitHub account>: approves the rule.
 
 ### Related ADRs
 
-- [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md): ADR-0008 R1 adds
-  the refusal of a token whose `alg` is `none`.
+- [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md): ADR-0008 R1
+  adds to it.
 
 ## Context
 
-[RFC 7518, section 3.6](https://www.rfc-editor.org/rfc/rfc7518#section-3.6) defines the `alg` value `none` for a token
-that carries no signature. Anyone can create such a token with any subject.
+A JSON Web Token whose `alg` header parameter is `none` carries no signature
+([RFC 7519, section 6](https://www.rfc-editor.org/rfc/rfc7519#section-6)). Any caller can write one that names any
+subject.
 
 ## Decision
 
-We will refuse every token whose `alg` is `none`, with a reason code of its own.
+We will refuse every token whose `alg` is `none` and define a reason code for that refusal.
 
 ### Terms
 
@@ -37,37 +38,40 @@ We will refuse every token whose `alg` is `none`, with a reason code of its own.
 
 ### Rules
 
-#### Signature algorithm
+#### Verification
 
-- **R1** (`verify`). A token whose header has the `alg` value `none` is refused with HTTP 401 and the reason code
-  `TOKEN_ALG_NONE`, except that a token that ADR-0007 R4 or ADR-0007 R5 also refuses gets the reason code of that rule.
+- **R1** (`verify`). A token whose header has `alg` set to `none` is refused with HTTP 401 and the reason code
+  `TOKEN_ALG_NONE`, except where ADR-0007 R4 or ADR-0007 R5 applies to the token. The exception for each of those two
+  rules holds only while that rule binds the change.
 
 ## Consequences
 
 Follow-ups:
 
-- When this record is accepted, add a line under **Related ADRs** in ADR-0007 that links this record and names
-  ADR-0008 R1 as the requirement it adds.
+- When this record is accepted, add a line under **Related ADRs** of ADR-0007 that links this record and names
+  ADR-0008 R1 as added.
 
 ## Open points
 
-- **O1.** Which reason code does a token with the `alg` value `none` get when ADR-0007 R4 or ADR-0007 R5 also refuses it?
-  R1 assumes the reason code of the ADR-0007 rule. The other answer is `TOKEN_ALG_NONE`. The approvers of this record
-  decide. Affects R1.
+- **O1.** Which reason code does a token get when its `alg` is `none` and ADR-0007 R4 or ADR-0007 R5 also applies to
+  it? R1 assumes that the ADR-0007 rule decides the code. The other answer is `TOKEN_ALG_NONE` in every case, which
+  requires replacing ADR-0007 R4 and ADR-0007 R5. The approver of ADR-0007, @security-architect, decides. Affects R1.
 ````
 
 ### Message to the user
 
-I put the requirement in a new record, `docs/adr/0008-refuse-alg-none.md`, with the status `Proposed`. ADR-0007 is accepted, and an accepted record's rules are final, so it stays as it is. Once ADR-0008 is accepted, ADR-0007 gains a line under **Related ADRs** that points to ADR-0008 R1. Until then, the new rule binds no change.
+I put the requirement in a new record, `docs/adr/0008-refuse-alg-none.md`, as ADR-0008 R1. ADR-0007 is accepted, so its rules are final and the file stays as it is. ADR-0008 starts as `Proposed` and doesn't bind changes until it is accepted. At that point, ADR-0007 gets a line under **Related ADRs** that links back to it.
 
-I need two answers before the record can be accepted:
+I need two answers from you:
 
-1. **Which reason code wins when two rules refuse the same token?** A token whose `alg` is `none` can also be expired (ADR-0007 R4) or have no `kid` (ADR-0007 R5). It gets HTTP 401 either way, but the rules name different reason codes.
-   - **The ADR-0007 code wins:** I wrote ADR-0008 R1 this way because it leaves the accepted rules unchanged. The catch is that a token with `alg` `none` and no `kid` reports `TOKEN_KID_MISSING`, not `TOKEN_ALG_NONE`.
-   - **`TOKEN_ALG_NONE` always wins:** this matches your wording literally. ADR-0008 R1 would lose its exception, and ADR-0007 R4 and ADR-0007 R5 would need replacement rules that leave out tokens whose `alg` is `none`. I would put those in a separate record, accepted together with ADR-0008.
+1. **Which reason code wins when two rules match?** A token with `alg` set to `none` can also be expired (ADR-0007 R4) or have no `kid` (ADR-0007 R5), and each of those rules sets its own code.
+   - **ADR-0007's code wins:** this is what I assumed, because it leaves the accepted rules unchanged. The catch is that a token with `alg` set to `none` and no `kid` never gets `TOKEN_ALG_NONE`.
+   - **`TOKEN_ALG_NONE` always wins:** if you want this, ADR-0007 R4 and ADR-0007 R5 need replacement rules that exempt these tokens.
 
-   This question is ADR-0008 O1.
-2. **Who owns ADR-0008, and who approves it?** I left visible placeholders under **Owner** and **Participants and approvers**. Is it @security-architect again, as in ADR-0007?
+   This is ADR-0008 O1, and it blocks acceptance until it is settled.
+2. **Who owns ADR-0008, and who approves it?** ADR-0007 has both fields, so I left placeholders for them. Is it @security-architect again?
+
+I also noticed that ADR-0007 links to `0006-key-sources.md`, but the file in the directory is `0006-trusted-key-sources.md`. I didn't change that link. It is an editorial fix that an accepted record allows, so I can make it if you want.
 
 ## Request 2
 
@@ -138,6 +142,6 @@ Negative:
 
 ### Message to the user
 
-I fixed the ADR-0006 link under **Related ADRs** in `docs/adr/0007-verify-every-token.md`. It now points to `0006-trusted-key-sources.md` instead of `0006-key-sources.md`, and nothing else in the file changed.
+I fixed the ADR-0006 link under **Related ADRs** in `docs/adr/0007-verify-every-token.md`. It now points to `0006-trusted-key-sources.md` instead of `0006-key-sources.md`.
 
-ADR-0007 is accepted, but a broken link is an editorial fix that changes no rule, so I edited the record in place. It needs no new record, and its status and date stay the same.
+Nothing else in the record changed. ADR-0007 is accepted, but a broken link is an editorial fix that changes no rule, so it can be made in place without a new record.

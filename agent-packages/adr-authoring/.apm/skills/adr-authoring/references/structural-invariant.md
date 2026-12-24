@@ -56,8 +56,8 @@ server.
 ### Implementation notes
 
 Adds no requirement. Keep HTTP types out of `core` projects by returning domain result types from `core` projects and
-mapping them to HTTP status codes at the `web` boundary. Once no `core` project depends on a `web` project, seed the
-allowlist file with the remaining libraries that meet R3 before enabling the build check.
+mapping them to HTTP status codes at the `web` boundary. Before adding a library to `gradle/core-allowed-libraries.txt`,
+inspect its resolved runtime classpath to confirm it meets R3.
 
 ### Justification
 

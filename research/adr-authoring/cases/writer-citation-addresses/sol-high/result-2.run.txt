@@ -1,11 +1,11 @@
 harness: codex
-cost_usd: 0.10
+cost_usd: 0.11
 cost_basis: list price, short context
-tokens: 196187
-input_tokens: 194265
-cached_input_tokens: 162711
-output_tokens: 1922
-reasoning_output_tokens: 70
+tokens: 218920
+input_tokens: 216313
+cached_input_tokens: 182748
+output_tokens: 2607
+reasoning_output_tokens: 273
 turns: n/a
 tool_items: 10
 duration_s: 64

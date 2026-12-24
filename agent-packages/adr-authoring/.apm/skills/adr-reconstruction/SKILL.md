@@ -32,8 +32,9 @@ Read every source that discusses the work, not a sample of it:
 
 - **Review threads, outdated and resolved ones included.** On GitHub, a pull request keeps them in three places:
   comments on lines (`gh api repos/<owner>/<repo>/pulls/<n>/comments --paginate`), review bodies
-  (`.../pulls/<n>/reviews`), and conversation comments (`.../issues/<n>/comments`). A thread marked outdated discussed
-  code that is gone, which is where rejected designs usually are.
+  (`gh api repos/<owner>/<repo>/pulls/<n>/reviews --paginate`), and conversation comments
+  (`gh api repos/<owner>/<repo>/issues/<n>/comments --paginate`). A thread marked outdated discussed code that is gone,
+  which is where rejected designs usually are.
 - **Commits, including the ones a force-push removed.** The REST timeline names only the commit after a force-push. The
   GraphQL `timelineItems` of the pull request, with `itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]`, gives `beforeCommit` and
   `afterCommit` for each one, and the host often still serves the removed commit by its hash; say so where it no longer
@@ -79,8 +80,8 @@ The ledger stays in the conversation or in a scratch file, not in the repository
   serves, in the form `adr-authoring` (**Justification and alternatives**) asks for; run it against the head only to
   show how the chosen design handles it. A result the history reports and you could not rerun stays an observation:
   name the revision it ran on where the source identifies one, and say that you did not rerun it.
-- **A departure from a contract** is sorted by `adr-authoring` (**What belongs in an ADR**, **Drafting from the user's
-  input**). Where the history suggests that the departure was deliberate and the author has not said so, ask in step 4.
+- **A departure from a contract** is sorted by `adr-authoring` (**What belongs in an ADR**). Where that section has you
+  ask whether a departure was deliberate, put the question in step 4.
 
 ## 4. Ask the author
 
@@ -105,9 +106,7 @@ Write each record with `adr-authoring`.
 - **Cite what the reader can open.** A record cites review threads, issues, and files in the repository. From a session
   or a private chat, which a record never links, state the fact and the reproducible case without secrets or internal
   hostnames. Quote a chat message only with its writer's consent.
-- **Link to a file in the repository with a relative link,** so that the link shows the file as merged. A link to the
-  branch stops resolving once the branch is deleted, and a link to a commit of the branch shows the file as it was
-  before review. Code that exists only in an earlier commit, such as a rejected implementation, is linked by that commit
-  while the host still serves it.
+- **Link repository files** as `adr-authoring` (**Drafting from the user's input**) says; code that exists only in an
+  earlier commit, such as a rejected implementation, is linked by that commit while the host still serves it.
 - **Report to the user** the records, the questions still open, and each issue you propose. Commit and push a record
   only after the user confirms, and as a commit of its own.

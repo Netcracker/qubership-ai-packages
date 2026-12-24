@@ -9,39 +9,39 @@ Proposed
 
 ## Context
 
-Rangers need to open saved map editions offline, even after the map team deletes earlier editions. Field crews take a small set of maps on a supply trip, and the set fits on their tablets.
+Rangers may open a saved edition offline months after the map team has deleted earlier editions.
+
+In the field trial, the first exporter confused editions 6 and 16. After the number was corrected, the trial passed with both editions on the tablet. A tablet with only edition 16 showed the new bridge but left the surrounding forest blank; the forest tile had last changed in edition 6.
 
 ### Goals
 
-- **G1**. Let a ranger carry and open a requested edition independently.
-- **G2**. Keep the maps needed on a supply trip within tablet storage capacity.
+- **G1**. Let a ranger use a requested edition independently of earlier editions.
+- **G2**. Keep the maps needed for a supply trip within tablet storage.
 
 ## Decision
 
-We will export every tile needed to draw a map edition in that edition's file.
+We will export each map edition as a self-contained file containing the tiles needed to draw that edition.
 
 ### Rules
 
-#### Map exports
+#### Export and import
 
-- **R1** (`archive`). For each requested map edition, the exporter writes a single file containing every tile needed to draw that edition.
-- **R2** (`archive`). Given that exported file, the importer reconstructs the requested edition without network access or any other edition.
+- **R1** (`archive`). When exporting an edition, the archive module includes every tile needed to draw that edition in the exported file, including tiles unchanged from earlier editions.
+- **R2** (`archive`). When importing an exported edition offline, the archive module obtains the tiles needed to draw that edition from that file without requiring an earlier edition.
 
 ### Implementation notes
 
-Adds no requirement. The file may share tiles internally.
+Adds no requirement. Tiles may be shared within an exported file.
 
 ### Alternatives considered
 
-- **A1. Export a base edition number and changed tiles.** The team replaced this approach. After the edition number was corrected, the trial passed with editions 6 and 16 on the tablet. On a tablet with only edition 16, the new bridge appeared but the forest tile last changed in edition 6 was blank. R1 and R2 exclude that dependency on an earlier edition.
+- **A1. Export a base edition number and changed tiles.** The corrected field trial still left the forest blank when the tablet had only edition 16. The approach depends on an earlier edition being available and is excluded by R1 and R2.
 
 ## Consequences
 
 Negative:
 
-- The trial park's export was 38 MiB, mostly unchanged tiles. The storage cost buys independent access to each edition (R1, R2). The small set carried on a supply trip fits on the tablets, but a whole district may not. Revisit this trade-off if crews need to carry a district's maps.
+- The trial park's export was 38 MiB, mostly unchanged tiles. That storage cost supports independent use of an edition (R1, R2). Tablets have room for the small set of maps crews take on a supply trip, but crews may need the whole district when neighboring parks join. Review the choice if that larger set no longer fits.
 ```
 
-The row order used by the first exporter is omitted because it was a debugging mechanism, not part of the decision.
-
-Would you like an ADR reading guide? It would commit changes to the mapped code to declaring implemented and deferred ADR rules in commit messages and pull request descriptions.
+The record is proposed. Would you like the team to add an ADR reading guide? That would commit changes to the mapped code paths to identifying implemented and deferred ADR rules in commit messages and pull request descriptions.

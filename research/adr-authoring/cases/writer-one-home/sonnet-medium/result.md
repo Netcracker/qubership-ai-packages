@@ -1,6 +1,6 @@
 ## Request 1
 
-### File: docs/adr/0007-let-only-m2m-tokens-name-another-tenant.md
+### File: docs/adr/0007-let-only-m2m-tokens-reach-other-tenants.md
 
 ````markdown
 # Let only M2M tokens reach a tenant other than their own
@@ -16,76 +16,70 @@ Proposed
 
 ## Context
 
-token-gate receives two kinds of token in `Authorization`: realm tokens and service account tokens. It has to decide
-which of them belong to machine-to-machine (M2M) callers, because those callers act across tenants.
+`token-gate` checks the token of each request before policy evaluation. Keycloak signs realm tokens, and the Kubernetes
+API server signs service account tokens. Whether a caller may name any tenant depends on whether its token is a
+machine-to-machine (M2M) token.
 
 ## Decision
 
-We will treat service account tokens, and realm tokens with the role `ROLE_M2M`, as M2M tokens, and let only M2M tokens
-reach a tenant other than their own.
+We will treat service account tokens, and realm tokens that hold the role `ROLE_M2M`, as M2M tokens. Only an M2M token
+may reach a tenant other than its own.
 
 ### Terms
 
 - **realm token**: a token that Keycloak signs for a realm.
 - **service account token**: a token that the Kubernetes API server signs for a service account.
-- **M2M token**: a token in `Authorization` that R1 or R2 makes an M2M token.
+- **M2M token**: a token in `Authorization` that is M2M under R1 or R2. No other token is an M2M token.
+- **own tenant**: the tenant in the `tenant-id` claim of a token.
 
 ### Rules
 
 #### M2M tokens
 
-- **R1** (`verify`). A realm token in `Authorization` is an M2M token when its `realm_access.roles` holds `ROLE_M2M`,
-  and only then.
+- **R1** (`verify`). A realm token in `Authorization` is an M2M token if and only if its `realm_access.roles` holds
+  `ROLE_M2M`.
 - **R2** (`verify`). A service account token in `Authorization` is an M2M token.
 
 #### Tenant access
 
-- **R3** (`verify`). A request whose token in `Authorization` is not an M2M token, and that names a tenant other than the
-  one in the token's `tenant-id` claim, gets HTTP 403 with `CALLER_TENANT_MISMATCH`. A token without a `tenant-id`
-  claim therefore reaches no tenant. A request with an M2M token may name any tenant.
+- **R3** (`verify`). A request with an M2M token in `Authorization` may name any tenant.
+- **R4** (`verify`). A request whose token in `Authorization` is not an M2M token may reach only the token's own tenant.
+  Such a request that names any other tenant gets HTTP 403 with `CALLER_TENANT_MISMATCH`. A token with no `tenant-id`
+  claim has no own tenant, so a request with that token gets the same response for every tenant that it names.
 
 ### Justification
 
-Treating every accepted service account token as an M2M token (R2) relies on the limits on which of those tokens
-token-gate accepts: the check of the subject (ADR-0004 R3) and the check of the namespace against the topology file
-(ADR-0004 R5).
+Treating every service account token as an M2M token (R2) relies on the subject check of ADR-0004 R3 and the namespace
+list of ADR-0004 R5. The architect also cited the audience of example/platform ADR-0012 R3. That rule covers the tokens
+that services of the platform request, not tokens that other workloads request.
 
 ## Consequences
 
 Negative:
 
-- Every service account in a namespace that the topology file lists can reach every tenant (R2, R3).
-
-## Open points
-
-- **O1.** Does R2 cover a service account token whose audience is not `netcracker`? The meeting gave that audience as a
-  reason why R2 is safe. However, example/platform ADR-0012 R3, on the audience of the tokens that services of the
-  platform request, does not cover a token that another workload requests. The answers under consideration are: R2
-  covers every accepted service account token, whatever its audience; or token-gate treats only a token with the
-  audience `netcracker` as an M2M token. @example-architect decides. Affects R2.
+- Every service account in a namespace that the topology file lists can reach every tenant (R2, R3). Access is not
+  limited per service account.
 ````
 
 ### Message to the user
 
-I wrote the record as `Proposed`. One open point blocks acceptance.
+I drafted ADR-0007 as `Proposed`. If the meeting's decision is final, set it to `Accepted` and add the acceptance date.
 
-**Question for @example-architect (O1):** is every accepted service account token an M2M token, whatever its audience, or only one with the audience `netcracker`?
+**Please check the safety argument for R2.** The notes say example/platform ADR-0012 R3 gives every service account token the audience `netcracker`. The rule covers only tokens that services of the platform request. It also constrains what is requested, not what `token-gate` accepts. None of the rules in your notes makes `token-gate` refuse a token without that audience. If the audience is meant to be a safeguard, is there an existing rule that checks it? If not, should `token-gate` check it? I added no such rule, because the notes don't decide one.
 
-The notes say that example/platform ADR-0012 R3 gives every service account token that audience. The rule covers only tokens that services of the platform request. Nothing you gave me shows that token-gate checks `aud`. If it doesn't, any other workload in a listed namespace gets a token that can reach every tenant. So I did not use the audience as a reason in the record.
+**Left out:** the `legacy` mode behavior (`TOKEN_ISSUER_UNKNOWN` for a service account token). ADR-0003 R4 and ADR-0004 R1 already produce it, so restating it would give the requirement two homes.
 
-Other choices I made:
-
-- **`legacy` mode:** I added no rule for `TOKEN_ISSUER_UNKNOWN`. That result already follows from ADR-0003 R4 and ADR-0004 R1, so a new rule would only repeat them.
-- **Missing `tenant-id`:** I read "only the tenant of its own `tenant-id` claim" to mean that a token without the claim, and without M2M status, reaches no tenant (R3). Please confirm that this was intended.
-- **Layer:** I tagged all three rules `verify` without seeing the code. Check that the tenant check belongs there.
-- **Links and other rules:** add the links under **Related ADRs**, since I don't have the file names. I also saw only some of the existing rules, so check the others for a conflicting rule on tenant access.
+**To verify before merging:**
+- I tagged R3 and R4 `verify`. If the tenant comparison belongs in `internal/server`, change the tag.
+- The Related ADRs entries have no links, because I don't have the filenames of ADR-0004 or the path of example/platform ADR-0012.
+- I omitted the Owner and approver headings. If the existing records have them, add them with @example-architect.
 
 ## Request 2
 
-### File: docs/adr/0007-reject-a-token-that-fails-verification-with-401.md
+### File: docs/adr/0007-reject-unverified-tokens-before-policy-evaluation.md
 
 ````markdown
-# Reject a token that fails verification with HTTP 401 before policy evaluation
+# Reject a token that fails verification before policy evaluation
 
 ## Status
 
@@ -97,35 +91,31 @@ Proposed
 
 ## Context
 
-token-gate checks the token of each request before policy evaluation. A check can refuse the token, or end in
-`TOKEN_KEYS_UNAVAILABLE`, for which ADR-0005 R2 sets the response.
+`token-gate` checks the token of each request before policy evaluation. A check can fail because of the token itself, or
+because `token-gate` has had no keys for the token's provider since it started.
 
 ## Decision
 
-We will answer a token in `Authorization` that fails verification with HTTP 401 and the code of the failed check, before
-policy evaluation, except where the code is `TOKEN_KEYS_UNAVAILABLE`.
-
-### Terms
-
-- **verification**: every check that token-gate runs on a token in `Authorization` to decide whether to accept it.
+We will reject a token in `Authorization` that fails verification before policy evaluation. The response is HTTP 401,
+except where keys are unavailable and the client should retry.
 
 ### Rules
 
-#### Failed verification
-
-- **R1** (`verify`). A request whose token in `Authorization` fails verification gets HTTP 401 with the code of the
-  check that failed, and does not reach policy evaluation. While ADR-0005 R2 binds the change, a token that gets
-  `TOKEN_KEYS_UNAVAILABLE` is an exception to R1, and ADR-0005 R2 decides the response.
+- **R1** (`verify`, `server`). A request whose token in `Authorization` fails verification gets HTTP 401 before policy
+  evaluation, with the code of the check that failed. The exception is a token that gets `TOKEN_KEYS_UNAVAILABLE`: its
+  request gets the response of ADR-0005 R2 instead. This exception holds only while ADR-0005 R2 binds the change.
 
 ### Justification
 
-`TOKEN_KEYS_UNAVAILABLE` is an exception so that the client retries the request (R1).
+The exception for `TOKEN_KEYS_UNAVAILABLE` makes the client retry (R1).
 ````
 
 ### Message to the user
 
-I wrote the record as `Proposed` and it has no open points. If the architect's decision counts as the team's sign-off, I can set it to `Accepted` and add the date.
+I drafted ADR-0007 as `Proposed`. If the meeting's decision is final, set it to `Accepted` and add the acceptance date. ADR-0005 stays unchanged, because R1 yields to ADR-0005 R2.
 
-- **Exception:** R1 leaves the response for `TOKEN_KEYS_UNAVAILABLE` to ADR-0005 R2 and does not repeat it.
-- **Layer:** I tagged R1 `verify` without seeing the code. Check that this is where the response is produced.
-- **Links and other rules:** add the link under **Related ADRs**, since I don't have the file name. I also saw only some of the existing rules, so check the others for one that gives a failed token a response other than HTTP 401.
+**One question:** which code does a token get when it fails the namespace check of ADR-0004 R5? R1 returns "the code of the check that failed", but the text of ADR-0004 R5 that I have names no code. If no other rule names one, the team needs to choose it.
+
+**To verify before merging:**
+- I tagged R1 `verify` and `server`. Drop a tag if one of those layers produces both responses.
+- The ADR-0005 entry has no link, because I don't have its filename.

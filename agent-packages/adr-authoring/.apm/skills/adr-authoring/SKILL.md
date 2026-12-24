@@ -5,8 +5,8 @@ description: >-
   system-design decision — "write an ADR", "document this decision", "add a decision record", "we decided to use X,
   record it" — even when they don't say "ADR" but describe a choice worth tracking (a pattern, a non-functional
   requirement, a dependency, an interface, or a tool selection). Also use to supersede or amend an existing ADR, to
-  rewrite a record so that code can be checked against it, to name the rules a change implements or defers, and to
-  check a change against them.
+  rewrite a record so that code can be checked against it, to add or update a repository's ADR reading guide, to name
+  the rules a change implements or defers, and to check a change against them.
 ---
 
 # Authoring an ADR
@@ -17,9 +17,10 @@ A checker, a person or an agent, holds a diff and has to reach a verdict on ever
 
 The format serves the agent that writes code and the checker without costing the other two much: requirements are
 numbered rules with a defined vocabulary, each rule names the check that confirms it where one exists, and the reasons
-stay in the record. The agent that writes code reads **Terms**, **Rules**, **Confirmation**, and **Implementation
-notes**, and anything no rule states is its choice. It works on code, not on a record, so this skill never loads for
-it; the repository's guide and the instruction that points at the guide carry what it needs (**The reading guide**).
+stay in the record. The agent that writes code reads **Related ADRs**, **Terms**, **Rules**, **Confirmation**, and
+**Implementation notes**, and anything no rule states is its choice. It works on code, not on a record, so you cannot
+rely on this skill loading for it; the repository's guide and the instruction that points at the guide carry what it
+needs (**The reading guide**).
 
 ## What belongs in an ADR
 
@@ -53,9 +54,9 @@ settles for this system. Sort each requirement before you write it as a rule:
   the rule give a wrong result while the build and existing checks still pass, number it under **Premises** in
   **Context** (`P1`, `P2`, and so on): the dependent rules, the behavior or limit, its source where known, and what
   those rules produce if it does not hold or changes. A source is a specification, vendor documentation, or a recorded
-  observation naming the version or environment it was made on. Unless the record is `Rejected`, a premise with no such
-  source gets an entry in **Open points**, keeping the record `Proposed` until verified. Any other guarantee that a rule
-  or a reason depends on is a fact in **Context**, with its source.
+  observation naming the version or environment it was made on. A premise with no such source gets an entry in **Open
+  points**, blocking `Accepted` until verified. Any other guarantee that a rule or a reason depends on is a fact in
+  **Context**, with its source.
 - **Retelling of the code**: it states what the code happens to do, so a change to the code that leaves the decision
   alone would make the record wrong. Examples are the size of the buffer that a file copy happens to use and the order
   in which a seat allocator examines free seats. It gets no rule. The rule behind it states the decision at the level it
@@ -69,14 +70,27 @@ settles for this system. Sort each requirement before you write it as a rule:
   persisted format that a decision record decides, promises falls under **Contract, not mechanism**. A requirement that
   someone chose, such as 50 items per page of a listing, or that **Contract, not mechanism** makes part of the contract,
   is a **Decision**, also where the code already behaves that way. **Contract, not mechanism** sorts the text of a
-  diagnostic instead. Where you cannot tell whether the requirement is a **Decision**, ask the user; without an answer,
-  write the rule and an open point that asks.
+  diagnostic instead. Where you cannot tell whether what the code does is a **Decision** or a retelling, ask the user;
+  without an answer, write the rule and an open point that asks.
 
 A requirement excluded by **Defect**, **Contract, not mechanism**, or **A rule pays for itself** stays out even where
-the input asks for it: tell the user what you left out and why. For **Contract, not mechanism** and **A rule pays for
-itself**, it stays a **Decision** where an existing record you are rewriting already requires it (note its cost to the
-user instead). Any excluded requirement becomes a **Decision** where the user asks to keep it after you explain the
-omission. Where the user says that a departure from a contract is deliberate, the departure is the **Decision**.
+the input asks for it: tell the user what you left out and why, and include it only if the user asks to keep it after
+that explanation. For **Contract, not mechanism** and **A rule pays for itself**, it also stays a **Decision** in a
+rewrite of an existing record that already requires it (note its cost to the user instead).
+
+When an input or code departs from an existing contract, convention, or accepted record, sort the departure once:
+
+- where the user, the input, or a recorded reason shows that the departure was chosen, by confirming that it is
+  deliberate, by asking to exempt a case from an earlier rule or to override it, or by saying why the new behavior is
+  wanted (even without naming the earlier rule), the departure is a **Decision**: apply **Precedence** where a record
+  states the contract, or tell the user which agent rule, test, or external contract the departure conflicts with;
+- otherwise, where existing code departs and its history, such as a commit message or a review comment, hints that the
+  departure was deliberate without settling it, ask the author or user; without an answer, treat it as a **Defect** and
+  name the hint in the proposed issue;
+- otherwise, where existing code departs, it falls under **Defect** (no rule and no open point; propose the issue
+  instead of asking the user to choose between the contract and the departure);
+- otherwise, where the input proposes an unexplained departure with no departing code, ask the user whether it is
+  deliberate and write the proposed rule with an open point until they answer.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -96,29 +110,41 @@ recording.
 - **Record numbers**: a retired record number is never reused. Where documents outside the repository cite a retired
   number, the record that takes over maps it to the new number in its Context, because a merge can drop the pull request
   description.
-- **Status**: one of `Proposed`, `Accepted`, `Rejected`, `Superseded`. A new record starts as `Proposed`. Set `Accepted`
-  only once the team has signed off and **Open points** is empty. A proposal the team declines merges with the status
-  `Rejected`: it binds nothing and records why, so that the question is not reopened without new facts. Where an
-  accepted record chose another option, the declined one goes under that record's **Alternatives considered** instead.
-  Where the team wants to forbid an option, write an `Accepted` record, such as "We will not use X", with a rule a
-  checker can apply.
-- **Date**: ISO 8601 (`2025-02-16`), and only the date the decision was accepted. On acceptance, add the Date heading
-  with that date after the status line, at the level of the other metadata headings.
+- **Status**: four lifecycle roles — `Proposed` (draft), `Accepted` (active and binding), `Rejected` (declined), and
+  `Superseded` (retired) — or the repository's existing status vocabulary mapped to those roles (such as `Draft`,
+  `Approved`, or `Deprecated` for a retired record). Every rule in this skill that names a status applies by role. A
+  new record starts as `Proposed`. Set `Accepted` only once the team has signed off and **Open points** is empty. A
+  proposal the team declines merges as `Rejected`: it binds nothing and records why, so that the question is not
+  reopened without new facts. Where an accepted record chose another option, the declined one goes under that record's
+  **Alternatives considered** instead. Where the team wants to forbid an option, write an `Accepted` record, such as
+  "We will not use X", with a rule a checker can apply.
+- **Date**: ISO 8601 (`2025-02-16`), and only the date the decision was accepted. On acceptance, record that date in
+  the repository's metadata style (such as a Date heading after the status line at the level of the other metadata
+  headings, a YAML front-matter field, or a metadata list item).
+- **Related ADRs**: a record's **Related ADRs** lists every record the text cites (except a retired number that
+  **Context** maps to its replacement, which has no file to link), every background ADR the user supplied in the input
+  (**Drafting from the user's input**), every record this one replaces or adds to, and every accepted record that
+  replaces or adds to this one. Leave out any other record that merely exists in the repository (**Cite only what the
+  reader needs**). Where a relation is a replacement or addition, the entry states it as **Superseding a whole record**
+  or **Superseding part of a record** says; any other entry carries the link alone.
 - **Immutability**: an accepted ADR is final once it merges. To change a decision, write a new ADR rather than editing
   the old one. The new record links the old one under **Related ADRs** at once, and the old record links back when the
   new one is accepted. A requirement added to an accepted record goes into a new record the same way; tell the user that
-  the accepted record stays as it is. An accepted record takes these edits and no other: the Date heading on acceptance,
-  the status `Superseded` when a later record replaces it whole, a line under **Related ADRs** that names a later record
-  and what it replaces or adds, an addition to or a correction of **Confirmation** or **Implementation notes**, and an
-  editorial fix that changes no rule or premise, such as a broken link.
-- **Superseding a whole record**: when the new record is accepted, set the old record's status to `Superseded`, and
-  name the reason in the new record's **Justification** or **Alternatives considered**.
+  the accepted record stays as it is. An accepted record takes these edits and no other: the acceptance date
+  (**Date**), a retired status (such as `Superseded` or `Deprecated`) when a later record replaces it whole
+  (**Superseding a whole record**), a **Related ADRs** backlink added when a later record is accepted (**Related
+  ADRs**), an addition to or a correction of **Confirmation** or **Implementation notes**, and an editorial fix that
+  changes no rule or premise, such as a broken link.
+- **Superseding a whole record**: under **Related ADRs**, the new record writes `"replaces it whole"`, and it names
+  the reason in its **Justification** or **Alternatives considered**. When the new record is accepted, set the old
+  record's status to retired (`Superseded`) and add `"replaced whole by it"` under the old record's **Related ADRs**.
 - **Superseding part of a record**: the old record stays `Accepted`. Under **Related ADRs**, the new record names each
   statement of the old record that it replaces, by rule number, or by section and a short quote where the old record has
   no numbers, and each requirement it adds, by its own rule number. Each rule there takes its whole address, the rules
   of the new record included (**Searchable citations**). When the new record is accepted, the old record gains a line
   under **Related ADRs** that names the same. A `Proposed` record on this branch is not superseded in part: a rule of it
-  that loses gets its exception as **Precedence** says, and the new record names nothing of it as replaced or added.
+  that loses or is clarified is updated in place as **Precedence** says, and the new record names nothing of it as
+  replaced or added.
 
 ## Template
 
@@ -147,10 +173,9 @@ repository asks for it (**Location and metadata**).>
 
 ### Related ADRs
 
-- [ADR-NNNN: <title>](<link>): <"replaces it whole" or "replaced whole by it". Otherwise, what this record replaces
-  in the linked one or adds to it, or what the linked one replaces in this record or adds to it, named as
-  **Superseding part of a record** says. Any other record that the text cites, or that the user supplied as background,
-  gets the link alone.>
+- [ADR-NNNN: <title>](<link>): <"replaces it whole" or "replaced whole by it", or what is replaced or added by whole
+  rule addresses (**Superseding part of a record**); leave the description out for a record that is only cited or
+  supplied as background (**Related ADRs**).>
 
 ## Context
 
@@ -167,9 +192,8 @@ Number goals G1, G2, and so on. Give a priority only where the sources establish
 
 ### Premises
 
-<Include this section only where a rule depends on an external behavior or limit whose change would make the rule give
-a wrong result while the build and existing checks still pass (**Guarantee of a dependency**). Number premises P1, P2,
-and so on.>
+<Include this section only where **Guarantee of a dependency** calls for a premise. Number premises P1, P2, and so
+on.>
 
 - **P1** (R1). <The external behavior or limit, its source where known, and what R1 produces if it does not hold or
   changes.>
@@ -276,21 +300,21 @@ A rule is one requirement that a checker can turn into a test with a definite re
   repository, such as a configuration file, has rules about that trace.
 - **Contract, not mechanism**: a rule states what a component guarantees to its callers, not how a caller uses it today.
   Name the role, such as "policy evaluation", rather than the engine that fills it, such as OPA, unless the record is
-  the one that chose the engine. An internal field layout or function name belongs in the code; a field of a published
-  interface or of a persisted format that the record decides is part of the contract, and a rule states it. Where the
-  project owns or creates a machine-readable definition of that contract, such as a JSON Schema, an OpenAPI document,
-  or a `.proto` file, the fields live in that file in the repository, where code or tests load it, and the rules cite
-  its path (unlinked until the file exists, with no future issue or pull request named, per **Delivery stays out of the
-  record**) and state only the decisions behind it, such as required semantics, unknown-member handling, or versioning,
-  so compatible updates to the file need no new record; a short illustrative example may stay in the record. For a
-  diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the setting, or
-  the member at fault, and, where the accepted values form a set, those values. How the text is worded, formatted,
-  escaped, or truncated, including any advice it gives, belongs in the code, also where someone chose it: "a
-  circular-reference error names the spreadsheet cells in the cycle" is a rule, and "the message puts each cell address
-  in parentheses" is not (**What belongs in an ADR**). Where a program matches the text, such as a print queue that
-  pauses when a printer message starts with `Out of paper`, the text is a published interface.
-  Where you cannot tell whether a program matches the text, and no one can answer now, keep the text in a rule with an
-  open point that asks, as **Retelling of the code** does.
+  the one that chose the engine. An internal field layout or function name belongs in the code; fields of a published
+  interface or persisted format that the record decides are part of the contract. Where the project owns or creates a
+  machine-readable definition of that contract, such as a JSON Schema, an OpenAPI document, or a `.proto` file, those
+  fields live in that file in the repository, where code or tests load it, and the rules cite its path (unlinked until
+  the file exists, with no future issue or pull request named, per **Delivery stays out of the record**) and state only
+  the decisions behind it, such as required semantics, unknown-member handling, or versioning, so compatible updates to
+  the file need no new record; a short illustrative example may stay in the record. Without such a machine-readable
+  definition, a rule states the fields directly. For a diagnostic, such as an error or a log record, the contract is
+  what it lets its reader find: the file, the setting, or the member at fault, and, where the accepted values form a
+  set, those values. How the text is worded, formatted, escaped, or truncated, including any advice it gives, belongs
+  in the code, also where someone chose it: "a circular-reference error names the spreadsheet cells in the cycle" is a
+  rule, and "the message puts each cell address in parentheses" is not (**What belongs in an ADR**). Where a program
+  matches the text, such as a print queue that pauses when a printer message starts with `Out of paper`, the text is a
+  published interface. Where you cannot tell whether a program matches the text, and no one can answer now, keep the
+  text in a rule with an open point that asks, as **Retelling of the code** does.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -302,42 +326,54 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **A rule stands alone**: it reads correctly without its neighbors. "Such a request", "those requests", and "these"
   lose their subject when a rule is split or moved, so repeat the subject. Where two inputs share a word, name the
   input: "a token in `Authorization`", not "a token".
-- **Result**: a constraint on a file or a setting names what happens when it is broken.
+- **Result**: a behavior rule (**Form**) about a file or a setting that the governed code reads names what happens when
+  the constraint is broken. A structural rule over repository or configuration files names no runtime failure and leaves
+  enforcement to **Confirmation**.
 - **Exceptions**: an exception sits inside the rule it limits, or the rule points at it by number. A rule that reads as
   unconditional gets checked as unconditional.
-- **Precedence**: where two rules can apply to one case and decide it differently, one of them says which wins. Before
-  numbering a rule, search the records of this repository, and of any other repository that the user or a **Related
-  ADRs** line names, for rules on the same case, by the result, the setting, or the subject they decide. The winning
-  rule stays in the record whose decision it follows from. Where the losing rule belongs to another record and decides
-  that case in another way, such as by requiring another result there or by forbidding the winner's, a checker reading
-  that record alone enforces it. To decide whether the losing rule conflicts with the winner in that case, disregard
-  every rule this change replaces in any record. An exception that points at one of those rules no longer applies once
-  that rule stops binding. The losing rule then gives way in that case alone: by an exception that points at the winning
-  rule by number, or by a replacement where its record is accepted. The exception, not the losing rule, holds only while
-  the winning rule binds the change, and the exception's own sentence says so.
-  What this change does depends on where the losing rule is; take the first item that fits:
+- **Precedence**: where a new rule exempts a case from an earlier rule, settles a case an earlier rule leaves unclear,
+  or applies to a case another rule decides differently, the two rules do not stand side by side without a stated
+  relation. Before numbering a rule, search the records of this repository, and of any other repository that the user
+  or a **Related ADRs** line names, for rules on the same case, by the result, the setting, or the subject they decide.
+  First decide which rule wins — or, for an unclear case, which record owns the case (the one whose title and Decision
+  sentence cover it; where both do, the earlier record). Any exception pointing at a rule of another record states in
+  its own sentence that the exception, not the rule carrying it, holds only while the winning rule binds the change.
+  Where the new rule yields to an earlier rule, write that exception inside the new rule, citing the winning rule by
+  number, and leave the earlier record untouched. Where an earlier rule in another record yields to the new rule (or is
+  the rule the input settles an unclear case in), update or replace that rule (the affected rule) only where it would
+  otherwise require a different result, forbid the new one, or leave that settled case with two readings (so a checker
+  reading that record alone would enforce it or give `Cannot tell`). To decide whether an earlier rule conflicts with
+  the new one in that case, disregard every rule this change replaces in any record. An exception that points at a rule
+  no longer applies once that rule stops binding. What this change does to the affected earlier rule depends on where
+  it is; take the first item that fits:
   - a rule outside this branch, such as one in another repository or in a record that only another open change adds:
-    tell the user which rule needs which exception, or which replacement where its record is accepted, and that the two
-    rules contradict each other until it gets one; add a follow-up for a rule in another repository;
-  - a rule of a `Proposed` record on this branch: add the exception in this change, correct a title or Decision sentence
-    of that record that the exception makes false, and tell the user which records and rules you edited;
-  - a rule of an accepted record: it is replaced whole (**Superseding part of a record**), because a checker skips a
-    replaced rule. Where the winning rule decides every case the old one decided, the winning rule is the replacement.
-    Otherwise a rule that decides the remaining cases replaces it, and goes into the new record where every case it
-    decides follows from that record's title and Decision sentence, or else into a record of its own that you propose to
-    the user (**What belongs in an ADR**). Where the replacement goes into a record of its own, the new record and that
-    record are accepted together, because until the replacement binds, the old rule binds beside the winning rule; tell
-    the user so.
+    tell the user which rule needs which exception or clarification, or which replacement where its record is accepted,
+    and that the two rules conflict until it gets one; add a follow-up for a rule in another repository;
+  - a rule of a `Proposed` record on this branch: where the new rule exempts a case from it or overrides it, add that
+    exception to the affected rule in this change, pointing at the winning rule by number, rather than folding the new
+    rule's result into the earlier rule unconditionally; where the input settles an unclear case in the earlier rule,
+    clarify that rule in place and add no second rule for the case if the earlier record owns it, or add an exception
+    pointing at the new rule if the new record owns it; correct any title or Decision sentence of that record that the
+    edit makes false, and tell the user which records and rules you edited;
+  - a rule of an accepted record: replace it whole (**Superseding part of a record**), whether the new rule exempts a
+    case from it, settles an unclear case in it, or overrides it, because an accepted record cannot take an inline
+    exception or clarification and both checkers and coding agents skip a rule named as replaced under **Related ADRs**.
+    Where the new rule decides every case the old one decided, the new rule is the replacement. Otherwise a replacement
+    rule states the remaining cases (with an exception pointing at the new rule, or with the settled case stated) and
+    goes into the new record where every case it decides follows from that record's title and Decision sentence, or else
+    into a record of its own that you propose to the user (**What belongs in an ADR**). Where the replacement goes into
+    a record of its own, the new record and that record are accepted together, because until the replacement binds, the
+    old rule binds beside the new rule; tell the user so.
 - **Layer**: `(<layer>)` names the code the rule constrains, and the checker looks there first, so read the code before
   you tag a rule. For a behavior rule, that is the component whose code produces the result; for a structural rule, it
   is the code the invariant ranges over, build files included. A rule over the whole repository carries the tag of every
   layer. Where the check runs belongs under **Confirmation**. Use the names of the repository's reading guide. Where the
   code does not exist yet, name the component that will hold it.
-- **Numbers freeze**: number rules in reading order, and renumber them freely until the record merges or one of its
-  rule numbers appears in an issue, a commit, or another pull request. After either, never renumber or reuse a
-  number. A rule added before the record is accepted and merged takes the next free number, under whichever topic it
-  belongs to, and a removed rule leaves a gap. Every record the text cites appears under **Related ADRs**, except a
-  retired number that Context maps to its replacement (**Record numbers**), which has no file to link.
+- **Numbers freeze**: number rules in reading order, and renumber them freely on the draft's own branch until the
+  record merges or one of its rule numbers is cited where this branch cannot update it: in an issue, another pull
+  request, a commit other than one editing the draft itself, or code, documentation, or a record outside the branch.
+  After either, never renumber or reuse a number. A rule added before the record is accepted and merged takes the next
+  free number, under whichever topic it belongs to, and a removed rule leaves a gap.
 - **Searchable citations**: an agent that changes or checks a rule finds what depends on it by searching for the rule's
   address, so a citation of a numbered element of a record, such as a rule, a premise, a goal, an alternative, or an
   open point, holds its whole address on one line:
@@ -362,23 +398,20 @@ A rule is one requirement that a checker can turn into a test with a definite re
   this record replaces or reverses. Name what a cited rule is about instead: "the rounding mode of ADR-0031 R4", not
   "ADR-0031 R4 rounds half to even". A restatement drifts. **One home** limits copying another record's answer, not the
   reach of a rule of this record: a general rule of this record may still cover a case that another record settles the
-  same way. In the rule's own record, a section other than **Rules** and Context may say what the rule decides, with its
-  number, as **Negative**, **Open points**, and **Confirmation** do. A table that summarizes rules holds rule numbers. A
+  same way. In the rule's own record, the title and **Decision** summarize the decision without rule numbers, and any
+  other section outside **Rules** and **Context** may say what a rule decides, with its number, as **Negative**, **Open
+  points**, and **Confirmation** do. A table that summarizes rules holds rule numbers. A
   property that holds for every component of its kind, such as the license header of every source file or the prefix of
   every metric name, is not a decision about one feature. Its home is a record about that property, the repository's
   agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
-  meets it. A departure is a **Decision** where the user, the input, or a recorded reason makes clear that it is
-  deliberate. For that decision, apply **Precedence** where a record states the property, or tell the user which agent
-  rule or test the departure conflicts with. An unexplained departure in the code falls under **Defect**. Where the
-  input only proposes an unexplained departure, ask the user whether it is deliberate and write the proposed rule with
-  an open point until they answer. Where the property has no home yet, tell the user instead of giving it one in the
-  feature's record.
+  meets it. Sort a departure from such a property as **What belongs in an ADR** says. Where the property has no home
+  yet, tell the user instead of giving it one in the feature's record.
 - **Cite only what the reader needs**: in any section, a citation earns its place where the reader needs to open the
   source to check a case, weigh a reason, goal, or cost, or act on a follow-up. Leave out a citation that only shows the
   writer knows the neighboring records: a "see also", a rule that shares a word or a subject with this one, a rule the
   change must merely not break, or a reminder that a rule still applies. A rule in force applies to every change whether
   or not it is cited. Where a rule reads unclearly without a citation, rewrite the citing rule rather than adding a
-  citation. For links the user supplied, follow **Drafting from the user's input**.
+  citation. For links and background ADRs the user supplied, follow **Drafting from the user's input**.
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Where such a section refers to a requirement, it cites the
   rule that states it (**One home**), not the record.
@@ -470,8 +503,9 @@ assumptions, say what would prompt review. Where the sources record a review con
 the condition as your proposal, and say nothing about agreement the sources do not record.
 
 - **Negative** keeps a checker from reporting an accepted cost as a defect. Where the decision changes an answer that
-  existing callers get, name the case and the test that shows it. Where it changes a default, a required setting, or
-  what the system trusts, a rule states what an existing installation gets on upgrade, and Negative cites it.
+  existing callers get, name the case and cite the rule that changes it (or name the **Decision** where the record has
+  no rules). Where it changes a default, a required setting, or what the system trusts, a rule states what an existing
+  installation gets on upgrade, and Negative cites it.
 
 - **Follow-ups** carries work outside the code the record governs that this change cannot do, such as the line an
   accepted record gains under **Related ADRs** once this one is accepted, or the exception or replacement that a rule in
@@ -484,7 +518,8 @@ An open point is a question the record does not settle yet. It names who decides
 which rules it affects. An open point for an unverified premise (**Guarantee of a dependency**) names the premise, who
 verifies it, and what evidence resolves it; it changes no verdict. A checker gives `Cannot tell` to a case whose outcome
 depends on which answer is chosen, and any other open point that lists no answers gives `Cannot tell` to every case of
-the rules it affects. The status stays `Proposed` until the list is empty.
+the rules it affects. A non-empty list blocks `Accepted`; a declined proposal may merge as `Rejected` with its
+unresolved points left as they are.
 
 Where the user's input leaves a value open that a rule needs, such as a count, a timeout, an error name, or a setting,
 write a visible placeholder in the rule, such as `<batch size>`, and an open point that asks for it; never invent the
@@ -521,11 +556,12 @@ that keeps every rule met, carries neither trailer.
 ## The reading guide
 
 A repository that wants its changes checked against numbered rules keeps a guide in a `README.md` beside its records,
-or in a section of the `README.md` already there. The guide commits the team to a process: every change to code under
-the paths it maps ends its commit message and its pull request description with the trailers. Before you add a guide,
-ask the user, and name that commitment in the question, unless the user's request already agrees to it. Without a
-guide, records still carry numbered rules, and no change owes the trailers (**Checking a change** says how such a
-repository is checked).
+or in a section of the `README.md` already there. Unless the team opts out of the trailers, the guide commits the team
+to a process: every change to code under the paths it maps ends its commit message and its pull request description
+with the trailers. Before you add a guide, ask the user, and name that commitment in the question, unless the user's
+request already agrees to it. A team may adopt the guide without the trailers: the guide then says so and leaves out
+the trailer item. Without a guide, records still carry numbered rules, and no change owes the trailers (**Checking a
+change** says how such a repository is checked).
 
 The guide holds the following, and no copy of this skill's procedure:
 
@@ -534,62 +570,85 @@ The guide holds the following, and no copy of this skill's procedure:
   `go.mod` under a rule about dependencies or a workflow under a rule about releases, belongs to a layer. A test
   beside its code belongs to the layer of that code, and a separate test directory belongs to the layer it tests or to
   no layer. A change that adds a file that neither the layers nor that list cover extends one of them;
-- which statuses bind a change: unless the repository decides otherwise, `Accepted` records bind a change, and
-  `Proposed`, `Superseded`, and `Rejected` records do not. Where the guide makes `Proposed` records bind, a `Proposed`
-  rule that replaces an accepted rule still binds nothing until its record is accepted, and the accepted rule governs
-  until then;
-- what the agent that writes code reads in the records that govern it, **Terms**, **Rules**, **Confirmation**, and
-  **Implementation notes**, and that anything no rule states is its choice;
+- which statuses bind a change, following **Which rules bind** in **Checking a change**: by default `Accepted` records
+  bind and `Proposed`, `Rejected`, and retired records do not; where the repository chooses to make `Proposed` records
+  bind as well, write out in the guide every condition under which **Which rules bind** keeps a `Proposed` rule from
+  binding, and what governs until its record is accepted, because the agent that writes code may not load this skill;
+- what the agent that writes code reads in the records that govern it (**Related ADRs**, **Terms**, **Rules**,
+  **Confirmation**, and **Implementation notes**), that a rule whose own record names it as replaced under **Related
+  ADRs** does not apply and the replacing rule governs instead, and that anything no rule states is its choice;
 - the citation form of **Searchable citations** for a rule or another numbered element, in code comments, documentation,
-  and descriptions. Write it out, because the agent that writes code reads the guide and not this skill: an example
-  address that spells the record as this repository does, an example of several rules, each with its own address and no
-  range, and that an address stays on one line. The form for a record of another repository goes in only where such a
-  record governs the code;
-- the two trailers;
+  and descriptions. Write it out, because the agent that writes code may not load this skill: an example address that
+  spells the record as this repository does, an example of several rules, each with its own address and no range, and
+  that an address stays on one line. The form for a record of another repository goes in only where such a record
+  governs the code;
+- the two trailers (**Delivery stays out of the record**), written out with an example
+  (`Implements: ADR-0092 R6; ADR-0091 R54` and `Defers: ADR-0091 R38 to #208`) and all of their conditions from
+  **Delivery stays out of the record**, because the agent that writes code may not load this skill or
+  `change-description-authoring`;
 - a link to **Checking a change** in this skill: to a copy that `apm install` deploys into the repository, such as
   `.agents/skills/adr-authoring/SKILL.md`, or, where the repository does not commit deployed files, to the skill on
   GitHub at the version the repository pins.
 
-The agent that writes code under a record never loads this skill, so the guide reaches it only through a file it reads.
-When you add the guide, add a short paragraph to the repository's agent instructions: to `AGENTS.md` where it is
-written by hand, or, where `apm compile` renders `AGENTS.md`, to an instructions file in the repository's own
-`.apm/instructions/`; then run `apm compile` and commit the files it renders. The paragraph says that the records
-govern code under the paths the guide maps, that the guide is read before that code changes, and that the commit
-message and the pull request description end with the trailers. It names the guide and does not copy its map.
+The guide reaches the agent that writes code only through a file it reads. When you add the guide, add a short
+paragraph to the repository's agent instructions: to `AGENTS.md` where it is written by hand, or, where `apm compile`
+renders `AGENTS.md`, to an instructions file in the repository's own `.apm/instructions/`; then run `apm compile` and
+commit the files it renders. The paragraph says that the records govern code under the paths the guide maps, that the
+guide is read before that code changes, and, unless the guide says that the team goes without the trailers, that the
+commit message and the pull request description end with them. It names the guide and does not copy its map. When
+writing or updating a record or guide, if an existing guide lacks anything this section requires (such as **Related
+ADRs** in the coding agent's reading list, the citation form, the trailer examples and conditions, or the accepted-rule
+exception when `Proposed` records bind), propose updating the guide in the same change; where the guide neither asks
+for the trailers nor says that the team goes without them, ask before adding them, and name that commitment in the
+question.
 
 ## Checking a change
 
-1. Read the two trailers in the pull request description. They are claims: `Implements` makes a rule touched, and
-   `Defers` can make an untouched rule `Deferred`, but neither shows that the code meets a rule. An entry that names a
-   `Proposed` rule that binds nothing (step 4) counts for no verdict and is not an error, because code often lands
-   before its record is accepted; an entry that names a `Proposed` rule that binds the change counts like any other. Any
-   other entry that names no rule of a binding record counts for nothing in the steps that follow, and so does a
-   `Defers` target that is not an existing issue or pull request; the report lists each as a trailer error.
-2. Walk every rule of a binding record that sits in a layer the change touches, every other rule of a binding record
-   that the change touches, named or not, and every rule of a binding record that the change names under `Defers`. A
-   change touches a layer when it adds, changes, or removes a file that the guide maps to that layer. A changed file
-   that the guide neither maps to a layer nor lists as belonging to none is a guide error, and the report lists it.
-   Skip a rule whose own record names it as replaced under **Related ADRs**: that line, like the status `Superseded`,
-   is added when the replacement is accepted. A binding record without numbered rules is not walked, and the report
-   lists it as unchecked. A missing line of code shows in no diff, so this walk finds the rule a change forgot.
+**Which rules bind**:
+
+- A rule of an `Accepted` record binds a change unless its own record names it as replaced under **Related ADRs**.
+- `Rejected` and retired records bind nothing.
+- By default, `Proposed` records bind nothing. Where the repository's reading guide makes `Proposed` records bind, a
+  rule of a `Proposed` record binds unless its record replaces an accepted record whole, or the rule replaces an
+  accepted rule (in whole or in part) or exempts a case from, settles an unclear case in, or conflicts with a binding
+  accepted rule (**Precedence**) that does not already carry an exception pointing at the `Proposed` rule. Until the
+  replacement record is accepted, the accepted record and its rules govern in full.
+- An exception pointing at another rule holds only while that target rule binds (**Precedence**).
+
+1. Read the two trailers in the pull request description. In a repository without a guide, or whose guide says that
+   the team goes without the trailers, they count for nothing and no rule is `Deferred`. Elsewhere they are claims:
+   `Implements` makes a rule touched, and `Defers` can make an untouched rule `Deferred`, but neither shows that the
+   code meets a rule. An entry that names a `Proposed` rule that binds nothing (**Which rules bind**) counts for no
+   verdict and is not an error, because code often lands before its record is accepted; an entry that names a binding
+   rule counts like any other. Any other entry that names no binding rule counts for nothing in the steps that follow,
+   and so does a `Defers` target that is not an existing issue or pull request; the report lists each as a trailer
+   error.
+2. Walk every binding rule (**Which rules bind**) that sits in a layer the change touches, every other binding rule
+   that the change touches, named or not, and every binding rule that the change names under `Defers`. A change touches
+   a layer when it adds, changes, or removes a file that the guide maps to that layer. A changed file that the guide
+   neither maps to a layer nor lists as belonging to none is a guide error, and the report lists it. A binding record
+   without numbered rules is not walked, and the report lists it as unchecked. A missing line of code shows in no diff,
+   so this walk finds the rule a change forgot.
 3. Give each rule one verdict, and group the rows by root cause, because one defect can break several rules. Report
    `Not touched` rules as a count. Where the machine check that a rule's **Confirmation** names ran on the change and
    passed, and the change leaves that check and its configuration as they were, the cases the check covers meet the
    rule without further judgment, and the report names the check. The other cases of the rule are judged as usual, and
-   so is every case where the checker cannot see the result.
-4. Read each `Proposed` rule that binds nothing, because its record does not bind the change or because it replaces an
-   accepted rule, where the rule sits in a layer the change touches or the trailers name it, as if it bound the change,
-   and read each `Proposed` rule that an exception in it points at as if it bound too, to decide that exception alone.
-   For each such rule that the change would fail under every reading and every answer an open point lists, the report
-   adds the line `would violate ADR-NNNN Rn`, and gives the rule no verdict.
+   so is every case where the checker cannot see the result. Where two binding rules conflict on a judged case so that
+   no outcome can satisfy both, a change that fails both rules gets `Violates` on both; a change that meets one of them
+   gets `Cannot tell` on both rules for that case, and the report names the contradiction.
+4. Read each `Proposed` rule that binds nothing (**Which rules bind**), where the rule sits in a layer the change
+   touches or the trailers name it, as if it bound the change, and read each `Proposed` rule that an exception in it
+   points at as if it bound too, to decide that exception alone. For each such rule that the change would fail under
+   every reading and every answer an open point lists, the report adds the line `would violate ADR-NNNN Rn`, and gives
+   the rule no verdict.
 
 | Verdict | Meaning |
 | --- | --- |
-| Conforms | The change touches the rule, and in the case it meets the rule under every reading and every answer an open point lists. |
-| Violates | The change touches the rule, and in the case it fails the rule under every reading and every answer an open point lists. |
+| Conforms | The change touches the rule, and in the case it meets the rule under every reading and every answer an open point lists (unless a conflict with another binding rule gives `Cannot tell` in step 3). |
+| Violates | The change touches the rule, and in the case it fails the rule under every reading and every answer an open point lists (unless a conflict with another binding rule gives `Cannot tell` in step 3). |
 | Deferred | The change names the rule under `Defers` and does not touch it, and the rule is unmet under at least one reading or its outcome depends on an open point. |
 | Not touched | The change does not touch the rule, and the rule is not `Deferred`. |
-| Cannot tell | The change touches the rule, and in the case it meets the rule under one reading or answer and fails it under another, or the repository does not show the outcome. |
+| Cannot tell | The change touches the rule, and in the case it meets the rule under one reading or answer and fails it under another, the repository does not show the outcome, or the change meets one of two conflicting binding rules as step 3 describes. |
 
 A case of a rule is one input or condition the rule describes, with the outcome the rule requires for it: a missing
 value and an invalid value of one field are two cases of one rule, and each member of a set a rule covers, such as each
@@ -617,21 +676,24 @@ any of its judged cases gets `Violates`, otherwise `Cannot tell` if any gets `Ca
 named under `Defers` that the change also touches gets the verdict of a touched rule, and the report names the deferral
 beside it.
 
-In a repository without a guide, `Accepted` records bind a change, the trailers count for nothing, and no file is a
-guide error: step 2 walks only the rules the change touches, and no rule is `Deferred`.
+In a repository without a guide, **Which rules bind** still applies with its default, no file is a guide error, step 2
+walks only the binding rules the change touches, and step 4 walks only the non-binding `Proposed` rules the change
+touches.
 
 ## Rewriting an existing record
 
 A `Proposed` record is rewritten in place. An accepted record is final once it merges, so its rewrite is a new
-`Proposed` record that supersedes the old one on acceptance, and the old record governs every change until then (**The
-reading guide**, on which statuses bind). Before rewriting accepted records, tell the user how many new records that
-makes, and ask whether to proceed.
+`Proposed` record that supersedes the old one on acceptance, and the old record governs every change until then
+(**Which rules bind**). Before rewriting accepted records, tell the user how many new records that makes, and ask
+whether to proceed.
 
-Whenever a change edits, drops, replaces, or (where **Numbers freeze** allows) renumbers a rule or a premise, search the
-repository's records that are not `Superseded` or `Rejected` by both the element's address and its subject or outcome to
-find records that cite or restate it. Update affected `Proposed` records on the branch in the same change; for accepted
-records or records outside the branch, tell the user which records need an editorial repair or a superseding record, and
-apply **Precedence** where a binding conflict remains.
+Whenever a change edits, drops, replaces, or (where **Numbers freeze** allows) renumbers a rule or a premise, search
+the repository's records that are neither retired nor `Rejected` by both the element's address and its subject or
+outcome to find records that cite or restate it, and search code comments and documentation for the element's address.
+Update affected `Proposed` records on the branch in the same change; update a citation in code or documentation in the
+change that makes it wrong (for a rule of an accepted record, that is the change that accepts its replacement). For
+accepted records or records outside the branch, tell the user which records need an editorial repair or a superseding
+record, and apply **Precedence** where a binding conflict remains.
 
 A rewrite must keep every decision, and a lost fact leaves no trace in the new text. List the facts of the old record
 first, then mark each as present, restated, moved, or absent, and read the new text for what it adds. Ask the user once
@@ -643,19 +705,15 @@ settled against the source of the decision, not against the code that happens to
 ## Drafting from the user's input
 
 Turn the user's notes, meeting summary, or free-text description into the template above. Write plain, simple technical
-prose in the language of the repository's records, or in English where there are none. Preserve each link the user
-supplied: a background link to another ADR goes under **Related ADRs** as the link alone, a link that supports a fact or
-comparison attaches to it, and any link that the record does not use (or that **Defect** or **Delivery stays out of the
-record** excludes) goes into your message to the user. Write a link to a file of the repository, the user's or yours,
-as a relative link, so that it shows the file as merged: a link to the branch stops resolving once the branch is
-deleted, and a link to a commit of the branch shows the file as it was before review. A file the change deletes is
-linked by a commit of the default branch. Default the status to `Proposed`. Where the user states that the decision is
-accepted and the record has no open point, set `Accepted`; where it has one, keep `Proposed` and tell the user which
-open points block acceptance.
-
-Where the input asks a question about a defect, or you would ask one, answer it as **What belongs in an ADR** says: name
-the contract the code departs from, and propose the issue. Do not ask the user to choose between the contract and the
-departure.
+prose in the language of the repository's records, or in English where there are none. Preserve each link and
+background ADR the user supplied: a background ADR, supplied by link or by number, goes under **Related ADRs**, a link
+that supports a fact or comparison attaches to it, and any link that the record does not use (or that **Defect** or
+**Delivery stays out of the record** excludes) goes into your message to the user. Write a link to a file of the
+repository, the user's or yours, as a relative link, so that it shows the file as merged: a link to the branch stops
+resolving once the branch is deleted, and a link to a commit of the branch shows the file as it was before review. A
+file the change deletes is linked by a commit of the default branch. Default the status to `Proposed`. Where the user
+states that the decision is accepted and the record has no open point, set `Accepted`; where it has one, keep
+`Proposed` and tell the user which open points block acceptance.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
 number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, **Every

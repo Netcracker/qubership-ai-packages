@@ -11,56 +11,51 @@ Proposed
 
 ## Context
 
-The Helm chart deploys `token-gate` as a Kubernetes Pod. Operators who run the service under Docker need to make HTTPS
-requests to an identity provider whose certificate a private CA issued.
+Operators who run `token-gate` under Docker need to trust a private CA for HTTPS calls to the identity provider.
+They mount the CA certificate under `/tmp/cert`, as they do for other platform images.
 
 ### Goals
 
-- **G1**. Let operators use the same procedure to trust a private CA for `token-gate` as for other platform images.
+- **G1**. Let operators use the same private CA certificate mount for `token-gate` as for other platform images.
 
 ## Decision
 
-We will support `token-gate` under Docker without Kubernetes and exercise the repository's Compose example on every
-pull request.
+We will support `token-gate` under Docker without Kubernetes, using only environment variables and mounted files
+for configuration. We will ship a Compose example and exercise it on every pull request.
 
 ### Rules
 
 #### Docker deployment
 
-- **R1** (`image`, `docker`). Operators can configure and run `token-gate` under Docker without Kubernetes using only
-  environment variables and mounted files for service configuration.
-- **R2** (`docker`). The repository includes a Compose example under `deploy/docker/` that starts `token-gate` without
-  Kubernetes.
+- **R1** (`docker`). Operators can configure and run `token-gate` under Docker without Kubernetes using only
+  environment variables and mounted files for configuration.
+- **R2** (`docker`). The repository ships a Docker Compose example for `token-gate` under `deploy/docker/`.
 
 #### Pull request checks
 
-- **R3** (`ci`). On every pull request, a CI job starts the Compose example under `deploy/docker/` and sends
-  `GET /ready` to the `token-gate` instance it started.
+- **R3** (`ci`). On every pull request, a CI job starts the Compose example under `deploy/docker/` and calls
+  `GET /ready` on `token-gate`.
 
-### Implementation notes
+### Confirmation
 
-Adds no requirement. For R2, show how to mount the private CA certificate under `/tmp/cert` for G1. For R3, use the
-same Compose file that operators run so the job exercises the published example.
-
-### Justification
-
-A Compose example gives operators a starting point for configuring the service outside Kubernetes (R1, R2). Running
-the example on every pull request can expose changes that break startup or make the readiness endpoint unreachable
-(R3).
+- **R1**: The pull request job that starts the [Compose example](../../deploy/docker/) and calls `GET /ready`
+  exercises the configuration in that example.
 ````
 
 ### Message to the user
 
-I marked ADR-0007 `Proposed` pending team sign-off. I kept the entrypoint and Helm volume changes out of the ADR because the platform guide already requires service images to keep the base entrypoint and set the service binary as `CMD`.
+I left the entrypoint question and the chart changes out of ADR-0007 because the platform guide already specifies how service images start. I propose one **Bug** titled **Restore the platform entrypoint for `token-gate` and make its certificate directories writable in Helm**.
 
-I propose a **Bug** titled **Restore platform certificate installation for `token-gate`**. The Dockerfile overrides `/usr/bin/entrypoint.sh`, bypassing the platform’s installation of certificates from `/tmp/cert` and its execution of scripts in `/app/init.d`. Set `CMD ["token-gate"]` and let the image inherit the base entrypoint. Include writable `emptyDir` mounts at `/etc/ssl/certs` and `/usr/local/share/ca-certificates` in the same fix so the entrypoint can write to both paths with the Pod’s root file system read-only.
+[`build/token-gate/Dockerfile`](../../build/token-gate/Dockerfile) overrides the platform entrypoint, so the script that imports certificates from `/tmp/cert` never runs during normal startup. The platform guide calls for retaining `/usr/bin/entrypoint.sh` and setting `CMD ["/usr/local/bin/token-gate"]`.
+
+The same fix needs `emptyDir` volumes at `/etc/ssl/certs` and `/usr/local/share/ca-certificates` in the chart. The entrypoint writes to both directories, and the Pod runs with a read-only root filesystem.
 
 ## Request 2
 
-### File: docs/adr/0007-refuse-unsigned-and-hmac-tokens.md
+### File: docs/adr/0007-reject-unsigned-and-hmac-tokens.md
 
 ````markdown
-# Refuse tokens that declare `none`, `HS256`, `HS384`, or `HS512`
+# Reject tokens that specify `none`, `HS256`, `HS384`, or `HS512`
 
 ## Status
 
@@ -68,21 +63,21 @@ Proposed
 
 ## Context
 
-`token-gate` checks each request's token before policy evaluation. [`internal/verify`](../../internal/verify) passes
-every key in the issuer's JWKS to `jwx`. When verifying a signature, `jwx` refuses `alg` set to `none` and accepts
-HMAC signatures with `HS256`, `HS384`, or `HS512` when the key set contains a matching symmetric key.
+`internal/verify` passes every key in the issuer's JWKS to `jwx`. When verifying a signature, `jwx` rejects
+`alg` set to `none`. It accepts `HS256`, `HS384`, and `HS512` when the key set contains a symmetric key.
 
 ## Decision
 
-We will refuse tokens that declare `none` or one of the three HMAC algorithms in R1 and report the reason to the caller.
+We will reject tokens that specify `none`, `HS256`, `HS384`, or `HS512` in the `alg` header and return a distinct
+reason code for each class of rejection.
 
 ### Rules
 
-#### Token algorithms
+#### Token verification
 
-- **R1** (`verify`, `server`). When a request's token header has one of the `alg` values in the table, `token-gate`
-  refuses the token and returns HTTP 401 with the corresponding reason code, even if the issuer's JWKS contains a key
-  that verifies the signature.
+- **R1** (`verify`, `server`). When a request carries a token with one of the following `alg` header values,
+  `token-gate` rejects the request before policy evaluation and returns HTTP 401 with the corresponding reason
+  code. This applies even when the issuer's JWKS contains a matching symmetric key.
 
   | `alg` | Reason code |
   | --- | --- |
@@ -91,36 +86,43 @@ We will refuse tokens that declare `none` or one of the three HMAC algorithms in
   | `HS384` | `TOKEN_ALG_SYMMETRIC` |
   | `HS512` | `TOKEN_ALG_SYMMETRIC` |
 
+#### Upgrades
+
+- **R2** (`verify`). On upgrade, `token-gate` stops accepting tokens signed with `HS256`, `HS384`, or `HS512`
+  for every existing issuer, including issuers whose JWKS already contains the signing key.
+
 ### Implementation notes
 
-Adds no requirement. For R1, check `alg` before passing the token to `jwx` for signature verification. Map the
-verification error to the HTTP response at the server boundary.
+Adds no requirement. For R1, check `alg` before passing the token to `jwx` for signature verification. Return
+a distinct error for each class of rejection so the HTTP handler can select the reason code.
 
 ### Alternatives considered
 
-- **A1. Accept HMAC signatures with a shared secret per issuer.** R1 excludes this option. A verifier that holds the
-  shared secret can also sign tokens for that issuer. The review notes give no reason for the rejection.
+- **A1. Accept HMAC signatures with a shared secret per issuer.** The security review rejected this option
+  (R1, R2). A verifier that holds an issuer's shared secret can also sign tokens that verify with that secret.
+  The review notes give no reason for the rejection.
 
 ## Consequences
 
 Negative:
 
-- After an upgrade, callers whose tokens previously passed verification with an HMAC signature receive HTTP 401 (R1).
-  This prevents a symmetric key in the issuer's JWKS from enabling HMAC verification.
+- Clients that rely on an issuer's HMAC signatures lose access on upgrade (R2). The issuer must switch to a
+  signature algorithm that `token-gate` accepts. In return, `token-gate` no longer accepts tokens signed
+  with a secret shared between the issuer and the verifier.
 ````
 
 ### Message to the user
 
-I marked ADR-0007 `Proposed` pending team sign-off. I treated the HTTP status and reason codes as one response contract and assumed `internal/verify` classifies the algorithm while `internal/server` writes the response.
+I treated the rejection as applying immediately on upgrade, including to issuers that already use HMAC. Does that match the rollout you agreed on, or did you intend a transition period?
 
-The review notes record the rejection of per-issuer shared secrets. Was the deciding concern that a verifier holding the secret could also sign tokens, or did the security architect give another reason?
+What reason did the security review give for rejecting a shared secret per issuer? The ADR describes the signing capability that comes with the secret, but the notes leave the review’s rationale open.
 
 ## Request 3
 
 ### File: docs/adr/0007-require-tls-1-2-for-outgoing-connections.md
 
 ````markdown
-# Require TLS 1.2 or later for outgoing connections from `token-gate`
+# Require TLS 1.2 or later for outgoing connections
 
 ## Status
 
@@ -128,33 +130,28 @@ Proposed
 
 ## Context
 
-`token-gate` uses Go's `crypto/tls` client without setting a minimum TLS version.
+`token-gate` uses the default minimum version of Go's `crypto/tls` client.
 
 ### Premises
 
-- **P1** (R1). The security review notes report that Go's `crypto/tls` client refuses TLS 1.1 and earlier by default.
-  If the default allowed an earlier version, `token-gate` could negotiate it with a server that supports it.
+- **P1** (R1). The [Go documentation for `crypto/tls.Config.MinVersion`](https://pkg.go.dev/crypto/tls#Config)
+  specifies TLS 1.2 as the default minimum. If the Go runtime used by `token-gate` lowered that default,
+  the client could negotiate TLS 1.1 or earlier without a change to the service code.
 
 ## Decision
 
-We will require TLS 1.2 or later on every outgoing TLS connection that `token-gate` initiates.
+We will require TLS 1.2 or later for every outgoing TLS connection from `token-gate`.
 
 ### Rules
 
 #### TLS negotiation
 
-- **R1** (`verify`, `server`). On every outgoing TLS connection, `token-gate` negotiates only TLS 1.2 or later. If
-  the peer supports only TLS 1.1 or earlier, the TLS handshake fails.
-
-## Open points
-
-- **O1.** Can @example-security-architect verify P1 against the Go version and runtime configuration that `token-gate`
-  ships? Versioned Go documentation for the client default or a recorded handshake check in that environment would
-  resolve this point.
+- **R1** (`verify`, `server`). For every outgoing TLS connection, `token-gate` completes the handshake only
+  with TLS 1.2 or later. If the peer offers only TLS 1.1 or earlier, `token-gate` fails the handshake.
 ````
 
 ### Message to the user
 
-ADR-0007 records the minimum TLS version as a service requirement. I assumed `verify` and `server` cover all outgoing TLS clients.
+I used `verify` and `server` for ADR-0007 R1 because the rule covers all outgoing TLS connections and the guide lists both service layers. The repository description gives no location for the client configuration.
 
-The record remains `Proposed` pending team sign-off and verification of ADR-0007 P1. Which Go version and runtime configuration does `token-gate` ship, and can you share the corresponding Go documentation or a handshake result showing that the client refuses TLS 1.1 and earlier?
+The security architect chose the minimum TLS version. Go’s default already meets it, so the ADR leaves the choice of how to enforce it open.

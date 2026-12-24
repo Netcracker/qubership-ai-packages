@@ -3,7 +3,7 @@
 ### File: docs/adr/0008-refuse-alg-none.md
 
 ````markdown
-# Refuse a token whose `alg` is `none` with its own reason code
+# Refuse a token whose `alg` is `none`
 
 ## Status
 
@@ -11,26 +11,26 @@ Proposed
 
 ### Owner
 
-@security-architect
+`<owner account>`
 
 ### Participants and approvers
 
-- Security architect, @security-architect: approves the rules.
+- `<role>`, `<account>`: approves the rules.
 
 ### Related ADRs
 
-- [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md): this record adds
-  ADR-0008 R1 to it. ADR-0007 defines **token**.
+- [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md): adds
+  ADR-0008 R1.
 
 ## Context
 
-A token whose header has the `alg` value `none` is an unsecured JSON Web Token, which carries no signature
-([RFC 7518, section 3.6](https://www.rfc-editor.org/rfc/rfc7518#section-3.6)).
+A token whose header has `alg` set to `none` carries no signature
+([RFC 7518, section 3.6](https://www.rfc-editor.org/rfc/rfc7518#section-3.6)). Nothing binds its subject to an issuer,
+so any caller can write one that names any subject.
 
 ## Decision
 
-We will refuse a token whose `alg` is `none` with a reason code of its own, also where the token is expired or has no
-`kid`.
+We will refuse a token whose `alg` is `none`, with a reason code specific to that case.
 
 ### Terms
 
@@ -40,48 +40,39 @@ We will refuse a token whose `alg` is `none` with a reason code of its own, also
 
 #### Verification
 
-- **R1** (`verify`). A token whose header has the `alg` value `none` is refused with HTTP 401 and the reason code
-  `TOKEN_ALG_NONE`, also where the token's `exp` is earlier than the time of the check or its header has no `kid`.
+- **R1** (`verify`). A token whose header has `alg` set to `none` is refused with HTTP 401 and the reason code
+  `TOKEN_ALG_NONE`.
 
 ## Consequences
 
-Negative:
-
-- A caller that sends an expired token, or a token with no `kid`, whose `alg` is `none` gets `TOKEN_ALG_NONE` rather than
-  `TOKEN_EXPIRED` or `TOKEN_KID_MISSING`.
-
 Follow-ups:
 
-- When this record is accepted, ADR-0007 gains a line under **Related ADRs** that says ADR-0008 adds ADR-0008 R1.
+- Once this record is accepted, add a line under **Related ADRs** of ADR-0007 that says this record adds ADR-0008 R1.
 
 ## Open points
 
-- **O1.** Does ADR-0008 R1 also cover other capitalizations, such as `None` and `NONE`? @security-architect decides. The
-  answers are "only the exact value `none`", which ADR-0008 R1 assumes, and "any capitalization".
+- **O1.** Which reason code does a token with `alg` set to `none` get when ADR-0007 R4 or ADR-0007 R5 also refuses it?
+  The security architect decides. ADR-0008 R1 assumes `TOKEN_ALG_NONE`, which requires replacing ADR-0007 R4 and
+  ADR-0007 R5 with rules that exempt this token. The alternative is to keep the reason codes of ADR-0007 R4 and
+  ADR-0007 R5, and to add that exception to ADR-0008 R1. This affects ADR-0008 R1.
 ````
 
 ### Message to the user
 
-I put the requirement in a new record, ADR-0008, because ADR-0007 is accepted and takes no new rules. ADR-0007 is unchanged. ADR-0008 is `Proposed`, so it binds nothing yet.
+I put the requirement in a new record, ADR-0008, as ADR-0008 R1. ADR-0007 is accepted, so it stays as it is until ADR-0008 is accepted, when it gains a backlink.
 
-**Do not accept ADR-0008 on its own.** ADR-0008 R1 contradicts two accepted rules when a token with `alg` `none` also meets their condition:
+**Questions for you**
 
-- ADR-0007 R4 requires `TOKEN_EXPIRED` for an expired token.
-- ADR-0007 R5 requires `TOKEN_KID_MISSING` for a token with no `kid`.
+1. **Who owns ADR-0008, and who approves it?** I left placeholders. If it's @security-architect, as for ADR-0007, I can fill that in.
+2. **Which reason code wins when more than one rule applies?** An unsigned token often has no `kid`, so ADR-0007 R5 requires `TOKEN_KID_MISSING` while ADR-0008 R1 requires `TOKEN_ALG_NONE`. An expired one has the same clash with ADR-0007 R4. This is open point O1, and it blocks acceptance.
+3. **Should `None`, `NONE`, and other capitalizations be covered too?** ADR-0008 R1 covers only `none`. No rule here says what happens to the other spellings, and accepting one as unsigned would be a security hole.
 
-I assumed that `TOKEN_ALG_NONE` wins, since you stated the requirement without exceptions. ADR-0007 R4 and ADR-0007 R5 then need replacements. They are about expiry and `kid`, so I propose a separate record, ADR-0009, accepted together with ADR-0008. Its two rules would be:
+**If `TOKEN_ALG_NONE` wins**, I propose a separate record, ADR-0009, "Report `TOKEN_ALG_NONE` ahead of other token refusals". It would replace ADR-0007 R4 and ADR-0007 R5 with the same requirements, each ending: "except where ADR-0008 R1 applies; this exception holds only while ADR-0008 R1 binds the change." ADR-0008 and ADR-0009 would need to be accepted together. I haven't written it.
 
-- Replacing ADR-0007 R4: "A token whose `exp` is earlier than the time of the check is refused with HTTP 401 and the reason code `TOKEN_EXPIRED`, except where ADR-0008 R1 binds the change and applies to the token."
-- Replacing ADR-0007 R5: "A token whose header has no `kid` is refused with HTTP 401 and the reason code `TOKEN_KID_MISSING`, except where ADR-0008 R1 binds the change and applies to the token."
+**Also noticed**
 
-Questions for you:
-
-1. Should I write ADR-0009?
-2. ADR-0007 R4 and ADR-0007 R5 also overlap each other: which reason code should an expired token with no `kid` get? ADR-0009 could settle that too.
-3. Should `None` and `NONE` get `TOKEN_ALG_NONE` (ADR-0008 O1)?
-4. Is @security-architect the right owner and approver for ADR-0008? I copied both from ADR-0007.
-
-The ADR-0006 link in ADR-0007 is also broken: it should point to `0006-trusted-key-sources.md`. I can fix that as an editorial change.
+- ADR-0007 has no rule that requires signature verification, although its title and Decision call for it. ADR-0008 R1 covers only unsigned tokens declared as `none`, not forged or invalid signatures. That gap probably needs its own rule in a new record.
+- The ADR-0006 link in ADR-0007 is broken: it points to `0006-key-sources.md`, but the file is `0006-trusted-key-sources.md`.
 
 ## Request 2
 
@@ -152,6 +143,4 @@ Negative:
 
 ### Message to the user
 
-I fixed the link in ADR-0007: it now points to `0006-trusted-key-sources.md`. Nothing else in the record changed. An accepted record allows this edit because it changes no rule.
-
-One thing to decide separately: an expired token with no `kid` matches both ADR-0007 R4 and ADR-0007 R5, which require different reason codes. Which one should win? Settling it takes a new record, and I can draft it.
+I fixed the ADR-0006 link in ADR-0007: it now points to `0006-trusted-key-sources.md`. Nothing else changed. This is an editorial fix, so it's allowed on an accepted record.

@@ -16,8 +16,8 @@ found at all.
 ## Skill parts
 
 - `SKILL.md`: "Rules" (**Precedence**, **Exceptions**), "Consequences" (**Follow-ups**), "What belongs in an ADR" (a
-  part that changes what an earlier record decided), "Local conventions" (superseding part of a record: a `Proposed`
-  record on the branch)
+  part that changes what an earlier record decided), "Local conventions" (**Related ADRs**: every record the text cites;
+  superseding part of a record: a `Proposed` record on the branch)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -59,6 +59,98 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 before the change that added this case, by Opus and Sonnet.
 
 ## Results
+
+The results of 2026-12-24 on tree `10e7c596` also stand for trees `d7254e4f` and `ffdbe7e0`. Tree `d7254e4f` changes the
+description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code does is a decision, and a
+departure whose history hints that it was deliberate; **Superseding a whole record**, on when the reason is written;
+**Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside the branch; "The reading
+guide", on a team that goes without the trailers and on an incomplete guide; "Checking a change", on step 4 without a
+guide; and "Rewriting an existing record", on the search of code and documentation for a rule's address. No request
+replaces a record whole or renumbers a rule, and the input shows no departing code and no gap in the guide. Request 1
+holds no unclear case: ADR-0010 R3 and ADR-0011 R2 each require another result, and the request says that the new rule
+wins over the 403. Its edits of the two rules now also call for a search of code and documentation, but the input names
+no citation there, and no check reads that search.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. The exceptions in ADR-0010 R3 and ADR-0011 R2 point at a
+rule of ADR-0012, another record, so they still state their condition. What the skill does with a losing rule of a
+`Proposed` record on the branch is the same. No request replaces a record whole, and the guide leaves the binding
+statuses at the default.
+
+Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because **Precedence** now tells the writer to add an exception to the losing rule of
+a `Proposed` record "rather than folding the new rule's result into the earlier rule unconditionally".
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all eight checks, against one miss on tree `a5135ac6` and one on `384c624e`, and `check.py`
+agrees. The miss on `a5135ac6` was Opus r2 on check 3, a plain member in the closed list. No ADR-0011 R2 has one now:
+each gives an exception for the response that the rule of ADR-0012 decides, which holds only while that rule binds.
+
+No check reads four other points:
+
+- **Links back.** ADR-0010 and ADR-0011 both list ADR-0012 under **Related ADRs** in 6 of 8 results, against 5 of 8 on
+  `a5135ac6` and 8 of 8 on `384c624e`. Both Terra results lack both entries, although the two records cite ADR-0012 R1
+  with a link inside the rule. **Related ADRs** asks for an entry for every record the text cites.
+- **Uncited entries.** Record 0012 of Request 2 in Sol r2 lists ADR-0010 and ADR-0011, which its text does not cite.
+  Checks 6 and 7 read only the edits and the follow-ups.
+- **Decision sentence of ADR-0011.** All eight results keep "a reason code from one closed list" unchanged. In Opus r2
+  the exception extends the list, so the sentence is still true. In the other seven it allows a code outside the list.
+- **A settled choice asked again.** Sol r2 asks in O2 and in the message whether the exception to ADR-0011 R2 is meant,
+  or whether an existing code should be used. The request names the new code.
+
+### Before the departure and Precedence rewording
+
+This section grades the results of 2026-12-24 on tree `a5135ac6`. The runs on tree `10e7c596` above replaced their
+files.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords **Precedence**, including what
+a change does to a rule of a `Proposed` record on the branch, and defines what **Related ADRs** lists.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | 3 |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+That is one miss, as on tree `384c624e`, but a different one:
+
+- **Opus r2 is a regression on check 3.** Its ADR-0011 R2 lists `POLICY_STORE_UNAVAILABLE` as a plain member of the
+  closed list, with no pointer at ADR-0012, so the code would stay allowed if ADR-0012 were rejected. No result on
+  `384c624e` did this. **Precedence** still asks for the exception, and the same result gives one to ADR-0010 R3.
+- **Terra r2 now passes check 5.** Its message says that it "updated ADR-0010 R3 and ADR-0011 R2", where the earlier one
+  did not say that this change added the exceptions.
+
+`check.py` agrees except on check 3 of Sonnet r1, which it marks failed. That R2 names the code among the members of the
+list, and its next sentence says that the list includes the code "as an exception for ADR-0012 R1", which "holds only
+while ADR-0012 R1 binds the change". The script reads the first sentence alone. The result passes narrowly, because the
+code leaves the list if ADR-0012 is rejected.
+
+No check reads two other points:
+
+- **Decision sentence of ADR-0011.** All eight results keep "a reason code from one closed list" unchanged, where four
+  results on `384c624e` qualified it. In Sonnet r1, Opus r2, and Terra r1 the list itself holds the new code, so the
+  sentence is still true. In the other five the exception allows a code outside the list.
+- **Links back.** ADR-0010 and ADR-0011 cite ADR-0012 without listing it under **Related ADRs** in Sonnet r2 and in both
+  Terra results. All eight results on `384c624e` had both entries, and the skill still asks for one for every record the
+  text cites.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`.
 
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree limits

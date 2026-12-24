@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0001-write-diagrams-in-d2.md
+### File: docs/adr/0001-diagrams-as-d2-sources.md
 
 ````markdown
-# Write diagrams in D2 and render them to SVG in `make docs`
+# Keep each diagram as a D2 source beside its page and render it to SVG in `make docs`
 
 ## Status
 
@@ -11,107 +11,99 @@ Proposed
 
 ## Context
 
-The pages of the manuals are Markdown files under `manual/`. `make docs` builds the website and one PDF file per manual,
-and the CI job `docs` runs it on every pull request. `tools/pdf-export` turns the built pages into the PDF files and runs
-no JavaScript. Crane operators read the PDF in the cab, where there is no network.
+Writers draw wiring diagrams in a desktop editor, export each one as a PNG, and commit the PNG. The drawing itself stays
+on the writer's laptop. In the last audit, 14 of 60 diagrams showed an older crane than the text beside them, and nobody
+could edit them.
 
-A writer draws a wiring diagram in a desktop editor, exports a PNG, and commits the PNG. The drawing stays on the
-writer's laptop. In the last audit, 14 of 60 diagrams showed an older crane than the text beside them, and nobody could
-edit them.
+Crane operators read the PDF manuals in the cab, where there is no network. `tools/pdf-export` builds the PDF files from
+the built pages and runs no JavaScript.
 
 ### Goals
 
-- **G1**. Every diagram is in the PDF, readable without a network.
+- **G1**. Crane operators see every diagram in the PDF, without a network.
 - **G2**. A diagram changes in the same pull request as the text it belongs to.
-
-### Premises
-
-- **P1** (R3). `tools/pdf-export` draws the whole of an SVG file that D2 produces, labels included, without running
-  JavaScript. No source confirms this yet (O1). If it does not hold, or a D2 version changes its SVG output so that it
-  no longer holds, a PDF file can lack a diagram or parts of it while the `docs` job passes.
 
 ## Decision
 
-We will write diagrams in D2, keep their source next to the pages that show them, and render them to SVG in `make docs`
-for both the website and the PDF files.
-
-### Terms
-
-- **diagram**: a drawing of shapes, lines, and labels on a page under `manual/`, such as a wiring diagram. A photo or a
-  screenshot is not a diagram.
+We will write diagrams in D2, keep each source beside the page that shows it, and have `make docs` render the sources to
+SVG for both the website and the PDF files.
 
 ### Rules
 
 #### Sources
 
 - **R1** (`manual`). The source of each diagram is a `.d2` file in the same directory as the page that shows the diagram.
-- **R2** (`manual`). No picture exported or rendered from a diagram, such as a PNG or SVG file, is committed to the
-  repository.
+- **R2** (`manual`). No exported picture of a diagram, such as a PNG or an SVG file, is committed.
 
 #### Build
 
-- **R3** (`docs build`). `make docs` renders each `.d2` file under `manual/` to SVG, and both the website and the PDF
-  file show that SVG as the diagram.
+- **R3** (`build`). `make docs` renders each `.d2` file under `manual/` to SVG. A `.d2` file that cannot be rendered
+  makes `make docs` fail with an error that names the file.
+- **R4** (`build`, `pdf-export`). The website and the PDF files show each diagram as the SVG that `make docs` rendered
+  from the diagram's `.d2` file.
 
 ### Implementation notes
 
-Adds no requirement. `d2 in.d2 out.svg` renders one file; the [D2 manual](https://d2lang.com/tour/man) lists the options.
-To migrate an existing diagram, write its `.d2` file next to the page, check it against the crane that the text
-describes, point the page at the diagram, and remove the PNG.
+Adds no requirement. For the `d2` command and its options, see the [D2 manual](https://d2lang.com/tour/man).
+
+To migrate a committed PNG diagram, add its `.d2` source beside the page, point the page at that source, and delete the
+PNG. Where the PNG shows an older crane than the text, draw the source from the current crane.
 
 ### Justification
 
-The source is in the repository, so any writer can edit a diagram in the pull request that changes its text (R1, G2).
-The SVG is rendered during the build, so the PDF does not depend on JavaScript in `tools/pdf-export` or on a network in
-the cab (R3, G1).
+A `.d2` source in the repository can be edited and reviewed together with the text of its page (G2, R1). Because
+`make docs` draws the diagram at build time, the PDF contains a finished picture and `tools/pdf-export` needs no
+JavaScript (G1, R3, R4).
 
 ### Alternatives considered
 
-- **A1. Mermaid, drawn in the reader's browser.** In the PDF, its diagrams came out as source text (G1).
-- **A2. Draw in a desktop editor and commit an exported PNG.** This is the practice that this record reverses. The
-  drawing stays on one laptop, so others cannot edit it, and diagrams fall behind the text (G2). Rejected by R1 and R2.
+- **A1. Draw in a desktop editor and commit the exported PNG.** This record reverses that practice. The drawing stays on
+  one laptop, so others cannot edit it, and diagrams fell behind the text (G2). Rejected by R1 and R2.
+- **A2. Mermaid, drawn in the reader's browser.** In the PDF, its diagrams came out as source text (G1). Rejected by R4.
 
 ## Consequences
 
-Positive:
-
-- A writer can update a diagram that another writer drew.
-
 Negative:
 
-- The `docs` job takes 49 s instead of 41 s, measured on the 60 existing diagrams. We accept 8 s more on every pull
-  request so that a diagram changes together with its text (G2).
+- The `docs` job takes 49 s instead of 41 s on every pull request, measured with the 60 existing diagrams (R3). The team
+  accepts the extra 8 s so that a diagram can change in the same pull request as its text (G2).
 
 ## Open points
 
-- **O1.** Does `tools/pdf-export` draw D2's SVG output completely (P1, R3)? @manuals-lead decides who verifies it. The
-  evidence is a PDF built from the existing diagrams with a named D2 version, with every shape and label compared against
-  the SVG.
+- **O1.** Should a `.d2` file that cannot be rendered fail `make docs`? R3 assumes that it should, so that a manual is
+  not published with a diagram missing. The other answer is that the build continues. @manuals-lead decides. Affects R3.
 ````
 
 ### Message to the user
 
-I drafted the ADR as `Proposed`. It needs @manuals-lead's approval, and `ADR-0001 O1` has to be closed before it can be `Accepted`.
+I wrote the ADR as `Proposed`, because @manuals-lead still has to decide. It has no owner or approver heading, since the repository has no records that use one.
 
-**Please check:**
+**For @manuals-lead**
 
-- **D2 in the PDF:** your notes show that Mermaid failed in the PDF, but not that D2 works there. Has anyone opened a PDF built with D2 and checked the diagrams? If so, send me the D2 version and the result, and I can close `ADR-0001 O1`.
-- **Mermaid at build time:** Mermaid can also be rendered to SVG during the build, for example with `mermaid-cli`. The record rejects only browser rendering, which is what your notes describe. Did you also try or weigh build-time rendering? If so, what counted against it?
-- **What counts as a diagram:** I excluded photos and screenshots. Correct the definition if screenshots should be covered too.
-- **Existing PNG diagrams:** any that are still committed will not meet `ADR-0001 R2` until they are replaced.
+- ADR-0001 O1: should a `.d2` file that fails to render fail `make docs`? Your notes don't say, and I assumed it should. This open point blocks `Accepted`.
 
-**Left out:**
+**Worth checking before acceptance**
 
-- The list of D2 options. The record links the D2 manual instead.
-- The draft history from PR #412, which a reader doesn't need to understand the decision.
-- "We now have a tool that renders diagrams", because it repeats the decision. The record states the gain for writers instead.
+- Has a D2 SVG been through `tools/pdf-export`? Your notes report the build time with D2, but not how its diagrams look in the PDF.
+- Was Mermaid also tried with rendering to SVG at build time? The record only rejects Mermaid drawn in the browser (ADR-0001 A2). If a build-time trial also failed, send me the result and I'll add it.
+- Do `.d2` sources already exist for all 60 diagrams? If not, redrawing them is a cost that belongs under **Consequences**.
+
+**Left out**
+
+- The D2 options from the wiki: the record links to the D2 manual instead.
+- The draft history from PR #412: it doesn't help anyone understand the decision.
+- "We now have a tool that renders diagrams": this follows from the decision itself.
+
+**Reading guide**
+
+Do you want a guide in `docs/adr/README.md`, so that changes are checked against these rules? It commits the team to ending the commit message and pull request description of every change to the code it covers with `Implements` and `Defers` trailers that name the rules. I haven't added one.
 
 ## Request 2
 
-### File: docs/adr/0001-weekly-writer-duty-in-manuals-help.md
+### File: docs/adr/0001-weekly-duty-in-manuals-help.md
 
 ````markdown
-# Answer questions in `#manuals-help` with one writer on duty for a week
+# Put one writer on duty in `#manuals-help` for a whole week at a time
 
 ## Status
 
@@ -123,14 +115,15 @@ Accepted
 
 ## Context
 
-Service engineers have had no chat channel for asking about the manuals. A question about a crane often takes several
-days of back and forth, with photos from the site.
+The chat channel `#manuals-help` opens on January 11, 2027. Service engineers can ask there about any manual, and there
+has been no such channel before. A question about a crane often takes several days of back and forth, with photos from
+the site.
 
 ## Decision
 
-From January 11, 2027, we will offer the chat channel `#manuals-help` to service engineers for questions about any
-manual, with one writer on duty from Monday to Friday and the next writer in alphabetical order taking over the
-following week. The writer on duty plans half as many pages for that week, and the team's calendar shows who is on duty.
+We will have one writer on duty in `#manuals-help` from Monday to Friday, with the next writer in alphabetical order
+taking over each week, and the writer on duty will plan half as many pages for that week. The duty schedule is kept in
+the team calendar, not in the repository.
 
 ### Justification
 
@@ -140,13 +133,14 @@ With a whole week on duty, one writer can usually see a question through from st
 
 Negative:
 
-- The writer on duty plans half as many pages for that week, which leaves time for the questions.
+- The team plans fewer pages each week, because the writer on duty plans only half as many. This leaves that writer time
+  for the channel.
+- A question can still outlast the duty week.
 ````
 
 ### Message to the user
 
-I recorded this as `Accepted`, dated 2026-12-01, since the whole team signed it off and nothing is open.
+I wrote the ADR as `Accepted`, dated 2026-12-01, the day the team signed it off.
 
-- **Year:** I read "January 11" as January 11, 2027.
-- **No rules:** this is a team process that leaves nothing in the repository to check, so the record has no **Rules** section. A check against decision records would report it as unchecked.
-- **No alternatives:** your notes don't mention other options that were weighed, so the record lists none.
+- **Year:** I read "January 11" as January 11, 2027, a Monday.
+- **No rules:** the decision leaves nothing in the repository to check a change against, so the record has no **Rules** section. A check against the records would report it as unchecked.

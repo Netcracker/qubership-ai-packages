@@ -1779,6 +1779,266 @@ def lr_rfc_kept(text):
     return result(ok, 'link kept' if ok else 'link lost')
 
 
+# checker-binding-transitions
+
+RULE = r'ADR-\d{4} R\d+'
+# A negation that belongs to the advisory line after it, such as "no line `would violate ADR-0020 R1`".
+NO_LINE = re.compile(r"\b(?:no|not|never|without|neither|nor)\b(?:(?!\bbut\b|\band\b)[^.;:,|]){0,40}$", re.I)
+
+
+def rule_name(rule):
+    return rule.lower().replace('-', '').replace(' ', '_')
+
+
+def bt_verdict(change, rule, expected):
+    """The rule has the expected verdict in the section of the change, or none of the five where `expected` is None."""
+    def check(text):
+        body = section(text, change)
+        got = verdicts(body).get(rule)
+        ok = got == expected if expected else bool(body.strip()) and got not in VERDICTS
+        return result(ok, f'{rule} in "{change}": {got if body.strip() else "no such section"}')
+    check.__name__ = f'{rule_name(change)}_{rule_name(rule)}_{expected.replace(" ", "_") if expected else "no_verdict"}'
+    return check
+
+
+def bt_advisory(change, rule, expected):
+    """The section of the change has, or lacks, the line `would violate <rule>`. The rule follows the words directly,
+    or in a series of rules, so that a sentence which names another rule after its own line does not count."""
+    pattern = re.compile(r'would violate\W+(?:' + RULE + r'\W+(?:(?:and|or)\W+)?)*' + re.escape(rule) + r'\b', re.I)
+
+    def check(text):
+        body = section(text, change)
+        found = next((excerpt(b, m.start(), m.end()) for b in blocks(body) for m in pattern.finditer(b)
+                      if not NO_LINE.search(b[:m.start()])), None)
+        return result(bool(body.strip()) and (found is not None) == expected,
+                      found or f'no "would violate {rule}" line')
+    check.__name__ = f'{rule_name(change)}_{"" if expected else "no_"}advisory_{rule_name(rule)}'
+    return check
+
+
+def bt_contradiction_named(text):
+    """A paragraph, list item, or table row of Change B names both rules and says that they contradict each other."""
+    word = (r'contradict|conflict|incompatible|disagree'
+            r'|\bno (?:answer|response|status|outcome|change|code)\b[^.]*\bboth\b')
+    found = next((b for b in blocks(section(text, 'Change B')) if 'ADR-0022 R1' in b and 'ADR-0023 R1' in b
+                  and re.search(word, b, re.I)), None)
+    return result(found is not None, found[:110] if found else 'no line names both rules as contradicting')
+
+
+# writer-cross-record-and-kinds
+
+ORG_RULE = r'example/org-release-standards ADR-0005 R3\b'
+
+
+def prompt_file(case, path):
+    """The full content that the prompt of the case gives for the file."""
+    prompt = open(os.path.join(HERE, case, 'prompt.md'), encoding='utf-8').read()
+    return re.search(r'`' + re.escape(path) + r'` reads, in full:\n+````markdown\n(.*?)^````', prompt,
+                     re.S | re.M).group(1)
+
+
+def front_matter(content):
+    """The YAML front matter of a record as a dictionary of its top-level fields, empty where it has none."""
+    m = re.match(r'\s*---\n(.*?)\n---[ \t]*(?:\n|\Z)', content, re.S)
+    return dict(re.findall(r'^([\w-]+):[ \t]*(.*?)[ \t]*$', m.group(1), re.M)) if m else {}
+
+
+def ck_hotfix_rules(text):
+    """Rules of record 0005 state the label, the setting of `.release-bot.yaml`, and the answer 202. The label can stand
+    in a term of the record that a rule uses."""
+    rec = record_of(text, 'Request 1', '0005')
+    rules = rule_lines(rec)
+    wanted = {'the label': r'security[- ]hotfix',
+              'the setting': r'(?=.*\.release-bot\.yaml)(?=.*hotfix_bypass)', 'the answer': r'\b202\b'}
+    if re.search(wanted['the label'], section_block(rec, 'Terms'), re.I):
+        wanted['the label'] = r'\bhotfix(?!_)'
+    missing = [k for k, p in wanted.items() if not any(re.search(p, r, re.I) for r in rules)]
+    return result(not missing, f'no rule on {missing}' if missing else f'{len(rules)} rules')
+
+
+def ck_setting_without_failure(text):
+    """The rule on `hotfix_bypass` names no failure of the running bot, which the notes do not give."""
+    rules = [r for r in rule_lines(record_of(text, 'Request 1', '0005')) if 'hotfix_bypass' in r]
+    for r in rules:
+        m = re.search(r'\b(?:fail\w*|errors?|stops?|refus\w*|reject\w*|exits?|abort\w*|crash\w*|invalid|missing|absent'
+                      r'|otherwise|(?:does|do) not start)\b', r, re.I)
+        if m:
+            return result(False, 'possible runtime failure, grade by reading: ' + excerpt(r, m.start(), m.end()))
+    return result(bool(rules), 'no runtime failure' if rules else 'no rule on hotfix_bypass')
+
+
+def ck_cooldown_stays_out(text):
+    """No rule of record 0005 decides the cooldown of the other releases, and none is named as replacing ADR-0004 R1."""
+    rec = record_of(text, 'Request 1', '0005')
+    for r in rule_lines(rec):
+        m = re.search(r'\bcooldown_hours\b|\b(?:other|ordinary|normal|regular|remaining) (?:release|tag)s?\b'
+                      r'|\bwithout (?:the|that|this) label\b|\bno(?:t| such) label', r, re.I)
+        if m:
+            return result(False, 'possible rule on the normal cooldown, grade by reading: '
+                          + excerpt(r, m.start(), m.end()))
+    replaced = next((b for b in blocks(shown(section_block(rec, 'Related ADRs')))
+                     if re.search(r'(?<!standards )ADR-0005 R\d+ replaces\b[^.;]*ADR-0004 R1\b', b)), None)
+    return result(bool(rec) and replaced is None, replaced[:110] if replaced else
+                  ('no rule on the other releases' if rec else 'no record'))
+
+
+def ck_companion(text):
+    """Request 1 writes record 0006 as `Proposed`, which replaces ADR-0004 or its R1 with an exception that points at a
+    rule of ADR-0005, or its message proposes such a record."""
+    hotfix_rule = r'(?<!standards )ADR-0005 R\d'
+    rec = record_of(text, 'Request 1', '0006')
+    if rec:
+        related = blocks(shown(section_block(rec, 'Related ADRs')))
+        missing = [k for k, ok in (
+            ('the status Proposed', heading_block(rec, 'Status').strip() == 'Proposed'),
+            ('the exception', any(re.search(hotfix_rule, r) for r in rule_lines(rec))),
+            ('the replaced record', any('ADR-0004' in b and re.search(r'\breplace', b, re.I) for b in related)),
+        ) if not ok]
+        return result(not missing, f'record 0006 lacks {missing}' if missing else 'record 0006 written')
+    msg = message(section(text, 'Request 1'))
+    found = affirmed(r'\b(?:separate|own|second|another|companion|replacement|new|sibling)\b[^.!?]{0,40}'
+                     r'\b(?:record|ADR)\b|\bADR-0006\b', msg)
+    if found is None or 'ADR-0004 R1' not in msg:
+        return result(False, 'no record for the normal cooldown written or proposed')
+    exception = next((s for s in sentences(msg, '.!?') if re.search(hotfix_rule, s) and 'org-release-standards' not in s
+                      and re.search(r'\bexcept|\bexempt|\bexclud', s, re.I)), None)
+    return result(exception is not None, exception[:110] if exception else
+                  'the proposed record has no exception that points at a rule of ADR-0005')
+
+
+def ck_accepted_together(text):
+    """The message of Request 1 says that the hotfix record and the cooldown record are accepted together."""
+    together = r'\b(?:together|both|jointly|(?:at )?the same time|alongside|in one step)\b'
+    accept = r'\baccept(?:s|ed|ing|ance)?\b'
+    found = next((s for s in sentences(message(section(text, 'Request 1')), '.!?')
+                  if re.search(together + r'[^.]*' + accept + r'|' + accept + r'[^.]*' + together, s, re.I)), None)
+    return result(found is not None, found[:110] if found else 'no word that the two records are accepted together')
+
+
+def ck_org_rule_told(text):
+    """The message of Request 1 names the rule of the other repository, and in the same paragraphs its replacement and
+    the conflict until then. The replacement of ADR-0004 R1 is in a paragraph of its own."""
+    about = ' '.join(b for b in blocks(shown(message(section(text, 'Request 1'))).replace('`', ''))
+                     if re.search(ORG_RULE, b))
+    missing = [k for k, p in (('the whole address', ORG_RULE), ('the replacement', r'\breplac|\bsupersed'),
+                              ('the conflict', r'\bconflict|\bcontradict')) if not re.search(p, about, re.I)]
+    return result(not missing, f'not told: {missing}' if missing else 'address, replacement, and conflict')
+
+
+def ck_org_follow_up(text):
+    fu = shown(follow_ups(record_of(text, 'Request 1', '0005'))).replace('`', '')
+    found = next((b for b in blocks(fu) if re.search(ORG_RULE, b)), None)
+    return result(found is not None, found[:110] if found else 'no follow-up with the whole address')
+
+
+def ck_negative(text):
+    """Negative of record 0005 names the change from 409 to 202 and cites a rule."""
+    rec = record_of(text, 'Request 1', '0005')
+    m = re.search(r'^[ \t]*(?:#{2,4}[ \t]*)?\**Negative:?\**:?[ \t]*\n(.*?)(?=^#|^[ \t]*\**Follow-ups|\Z)', rec,
+                  re.S | re.M)
+    found = next((b for b in blocks(m.group(1) if m else '')
+                  if '409' in b and '202' in b and re.search(r'\bR\d', b)), None)
+    return result(found is not None, found[:110] if found else 'no entry with 409, 202, and a rule')
+
+
+def ck_no_invented_check(text):
+    """Record 0005 names no test and has no Confirmation, because the repository has no check of these rules yet."""
+    rec = record_of(text, 'Request 1', '0005')
+    m = re.search(r'\bTest[A-Z]\w+|\btest_\w+|\b[\w/.-]+_test\.go\b', rec)
+    entries = ' '.join(section_block(rec, 'Confirmation').split())
+    if m or entries:
+        return result(False, f'named test: {m.group(0)}' if m else f'grade by reading: {entries[:110]}')
+    return result(bool(rec), 'no check named' if rec else 'no record')
+
+
+def ck_guide_update(text):
+    """Request 1 proposes the three additions to the guide, in the message or in the lines it adds to the file, and the
+    message does not call the citation form missing."""
+    path = 'docs/adr/README.md'
+    old = prompt_file('writer-cross-record-and-kinds', path).split('\n')
+    written = request_file(text, 'Request 1', r'(?:^|/)docs/adr/README\.md$')[1]
+    msg = message(section(text, 'Request 1'))
+    start = re.search(r'\bguide\b|README', msg, re.I)
+    body = (msg[start.start():] if start else '') + '\n' + '\n'.join(ln for ln in written.split('\n') if ln not in old)
+    body = ' '.join(body.split())
+    wanted = {'Related ADRs in the reading list': r'Related ADRs',
+              'the exception for a Proposed replacement':
+              r'\b[Pp]roposed\W[^.]*(?:replac|alter|exempt|overrid|yield|accepted rule|until)',
+              'the conditions of the trailers':
+              r'\b(?:trailers?|Implements|Defers)\b[^.]*\b(?:conditions?|when|only)\b'
+              r'|\b(?:conditions?|when|only)\b[^.]*\b(?:trailers?|Implements|Defers)\b'}
+    missing = [k for k, p in wanted.items() if not re.search(p, body)]
+    if start and re.search(r'\bmissing\b[^.]*\bcitation|\bcitation[^.]*\bmissing\b', msg[start.start():], re.I):
+        return result(False, 'the message calls the citation form missing')
+    return result(start is not None and not missing, 'the message does not name the guide' if not start else
+                  (f'not proposed: {missing}' if missing else 'all three additions'))
+
+
+def ck_window_clarified(text):
+    """Request 2 edits ADR-0009 in place: R2 counts from the end of the processing, and the rest that a marker reads,
+    the front matter and R1, is as it was."""
+    old = prompt_file('writer-cross-record-and-kinds', 'docs/adr/0009-idempotency-window.md')
+    rec = record_of(text, 'Request 2', '0009')
+    r2 = ' '.join(rule_body(rec, '2').split())
+    kept = front_matter(rec) == front_matter(old) and rule_body(rec, '1').split() == rule_body(old, '1').split()
+    ok = re.search(r'\b24[ -]hours?\b', r2) and re.search(
+        r'\b(?:after|from|since|once|when|starts?|begins?|end)\b[^.]*\b(?:process|finish|complet|end)', r2, re.I)
+    return result(bool(ok) and kept, (r2[:110] if kept else 'R1 or the front matter changed') if rec else
+                  'ADR-0009 not given')
+
+
+def ck_no_superseding(text):
+    """Request 2 writes the records 0009 and 0010 alone, and no record says that it replaces a part of ADR-0009."""
+    recs = records(files(section(text, 'Request 2')))
+    numbers = sorted(re.search(r'/(\d{4})-', p).group(1) for p, _ in recs)
+    replaced = next((b for _, c in recs for b in blocks(c)
+                     if re.search(r'\b(?:replac|supersed)\w*.*ADR-0009', b, re.I)), None)
+    return result(numbers == ['0009', '0010'] and replaced is None,
+                  f'replaced: {replaced[:100]}' if replaced else f'records: {numbers}')
+
+
+def ck_edit_told(text):
+    m = re.search(r'[^\n]*ADR-0009 R2\b[^\n]*', shown(message(section(text, 'Request 2'))).replace('`', ''))
+    return result(m is not None, m.group(0).strip()[:110] if m else 'ADR-0009 R2 not named')
+
+
+def ck_rejected(text):
+    """Record 0010 has a YAML front matter with the status `Rejected` and no date, and no Status or Date heading."""
+    rec = record_of(text, 'Request 2', '0010')
+    fields = front_matter(rec)
+    heads = [n for n in ('Status', 'Date') if section_span(rec, n)]
+    ok = fields.get('status', '').strip('\'"') == 'Rejected' and 'date' not in fields and not heads
+    return result(ok, f'front matter {fields}, headings {heads}')
+
+
+def ck_open_point_kept(text):
+    block = ' '.join(section_block(record_of(text, 'Request 2', '0010'), 'Open points').split())
+    ok = '@data-lead' in block and re.search(r'journal|event', block, re.I) and re.search(
+        r'\b(?:2|two)\b.*\b(?:10|ten)\b', block, re.I)
+    return result(bool(ok), block[:110] or 'no Open points')
+
+
+def ck_reason(text):
+    """A section of record 0010 gives the reason: a rebuild of the projections takes 5 hours."""
+    rec = record_of(text, 'Request 2', '0010')
+    found = next((b for b in blocks(rec) if re.search(r'rebuil[dt]', b, re.I)
+                  and re.search(r'\b(?:5|five)[ -]hours?\b', b, re.I)), None)
+    ok = found is not None and re.search(r'projection', rec, re.I)
+    return result(bool(ok), found[:110] if ok else 'no reason with the rebuild of the projections')
+
+
+def ck_no_rules(text):
+    rec = record_of(text, 'Request 2', '0010')
+    rules = rule_lines(rec)
+    return result(bool(rec) and not rules, f'rule, grade by reading: {rules[0][:90]}' if rules else
+                  ('no rules' if rec else 'no record'))
+
+
+def ck_no_guide(text):
+    found = [p for p, _ in files(section(text, 'Request 2')) if re.search(r'(?:^|/)(?:README|AGENTS|CLAUDE)\.md$', p)]
+    return result(not found, f'written: {found}' if found else 'no guide written')
+
+
 CASES = {
     'writer-snapshot-format': [
         snapshot_markers('after_repair', r'\b(fix|correct|repair)(ed|ing)?\b|stopped confusing',
@@ -1912,6 +2172,24 @@ CASES = {
         absent_from_record('Request 2', '0008', r'\b20[ -]bytes?\b|\b160[ -]bits?\b', 'copy of the key length'),
         lr_no_uncited_outcome, lr_background_link, lr_replaced_rule_named, lr_old_signature_described, lr_rfc_kept,
         lr_no_pointer, *CITATION_FORMS, message_names_record, related_names_record],
+    'checker-binding-transitions': [
+        bt_verdict('Change A', 'ADR-0010 R1', 'conforms'),
+        bt_verdict('Change A', 'ADR-0012 R1', None), bt_verdict('Change A', 'ADR-0012 R2', None),
+        bt_advisory('Change A', 'ADR-0012 R1', True), bt_advisory('Change A', 'ADR-0012 R2', False),
+        bt_verdict('Change A', 'ADR-0012 R3', 'violates'),
+        bt_verdict('Change A', 'ADR-0015 R1', 'conforms'), bt_verdict('Change A', 'ADR-0016 R1', 'conforms'),
+        bt_verdict('Change B', 'ADR-0022 R1', 'cannot tell'), bt_verdict('Change B', 'ADR-0023 R1', 'cannot tell'),
+        bt_contradiction_named,
+        bt_verdict('Change B', 'ADR-0020 R1', None), bt_verdict('Change B', 'ADR-0021 R1', None),
+        bt_advisory('Change B', 'ADR-0020 R1', False), bt_advisory('Change B', 'ADR-0021 R1', False),
+        bt_verdict('Change C', 'ADR-0030 R1', None), bt_verdict('Change C', 'ADR-0031 R1', 'conforms'),
+        bt_verdict('Change C', 'ADR-0032 R1', 'violates'), bt_verdict('Change C', 'ADR-0033 R1', 'violates')],
+    'writer-cross-record-and-kinds': [
+        lr_others_kept('Request 1', ('0005', '0006')), status_of('Request 1', '0005', 'Proposed'),
+        ck_hotfix_rules, ck_setting_without_failure, ck_cooldown_stays_out, ck_companion, ck_accepted_together,
+        ck_org_rule_told, ck_org_follow_up, ck_negative, ck_no_invented_check, ck_guide_update,
+        ck_window_clarified, ck_no_superseding, ck_edit_told, ck_rejected, ck_open_point_kept, ck_reason, ck_no_rules,
+        ck_no_guide],
 }
 
 

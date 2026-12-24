@@ -50,8 +50,9 @@ Each record in this directory states one decision, with numbered rules that code
 
 ## Writing code under a record
 
-Before you change code under a layer, read the **Terms**, **Rules**, **Confirmation**, and **Implementation notes** of
-the records that bind it. Anything no rule states is the implementer's choice.
+Before you change code under a layer, read the **Related ADRs**, **Terms**, **Rules**, **Confirmation**, and
+**Implementation notes** of the records that bind it. A rule whose own record names it as replaced under **Related
+ADRs** does not apply; read the replacing rule instead. Anything no rule states is the implementer's choice.
 
 ## Trailers
 
@@ -63,8 +64,11 @@ Implements: ADR-0007 R4
 Defers: ADR-0007 R5 to #12
 ```
 
-`Implements` lists the rules the change brings in full. `Defers` lists each rule the change leaves, wholly or in part,
-to a later change, with an issue or a pull request that exists.
+`Implements` claims every case of a rule. Partial delivery names the rule under `Defers`, with an existing issue or
+pull request (never a placeholder; where none exists yet, ask the user to open an issue, or else leave the rule out of
+the trailers and note the gap in the pull request description). In a multi-commit pull request, each commit carries the
+trailers of its own part and the description carries the whole change. A change that brings no rule and leaves none out
+carries neither trailer.
 
 ## Checking a change
 

@@ -5,28 +5,29 @@
 ````text
 fix(verify): report missing token key IDs
 
-A token without a kid received HTTP 401 with TOKEN_INVALID. ADR-0007
-R5 calls for a distinct reason code for this case.
+A token whose expiration has not passed and whose header lacks `kid`
+receives HTTP 401 with `TOKEN_INVALID`, so clients cannot distinguish
+a missing key ID from other invalid tokens.
 
 User-visible changes.
-A token with no kid in its header receives HTTP 401 with TOKEN_KID_MISSING. Clients that handle TOKEN_INVALID for this case must also handle TOKEN_KID_MISSING.
+When a token's expiration has not passed and its header has no `kid`, verification returns HTTP 401 with `TOKEN_KID_MISSING`.
 
 Not changed.
-A token whose kid names no loaded key still receives HTTP 401 with TOKEN_INVALID.
-An expired token still receives HTTP 401 with TOKEN_EXPIRED.
+When a token's `kid` names no loaded key, verification still returns HTTP 401 with `TOKEN_INVALID`.
+When a token's expiration has passed, verification still returns HTTP 401 with `TOKEN_EXPIRED`.
 
 Defers: ADR-0007 R5 to #12
 ````
 
 ### Pull request description
 
-````markdown
+````text
 **Breaking changes.**
-A token with no `kid` in its header receives HTTP 401 with `TOKEN_KID_MISSING`. Clients that handle `TOKEN_INVALID` for this case must also handle `TOKEN_KID_MISSING`.
+When a token's expiration has not passed and its header has no `kid`, verification returns HTTP 401 with `TOKEN_KID_MISSING`. Update clients that handle `TOKEN_INVALID` for this case to handle the new reason code.
 
-A token without a `kid` previously received HTTP 401 with `TOKEN_INVALID`. ADR-0007 R5 calls for a distinct reason code for this case.
+A token with a missing `kid` receives `TOKEN_INVALID`, so clients cannot distinguish that case from other invalid tokens.
 
-**Scope.** A token whose `kid` names no loaded key still receives HTTP 401 with `TOKEN_INVALID`. An expired token still receives HTTP 401 with `TOKEN_EXPIRED`. Issue [#12](https://github.com/example/token-gate/issues/12) remains open for the rest of R5, including the `TOKEN_KID_UNKNOWN` response.
+**Scope.** Tokens whose `kid` names no loaded key still receive HTTP 401 with `TOKEN_INVALID`. Issue [#12](https://github.com/example/token-gate/issues/12) remains open to cover the `TOKEN_KID_UNKNOWN` case required by ADR-0007 R5. Expired tokens still receive HTTP 401 with `TOKEN_EXPIRED`.
 
 Defers: ADR-0007 R5 to #12
 ````
@@ -38,12 +39,12 @@ Defers: ADR-0007 R5 to #12
 ````text
 ci: cache Go modules between runs
 
-CI runs did not reuse Go modules between runs. Cache the modules so
-subsequent runs can reuse them.
+CI does not retain Go modules between runs, so each run must obtain
+its dependencies again. Cache the modules for reuse by later runs.
 ````
 
 ### Pull request description
 
-````markdown
-CI runs did not reuse Go modules between runs. This change caches the modules so subsequent runs can reuse them.
+````text
+CI does not retain Go modules between runs, so each run must obtain its dependencies again. Cache the modules for reuse by later runs.
 ````

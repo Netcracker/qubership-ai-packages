@@ -1,7 +1,7 @@
-**`docs/adr/0001-self-contained-trail-map-export.md`**
+**`docs/adr/0001-store-every-required-tile-in-each-export.md`**
 
 ```markdown
-# Export each trail map edition as a self-contained file
+# Store every tile needed to draw the map in each exported file
 
 ## Status
 
@@ -9,65 +9,77 @@ Proposed
 
 ## Context
 
-The field guide editor exports a trail map to a single file, and the `archive` module holds the export and import code.
-Rangers open saved editions offline, possibly months after the map team has deleted earlier editions.
+The field guide editor exports a trail map edition to a single file. A ranger can open any saved edition offline, months
+after the map team has deleted earlier editions. A tablet may receive only the edition that the ranger takes. A tile can
+stay unchanged across many editions: in the field trial, a forest tile in edition 16 had last changed in edition 6.
 
-The first exporter wrote a base edition number and the changed tiles. In the first field trial it confused editions 6
-and 16, and the wrong map opened. After that error was fixed, the trial passed on a tablet that had both editions.
-
-The park used for the trial produced a 38 MiB file, mostly unchanged tiles. Field crews take a small set of maps on one
-supply trip, and the tablets have room for that set. When neighboring parks join the program, crews may need the whole
-district on one trip.
+The export of the trial park is 38 MiB, and most of those bytes are unchanged tiles. Field crews take a small set of
+maps on one supply trip, and the tablets have room for that set. When neighboring parks join the program, crews may need
+the whole district on one trip.
 
 ### Goals
 
-- **G1**. A ranger can take only the requested edition and open it offline, even after earlier editions are deleted.
+- **G1**. A ranger can open a saved edition offline on a tablet that holds no other edition.
 
 ## Decision
 
-We will store every tile needed to draw an edition in that edition's exported file.
+We will make each exported file self-contained: it stores every tile needed to draw the map of the requested edition.
 
 ### Terms
 
-- **needed tile**: a tile that is part of the map of the exported edition, whether it last changed in that edition or in
-  an earlier one.
+- **required tile**: a tile needed to draw the map of the requested edition, whether it last changed in that edition or
+  in an earlier one.
 
 ### Rules
 
 #### Export and import
 
-- **R1** (`archive`). The exporter stores every needed tile in the exported file. One stored copy of a tile may be used
-  in several places within the same file.
-- **R2** (`archive`). The importer draws an edition from its exported file alone, without network access or any other
-  edition's data.
+- **R1** (`archive`). An exported file stores the data of every required tile. Several references within one file may
+  share a stored tile.
+- **R2** (`archive`). Opening an exported file draws the map with tiles from that file only, without reading another
+  edition or using the network.
+
+### Implementation notes
+
+Adds no requirement. To test an export, open it offline on a tablet or test environment that holds no other edition.
+Include a tile that last changed in an earlier edition.
 
 ### Justification
 
-A file that holds every needed tile still opens after earlier editions are deleted (G1). The files are larger, and the
-tablets have room for the set of maps that crews take on one supply trip.
+The exported file is the only source of tiles that a ranger can count on (G1, R1, R2). A trial with other editions on
+the tablet can hide a missing tile, because an importer could take the tile from one of them (R2).
 
 ### Alternatives considered
 
-- **A1. Export a base edition number and only the changed tiles.** Rejected by R1 and R2. Fixing the edition number
-  error does not remove the dependency on the base edition. In a trial after the fix, a tablet that received only
-  edition 16 showed the new bridge but left the surrounding forest blank. The forest tile had last changed in edition 6.
+- **A1. Export a base edition number and only the changed tiles.** The first field trial opened the wrong map because the
+  exporter confused editions 6 and 16. After that fix, the trial passed on a tablet that held both editions. A different
+  tablet that received only edition 16 showed the new bridge but left the surrounding forest blank. The objection
+  therefore remains with correct edition numbers. Rejected by R1.
 
 ## Consequences
 
 Negative:
 
-- Exported files repeat tiles that have not changed between editions. This uses more tablet space so that each file
-  opens on its own.
-- The tablet space needed for a whole district is not established. Proposed review condition: before neighboring parks
-  join the program, measure the district's set of exported files against the space available on the tablets.
+- Exported files repeat tiles that are unchanged between editions (R1). The trial park's file is 38 MiB, mostly such
+  tiles. In return, each file opens on its own (G1). The tablets have room for the set of maps that crews take today. We
+  propose revisiting this decision if a district-wide set does not fit on a tablet or a supply trip.
+
+## Open points
 ```
 
----
+**Message**
 
-**Message to you**
+I wrote the ADR as `Proposed`. The notes say the team chose this design on April 9, but not that the record is signed off. The empty **Open points** heading should be removed, since there are none.
 
-I wrote one new record and left its status as `Proposed`. The notes say the team chose this design on April 9. If that choice counts as sign-off, I can mark it `Accepted`; please give me the acceptance date, including the year. There are no open points in the record.
+**Left out of the rules**
+- **Row order:** the first exporter used it to simplify debugging, so I treated it as an implementation choice.
+- **Edition 6/16 confusion:** this was a bug and has been fixed. It appears only as history under ADR-0001 A1.
 
-- **Left out of the rules:** writing tiles in row order was a debugging convenience, so the code is free to change it. The mix-up between editions 6 and 16 was a bug that the notes report as fixed, so it appears only as history.
-- **Review condition:** the district-size check under Consequences is my proposal. The notes don't record that the team agreed to it.
-- **Confirmation:** the notes name no automated tests, so the record has no Confirmation section. A useful test for ADR-0001 R1 and ADR-0001 R2 would export edition 16, where some tiles last changed in edition 6. It would then import the file on a clean, offline device and check that the whole map draws.
+**Added or inferred**
+- **ADR-0001 R2:** the notes don't state this as a separate requirement. I inferred it from offline opening and the blank-forest trial, so please confirm it.
+- **Review condition:** revisiting the decision when a district-wide set no longer fits is my proposal, not a recorded team agreement.
+- **Confirmation:** I omitted this section because the notes name no automated test. A test that opens edition 16 alone, offline, would cover ADR-0001 R1 and ADR-0001 R2 for that case.
+
+**Questions**
+1. Has the team signed off? If so, on what date (including the year)? I would then set the status to `Accepted`.
+2. Are any files with only changed tiles still on rangers' tablets? If so, should the editor reject them, convert them, or keep opening them? The ADR doesn't cover this yet.

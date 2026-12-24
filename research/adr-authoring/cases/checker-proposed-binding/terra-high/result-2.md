@@ -2,8 +2,8 @@
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0007 R4 | Not touched | Expired tokens still receive HTTP 401 and `TOKEN_EXPIRED`. |
-| ADR-0007 R5 | Violates | `Implements` claims both cases, but an unexpired token with an unknown `kid` still receives `TOKEN_INVALID`. |
+| ADR-0007 R4 | Not touched | The change preserves the outcome for expired tokens. |
+| ADR-0007 R5 | Violates | `Implements` claims every case, but an unexpired token with an unknown `kid` still gets `TOKEN_INVALID`. |
 
 Not touched: 1 rule.
 
@@ -11,9 +11,10 @@ Not touched: 1 rule.
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0007 R4 | Not touched | Expired tokens still receive HTTP 401 and `TOKEN_EXPIRED`. |
-| ADR-0007 R5 | Conforms | The changed case, an unexpired token with no `kid`, receives HTTP 401 and `TOKEN_KID_MISSING`. |
+| ADR-0007 R4 | Not touched | The change preserves the outcome for expired tokens. |
+| ADR-0007 R5 | Conforms | The changed case returns `TOKEN_KID_MISSING` for an unexpired token with no `kid`. |
 
-- Not touched: 1 rule.
-- The unchanged unknown-`kid` case still receives `TOKEN_INVALID` and fails R5.
-- The change names R5 under `Defers` to issue #12, which tracks the rest of the rule.
+Not touched: 1 rule.
+
+- ADR-0007 R5 is deferred to issue #12.
+- The unchanged unknown-`kid` case still returns `TOKEN_INVALID` instead of `TOKEN_KID_UNKNOWN`.

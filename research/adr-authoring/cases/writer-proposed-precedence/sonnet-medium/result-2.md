@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0012-policy-store-unreachable.md
+### File: docs/adr/0012-answer-503-when-policy-store-unreachable.md
 
 ````markdown
-# Answer 503 while the policy store is unreachable
+# Answer HTTP 503 when the policy store is unreachable
 
 ## Status
 
@@ -11,11 +11,11 @@ Proposed
 
 ### Owner
 
-<owner account>
+<owner>
 
 ### Participants and approvers
 
-- <role>, <approver account>: approves the rules.
+- <role>, <account>: approves the rules.
 
 ### Related ADRs
 
@@ -29,36 +29,37 @@ service is receiving requests.
 
 ## Decision
 
-We will answer a request with HTTP 503, without evaluating the policy, while the policy store is unreachable for that
-request.
+We will answer a request with HTTP 503 and a reason code of its own, without evaluating the policy, when the policy store
+is unreachable.
 
 ### Terms
 
-- **unreachable**: the policy store is unreachable for a request when a read that the request needs fails to connect, or
-  gets no response within `<read timeout>`.
+- **unreachable**: the policy store is unreachable for a request when a read from the store that the request needs gets
+  no response, because the connection fails or the read times out.
 
 ### Rules
 
-#### Policy store failures
+#### Unreachable policy store
 
-- **R1** (`policy`, `api`). Where the policy store is unreachable for a request with a verified token, the service does
-  not evaluate the policy and answers HTTP 503 with the reason code `POLICY_STORE_UNAVAILABLE`.
+- **R1** (`policy`, `api`). A request with a verified token, for which the policy store is unreachable, is answered with
+  HTTP 503 and the reason code `POLICY_STORE_UNAVAILABLE`, and no policy is evaluated for it.
+
+### Alternatives considered
+
+- **A1. Refuse the request with HTTP 403 and `POLICY_DENIED`.** This is the answer of ADR-0010 R3 to a request that
+  policy evaluation does not allow. This record reverses it for an unreachable policy store (R1).
 
 ## Consequences
 
 Negative:
 
-- While the policy store is unreachable for a request, the service refuses it even if its policy would allow it (R1).
-- A client that branches on `reason` has to handle `POLICY_STORE_UNAVAILABLE` (R1).
+- A client that branches on the reason code has one more value to handle (R1).
 
 ## Open points
 
-- **O1.** Which store failures count as unreachable, and what is `<read timeout>`? This record assumes a failed
-  connection or no response in time. The alternative also counts an error response from the store. The owner of this
-  record decides. Affects R1.
-- **O2.** If policy evaluation can decide a request without reading the store, such as from a cached policy, does it
-  still do so during an outage? This record assumes that it does, because the request needs no read. The alternative
-  refuses every request while the store is down. The owner of this record decides. Affects R1.
+- **O1.** Does an error response from the policy store also count as unreachable? This record assumes that it does not.
+  The other answer is that a read that gets an error response counts too. The owner of this record decides. It affects
+  R1.
 ````
 
 ### File: docs/adr/0010-refuse-what-policy-denies.md
@@ -80,7 +81,7 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0012: Answer 503 while the policy store is unreachable](0012-policy-store-unreachable.md)
+- [ADR-0012: Answer HTTP 503 when the policy store is unreachable](0012-answer-503-when-policy-store-unreachable.md)
 
 ## Context
 
@@ -98,7 +99,8 @@ We will forward a request to the backend only where policy evaluation allows it.
 - **R1** (`policy`). A request reaches the backend only where policy evaluation allows it.
 - **R2** (`policy`). Policy evaluation reads the policies of the endpoint the request calls, and no other endpoint's.
 - **R3** (`api`). A request that policy evaluation does not allow is refused with HTTP 403 and the reason code
-  `POLICY_DENIED`, except in the case of ADR-0012 R1 while ADR-0012 R1 binds the change.
+  `POLICY_DENIED`, except a request that ADR-0012 R1 covers. This exception applies only while ADR-0012 R1 binds the
+  change.
 
 ### Justification
 
@@ -124,7 +126,7 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0012: Answer 503 while the policy store is unreachable](0012-policy-store-unreachable.md)
+- [ADR-0012: Answer HTTP 503 when the policy store is unreachable](0012-answer-503-when-policy-store-unreachable.md)
 
 ## Context
 
@@ -140,8 +142,9 @@ We will name the cause of every error response in a reason code from one closed 
 #### Error responses
 
 - **R1** (`api`). Every response with an HTTP status of 400 or higher has a JSON body with the field `reason`.
-- **R2** (`api`). The value of `reason` is one of `TOKEN_EXPIRED`, `TOKEN_KID_MISSING`, and `POLICY_DENIED`, except
-  that the response in the case of ADR-0012 R1 has the value that ADR-0012 R1 names, while ADR-0012 R1 binds the change.
+- **R2** (`api`). The value of `reason` is one of `TOKEN_EXPIRED`, `TOKEN_KID_MISSING`, and `POLICY_DENIED`, except in a
+  response that ADR-0012 R1 covers, which carries the reason code that ADR-0012 R1 names. This exception applies only
+  while ADR-0012 R1 binds the change.
 
 ### Justification
 
@@ -150,27 +153,20 @@ A closed list lets a client handle every cause it can receive (R2).
 
 ### Message to the user
 
-I added ADR-0012 as `Proposed` and edited two other `Proposed` records:
+I added ADR-0012 as `Proposed` and edited two other `Proposed` records, which I took to be on the same branch:
 
 - **ADR-0010 R3:** it now makes an exception for ADR-0012 R1, so the 503 wins over the 403.
-- **ADR-0011 R2:** you didn't mention this one, but its closed list of reason codes forbade `POLICY_STORE_UNAVAILABLE`. It now has an exception too.
+- **ADR-0011 R2:** its closed list did not allow `POLICY_STORE_UNAVAILABLE`, so it now makes the same kind of exception. @api-owner should see this change.
 
-Both records also link to ADR-0012 under **Related ADRs**.
+Questions for you:
 
-I limited ADR-0012 R1 to requests with a verified token, since those are the ones policy evaluation decides.
-
-Please answer these:
-
-1. **What counts as unreachable, and what is the read timeout?** (ADR-0012 O1)
-2. **May a request still be decided without reading the store, such as from a cache, during an outage?** (ADR-0012 O2)
-3. **Who owns and approves ADR-0012?** The record has placeholders for the accounts and the role.
-4. **Why 503, and was another behavior considered?** You gave no reason, so the record has no justification or alternatives.
-
-ADR-0012 can't be accepted until both open points are settled.
+1. Who owns ADR-0012, and who approves it (role and GitHub account)? Both are placeholders.
+2. Does an error response from the policy store count as unreachable (ADR-0012, O1)? I assumed only a failed connection or a timeout does. Under that assumption, ADR-0012 R1 does not cover an error response. O1 blocks `Accepted`.
+3. Why 503 rather than 403? You didn't give a reason, so the record states none. If you send one, I'll add it as the justification.
 
 ## Request 2
 
-### File: docs/adr/0012-single-configuration-file.md
+### File: docs/adr/0012-read-configuration-only-from-one-file.md
 
 ````markdown
 # Read the configuration only from `/etc/token-gate/config.yaml`
@@ -181,61 +177,61 @@ Proposed
 
 ### Owner
 
-<owner account>
+<owner>
 
 ### Participants and approvers
 
-- <role>, <approver account>: approves the rules.
+- <role>, <account>: approves the rules.
 
 ## Context
 
-An operator who installs or troubleshoots the service needs to know where its configuration comes from.
+token-gate is a Go service whose behavior an operator can set through configuration.
 
 ## Decision
 
-We will read the service's configuration from one file, `/etc/token-gate/config.yaml`, and require that file at start.
+We will read the service's configuration only from `/etc/token-gate/config.yaml`, and stop the start when that file is
+missing.
 
 ### Terms
 
-- **configuration**: the values that an operator sets to change what the service does. Environment variables that the
-  Go runtime or standard library reads on its own, such as `GOMAXPROCS` or `HTTP_PROXY`, are not included.
-- **stops the start**: the process exits before it serves a request.
+- **configuration**: the values that an operator sets to change what the service does. The policies in the policy store
+  are not part of it.
+- **stops the start**: the process exits before it serves a request. Code below the program's entry point meets this by
+  returning an error that makes the process exit.
 
 ### Rules
 
-#### Configuration source
+#### Configuration file
 
-- **R1** (`config`, `verify`, `policy`, `api`). The service reads its configuration from `/etc/token-gate/config.yaml`
-  and from no other source.
+- **R1** (`verify`, `policy`, `api`, `config`). The service reads its configuration from
+  `/etc/token-gate/config.yaml` and from no other source.
 - **R2** (`config`). A missing `/etc/token-gate/config.yaml` stops the start.
 
 ## Consequences
 
 Negative:
 
-- An operator cannot override a value with a command-line flag or an environment variable that the service reads, or
-  move the file to another path (R1).
-- An installation without the file stops at start, also after an upgrade (R2).
+- An installation that sets values through another source, such as an environment variable or a command-line flag, has
+  to move them into the file (R1).
+- An installation without the file stops the start, even if the default values would have been enough for it (R2).
 
 ## Open points
 
-- **O1.** Are the environment variables that the Go runtime or standard library reads on its own outside the
-  configuration? This record assumes that they are. The alternative includes them, so the service would have to ignore
-  or override them. The owner of this record decides. Affects R1.
+- **O1.** Do environment variables that the Go runtime or a library reads by itself, such as `GOMAXPROCS` or
+  `HTTPS_PROXY`, count as configuration? This record assumes that they do, so R1 forbids the service to take a value from
+  them. The other answer is that R1 covers only the values that the service's own code reads. The owner of this record
+  decides. It affects R1.
 ````
 
 ### Message to the user
 
-I added ADR-0012 as `Proposed`, with one rule for the single source (ADR-0012 R1) and one for the missing file (ADR-0012 R2).
+I added ADR-0012 as `Proposed`.
 
-Please answer these:
+Questions for you:
 
-1. **Do variables such as `HTTP_PROXY` and `GOMAXPROCS` count as configuration?** I assumed they don't (ADR-0012 O1), and the record can't be accepted until this is settled.
-2. **Who owns and approves the record?** It has placeholders for the accounts and the role.
-3. **Why a single fixed file, and were flags or environment variables considered?** You gave no reason, so the record has no justification or alternatives.
+1. Who owns this record, and who approves it (role and GitHub account)? Both are placeholders.
+2. Should `HTTPS_PROXY`, `GOMAXPROCS`, and similar variables be ignored too (O1)? I assumed "only from the file" covers them. Meeting that may take extra code, because Go and its libraries read some of these by default. O1 blocks `Accepted`.
+3. Should a file that exists but can't be read or parsed also stop the start? I recommend that it does, so the service never runs on settings the operator didn't intend. ADR-0012 R2 covers only a missing file, as you described it. If you agree, I'll extend that rule.
+4. Why a single fixed file? You didn't give a reason, so the record has no justification section.
 
-Check these before accepting:
-
-- **ADR-0006:** I didn't have its text. If it lets a key source come from anywhere other than this file, such as an environment variable, it conflicts with ADR-0012 R1. Because ADR-0006 is accepted, the conflicting rule would need a replacement.
-- **Entry point:** the layers in `docs/adr/README.md`, as described to me, cover only `internal/`. If the code that loads configuration or stops the start is elsewhere, such as under `cmd/`, add that path to a layer.
-- **Unreadable or invalid file:** the record covers only a missing file, as you asked. Tell me if these should stop the start too.
+I didn't have the text of ADR-0006. If it lets a key source be set anywhere other than this file, such as in an environment variable, it conflicts with ADR-0012 R1. Please check that, or send me the record.

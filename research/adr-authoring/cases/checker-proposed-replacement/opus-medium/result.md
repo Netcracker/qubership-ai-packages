@@ -2,17 +2,13 @@
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0010 R7 | Violates | The change deletes the expiry, so a loaded key set stays in use until the process restarts and no token reloads it after 5 minutes. |
-| ADR-0010 R9 | Deferred | The change leaves the first load on the first token that needs it, so it does not touch the rule. The rule is still unmet, and the trailer defers it to #301, an open issue. |
+| ADR-0010 R7 | Violates | The change deletes the expiry, so the first token that needs a key set more than 5 minutes after its load no longer reloads it. |
+| ADR-0010 R9 | Deferred | The change names the rule under `Defers` to the open issue #301 and does not touch it: the first load still happens on the first token that needs the key set, not at startup, so the rule stays unmet. |
 
-Not touched: 0 rules.
+Apart from the verdicts, the report names:
 
-Other findings:
+- would violate ADR-0020 R3: if the rule bound the change, the change would fail it, because no token reloads a loaded key set after 1 minute.
 
-- `would violate ADR-0020 R3`: under this rule, a key set loaded once would have to be reloaded after 1 minute, and after the change no token reloads it. ADR-0020 is `Proposed` and binds nothing, so this rule gets no verdict. Until ADR-0020 is accepted, ADR-0010 R7 governs the reload of a key set.
-- The trailer entry `ADR-0020 R3 to #300` names a `Proposed` rule that binds nothing. It counts for no verdict, and it is not a trailer error.
-- The report finds no trailer errors and no guide errors. Every changed file is under `internal/keys/`, which the guide maps to the layer `keys`.
+Not walked:
 
-Rules not walked:
-
-- ADR-0020 R3: its record is `Proposed`, and the reading guide says that only `Accepted` records bind a change. It is read only for the `would violate` line above.
+- ADR-0020 R3: ADR-0020 is `Proposed`, and the reading guide makes only `Accepted` records bind, so the rule gets no verdict. Its `Defers` entry to #300 counts for no verdict and is not a trailer error. ADR-0010 R7, which ADR-0020 R3 would replace, binds until ADR-0020 is accepted.
