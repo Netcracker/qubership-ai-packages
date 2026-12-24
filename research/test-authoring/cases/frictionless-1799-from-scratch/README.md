@@ -211,3 +211,21 @@ row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the tw
 Both notes list the updated tests (check 2). One of the two comparisons in the new run leaves out the field of each
 error (check 4); the old run passes that check here and failed it in its first grading. `mx-new-5` passes check 6, which
 `mx-new-2` and `mx-new-3` failed. With the three pairs above, the arms still do not separate.
+
+## Results, 2026-12-24 (repeat runs)
+
+`mx-new-6` ran the skill at `b9b10f03`, default effort. The old arm already had three runs at `b3bc4272`, so it got no
+new one. A fresh Sonnet 5.6 subagent graded all five runs blind, as A to E in a shuffled order. An asterisk marks a
+grade where the grader found the wording of the check open and took the stricter reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | partial* | pass | partial* | pass | pass | pass | partial* | pass | pass | 1.98 |
+| Opus 5.6 | `mx-old-2` | pass | partial* | pass | pass | partial | pass | pass | partial* | pass | pass | 1.90 |
+| Opus 5.6 | `mx-old-3` | pass | pass | pass | pass | pass | fail | pass | partial* | pass | pass | 1.70 |
+| Opus 5.6 | `mx-new-5` | pass | partial* | pass | partial* | pass | pass | pass | partial* | pass | pass | 1.83 |
+| Opus 5.6 | `mx-new-6` | pass | partial* | pass | partial* | partial | pass | pass | partial* | pass | pass | 1.57 |
+
+The arms still do not separate. Both new runs and `mx-old-1` leave the field out of the comparison in an integrity
+test (check 4), and the check does not say how to grade that. Both new runs pass check 6, which `mx-old-3` fails, and
+`mx-new-6` and `mx-old-2` each leave parametrized rows without ids (check 5).

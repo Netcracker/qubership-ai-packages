@@ -212,3 +212,33 @@ the client, the reactors, and the errors of a row of
 `Test_CreateRoute_DualMode_BothCreatesFailed_WrapsBothErrorsWithoutUpdateHint`. `mx-new-t2` was partial on the same
 check, and `mx-old-1` passes it in all three gradings, so this cell needs a second run on each arm. `mutants.sh` ran on
 both results: every mutant that the submitted tests kill is killed on both arms, and the old run also kills 451:1.
+
+## Results, 2026-12-24 (repeat runs)
+
+`mx-old-2` ran the skill at `b3bc4272` and `mx-new-6` at `b9b10f03`, default effort. A fresh Sonnet 5.6 subagent graded
+all four runs blind, as A to D in a shuffled order; check 2 is the output of `mutants.sh`. An asterisk marks a grade
+where the grader found the wording of the check open and took the stricter reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | fail* | pass | pass | fail* | pass | fail | pass | partial* | 1.36 |
+| Opus 5.6 | `mx-old-2` | fail* | pass | pass | fail* | pass | pass | pass | pass | pass | pass | partial* | 1.46 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | fail | pass | pass | fail* | pass | pass | pass | partial* | 1.29 |
+| Opus 5.6 | `mx-new-6` | pass | pass | pass | fail | pass | pass | fail* | pass | fail* | pass | partial* | 1.32 |
+
+Check 4 fails on every run under this grader, which also counts setup repeated between tests of different methods, such
+as the update and the delete table. `mx-old-1` passed the check in three earlier gradings, so its grade here is a
+stricter reading, not a new finding. One repetition is in the new runs only. The submitted commit had dropped the input
+where the HTTPRoute already exists and the ingress create fails with an internal error. Both new runs bring it back in a
+separate test that asserts only the reason and repeats the client and the two reactors of the test where both creates
+fail; `mx-new-5` also has the same input as a row of that test's table. `mx-old-2` brings it back only as a row, with
+the expected reason as a column, and `mx-old-1` does not bring it back.
+
+Both old runs add an `UpdateOrCreateRoute` conflict table and rows for a refused delete in each single mode, and so kill
+451:1, which check 2 credits. Both new runs leave the two out and list them as proposed; `mx-new-1` and `mx-new-t2`, at
+earlier trees, added them. The earlier gain of the new arm on check 9 does not hold here. `mx-old-2` alone fails check
+1, since it counts the whole error text, and alone passes check 7.
+
+No edit between the two revisions asks for either difference outright. Candidates that no run has tested: §3 now picks a
+level for each result that no existing test asserts; §7 principle 3 lets an input whose outcome the change does not move
+stand as a test of its own, and asks for a shared helper only where the setup is too long to repeat.

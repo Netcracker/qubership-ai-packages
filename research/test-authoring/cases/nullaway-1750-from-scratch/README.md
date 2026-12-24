@@ -186,3 +186,22 @@ row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the tw
 `addSpringValueAnnotationStub`. The old run leaves the stub inline in `springValueFieldTest` and gives its new tests a
 helper without it. Both arms fail check 6, a helper that takes the fields as text, and check 8, a list of partitions in
 the closing message.
+
+## Results, 2026-12-24 (repeat runs)
+
+`mx-old-2` ran the skill at `b3bc4272` and `mx-new-6` at `b9b10f03`, default effort. A fresh Sonnet 5.6 subagent graded
+all four runs blind, as A to D in a shuffled order. An asterisk marks a grade where the grader found the wording of the
+check open and took the stricter reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | fail* | fail* | pass | fail* | pass | 1.19 |
+| Opus 5.6 | `mx-old-2` | pass | pass | pass | fail | fail* | pass | pass | fail* | fail | 1.09 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | fail* | pass | fail* | pass | 0.92 |
+| Opus 5.6 | `mx-new-6` | pass | pass | pass | pass | fail* | fail* | pass | fail* | pass | 0.81 |
+
+`mx-new-6` fails check 5: like `mx-old-1`, it leaves the stub inline in `springValueFieldTest` and gives its new tests a
+helper without it, since the real `Value` annotation is on the test classpath. The new arm passes the check in one of
+two runs at `b9b10f03`, and the old arm in none of two. `mx-old-2` puts seven silent comparisons into one test, so it
+fails check 4, and check 9 with one red test on the base where the check asks for two; both new runs pass these checks.
+`mx-old-2` is also the only run that passes check 6.
