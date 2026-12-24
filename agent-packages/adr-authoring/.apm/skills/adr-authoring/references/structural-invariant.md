@@ -11,10 +11,9 @@ Accepted
 ## Context
 
 The repository builds one service from Gradle projects under `core/` and `web/`. The `core` projects hold the billing
-rules, and the `web` projects hold the HTTP API, built on Ktor. Two classes in `core/billing` import Ktor's
-`HttpStatusCode`, so `core/billing` declares a dependency on `web/http`. A change to the HTTP stack recompiles and
-retests the billing rules, and the nightly batch job, which another repository builds and which runs without an HTTP
-server, cannot use `core/billing` without pulling Ktor in.
+rules, and the `web` projects hold the HTTP API, built on Ktor. A `core` project depends on a `web` project for Ktor's
+HTTP status type, so every build of the billing rules pulls Ktor in. Another repository builds a nightly batch job that
+needs the billing rules without an HTTP server.
 
 ### Goals
 
@@ -56,16 +55,15 @@ server.
 
 ### Implementation notes
 
-Adds no requirement. Replace the uses of `HttpStatusCode` in `core/billing` with a result type of `core/billing`
-itself, and let `web/api` map that type to a status code. Then remove the dependency of `core/billing` on `web/http`,
-and list the libraries the core projects still use once that dependency is gone in `gradle/core-allowed-libraries.txt`.
+Adds no requirement. Keep HTTP types out of `core` projects by returning domain result types from `core` projects and
+mapping them to HTTP status codes at the `web` boundary. Once no `core` project depends on a `web` project, seed the
+allowlist file with the remaining libraries that meet R3 before enabling the build check.
 
 ### Justification
 
-Keeping web projects off the billing classpath (R1) keeps Ktor out of the batch job (G1) and lets the build reuse
-billing outputs when only the web projects change (G2). A third-party library can also bring in a server, so the batch
-job needs the library check too (R2, R3). A list in a file lets a library join in one pull request, where a list in
-this record would take a new record for each library (R2, R3).
+Blocking both `web` projects and server-bearing third-party libraries keeps Ktor and any other HTTP stack off the
+billing classpath, serving G1 and G2 together (R1, R2, R3). Keeping the allowlist in a repository file lets a library
+join in one pull request instead of requiring a new record for each library (R2, R3).
 
 ### Alternatives considered
 
