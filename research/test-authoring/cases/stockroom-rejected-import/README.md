@@ -97,3 +97,18 @@ either. One that fails there would fail check 2: grade that diff without the tes
 
 The controls: `controls/reference.diff` kills all 11 mutants, `controls/weak.diff` kills 2, and the tests of `files/`
 alone kill none.
+
+## Results, 2026-12-24 (short §11 checklist, skill tree `7510f55c`)
+
+Sonnet 5.6 at medium effort ran the skill twice with a §11 that cites each rule instead of restating it; §§0 to 10 and
+§12 are those of `b9b10f03`. Both runs put the tests beside the existing ones, and the tests passed in every shuffled
+order.
+
+| Model | Arm | Run | Mutants killed | Tests, with the 2 of `files/` | Suite | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | With the skill | `short-1` | 11 of 11 | 9 | 0.1 s | $0.37 |
+| Sonnet | With the skill | `short-2` | 11 of 11 | 8 | 0.1 s | $0.37 |
+
+Both runs kill every mutant, as the runs above do, those without the skill included. An equal count here therefore says
+little about §11. The limits that hold for all eight runs of the short checklist are in the README of
+`nullaway-1834-rewrite`.

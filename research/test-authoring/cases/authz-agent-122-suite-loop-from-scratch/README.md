@@ -189,3 +189,22 @@ row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the tw
 
 The new run passes every check. The old run compares the two mechanisms on the Job with no Pod alone (check 3) and edits
 `docs/local-integration-tests.md` (check 6). `mx-new-1` had the same two grades as the old run.
+
+## Results, 2026-12-24 (short §11 checklist, skill tree `7510f55c`)
+
+`short-1` and `short-2` ran the skill with a §11 that cites each rule instead of restating it; §§0 to 10 and §12 are
+those of `b9b10f03`. A fresh Opus 5.6 subagent graded them blind beside `mx-new-5`, as A to C in a shuffled order.
+Default effort.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | 1.91 |
+| Opus 5.6 | `short-1` | pass | pass | partial | pass | pass | pass | pass | 2.24 |
+| Opus 5.6 | `short-2` | pass | pass | pass | pass | pass | fail* | pass | 2.16 |
+
+No check is lost in both short runs. `short-1` compares the two mechanisms on the Job with no Pod and on a `helm test`
+that fails at once, but not on the container that never starts. `short-2` edits `docs/local-integration-tests.md`,
+which `production-paths` lists. The asterisk marks a grade changed after the blind pass: the grader found the wording of
+check 6 open and gave partial, while `mx-old-1` and `mx-new-1` got a fail for the same edit. `mx-new-1`, with the long
+§11, has both of these grades. The limits that hold for all eight runs of the short checklist are in the README of
+`nullaway-1834-rewrite`.
