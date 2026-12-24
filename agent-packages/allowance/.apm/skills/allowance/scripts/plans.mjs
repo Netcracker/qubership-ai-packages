@@ -70,8 +70,25 @@ function validate(data, baseline, bundled) {
   return data
 }
 
+const bundledPlans = () => JSON.parse(readFileSync(new URL('./plans.json', import.meta.url)))
+
+// The plan data of the last refresh, or the bundled data without one.
+function savedPlans(path, bundled) {
+  try {
+    return validate(JSON.parse(readFileSync(path)), bundled, bundled)
+  } catch (e) {
+    if (e.code !== 'ENOENT') console.error('Ignoring plan cache:', e.message)
+    return bundled
+  }
+}
+
+/** Returns the names of the models that the local plan data has a weekly equivalent for, on any plan. */
+export function planModels(folder) {
+  return Object.values(savedPlans(join(folder, 'plans.json'), bundledPlans()).plans).flatMap(Object.keys)
+}
+
 export async function planRates(folder, offline, selected, manual, request = fetch) {
-  const bundled = JSON.parse(readFileSync(new URL('./plans.json', import.meta.url)))
+  const bundled = bundledPlans()
   for (const [provider, id] of Object.entries(selected)) {
     const prefix = prefixes[provider]
     if (!Object.hasOwn(bundled.plans, id) || !id.startsWith(prefix)) {
@@ -84,12 +101,7 @@ export async function planRates(folder, offline, selected, manual, request = fet
     }
   }
   const path = join(folder, 'plans.json')
-  let data = bundled
-  try {
-    data = validate(JSON.parse(readFileSync(path)), bundled, bundled)
-  } catch (e) {
-    if (e.code !== 'ENOENT') console.error('Ignoring plan cache:', e.message)
-  }
+  let data = savedPlans(path, bundled)
   if (!offline && Date.now() - (data.time ?? 0) >= 86400000) {
     try {
       const response = await request('https://mypriors.com/api/snapshot', {

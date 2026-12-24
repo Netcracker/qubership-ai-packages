@@ -64,6 +64,9 @@ are separate. Supply a fallback with `--claude-weekly-usd`, `--codex-weekly-usd`
 calibrations, put a JSON object such as `{"claude":2000,"sonnet":4000,"codex":800}` in `$ALLOWANCE_HOME/weekly.json`.
 The default directory is `~/.local/state/allowance`. Model entries take precedence over provider defaults.
 
+An equivalent for an ID that neither the prices, the plan data nor the session has gets a warning on stderr, and the
+command goes on: `Warning: weekly USD equivalent for MODEL: ...`. Check the ID for a misspelling.
+
 ## Estimate a weekly allowance from a subscription
 
 ```sh
@@ -269,8 +272,8 @@ commands under `run` report usage through stdout. There is no universal environm
 
 Direct CLI output goes to a temporary file and is replayed after the command exits. Codex events cover the main thread,
 so the report marks the model as a lower bound. If a receipt is missing or incomplete, check actual usage before
-releasing the reservation with `allowance settle --session task:pilot --attempt ID --actual opus=9`. Use zero only for
-verified unspent attempts.
+releasing the reservation with `allowance settle --session task:pilot --attempt ID --actual opus=9`. Name the model as
+the reservation does: `settle` refuses another name. Use zero only for verified unspent attempts.
 
 ## Prices and data
 

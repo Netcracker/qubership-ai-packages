@@ -57,9 +57,10 @@ For budgeted work:
    so a Claude model it launches needs no price; a Codex model it launches still does.
 6. A percentage cap also needs a weekly USD equivalent for each model it counts. When a report names a model without
    one, ask the user for the amount, or whether to use a dollar cap and of how much, and pass the amount as
-   `--weekly MODEL=USD` to `start`, or to `extend` on an active budget. `extend` saves nothing while a
-   price or a weekly equivalent is still missing, so pass all of them in one command. Take neither from another model or
-   from memory.
+   `--weekly MODEL=USD` to `start`, or to `extend` on an active budget. On a warning that nothing has that model,
+   compare the ID with the one the report names, and pass the correct one. `extend` saves nothing while a price or a
+   weekly equivalent is still missing, so pass all of them in one command. Take neither from another model or from
+   memory.
 7. A budget keeps the prices, weekly equivalents and kinds of limit it started with. Where one of them has to change,
    ask the user before you `stop` it, because a stopped budget cannot be reopened. The new budget counts from zero, so
    tell the user what the old one recorded, and start the new one with the amount that was left unless the user sets

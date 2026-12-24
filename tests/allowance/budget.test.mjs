@@ -318,6 +318,75 @@ test('extend --weekly refuses a model that the default of its provider already c
   assert.equal(invoke(3, 'status').limits.claude.spent, 2)
 })
 
+const misspelled = 'claude-opus-5.5'
+const unlisted = /Warning: weekly USD equivalent for claude-opus-5\.5: neither/
+for (const command of [
+  ['start', ...task, '--claude', '1%'],
+  ['status', '--session', 'claude:test'],
+  ['budget', '--claude', '1%', '--claude-weekly-usd', '1000', '--estimate', opus5 + '=8'],
+])
+  test(`${command[0]} warns about a weekly equivalent for a model that nothing lists`, (t) => {
+    const { home, env, text } = fixture(t)
+    claudeSession(home, env, opus5, 1000)
+    const r = text(...command, '--weekly', misspelled + '=500')
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stderr, unlisted)
+  })
+
+test('extend warns about a weekly equivalent for a model that nothing lists', (t) => {
+  const { invoke, text } = fixture(t)
+  invoke(0, 'start', ...task, '--claude', '1%', '--weekly', 'sonnet=100')
+  assert.match(text('extend', ...task, '--weekly', misspelled + '=500').stderr, unlisted)
+})
+
+test('weekly.json is checked for models that nothing lists', (t) => {
+  const { home, env, text } = fixture(t)
+  claudeSession(home, env, opus5, 1000)
+  writeFileSync(join(home, 'weekly.json'), JSON.stringify({ claude: 1000, opus: 500, [misspelled]: 500 }))
+  const r = text('status')
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stderr, unlisted)
+})
+
+for (const [source, model, ...options] of [
+  ['the bundled prices', opus5],
+  ['the plan data alone', 'gemini-4-neon'],
+  ['the aliases', 'fable'],
+  ['the session alone', 'claude-in-session'],
+  ['a --price of the same command', opus6, '--price', opus6Price + ',threshold:1000000'],
+  ['an estimate of the same command', opus6, '--estimate', opus6 + '=1'],
+])
+  test(`a weekly equivalent for a model from ${source} gives no warning`, (t) => {
+    const { home, env, text } = fixture(t)
+    claudeSession(home, env, 'claude-in-session', 1000)
+    const session = ['--price', 'claude-in-session=input:1,cache_read:1,output:1,threshold:1000000']
+    const command = options[0] === '--estimate' ? ['budget', '--claude', '10%'] : ['status', ...session]
+    const r = text(...command, '--weekly', model + '=100', ...options)
+    assert.deepEqual([r.status, r.stderr], [0, ''])
+  })
+
+test('a weekly equivalent for a model that only the catalog lists gives no warning', (t) => {
+  const { home, env, text } = fixture(t)
+  serveCatalog(home, env, listed, { input: 1, output: 1 })
+  const r = text('budget', '--claude', '10%', '--weekly', listed + '=100', '--estimate', opus5 + '=1', '--claude-weekly-usd', '100')
+  assert.deepEqual([r.status, r.stderr], [0, ''])
+})
+
+for (const [other, name] of [
+  ['another version', misspelled],
+  ['its alias', 'opus'],
+  ['another provider', sol],
+])
+  test(`a run is not settled under ${other} of the reserved model`, (t) => {
+    const { home, invoke, text } = fixture(t)
+    invoke(0, 'start', ...task, '--claude', '1%', '--weekly', opus5 + '=500')
+    const { attempt } = invoke(0, ...reserve(home, opus5, 1), ...task)
+    const r = text('settle', ...task, '--attempt', attempt, '--actual', name + '=4')
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, new RegExp(`reserved ${opus5}, not ${name}`))
+    assert.deepEqual(invoke(0, 'status', ...task).pending.map((p) => p.id), [attempt])
+  })
+
 test('an alias keeps its weekly equivalent when extend --weekly adds a newer version', (t) => {
   const { invoke } = fixture(t)
   invoke(0, 'start', ...task, '--claude', '10%', '--weekly', opus5 + '=100')

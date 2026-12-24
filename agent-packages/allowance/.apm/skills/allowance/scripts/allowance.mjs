@@ -5,9 +5,9 @@ import { join, basename, dirname } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { budgetOwner, current, detectPlan, runs, transcripts } from './usage.mjs'
-import { planRates } from './plans.mjs'
-import { catalog, parsePrices, reprice, savedPrices } from './prices.mjs'
-import { amount, newestOf, providerOf } from './models.mjs'
+import { planModels, planRates } from './plans.mjs'
+import { bundledModels, catalog, parsePrices, reprice, savedPrices } from './prices.mjs'
+import { aliases, amount, newestOf, providerOf } from './models.mjs'
 import { aliasVersions, estimates, evaluate, summarize, weeklyFor } from './budget.mjs'
 import { breakdown, displayTree, sourceBaseline } from './breakdown.mjs'
 import { ledger } from './ledger.mjs'
@@ -178,6 +178,17 @@ function caseEstimate(dir, model, task) {
 
 const settleCommand = (scope, id, model) =>
   `node ${process.argv[1]} settle --session ${scope} --attempt ${id} --actual ${model}=USD`
+
+// The weekly equivalents in `names` that would apply to no usage, because none of `known` nor the catalog has the
+// model. `readCatalog` is called only when the other names leave a model unknown.
+async function unknownModels(names, known, readCatalog) {
+  if (!names.length) return []
+  const listed = new Set([...aliases, 'claude', 'codex', 'gemini', ...bundledModels(), ...planModels(folder), ...known])
+  const left = names.filter((name) => !listed.has(name))
+  if (!left.length) return []
+  const rates = await readCatalog(left)
+  return left.filter((name) => !Object.hasOwn(rates, name))
+}
 
 // Adds the weekly equivalents an active budget lacks. The baseline was priced at start, so a value the budget already
 // uses cannot change.
@@ -458,6 +469,20 @@ async function main() {
       ? await readCatalog(rows.concat(plan).map((r) => r.model).concat(Object.keys(supplied)))
       : {}
   const rates = active?.rates ?? reprice(listed, supplied)
+  const givenWeekly = estimates(a.weekly)
+  const unknown = await unknownModels(
+    active ? givenWeekly.map((r) => r.model) : Object.keys(manual),
+    [
+      ...Object.keys(rates),
+      ...Object.keys(supplied),
+      ...rows.concat(plan, estimates(a['default-estimate']), active?.receipts ?? [], active?.pending ?? []).map((r) => r.model),
+    ],
+    readCatalog,
+  )
+  if (unknown.length)
+    console.error(
+      `Warning: weekly USD equivalent for ${unknown.join(', ')}: neither the prices, the plan data nor the session has this model. Check the ID: under a misspelled one, the equivalent applies to no usage.`,
+    )
   const { weekly, sources: extraSources } = Object.keys(selected).length
     ? await planRates(folder, a.offline || process.env.ALLOWANCE_OFFLINE === '1', selected, manual)
     : { weekly: manual, sources: {} }
@@ -488,7 +513,7 @@ async function main() {
     if (command === 'extend') {
       raise(task.caps, caps)
       task.rates = reprice(task.rates, supplied, { pinned: true, listed })
-      addWeekly(task, estimates(a.weekly))
+      addWeekly(task, givenWeekly)
     }
     if (command === 'settle') {
       if (!task.pending.some((r) => r.id === a.attempt) || !a.actual)
@@ -496,11 +521,13 @@ async function main() {
       const [model, value] = a.actual.split('=')
       if (a.actual.split('=').length !== 2) throw Error('Expected MODEL=USD')
       const attempt = task.pending.find((r) => r.id === a.attempt)
-      if (providerOf(model) !== attempt.provider)
-        throw Error(`Attempt ${a.attempt} is a ${attempt.provider} run. Settle it with a ${attempt.provider} model.`)
+      if (model !== attempt.model)
+        throw Error(
+          `Attempt ${a.attempt} reserved ${attempt.model}, not ${model}. Settle it under the reserved name: ${settleCommand(scope, a.attempt, attempt.model)}`,
+        )
       const usd = value.trim() && Number(value) === 0 ? 0 : amount(value)
       task.pending = task.pending.filter((r) => r.id !== a.attempt)
-      task.receipts.push({ model, provider: providerOf(model), usd, tokens: usd === 0 ? 0 : null })
+      task.receipts.push({ model, provider: attempt.provider, usd, tokens: usd === 0 ? 0 : null })
     }
     if (command === 'stop' && task.pending.length)
       throw Error(

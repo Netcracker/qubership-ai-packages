@@ -30,6 +30,9 @@ const showCard = (card) =>
     .map(([key, n]) => key + ':' + (n ?? 'none'))
     .join(',')
 
+/** Returns the names of the models that the bundled table prices. */
+export const bundledModels = () => Object.keys(bundled)
+
 export function normalize(document) {
   const rates = {}
   const listed = (cost, name) =>
