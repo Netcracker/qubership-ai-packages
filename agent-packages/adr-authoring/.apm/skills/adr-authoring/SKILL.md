@@ -106,14 +106,16 @@ recording.
 - **Record numbers**: a retired record number is never reused. Where documents outside the repository cite a retired
   number, the record that takes over maps it to the new number in its Context, because a merge can drop the pull request
   description.
-- **Status**: one of `Proposed`, `Accepted`, `Rejected`, `Superseded`. A new record starts as `Proposed`. Set `Accepted`
-  only once the team has signed off and **Open points** is empty. A proposal the team declines merges with the status
-  `Rejected`: it binds nothing and records why, so that the question is not reopened without new facts. Where an
-  accepted record chose another option, the declined one goes under that record's **Alternatives considered** instead.
-  Where the team wants to forbid an option, write an `Accepted` record, such as "We will not use X", with a rule a
-  checker can apply.
-- **Date**: ISO 8601 (`2025-02-16`), and only the date the decision was accepted. On acceptance, add the Date heading
-  with that date after the status line, at the level of the other metadata headings.
+- **Status**: one of `Proposed`, `Accepted`, `Rejected`, `Superseded`, or the repository's existing status vocabulary
+  (such as `Deprecated` for a retired decision) where its records already use one. A new record starts as `Proposed`.
+  Set `Accepted` only once the team has signed off and **Open points** is empty. A proposal the team declines merges
+  with the status `Rejected`: it binds nothing and records why, so that the question is not reopened without new facts.
+  Where an accepted record chose another option, the declined one goes under that record's **Alternatives considered**
+  instead. Where the team wants to forbid an option, write an `Accepted` record, such as "We will not use X", with a
+  rule a checker can apply.
+- **Date**: ISO 8601 (`2025-02-16`), and only the date the decision was accepted. On acceptance, record that date in
+  the repository's metadata style: a Date heading after the status line at the level of the other metadata headings, or
+  the matching field where existing records use YAML front matter.
 - **Related ADRs**: a record's **Related ADRs** lists every record the text cites (except a retired number that
   **Context** maps to its replacement, which has no file to link), every background record the user supplied for this
   scope, and every record that replaces or adds to this one or whose rule this one replaces or adds to. Where a
@@ -122,10 +124,10 @@ recording.
 - **Immutability**: an accepted ADR is final once it merges. To change a decision, write a new ADR rather than editing
   the old one. The new record links the old one under **Related ADRs** at once, and the old record links back when the
   new one is accepted. A requirement added to an accepted record goes into a new record the same way; tell the user that
-  the accepted record stays as it is. An accepted record takes these edits and no other: the Date heading on acceptance,
-  the status `Superseded` when a later record replaces it whole, a **Related ADRs** backlink added when a later record
-  is accepted (**Related ADRs**), an addition to or a correction of **Confirmation** or **Implementation notes**, and
-  an editorial fix that changes no rule or premise, such as a broken link.
+  the accepted record stays as it is. An accepted record takes these edits and no other: the acceptance date
+  (**Date**), the status `Superseded` when a later record replaces it whole, a **Related ADRs** backlink added when a
+  later record is accepted (**Related ADRs**), an addition to or a correction of **Confirmation** or **Implementation
+  notes**, and an editorial fix that changes no rule or premise, such as a broken link.
 - **Superseding a whole record**: when the new record is accepted, set the old record's status to `Superseded`, and
   name the reason in the new record's **Justification** or **Alternatives considered**.
 - **Superseding part of a record**: the old record stays `Accepted`. Under **Related ADRs**, the new record names each
