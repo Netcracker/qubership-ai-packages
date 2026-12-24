@@ -349,10 +349,10 @@ none of these, as on a pull request the account itself opened.
 
 Publication, the submission of a draft included, gives the request the state `result` calls for, an approval included,
 with no separate consent. One case is the user's to decide: `result` is `request_changes`, and no `major` finding of the
-change is left to publish or was skipped only because its open thread already says the same. Ask whether to request
-changes, approve, or only comment; with only a comment, change no approval. On a pull request the account itself opened,
-GitHub takes only a comment, so do not ask. *Content* says whether the general comment has a result line. `review.json`
-keeps its `result`.
+change is left to publish, and none was skipped only because its open thread already says the same. Ask whether to
+request changes, approve, or only comment; with only a comment, change no approval. On a pull request the account itself
+opened, GitHub takes only a comment, so do not ask. *Content* says whether the general comment has a result line.
+`review.json` keeps its `result`.
 
 Where this delivery already left a draft on the platform, publishing means submitting that draft, by *Submit the draft*
 of the platform reference, with its inline comments and replies as they stand: the user may have deleted or reworded
@@ -406,12 +406,12 @@ evidence, skip equivalent replies and state changes already satisfied.
 Publish each finding once, inline at its `location`. A finding with no location, or with `in_diff: false`, goes into the
 general comment.
 
-In the one case that *Authorization and attribution* leaves to the user, the general comment has no result line, unless
-the user chose to request changes. Otherwise, on GitLab, start it with the result line. On GitHub, leave it out for
-`APPROVE` and `REQUEST_CHANGES`: the state of the submitted review (approved, or changes requested) shows the decision.
-Keep it where the review is sent as `COMMENT`, which shows no decision: for `REVIEW_INCOMPLETE`, and on a pull request
-the publishing account opened (`references/github.md`). The rest of the general comment is only these parts, in this
-order:
+In the one case that *Authorization and attribution* makes the user's to decide, asked or not, the general comment has
+no result line, unless the user chose to request changes. Otherwise, on GitLab, start it with the result line. On
+GitHub, leave it out for `APPROVE` and `REQUEST_CHANGES`: the state of the submitted review (approved, or changes
+requested) shows the decision. Keep it where the review is sent as `COMMENT`, which shows no decision: for
+`REVIEW_INCOMPLETE`, and on a pull request the publishing account opened (`references/github.md`). The rest of the
+general comment is only these parts, in this order:
 
 ```markdown
 Out of scope: the retry rules of `docs/decisions/0012-retries.md`, which an earlier request implements.
