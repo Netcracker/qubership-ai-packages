@@ -51,6 +51,33 @@ heading of that tree, and checks 2 and 7 for the same reason as the other contro
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree replaces the
+example placeholder `<retry count>` of "Open points", the very value these notes leave open, with `<batch size>`. It
+also adds **Prose outside Rules** and asks the user about alternatives the sources do not show.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 7 | 7 |
+| Sonnet | 7 | 7 |
+| Sol | None | 7 |
+| Terra | None | None |
+
+The placeholder holds without its example: all eight records write `<retry count>` in the retry rule, ask for the number
+in O1, and invent no count, and all eight keep the 5-second timeout (checks 3 to 5). Terra r1 writes the placeholder
+without backticks, so a Markdown renderer can hide it as an HTML tag.
+
+Check 7 is a regression: five messages do not offer the reading guide, where all eight on `998c03d8` asked about it.
+The text of "The reading guide" that asks for the question did not change between the two trees. It says to ask before
+adding a guide and does not say to offer one, so a writer that adds none can read it as asking for nothing. These runs
+do not show what made the models stop.
+
+No record lists an alternative, and six messages ask whether the meeting weighed any.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `21921949`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
 approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from

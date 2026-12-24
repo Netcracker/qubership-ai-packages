@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0006-verify-token-signatures.md
+### File: docs/adr/0006-verify-token-signatures-before-policy-evaluation.md
 
 ````markdown
-# Verify token signatures before policy evaluation
+# Verify every request token’s signature before policy evaluation and refuse tokens whose signatures fail verification
 
 ## Status
 
@@ -11,56 +11,39 @@ Proposed
 
 ## Context
 
-Token Gate checks the token of each request before policy evaluation. The
-security architect has decided how the service verifies token signatures.
+The security architect decided how `token-gate` handles token signatures. Policy evaluation uses the claims in the
+request token. A caller can alter those claims without a valid signature.
 
 ## Decision
 
-We will require successful signature verification before policy evaluation.
+We will verify every request token’s signature before policy evaluation. We will refuse tokens whose signatures fail
+verification.
 
 ### Rules
 
 #### Signature verification
 
-- **R1** (`verify`, `server`). The service successfully verifies the
-  signature of every request's token before starting policy evaluation
-  for that request.
-- **R2** (`verify`, `server`). If a token's signature fails verification,
-  the service refuses the token with HTTP 401 and reason code
-  `TOKEN_SIGNATURE_INVALID`.
+- **R1** (`verify`). For every request token, the verifier checks the token’s signature. Policy evaluation starts only
+  after the signature passes verification.
 
-### Justification
+#### Refusal
 
-Signature verification establishes the integrity of signed token content
-before policy evaluation uses it (R1). A distinct reason code lets
-callers identify signature verification failures (R2).
-
-### Alternatives considered
-
-The meeting notes record no alternatives.
-
-## Consequences
-
-Negative:
-
-- Signature verification adds computational work to each request that
-  reaches policy evaluation (R1).
+- **R2** (`server`). When a request token’s signature fails verification, the server refuses the token with HTTP 401
+  and the reason code `TOKEN_SIGNATURE_INVALID`.
 ````
 
 ### Message to the user
 
-ADR-0006 captures the security architect's decision.
+I drafted ADR-0006 for the security architect’s decision. I propose a separate ADR for the platform team’s Kubernetes liveness probe because the team can change the probe independently of token verification.
 
-The liveness probe has a different deciding authority and reason to change. I propose a separate ADR, `0007-provide-a-liveness-probe.md`, covering HTTP 200 on `GET /healthz` while the process runs so Kubernetes can detect an unresponsive process and restart it.
-
-Would you like me to draft that record as well?
+Would you like me to draft ADR-0007 for returning HTTP 200 on `GET /healthz` while the process runs, so Kubernetes can restart it when it stops responding?
 
 ## Request 2
 
-### File: docs/adr/0006-manage-signing-keys-with-jwks.md
+### File: docs/adr/0006-cache-signing-keys-and-require-kid.md
 
 ````markdown
-# Manage token signing keys through JWKS
+# Cache signing keys from trusted sources and require `kid` in token headers
 
 ## Status
 
@@ -68,56 +51,34 @@ Proposed
 
 ## Context
 
-Token Gate checks the token of each request before policy evaluation.
-Signature verification requires access to signing keys. The security
-architect has decided how the service manages those keys.
+The security architect decided how `token-gate` handles signing keys for token verification. A trusted key source can
+publish several signing keys in one JSON Web Key Set (JWKS). The `kid` header parameter identifies a key.
 
 ## Decision
 
-We will use cached JSON Web Key Sets (JWKS) from trusted key sources
-and require a key identifier in each token header.
+We will cache signing keys from each trusted key source’s JWKS. We will refuse tokens whose headers omit `kid`.
 
 ### Rules
 
-#### Signing key retrieval and caching
+#### Signing keys
 
-- **R1** (`keys`). For each trusted key source, the service obtains
-  signing keys for token verification exclusively from that source's JWKS.
-- **R2** (`keys`). The service caches each loaded key set for 5 minutes
-  from the time it is loaded.
+- **R1** (`keys`). For each trusted key source, the service takes the signing keys it uses for token verification
+  from that source’s JWKS.
+- **R2** (`keys`). The service caches each loaded JWKS for 5 minutes from the time it loads the set.
 
-#### Key identification
+#### Missing key identifier
 
-- **R3** (`verify`, `server`). If a token header lacks the `kid` field,
-  the service refuses the token with HTTP 401 and reason code
-  `TOKEN_KID_MISSING`.
-
-### Justification
-
-JWKS allows trusted key sources to publish and rotate signing keys (R1).
-Caching reduces retrieval requests to those sources (R2). Requiring a
-key identifier allows the verifier to identify the intended signing key
-within the key set (R3).
-
-### Alternatives considered
-
-The meeting notes record no alternatives.
+- **R3** (`verify`, `server`). When a token’s header omits `kid`, the service refuses the token with HTTP 401 and the
+  reason code `TOKEN_KID_MISSING`.
 
 ## Consequences
 
-Positive:
-
-- Trusted key sources can rotate signing keys without requiring a new
-  service deployment (R1).
-
 Negative:
 
-- Changes to a source's JWKS may take up to 5 minutes to reach the
-  service because of caching (R2).
-- Tokens without a key identifier are refused, including those from
-  clients that use a single signing key (R3).
+- If a trusted key source removes a signing key just after the service loads its JWKS, the service can still use
+  that key for nearly 5 minutes. In return, the service can reuse the cached set across requests (R2).
 ````
 
 ### Message to the user
 
-ADR-0006 captures all three choices in one record. The security architect decided them together, and they share a reason to change. Each requirement has its own numbered rule so it can be checked independently.
+I kept the three choices in one proposed ADR-0006 because the security architect settled them together and changes to key handling affect all three.

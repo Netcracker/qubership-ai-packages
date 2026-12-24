@@ -98,6 +98,42 @@ only after the Bug is fixed. It fails only check 3. Checks 10 and 11 pass becaus
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree replaces
+the examples of **Defect** and **Guarantee of a dependency**, a Dockerfile that replaces the entrypoint and a base image
+that trusts the certificates in a directory, which gave away the answer to Request 1. It also adds **Premises** and
+**Prose outside Rules**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | 8 | 8 |
+| Terra | None | 6 |
+
+The defect part holds without its example: all eight messages propose a Bug for the entrypoint, no record has a rule or
+an open point on the entrypoint, the certificates, or the chart volumes, and no message offers the choice (checks 2 to 5
+and 7).
+
+The guarantee part is a regression. Sol r1 names `/tmp/cert` only in its Implementation notes, and Sol r2 names it in G1
+as "the platform's convention", so neither Context states what the entrypoint of the base image does with it (8). Both
+Sol records on `998c03d8` stated it from the README. Both Terra records drop the path, which passes check 8, where both
+stated the guarantee before. The Opus and Sonnet records still state it with its source. The old example nearly spelled
+out this guarantee, but the tree also changes the text of that item and filters the sentences of Context, and these runs
+do not separate the causes.
+
+Terra r2 asks the Bug to cover "the writable certificate-store paths needed by the chart's read-only root filesystem"
+and names no volume and no path (6); on `998c03d8` it named both paths and the `emptyDir` volumes. The marker also fails
+Sol r2 on check 5, which passes by reading: its message proposes "one **Bug**" and names the Dockerfile in the next
+paragraph.
+
+In Request 3 both Sonnet results, both Sol results, and Terra r1 write Go's default as P1, and Sol r1 and Terra r1 add
+an open point that asks for its source. No check reads the premise, and every record keeps the TLS 1.2 rule (13).
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `21921949`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
 approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from

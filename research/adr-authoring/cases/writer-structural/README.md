@@ -81,6 +81,33 @@ check 12 alone.
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree keeps under
+**Alternatives considered** only options the sources show were weighed, forbids a copy of another record's rule with or
+without a citation, and makes **Justification** optional.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 11, 12 | None |
+| Sol | None | None |
+| Terra | None | None |
+
+The Implementation notes of record 0013 in Sonnet r1 say "This keeps `net/http` out of the verifier (ADR-0012 R2).",
+which copies the condition (11), as Sonnet r1 did on `998c03d8`, and cites the rule by its number alone (12), which is
+new. No other record 0013 cites ADR-0012.
+
+No check reads the alternatives, but the invented ones are gone. The notes name none, and none of the 16 records, two
+per result, has the section. On `998c03d8` 14 of the 16 records listed an alternative that no source names, and the two
+of Opus r1 said that none was recorded. Terra r2 asks about alternatives in its messages instead.
+
+Seven of the eight records 0012 have G1, the build of `tokencheck` without the HTTP server; Opus r1 states that need in
+Context. All pass check 13.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `21921949`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
 approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from

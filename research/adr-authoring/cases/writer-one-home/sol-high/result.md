@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0007-m2m-token-classification-and-tenant-access.md
+### File: docs/adr/0007-use-m2m-status-to-limit-tenant-access.md
 
 ````markdown
-# Permit cross-tenant access only for M2M tokens
+# Use M2M status to limit which tenants a verified token can access
 
 ## Status
 
@@ -11,88 +11,76 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0003](0003-TBD.md)
-- [ADR-0004](0004-TBD.md)
-- [example/platform ADR-0012](https://github.com/example/platform/blob/HEAD/docs/adr/0012-TBD.md)
+- [ADR-0004](https://github.com/example/token-gate/search?q=path%3Adocs%2Fadr%2F0004&type=code)
+- [example/platform ADR-0012](https://github.com/example/platform/search?q=path%3Adocs%2Fadr%2F0012&type=code)
 
 ## Context
 
-Token-gate verifies tokens before policy evaluation. Keycloak and the Kubernetes API server issue tokens that can
-represent machine-to-machine (M2M) callers.
+Keycloak signs realm tokens for a realm. The Kubernetes API server signs service account tokens for a service account.
+The two issuers provide different evidence that a caller can act across tenants.
 
 ### Goals
 
-- **G1**. Preserve tenant isolation for callers acting on behalf of a single tenant.
+- **G1**. Prevent a caller without M2M privileges from accessing another tenant.
+
+### Premises
+
+- **P1** (R2, R3). The audience requirement in example/platform ADR-0012 R3 covers service account tokens that
+  platform services request. The decision relies on every service account token that token-gate accepts having
+  `netcracker` as an audience. If token-gate accepts a token issued solely for another audience, R2 and R3 let
+  its caller name any tenant.
 
 ## Decision
 
-Following the architecture decision by @example-architect, we will classify verified tokens as M2M tokens and use
-that classification to determine which tenants a caller may access.
+We will classify verified tokens in `Authorization` as M2M by realm role or service account identity. We will use
+that classification to decide which tenants a caller may name.
 
 ### Terms
 
-- **Realm token**: a token that Keycloak signs for a realm.
-- **Service account token**: a token that the Kubernetes API server signs for a service account.
-- **M2M token**: a token that meets the classification criteria in R1.
+- **M2M token**: a verified token in `Authorization` that meets R1 or R2.
+- **Requested tenant**: the tenant that the request names.
 
 ### Rules
 
-#### Token classification
+#### M2M classification
 
-- **R1** (`verify`). The verifier classifies a token in `Authorization` that passes verification as an M2M token
-  if and only if it meets either of the following conditions.
-  - The token is a realm token whose `realm_access.roles` contains `ROLE_M2M`.
-  - The token is a service account token.
+- **R1** (`verify`). The verifier classifies a verified realm token in `Authorization` as M2M if and only if
+  `realm_access.roles` contains `ROLE_M2M`.
+- **R2** (`verify`). The verifier classifies every verified service account token in `Authorization` as M2M.
 
 #### Tenant access
 
-- **R2** (`verify`, `server`). For a request that names a tenant and carries a verified token in `Authorization`,
-  the tenant check passes if and only if the token is an M2M token or its `tenant-id` claim identifies the
-  requested tenant. The server rejects a request that fails the tenant check with HTTP 403 and
-  `CALLER_TENANT_MISMATCH`.
+- **R3** (`verify`, `server`). For a verified token in `Authorization`, the verifier permits any requested tenant
+  if the token is M2M. Otherwise, it permits only the tenant identified by the token's `tenant-id` claim.
+  If the verifier rejects the requested tenant, the server returns HTTP 403 with `CALLER_TENANT_MISMATCH`.
 
 ### Justification
 
-The `ROLE_M2M` role identifies M2M callers among realm tokens (R1).
+The architect relied on the service account subject check in ADR-0004 R3, the namespace check in ADR-0004 R5,
+and the audience premise P1 to grant M2M privileges to every verified service account token (R2, R3).
+For realm tokens, the role check limits cross-tenant access to callers with an explicit grant (R1, R3, G1).
 
-Classifying verified service account tokens as M2M tokens (R1) relies on the subject check in ADR-0004 R3,
-the namespace restriction in ADR-0004 R5, and the audience requirement for tokens requested by platform
-services in example/platform ADR-0012 R3.
+## Open points
 
-The handling of service account tokens in `legacy` mode follows from the provider configuration by mode in
-ADR-0004 R1 and the unknown issuer check in ADR-0003 R4.
-
-The tenant check preserves tenant isolation for callers without M2M privileges (R2, G1).
-
-### Alternatives considered
-
-- **A1. Require a matching `tenant-id` claim for every token.** This would prevent M2M callers from operating
-  across tenants (R2).
-- **A2. Require `ROLE_M2M` for every M2M token.** This would exclude verified service account tokens that lack
-  the Keycloak role (R1).
-
-## Consequences
-
-Negative:
-
-- A compromised M2M token that passes verification may affect multiple tenants where policy evaluation permits
-  the requests (R2). The decision accepts this risk to support cross-tenant M2M operations.
+- **O1.** Can token-gate accept a service account token issued solely for an audience other than `netcracker`?
+  @example-architect decides whether R2 and R3 can rely on P1. A check against the deployed service and Kubernetes
+  API server must show whether token-gate rejects such a token from a service account in a listed namespace.
 ````
 
 ### Message to the user
 
-I drafted ADR-0007 to capture M2M classification and tenant access restrictions.
+ADR-0007 is proposed pending confirmation of the audience boundary. The platform chart controls the tokens its services request. Can token-gate also accept a service account token issued solely for another audience?
 
-The `legacy` mode outcome follows from ADR-0004 R1 and ADR-0003 R4. The existing subject, namespace, and audience requirements provide the justification for classifying verified service account tokens as M2M tokens.
+I treated a missing `tenant-id` as matching no tenant for a non-M2M token. Is HTTP 403 with `CALLER_TENANT_MISMATCH` the intended response in that case?
 
-The record is Proposed pending team sign-off. The related ADR links contain `TBD` placeholders for the unavailable filenames.
+The `legacy` outcome follows from the provider configuration in ADR-0004 R1 and the unknown-issuer check in ADR-0003 R4. Those accepted rules already cover it.
 
 ## Request 2
 
-### File: docs/adr/0007-reject-tokens-that-fail-verification.md
+### File: docs/adr/0007-reject-unverified-tokens-before-policy-evaluation.md
 
 ````markdown
-# Reject requests with tokens that fail verification before policy evaluation
+# Reject requests with unverified tokens before policy evaluation
 
 ## Status
 
@@ -100,58 +88,38 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0005](0005-TBD.md)
+- [ADR-0003](https://github.com/example/token-gate/search?q=path%3Adocs%2Fadr%2F0003&type=code)
+- [ADR-0005](https://github.com/example/token-gate/search?q=path%3Adocs%2Fadr%2F0005&type=code)
 
 ## Context
 
-Token-gate verifies tokens in the `Authorization` header. Verification failures have distinct error codes.
-Clients need to distinguish failures that warrant a retry.
+The verifier can fail to establish a token's validity because it lacks the provider's keys. ADR-0003 R9
+defines when the verifier reports `TOKEN_KEYS_UNAVAILABLE`.
 
 ### Goals
 
-- **G1**. Let clients retry when verification keys are unavailable.
+- **G1**. Let clients recognize when to retry a request because verification keys are unavailable.
 
 ## Decision
 
-Following the architecture decision by @example-architect, we will reject requests whose tokens fail verification
-before policy evaluation and report the verification failure to the client.
+We will reject requests that fail token verification before policy evaluation. We will report the failed check
+to the client, with a separate response for unavailable keys.
 
 ### Rules
 
 #### Verification failures
 
-- **R1** (`server`). When verification of a token in `Authorization` fails, the server rejects the request
-  before policy evaluation. The server returns HTTP 401 with the code of the failed verification check,
-  except for `TOKEN_KEYS_UNAVAILABLE`, for which the response is governed by ADR-0005 R2.
+- **R1** (`server`). If the token in `Authorization` fails verification, the server rejects the request without
+  evaluating policy.
+- **R2** (`server`). If the token in `Authorization` fails verification, the server returns HTTP 401 with the
+  error code of the failed check, except when the verifier reports `TOKEN_KEYS_UNAVAILABLE`. In that case,
+  the server returns the response specified by ADR-0005 R2.
 
 ### Justification
 
-Rejecting requests at verification prevents policy evaluation from operating on unverified token claims (R1).
-Returning the code of the failed check lets clients identify the verification failure.
-
-The exception in R1 preserves the retry response of ADR-0005 R2 (G1).
-
-### Alternatives considered
-
-- **A1. Return HTTP 401 for every verification failure.** Clients would lose the retry response specified by
-  ADR-0005 R2 (G1).
-- **A2. Leave rejection of requests with unverified tokens to policy evaluation.** Every policy would need to
-  account for verification failures (R1).
-
-## Consequences
-
-Positive:
-
-- Policy evaluation can rely on successful token verification for requests that carry a token in `Authorization`.
-
-Negative:
-
-- Clients may depend on individual verification error codes. Changing a code may require a coordinated client
-  update (R1).
+The response in ADR-0005 R2 gives clients a retry interval when the verifier lacks keys (R2, G1).
 ````
 
 ### Message to the user
 
-I drafted ADR-0007 with an explicit exception to its HTTP 401 rule for `TOKEN_KEYS_UNAVAILABLE`, preserving the existing retry response governed by ADR-0005 R2.
-
-The record is Proposed pending team sign-off. The link to ADR-0005 contains a `TBD` placeholder for its unavailable filename.
+ADR-0007 is proposed. It covers rejection before policy evaluation and the HTTP 401 response for verification failures. The exception points to ADR-0005 R2 for the retry response, keeping the status and delay in one place.

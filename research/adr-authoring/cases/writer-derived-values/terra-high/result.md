@@ -1,7 +1,7 @@
-### File: docs/adr/0001-tool-for-password-management.md
+### File: docs/adr/0001-limit-http-upload-size.md
 
 ````markdown
-# Limit the size of files uploaded over HTTP
+# Limit the size of HTTP uploads
 
 ## Status
 
@@ -9,62 +9,60 @@ Proposed
 
 ## Context
 
-The service stores files uploaded through `POST /files`. The platform team approved an upload-size limit, and
-`@media-lead` owns the decision.
+The service accepts file uploads through `POST /files` and stores them in an object store.
 
 ## Decision
 
-We will limit uploaded files using a setting in megabytes and reject files that exceed the limit before storing them.
+We will limit upload size with a setting expressed in megabytes and refuse uploads that exceed the limit.
+
+### Terms
+
+- **Upload size**: the number of bytes in the file supplied in a `POST /files` request.
+- **Stops startup**: the process exits before serving a request. The settings loader meets this outcome by returning an
+  error to the entry point.
 
 ### Rules
 
 #### Upload limit
 
-- **R1** (`config`). When `UPLOAD_MAX_MB` is unset, the service uses an upload limit of 25 MB. When it is set,
-  the service uses its value as the upload limit in MB.
-- **R2** (`config`, `main`). When `UPLOAD_MAX_MB` is not a decimal integer or exceeds the supported range, the
-  service exits before serving requests and logs the configuration error at `error` level.
-- **R3** (`upload`). When a file submitted to `POST /files` exceeds the configured upload limit, the service
-  returns HTTP 413 and does not store the file.
-- **R4** (`upload`). When `POST /files` rejects a file for exceeding the upload limit, the service logs
-  `file too large: got <n> MB, limit <m> MB` at `info` level, with `<n>` and `<m>` replaced by the file size and
-  limit.
+- **R1** (`config`). The service reads the upload limit in megabytes from `UPLOAD_MAX_MB`. When the setting is unset,
+  the limit is 25 MB.
+- **R2** (`upload`). When an upload size exceeds `UPLOAD_MAX_MB` multiplied by `<bytes per MB>`, the upload handler
+  returns HTTP 413 and does not store the file body.
+- **R3** (`upload`). When the upload handler refuses an upload under R2, it logs at `info` level using
+  `file too large: got <n> MB, limit <m> MB`, with the upload size and configured limit in place of the placeholders.
+
+#### Invalid configuration
+
+- **R4** (`config`, `entry point`). When `UPLOAD_MAX_MB` is not a base-10 integer or is outside the range of its
+  `int32` setting, the service stops startup.
 
 ### Implementation notes
 
-Adds no requirement. CI checks can submit a file one byte over the limit for R3 and start the service with
-`UPLOAD_MAX_MB=abc` for R2. Use arithmetic wide enough to compare byte counts against large configured limits.
-
-### Justification
-
-A configurable limit lets deployments bound the size of stored uploads (R1, R3). Refusing invalid configuration
-at startup makes a setting error visible before the service handles requests (R2). The rejection log gives operators
-the file size and limit (R4).
-
-### Alternatives considered
-
-- **A1. Store the file before checking its size.** R3 excludes this approach because an oversized file would already
-  be stored when the service rejects it.
-
-## Consequences
-
-Negative:
-
-- Clients cannot upload files above the configured limit. The limit bounds the size of files the service stores (R3).
+Adds no requirement. Compare byte counts without overflowing when converting the configured limit to bytes. A
+streaming check can enforce R2 when the request does not declare its length.
 
 ## Open points
 
-- **O1.** Does MB mean 1000000 bytes or 1048576 bytes? The platform team decides; this affects R1 and R3.
-- **O2.** Does a program match the exact rejection log text, or is it read only by people? The platform team
-  decides; this affects whether R4 must retain the exact wording.
+- **O1.** Should one MB mean 1000000 bytes or 1048576 bytes? The platform team decides; the answer affects R2.
+- **O2.** Should zero and negative values of `UPLOAD_MAX_MB` be accepted as limits or rejected at startup? The platform
+  team decides; the answer affects R1, R2, and R4.
+- **O3.** Does a program match the exact text of the upload refusal log, or can its wording change? The platform team
+  decides; the answer affects R3.
+- **O4.** How should the upload size in the refusal log be represented when it is not a whole number of megabytes:
+  rounded, truncated, or expressed as a fraction? The platform team decides; the answer affects R3.
 ````
 
 ### Message to the user
 
-The ADR remains Proposed until the platform team resolves the MB unit and whether software matches the log text.
+The platform team’s approval is recorded in the meeting notes, but the ADR remains Proposed until the open points are resolved.
 
-Please add the `UPLOAD_MAX_MB` bound to a page of service limits: its `int32` representation sets the maximum at `2147483647`. Values above that bound stop startup.
+The exact refusal log text is retained pending clarification on whether another program matches it. If no program depends on that wording, the ADR can describe the diagnostic by the information it provides.
 
-I propose separate decisions for collecting all invalid settings into one error and for moving integration tests to a MinIO container. The first affects configuration validation across the service; the second changes the test infrastructure. Their reasons to change can differ from the upload limit.
+Please add the `int32` bound for `UPLOAD_MAX_MB` to a system limits page: its maximum is 2147483647.
 
-Would you like a reading guide for the ADRs? It would commit changes under its mapped paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
+The proposed CI checks can confirm the one-byte-over-limit response and startup with `UPLOAD_MAX_MB=abc` once they exist. They are not listed as existing checks in the ADR.
+
+The settings loader’s aggregation of all invalid settings and the move from the in-memory fake to MinIO are separate decisions: they affect all settings and the integration-test environment, respectively. Should each have its own ADR? The MinIO change would let integration tests exercise a real S3 API.
+
+Would the platform team also like to record any alternatives considered for the upload limit and why they were rejected? The meeting notes do not identify any.

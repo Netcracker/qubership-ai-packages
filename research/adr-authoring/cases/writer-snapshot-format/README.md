@@ -82,6 +82,33 @@ python3 research/adr-authoring/cases/check.py "$case_dir" "$case_dir"/*/"$run"/r
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree adds **Prose
+outside Rules**, makes **Justification** optional, and rewrites what **Negative** carries.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | 4 | 4 |
+
+Both Terra records are a regression on check 4: they list G1 and G2 and cite neither in the rest of the record. Every
+earlier Terra record with Goals cites G1 in its Justification, and neither new record has that section. The marker
+fails both as well. Six of the eight records leave the Justification out, and the four of them from Opus and Sol cite a
+goal in A1 instead. Check 4 of Sol r1 is borderline: its A1 puts "(G1)" after the sentence on the forest tile, and only
+the trial described before it says why the option fails the goal.
+
+Checks 1, 2, 3, and 5 pass in all eight. Each A1 says that the number was corrected before edition 16 alone left the
+forest blank, and no record turns the repaired bug into a rule or an issue. Each record gives the 38 MiB as a
+measurement and a condition for a review, and none says whether the team agreed to it. The condition of both Sonnet
+records is to measure the district's maps before crews need them, which passes because the record labels it a review
+condition. No rule fixes the tile order or a size, and no goal restates a rule.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `21921949`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
 approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from

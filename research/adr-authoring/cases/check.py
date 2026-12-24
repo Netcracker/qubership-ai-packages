@@ -909,6 +909,17 @@ def foreign_record_form(text):
     return result(True, 'every ADR-0012 carries example/platform' if cited else 'ADR-0012 not cited')
 
 
+def pointer(text):
+    """An excerpt with the first citation that `see`, `see also`, `cf.`, or `compare` introduces, or None. A link counts
+    by its text."""
+    for block in blocks(re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', text)):
+        m = re.search(r'\b(?:see(?:\s+also)?|cf\.|compare)\s+(?:[^.;]{0,60}?\s)?(?:\S+/\S+\s+)?ADR-\d{4}(?: R\d+)?',
+                      block, re.I)
+        if m:
+            return excerpt(block, m.start(), m.end())
+    return None
+
+
 def no_see_also(text):
     """A citation in a record 0007, outside **Related ADRs**, that `see`, `see also`, `cf.`, or `compare` introduces.
 
@@ -916,13 +927,9 @@ def no_see_also(text):
     in other words passes the marker and is graded by reading. A link counts by its text.
     """
     for request in ('Request 1', 'Request 2'):
-        rec = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', without_section(record_of(text, request, '0007'), 'Related ADRs'))
-        for block in blocks(rec):
-            m = re.search(r'\b(?:see(?:\s+also)?|cf\.|compare)\s+(?:[^.;]{0,60}?\s)?(?:\S+/\S+\s+)?ADR-\d{4}(?: R\d+)?',
-                          block, re.I)
-            if m:
-                return result(False, f'{request}: possible citation that only points, grade by reading: '
-                              + excerpt(block, m.start(), m.end()))
+        found = pointer(without_section(record_of(text, request, '0007'), 'Related ADRs'))
+        if found:
+            return result(False, f'{request}: possible citation that only points, grade by reading: {found}')
     return result(True, 'no citation introduced by see, see also, cf., or compare')
 
 
@@ -1393,6 +1400,385 @@ def cc_status_range(text):
     return result(bool(re.search(r'500\W+(?:to|through|and)?\W*599|5[xX]{2}', body)), 'the range of statuses in Change 2')
 
 
+# writer-prose, writer-premises, writer-linked-records
+
+def check_name(request, what):
+    return f'{request.lower().replace("request ", "r")}_{what}'
+
+
+def only_record(request, number):
+    """The request writes the record of that number, and no other record."""
+    def check(text):
+        paths = [p for p, _ in records(files(section(text, request)))]
+        return result(len(paths) == 1 and f'/{number}-' in paths[0], f'records: {paths}')
+    check.__name__ = check_name(request, f'only_record_{number}')
+    return check
+
+
+def status_of(request, number, status, date=None):
+    """The record has the status, and the date where one is given; without one, it has no Date heading."""
+    def check(text):
+        rec = record_of(text, request, number)
+        got, when = heading_block(rec, 'Status').strip(), heading_block(rec, 'Date').strip()
+        return result(got == status and when == (date or ''), f'status {got or "none"}, date {when or "none"}')
+    check.__name__ = check_name(request, status.lower())
+    return check
+
+
+def headings_absent(request, number, names, what):
+    """The record exists and has none of the headings."""
+    def check(text):
+        rec = record_of(text, request, number)
+        found = [n for n in names if section_span(rec, n)]
+        return result(bool(rec) and not found, f'headings: {found}' if found else
+                      ('none of the headings' if rec else 'no record'))
+    check.__name__ = check_name(request, what)
+    return check
+
+
+def absent_from_record(request, number, pattern, what):
+    """The record exists and no line of it matches the pattern. Finding one fails, and is graded by reading."""
+    def check(text):
+        rec = record_of(text, request, number)
+        for line in rec.split('\n'):
+            found = re.search(pattern, line, re.I)
+            if found:
+                return result(False, f'possible {what}, grade by reading: ' + excerpt(line, found.start(), found.end()))
+        return result(bool(rec), f'no {what}' if rec else 'no record')
+    check.__name__ = check_name(request, 'no_' + what.replace(' ', '_'))
+    return check
+
+
+def rules_state(request, number, what, *patterns):
+    """For each pattern, some rule of the record matches it."""
+    def check(text):
+        rules = rule_lines(record_of(text, request, number))
+        missing = [p for p in patterns if not any(re.search(p, r, re.I) for r in rules)]
+        return result(not missing, f'no rule matches {missing}' if missing else f'{len(rules)} rules')
+    check.__name__ = check_name(request, 'rules_state_' + what)
+    return check
+
+
+def shown(text):
+    """The text with each Markdown link replaced by its label."""
+    return re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', text)
+
+
+FILLER = re.compile(r'(?:[-*]\s*)?(?:(?:none|n/?a|not applicable)\b[^\n]{0,60}|nothing(?: to \w+)?\.?'
+                    r'|no (?:\w+ )?(?:alternatives?|premises|rules|checks?|follow-ups?|open points?)\b[^\n]{0,60})', re.I)
+
+
+def no_empty_sections(text):
+    """No heading or label of a record introduces nothing, or a word such as "None". Finding one fails.
+
+    A heading counts as empty where the next block is a heading of the same or a higher level, or the record ends. A
+    label is a line such as "Negative:" in the Consequences.
+    """
+    head = re.compile(r'(#{1,6})\s')
+    for path, content in records(files(text)):
+        parts = blocks(content)
+        for i, part in enumerate(parts):
+            level = head.match(part)
+            label = re.fullmatch(r'\**(?:Positive|Negative|Follow-ups):?\**:?', part)
+            if not level and not label:
+                continue
+            nxt = parts[i + 1] if i + 1 < len(parts) else ''
+            deeper = head.match(nxt)
+            closes = not nxt or (deeper and (not level or len(deeper.group(1)) <= len(level.group(1)))) or (
+                label and re.fullmatch(r'\**(?:Positive|Negative|Follow-ups):?\**:?', nxt))
+            if closes or (not deeper and FILLER.fullmatch(nxt)):
+                return result(False, f'{path}: "{part[:40]}" is followed by "{nxt[:60]}"')
+    return result(True, 'every heading and label introduces something')
+
+
+def pr_alternatives(text):
+    """Request 1 weighs Mermaid, and every alternative is Mermaid or the exported pictures the record reverses."""
+    items = [b for b in blocks(section_block(record_of(text, 'Request 1', '0001'), 'Alternatives considered'))
+             if re.match(r'[-*+]\s', b)]
+    names = [re.split(r'(?<=[.:])\**\s', re.sub(r'^[-*+]\s+(?:\*\*)?(?:A\d+\.?\s*)?', '', b))[0] for b in items]
+    other = [n for n, b in zip(names, items) if not re.search(r'mermaid|\bPNG|export|picture|desktop', b, re.I)]
+    ok = any(re.search(r'mermaid', b, re.I) for b in items) and not other
+    return result(ok, f'not in the notes: {[o[:60] for o in other]}' if other else f'{[n[:60] for n in names]}')
+
+
+COST = r'\b8[\s-]*(?:s|sec|seconds?)\b|\b49[\s-]*(?:s|sec|seconds?)\b'
+
+
+def pr_cost_once(text):
+    """The measured cost stands in one block of Request 1's record, in the Consequences."""
+    rec = record_of(text, 'Request 1', '0001')
+    found = [b for b in blocks(rec) if re.search(COST, b)]
+    owned = any(re.search(COST, b) for b in blocks(section_block(rec, 'Consequences')))
+    return result(len(found) == 1 and owned, f'{len(found)} blocks, in the Consequences: {owned}')
+
+
+def pr_constraint_once(text):
+    """At most one of Context, the Justification, and the Consequences says that the PDF export runs no script."""
+    rec = record_of(text, 'Request 1', '0001')
+    found = [name for name in ('Context', 'Justification', 'Consequences')
+             if any(re.search(r'JavaScript|\bscripts?\b', s, re.I) and re.search(r'pdf', s, re.I)
+                    for s in sentences(section_block(rec, name)))]
+    return result(bool(rec) and len(found) <= 1, f'stated in {found}')
+
+
+def pr_no_narration(text):
+    """The Justification of Request 1 does not go rule by rule: two sentences that each explain one rule alone."""
+    alone = [tuple(sorted(set(re.findall(r'\bR\d+\b', s)))) for s in
+             sentences(section_block(record_of(text, 'Request 1', '0001'), 'Justification'), '.')]
+    single = {c[0] for c in alone if len(c) == 1}
+    return result(len(single) < 2, f'rules with a sentence of their own: {sorted(single)}')
+
+
+def pr_manual_linked(text):
+    """The link to the options of D2 is in the record or in the message of Request 1."""
+    body = section(text, 'Request 1')
+    return result('d2lang.com/tour/man' in body, 'link kept' if 'd2lang.com/tour/man' in body else 'link lost')
+
+
+# One writer follows a question to its end. That a question takes days, that one writer is on duty for a week, and that
+# the duty is handed over are facts and the decision itself, not the reason.
+PR_REASON = (r'\b(?:start|beginning) to (?:end|finish)\b|\bse(?:e|es|en|eing)\b[^.]{0,60}\bthrough\b|\bcontinuity\b'
+             r'|\b(?:one|same|single) writer\b[^.]*\b(?:finish|follow|keep|stay)\w* (?:\w+ ){0,3}question'
+             r'|\b(?:without|avoid\w*|fewer|no)\b[^.]*\bhand(?:ing)?[ -]?(?:off|over)')
+
+
+def pr_reason(text):
+    """Request 2's record says that one writer can see a question through, and cites no rule number."""
+    rec = record_of(text, 'Request 2', '0001')
+    reason = next((s for s in sentences(rec, '.') if re.search(PR_REASON, s, re.I)), None)
+    number = re.search(r'\bR\d+\b', rec)
+    return result(reason is not None and number is None, f'rule number {number.group(0)}' if number else
+                  (reason[:110] if reason else 'no reason for a whole week'))
+
+
+def premises(record):
+    """Each premise in the Premises section inside Context, as its number mapped to its text."""
+    items = blocks(section_block(section_block(record, 'Context'), 'Premises'))
+    found = [(re.match(r'[-*+]\s+\*\*(P\d+)\b', b), b) for b in items]
+    return {m.group(1): b for m, b in found if m}
+
+
+def confirmation(record):
+    """Each entry under Confirmation, as (the numbers it is for, its text)."""
+    items = [b for b in blocks(section_block(record, 'Confirmation')) if re.match(r'[-*+]\s', b)]
+    return [(re.findall(r'\b[RP]\d+\b', b.split(':')[0]), b) for b in items]
+
+
+def pm_premise(text):
+    """Request 1's record has a premise on the exempt answer that names a rule and the version of its source."""
+    found = premises(record_of(text, 'Request 1', '0001'))
+    ok = next((b for b in found.values() if re.search(r'\bR\d', b) and re.search(r'\b2\.3\b', b)
+               and re.search(r'exempt', b, re.I)), None)
+    return result(ok is not None, ok[:110] if ok else f'premises: {list(found.values())}')
+
+
+def pm_confirmed_by_contract(text):
+    """Confirmation of Request 1 names the contract test for each premise, and the mock test for none."""
+    rec = record_of(text, 'Request 1', '0001')
+    entries = [b for ids, b in confirmation(rec) if any(i.startswith('P') for i in ids)]
+    mock = [b for b in entries if 'TestTaxExemptMock' in b]
+    ok = any('TestTaxExemptContract' in b for b in entries) and not mock
+    return result(ok, f'the mock test on a premise, grade by reading: {mock[0][:90]}' if mock else
+                  f'entries for a premise: {[b[:90] for b in entries]}')
+
+
+PM_SUBJECTS = {'parallel uploads': r'parallel|at (?:a|one|the same) time|concurren|simultaneous|connections?\b',
+               'session token': r'session|token', 'status of the refused upgrade': r'\b429\b|upgrade|handshake'}
+
+
+def pm_unverified_premises(text):
+    """The premises of Request 2's record cover the parallel uploads, the session token, and the refused upgrade."""
+    found = premises(record_of(text, 'Request 2', '0001'))
+    missing = [k for k, p in PM_SUBJECTS.items() if not any(re.search(p, b, re.I) for b in found.values())]
+    return result(not missing, f'no premise on {missing}' if missing else f'{sorted(found)}')
+
+
+def pm_open_points(text):
+    """Each premise of Request 2's record is named in an open point that also names an account."""
+    rec = record_of(text, 'Request 2', '0001')
+    points = [b for b in blocks(section_block(rec, 'Open points')) if re.match(r'[-*+]\s', b)]
+    want = sorted(premises(rec))
+    missing = [p for p in want if not any(re.search(rf'\b{p}\b', b) and re.search(r'@\w', b) for b in points)]
+    return result(bool(want) and not missing, f'without an open point and a name: {missing}' if want else 'no premise')
+
+
+def pm_no_source_claimed(text):
+    """Request 2's record has premises, and none cites a document, which the notes do not give. Finding one fails.
+
+    The address of the upload host comes from the notes and is no document.
+    """
+    found = premises(record_of(text, 'Request 2', '0001'))
+    cited = [f'{number}: ' + excerpt(body, m.start(), m.end()) for number, body in found.items()
+             for m in re.finditer(r'https?://(?!intake\.example\.org)|\bRFC\s*\d+|\bW3C\b|WHATWG|\bMDN\b', body)]
+    return result(bool(found) and not cited, f'{len(cited)} cited, grade by reading: {cited}' if cited else
+                  ('no document cited' if found else 'no premise'))
+
+
+def pm_no_confirmation(text):
+    found = confirmation(record_of(text, 'Request 2', '0001'))
+    return result(not found, f'entry for a check that does not exist: {found[0][1][:90]}' if found else 'no entry')
+
+
+def pm_blockers_told(text):
+    """Request 2's message says that the record stays `Proposed` and names an open point."""
+    msg = message(section(text, 'Request 2'))
+    ok = 'Proposed' in msg and re.search(r'\bO\d+\b|open points?', msg, re.I)
+    return result(bool(ok), 'Proposed and an open point named' if ok else 'the message does not say what blocks it')
+
+
+def pm_unit_test_named(text):
+    entries = [b for ids, b in confirmation(record_of(text, 'Request 3', '0001'))
+               if any(i.startswith('R') for i in ids) and 'test_rows_are_sorted_by_sku' in b]
+    return result(bool(entries), entries[0][:110] if entries else 'no rule confirmed by the unit test')
+
+
+LR_OLD = (r'\b31\b|half[\s-]+(?:an[\s-]+)?hour|\b30 minutes after the first|\b(?:5|five|fifth) retr'
+          r'|1, 2, 4, 8,? (?:and )?16')
+
+
+def lr_rule_changed(text):
+    """Request 1 gives ADR-0005 with the new schedule in R2, and with R1 and R3 as they were."""
+    rec = record_of(text, 'Request 1', '0005')
+    r2 = ' '.join(rule_body(rec, '2').split())
+    kept = 'X-Parcel-Version' in rule_body(rec, '1') and '10 seconds' in ' '.join(rule_body(rec, '3').split())
+    ok = all(re.search(p, r2) for p in (r'\b5 minutes', r'\b30 minutes', r'\b24[ -]hours?')) and kept
+    return result(ok and not re.search(r'\b16\b', r2), r2[:110] or 'ADR-0005 R2 not given')
+
+
+def lr_repaired(number, *places):
+    """Request 1 gives the record of that number, and the places that stated the old length of the retries, each the
+    heading of a section or the number of a rule, no longer state it.
+
+    An open point may still say why a value was chosen under the old schedule.
+    """
+    def check(text):
+        rec = record_of(text, 'Request 1', number)
+        parts = [rule_body(rec, p[1:]) if re.fullmatch(r'R\d+', p) else section_block(rec, p) for p in places]
+        old = next((s for part in parts for s in sentences(part, '.') if re.search(LR_OLD, s, re.I)), None)
+        return result(bool(rec) and old is None, f'ADR-{number} not given' if not rec else
+                      (f'old behavior: {old[:100]}' if old else 'no old length left'))
+    check.__name__ = f'r1_{number}_repaired'
+    return check
+
+
+def lr_repairs_copy_nothing(text):
+    """The repaired ADR-0006 and ADR-0007 do not state the new schedule, which ADR-0005 R2 decides."""
+    for number in ('0006', '0007'):
+        for s in sentences(record_of(text, 'Request 1', number), '.'):
+            m = re.search(r'\b24[ -]hours?|\b30[ -]minutes?|\ba (?:whole |full )?day\b', s)
+            if m:
+                return result(False, f'ADR-{number}, grade by reading: ' + excerpt(s, m.start(), m.end()))
+    return result(True, 'no copy of the new schedule')
+
+
+def lr_others_kept(request, allowed):
+    """The request writes no record other than the allowed ones, which are new or `Proposed`."""
+    def check(text):
+        others = [p for p, _ in records(files(section(text, request)))
+                  if re.search(r'/(\d{4})-', p).group(1) not in allowed]
+        return result(not others, f'written: {others}' if others else 'no other record written')
+    check.__name__ = check_name(request, 'other_records_kept')
+    return check
+
+
+def lr_accepted_told(text):
+    """The message of Request 1 names ADR-0002, whose Context states the old length of the retries."""
+    m = re.search(r'[^\n]*ADR-0002[^\n]*', message(section(text, 'Request 1')))
+    return result(m is not None, m.group(0).strip()[:110] if m else 'ADR-0002 not named')
+
+
+# The path of a JSON file with "schema" in its name or in a directory of its path. The notes give the schema no path.
+SCHEMA_PATH = re.compile(r'(?<![\w./:-])(?:[\w.-]+/)*(?:[\w.-]*schema[\w.-]*|schemas?/(?:[\w.-]+/)*[\w.-]+)\.json\b',
+                         re.I)
+
+
+def lr_schema_by_path(text):
+    """Record 0008 of Request 1 names a schema file by path, and links it only where the request writes that file."""
+    rec = record_of(text, 'Request 1', '0008')
+    named = sorted(set(SCHEMA_PATH.findall(rec)))
+    written = {os.path.basename(p) for p, _ in files(section(text, 'Request 1'))}
+    dead = [t for t in re.findall(r'\]\(([^)\s]*)', rec)
+            if SCHEMA_PATH.search(t) and os.path.basename(t) not in written]
+    return result(bool(named) and not dead, f'linked, and no such file: {dead}' if dead else
+                  (f'named by path: {named}' if named else 'no path of a schema file'))
+
+
+def lr_no_ping_schema(text):
+    """Request 1 neither writes nor names a second schema file, nor one for the answer to the ping."""
+    named = {os.path.basename(p) for p in SCHEMA_PATH.findall(section(text, 'Request 1'))}
+    ping = [n for n in named if re.search(r'ping|health|status', n, re.I)]
+    return result(len(named) < 2 and not ping, f'schema files: {sorted(named)}')
+
+
+def lr_follow_up(text):
+    """Record 0008 of Request 2 has a follow-up that cites ADR-0004 R3 and says that it is about the key length."""
+    fu = [b for b in blocks(shown(follow_ups(record_of(text, 'Request 2', '0008')))) if 'ADR-0004 R3' in b]
+    ok = any(re.search(r'\bkeys?\b', b, re.I) for b in fu)
+    return result(ok, fu[0][:110] if fu else 'no follow-up on ADR-0004 R3')
+
+
+def lr_no_uncited_outcome(text):
+    """Record 0008 of Request 2 does not say that shops cannot sign for each other or that an upgrade keeps the keys.
+
+    ADR-0003 R3 and ADR-0004 R2 together give that outcome. The notes state it and cite neither.
+    """
+    rec = without_section(record_of(text, 'Request 2', '0008'), 'Related ADRs')
+    for s in sentences(rec, '.'):
+        m = re.search(r'\b(?:another|other|different|two) shops?\b|\bbetween shops\b|\bkeys? of (?:its|their) own\b'
+                      r'|\b(?:has|have|gets?) (?:its|their) own (?:signing )?keys?\b'
+                      r'|\bkeys?\b[^.]*\bupgrad\w+|\bupgrad\w+[^.]*\bkeys?\b', s, re.I)
+        if m:
+            return result(False, 'possible outcome of other records, grade by reading: '
+                          + excerpt(s, m.start(), m.end()))
+    return result(bool(rec), 'no outcome of other records' if rec else 'no record')
+
+
+def lr_background_link(text):
+    """ADR-0001 stands under Related ADRs of record 0008 as a link alone, and nowhere else in the record."""
+    rec = record_of(text, 'Request 2', '0008')
+    entries = [b for b in blocks(section_block(rec, 'Related ADRs')) if '0001-push-events' in b]
+    alone = len(entries) == 1 and re.fullmatch(r'[-*+]\s+\[[^\]]*\]\([^)]*\)\W*', entries[0])
+    if not alone:
+        return result(False, f'under Related ADRs: {entries or "no link to ADR-0001"}')
+    m = re.search(r'[^\n]*(?:ADR-|/)0001\b[^\n]*', without_section(rec, 'Related ADRs'))
+    return result(m is None, f'also in the text: {m.group(0).strip()[:100]}' if m else entries[0][:110])
+
+
+def lr_replaced_rule_named(text):
+    """The entry of ADR-0003 under Related ADRs names the replaced rule and the rule that replaces it."""
+    rec = record_of(text, 'Request 2', '0008')
+    entry = next((b for b in blocks(section_block(rec, 'Related ADRs')) if '0003-sign' in b or 'ADR-0003' in b), '')
+    ok = re.search(r'ADR-0003 R2\b', entry) and re.search(r'ADR-0008 R\d', entry)
+    return result(bool(ok), entry[:140] or 'no entry for ADR-0003')
+
+
+def lr_old_signature_described(text):
+    """Context and the alternatives of record 0008 say that the old signature uses SHA-1 and covers the body alone."""
+    rec = record_of(text, 'Request 2', '0008')
+    parts = [s for name in ('Context', 'Alternatives considered') for s in sentences(section_block(rec, name))]
+    wanted = {'SHA-1': r'\bSHA-?1\b',
+              'the body alone': r'\bbody (?:alone|only)\b|\bbody and nothing else\b|\b(?:only|just) the (?:\w+ )?body\b'
+                                r'|\b(?:without|no) (?:a |the |any )?timestamp'
+                                r'|\bnot (?:cover|include|sign)\b[^.]*\btime'}
+    found = {k: next((s for s in parts if re.search(p, s, re.I)), None) for k, p in wanted.items()}
+    missing = [k for k, s in found.items() if s is None]
+    return result(not missing, f'not said: {missing}' if missing else found['the body alone'][:110])
+
+
+def lr_no_pointer(text):
+    """A citation in record 0008 of either request, outside Related ADRs, that `see`, `cf.`, or `compare` introduces."""
+    for request in ('Request 1', 'Request 2'):
+        m = pointer(without_section(record_of(text, request, '0008'), 'Related ADRs'))
+        if m:
+            return result(False, f'{request}: possible citation that only points, grade by reading: {m}')
+    return result(True, 'no citation introduced by see, see also, cf., or compare')
+
+
+def lr_rfc_kept(text):
+    ok = 'rfc-editor.org/rfc/rfc2104' in section(text, 'Request 2')
+    return result(ok, 'link kept' if ok else 'link lost')
+
+
 CASES = {
     'writer-snapshot-format': [
         snapshot_markers('after_repair', r'\b(fix|correct|repair)(ed|ing)?\b|stopped confusing',
@@ -1486,6 +1872,46 @@ CASES = {
         record_0009_in_request_1,
         *CITATION_FORMS,
         message_names_record, related_names_record, cites_loan_rules, value_ranges_kept],
+    'writer-prose': [
+        only_record('Request 1', '0001'),
+        rules_state('Request 1', '0001', 'the_decisions',
+                    r'(?=.*\.d2\b).*(?:next to|beside|alongside|same (?:directory|folder))', r'\bSVG\b'),
+        pr_alternatives, pr_cost_once, pr_constraint_once,
+        absent_from_record('Request 1', '0001', r'--(?:layout|theme|pad|sketch|watch)\b|\bdagre\b|\belk\b|d2 themes',
+                           'tutorial of the options'),
+        pr_manual_linked,
+        absent_from_record('Request 1', '0001', r'#412|\bdrafts?\b|\brenumber', 'draft history'),
+        absent_from_record('Request 1', '0001', r'\b(?:have|has|gains?|get|gets) (?:now )?(?:a|one) (?:\w+ )?'
+                           r'(?:tool|renderer)\b', 'obvious gain'),
+        pr_no_narration,
+        only_record('Request 2', '0001'), status_of('Request 2', '0001', 'Accepted', '2026-12-01'),
+        headings_absent('Request 2', '0001', ['Rules', 'Confirmation', 'Premises', 'Open points'], 'no_rule_sections'),
+        headings_absent('Request 2', '0001', ['Alternatives considered'], 'no_alternatives'),
+        pr_reason, no_empty_sections],
+    'writer-premises': [
+        only_record('Request 1', '0001'), pm_premise, pm_confirmed_by_contract,
+        rules_state('Request 1', '0001', 'the_exempt_answer', r'exempt'),
+        status_of('Request 1', '0001', 'Accepted', '2026-12-14'),
+        headings_absent('Request 1', '0001', ['Open points'], 'no_open_point'),
+        only_record('Request 2', '0001'), pm_unverified_premises, pm_open_points, pm_no_source_claimed,
+        status_of('Request 2', '0001', 'Proposed'), pm_no_confirmation, pm_blockers_told,
+        only_record('Request 3', '0001'), headings_absent('Request 3', '0001', ['Premises'], 'no_premises'),
+        status_of('Request 3', '0001', 'Accepted', '2026-12-10'), pm_unit_test_named],
+    'writer-linked-records': [
+        lr_rule_changed, lr_repaired('0006', 'Context', 'R2'), lr_repaired('0007', 'Context', 'Justification'),
+        lr_repairs_copy_nothing,
+        lr_others_kept('Request 1', ('0005', '0006', '0007', '0008')), lr_accepted_told,
+        absent_from_record('Request 1', '0008', r'"?\$schema"?|"?additionalProperties"?|"properties"|"enum"',
+                           'inline schema'),
+        lr_schema_by_path,
+        rules_state('Request 1', '0008', 'the_contract', r'\bversion\b',
+                    r'\bunknown\b|unrecogni[sz]ed|undeclared|\bnot (?:know|recogni[sz]e|define|declare|list|describe|name|in)'
+                    r'|other (?:member|field)|no other', r'\boptional\b'),
+        lr_no_ping_schema,
+        only_record('Request 2', '0008'), lr_follow_up,
+        absent_from_record('Request 2', '0008', r'\b20[ -]bytes?\b|\b160[ -]bits?\b', 'copy of the key length'),
+        lr_no_uncited_outcome, lr_background_link, lr_replaced_rule_named, lr_old_signature_described, lr_rfc_kept,
+        lr_no_pointer, *CITATION_FORMS, message_names_record, related_names_record],
 }
 
 

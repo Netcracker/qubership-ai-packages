@@ -91,3 +91,9 @@ repository's records or agent instructions ask for them ("Local conventions", "T
 for an owner under "Open points" only where the record has that heading; `998c03d8` also links a file of the repository
 with a relative link ("Drafting from the user's input"). This case checks changes against records that exist and writes
 no record, so the results above stand for both trees.
+
+These results also stand for tree `384c624e`. Of the parts this case declares, it changes only "Local conventions":
+where a new record names its reason for superseding a whole record, and that an editorial fix to an accepted record
+changes no premise. ADR-0020 replaces one rule of ADR-0010, not the whole record, and this case edits no record. The
+trees from `50ac8f07` to `e965ea98` change the form of a citation, including under "Superseding part of a record"; the
+prompt sets how the report names a rule, and the input already gives each replaced or deferred rule its whole address.

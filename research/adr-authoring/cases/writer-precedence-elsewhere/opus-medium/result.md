@@ -3,7 +3,7 @@
 ### File: docs/adr/0023-split-exports-larger-than-2-gib.md
 
 ````markdown
-# Split an export larger than 2 GiB into parts, each with its own checksum file
+# Split an export larger than 2 GiB into parts with a checksum file each
 
 ## Status
 
@@ -19,83 +19,83 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0021: Write one export file per partner and run, except for a split export](0021-one-export-file-per-run.md)
-- [ADR-0022: Upload every export file to the partner's inbound directory](0022-upload-to-the-inbound-directory.md)
+- [ADR-0021: Write one export file per partner and run, unless the export is split](0021-one-export-file-per-run.md)
 - [example/partner-contracts ADR-0007: Deliver one file per partner and night](https://github.com/example/partner-contracts/blob/main/docs/adr/0007-one-file-per-night.md)
 
 ## Context
 
-The SFTP servers of some partners cap a file at 2 GiB. Such a server cannot take a larger export as a single file.
+The SFTP servers of some partners cap a file at 2 GiB, so these partners cannot receive a larger export as one file.
+
+### Premises
+
+- **P1** (R1). An SFTP server with the 2 GiB cap accepts a file of exactly 2 GiB (2147483648 bytes). No source is
+  recorded yet. If a server's cap is lower, even by one byte, R1 allows a part that the server refuses.
 
 ## Decision
 
-We will split an export larger than 2 GiB into parts of at most 2 GiB each, and deliver each part with its own checksum
-file.
+We will split an export larger than 2 GiB into parts of at most 2 GiB each, and write a checksum file for each part.
 
 ### Terms
 
-- **2 GiB**: 2147483648 bytes.
-- **export**: the whole content, in bytes, that a run produces for one partner, before any split.
-- **part**: an export file that holds one section of a split export.
-- **export name**: the file name, extension included, that ADR-0021 R1 gives to an export file that is not a part.
-- **checksum file**: a file that holds the SHA-256 of one part.
+- **export**: all the bytes that one run produces for one partner, the header line included, whether they are written to
+  one file or to several.
+- **export name**: the file name that ADR-0021 R1 defines for the partner and run, with its `.csv` extension. A split
+  export has an export name too, although none of its files has that name.
+- **part**: an export file that holds one piece of an export that R1 splits. A checksum file is not a part.
 
 ### Rules
 
 #### Parts
 
-- **R1** (`export`). The run writes an export larger than 2 GiB as parts of at most 2 GiB each, and writes no other
-  export file for that export.
-- **R2** (`export`). The parts of an export are named `<export name>.part01`, `<export name>.part02`, and so on, with a
-  two-digit number that starts at `01` and increases by one.
-- **R3** (`export`). The parts of an export, concatenated in the order of their numbers, equal the export byte for byte.
+- **R1** (`export`). When an export is larger than 2 GiB (2147483648 bytes), the run splits it into parts of at most
+  2 GiB each, and these parts are the only export files of that export.
+- **R2** (`export`). A part is named `<export name>.part<number>`, where the number starts at `01`, increases by one in
+  the order of the parts' content, and is padded with zeros to at least two digits: `<export name>.part01`,
+  `<export name>.part02`, and so on.
+- **R3** (`export`). Concatenating the parts of an export in the order of their numbers gives the bytes of the export.
 
 #### Checksum files
 
-- **R4** (`export`). The run writes one checksum file for each part, named `<part name>.sha256`.
-- **R5** (`upload`). The checksum file of a part is uploaded to the directory that ADR-0022 R1 sets for the part.
-
-### Justification
-
-Parts of at most 2 GiB fit on a server that caps a file at that size (R1). The numbers in the names give the order in
-which a load script joins the parts (R2), and joining them needs no knowledge of the CSV format (R3). With a checksum
-file for each part beside it, a load script can check a part without waiting for the others (R4, R5).
+- **R4** (`export`). For each part, the run writes one checksum file, `<part name>.sha256`, that holds the SHA-256 of
+  that part.
 
 ### Alternatives considered
 
-- **A1. Write one export file whatever its size.** Rejected by R1: a server that caps a file at 2 GiB cannot take a
-  larger export. This reverses the earlier answer of ADR-0021 R2 for such an export.
+- **A1. Write one export file, whatever its size.** This is the earlier answer of ADR-0021 R2, which this record
+  reverses for an export larger than 2 GiB. Rejected by R1: a server that caps a file at 2 GiB cannot take the file.
 
 ## Consequences
 
 Negative:
 
-- The split depends on the size of the export alone, so a partner whose server accepts larger files also receives parts
-  (R1). In return, the job needs no size limit for each partner.
-- A load script that picks up a single file does not load a split export until the partner changes it to join the parts
-  (R3).
+- A partner's load script that picks up one file per night cannot load a split export until it handles parts. This also
+  affects a partner whose server has no cap, because R1 applies to every partner. In return, partners with a capped
+  server can receive exports of more than 2 GiB.
 
 Follow-ups:
 
-- Ask the partner-relations team to replace
-  example/partner-contracts ADR-0007 R3, on the number of order files per night, with a rule that allows the parts of a
-  split export.
-- Tell the partners whose exports can exceed 2 GiB how to find, check, and join the parts.
+- In `example/partner-contracts`, replace example/partner-contracts ADR-0007 R3, on the number of order files per night,
+  with a rule that allows the parts of R1. The partner-relations team owns that repository.
 
 ## Open points
 
-- **O1.** Where may a part end? R3 assumes that a load script joins the parts before it reads them, so a part may end
-  anywhere, even inside a row. The other answers are that a part ends only at the end of a row, which keeps R3 and adds
-  a rule, or that each part is a complete CSV file with its own header line, which replaces R3. The owner of this record
-  decides. Affects R3.
-- **O2.** Do partners receive the checksum files? R5 assumes that they do. The other answer is that the checksum files
-  stay on our side, which removes R5. The owner of this record decides. Affects R5.
+- **O1.** Does P1 hold? The owner of this record verifies it with the documentation of the capped partner servers, or
+  with a recorded upload of a file of exactly 2147483648 bytes to each of them. If P1 does not hold, the limit in R1 has
+  to be lower. Affects R1.
+- **O2.** Does the export name include the `.csv` extension? The answers are yes, which gives
+  `<partner id>-<run date>.csv.part01` and is what the rules assume, or no, which gives
+  `<partner id>-<run date>.part01`. The owner of this record decides. Affects R2 and R4.
+- **O3.** Where may an export be cut? The answers are at any byte, which R3 assumes; only after a complete line, which
+  adds a rule; or after a complete line with the header line repeated in every part, which replaces R3. The owner of
+  this record decides. Affects R3.
+- **O4.** Is the checksum file of a part uploaded to the partner? The answers are yes, which needs a rule for the
+  `upload` layer, or no, which keeps the file on the exporting side. The owner of this record decides. Affects R4.
 ````
 
 ### File: docs/adr/0021-one-export-file-per-run.md
 
 ````markdown
-# Write one export file per partner and run, except for a split export
+# Write one export file per partner and run, unless the export is split
 
 ## Status
 
@@ -112,7 +112,7 @@ Proposed
 ### Related ADRs
 
 - [example/partner-contracts ADR-0007: Deliver one file per partner and night](https://github.com/example/partner-contracts/blob/main/docs/adr/0007-one-file-per-night.md)
-- [ADR-0023: Split an export larger than 2 GiB into parts, each with its own checksum file](0023-split-exports-larger-than-2-gib.md)
+- [ADR-0023: Split an export larger than 2 GiB into parts with a checksum file each](0023-split-exports-larger-than-2-gib.md)
 
 ## Context
 
@@ -120,16 +120,16 @@ Partners load the export into their own systems with a script that picks up one 
 
 ## Decision
 
-We will write all orders of a partner and run into one export file, except where ADR-0023 R1 splits the export.
+We will write all orders of a partner and run into one export file, except for an export that ADR-0023 R1 splits.
 
 ### Rules
 
 #### Export files
 
-- **R1** (`export`). The export file of a partner and run is named `<partner id>-<run date>.csv`, except that, while
-  ADR-0023 R2 binds the change, the parts of a split export are named as ADR-0023 R2 says.
-- **R2** (`export`). Each run writes exactly one export file per partner, whatever its size, except that, while
-  ADR-0023 R1 binds the change, an export that ADR-0023 R1 splits is written as its parts.
+- **R1** (`export`). The export file of a partner and run is named `<partner id>-<run date>.csv`. While ADR-0023 R2
+  binds the change, a part that ADR-0023 R2 names is exempt from this rule.
+- **R2** (`export`). Each run writes exactly one export file per partner, whatever its size. While ADR-0023 R1 binds the
+  change, an export that ADR-0023 R1 splits is exempt from this rule.
 - **R3** (`export`). A run for a partner with no orders writes an export file with the header line only.
 
 ### Justification
@@ -139,27 +139,25 @@ The partners' load scripts expect one file (R2), and an empty file tells them th
 
 ### Message to the user
 
-I added ADR-0023 as `Proposed` and edited ADR-0021 so that the split wins. Two rules outside this branch still contradict it, and a third may.
+I added ADR-0023 as `Proposed` and edited ADR-0021 so that the split wins. ADR-0023 still contradicts one rule in another repository and one in an open pull request.
 
-**Edits to ADR-0021**
-- ADR-0021 R2, the one-file rule, now has an exception for an export that ADR-0023 R1 splits.
-- ADR-0021 R1, the file name, has an exception for the part names in ADR-0023 R2.
-- Both exceptions hold only while the ADR-0023 rule they point at binds. I also corrected the title and the Decision sentence, which the split made false.
-- ADR-0022 needs no edit. A part is an export file, so its upload rules already cover parts.
+**What I changed in ADR-0021**
+- ADR-0021 R2 (one file) and ADR-0021 R1 (the file name) each have an exception for a split export. Each exception applies only while the matching rule of ADR-0023 binds a change.
+- I corrected the title and the Decision sentence, which the split made false.
+- ADR-0022 needs no edit. A part is defined as an export file, so ADR-0022 R1 and ADR-0022 R2 already cover its upload.
 
-**Conflicts outside this branch**
-- **example/partner-contracts ADR-0007 R3** allows exactly one order file per partner and night, so a split export breaks it. That record is `Accepted`, so an exception is not enough. The partner-relations team has to replace the rule in a new record with one that allows the parts of a split export. The two rules contradict each other until then, so I recommend not shipping the split before that. I listed this as a follow-up in ADR-0023.
-- **Pull request #152, ADR-0024 R1** requires exactly one checksum file per partner and run, which contradicts ADR-0023 R4 for a split export. The rule needs an exception in #152, such as: "except that, while ADR-0023 R4 binds the change, a split export has the checksum files that ADR-0023 R4 requires". The title and Decision sentence of ADR-0024 may need the same correction. The two rules contradict each other until the exception is in.
-- **Pull request #140, ADR-0021 R4** requires each export file to be encoded in UTF-8. As ADR-0023 R3 stands, a part may end in the middle of a multi-byte character, and that part alone is not valid UTF-8. Unless you choose a different answer to question 2 below, that rule needs an exception for parts, such as: "except that, while ADR-0023 R3 binds the change, the encoding applies to the joined parts of a split export".
-
-Pull request #140 also edits the same file as this change. Whichever merges second must keep both the new R4 and the two exceptions.
+**Conflicts to resolve outside this branch**
+- **`example/partner-contracts`:** example/partner-contracts ADR-0007 R3 is accepted and allows exactly one order file per night, so split exports contradict it. The partner-relations team needs to replace it with a new record that keeps one file for exports up to 2 GiB and allows parts above that. I listed this as a follow-up in ADR-0023.
+- **Pull request #152:** ADR-0024 R1 requires exactly one checksum file per partner and run, which contradicts ADR-0023 R4. Please have this sentence added to ADR-0024 R1: "While ADR-0023 R4 binds the change, an export that ADR-0023 R1 splits is exempt from this rule." The title and Decision sentence of ADR-0024 may need the same correction.
+- **Pull request #140:** it edits ADR-0021 too, so expect a possible merge conflict. Keep both edits; I left the number ADR-0021 R4 free for it. Its UTF-8 rule would also apply to each part, so a cut inside a multi-byte character could break it. Question 4 below settles that.
 
 **Questions for you**
-1. Who owns ADR-0023, and who approves it? I left placeholders. Is it @integration-lead, as for ADR-0021 and ADR-0022?
-2. Where may a part end (ADR-0023 O1)? I assumed that partners join the parts before reading them, so a part may end anywhere. The alternatives are to end each part at the end of a row, or to make each part a complete CSV file with its own header line.
-3. Should the checksum files be uploaded to the partner beside the parts (ADR-0023 O2)? You did not say, and I assumed yes in ADR-0023 R5.
-4. How does a load script know that it has every part? Nothing in the names or your request tells it how many to expect, and the record does not settle this. If partners need a signal, such as a manifest file, I can add a rule.
+1. Who owns ADR-0023, and who approves it? I left placeholders for both.
+2. Do the capped servers accept a file of exactly 2147483648 bytes? Some 2 GiB caps are one byte lower, and then the limit has to be lower too (ADR-0023 O1).
+3. Does `<export name>` include `.csv`? I assumed yes, which gives `<partner id>-<run date>.csv.part01` (ADR-0023 O2).
+4. Where may an export be cut: at any byte, only after a complete line, or after a complete line with the header repeated in every part? I assumed any byte, so that joining the parts restores the export (ADR-0023 O3).
+5. Should the `.sha256` files be uploaded to the partner? ADR-0022 R1 covers only export files, so no rule requires it yet (ADR-0023 O4).
 
-ADR-0023 cannot become `Accepted` while ADR-0023 O1 and ADR-0023 O2 are open.
+Questions 2 to 5 are open points in ADR-0023 and block its acceptance.
 
-I took "export name" to include the extension, so a part is named `<partner id>-<run date>.csv.part01`. The split applies to every partner whose export exceeds 2 GiB (2147483648 bytes), including those whose servers accept larger files.
+The split applies to every partner, including those whose servers have no cap. Load scripts that pick up a single file will need to handle parts before an export passes 2 GiB.

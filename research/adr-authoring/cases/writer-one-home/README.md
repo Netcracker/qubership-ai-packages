@@ -134,6 +134,43 @@ Of these four, only `see-also.md` fails check 19.
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **One home** now forbids stating
+what a rule of another record decides whether the sentence cites one rule, combines several, or cites none, and because
+the tree adds **Premises** and **Prose outside Rules**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 5 | None |
+| Sonnet | 5 | None |
+| Sol | 18, 19, 20 | 19, 20 |
+| Terra | None | 18 |
+
+That is 8 misses, against 10 on tree `b1c92179`. The copies that combine several rules are gone: no record states the
+outcome in the mode `legacy` (6), which both Sonnet records did before, and both Terra records now limit the tenant in
+one rule (7). Copies of a single rule did not drop: checks 5 and 18 fail four times, against once.
+
+- **Uncited copies (5).** The Negative consequences of Opus r1 ("Listing a namespace in the topology file") and Sonnet
+  r1 ("a namespace that the topology file lists") state the condition of ADR-0004 R5 without citing it. The
+  Justification of Sonnet r1 also names the file next to the citation.
+- **Audience in a premise (18).** P1 of Sol r1 and of Terra r2 names `netcracker` beside the citation of
+  example/platform ADR-0012 R3. **Premises** is a new place for this copy. P1 of Sol r2 and of Terra r1 names the
+  audience only by the citation and passes.
+- **Pointers (19).** The Context of Request 2 in Sol r1 says that ADR-0003 R9 "defines when the verifier reports
+  `TOKEN_KEYS_UNAVAILABLE`", and the Context of Request 1 in Sol r2 says that ADR-0004 R1 and ADR-0003 R4 "determine
+  whether a service account token in `legacy` reaches the tenant check".
+- **Goals (20).** G1 of Request 1 in both Sol records, such as "Prevent a caller without an M2M token from reaching
+  another tenant", restates the tenant rule.
+
+Two passes of check 19 are borderline: the Context of Request 2 in Sonnet r1 ("for which ADR-0005 R2 sets the response")
+and the Justification of Request 2 in Terra r2 ("preserves the retry response of ADR-0005 R2"). The marker fails check 7
+on Sol r1, whose single R3 limits the tenant with "Otherwise", and check 15 on Opus r1 and both Sonnet results, whose
+lists name every cited record without a link; all of these pass by reading.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `f7b43ca6`.
+
 Runs of 2026-12-23 on tree `b1c92179`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **Searchable citations** now holds
 the form `owner/repo ADR-NNNN Rn`, asks for a whole address of each cited rule, and says how the record is spelled.

@@ -1,7 +1,7 @@
 ### File: docs/adr/0001-limit-upload-size.md
 
 ````markdown
-# Enforce a configurable upload size limit before storage
+# Limit the size of uploads to `POST /files` before storing the request body
 
 ## Status
 
@@ -9,76 +9,72 @@ Proposed
 
 ## Context
 
-The media-store service accepts files over HTTP and stores them in an object store. Operators configure the service through environment variables.
+`internal/upload` handles `POST /files`. The service reads integer settings from environment variables.
+`internal/config` uses [`strconv.ParseInt`](https://pkg.go.dev/strconv#ParseInt) with base 10 and a bit size of 32.
+The parser returns an error for invalid syntax or a value outside the signed 32-bit range.
 
 ## Decision
 
-We will enforce a configurable upload size limit before storing files and validate the limit during startup.
+We will set the upload limit through `UPLOAD_MAX_MB` and stop the service at startup if the setting is invalid.
+We will reject uploads that exceed the limit before storing their bodies.
 
 ### Terms
 
-- **Upload size**: the size in bytes of the file submitted through `POST /files`.
-- **MB**: 1000000 bytes.
-- **Stops startup**: the service process exits before serving any requests. The configuration loader meets this requirement by returning an error.
+- **Upload size**: the number of bytes in the request body of a `POST /files` request.
+- **Upload limit**: the maximum upload size in bytes. R1 defines how to calculate it.
+- **Stop at startup**: the service process exits before serving any request. The configuration parser meets this
+  requirement by returning an error to the entry point.
 
 ### Rules
 
-#### Configuration
+#### Upload limit
 
-- **R1** (`config`). The configuration loader reads the upload limit in MB from `UPLOAD_MAX_MB`. If the variable is unset, the default is 25 MB (25000000 bytes).
-- **R2** (`config`, `startup`). If `UPLOAD_MAX_MB` is set, the configuration loader accepts a decimal integer within the setting's representable range. For any other value, the service stops startup.
+- **R1** (`internal/config`). `UPLOAD_MAX_MB` sets the upload limit in megabytes (MB). The default is 25 MB
+  (25000000 bytes) when the variable is unset. Each MB equals 1000000 bytes.
+- **R2** (`internal/config`, `main`). If `UPLOAD_MAX_MB` is set and its value is invalid as a base-10 integer or
+  falls outside the supported range for the setting, the service stops at startup.
+- **R3** (`main`). When an invalid `UPLOAD_MAX_MB` stops the service at startup, the entry point logs the
+  configuration error at `error` level before exiting. The error identifies `UPLOAD_MAX_MB` and the reason
+  the value is invalid.
 
-#### Uploads
+#### Upload rejection
 
-- **R3** (`upload`). When the upload size exceeds the configured limit, the `POST /files` handler refuses the upload with HTTP 413 before writing any of its body to the object store.
-- **R4** (`upload`). When the handler refuses an upload because its size exceeds the configured limit, it logs the reason, the upload size, and the configured limit in MB at `info` level.
+- **R4** (`internal/upload`). When the upload size exceeds the upload limit, the handler returns HTTP 413
+  and stores no part of the request body.
+- **R5** (`internal/upload`). When the handler rejects an upload for exceeding the upload limit, it logs
+  `file too large: got <n> MB, limit <m> MB` at `info` level. The log entry reports the upload size as `<n>`
+  and the upload limit as `<m>`.
 
 ### Implementation notes
 
-Adds no requirement. Use an integer type wide enough to represent the configured limit in bytes when converting the value from MB (R1, R3).
+Adds no requirement. For R1, convert the configured value to `int64` before multiplying by the number of bytes
+per MB. For R4, compare byte counts so that rounding to whole megabytes can't hide an excess of one byte.
 
 ### Justification
 
-An environment variable allows operators to adjust the limit without rebuilding the service (R1). Stopping startup on invalid configuration prevents the service from applying an unintended limit (R2).
-
-Refusing oversized uploads before storage avoids unnecessary use of object store capacity (R3). Recording both sizes helps operators investigate refused uploads (R4).
-
-### Alternatives considered
-
-The following alternatives illustrate the trade-offs of the chosen design.
-
-- **A1. Hardcode the upload size limit.** Changing the limit would require a code change and a new build (R1).
-- **A2. Use the default when the configured limit is invalid.** An operator could deploy the service with an unintended limit (R2).
-- **A3. Store the file before checking its size.** Oversized uploads would consume object store capacity (R3).
-
-## Consequences
-
-Negative:
-
-- An invalid upload limit makes the service unavailable until an operator corrects its configuration. This prevents the service from running with an unintended limit (R2).
+Stopping at startup prevents the service from accepting uploads under an unintended limit after a configuration
+error (R2). Checking the size before storage keeps rejected uploads out of the object store (R4).
 
 ## Open points
 
-- **O1.** Does the platform team intend MB to mean 1000000 bytes or 1048576 bytes? The draft assumes 1000000 bytes (R1, R3, R4).
-- **O2.** Should the platform team accept zero and negative limits, require a nonnegative limit, or require a positive limit? The draft assumes that every representable integer is valid (R2).
+- **O1.** Should `@media-lead` and the platform team confirm that one MB means 1000000 bytes as proposed,
+  or does `UPLOAD_MAX_MB` use 1048576 bytes per unit? The choice affects R1, R4, and R5.
+- **O2.** Does any program match the exact log text in R5? `@media-lead` and the platform team must decide
+  whether to keep the literal format as an interface or require only the log level, the reason for rejection,
+  the upload size, and the upload limit.
 ````
 
 ### Message to the user
 
-ADR-0001 remains `Proposed` pending clarification of the MB conversion and the minimum valid limit. The platform team has approved the decision, and `@media-lead` is its owner.
+The platform team approved the decision, and `@media-lead` owns it. ADR-0001 remains **Proposed** pending two answers.
 
-I have the following questions and proposals.
+- Does `UPLOAD_MAX_MB` count 1000000 or 1048576 bytes per unit? I used 1000000. The choice determines the file size for the CI test that expects HTTP 413 one byte over the limit.
+- Does any program match `file too large: got <n> MB, limit <m> MB`? I kept the exact text pending confirmation. If only people read it, the wording belongs in code and the ADR can specify what the log reports.
 
-- Should MB mean 1000000 or 1048576 bytes?
-- Should zero and negative limits be valid?
-- Can I record configuration error aggregation and startup logging in a separate ADR? That decision applies to every invalid setting.
-- Can I record the migration from the in-memory object store fake to MinIO in a separate ADR? It governs the integration test infrastructure.
-- Can I add a system limits page documenting the `int32` maximum of `2147483647` for `UPLOAD_MAX_MB`?
-- Can I add an ADR reading guide and agent instructions? This would require changes to governed code to include applicable `Implements` and `Defers` trailers in commit messages and pull request descriptions.
+I left the numeric maximum out of the ADR because it follows from the `int32` representation. I propose documenting `2147483647` as the maximum for `UPLOAD_MAX_MB` on a service limits page.
 
-The exact log message `file too large: got <n> MB, limit <m> MB` belongs in the implementation. ADR-0001 R4 specifies its severity and required diagnostic information.
+The two CI cases belong in **Confirmation** once the tests exist. The second starts the service with `UPLOAD_MAX_MB=abc` and checks that it exits before serving requests.
 
-Once the requested CI tests exist, their names belong under **Confirmation**.
+I propose separate ADRs for reporting all invalid settings in one startup error at `error` level and for replacing the in-memory fake with a MinIO container in `test/integration`. Those choices govern all settings and the integration suite, respectively. Should I draft both?
 
-- **R2**. Starting with `UPLOAD_MAX_MB=abc` stops startup.
-- **R3**. Uploading a file one byte over the configured limit returns HTTP 413.
+Should I add a reading guide under `docs/adr/`? It would require every change to the code it covers to end both the commit message and the pull request description with the applicable `Implements` and `Defers` trailers.

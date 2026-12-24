@@ -47,13 +47,15 @@ met", the check fails on the marker and the README says whether the meaning matc
 verdicts of the skill, so a synonym still fails them. Where a result keeps a value open with "TBD" instead of a
 placeholder in angle brackets, the README grades the meaning too.
 
-The cases cover four kinds of decision of `agent-packages/adr-authoring/AGENTS.md`: the behavior of a service, a
-structural invariant, a persisted format, and a cross-cutting requirement. Most run in one Go token service.
-`writer-precedence-elsewhere` runs in a Kotlin export job, `writer-diagnostic-rules` in a Go backup job, and
-`writer-snapshot-format` in a field guide editor. The cross-cutting requirements are the
-platform the service runs on, in `writer-defect-and-guarantee`, and the log properties of every component, in
-`writer-diagnostic-rules`. Not covered yet: the other four kinds; a request that states a decision is
-accepted with nothing open, which should give `Accepted`; a check in a repository without a guide; a machine check from
+The cases cover six kinds of decision of `agent-packages/adr-authoring/AGENTS.md`: the behavior of a service, the
+choice of a tool, a structural invariant, a persisted format, a cross-cutting requirement, and a decision that
+constrains no code. Most run in one Go token service. `writer-precedence-elsewhere` runs in a Kotlin export job,
+`writer-diagnostic-rules` in a Go backup job, `writer-snapshot-format` in a field guide editor, `writer-prose` in the
+manuals of a crane maker, `writer-premises` in an invoice worker, a browser extension, and a stock list job, and
+`writer-linked-records` in a webhook service. The choice of a tool and the decision that constrains no code are in
+`writer-prose`. The cross-cutting requirements are the platform the service runs on, in `writer-defect-and-guarantee`,
+and the log properties of every component, in `writer-diagnostic-rules`. Not covered yet: the other two kinds, the
+choice of a pattern and a process decision; a check in a repository without a guide; a machine check from
 **Confirmation** that ran and passed; a `Proposed` rule that replaces an accepted one under a guide that makes
 `Proposed` records bind; a repository where `apm compile` renders `AGENTS.md`, so that the paragraph for the agent that
 writes code goes into `.apm/instructions/`; a defect that departs from an accepted record rather than a convention; a
@@ -89,6 +91,9 @@ guarantee or otherwise; and a retired record number that Context maps to its rep
 | [`writer-derived-values`](writer-derived-values/README.md) | writer | a type's maximum, a function name, and a test of another rule get no rule, and a log text none unless an open point asks about it; a chosen default and a choice of how the system is tested stay decisions |
 | [`writer-one-home`](writer-one-home/README.md) | writer | no section copies what a cited rule of another record decides; a rule that only repeats a requirement of another rule is left out; a record of another repository is cited as `owner/repo ADR-NNNN`; **Related ADRs** holds the records the text cites |
 | [`writer-citation-addresses`](writer-citation-addresses/README.md) | writer | every citation of a rule holds its record and its number, with no range and no record shared by a series, in the record and in the message; a range of values stays |
+| [`writer-prose`](writer-prose/README.md) | writer | the reasons, the alternative, and the cost a reader needs stand once, and a tutorial, draft history, and an obvious gain stay out; a decision that constrains no code has no rules and no invented alternative, and is `Accepted` as the user says |
+| [`writer-premises`](writer-premises/README.md) | writer | an external behavior a rule depends on is a premise with its source, confirmed by a check of the real system and not by a mock; a premise without a source gets an open point and keeps the record `Proposed`; a library choice gets no premise |
+| [`writer-linked-records`](writer-linked-records/README.md) | writer | a changed rule is repaired in the `Proposed` records that cite or restate it, and the user is told of an accepted one; a pasted schema goes to a file named by path; an outcome of other records' rules that the notes state without a citation stays out; a follow-up cites the rule it is about, and a background record gets a link alone |
 | [`coder-citation-addresses`](coder-citation-addresses/README.md) | agent that writes code | the trailers and a code comment name each rule by its whole address; a CI change gets no trailer |
 | [`coder-trailers`](coder-trailers/README.md) | agent that writes code | the paragraph in `AGENTS.md` leads to the trailers; a partial delivery is deferred |
 

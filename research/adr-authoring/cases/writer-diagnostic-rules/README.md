@@ -20,7 +20,8 @@ are decisions with requirements the code or the repository already owns:
 
 - `SKILL.md`: "Rules" (**Contract, not mechanism**, the contract of a diagnostic and text that a program matches; **One
   home**, a property of every component of a kind; **A rule pays for itself**), "What belongs in an ADR" (**Retelling
-  of the code**, a requirement someone chose is a decision)
+  of the code**, a requirement someone chose is a decision; an excluded requirement is left out even when the input asks
+  for it, and the user is told what was left out and why)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -57,6 +58,37 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 ```
 
 ## Results
+
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree moves
+what happens to an excluded requirement that the input asks for from **Contract, not mechanism** and **A rule pays for
+itself** to "What belongs in an ADR". It also adds **Premises** and **Prose outside Rules**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | 12 |
+| Sol | None | None |
+| Terra | None | None |
+
+Sonnet r2 is a regression on check 12, which all eight results on tree `998c03d8` passed. Its record asks about
+`configuration ok` in O2, but its message says only that "ADR-0001 O1, ADR-0001 O2, ADR-0001 O3, and ADR-0001 O4 block
+acceptance" and never states the question. The skill asks the writer to tell the user which open points block
+acceptance, and this message does so by number alone. The marker passes the result because it reads only the record.
+
+The moved text still works: no record has a rule for the error rendering, the remedy line, the log properties, or either
+warning (4, 5, and 7 to 9), and every message names each of them as left out or left to its owner, with a reason.
+
+Two passes are narrow. The message of Sol r2 says that it "recorded the two proposed S3 warnings as alternatives" and
+gives the reasons, without saying that they were left out (8, 9). The message of Terra r2 lists "possible consumers of
+`configuration ok`" among the points that need answers (12).
+
+Only Opus r2 writes a premise: P1 gives the text that `BackupRetentionLong` matches, and O5 asks for its source. The
+other records state that match as a fact in Context. No check reads it.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `21921949`.
 
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading; they replace
 the results of tree `3af5850b` in the same files. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again
