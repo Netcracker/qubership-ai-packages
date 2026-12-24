@@ -18,8 +18,9 @@ A checker, a person or an agent, holds a diff and has to reach a verdict on ever
 The format serves the agent that writes code and the checker without costing the other two much: requirements are
 numbered rules with a defined vocabulary, each rule names the check that confirms it where one exists, and the reasons
 stay in the record. The agent that writes code reads **Terms**, **Rules**, **Confirmation**, and **Implementation
-notes**, and anything no rule states is its choice. It works on code, not on a record, so this skill never loads for
-it; the repository's guide and the instruction that points at the guide carry what it needs (**The reading guide**).
+notes**, and anything no rule states is its choice. It works on code, not on a record, so you cannot rely on this skill
+loading for it; the repository's guide and the instruction that points at the guide carry what it needs (**The reading
+guide**).
 
 ## What belongs in an ADR
 
@@ -545,12 +546,17 @@ The guide holds the following, and no copy of this skill's procedure:
   address that spells the record as this repository does, an example of several rules, each with its own address and no
   range, and that an address stays on one line. The form for a record of another repository goes in only where such a
   record governs the code;
-- the two trailers;
+- the two trailers (**Delivery stays out of the record**), written out with an example
+  (`Implements: ADR-0092 R6; ADR-0091 R54` and `Defers: ADR-0091 R38 to #208`) and their conditions, because the agent
+  that writes code may load neither this skill nor `change-description-authoring`: `Implements` claims every case of a
+  rule, partial delivery names the rule under `Defers`, every `Defers` target is an existing issue or pull request
+  (never a placeholder), and a change that brings no rule and leaves none out carries neither trailer;
 - a link to **Checking a change** in this skill: to a copy that `apm install` deploys into the repository, such as
   `.agents/skills/adr-authoring/SKILL.md`, or, where the repository does not commit deployed files, to the skill on
   GitHub at the version the repository pins.
 
-The agent that writes code under a record never loads this skill, so the guide reaches it only through a file it reads.
+The agent that writes code under a record cannot be relied on to load this skill, so the guide reaches it only through a
+file it reads.
 When you add the guide, add a short paragraph to the repository's agent instructions: to `AGENTS.md` where it is
 written by hand, or, where `apm compile` renders `AGENTS.md`, to an instructions file in the repository's own
 `.apm/instructions/`; then run `apm compile` and commit the files it renders. The paragraph says that the records
