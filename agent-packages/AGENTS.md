@@ -47,13 +47,16 @@ is written differently under each. Every failure message a file quotes is measur
 ## Scripts a skill ships
 
 A new script that a skill ships for the agent to run, where the script parses or computes, such as a check or a report,
-is one `.mjs` file under the skill's `scripts/` directory that imports only Node's built-in modules, such as `node:fs`,
-`node:path`, and `node:process`, so that `node <script>` runs it with no install step. Node is more often present on a
-machine that runs an agent, and at a predictable version, than a given Python with the packages a script needs, and a
-shell script depends on the shell and on whether the system tools are BSD or GNU. A few calls of a CLI the task already
-uses stay as commands in `SKILL.md`. A job that needs a third-party parser says so and uses the runtime that has one.
+is one `.mjs` file under the skill's `scripts/` directory, or several that import each other where one file would be too
+large, and otherwise imports only Node's built-in modules, such as `node:fs`, `node:path`, and `node:process`, so that
+`node <script>` runs it with no install step. Node is more often present on a machine that runs an agent, and at a
+predictable version, than a given Python with the packages a script needs, and a shell script depends on the shell and
+on whether the system tools are BSD or GNU. A few calls of a CLI the task already uses stay as commands in `SKILL.md`. A
+job that needs a third-party parser says so and uses the runtime that has one.
 The script and its `SKILL.md` promise Node 22 or later, the oldest Node CI runs the tests on. The script's tests use
 `node:test` under `tests/<package>/` and run from `make test-node`, which `make test` calls.
+A script that needs a built-in only a newer Node has promises that Node, and its suite runs from `make test`
+instead of `make test-node`: the `allowance` skill needs `node:sqlite` and promises Node 24 or later.
 
 ## Testing a skill against its cases
 
@@ -78,6 +81,19 @@ into every consumer's `apm_modules/`.
   class, `sol-high/` for `gpt-6.2-sol`, or `results/<out name>-sol-high/` for a fixture case, and `<out name>.run.txt`,
   or `run.txt` for a fixture or review case, records turns as `n/a` and a cost estimated at list price, or `n/a` for a
   model the runner does not price. See [The Codex harness](../scripts/AGENTS.md#the-codex-harness).
+- **For budgeted evals**, use `budget --batch DIR` from the `allowance` skill on a comparable round
+  when its directory contains one copy of each planned run's metrics. Include the grading runs and the retries that
+  the case's `README.md` describes.
+  Run `scripts/run_skill_case.py` directly. It reserves each case automatically, including parallel launches;
+  `allowance run` is for other isolated CLI calls, which reserve nothing themselves.
+  For a named task, pass `--session task:NAME` to the CLI and set `ALLOWANCE_SESSION=task:NAME` on the runner.
+  Pass `--allowance-usd N` when the user gives an amount for one run, or when the runner refuses a launch because the
+  case history, the sibling cases, and the budget's `--default-estimate` give no estimate; base N on the cost of a
+  comparable run, and ask the user where none exists.
+  Keep budgets out of eval prompts.
+  Codex runs with `--workspace review` or `--workspace fixtures` record only the main session. The report marks their
+  model as a lower bound, and they are not taken as history, so each needs `--allowance-usd` or `--default-estimate`.
+  `budget --batch` gives no verdict on a round that holds such a run: plan it with `--estimate MODEL=USD`.
 - **A change to a skill re-runs the cases whose `## Skill parts` it touches.** A change to a skill is a change under
   `agent-packages/<package>/.apm/skills/<skill>/`; a change to the package's trigger under `.apm/instructions/` re-runs
   the cases whose `## Skill parts` name the trigger. The frontmatter and the text above the first numbered section count
@@ -146,5 +162,6 @@ into every consumer's `apm_modules/`.
 - **A `<model>/` or `results/<arm>-<model>/` directory is legacy:** it holds Claude runs made before the runner
   named the effort, and no run is added to it. A commit that re-runs a case at the default effort may delete the
   legacy results the new runs replace, and then updates the lines of the case's `README.md` that cite them.
-- **Before publishing,** run `make check` and `make check-descriptions`, `make test-node` for a package that ships a
-  script, and `final-review` in a fresh session over the change.
+- **Before publishing,** run `make check` and `make check-descriptions`, the target that runs the package's suite for a
+  package that ships a script (`make test-node`, or `make test` where *Scripts a skill ships* sends the suite there),
+  and `final-review` in a fresh session over the change.

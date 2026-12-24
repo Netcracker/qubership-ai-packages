@@ -6,6 +6,17 @@
   },
   "plugins": [
     {
+      "name": "allowance",
+      "description": "Estimate agent spending and check planned work against shared task budgets.",
+      "version": "0.1.0",
+      "tags": [
+        "topic:observability",
+        "activity:authoring",
+        "audience:public"
+      ],
+      "source": "./agent-packages/allowance"
+    },
+    {
       "name": "apm-authoring",
       "description": "Guidelines for authoring APM packages (instructions, skills, prompts, agents, hooks).",
       "version": "1.3.0",

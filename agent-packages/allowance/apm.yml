@@ -1,0 +1,3 @@
+name: allowance
+version: 0.1.0
+description: Estimate agent spending and check planned work against shared task budgets.
