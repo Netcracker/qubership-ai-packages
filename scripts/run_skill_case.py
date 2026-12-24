@@ -14,9 +14,11 @@ covers runs as it would without allowance. The estimate is `--allowance-usd`,
 else the 75th percentile of the costs recorded for the model in the case (then
 in its sibling cases), else the `--default-estimate` the budget was started
 with; the run is refused when none exists.
-When invoked by allowance run, the runner checks ALLOWANCE_MODEL before
-launch and writes usage to ALLOWANCE_RECEIPT outside the published results.
-The evaluated session receives neither variable. Missing or incomplete
+When invoked by allowance run, the runner launches under the reservation that
+ALLOWANCE_ATTEMPT names, and writes usage to ALLOWANCE_RECEIPT outside the
+published results. Where that reservation is not pending, as with variables
+left over from an earlier run, it ignores both and reserves an estimate of its
+own. The evaluated session receives neither variable. Missing or incomplete
 receipts leave the reservation open. Codex review and fixtures runs record
 only the main session, so the run settles at that cost and the report marks
 the model as a lower bound. Such a run is not taken as cost history either, so
@@ -1767,6 +1769,53 @@ def t3_budget_covers(scope: str, active: set[str]) -> bool:
     return any(f"t3:{row[0]}" in active for row in ancestors)
 
 
+def allowance_database() -> Path:
+    return Path(os.environ.get("ALLOWANCE_HOME") or Path.home() / ".local/state/allowance") / "tasks.sqlite"
+
+
+class Wrapper(NamedTuple):
+    """The `allowance run` that started this runner: the model it reserved, and the file it reads the cost from."""
+
+    model: str
+    receipt: Path
+
+
+def allowance_wrapper() -> Wrapper | None:
+    """Return the `allowance run` whose reservation covers this launch, or None where none does.
+
+    The ledger decides, not the environment: ALLOWANCE_RECEIPT and ALLOWANCE_ATTEMPT may be left over from an earlier
+    run, so the attempt must still be pending, and its receipt must have a directory and not exist yet: `allowance run`
+    deletes the directory when it ends, and a receipt that exists belongs to another launch. A ledger that cannot be
+    read is refused.
+    """
+    receipt = os.environ.get("ALLOWANCE_RECEIPT")
+    if not receipt:
+        return None
+    attempt = os.environ.get("ALLOWANCE_ATTEMPT")
+    database = allowance_database()
+    pending = []
+    if attempt and database.exists():
+        try:
+            with contextlib.closing(sqlite3.connect(database.absolute().as_uri() + "?mode=ro", uri=True,
+                                                    timeout=5)) as db:
+                pending = [run for (data,) in db.execute("SELECT data FROM tasks WHERE closed IS NULL")
+                           for run in json.loads(data)["pending"] if run["id"] == attempt]
+        except sqlite3.Error as error:
+            raise Refusal(f"cannot check allowance attempt {attempt} in {database}: {error}") from error
+    if not attempt:
+        reason = "ALLOWANCE_ATTEMPT names no attempt"
+    elif not pending:
+        reason = f"attempt {attempt} is not pending"
+    elif Path(receipt).exists():
+        reason = f"attempt {attempt} has a receipt already"
+    elif not Path(receipt).parent.is_dir():
+        reason = f"the allowance run of attempt {attempt} has ended"
+    else:
+        return Wrapper(pending[0]["model"], Path(receipt))
+    print(f"ignoring ALLOWANCE_RECEIPT: {reason}", file=sys.stderr)
+    return None
+
+
 def reserve_allowance(args: argparse.Namespace, case: Path) -> dict | None:
     """Reserve the estimate for this launch in the budget that covers the session, and return the reservation.
 
@@ -1775,7 +1824,7 @@ def reserve_allowance(args: argparse.Namespace, case: Path) -> dict | None:
     the cause may hide a budget that covers the session. The reservation holds the estimate until
     `finish_allowance` replaces it with the recorded cost.
     """
-    database = Path(os.environ.get("ALLOWANCE_HOME") or Path.home() / ".local/state/allowance") / "tasks.sqlite"
+    database = allowance_database()
     explicit = os.environ.get("ALLOWANCE_SESSION")
     try:
         database.stat()
@@ -1839,15 +1888,15 @@ def allowance_usage(captured: bytes, args: argparse.Namespace) -> dict:
     return dict(receipt, provider=args.harness, model=args.model)
 
 
-def finish_allowance(args: argparse.Namespace | None, reservation: dict | None, capture: Path | None) -> None:
+def finish_allowance(args: argparse.Namespace | None, wrapper: Wrapper | None, reservation: dict | None,
+                     capture: Path | None) -> None:
     """Record what the launch cost: write the receipt for `allowance run`, or settle the runner's own reservation.
 
     `capture` is None when no session started, which releases the reservation. A cost that cannot be read leaves the
-    reservation pending and says which command settles it. Runs only when there is a receipt path or a reservation,
-    and never fails the run: the published answer matters more than the bookkeeping.
+    reservation pending and says which command settles it. Runs only when there is a wrapper or a reservation, and
+    never fails the run: the published answer matters more than the bookkeeping.
     """
-    path = os.environ.get("ALLOWANCE_RECEIPT")
-    if not path and not reservation:
+    if not wrapper and not reservation:
         return
     try:
         if capture is None or args is None:
@@ -1859,8 +1908,8 @@ def finish_allowance(args: argparse.Namespace | None, reservation: dict | None, 
                 print(f"the session's cost could not be read ({error}); its reservation stays pending",
                       file=sys.stderr)
                 data = {"unknown": True}
-        if path:
-            with Path(path).open("x", encoding="utf-8") as stream:
+        if wrapper:
+            with wrapper.receipt.open("x", encoding="utf-8") as stream:
                 json.dump(data, stream)
         else:
             subprocess.run(["node", str(ALLOWANCE), "settle", "--session", reservation["scope"],
@@ -1878,19 +1927,20 @@ def finish_allowance(args: argparse.Namespace | None, reservation: dict | None, 
 
 
 def main(argv: list[str]) -> None:
-    args = None
+    args = wrapper = None
     try:
+        wrapper = allowance_wrapper()
         args = parse_args(argv)
         args.allowance_started = False
-        run(args, Repository(Path.cwd()))
+        run(args, Repository(Path.cwd()), wrapper)
     except Refusal as refusal:
         sys.exit(str(refusal))
     finally:
         if args is None or not args.allowance_started:
-            finish_allowance(args, None, None)
+            finish_allowance(args, wrapper, None, None)
 
 
-def run(args: argparse.Namespace, repo: Repository) -> None:
+def run(args: argparse.Namespace, repo: Repository, wrapper: Wrapper | None) -> None:
     gradle = read_gradle_config(args.gradle_tests) if args.gradle_tests is not None else None
     plan = make_plan(args, repo)
     if args.dry_run is not None:
@@ -1988,12 +2038,10 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         capture = resources.enter_context(open(work / capture_name(args), "wb"))
         stdin = resources.enter_context(open(work / "prompt.txt", "rb"))
         env = resources.enter_context(codex_home(temp_root)) if args.harness == "codex" else claude_env()
-        receipt_path = env.pop("ALLOWANCE_RECEIPT", None)
-        expected_model = env.pop("ALLOWANCE_MODEL", None)
-        env.pop("ALLOWANCE_SESSION", None)
-        env.pop("ALLOWANCE_HOME", None)
-        if receipt_path and expected_model and args.model != expected_model:
-            raise Refusal(f"allowance reserved {expected_model} but the case requests {args.model}")
+        for name in ("ALLOWANCE_RECEIPT", "ALLOWANCE_ATTEMPT", "ALLOWANCE_SESSION", "ALLOWANCE_HOME"):
+            env.pop(name, None)
+        if wrapper and args.model != wrapper.model:
+            raise Refusal(f"allowance reserved {wrapper.model} but the case requests {args.model}")
         if args.harness == "codex" and args.workspace == "fixtures":
             env.update(codex_fixture_env(work))
         if plan.sb_models is not None:
@@ -2012,7 +2060,7 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
         started = time.monotonic()
         # On any exception, Terminated included, run_session kills the CLI and waits for it.
         try:
-            if not receipt_path:
+            if not wrapper:
                 with signals_held():
                     reservation = reserve_allowance(args, plan.case_dir)
                 started = time.monotonic()
@@ -2021,9 +2069,9 @@ def run(args: argparse.Namespace, repo: Repository) -> None:
             elapsed = time.monotonic() - started
             with signals_held():
                 if args.allowance_started:
-                    finish_allowance(args, reservation, work / capture_name(args))
+                    finish_allowance(args, wrapper, reservation, work / capture_name(args))
                 elif reservation:
-                    finish_allowance(args, reservation, None)
+                    finish_allowance(args, wrapper, reservation, None)
     except OSError as error:
         if args.allowance_started:
             # The CLI had started, so its output may hold the only record of what the run cost; keep `work`.

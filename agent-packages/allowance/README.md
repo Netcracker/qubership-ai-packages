@@ -266,9 +266,11 @@ cost more than its reservation. The wrapper refuses an over-budget estimate, but
 
 Wrap only isolated commands outside the tracked transcript tree. In addition to the receipt-aware runner,
 `run` accepts `claude -p --model MODEL --output-format json` and `codex exec --model MODEL --json`.
-When wrapping the runner, `run` sets `ALLOWANCE_RECEIPT` to a temporary output path and `ALLOWANCE_MODEL`
-to the model in the estimate. The runner removes both before starting the model. Direct Claude and Codex
-commands under `run` report usage through stdout. There is no universal environment flag for an active budget.
+When wrapping the runner, `run` sets `ALLOWANCE_RECEIPT` to a temporary output path and `ALLOWANCE_ATTEMPT` to the ID of
+the reservation. The runner removes both before starting the model. If they are left over from a run that has ended, or
+the reservation is not pending, the runner prints `ignoring ALLOWANCE_RECEIPT` and reserves its own estimate. Direct
+Claude and Codex commands under `run` report usage through stdout. There is no universal environment flag for an active
+budget.
 
 Direct CLI output goes to a temporary file and is replayed after the command exits. Codex events cover the main thread,
 so the report marks the model as a lower bound. If a receipt is missing or incomplete, check actual usage before

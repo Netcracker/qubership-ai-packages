@@ -18,7 +18,7 @@ export function receipt(data, model) {
   return data.turns.map((u) => ({ ...usage(data.model || model, u), aggregate: true, lower_bound: !!data.main_only }))
 }
 
-export function execute(cmd, model) {
+export function execute(cmd, model, attempt) {
   const dir = mkdtempSync(join(tmpdir(), 'allowance-'))
   const file = join(dir, 'receipt.json')
   const cli = basename(cmd[0])
@@ -26,7 +26,7 @@ export function execute(cmd, model) {
   const env = { ...process.env }
   if (!direct) {
     env.ALLOWANCE_RECEIPT = file
-    env.ALLOWANCE_MODEL = model
+    env.ALLOWANCE_ATTEMPT = attempt
   }
   try {
     const capture = join(dir, 'stdout')

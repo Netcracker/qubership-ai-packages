@@ -159,7 +159,7 @@ class RunSkillCaseTest(unittest.TestCase):
         self.addCleanup(environ.stop)
         os.environ["ALLOWANCE_HOME"] = str(self.tmp / "allowance")
         os.environ.pop("ALLOWANCE_RECEIPT", None)
-        os.environ.pop("ALLOWANCE_MODEL", None)
+        os.environ.pop("ALLOWANCE_ATTEMPT", None)
         for name in ("ALLOWANCE_SESSION", *(name for name, _ in runner.SESSION_VARIABLES)):
             os.environ.pop(name, None)
         self.repo = self.tmp / "repo"
@@ -1836,45 +1836,110 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertIn("no active allowance budget for task:missing", result.stderr)
         self.assertFalse((self.tmp / "captured/argv").exists(), f"unexpected launch wrote {self.tmp}/captured/argv")
 
-    def test_argument_error_confirms_no_launch_to_a_wrapper(self):
+    def wrapped(self, model: str = "opus") -> tuple[Path, dict[str, str]]:
+        """Reserve $0.50 for model in a new $1 budget, and return the receipt path and the variables of `allowance run`."""
+        self.allowance("start", "--usd", "1")
+        reserved = self.allowance("reserve", "--model", model, "--case-dir", str(self.case), "--estimate", f"{model}=0.5")
         receipt = self.tmp / "receipt.json"
-        env = dict(os.environ, ALLOWANCE_RECEIPT=str(receipt))
+        return receipt, {"ALLOWANCE_RECEIPT": str(receipt), "ALLOWANCE_ATTEMPT": reserved["attempt"]}
+
+    def test_argument_error_confirms_no_launch_to_a_wrapper(self):
+        receipt, variables = self.wrapped()
+        env = dict(os.environ, **variables)
         result = self.run_script("--invalid-option", str(self.case), "opus", "result", env=env)
         self.assertEqual(2, result.returncode, result.stderr)
         self.assertEqual({"not_started": True}, json.loads(receipt.read_text()))
 
     def test_dry_run_needs_no_estimate_and_confirms_no_launch_to_a_wrapper(self):
-        self.allowance("start", "--usd", "1")
-        self.dry_run()
-        receipt = self.tmp / "receipt.json"
-        os.environ["ALLOWANCE_RECEIPT"] = str(receipt)
+        receipt, variables = self.wrapped()
+        os.environ.update(variables)
         self.dry_run(out=self.tmp / "wrapped")
         self.assertEqual({"not_started": True}, json.loads(receipt.read_text()))
-        self.assertEqual([], self.allowance("status")["pending"])
+        self.assertEqual([variables["ALLOWANCE_ATTEMPT"]], [run["id"] for run in self.allowance("status")["pending"]])
 
     def test_allowance_receipt_keeps_unrounded_cost_and_stays_out_of_the_evaluated_session(self):
-        receipt = self.tmp / "receipt.json"
-        result = self.run_with_session(SESSION, environ={"ALLOWANCE_RECEIPT": str(receipt)},
-                                       during='if [ -n "$ALLOWANCE_RECEIPT" ]; then exit 42; fi')
+        receipt, variables = self.wrapped()
+        result = self.run_with_session(
+            SESSION, environ=variables, during='if [ -n "$ALLOWANCE_RECEIPT$ALLOWANCE_ATTEMPT" ]; then exit 42; fi')
 
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual({"provider": "claude", "model": "opus", "usd": 0.123456, "tokens": 122},
                          json.loads(receipt.read_text()))
+        pending = self.allowance("status")["pending"]
+        self.assertEqual([variables["ALLOWANCE_ATTEMPT"]], [run["id"] for run in pending])
 
     def test_allowance_rejects_a_different_model_before_starting_claude(self):
-        result = self.run_with_session(SESSION, environ={"ALLOWANCE_RECEIPT": str(self.tmp / "receipt.json"),
-                                                        "ALLOWANCE_MODEL": "sonnet"})
+        _, variables = self.wrapped("sonnet")
+        result = self.run_with_session(SESSION, environ=variables)
 
         self.assertNotEqual(0, result.returncode)
         self.assertIn("allowance reserved sonnet but the case requests opus", result.stderr)
         self.assertFalse((self.tmp / "captured/argv").exists())
 
     def test_receipt_failure_preserves_the_published_answer(self):
-        result = self.run_with_session(SESSION, environ={"ALLOWANCE_RECEIPT": str(self.tmp)})
+        _, variables = self.wrapped()
+        directory = self.tmp / "receipts"
+        directory.mkdir()
+        variables["ALLOWANCE_RECEIPT"] = str(directory / "receipt.json")
+        result = self.run_with_session(SESSION, environ=variables, during=f"/bin/rmdir '{directory}'")
 
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("could not record allowance usage", result.stderr)
         self.assertEqual("drafted text\n", (self.case / "opus-medium/result.md").read_text())
+
+    def test_variables_that_no_pending_reservation_backs_do_not_replace_one(self):
+        receipt, variables = self.wrapped()
+        self.allowance("settle", "--attempt", variables["ALLOWANCE_ATTEMPT"], "--actual", "opus=0.5")
+        for left_over, reason in (
+                ({"ALLOWANCE_RECEIPT": str(receipt)}, "ALLOWANCE_ATTEMPT names no attempt"),
+                (variables, f"attempt {variables['ALLOWANCE_ATTEMPT']} is not pending")):
+            with self.subTest(reason):
+                refused = self.run_with_session(SESSION, environ=left_over, args=("--allowance-usd", "0.6"))
+
+                self.assertEqual(1, refused.returncode, refused.stderr)
+                self.assertIn(f"ignoring ALLOWANCE_RECEIPT: {reason}", refused.stderr)
+                self.assertIn("allowance refused opus", refused.stderr)
+                self.assertFalse((self.tmp / "captured/argv").exists())
+                self.assertFalse(receipt.exists())
+
+    def test_a_run_with_left_over_variables_settles_its_own_reservation(self):
+        receipt, variables = self.wrapped()
+        self.allowance("settle", "--attempt", variables["ALLOWANCE_ATTEMPT"], "--actual", "opus=0.5")
+        result = self.run_with_session(SESSION, environ=variables, args=("--allowance-usd", "0.4"))
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        status = self.allowance("status")
+        self.assertEqual([], status["pending"])
+        self.assertAlmostEqual(0.623456, status["known_usd"])
+        self.assertFalse(receipt.exists())
+
+    def test_a_reservation_covers_one_launch(self):
+        receipt, variables = self.wrapped()
+        self.assertEqual(0, self.run_with_session(SESSION, environ=variables).returncode)
+        shutil.rmtree(self.tmp / "captured")
+        second = self.run_with_session(SESSION, environ=variables, args=("--allowance-usd", "0.6"))
+
+        self.assertIn(f"attempt {variables['ALLOWANCE_ATTEMPT']} has a receipt already", second.stderr)
+        self.assertIn("allowance refused opus", second.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists())
+
+    def test_a_pending_reservation_of_an_ended_wrapper_does_not_cover_a_launch(self):
+        _, variables = self.wrapped()
+        variables["ALLOWANCE_RECEIPT"] = str(self.tmp / "deleted/receipt.json")
+        refused = self.run_with_session(SESSION, environ=variables, args=("--allowance-usd", "0.6"))
+
+        self.assertIn(f"the allowance run of attempt {variables['ALLOWANCE_ATTEMPT']} has ended", refused.stderr)
+        self.assertIn("allowance refused opus", refused.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists())
+
+    def test_a_wrapped_run_with_an_unreadable_ledger_does_not_launch(self):
+        _, variables = self.wrapped()
+        os.environ.pop("ALLOWANCE_SESSION")
+        write(self.tmp / "allowance/tasks.sqlite", "not a database, but long enough to be read as the header of one")
+        result = self.run_with_session(SESSION, environ=variables)
+
+        self.assertIn("cannot check allowance attempt", result.stderr)
+        self.assertFalse((self.tmp / "captured/argv").exists())
 
     def test_a_run_writes_the_result_its_cost_and_the_skill_tree(self):
         result = self.run_with_session(SESSION)
@@ -3216,8 +3281,8 @@ class RunSkillCaseTest(unittest.TestCase):
         self.assertFalse(marker.exists(), "the runner's ls-files ran core.fsmonitor from the session's .git/config")
 
     def test_allowance_receives_codex_tokens_before_cost_rounding(self):
-        receipt = self.tmp / "receipt.json"
-        with mock.patch.dict(os.environ, {"ALLOWANCE_RECEIPT": str(receipt)}):
+        receipt, variables = self.wrapped("gpt-6.2-sol")
+        with mock.patch.dict(os.environ, variables):
             result = self.run_with_codex(during='if [ -n "$ALLOWANCE_RECEIPT" ]; then exit 42; fi')
 
         self.assertEqual(0, result.returncode, result.stderr)
