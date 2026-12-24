@@ -239,6 +239,7 @@ Both old runs add an `UpdateOrCreateRoute` conflict table and rows for a refused
 earlier trees, added them. The earlier gain of the new arm on check 9 does not hold here. `mx-old-2` alone fails check
 1, since it counts the whole error text, and alone passes check 7.
 
-No edit between the two revisions asks for either difference outright. Candidates that no run has tested: §3 now picks a
-level for each result that no existing test asserts; §7 principle 3 lets an input whose outcome the change does not move
-stand as a test of its own, and asks for a shared helper only where the setup is too long to repeat.
+The cause of either difference is not known. The new sentences of §3 and §7 principle 3 do not explain the missing
+tests: `mx-new-t2` read the same sentences at `e46e9877` and added those tests. After `e46e9877`, `SKILL.md` changed
+only in the §9 bullet that says when an existing test stays as it is and in two questions of §11. Whether that edit or
+chance made the difference needs more runs on both texts.
