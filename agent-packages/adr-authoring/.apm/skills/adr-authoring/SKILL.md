@@ -80,10 +80,10 @@ rewrite of an existing record that already requires it (note its cost to the use
 
 When an input or code departs from an existing contract, convention, or accepted record, sort the departure once:
 
-- where the user, the input, or a recorded reason makes clear that the departure is deliberate (including a request
-  that explicitly asks to exempt a case from or override an earlier rule), the departure is a **Decision**: apply
-  **Precedence** where a record states the contract, or tell the user which agent rule, test, or external contract the
-  departure conflicts with;
+- where the user, the input, or a recorded reason shows that the departure was chosen, by confirming that it is
+  deliberate, by asking to exempt a case from an earlier rule or to override it, or by saying why the new behavior is
+  wanted (even without naming the earlier rule), the departure is a **Decision**: apply **Precedence** where a record
+  states the contract, or tell the user which agent rule, test, or external contract the departure conflicts with;
 - otherwise, where existing code departs, it falls under **Defect** (no rule and no open point; propose the issue
   instead of asking the user to choose between the contract and the departure);
 - otherwise, where the input proposes an unexplained departure with no departing code, ask the user whether it is
@@ -119,10 +119,11 @@ recording.
   the repository's metadata style (such as a Date heading after the status line at the level of the other metadata
   headings, a YAML front-matter field, or a metadata list item).
 - **Related ADRs**: a record's **Related ADRs** lists every record the text cites (except a retired number that
-  **Context** maps to its replacement, which has no file to link), every background record the user supplied for this
-  scope, every record whose rule this one replaces or adds to, and every accepted record that replaces or adds to this
-  one. Where a relation is a replacement or addition, the entry states it as **Superseding a whole record** or
-  **Superseding part of a record** says; any other entry carries the link alone.
+  **Context** maps to its replacement, which has no file to link), every background ADR the user supplied in the input
+  (**Drafting from the user's input**), every record whose rule this one replaces or adds to, and every accepted record
+  that replaces or adds to this one. Leave out any other record that merely exists in the repository (**Cite only what
+  the reader needs**). Where a relation is a replacement or addition, the entry states it as **Superseding a whole
+  record** or **Superseding part of a record** says; any other entry carries the link alone.
 - **Immutability**: an accepted ADR is final once it merges. To change a decision, write a new ADR rather than editing
   the old one. The new record links the old one under **Related ADRs** at once, and the old record links back when the
   new one is accepted. A requirement added to an accepted record goes into a new record the same way; tell the user that
@@ -303,15 +304,14 @@ A rule is one requirement that a checker can turn into a test with a definite re
   the file exists, with no future issue or pull request named, per **Delivery stays out of the record**) and state only
   the decisions behind it, such as required semantics, unknown-member handling, or versioning, so compatible updates to
   the file need no new record; a short illustrative example may stay in the record. Without such a machine-readable
-  definition, a rule states the fields directly. For a
-  diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the setting, or
-  the member at fault, and, where the accepted values form a set, those values. How the text is worded, formatted,
-  escaped, or truncated, including any advice it gives, belongs in the code, also where someone chose it: "a
-  circular-reference error names the spreadsheet cells in the cycle" is a rule, and "the message puts each cell address
-  in parentheses" is not (**What belongs in an ADR**). Where a program matches the text, such as a print queue that
-  pauses when a printer message starts with `Out of paper`, the text is a published interface.
-  Where you cannot tell whether a program matches the text, and no one can answer now, keep the text in a rule with an
-  open point that asks, as **Retelling of the code** does.
+  definition, a rule states the fields directly. For a diagnostic, such as an error or a log record, the contract is
+  what it lets its reader find: the file, the setting, or the member at fault, and, where the accepted values form a
+  set, those values. How the text is worded, formatted, escaped, or truncated, including any advice it gives, belongs
+  in the code, also where someone chose it: "a circular-reference error names the spreadsheet cells in the cycle" is a
+  rule, and "the message puts each cell address in parentheses" is not (**What belongs in an ADR**). Where a program
+  matches the text, such as a print queue that pauses when a printer message starts with `Out of paper`, the text is a
+  published interface. Where you cannot tell whether a program matches the text, and no one can answer now, keep the
+  text in a rule with an open point that asks, as **Retelling of the code** does.
 - **Scope**: put every limit of the rule inside it. "Loads its source" passes a load of every source, and a reader who
   needs "and no other source" will not find it in the Justification. Where a limit arrives in a later change, state it
   as a rule of its own, and let the rule it limits point at it by number, as **Exceptions** allows.
@@ -335,18 +335,22 @@ A rule is one requirement that a checker can turn into a test with a definite re
   First decide which rule wins (or, for an unclear case, which record owns the rule). Any exception pointing at another
   rule states in its own sentence that the exception, not the rule carrying it, holds only while the winning rule binds
   the change. Where the new rule yields to an earlier rule, write that exception inside the new rule, citing the
-  winning rule by number, and leave the earlier record untouched. Where an earlier rule in another record yields or is
-  clarified (the affected rule), and it would otherwise require another result, forbid the new one, or leave the case
-  with two readings, a checker reading that record alone enforces it or gives `Cannot tell`. To decide whether an
-  earlier rule conflicts with the new one in that case, disregard every rule this change replaces in any record. An
-  exception that points at a rule no longer applies once that rule stops binding. What this change does to the affected
-  earlier rule depends on where it is; take the first item that fits:
+  winning rule by number, and leave the earlier record untouched. Where an earlier rule in another record yields to the
+  new rule (or is the rule the input settles an unclear case in), update or replace that rule (the affected rule) only
+  where it would otherwise require a different result, forbid the new one, or leave that settled case with two readings
+  (so a checker reading that record alone would enforce it or give `Cannot tell`). To decide whether an earlier rule
+  conflicts with the new one in that case, disregard every rule this change replaces in any record. An exception that
+  points at a rule no longer applies once that rule stops binding. What this change does to the affected earlier rule
+  depends on where it is; take the first item that fits:
   - a rule outside this branch, such as one in another repository or in a record that only another open change adds:
     tell the user which rule needs which exception or clarification, or which replacement where its record is accepted,
     and that the two rules conflict until it gets one; add a follow-up for a rule in another repository;
-  - a rule of a `Proposed` record on this branch: update that rule in this change (add that exception pointing at the
-    winning rule by number, or clarify the unclear case in place), correct any title or Decision sentence of that
-    record that the edit makes false, and tell the user which records and rules you edited;
+  - a rule of a `Proposed` record on this branch: where the new rule exempts a case from it or overrides it, add that
+    exception to the affected rule in this change, pointing at the winning rule by number, rather than folding the new
+    rule's result into the earlier rule unconditionally; where the input settles an unclear case in the earlier rule,
+    clarify that rule in place and add no second rule for the case if the earlier record owns it, or add an exception
+    pointing at the new rule if the new record owns it; correct any title or Decision sentence of that record that the
+    edit makes false, and tell the user which records and rules you edited;
   - a rule of an accepted record: replace it whole (**Superseding part of a record**), whether the new rule exempts a
     case from it, settles an unclear case in it, or overrides it, because an accepted record cannot take an inline
     exception or clarification and both checkers and coding agents skip a rule named as replaced under **Related ADRs**.
@@ -402,7 +406,7 @@ A rule is one requirement that a checker can turn into a test with a definite re
   writer knows the neighboring records: a "see also", a rule that shares a word or a subject with this one, a rule the
   change must merely not break, or a reminder that a rule still applies. A rule in force applies to every change whether
   or not it is cited. Where a rule reads unclearly without a citation, rewrite the citing rule rather than adding a
-  citation. For links the user supplied, follow **Drafting from the user's input**.
+  citation. For links and background ADRs the user supplied, follow **Drafting from the user's input**.
 - **Every requirement is a rule**: nothing outside **Rules** may add a requirement that a change can fail,
   **Confirmation** and **Implementation notes** included. Where such a section refers to a requirement, it cites the
   rule that states it (**One home**), not the record.
@@ -591,9 +595,9 @@ paragraph to the repository's agent instructions: to `AGENTS.md` where it is wri
 renders `AGENTS.md`, to an instructions file in the repository's own `.apm/instructions/`; then run `apm compile` and
 commit the files it renders. The paragraph says that the records govern code under the paths the guide maps, that the
 guide is read before that code changes, and that the commit message and the pull request description end with the
-trailers. It names the guide and does not copy its map. Where an existing guide omits **Related ADRs** from the coding
-agent's reading list, omits the trailer or citation forms, or makes `Proposed` records bind without stating the
-exception for accepted rules, propose updating the guide in the same change.
+trailers. It names the guide and does not copy its map. Where an existing guide lacks anything this section requires
+(such as **Related ADRs** in the coding agent's reading list, the citation form, the trailer examples and conditions,
+or the accepted-rule exception when `Proposed` records bind), propose updating the guide in the same change.
 
 ## Checking a change
 
@@ -694,15 +698,15 @@ settled against the source of the decision, not against the code that happens to
 ## Drafting from the user's input
 
 Turn the user's notes, meeting summary, or free-text description into the template above. Write plain, simple technical
-prose in the language of the repository's records, or in English where there are none. Preserve each link the user
-supplied: a background link to another ADR goes under **Related ADRs** as the link alone, a link that supports a fact or
-comparison attaches to it, and any link that the record does not use (or that **Defect** or **Delivery stays out of the
-record** excludes) goes into your message to the user. Write a link to a file of the repository, the user's or yours,
-as a relative link, so that it shows the file as merged: a link to the branch stops resolving once the branch is
-deleted, and a link to a commit of the branch shows the file as it was before review. A file the change deletes is
-linked by a commit of the default branch. Default the status to `Proposed`. Where the user states that the decision is
-accepted and the record has no open point, set `Accepted`; where it has one, keep `Proposed` and tell the user which
-open points block acceptance.
+prose in the language of the repository's records, or in English where there are none. Preserve each link and
+background ADR the user supplied: a background ADR, supplied by link or by number, goes under **Related ADRs** as the
+link alone, a link that supports a fact or comparison attaches to it, and any link that the record does not use (or
+that **Defect** or **Delivery stays out of the record** excludes) goes into your message to the user. Write a link to
+a file of the repository, the user's or yours, as a relative link, so that it shows the file as merged: a link to the
+branch stops resolving once the branch is deleted, and a link to a commit of the branch shows the file as it was before
+review. A file the change deletes is linked by a commit of the default branch. Default the status to `Proposed`. Where
+the user states that the decision is accepted and the record has no open point, set `Accepted`; where it has one, keep
+`Proposed` and tell the user which open points block acceptance.
 
 Where the input asks a question about a defect, or you would ask one, follow **What belongs in an ADR**.
 
