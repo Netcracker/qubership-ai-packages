@@ -20,20 +20,20 @@ Give this to a fresh subagent after every axis has written its findings.
 > 2. Drop it where `Out of scope` above covers it.
 > 3. Check the severity against *Severity* in `finding-rules.md` and correct it.
 >    `<naive-reader severity>`
-> 4. Check that the fix in `proposed_solution` or `suggestion` resolves the problem without a side effect the finding
->    does not mention. Keep a supported finding even if the fix fails. If the evidence shows that adding a missing
->    condition makes the proposed fix work, state the condition and what fails without it. Otherwise, if the fix
->    fails or lacks support, replace it with the required outcome by *Content* in `finding-rules.md`. Whether the fix
->    removes the cause is checked after the families are updated, below. Where it asks a decision record, or an artifact
->    the record governs, for a point that *Decision records* in `finding-rules.md` leaves out of the record, cut that
->    part, and apply that section to what is left. Where the fix changes output text (*Output text* in
+> 4. Check that the fix, wherever the finding states it, `title` included, resolves the problem without a side effect
+>    the finding does not mention. Keep a supported finding even if the fix fails. If the evidence shows that adding a
+>    missing condition makes the proposed fix work, state the condition and what fails without it. Otherwise, if the
+>    fix fails or lacks support, replace it with the required outcome by *Content* in `finding-rules.md`. Whether the
+>    fix removes the cause is checked after the families are updated, below. Where it asks a decision record, or an
+>    artifact the record governs, for a point that *Decision records* in `finding-rules.md` leaves out of the record,
+>    cut that part, and apply that section to what is left. Where the fix changes output text (*Output text* in
 >    `finding-rules.md`), write the resulting text where the finding only describes it, and check that text as if the
 >    change had added it, by the checks that `<skill dir>/references/axes/vocabulary.md` and pass 1 of
 >    `<skill dir>/references/axes/naive-reader.md` run on output text, and, for the text of an error, the check of
->    `<skill dir>/references/axes/telemetry.md` on what failed and what to do. Rewrite a proposal whose text fails them
->    until it passes; where no text you can write passes, drop the text change from the finding, which then states only
->    what the current text gets wrong. Where the finding also carries a `suggestion`, check that applying it renders the
->    text you accepted for the named input, and correct or remove it where it does not.
+>    `<skill dir>/references/axes/telemetry.md` on what failed and what to do. Rewrite a proposal whose text fails
+>    them until it passes; where no text you can write passes, drop the text change from the finding, which then
+>    states only what the current text gets wrong. Where the finding also carries a `suggestion`, check that applying
+>    it renders the text you accepted for the named input, and correct or remove it where it does not.
 > 5. Check the `location` range against *Location* in `finding-rules.md`, and correct it.
 > 6. For a `defect`, check that `retest` fails at the reviewed head and would pass after any fix that resolves the
 >    problem. For a `question`, check that it names the answer that settles the question. Rewrite it where it does not.
@@ -88,7 +88,7 @@ Give this to a fresh subagent after every axis has written its findings.
 > - Set each remaining finding's `family` from `families.json` (`[]` in a first round): the family whose property it
 >   gets wrong at the family's sites, a new family where two findings of this round about what the code does share a
 >   property and sites, or `null`. Add this round's members to each family, and mark it `recurring` by the rule in
->   *Track defect families* in `<skill dir>/SKILL.md`. Then check both `proposed_solution` and `suggestion` against
+>   *Track defect families* in `<skill dir>/SKILL.md`. Then check each fix, wherever its finding states it, against
 >   *Content* in `finding-rules.md`, now that the families are known. Rewrite a fix that adds a case where that rule
 >   forbids it. Decide `split_out` by `origin.md` for each family and for each architecture finding about a case list
 >   whose `family` is `null`.
