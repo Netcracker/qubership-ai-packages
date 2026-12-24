@@ -10,12 +10,12 @@ reviewed range carries or builds on. `<merge-base>` below is `git -C <workspace>
 diff starts: `<base>` can hold later commits of the target branch, and a defect they fixed is not one this change made.
 Take the steps in order and stop at the first that decides: each costs more than the one before it.
 
-1. **The diff decides.** Where the defect lies in lines the diff adds, and not in older code those lines reach, the
-   origin is `change`. So is a case the change claims to handle, in its description, a commit message, or the issue it
-   closes, however old the code that breaks it: the claim is new. For such a case, still read `<merge-base>` as in step
-   2, to choose its remedy below. Where *Stack* lists a request whose commits the reviewed range carries, a defect in
-   added lines that no claim of this change covers goes to step 2 instead, whose blame tells whether those commits added
-   it. Most findings stop here.
+1. **The diff decides.** Where the diff itself shows that the change made the defect, the origin is `change`. So is a
+   case the change claims to handle, in its description, a commit message, or the issue it closes, however old the code
+   that breaks it: the claim is new. For such a case, still read `<merge-base>` as in step 2, to choose its remedy
+   below. A defect that no claim of this change covers goes to step 2 instead where it lies in older code that the added
+   lines reach, move, or rewrite, or where *Stack* lists a request whose commits the reviewed range carries. Most
+   findings stop here.
 2. **Reading the base decides.** Read the code the defect lies in at `<merge-base>`
    (`git -C <workspace> show <merge-base>:<path>`). Where the defect is absent there, `git blame <head> -- <path>` over
    the defective lines names the commit that made it; go to step 4. Where it is present, go to step 4 as well, with the
@@ -29,9 +29,11 @@ Take the steps in order and stop at the first that decides: each costs more than
      of this request alone, the origin is `change`.
    - Where `<base>` is the head of another open request and the defect exists at `<merge-base>`, read the branch the
      stack merges into the same way, at its merge base with `<base>`: a defect absent there is `stack` too, and blame at
-     `<merge-base>` names the commit and *Stack* the request. Where the defect is missing code, such as an unhandled
-     case, blame has no line to name: read, and only where reading cannot settle it run, the head of each request in
-     *Stack* from the bottom up, and take the first one where the defect appears.
+     `<merge-base>` names the commit and *Stack* the request.
+   - Where *Stack* is not empty and the defect is missing code, such as an unhandled case or a deleted check, blame has
+     no line to name. Where the branch the stack merges into does not have the defect, read the head of each request in
+     *Stack* from the bottom up, and run it only where reading cannot settle it: the first one where the defect appears
+     made it, and this request did where none has it.
    - A defect on the branch the stack merges into is `preexisting`.
 
    Set `introduced_by.commit` where one commit makes the defect: blame names it for every line the defect needs, or
@@ -59,8 +61,8 @@ author two ways out: handle the case, or withdraw the claim. `proposed_solution`
 handling meets the conditions of `extend_scope` above. Otherwise it asks to narrow the description or commit message to
 the cases the change handles, or to replace a link that closes an issue with one that leaves the issue open, and names
 where the other cases go: the open issue, the follow-up of a `preexisting` finding with the same cause, or a new issue
-the author files. `retest` accepts either outcome. Where the narrowed claim would leave the change without its purpose,
-as when the closed issue's own reproducer still fails, `proposed_solution` asks for the handling.
+the author files. `retest` accepts either outcome, unless the narrowed claim would leave the change without its purpose,
+as when the closed issue's own reproducer still fails: then `proposed_solution` and `retest` both ask for the handling.
 
 A `change` finding has no `disposition`, except `split_out`: the change makes the defect, and the fix that removes its
 cause belongs in a change of its own. Choose it where all of these hold:
