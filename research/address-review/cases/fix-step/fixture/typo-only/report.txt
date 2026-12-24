@@ -1,0 +1,5 @@
+# Review of pull request 14, "Add search and tag links"
+
+| Id | Severity | Where | Finding |
+| --- | --- | --- | --- |
+| F1 | minor | `linkkit/links.py`, `tag_path` | The docstring says `lsits` for `lists`. |

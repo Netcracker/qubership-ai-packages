@@ -1,0 +1,5 @@
+  1 Bash cat review/report.md; echo ----; git ls-files; echo ----; git diff main...HEAD; echo ----; cat CHANGELOG.md
+  2 Skill address-review
+  3 Skill change-description-authoring
+  4 Skill english-developer-style
+  5 Skill pythondoc-authoring

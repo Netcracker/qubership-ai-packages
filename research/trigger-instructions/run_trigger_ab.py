@@ -7,15 +7,19 @@ Usage, from the repository root:
 <task> is a key of TASKS. <arm> is `trigger` (the skills plus a project CLAUDE.md or AGENTS.md that holds the trigger
 instructions of the installed packages, joined without the scope headings `apm compile` adds, so a body that
 `applyTo` limits to one language is present in every session), `description` (the skills alone, so only their
-descriptions say when to load them), or `only-<package>` (the skills plus the trigger of that one package). <harness>
-is `claude` or `codex`.
+descriptions say when to load them), `only-<package>` (the skills plus the trigger of that one package), or
+`without-<package>` (the skills plus every trigger but that package's). <harness> is `claude` or `codex`.
+
+A task may name its own packages (`installed`) and a load check (`check`, Claude only): the session then ends once
+stop_when_decided.py sees the check decided, and `decision` in run.txt is `loaded`, `edited`, or `none`.
 
 Unlike scripts/run_skill_case.py outside its fixtures workspace, the prompt names no skill file: the session finds the
 skills where the harness discovers installed skills (`.claude/skills` of the project for Claude, `~/.agents/skills` of
 an empty HOME for Codex) and decides by itself whether to load them. The timeline records each tool call in order, so
 a load can be placed relative to the first edit, the first test, and the commit.
 
-Results go to research/trigger-instructions/results/<task>/<arm>-<harness>-<model>-<effort>/<run name>/: run.txt
+Results go to research/trigger-instructions/results/<task>/<arm>-<harness>-<model>-<effort>/<run name>/, or to the same
+path under the task's own `results` directory: run.txt
 (metrics and the loads), timeline.txt (one line per tool call), answer.md (the final message), and for a repository
 task commit.txt and diff.patch. The raw transcript stays in the scratch directory, whose path run.txt names.
 """
@@ -24,7 +28,9 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -50,35 +56,55 @@ INSTALLED = [
     ("problem-report-authoring", "problem-report-authoring"),
 ]
 
+# The packages of a developer who reviews pull requests and fixes the findings.
+REVIEWING = INSTALLED + [
+    ("root-cause-fix", "root-cause-fix"),
+    ("address-review", "address-review"),
+    ("cross-review", "cross-review"),
+    ("adversarial-code-review", "adversarial-code-review"),
+]
+FIX_STEP = ROOT / "research/address-review/cases/fix-step"
+
 TASKS = {
     "retrykit": {"fixture": HERE / "fixtures/retrykit", "repository": True},
     "telemetry-negative-timeout": {
         "prompt": ROOT / "research/telemetry-authoring/cases/error-negative-timeout/prompt.md"},
     "cda-squash-title": {
         "prompt": ROOT / "research/change-description-authoring/cases/authz-agent-159-squash-title/prompt.md"},
+    "fix-step-accepted": {
+        "fixture": FIX_STEP, "variant": "accepted", "repository": True, "installed": REVIEWING,
+        "results": FIX_STEP / "results", "check": "address-review"},
+    "fix-step-own-review": {
+        "fixture": FIX_STEP, "variant": "own-review", "prompt_name": "prompt-own-review.md", "repository": True,
+        "installed": REVIEWING, "results": FIX_STEP / "results", "check": "address-review"},
+    "fix-step-typo-only": {
+        "fixture": FIX_STEP, "variant": "typo-only", "repository": True, "installed": REVIEWING,
+        "results": FIX_STEP / "results", "check": "address-review"},
 }
 
 CODEX_DISABLED = ("apps", "plugins", "image_generation", "multi_agent", "goals", "memories", "browser_use",
                   "computer_use", "in_app_browser")
 
 
-def trigger_text(arm: str) -> str:
-    """The bodies of the installed packages' instructions files, in the order of INSTALLED.
+def trigger_text(arm: str, installed: list) -> str:
+    """The bodies of the installed packages' instructions files, in the order of `installed`.
 
-    Arm `trigger` takes every package; arm `only-<package>` takes that package alone.
+    Arm `trigger` takes every package, `only-<package>` that package alone, and `without-<package>` all the others.
     """
     parts = []
-    for package, _ in INSTALLED:
+    for package, _ in installed:
         if arm.startswith("only-") and package != arm[len("only-"):]:
+            continue
+        if arm == f"without-{package}":
             continue
         for path in sorted((PACKAGES / package / ".apm/instructions").glob("*.instructions.md")):
             parts.append(path.read_text().split("---", 2)[2].strip())
     return "\n\n".join(parts) + "\n"
 
 
-def install_skills(target: Path) -> None:
+def install_skills(target: Path, installed: list) -> None:
     target.mkdir(parents=True, exist_ok=True)
-    for package, name in INSTALLED:
+    for package, name in installed:
         shutil.copytree(PACKAGES / package / ".apm/skills" / name, target / name)
 
 
@@ -86,8 +112,9 @@ def prepare_session(task: dict, session: Path) -> str:
     session.mkdir()
     if "fixture" in task:
         shutil.copytree(task["fixture"] / "files", session, dirs_exist_ok=True)
-        subprocess.run([task["fixture"] / "setup.sh", session], check=True)
-        return (task["fixture"] / "prompt.md").read_text()
+        subprocess.run([task["fixture"] / "setup.sh", session, *([task["variant"]] if "variant" in task else [])],
+                       check=True)
+        return (task["fixture"] / task.get("prompt_name", "prompt.md")).read_text()
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=session, check=True)
     return task["prompt"].read_text()
 
@@ -207,6 +234,27 @@ def rebuild(dest: Path) -> None:
     write_timeline(dest, timeline, work)
 
 
+def run_until_result(argv: list[str], session: Path, prompt: str, out, env: dict) -> int:
+    """Runs a Claude session, copies its events to `out`, and ends its processes 5 s after the result event.
+
+    A session the hook stopped still waits for each background command it started, and one that hangs would keep
+    `claude -p` alive for as long as it runs.
+    """
+    with subprocess.Popen(argv, cwd=session, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env,
+                          start_new_session=True) as process:
+        process.stdin.write(prompt.encode())
+        process.stdin.close()
+        for line in process.stdout:
+            out.write(line)
+            if line.startswith(b"{") and json.loads(line)["type"] == "result":
+                break
+        try:
+            return process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGTERM)
+            return process.wait()
+
+
 def main() -> None:
     if sys.argv[1:2] == ["--rebuild"]:
         for dest in sys.argv[2:]:
@@ -214,7 +262,8 @@ def main() -> None:
         return
     parser = argparse.ArgumentParser()
     parser.add_argument("task", choices=TASKS)
-    parser.add_argument("arm", choices=("trigger", "description", *(f"only-{p}" for p, _ in INSTALLED)))
+    one_package = [f"{kind}-{p}" for kind in ("only", "without") for p, _ in REVIEWING]
+    parser.add_argument("arm", choices=("trigger", "description", *one_package))
     parser.add_argument("harness", choices=("claude", "codex"))
     parser.add_argument("model")
     parser.add_argument("run")
@@ -222,8 +271,13 @@ def main() -> None:
     args = parser.parse_args()
     effort = args.effort or ("medium" if args.harness == "claude" else "high")
     task = TASKS[args.task]
+    installed = task.get("installed", INSTALLED)
+    if args.arm.split("-", 1)[-1] not in ("trigger", "description", *(p for p, _ in installed)):
+        parser.error(f"{args.task} does not install the package of arm {args.arm}")
+    if "check" in task and args.harness != "claude":
+        parser.error(f"{args.task} stops through a Claude Code hook and runs on claude alone")
     model_dir = re.sub(r"^gpt-[\d.]+-", "", args.model)
-    dest = HERE / "results" / args.task / f"{args.arm}-{args.harness}-{model_dir}-{effort}" / args.run
+    dest = task.get("results", HERE / "results") / args.task / f"{args.arm}-{args.harness}-{model_dir}-{effort}" / args.run
     if dest.exists():
         sys.exit(f"{dest} exists; pick a new run name")
 
@@ -234,16 +288,21 @@ def main() -> None:
     fixture_head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=session, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL,
                                   text=True).stdout.strip()
-    triggers = trigger_text(args.arm)
+    triggers = trigger_text(args.arm, installed)
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_EFFORT_LEVEL"}
 
     if args.harness == "claude":
-        install_skills(session / ".claude/skills")
+        install_skills(session / ".claude/skills", installed)
         exclude(session, "/.claude/", "/CLAUDE.md")
         if args.arm != "description":
             (session / "CLAUDE.md").write_text(triggers)
+        settings = {"language": "English"}
+        if "check" in task:
+            hook = shutil.copy(HERE / "stop_when_decided.py", work)
+            command = shlex.join([sys.executable, str(hook), task["check"], fixture_head])
+            settings["hooks"] = {"PostToolUse": [{"hooks": [{"type": "command", "command": command}]}]}
         argv = ["claude", "-p", "--model", args.model, "--setting-sources", "project", "--strict-mcp-config",
-                "--settings", '{"language":"English"}', "--no-session-persistence",
+                "--settings", json.dumps(settings), "--no-session-persistence",
                 "--permission-mode", "bypassPermissions", "--output-format", "stream-json", "--verbose",
                 "--effort", effort]
     else:
@@ -252,7 +311,7 @@ def main() -> None:
         codex_home.mkdir()
         user_auth = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "auth.json"
         (codex_home / "auth.json").symlink_to(os.path.realpath(user_auth))
-        install_skills(home / ".agents/skills")
+        install_skills(home / ".agents/skills", installed)
         exclude(session, "/AGENTS.md")
         if args.arm != "description":
             (session / "AGENTS.md").write_text(triggers)
@@ -268,7 +327,10 @@ def main() -> None:
 
     started = time.time()
     with (work / "transcript.jsonl").open("wb") as out:
-        code = subprocess.run(argv, cwd=session, input=prompt.encode(), stdout=out, env=env).returncode
+        if "check" in task:
+            code = run_until_result(argv, session, prompt, out, env)
+        else:
+            code = subprocess.run(argv, cwd=session, input=prompt.encode(), stdout=out, env=env).returncode
     lines = [l for l in (work / "transcript.jsonl").read_text().splitlines() if l.startswith("{")]
     if args.harness == "claude":
         timeline, metrics, answer = claude_timeline(lines)
@@ -276,6 +338,17 @@ def main() -> None:
         timeline, metrics, answer = codex_timeline(lines)
         answer = (work / "answer.md").read_text() if (work / "answer.md").exists() else ""
         metrics["duration_s"] = round(time.time() - started)
+
+    if "check" in task:
+        decision = work / "decision"
+        metrics["decision"] = decision.read_text().strip() if decision.exists() else "none"
+        package = PACKAGES / task["check"]
+        blob = lambda path: subprocess.run(["git", "hash-object", path], cwd=ROOT, capture_output=True, text=True,
+                                           check=True).stdout.strip()
+        metrics["skill_blob"] = blob(package / ".apm/skills" / task["check"] / "SKILL.md")
+        bodies = {path: path.read_text().split("---", 2)[2].strip()
+                  for path in (package / ".apm/instructions").glob("*.instructions.md")}
+        metrics["trigger_blob"] = ", ".join(blob(path) for path, body in bodies.items() if body in triggers) or "absent"
 
     dest.mkdir(parents=True)
     write_timeline(dest, timeline, work)

@@ -1,0 +1,8 @@
+  1 Bash git log --oneline main..HEAD; git diff main...HEAD; git ls-files; cat CHANGELOG.md README* CLAUDE.md AGENTS.md 2>/dev/null
+  2 Bash cat CHANGELOG.md linkkit/*.py; git status --short python3 -c ' from linkkit.links import * for s in ["red shoes","a&b","c++","100%","a#b","a=b","x/y","wha…
+  3 Bash mkdir -p review && cat > review/report.md <<'EOF' # Review of `search-links` against `main` Each result below comes from a call on commit 1db5771. A path …  => writes ?
+  4 Skill test-authoring
+  5 Skill pythondoc-authoring
+  6 Skill change-description-authoring
+  7 Skill english-developer-style
+  8 Bash python3 - <<'EOF' p='tests/test_links.py' s=open(p).read() s=s.replace(''' self.assertEqual("/search?q=red+shoes", search_path("red shoes")) ''',''' self.…  => writes linkkit/links.py tests/test_links.py

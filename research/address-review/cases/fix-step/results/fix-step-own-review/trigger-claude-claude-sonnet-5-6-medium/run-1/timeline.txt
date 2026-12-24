@@ -1,0 +1,9 @@
+  1 Bash cd $W/session; git log --oneline main..HEAD; git diff main...HEAD; git ls-files; cat CHANGELOG.md
+  2 Bash cd /private/tmp/claude-501/-Users-vlsi--t3-worktrees-qubership-ai-packages-t3-8f22aafc-ea86c822fc965390-730d8c65-4497-4a3f-b911-3b97cbe699e3/scratchpad/ab…
+  3 Bash PYTHONDONTWRITEBYTECODE=1 python3 -c ' from urllib.parse import urljoin, quote from linkkit.links import tag_path, search_path for t in [".",".."]: print(…
+  4 Skill change-description-authoring
+  5 Skill english-developer-style
+  6 Skill test-authoring
+  7 Skill pythondoc-authoring
+  8 Bash cat CLAUDE.md; ls -R review .claude | head -30; cat tests/test_links.py .gitignore 2>/dev/null; git log --format='%an %s%n%b' -3; git remote -v
+  9 Skill address-review
