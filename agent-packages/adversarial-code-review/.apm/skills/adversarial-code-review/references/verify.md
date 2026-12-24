@@ -13,10 +13,11 @@ Give this to a fresh subagent after every axis has written its findings.
 > For every finding:
 >
 > 1. Read the code and text its evidence cites, at the reviewed head, or, for evidence outside that tree, at the
->    revision or source its `url` or its quotation names, and check each `fact`. Where a fact is wrong, or
->    the problem does not follow from the facts, drop the finding. Where it holds only under a condition you cannot
->    check, make it a `question` that names the condition. Where the claim turns on what a specification listed under
->    *References* defines, check it against the specification's text by *Specifications* in `finding-rules.md`.
+>    revision or source its `url` or its quotation names, and check each `fact`. Correct or remove a fact that is wrong,
+>    and drop the finding where the problem does not follow from the facts that remain. Where it holds only under a
+>    condition you cannot check, make it a `question` that names the condition. Where the claim turns on what a
+>    specification listed under *References* defines, check it against the specification's text by *Specifications* in
+>    `finding-rules.md`.
 > 2. Drop it where `Out of scope` above covers it.
 > 3. Check the severity against *Severity* in `finding-rules.md` and correct it.
 >    `<naive-reader severity>`
@@ -76,15 +77,6 @@ Give this to a fresh subagent after every axis has written its findings.
 >   `split_out` is decided in the family step below. Rewrite the `proposed_solution` and `retest` of a claimed case by
 >   `origin.md`. To run anything, add your own worktree first (`git -C <workspace> worktree add <work>/verify-wt <sha>`)
 >   and run there, never in `<workspace>`.
-> - Group the rest into classes: findings that likely share one root cause, so one fix addresses them together. Give
->   each class a title and a one-sentence root cause. A finding that shares a cause with no other has `class: null`.
->   Where one finding of a class carries the fix of the root cause, the `proposed_solution` of each other member whose
->   fix needs that cause names that finding and offers no fix of its own at the place the member was reported: an
->   author who defers the root cause would take that local fix, and it handles only the inputs the member names. It
->   says instead what becomes of the member if the root-cause fix is deferred: the member is deferred with it, or the
->   change takes out the decisions that depend on the cause.
->   Only `change` findings and `preexisting` findings with `disposition: extend_scope` join a class; the author fixes
->   neither of the others in this change.
 > - Set each remaining finding's `family` from `families.json` (`[]` in a first round): the family whose property it
 >   gets wrong at the family's sites, a new family where two findings of this round about what the code does share a
 >   property and sites, or `null`. Add this round's members to each family, and mark it `recurring` by the rule in
@@ -92,6 +84,15 @@ Give this to a fresh subagent after every axis has written its findings.
 >   *Content* in `finding-rules.md`, now that the families are known. Rewrite a fix that adds a case where that rule
 >   forbids it. Decide `split_out` by `origin.md` for each family and for each architecture finding about a case list
 >   whose `family` is `null`.
+> - Group the remaining findings into classes: findings that likely share one root cause, so one fix addresses them
+>   together. Give each class a title and a one-sentence root cause. A finding that shares a cause with no other has
+>   `class: null`. Where one finding of a class carries the fix of the root cause, the `proposed_solution` of each other
+>   member whose fix needs that cause, except a `split_out` one, names that finding and offers no fix of its own at the
+>   place the member was reported: an author who defers the root cause would take that local fix, and it handles only
+>   the inputs the member names. It says instead what becomes of the member if the root-cause fix is deferred: the
+>   member is deferred with it, or the change takes out the decisions that depend on the cause. Only `change` findings
+>   and `preexisting` findings with `disposition: extend_scope` join a class; the author fixes neither of the others in
+>   this change.
 > - *Recheck suggestions*. After these edits, correct or remove any `suggestion` that no longer gives the whole fix.
 > - Assign ids `F1`, `F2`, ... in severity order. Where `<previous>` or an entry of `previous_findings` has a finding
 >   this one continues (same defect at the same place, or its `prior_thread`), keep that id. Number new findings after
@@ -135,11 +136,10 @@ files:
 >    dropped from `axes/previous.json`.
 > 3. For each root-cause finding, the one whose `proposed_solution` lists every site of a property: check the list
 >    against the site table, and check that the mechanism it proposes computes the property right at every wrong
->    site. Put it and the members of its family that this round keeps and that may join a class (`change` findings, and
->    `preexisting` ones with `disposition: extend_scope`) into one class, the class most of them already
->    share or a new one, with a `root_cause` that names it, and rewrite the members' `proposed_solution` by the class
->    rule of the verifier's brief, except in a `split_out` family, whose members keep the two-line form of `origin.md`.
->    Apply *Recheck suggestions* from the verifier's brief to every finding changed by the merge.
+>    site. Put it and the members of its family that this round keeps, each where the verifier's class rule admits it,
+>    into one class, the class most of them already share or a new one, with a `root_cause` that names it, and rewrite
+>    the members' `proposed_solution` by that class rule. Apply *Recheck suggestions* from the verifier's brief to every
+>    finding changed by the merge.
 > 4. Add the new findings to the family's entry for this round's head in `families`, which you add where the family has
 >    none, with the members the sweep found, possibly none. Add to the family's `sites` the symbols of the site table
 >    that it lacks, set the entry's `swept` to `true`, and its `root_cause` to the id of the root-cause finding of its
