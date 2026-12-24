@@ -164,7 +164,7 @@ no reading:
    `<skill dir>/scripts/round-digest.py --fetch-github <owner>/<repo>#<number>` prints it. On GitLab, write the same
    array from the discussions, as the script's header describes. Where no platform discussion could be collected, write
    `[]`. Note the time before you read them, in UTC: it is `threads_read_at` of `review.json`.
-3. Where `<previous>` exists, write the digest to `<work>/since-previous.md`, and name the file in `input.md`:
+3. Where `<previous>` exists, write the digest to `<work>/since-previous.md`:
 
    ```shell
    <skill dir>/scripts/round-digest.py --previous <previous> --notes <work>/notes.json \
@@ -326,7 +326,7 @@ performance, telemetry, simplicity, and concurrency and resource lifecycle. The 
 plan of the shards and one seam reviewer.
 
 Where the change has more than 1000 changed lines, generated and lock files not counted, run `medium` in place of `low`,
-and say so in the chat. On a change of 4700 lines, `low` found none of the three `major` findings that `high` found.
+and say so in the chat.
 
 Order the axes that run before choosing which to shard and which to group. Where `<previous>` exists, take the yield of
 each axis first, by *Plan from the earlier round* at the end of this section, and write `<work>/plan.md` once the axes
@@ -356,10 +356,8 @@ group of one axis is run with the one-axis brief and writes `<axis>.json`.
 
 ### Plan from the earlier round
 
-The earlier round of the same request shows where this change hides its defects: across earlier reviews, an axis that
-found a `major` finding in one round found one in the next round about six times as often as an axis that had found none
-(14 of 61 against 23 of 592). Write `<work>/plan.md` from `<previous>`, this round's `previous_findings`, and the
-commits since the earlier round's head:
+The earlier round of the same request shows where this change hides its defects. Write `<work>/plan.md` from
+`<previous>`, this round's `previous_findings`, and the commits since the earlier round's head:
 
 - the **yield** of each axis: the number of `major` findings of `<previous>` whose `axis` names it. A finding that names
   several axes counts for each. A finding of `axis: previous`, which the recheck carries, and a `stack` or `preexisting`

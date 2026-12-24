@@ -26,8 +26,7 @@ creates, in each version the change supports. Only where that leaves in doubt a 
 that decides the outcome, report the doubt and ask for a run of that form or for the form a job runs.
 
 **Remedies.** For every remedy, troubleshooting row, or step the change writes, list the paths its symptom or cause
-names, such as the desktop client and the mobile one, and check that its action names a step for each. A remedy written
-in answer to one report is where this is missed: the report names one path, and the remedy covers that one.
+names, such as the desktop client and the mobile one, and check that its action names a step for each.
 
 ## Severity
 
