@@ -49,8 +49,9 @@ it. If not, the question stands even where the code answers it: the reader of a 
 the user of the program never sees it. Use the code and its tests to write the repair concretely: the definition, the
 example drawn from a test, the precondition, the resulting output text.
 
-Keep at most the ten questions a maintainer or a user would most likely ask, most important first; drop a question the
-text answers on a second read.
+Of the questions that stand, keep only those for which you can say what a reader could misunderstand or be unable
+to decide. Rank them by the consequences for the reader, most serious first, and keep at most ten. Assign severity
+after this selection so that a preliminary `nit` cannot rule out a question.
 
 ## Severity
 

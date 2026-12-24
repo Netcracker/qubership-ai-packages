@@ -396,6 +396,13 @@ scope exclusions of *Read the request*, `<skill dir>` as the directory this file
 look next to `<skill dir>`, following symbolic links by name rather than by target). For a repository axis, `<axis>` is
 its `local-` name and `<skill dir>/references/axes/<axis>.md` is `<work>/local-axes/<axis>.md`. Paths are absolute.
 
+For each brief in `references/verify.md`, check the `axis` of each finding in `<work>/axes/*.json` for the verifier or
+`<work>/sweeps/*.json` for the merge, including findings in group files. For `axis: previous`, use the original axis
+where known, as in [the sweep brief](references/sweep.md#sweep-brief). If any finding lists `naive-reader` among its
+axes, replace `<naive-reader severity>` with “For `naive-reader` findings only” followed by the full text of *Severity*
+from [the naive reader axis](references/axes/naive-reader.md), copied verbatim. Name the ids of any carried findings
+from that axis in the introduction to those criteria. If no finding is from that axis, omit the placeholder line.
+
 Run one subagent per axis or per group, in two waves:
 
 1. In one message, the measurement subagent, the two shard planners where an axis is sharded, and every subagent that

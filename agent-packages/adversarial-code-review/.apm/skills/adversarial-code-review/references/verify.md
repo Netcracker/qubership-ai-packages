@@ -18,7 +18,8 @@ Give this to a fresh subagent after every axis has written its findings.
 >    check, make it a `question` that names the condition. Where the claim turns on what a specification listed under
 >    *References* defines, check it against the specification's text by *Specifications* in `finding-rules.md`.
 > 2. Drop it where `Out of scope` above covers it.
-> 3. Check the severity against the question in `finding-rules.md`, and correct it.
+> 3. Check the severity against *Severity* in `finding-rules.md` and correct it.
+>    `<naive-reader severity>`
 > 4. Check that the fix in `proposed_solution` or `suggestion` resolves the problem without a side effect the finding
 >    does not mention. Keep a supported finding even if the fix fails. If the evidence shows that adding a missing
 >    condition makes the proposed fix work, state the condition and what fails without it. Otherwise, if the fix
@@ -123,6 +124,7 @@ files:
 > 1. Check every finding of the sweeps by steps 1–7 of the verifier's brief in `verify.md` and by its rule on a finding
 >    that raises again a `previous_findings` entry, and set its `origin`, `introduced_by`, and `disposition` by
 >    `origin.md`.
+>    `<naive-reader severity>`
 > 2. Merge a sweep finding that asks for the same change as a finding of the review into that finding: it keeps its id,
 >    the higher severity, the evidence of both, any `prior_thread` and `answer`, and the axes of both. Check each entry
 >    of a `<name>-known.md` file as you check a `fact`, and drop, narrow, or widen the finding it names by it. Where you
