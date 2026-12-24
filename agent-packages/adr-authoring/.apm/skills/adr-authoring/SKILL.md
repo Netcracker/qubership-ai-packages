@@ -54,9 +54,9 @@ settles for this system. Sort each requirement before you write it as a rule:
   the rule give a wrong result while the build and existing checks still pass, number it under **Premises** in
   **Context** (`P1`, `P2`, and so on): the dependent rules, the behavior or limit, its source where known, and what
   those rules produce if it does not hold or changes. A source is a specification, vendor documentation, or a recorded
-  observation naming the version or environment it was made on. Unless the record is `Rejected`, a premise with no such
-  source gets an entry in **Open points**, keeping the record `Proposed` until verified. Any other guarantee that a rule
-  or a reason depends on is a fact in **Context**, with its source.
+  observation naming the version or environment it was made on. A premise with no such source gets an entry in **Open
+  points**, blocking `Accepted` until verified. Any other guarantee that a rule or a reason depends on is a fact in
+  **Context**, with its source.
 - **Retelling of the code**: it states what the code happens to do, so a change to the code that leaves the decision
   alone would make the record wrong. Examples are the size of the buffer that a file copy happens to use and the order
   in which a seat allocator examines free seats. It gets no rule. The rule behind it states the decision at the level it
@@ -493,7 +493,8 @@ An open point is a question the record does not settle yet. It names who decides
 which rules it affects. An open point for an unverified premise (**Guarantee of a dependency**) names the premise, who
 verifies it, and what evidence resolves it; it changes no verdict. A checker gives `Cannot tell` to a case whose outcome
 depends on which answer is chosen, and any other open point that lists no answers gives `Cannot tell` to every case of
-the rules it affects. The status stays `Proposed` until the list is empty.
+the rules it affects. A non-empty list blocks `Accepted`; a declined proposal may merge as `Rejected` with its
+unresolved points left as they are.
 
 Where the user's input leaves a value open that a rule needs, such as a count, a timeout, an error name, or a setting,
 write a visible placeholder in the rule, such as `<batch size>`, and an open point that asks for it; never invent the
