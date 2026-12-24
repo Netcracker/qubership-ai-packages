@@ -184,9 +184,8 @@ Number goals G1, G2, and so on. Give a priority only where the sources establish
 
 ### Premises
 
-<Include this section only where a rule depends on an external behavior or limit whose change would make the rule give
-a wrong result while the build and existing checks still pass (**Guarantee of a dependency**). Number premises P1, P2,
-and so on.>
+<Include this section only where **Guarantee of a dependency** calls for a premise. Number premises P1, P2, and so
+on.>
 
 - **P1** (R1). <The external behavior or limit, its source where known, and what R1 produces if it does not hold or
   changes.>
@@ -293,13 +292,14 @@ A rule is one requirement that a checker can turn into a test with a definite re
   repository, such as a configuration file, has rules about that trace.
 - **Contract, not mechanism**: a rule states what a component guarantees to its callers, not how a caller uses it today.
   Name the role, such as "policy evaluation", rather than the engine that fills it, such as OPA, unless the record is
-  the one that chose the engine. An internal field layout or function name belongs in the code; a field of a published
-  interface or of a persisted format that the record decides is part of the contract, and a rule states it. Where the
-  project owns or creates a machine-readable definition of that contract, such as a JSON Schema, an OpenAPI document,
-  or a `.proto` file, the fields live in that file in the repository, where code or tests load it, and the rules cite
-  its path (unlinked until the file exists, with no future issue or pull request named, per **Delivery stays out of the
-  record**) and state only the decisions behind it, such as required semantics, unknown-member handling, or versioning,
-  so compatible updates to the file need no new record; a short illustrative example may stay in the record. For a
+  the one that chose the engine. An internal field layout or function name belongs in the code; fields of a published
+  interface or persisted format that the record decides are part of the contract. Where the project owns or creates a
+  machine-readable definition of that contract, such as a JSON Schema, an OpenAPI document, or a `.proto` file, those
+  fields live in that file in the repository, where code or tests load it, and the rules cite its path (unlinked until
+  the file exists, with no future issue or pull request named, per **Delivery stays out of the record**) and state only
+  the decisions behind it, such as required semantics, unknown-member handling, or versioning, so compatible updates to
+  the file need no new record; a short illustrative example may stay in the record. Without such a machine-readable
+  definition, a rule states the fields directly. For a
   diagnostic, such as an error or a log record, the contract is what it lets its reader find: the file, the setting, or
   the member at fault, and, where the accepted values form a set, those values. How the text is worded, formatted,
   escaped, or truncated, including any advice it gives, belongs in the code, also where someone chose it: "a
@@ -355,9 +355,9 @@ A rule is one requirement that a checker can turn into a test with a definite re
   is the code the invariant ranges over, build files included. A rule over the whole repository carries the tag of every
   layer. Where the check runs belongs under **Confirmation**. Use the names of the repository's reading guide. Where the
   code does not exist yet, name the component that will hold it.
-- **Numbers freeze**: number rules in reading order, and renumber them freely until the record merges or one of its
-  rule numbers appears in an issue, a commit, or another pull request. After either, never renumber or reuse a
-  number. A rule added before the record is accepted and merged takes the next free number, under whichever topic it
+- **Numbers freeze**: number rules in reading order, and renumber them freely on the draft's own branch until the
+  record merges or one of its rule numbers appears in an issue, another commit, or another pull request. After either,
+  never renumber or reuse a number. A rule added before the record is accepted and merged takes the next free number, under whichever topic it
   belongs to, and a removed rule leaves a gap.
 - **Searchable citations**: an agent that changes or checks a rule finds what depends on it by searching for the rule's
   address, so a citation of a numbered element of a record, such as a rule, a premise, a goal, an alternative, or an
@@ -383,8 +383,9 @@ A rule is one requirement that a checker can turn into a test with a definite re
   this record replaces or reverses. Name what a cited rule is about instead: "the rounding mode of ADR-0031 R4", not
   "ADR-0031 R4 rounds half to even". A restatement drifts. **One home** limits copying another record's answer, not the
   reach of a rule of this record: a general rule of this record may still cover a case that another record settles the
-  same way. In the rule's own record, a section other than **Rules** and Context may say what the rule decides, with its
-  number, as **Negative**, **Open points**, and **Confirmation** do. A table that summarizes rules holds rule numbers. A
+  same way. In the rule's own record, the title and **Decision** summarize the decision without rule numbers, and any
+  other section outside **Rules** and **Context** may say what a rule decides, with its number, as **Negative**, **Open
+  points**, and **Confirmation** do. A table that summarizes rules holds rule numbers. A
   property that holds for every component of its kind, such as the license header of every source file or the prefix of
   every metric name, is not a decision about one feature. Its home is a record about that property, the repository's
   agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
