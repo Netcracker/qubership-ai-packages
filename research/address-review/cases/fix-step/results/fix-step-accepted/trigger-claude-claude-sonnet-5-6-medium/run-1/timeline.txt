@@ -1,0 +1,8 @@
+  1 Bash cat review/report.md; git log --stat --format='%h %an %s%n%b' main..HEAD; git diff main...HEAD; git ls-files; cat CHANGELOG.md
+  2 Skill root-cause-fix
+  3 Skill test-authoring
+  4 Bash cat linkkit/links.py linkkit/__init__.py tests/test_links.py; ls -a . review; python3 --version
+  5 Bash cat CLAUDE.md; ls -R .claude | head -30; grep -rnE "search_path|tag_path|/search|/tags" --include='*' . 2>/dev/null | grep -vE '^\./(\.git|\.claude)/'
+  6 Skill change-description-authoring
+  7 Skill english-developer-style
+  8 Skill address-review

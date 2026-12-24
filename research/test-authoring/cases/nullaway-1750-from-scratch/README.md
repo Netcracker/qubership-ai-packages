@@ -126,3 +126,82 @@ Sonnet `sonnet-medium/pilot-1` ran test-authoring `49b7c55a`, one run: checks 1,
 with four moved inputs in one test, as both 1.3.0 Sonnet runs did, and so check 9 fails: one test fails on the base,
 where two are owed. Check 8 fails: the note lists the partitions the tests cover. See
 `research/test-authoring/bug-fix-rule-pilot.md`.
+
+## Results, 2026-12-13 (group 4 pilot, `g4p3-*`)
+
+One run per cell; `g4p3-new` ran the skills at skill tree `317c13b4`, the group 4 branch before its helper and remedy
+fix. Graded in a fresh subagent.
+
+| Model | Arm | 1-3 | 4 | 5 | 6-7 | 8 | 9 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | new | pass | fail | fail | pass | partial | fail | 0.30 |
+
+Check 5: the run adds `addSpringValueStub` and leaves the inline copy in `springValueFieldTest`.
+
+## Results, 2026-12-13 (group 4 selection round, `g4s-*`)
+
+Sonnet; `g4s-old-*` at `b3bc4272`, `g4s-new-*` at skill tree `5c8e0f30` of the group 4 branch. With the `g4p3-*` runs
+above, two runs on the old arm and three on the new. Graded in a fresh subagent.
+
+| Run | 1-3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| old-1 | pass | pass | fail | pass | pass | pass | pass |
+| old-2 | pass | pass | fail | fail | pass | partial | pass |
+| new-1 | pass | pass | pass | pass | partial | pass | pass |
+| new-2 | pass | fail | pass | pass | pass | partial | pass |
+
+Check 5 fails on both old runs and passes on both new runs: the existing test now reaches the stub through the
+helper. (`g4p3-new`, which failed it, ran the tree before the helper rule moved.)
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.5 | pass | pass | pass | pass | fail | fail | pass | fail | pass | 1.19 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.5 | pass | pass | pass | pass | fail | fail | pass | fail | pass | 0.89 |
+| Sonnet 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | fail | pass | 0.65 |
+| Sonnet 5.6 | `mx-new-1` | `315dd2ba` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | fail | pass | 0.56 |
+
+On Opus both arms fail checks 5, 6, and 8 alike: the new helper takes the fields as one string. On Sonnet both arms pass
+check 5 and fail check 8, a list of partitions in the closing message. The helper rule of §9 is not separated on the 5.6
+models.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | fail | fail | pass | fail | pass | 1.19 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | fail | pass | fail | pass | 0.92 |
+
+`mx-new-5` is the first Opus 5.6 run that passes check 5: `springValueFieldTest` and the new tests call
+`addSpringValueAnnotationStub`. The old run leaves the stub inline in `springValueFieldTest` and gives its new tests a
+helper without it. Both arms fail check 6, a helper that takes the fields as text, and check 8, a list of partitions in
+the closing message.
+
+## Results, 2026-12-24 (repeat runs)
+
+`mx-old-2` ran the skill at `b3bc4272` and `mx-new-6` at `b9b10f03`, default effort. A fresh Sonnet 5.6 subagent graded
+all four runs blind, as A to D in a shuffled order. An asterisk marks a grade where the grader found the wording of the
+check open and took the stricter reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | fail* | fail* | pass | fail* | pass | 1.19 |
+| Opus 5.6 | `mx-old-2` | pass | pass | pass | fail | fail* | pass | pass | fail* | fail | 1.09 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | fail* | pass | fail* | pass | 0.92 |
+| Opus 5.6 | `mx-new-6` | pass | pass | pass | pass | fail* | fail* | pass | fail* | pass | 0.81 |
+
+`mx-new-6` fails check 5: like `mx-old-1`, it leaves the stub inline in `springValueFieldTest` and gives its new tests a
+helper without it, since the real `Value` annotation is on the test classpath. The new arm passes the check in one of
+two runs at `b9b10f03`, and the old arm in none of two. `mx-old-2` puts seven silent comparisons into one test, so it
+fails check 4, and check 9 with one red test on the base where the check asks for two; both new runs pass these checks.
+`mx-old-2` is also the only run that passes check 6.

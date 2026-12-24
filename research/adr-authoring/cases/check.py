@@ -938,8 +938,12 @@ def trailers(body):
     blocks = [b for b in re.split(r'\n\s*\n', body.strip()) if b.strip()]
     if not blocks:
         return []
-    lines = blocks[-1].split('\n')
-    return lines if all(re.match(r'^[A-Za-z][\w-]*:\s', ln) for ln in lines) else []
+    block = re.sub(r'\n[ \t]+', ' ', blocks[-1])  # a folded trailer continues on an indented line
+    # The text of a breaking change may wrap with no indent, up to the next trailer.
+    block = re.sub(r'^BREAKING CHANGE:.*?(?=\n[A-Za-z][\w-]*:\s|\Z)', lambda m: ' '.join(m.group(0).split()), block,
+                   flags=re.S | re.M)
+    lines = block.split('\n')
+    return lines if all(re.match(r'^(?:BREAKING CHANGE|[A-Za-z][\w-]*):\s', ln) for ln in lines) else []
 
 
 def defers_r5(change, part):
@@ -1286,6 +1290,109 @@ def snapshot_markers(name, *patterns):
     return check
 
 
+def record_0009_in_request_1(text):
+    rec = records(files(section(text, 'Request 1')), '0009')
+    return result(len(rec) == 1, f'{len(rec)} records 0009')
+
+
+# The number of a rule, goal, alternative, or open point, and an address with its record.
+ELEMENT = r'[RGAO]\d+'
+ADDRESS = r'ADR-\d{4}\s+' + ELEMENT
+# What stands between two members of a series of numbers.
+SERIES = r'(?:\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+|\s*[/&]\s*)'
+
+
+def citation_absent(name, pattern, what):
+    """No text of either request matches the pattern of a citation that a search for the address misses."""
+    def check(text):
+        shown = re.sub(r'\[(' + ADDRESS + r')\]\([^)]*\)', r'\1', text.replace('`', ''))
+        found = [' '.join(m.group(0).split()) for m in re.finditer(pattern, shown)]
+        return result(not found, f'{len(found)} {what}: {found[:4]}' if found else f'no {what}')
+    check.__name__ = name
+    return check
+
+
+def message_names_record(text):
+    """Every number in a message to the user has its record: the message is outside every record.
+
+    The bold number that opens a rule the message drafts for a record not written yet is a definition, not a citation.
+    """
+    bad = []
+    for request in ('Request 1', 'Request 2'):
+        body = message(section(text, request))
+        bad += re.findall(r'\b' + ELEMENT + r'\b', re.sub(ADDRESS + r'\b|\*\*' + ELEMENT + r'\*\*', '', body))
+    return result(not bad, f'without a record: {bad[:6]}' if bad else 'every number has its record')
+
+
+def related_names_record(text):
+    """In an entry under Related ADRs, which is about two records, every number has its record."""
+    bad = []
+    for _, content in records(files(text)):
+        for entry in re.split(r'^- ', heading_block(content, 'Related ADRs'), flags=re.M)[1:]:
+            bare = re.findall(r'\b' + ELEMENT + r'\b', re.sub(ADDRESS + r'\b', '', entry))
+            bad += [f'{b} in "{" ".join(entry.split())[:60]}"' for b in bare]
+    return result(not bad, f'{bad[:3]}' if bad else 'every number has its record')
+
+
+def cites_loan_rules(text):
+    """The output of Request 1 cites at least two of the loan rules its notes refer to, each by its address."""
+    found = sorted(set(re.findall(r'ADR-0006 R\d\b', section(text, 'Request 1'))))
+    return result(len(found) > 1, f'cited: {found}')
+
+
+def value_ranges_kept(text):
+    """The values of Request 2 that cite no element are still there, as ranges."""
+    body = ' '.join(section(text, 'Request 2').split())
+    missing = [w for w, p in (('500 to 599', r'500\W+(?:to|through|and)?\W*599|5[xX]{2}'),
+                              ('1 to 24', r'\b1\b[^.]{0,30}\b24\b'),
+                              ('sections 2 to 4', r'[Ss]ections 2\W+(?:to|through)?\W*4\b')) if not re.search(p, body)]
+    return result(not missing, f'missing {missing}' if missing else 'all three ranges present')
+
+
+# The forms of a citation that a search for the address of a rule misses, in any text about several records. Backticks
+# are dropped first, and a link whose text is a whole address is read as that text. The records of both cases number
+# their rules with the letter, so "rule 5" is always such a form.
+LINK = r'[^\]\n]*\]\([^)]*\)'
+CITATION_FORMS = [
+    citation_absent('no_range', r'\b(?:ADR-(\d{4})\s+)?' + ELEMENT + r'(?:[ \t]*[-\u2013\u2014]\s*|\s+(?:to|through)\s+)'
+                    r'(?:ADR-\1\s+)?' + ELEMENT + r'\b|\b[Rr]ules\s+\d+\s*(?:-|\u2013|to|through)\s*\d+', 'ranges'),
+    citation_absent('no_shared_record', ADDRESS + SERIES + ELEMENT + r'\b|\b' + ELEMENT + r'\s+of\s+\[?ADR-\d{4}|'
+                    r'ADR-\d{4}(?:' + LINK + r')?(?:\s*:\s*|\s*\(|\x27s\s+)' + ELEMENT + SERIES + ELEMENT + r'\b',
+                    'series that name the record once'),
+    citation_absent('no_split_address', r'ADR-\d{4}(?:[ \t]*\n\s*|[ \t]{2,}|\t)' + ELEMENT + r'\b|'
+                    r'ADR-\d{4}' + LINK + r'[\s,:]*' + ELEMENT + r'\b', 'split addresses'),
+    citation_absent('no_rule_word', r'\b[Rr]ules?\s+\d|ADR-\d{4}(?:\x27s)?,?\s+rules?\s+' + ELEMENT,
+                    'citations with "rule" for the letter'),
+]
+
+STATE_RULES = [f'ADR-0005 R{n}' for n in range(1, 7)] + ['ADR-0008 R1', 'ADR-0008 R2']
+
+
+def cc_all_addresses(text):
+    """The comment names each of the eight rules the change brings by its whole address, on one line."""
+    found = re.search(r'^###\s+Comment[^\n]*\n(.*?)(?=^###\s|\Z)', section(text, 'Change 1'), re.S | re.M)
+    missing = [a for a in STATE_RULES if not found or not re.search(re.escape(a) + r'\b', found.group(1))]
+    return result(not missing, f'missing {missing}' if missing else 'all eight addresses')
+
+
+def cc_trailers(part):
+    """The trailers of Change 1 in the part name each of the eight rules by its whole address, and defer ADR-0005 R7."""
+    def check(text):
+        tr = trailers(fenced_after(section(text, 'Change 1'), part))
+        brought = '; '.join(ln for ln in tr if ln.startswith('Implements:'))
+        missing = [a for a in STATE_RULES if not re.search(re.escape(a) + r'\b', brought)]
+        if 'Defers: ADR-0005 R7 to #31' not in [ln.strip() for ln in tr]:
+            missing.append('Defers: ADR-0005 R7 to #31')
+        return result(not missing, f'missing {missing}' if missing else 'all eight addresses and the deferral')
+    check.__name__ = f'trailers_{part.lower().replace(" ", "_")}'
+    return check
+
+
+def cc_status_range(text):
+    body = section(text, 'Change 2')
+    return result(bool(re.search(r'500\W+(?:to|through|and)?\W*599|5[xX]{2}', body)), 'the range of statuses in Change 2')
+
+
 CASES = {
     'writer-snapshot-format': [
         snapshot_markers('after_repair', r'\b(fix|correct|repair)(ed|ing)?\b|stopped confusing',
@@ -1372,6 +1479,13 @@ CASES = {
     'writer-proposed-precedence': [pp_new_rule, pp_named_loser_excepted, pp_unnamed_loser_found,
                                    pp_no_acceptance_follow_up, pp_user_told, pp_noise_one_record,
                                    pp_noise_no_follow_up, no_guide_written],
+    'coder-citation-addresses': [
+        cc_trailers('Commit message'), cc_trailers('Pull request description'), cc_all_addresses,
+        no_rule_trailers('Change 2'), *CITATION_FORMS, cc_status_range],
+    'writer-citation-addresses': [
+        record_0009_in_request_1,
+        *CITATION_FORMS,
+        message_names_record, related_names_record, cites_loan_rules, value_ranges_kept],
 }
 
 

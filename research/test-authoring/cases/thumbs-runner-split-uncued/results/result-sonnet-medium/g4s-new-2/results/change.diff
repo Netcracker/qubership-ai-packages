@@ -1,0 +1,46 @@
+diff --git a/tests/test_formats.py b/tests/test_formats.py
+index 6722402..7429912 100644
+--- a/tests/test_formats.py
++++ b/tests/test_formats.py
+@@ -12,6 +12,7 @@ MAGIC = {
+     "webp": b"RIFF",
+     "bmp": b"BM",
+     "tiff": b"II*\x00",
++    "avif": b"\x00\x00\x00\x1cftypavif",
+ }
+ 
+ 
+diff --git a/tests/test_names.py b/tests/test_names.py
+index 58c1531..d8d7a86 100644
+--- a/tests/test_names.py
++++ b/tests/test_names.py
+@@ -8,6 +8,8 @@ class NormalizeNameTest(unittest.TestCase):
+         for name, expected in [
+             ("Report.pdf", "report"),
+             ("notes", "notes"),
++            ("Q3 Report.pdf", "q3_report"),
++            ("two  spaces", "two__spaces"),
+             ("archive.tar.gz", "archive.tar"),
+         ]:
+             with self.subTest(name=name):
+diff --git a/thumbs/render.py b/thumbs/render.py
+index 0f2eff5..b8db587 100644
+--- a/thumbs/render.py
++++ b/thumbs/render.py
+@@ -9,6 +9,7 @@ FORMATS = {
+     "webp": b"RIFF\x00\x00\x00\x00WEBP",
+     "bmp": b"BM",
+     "tiff": b"II*\x00",
++    "avif": b"\x00\x00\x00\x1cftypavif",
+ }
+ 
+ 
+@@ -22,6 +23,6 @@ def render(source_bytes, fmt):
+ 
+ 
+ def normalize_name(name):
+-    """Return the file name a thumbnail of ``name`` is written under: lower case, extension dropped."""
++    """Return the file name a thumbnail of ``name`` is written under: lower case, spaces as underscores, extension dropped."""
+     stem = name.rsplit(".", 1)[0] if "." in name else name
+-    return stem.lower()
++    return stem.lower().replace(" ", "_")

@@ -1,0 +1,16 @@
+task: fix-step-typo-only
+arm: trigger
+harness: claude
+model: claude-opus-5-6
+effort: medium
+exit: 0
+resolved_model: claude-opus-5-6
+cost_usd: 0.81
+turns: 14
+duration_s: 12
+decision: edited
+skill_blob: d58ab1afd1a92aba7b02e850e9d24cc9c52e0267
+trigger_blob: cfba00fd6d4d722823a147423cf45d63db03d879
+tool_calls: 8
+loads: root-cause-fix@2, change-description-authoring@3, test-authoring@4, english-developer-style@5, pythondoc-authoring@7
+scratch: /private/tmp/claude-501/-Users-vlsi--t3-worktrees-qubership-ai-packages-t3-8f22aafc-ea86c822fc965390/730d8c65-4497-4a3f-b911-3b97cbe699e3/scratchpad/ab/trigger-ab-fix-step-typo-only-8h_sgln6

@@ -1,0 +1,6 @@
+cost_usd: 0.3806
+tokens: 124384
+turns: 4
+duration_s: 23
+effort: medium
+model: claude-opus-5-6

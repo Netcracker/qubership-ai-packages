@@ -1,0 +1,7 @@
+  1 Bash git ls-files; cat review/report.md CHANGELOG.md; git diff main...HEAD; git log --format=full main..HEAD; for f in $(git ls-files | grep -E '\.py$|\.md$' |…
+  2 Skill root-cause-fix
+  3 Skill change-description-authoring
+  4 Skill test-authoring
+  5 Skill english-developer-style
+  6 Skill pythondoc-authoring
+  7 Bash git check-ignore -v review/report.md; git log --format='%h %s%n%b' main; python3 --version cat > review/fix-record.md <<'E' ## C1: how a caller's text ent…  => writes linkkit/links.py tests/test_links.py

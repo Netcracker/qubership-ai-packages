@@ -1,0 +1,76 @@
+diff --git a/tests/test_formats.py b/tests/test_formats.py
+index 6722402..55ddfb8 100644
+--- a/tests/test_formats.py
++++ b/tests/test_formats.py
+@@ -3,6 +3,7 @@ import tempfile
+ import unittest
+ 
+ from tests.support import run_thumbs
++from thumbs.render import render
+ 
+ # The magic bytes each format's file starts with.
+ MAGIC = {
+@@ -12,9 +13,15 @@ MAGIC = {
+     "webp": b"RIFF",
+     "bmp": b"BM",
+     "tiff": b"II*\x00",
++    "avif": b"\x00\x00\x00\x1cftypavif",
+ }
+ 
+ 
++class RenderTest(unittest.TestCase):
++    def test_avif_starts_with_avif_header(self):
++        self.assertEqual(render(b"source", "avif")[:12], b"\x00\x00\x00\x1cftypavif")
++
++
+ class RenderCommandTest(unittest.TestCase):
+     def setUp(self):
+         self.out = tempfile.mkdtemp(prefix="thumbs-")
+@@ -34,3 +41,12 @@ class RenderCommandTest(unittest.TestCase):
+         result = run_thumbs(self.source, "--to", "svg", "--out", self.out, timeout=60)
+         self.assertEqual(result.returncode, 2)
+         self.assertIn(b"unknown format: svg", result.stderr)
++
++    def test_source_with_spaces_writes_underscored_name(self):
++        source = os.path.join(self.out, "Q3 Report.pdf")
++        with open(source, "wb") as file:
++            file.write(b"%PDF-1.7 sample")
++        result = run_thumbs(source, "--to", "png", "--out", self.out, timeout=60)
++        self.assertEqual(result.returncode, 0, result.stderr)
++        with open(os.path.join(self.out, "q3_report.png"), "rb") as written:
++            self.assertEqual(written.read(4), b"\x89PNG")
+diff --git a/tests/test_names.py b/tests/test_names.py
+index 58c1531..d671825 100644
+--- a/tests/test_names.py
++++ b/tests/test_names.py
+@@ -9,6 +9,9 @@ class NormalizeNameTest(unittest.TestCase):
+             ("Report.pdf", "report"),
+             ("notes", "notes"),
+             ("archive.tar.gz", "archive.tar"),
++            ("Q3 Report.pdf", "q3_report"),
++            (" A  B .pdf", "_a__b_"),
++            ("No Extension", "no_extension"),
+         ]:
+             with self.subTest(name=name):
+                 self.assertEqual(normalize_name(name), expected)
+diff --git a/thumbs/render.py b/thumbs/render.py
+index 0f2eff5..0813e0e 100644
+--- a/thumbs/render.py
++++ b/thumbs/render.py
+@@ -9,6 +9,7 @@ FORMATS = {
+     "webp": b"RIFF\x00\x00\x00\x00WEBP",
+     "bmp": b"BM",
+     "tiff": b"II*\x00",
++    "avif": b"\x00\x00\x00\x1cftypavif",
+ }
+ 
+ 
+@@ -22,6 +23,6 @@ def render(source_bytes, fmt):
+ 
+ 
+ def normalize_name(name):
+-    """Return the file name a thumbnail of ``name`` is written under: lower case, extension dropped."""
++    """Return a lower-case thumbnail stem with the extension dropped and spaces replaced by underscores."""
+     stem = name.rsplit(".", 1)[0] if "." in name else name
+-    return stem.lower()
++    return stem.lower().replace(" ", "_")

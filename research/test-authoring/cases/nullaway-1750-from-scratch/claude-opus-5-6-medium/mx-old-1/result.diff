@@ -1,0 +1,104 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..70d0883 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1888,6 +1888,99 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void springValueSpelTestingNotEqualToNullIsReportedOnlyForANullResult() {
++    checkSpringValueFields(
++        """
++        @Value("#{someBean != null ? someBean.value : 'default'}")
++        String initialized;
++        @Value("#{someBean != null ? null : 'default'}")
++        // BUG: Diagnostic contains: @NonNull field 'uninitialized' not initialized
++        String uninitialized;
++        """);
++  }
++
++  @Test
++  public void springValueSpelTestingEqualToNullIsReportedOnlyForANullResult() {
++    checkSpringValueFields(
++        """
++        @Value("#{someBean == null ? 'default' : someBean.value}")
++        String initialized;
++        @Value("#{someBean == null ? 'default' : null}")
++        // BUG: Diagnostic contains: @NonNull field 'uninitialized' not initialized
++        String uninitialized;
++        """);
++  }
++
++  @Test
++  public void springValueSpelTestingNullNotEqualToIsReportedOnlyForANullResult() {
++    checkSpringValueFields(
++        """
++        @Value("#{null != someBean ? someBean.value : 'default'}")
++        String initialized;
++        @Value("#{null != someBean ? null : 'default'}")
++        // BUG: Diagnostic contains: @NonNull field 'uninitialized' not initialized
++        String uninitialized;
++        """);
++  }
++
++  @Test
++  public void springValueSpelTestingNullEqualToIsReportedOnlyForANullResult() {
++    checkSpringValueFields(
++        """
++        @Value("#{null == someBean ? 'default' : someBean.value}")
++        String initialized;
++        @Value("#{null == someBean ? 'default' : null}")
++        // BUG: Diagnostic contains: @NonNull field 'uninitialized' not initialized
++        String uninitialized;
++        """);
++  }
++
++  @Test
++  public void springValueSpelTestingNullWithoutSpacesIsReportedOnlyForANullResult() {
++    checkSpringValueFields(
++        """
++        @Value("#{someBean!=null?someBean.value:'default'}")
++        String initialized;
++        @Value("#{someBean!=null?null:'default'}")
++        // BUG: Diagnostic contains: @NonNull field 'uninitialized' not initialized
++        String uninitialized;
++        """);
++  }
++
++  @Test
++  public void springValueSpelTestingNullTwiceIsReportedOnlyForANullResult() {
++    checkSpringValueFields(
++        """
++        @Value("#{someBean != null && someBean.value != null ? someBean.value : 'default'}")
++        String initialized;
++        @Value("#{someBean != null && someBean.value != null ? null : 'default'}")
++        // BUG: Diagnostic contains: @NonNull field 'uninitialized' not initialized
++        String uninitialized;
++        """);
++  }
++
++  /**
++   * Compiles a class that declares the given fields, with Spring's {@code @Value} imported, and
++   * checks the diagnostics against the markers among the fields.
++   *
++   * @param fields the field declarations, with their {@code // BUG: Diagnostic contains:} markers
++   */
++  private void checkSpringValueFields(String fields) {
++    defaultCompilationHelper
++        .addSourceLines(
++            "Test.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Test {
++            %s
++            }
++            """
++                .formatted(fields))
++        .doTest();
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

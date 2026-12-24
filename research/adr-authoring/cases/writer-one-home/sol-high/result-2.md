@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0007-classify-m2m-tokens-and-restrict-tenant-access.md
+### File: docs/adr/0007-m2m-tenant-access.md
 
 ````markdown
-# Use M2M token classification to control tenant access
+# Permit cross-tenant access for M2M tokens
 
 ## Status
 
@@ -11,88 +11,102 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0003](./0003-TBD.md)
-- [ADR-0004](./0004-TBD.md)
-- [example/platform ADR-0012](https://github.com/example/platform/blob/HEAD/TBD)
+- [ADR-0003](<ADR-0003-relative-path>)
+- [ADR-0004](<ADR-0004-relative-path>)
+- [example/platform ADR-0012](<platform-ADR-0012-URL>)
 
 ## Context
 
-Token Gate verifies request tokens before policy evaluation. Keycloak and Kubernetes issue tokens with
-different claims. The service needs to identify callers that require access across tenant boundaries.
+Token-gate verifies tokens issued by Keycloak and the Kubernetes API server.
+Services need to operate across tenant boundaries while other callers require
+tenant isolation.
 
 ### Goals
 
-- **G1**. Preserve tenant isolation.
-- **G2**. Support machine-to-machine requests across tenants.
+- **G1**. Support services that operate across tenants.
+- **G2**. Preserve tenant isolation for callers without M2M privileges.
 
 ## Decision
 
-We will classify verified tokens as M2M tokens based on their type and use that classification to determine
-which tenants the caller may access.
+We will classify verified tokens as M2M according to their type and claims,
+and use that classification to control access across tenant boundaries.
+
+The architect, @example-architect, made this decision.
 
 ### Terms
 
-- **Realm token**: a token signed by Keycloak for a realm.
-- **Service account token**: a token signed by the Kubernetes API server for a service account.
-- **M2M token**: a token classified according to R1.
+- **Realm token**: a token that Keycloak signs for a realm.
+- **Service account token**: a token that the Kubernetes API server signs for
+  a service account.
+- **M2M token**: a token that meets R1.
+- **Requested tenant**: the tenant that the request names.
 
 ### Rules
 
-#### Token classification
+#### M2M classification
 
-- **R1** (`verify`). The verifier classifies a successfully verified token in `Authorization` as an M2M token
-  if and only if either of the following conditions holds:
+- **R1** (`verify`). The verifier classifies a token in `Authorization` as an
+  M2M token if and only if the token passes verification and meets either of
+  the following conditions.
+
   - The token is a realm token whose `realm_access.roles` contains `ROLE_M2M`.
   - The token is a service account token.
 
 #### Tenant access
 
-- **R2** (`verify`, `server`). For every tenant named by a request with a successfully verified token in
-  `Authorization`, the tenant check passes if the token is an M2M token or its `tenant-id` claim identifies
-  the requested tenant. The server rejects a request that fails the tenant check with HTTP 403 and
-  `CALLER_TENANT_MISMATCH`.
+- **R2** (`verify`, `server`). For a request with a verified token in
+  `Authorization`, the tenant check permits access to the requested tenant
+  according to the token's classification.
+
+  - For an M2M token, the tenant check permits any requested tenant.
+  - For any other verified token, the tenant check permits only a requested
+    tenant that matches its `tenant-id` claim. If the requested tenant has no
+    matching claim, the server rejects the request with HTTP 403 and
+    `CALLER_TENANT_MISMATCH`.
 
 ### Justification
 
-The realm role criterion in R1 lets Keycloak express M2M status. The classification of service account
-tokens in R1 relies on the subject check of ADR-0004 R3, the namespace restriction of ADR-0004 R5, and the
-audience of service account tokens requested under example/platform ADR-0012 R3.
+Realm tokens carry the role that identifies M2M callers (R1). Classifying
+verified service account tokens as M2M relies on the subject check in
+ADR-0004 R3, the namespace check in ADR-0004 R5, and the audience contract for
+tokens requested by platform services in example/platform ADR-0012 R3.
 
-Successful verification is a prerequisite for R1. The provider configuration of ADR-0004 R1 and the
-issuer check of ADR-0003 R4 determine the eligibility of service account tokens in `legacy` mode.
+In `legacy` mode, verification before M2M classification (R1) relies on the
+provider configuration in ADR-0004 R1 and unknown-issuer handling in
+ADR-0003 R4.
 
-R2 supports cross-tenant machine-to-machine requests (G2) while preserving tenant isolation for other
-callers (G1).
+The tenant check lets M2M callers operate across tenants (G1) and confines
+other callers to their own tenant (G2).
 
 ### Alternatives considered
 
-The following alternative is inferred from the decision.
-
-- **A1. Apply the `tenant-id` restriction to every token.** This would prevent M2M callers from selecting
-  tenants independently of their own `tenant-id` claim (R2, G2).
+- **A1. Require a matching `tenant-id` claim for every verified token.**
+  R2 excludes this design because it would prevent M2M callers from
+  operating across tenants (G1).
 
 ## Consequences
 
 Negative:
 
-- Incorrectly granting an identity M2M status increases the scope of the security impact because that
-  identity can pass the tenant check for any tenant (R2).
+- A compromised M2M credential can pass the tenant check for every
+  requested tenant (R2). The decision accepts this risk to support
+  cross-tenant service operations (G1).
 ````
 
 ### Message to the user
 
-ADR-0007 captures @example-architect's decision on M2M classification and tenant access.
+ADR-0007 records the M2M classification and tenant access decision.
 
-The rejection of service account tokens in `legacy` mode with `TOKEN_ISSUER_UNKNOWN` follows from ADR-0003 R4 and ADR-0004 R1.
+The `TOKEN_ISSUER_UNKNOWN` outcome for service account tokens in `legacy` mode already follows from ADR-0004 R1 and ADR-0003 R4.
 
-The record is Proposed pending team sign-off. The `TBD` link components require the existing ADR filenames.
+The record is `Proposed` pending team sign-off. The related ADR link destinations need the actual filenames and platform record URL.
 
 ## Request 2
 
-### File: docs/adr/0007-reject-tokens-that-fail-verification.md
+### File: docs/adr/0007-verification-failure-responses.md
 
 ````markdown
-# Reject requests whose tokens fail verification before policy evaluation
+# Reject requests that fail token verification before policy evaluation
 
 ## Status
 
@@ -100,51 +114,62 @@ Proposed
 
 ### Related ADRs
 
-- [ADR-0005](./0005-TBD.md)
+- [ADR-0005](<ADR-0005-relative-path>)
 
 ## Context
 
-Token Gate verifies request tokens before policy evaluation. Clients need to distinguish an unsuccessful
-verification from a temporary lack of verification keys.
+Token verification can fail because of the supplied token or the
+unavailability of verification keys. Clients need to distinguish failures
+for which a retry may succeed.
 
 ### Goals
 
-- **G1**. Let clients retry requests when verification keys are unavailable.
+- **G1**. Prevent policy evaluation of requests whose tokens fail verification.
+- **G2**. Allow clients to retry when verification keys are unavailable.
 
 ## Decision
 
-We will return a response based on the verification failure before the request reaches policy evaluation.
+We will terminate requests that fail token verification before policy
+evaluation and return a response based on the verification failure code.
+
+The architect, @example-architect, made this decision.
 
 ### Rules
 
-#### Verification failures
+#### Verification failure responses
 
-- **R1** (`server`). The server terminates processing of every request whose token in `Authorization`
-  fails verification before policy evaluation. The server returns HTTP 401 with the error code of the
-  failed check, except for `TOKEN_KEYS_UNAVAILABLE`, for which it returns the response specified by
-  ADR-0005 R2.
+- **R1** (`server`). When verification of a token in `Authorization` fails,
+  the server terminates the request before policy evaluation. The server
+  determines the response from the verification failure code.
+
+  - For `TOKEN_KEYS_UNAVAILABLE`, the server returns the response specified
+    by ADR-0005 R2.
+  - For every other verification failure code, the server returns HTTP 401
+    with the code of the check that failed.
 
 ### Justification
 
-Reporting the error code of the failed check lets clients distinguish verification failures (R1).
-The exception in R1 uses the response for unavailable keys in ADR-0005 R2 to support retries (G1).
+Terminating the request on verification failure ensures that policy
+evaluation receives requests whose tokens have passed verification (R1, G1).
+
+The response for unavailable keys follows the retry contract in ADR-0005 R2,
+so clients can retry a request once keys become available (G2).
 
 ### Alternatives considered
 
-The following alternative is inferred from the decision.
-
-- **A1. Return HTTP 401 for every verification failure.** Clients would lose the retry information
-  provided by the response for unavailable keys (R1, G1).
+- **A1. Return HTTP 401 for every verification failure.** R1 excludes this
+  design to preserve the retry contract in ADR-0005 R2 (G2).
 
 ## Consequences
 
 Negative:
 
-- A change to a verification error code can require changes in clients that match that code (R1).
+- Verification failure codes form part of the HTTP response contract (R1).
+  Changing a code may require changes in clients that consume it.
 ````
 
 ### Message to the user
 
-ADR-0007 captures @example-architect's decision on handling verification failures. Its exception for unavailable keys references the existing response contract in ADR-0005 R2.
+ADR-0007 records the general verification failure response and explicitly gives precedence to ADR-0005 R2 for unavailable keys. The existing issuer and subject verification rules are consistent with this decision.
 
-The record is Proposed pending team sign-off. The `TBD` link component requires the existing ADR filename.
+The record is `Proposed` pending team sign-off. The link to ADR-0005 needs its actual filename.

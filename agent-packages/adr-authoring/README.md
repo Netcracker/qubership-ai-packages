@@ -13,7 +13,9 @@ gets no rule, and a bound that a data type of the system imposes, which no
 record decides and no contract promises, goes into a schema or a page of
 limits that a rule cites. Where a decision record sets the
 guarantee, a new record cites that record's rule by its number and by what it
-is about. A rule states what a
+is about. Outside the record that defines a rule, each citation spells out the
+whole address, `ADR-0091 R7`, with no ranges such as `R7 to R9`, so that a
+search for the rule finds every place that cites it. A rule states what a
 diagnostic lets its reader find, not how its text is rendered; a property of
 every component of a kind lives once, not in each feature's record; and a rule
 for an improbable misconfiguration is written only where the failure would

@@ -1,0 +1,21 @@
+on the fix (build.sh exited with 0):
+  2 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  2 test files ran, 2 failed
+    test/scripts/test-chart-files.sh (exit 1)
+      ok: users are merged in the order of their file names when find prints them ascending
+      FAIL: users are merged in the order of their file names when find prints them descending: got parity-reader<null> parity-seller<parity-seller@example.test> parity-buyer<parity-buyer@example.test>; want parity-reader<null> parity-buyer<parity-buyer@example.test> parity-seller<parity-seller@example.test>
+      FAIL: a user file with a space in its name is merged: got jq: error: Could not open file users/key: No such file or directory
+      jq: error: Could not open file user.json: No such file or directory; want parity-reader<null> parity-key-user<parity-key-user@example.test>
+      ok: the realm keeps its own users when there is no user file
+      
+      chart files checks: 2 failure(s)
+    test/scripts/test-make-targets.sh (exit 1)
+          want: status 0: local/authz-parity-suite:stand=Always local/pip-stub:stand=Always
+          the target printed:
+      ok: E2E_HELM_ARGS sets the images of the charts e2e-install installs
+      ok: TEST_STAND_HELM_ARGS leaves the images of the charts e2e-install installs alone
+      ok: E2E_HELM_ARGS sets the images of the charts parity-install installs
+      ok: TEST_STAND_HELM_ARGS leaves the images of the charts parity-install installs alone
+      
+      make target checks: 5 of 15 passed

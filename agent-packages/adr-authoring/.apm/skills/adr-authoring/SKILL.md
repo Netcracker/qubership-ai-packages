@@ -103,11 +103,11 @@ recording.
 - **Superseding a whole record**: when the new record is accepted, set the old record's status to `Superseded`, and
   name the reason in the new record's **Consequences**.
 - **Superseding part of a record**: the old record stays `Accepted`. Under **Related ADRs**, the new record names each
-  statement of the old record that it replaces, by rule number, or by section and a short quote where the old record
-  has no numbers, and each requirement it adds, by its own rule number. When the new record is accepted, the old record
-  gains a line under **Related ADRs** that names the same. A `Proposed` record on this branch is not superseded in part:
-  a rule of it that loses gets its exception as **Precedence** says, and the new record names nothing of it as replaced
-  or added.
+  statement of the old record that it replaces, by rule number, or by section and a short quote where the old record has
+  no numbers, and each requirement it adds, by its own rule number. Each rule there takes its whole address, the rules
+  of the new record included (**Searchable citations**). When the new record is accepted, the old record gains a line
+  under **Related ADRs** that names the same. A `Proposed` record on this branch is not superseded in part: a rule of it
+  that loses gets its exception as **Precedence** says, and the new record names nothing of it as replaced or added.
 
 ## Template
 
@@ -310,10 +310,26 @@ A rule is one requirement that a checker can turn into a test with a definite re
 - **Numbers freeze**: number rules in reading order, and renumber them freely until the record merges or one of its
   rule numbers appears in an issue, a commit, or another pull request. After either, never renumber or reuse a
   number. A rule added before the record is accepted and merged takes the next free number, under whichever topic it
-  belongs to, and a removed rule leaves a gap. Outside its record, always cite a rule with its record, as `ADR-0091 R7`,
-  and a rule of a record in another repository as `owner/repo ADR-NNNN Rn`. Every record the text cites appears under
-  **Related ADRs**, except a retired number that Context maps to its replacement (**Record numbers**), which has no
-  file to link.
+  belongs to, and a removed rule leaves a gap. Every record the text cites appears under **Related ADRs**, except a
+  retired number that Context maps to its replacement (**Record numbers**), which has no file to link.
+- **Searchable citations**: an agent that changes or checks a rule finds what depends on it by searching for the rule's
+  address, so a citation of a numbered element of a record, such as a rule, a goal, an alternative, or an open point,
+  holds its whole address on one line:
+  - The address is the record and the number, `ADR-0091 R7`, or `owner/repo ADR-NNNN Rn` for a record in another
+    repository. Spell the record as the reading guide of its repository does or, without one, as most citations among
+    that repository's records do; where there are none, as `ADR-` and the number in its filename: a search for
+    `ADR-0091 R7` does not find `ADR-91 R7`. The number alone, `R7`, is enough only inside the record that defines it,
+    and not under its **Related ADRs**, where an entry is about two records: "ADR-0104 R3 replaces ADR-0091 R7".
+  - Each element of a series gets its own address: `ADR-0091 R7, ADR-0091 R8, and ADR-0091 R9`, and `R7, R8, and R9`
+    inside the record. Neither a range, `R7 to R9`, nor a record named once for several numbers, `ADR-0091 R7, R8`,
+    contains the addresses that a search looks for. In a series that mixes records, a rule of the record itself gets its
+    address too. Where the text is about a whole record, cite the record alone.
+  - Only a space stands between the record and the number: where the citation is a link, its text is the whole address,
+    `[ADR-0091 R7](<path>)`, and a line of wrapped text breaks before the address, not inside it.
+
+  The same form holds for a citation in any other text you write: a code comment, a description, a report, and your
+  message to the user, even about the record you have just written. A range of anything but the elements of a record,
+  such as ports 8000 to 8100, stays a range.
 - **One home**: a requirement is stated once, in one rule. Everywhere else, cite it by number (by section and a short
   quote where the record has no numbers). Where you cite a rule of another record, in any section, name what the rule is
   about, not what it decides: "the rounding mode of ADR-0031 R4", not "ADR-0031 R4 rounds half to even". A restatement
@@ -442,7 +458,7 @@ that a binding record governs declares delivery itself. Two trailers at the end 
 request description name the rules it brings and, under `Defers`, the change that will bring each rule it leaves out:
 
 ```text
-Implements: ADR-0092 R6, R8; ADR-0091 R54
+Implements: ADR-0092 R6; ADR-0092 R8; ADR-0091 R54
 Defers: ADR-0091 R38 to #208; ADR-0095 R2 to #215
 ```
 
@@ -479,6 +495,11 @@ The guide holds the following, and no copy of this skill's procedure:
   until then;
 - what the agent that writes code reads in the records that govern it, **Terms**, **Rules**, **Confirmation**, and
   **Implementation notes**, and that anything no rule states is its choice;
+- the citation form of **Searchable citations** for a rule or another numbered element, in code comments, documentation,
+  and descriptions. Write it out, because the agent that writes code reads the guide and not this skill: an example
+  address that spells the record as this repository does, an example of several rules, each with its own address and no
+  range, and that an address stays on one line. The form for a record of another repository goes in only where such a
+  record governs the code;
 - the two trailers;
 - a link to **Checking a change** in this skill: to a copy that `apm install` deploys into the repository, such as
   `.agents/skills/adr-authoring/SKILL.md`, or, where the repository does not commit deployed files, to the skill on
@@ -588,7 +609,8 @@ Before you publish a record, read each rule as a checker would, against **What b
 number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, **Every
 requirement is a rule**, and **A rule pays for itself**, across the whole set of related records. Then read each
 goal, and every sentence outside **Rules** that cites a rule, in Context, the Justification, and the Consequences too,
-against **One home** and **Cite only what the reader needs**. Two checks have no rule of their own:
+against **One home** and **Cite only what the reader needs**, and every citation in the record and in your message to
+the user against **Searchable citations**. Two checks have no rule of their own:
 
 1. Test each defined word on its least convenient member.
 2. Read each cited rule, and confirm that it says what the citation claims.

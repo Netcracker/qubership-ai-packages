@@ -1,0 +1,29 @@
+on the fix (build.sh exited with 1):
+  2 test files ran, 1 failed
+    test/scripts/test-make-targets.sh (exit 1)
+      ok: E2E_SUITE_TIMEOUT=2m, a container that does not start: helm test times out first, and the target fails
+      ok: E2E_SUITE_TIMEOUT=2m, a container that does not start: the output lists the Pods
+      ok: e2e, E2E_HELM_ARGS sets the image tag and pull policy of the product charts only
+      ok: e2e, TEST_STAND_HELM_ARGS sets the image tag and pull policy of the test stand only
+      ok: parity, E2E_HELM_ARGS sets the image tag and pull policy of the product charts only
+      ok: parity, TEST_STAND_HELM_ARGS sets the image tag and pull policy of the test stand only
+      
+      make target checks: 2 failure(s)
+on the base (build.sh exited with 1):
+  2 test files ran, 2 failed
+    test/scripts/test-make-targets.sh (exit 1)
+      ---
+      > local/authz-parity-suite:ci Never
+      4c4
+      < local/pip-stub:rc1 Always
+      ---
+      > local/pip-stub:ci Never
+      
+      make target checks: 21 failure(s)
+    test/scripts/test-stand-files.sh (exit 1)
+      FAIL: the users are merged in the order of their file names: users 'seed parity-three parity-two parity-one', expected 'seed parity-one parity-two parity-three'
+      FAIL: a user file with a space in its name is merged: users 'jq: error: Could not open file users/level: No such file or directory
+      jq: error: Could not open file one.json: No such file or directory', expected 'seed parity-one'
+      ok: a realm with no user files keeps its own users
+      
+      test-stand file checks: 2 failure(s)

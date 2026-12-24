@@ -1,0 +1,112 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..36c275d 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1888,6 +1888,107 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void springValueSpelNotEqualToNullIsReportedOnlyWhenABranchIsNull() {
++    springValueCompilationHelper(
++            """
++            @Value("#{config.region != null ? config.region : 'default'}")
++            String regionOrDefault;
++            @Value("#{config.region != null ? config.region : null}")
++            // BUG: Diagnostic contains: @NonNull field 'regionOrNull' not initialized
++            String regionOrNull;
++            @Value("#{config.region != null ? null : 'default'}")
++            // BUG: Diagnostic contains: @NonNull field 'nullOrDefault' not initialized
++            String nullOrDefault;
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueSpelEqualToNullIsReportedOnlyWhenABranchIsNull() {
++    springValueCompilationHelper(
++            """
++            @Value("#{config.region == null ? 'default' : config.region}")
++            String defaultOrRegion;
++            @Value("#{config.region == null ? null : config.region}")
++            // BUG: Diagnostic contains: @NonNull field 'nullOrRegion' not initialized
++            String nullOrRegion;
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueSpelNullOnTheLeftOfAComparisonIsReportedOnlyWhenABranchIsNull() {
++    springValueCompilationHelper(
++            """
++            @Value("#{null == config.region ? 'default' : config.region}")
++            String defaultOrRegion;
++            @Value("#{null == config.region ? null : config.region}")
++            // BUG: Diagnostic contains: @NonNull field 'nullOrRegion' not initialized
++            String nullOrRegion;
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueSpelSeveralNullComparisonsAreReportedOnlyWhenABranchIsNull() {
++    springValueCompilationHelper(
++            """
++            @Value("#{config.region != null && null != config.zone ? config.zone : 'default'}")
++            String zoneOrDefault;
++            @Value("#{config.region != null && null != config.zone ? config.zone : null}")
++            // BUG: Diagnostic contains: @NonNull field 'zoneOrNull' not initialized
++            String zoneOrNull;
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueSpelNullComparisonWithoutSpacesIsReportedOnlyWhenABranchIsNull() {
++    springValueCompilationHelper(
++            """
++            @Value("#{config.region!=null?config.region:'default'}")
++            String regionOrDefault;
++            @Value("#{config.region!=null?config.region:null}")
++            // BUG: Diagnostic contains: @NonNull field 'regionOrNull' not initialized
++            String regionOrNull;
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueSpelNullComparisonInAPlaceholderDefaultIsReportedOnlyWhenABranchIsNull() {
++    springValueCompilationHelper(
++            """
++            @Value("${app.region:#{config.region != null ? config.region : 'default'}}")
++            String regionOrDefault;
++            @Value("${app.region:#{config.region != null ? config.region : null}}")
++            // BUG: Diagnostic contains: @NonNull field 'regionOrNull' not initialized
++            String regionOrNull;
++            """)
++        .doTest();
++  }
++
++  /**
++   * Returns a helper that compiles the given fields as the body of a class that imports Spring's
++   * {@code @Value}.
++   *
++   * @param fields the field declarations, with the expected diagnostics marked
++   * @return the test helper, ready for {@code doTest()}
++   */
++  private CompilationTestHelper springValueCompilationHelper(String fields) {
++    return defaultCompilationHelper.addSourceLines(
++        "ValueFields.java",
++        """
++        package com.uber;
++        import org.springframework.beans.factory.annotation.Value;
++        class ValueFields {
++        %s
++        }
++        """
++            .formatted(fields));
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

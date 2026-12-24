@@ -1,0 +1,5 @@
+Please add cases for both ends of the range: `"0"` and `"65536"` should return an error; `"1"`, `"2"`, `"65534"`, and `"65535"` should return their port values without an error. The existing `"-1"` case covers a negative value, but there is no case above the maximum.
+
+The two surviving boundary mutants are not equivalent under the stated range: mutant 2 rejects port `1`, and mutant 3 rejects port `65535`. The proposed valid-boundary cases would catch them.
+
+Please also revise the mutation claim. In go-mutesting, `PASS` means the mutant was killed and `FAIL` means it survived. Mutant 0 was killed by the nonnumeric test, but it changes the pre-existing parsing check. Mutant 1 received `PASS` because the mutant failed to build due to the unused `fmt` import; that gives no evidence that a test caught removal of the range check. The reported 0.50 score includes that build failure, so it should not be presented as two test-detected mutants. Please rerun after strengthening the tests and report the outcomes for the changed code, including any non-compiling mutants separately.

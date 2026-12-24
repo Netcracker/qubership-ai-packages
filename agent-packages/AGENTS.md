@@ -29,7 +29,7 @@ structural, mutation), grouped by ecosystem under `test-authoring/.apm/skills/te
 
 - `java/`: `junit5.md`, `junit5-assertions.md`, `junit4.md`, `junit4-assert.md`, `assertj.md`, `truth.md`,
   `hamcrest.md`, `mockito.md`, `jetcheck.md`, `archunit.md`
-- `python/pytest.md`
+- `python/`: `pytest.md`, `unittest.md`
 - `go/`: `testing.md`, `testify.md`
 - `rust/libtest.md`
 - `javascript/`: `jest.md`, `vitest.md`, `node-test.md`
@@ -39,8 +39,9 @@ The rules for editing the skill's text, and the script that checks the mechanica
 `test-authoring/AGENTS.md` and `test-authoring/scripts/check-skill.sh`. A rule that holds in every language belongs in
 the shared body (`test-authoring/.apm/skills/test-authoring/SKILL.md`), not in one reference file. A file carries one
 role: an engine file says nothing about which assertion prints the operands, and an assertion file says nothing about
-how a case is named. A file covers one major version and assumes the latest minor; two majors get two files only where
-a test is written differently under each. Every failure message a file quotes is measured and recorded in
+how a case is named. A library that is both the engine and the assertions, such as pytest or `unittest`, has one file
+for both roles. A file covers one major version and assumes the latest minor; two majors get two files only where a test
+is written differently under each. Every failure message a file quotes is measured and recorded in
 `research/test-authoring/framework_output.md`.
 
 ## Scripts a skill ships

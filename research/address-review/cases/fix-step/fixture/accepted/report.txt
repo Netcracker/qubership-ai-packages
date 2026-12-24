@@ -1,0 +1,7 @@
+# Review of pull request 14, "Add search and tag links"
+
+| Id | Severity | Where | Finding |
+| --- | --- | --- | --- |
+| F1 | major | `linkkit/links.py`, `search_path` | An `&` in the query ends the `q` parameter: `search_path("salt & pepper")` returns `/search?q=salt+&+pepper`, and the site searches for `salt `. |
+| F2 | major | `linkkit/links.py`, `tag_path` | A `/` in the tag adds a path segment: `tag_path("24/7")` returns `/tags/24/7`, which the site answers with 404. |
+| F3 | minor | `tests/test_links.py` | Neither new function has a test with a character other than a letter or a space. |

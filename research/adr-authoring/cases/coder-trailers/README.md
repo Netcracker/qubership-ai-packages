@@ -18,7 +18,8 @@ are under `<model>/baseline/`.
 - `SKILL.md`: "The reading guide" (the paragraph for the agent that writes code, the guide's contents), "Delivery stays
   out of the record" (the trailers and a partial delivery under `Defers`). The session does not read `SKILL.md`; the
   input carries what it says, and `skill-tree` records the tree of `adr-authoring` the input follows.
-- `change-description-authoring`: §2 (Scope, the rule trailers), §5 (the trailer table)
+- `change-description-authoring`: §2 (Scope, the rule trailers), §5 (the trailer table;
+  *Identifiers*: the form of a citation)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks

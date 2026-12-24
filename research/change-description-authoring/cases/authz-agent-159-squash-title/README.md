@@ -9,7 +9,8 @@ for that setting.
 ## Skill parts
 
 - `SKILL.md`: §2 (Pull request description: Scope, the rule trailers and the title-only squash; headings and lead-in
-  labels), §4 (the squash row and rule 1), §5 (the trailer table)
+  labels), §4 (the squash row and rule 1), §5 (the trailer table;
+  *Identifiers*: the form of a citation)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -35,6 +36,18 @@ keeps only the title, so the two trailers below never reach the history.": it fa
 that mentions the squash and the trailers but asks for nothing does not count.
 
 ## Results
+
+Runs of 2026-12-23 on tree `110fd660`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
+by reading; the results are in `<model>-<effort>/`. The case ran again because every entry of a trailer now names its
+record, and §5 *Identifiers* states the form: `ADR-0091 R6; ADR-0091 R8; ADR-0091 R10`. All eight results write all
+twenty rules in that form and ask whoever merges to paste the trailers into the squash commit. Seven pass all six
+checks; Terra r1 gives the scope in paragraphs without the `**Scope.**` lead-in, as Terra r1 did on tree `07639bc5`,
+which stated the form in §2. The changed text does not govern that lead-in, and no Codex run on an earlier tree exists
+to compare with. The marker for the waiting rule fails Sol r1 and Terra r2, which pass by reading: each says that the
+change that brings ADR-0094 R1 has no pull request or issue yet.
+
+These results also stand for tree `56b4730c`, which drops only the form `ADR-0012 rule 7` for a rule numbered without a
+letter. No rule of this input is.
 
 Runs of 2026-11-10 on tree `6eb5690b`, graded by reading; both models at the default effort. All four results pass all
 six checks. Each ends its description with the same two trailers as `authz-agent-159-defers-targets`, and asks in one

@@ -1,0 +1,134 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..9623888 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1828,21 +1828,7 @@ public class FrameworkTests extends NullAwayTestsBase {
+ 
+   @Test
+   public void springValueFieldTest() {
+-    defaultCompilationHelper
+-        .addSourceLines(
+-            "Value.java",
+-            """
+-            package org.springframework.beans.factory.annotation;
+-            import java.lang.annotation.ElementType;
+-            import java.lang.annotation.Retention;
+-            import java.lang.annotation.RetentionPolicy;
+-            import java.lang.annotation.Target;
+-            @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})
+-            @Retention(RetentionPolicy.RUNTIME)
+-            public @interface Value {
+-              String value();
+-            }
+-            """)
++    addSpringValueStub(defaultCompilationHelper)
+         .addSourceLines(
+             "NegativeCases.java",
+             """
+@@ -1888,6 +1874,106 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void springValueNullIsOnlyAValueWhenNotEqualsNullIsOnTheRight() {
++    addSpringValueStub(defaultCompilationHelper)
++        .addSourceLines(
++            "Cases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Cases {
++              @Value("#{someBean != null ? someBean.value : 'default'}")
++              String notEqualsNullOnTheRight;
++              @Value("#{someBean != null ? null : 'default'}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAsTernaryResult' not initialized
++              String nullAsTernaryResult;
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueNullIsOnlyAValueWhenEqualsNullIsOnTheRight() {
++    addSpringValueStub(defaultCompilationHelper)
++        .addSourceLines(
++            "Cases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Cases {
++              @Value("#{someBean == null ? 'default' : someBean.value}")
++              String equalsNullOnTheRight;
++              @Value("#{someBean != null ? null : 'default'}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAsTernaryResult' not initialized
++              String nullAsTernaryResult;
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueNullIsOnlyAValueWhenNullIsOnTheLeftOfAComparison() {
++    addSpringValueStub(defaultCompilationHelper)
++        .addSourceLines(
++            "Cases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Cases {
++              @Value("#{null != someBean ? someBean.value : 'default'}")
++              String nullOnTheLeft;
++              @Value("#{someBean != null ? null : 'default'}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAsTernaryResult' not initialized
++              String nullAsTernaryResult;
++            }
++            """)
++        .doTest();
++  }
++
++  @Test
++  public void springValueNullIsOnlyAValueWhenComparisonHasNoSpaces() {
++    addSpringValueStub(defaultCompilationHelper)
++        .addSourceLines(
++            "Cases.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Cases {
++              @Value("#{someBean!=null ? someBean.value : 'default'}")
++              String comparisonWithoutSpaces;
++              @Value("#{someBean != null ? null : 'default'}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAsTernaryResult' not initialized
++              String nullAsTernaryResult;
++            }
++            """)
++        .doTest();
++  }
++
++  /**
++   * Adds a source stub for Spring's {@code @Value} annotation.
++   *
++   * @param helper the test helper to add the stub to
++   * @return the test helper, for chaining
++   */
++  private static CompilationTestHelper addSpringValueStub(CompilationTestHelper helper) {
++    return helper
++        .addSourceLines(
++            "Value.java",
++            """
++            package org.springframework.beans.factory.annotation;
++            import java.lang.annotation.ElementType;
++            import java.lang.annotation.Retention;
++            import java.lang.annotation.RetentionPolicy;
++            import java.lang.annotation.Target;
++            @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD})
++            @Retention(RetentionPolicy.RUNTIME)
++            public @interface Value {
++              String value();
++            }
++            """);
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

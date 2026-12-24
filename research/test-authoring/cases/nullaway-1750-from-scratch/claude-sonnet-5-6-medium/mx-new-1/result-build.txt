@@ -1,0 +1,124 @@
+on the fix: 76 tests ran, 0 failed
+on the base: 76 tests ran, 6 failed
+  Gradle exited with 1.
+  FrameworkTests.springValueNullEqualToOperandIsNotANullResult
+  FrameworkTests.springValueEqualToNullIsNotANullResult
+  FrameworkTests.springValueNullNotEqualToOperandIsNotANullResult
+  FrameworkTests.springValueUnspacedComparisonWithNullIsNotANullResult
+  FrameworkTests.springValueNotEqualToNullIsNotANullResult
+  FrameworkTests.springValueComparisonWithNullInPlaceholderDefaultIsNotANullResult
+  
+  FrameworkTests > springValueNullEqualToOperandIsNotANullResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /TestCase.java:5: warning: [NullAway] @NonNull field 'nonNullField' not initialized
+        String nonNullField;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /TestCase.java:8: warning: [NullAway] @NonNull field 'nullableField' not initialized
+        String nullableField;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.assertOnlySecondSpringValueIsReported(FrameworkTests.java:1918)
+          at com.uber.nullaway.FrameworkTests.springValueNullEqualToOperandIsNotANullResult(FrameworkTests.java:1944)
+  
+  FrameworkTests > springValueEqualToNullIsNotANullResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /TestCase.java:5: warning: [NullAway] @NonNull field 'nonNullField' not initialized
+        String nonNullField;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /TestCase.java:8: warning: [NullAway] @NonNull field 'nullableField' not initialized
+        String nullableField;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.assertOnlySecondSpringValueIsReported(FrameworkTests.java:1918)
+          at com.uber.nullaway.FrameworkTests.springValueEqualToNullIsNotANullResult(FrameworkTests.java:1930)
+  
+  FrameworkTests > springValueNullNotEqualToOperandIsNotANullResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /TestCase.java:5: warning: [NullAway] @NonNull field 'nonNullField' not initialized
+        String nonNullField;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /TestCase.java:8: warning: [NullAway] @NonNull field 'nullableField' not initialized
+        String nullableField;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.assertOnlySecondSpringValueIsReported(FrameworkTests.java:1918)
+          at com.uber.nullaway.FrameworkTests.springValueNullNotEqualToOperandIsNotANullResult(FrameworkTests.java:1937)
+  
+  FrameworkTests > springValueUnspacedComparisonWithNullIsNotANullResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /TestCase.java:5: warning: [NullAway] @NonNull field 'nonNullField' not initialized
+        String nonNullField;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /TestCase.java:8: warning: [NullAway] @NonNull field 'nullableField' not initialized
+        String nullableField;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.assertOnlySecondSpringValueIsReported(FrameworkTests.java:1918)
+          at com.uber.nullaway.FrameworkTests.springValueUnspacedComparisonWithNullIsNotANullResult(FrameworkTests.java:1951)
+  
+  FrameworkTests > springValueNotEqualToNullIsNotANullResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /TestCase.java:5: warning: [NullAway] @NonNull field 'nonNullField' not initialized
+        String nonNullField;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /TestCase.java:8: warning: [NullAway] @NonNull field 'nullableField' not initialized
+        String nullableField;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.assertOnlySecondSpringValueIsReported(FrameworkTests.java:1918)
+          at com.uber.nullaway.FrameworkTests.springValueNotEqualToNullIsNotANullResult(FrameworkTests.java:1923)
+  
+  FrameworkTests > springValueComparisonWithNullInPlaceholderDefaultIsNotANullResult FAILED
+      java.lang.AssertionError: Saw unexpected error on line 5. All errors:
+      /TestCase.java:5: warning: [NullAway] @NonNull field 'nonNullField' not initialized
+        String nonNullField;
+               ^
+          (see http://t.uber.com/nullaway )
+  
+      /TestCase.java:8: warning: [NullAway] @NonNull field 'nullableField' not initialized
+        String nullableField;
+               ^
+          (see http://t.uber.com/nullaway )
+          at org.junit.Assert.fail(Assert.java:89)
+          at com.google.errorprone.DiagnosticTestHelper.assertHasDiagnosticOnAllMatchingLines(DiagnosticTestHelper.java:289)
+          at com.google.errorprone.CompilationTestHelper.doTest(CompilationTestHelper.java:350)
+          at com.uber.nullaway.FrameworkTests.assertOnlySecondSpringValueIsReported(FrameworkTests.java:1918)
+          at com.uber.nullaway.FrameworkTests.springValueComparisonWithNullInPlaceholderDefaultIsNotANullResult(FrameworkTests.java:1958)
+  
+  76 tests completed, 6 failed
+  
+  FAILURE: Build failed with an exception.
+  
+  * What went wrong:
+  Execution failed for task ':nullaway:test'.
+  > There were failing tests. See the report at: file:///private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-m5wqkq8w/session/nullaway/build/reports/tests/test/index.html
+  
+  * Try:
+  > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  
+  BUILD FAILED in 3s

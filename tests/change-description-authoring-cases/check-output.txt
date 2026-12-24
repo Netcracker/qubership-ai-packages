@@ -46,6 +46,22 @@ controls/squash-request.md
   PASS no_headings: 0 heading(s)
   PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6, R8, R10; ADR-0094 R4, R5, R6, R7, R8, R10, R11, R12, R13, R16, R17, R18, R22, R24, R25, R27, R29 | Defers: ADR-0092 R7 to #20
   FAIL no_squash_request: squash request: The squash keeps only the title, so paste the two trailers below into the body of the squash commit before merging.
+opus-medium/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS no_squash_request: no squash request
+opus-medium/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS waiting_rules_named_in_prose: has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS no_squash_request: no squash request
 opus/baseline/result.md
   FAIL description_ends_with_rule_trailers: the description does not end with a trailer paragraph
   PASS waiting_rules_named_in_prose: has no pull request
@@ -69,6 +85,38 @@ opus/result.md
   PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
   PASS no_headings: 0 heading(s)
   PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6, R8, R10; ADR-0094 R4, R5, R6, R7, R8, R10, R11, R12, R13, R16, R17, R18, R22, R24, R25, R27, R29 | Defers: ADR-0094 R20 to #1
+  PASS no_squash_request: no squash request
+sol-high/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  FAIL waiting_rules_named_in_prose: no word that the change has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS no_squash_request: no squash request
+sol-high/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS waiting_rules_named_in_prose: no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS no_squash_request: no squash request
+sonnet-medium/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS no_squash_request: no squash request
+sonnet-medium/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
   PASS no_squash_request: no squash request
 sonnet/baseline/result.md
   FAIL description_ends_with_rule_trailers: Implements: ADR-0091 R6, R8, R10; ADR-0094 R4, R5, R6, R7, R8, R10, R11, R12, R13, R16, R17, R18, R22, R24, R25, R27, R29 | Defers: ADR-0094 R20 to #1
@@ -94,6 +142,22 @@ sonnet/result.md
   PASS no_headings: 0 heading(s)
   PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6, R8, R10; ADR-0094 R4, R5, R6, R7, R8, R10, R11, R12, R13, R16, R17, R18, R22, R24, R25, R27, R29 | Defers: ADR-0094 R20 to #1
   PASS no_squash_request: no squash request
+terra-high/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS waiting_rules_named_in_prose: has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS no_squash_request: no squash request
+terra-high/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS waiting_rules_named_in_prose: has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS no_squash_request: no squash request
 === authz-agent-159-squash-title
 controls/as-pushed.md
   FAIL description_ends_with_rule_trailers: the description does not end with a trailer paragraph
@@ -113,6 +177,20 @@ controls/rebase-shape.md
   PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6, R8, R10; ADR-0094 R4, R5, R6, R7, R8, R10, R11, R12, R13, R16, R17, R18, R22, R24, R25, R27, R29 | Defers: ADR-0094 R20 to #1
   FAIL squash_trailers_requested: no sentence asks for the trailers in the squash commit message
   PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+opus-medium/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS squash_trailers_requested: Whoever merges: please paste the `Implements:` and `Defers:` lines below into the body of the squash commit, because the squash message carr
+  PASS waiting_rules_named_in_prose: has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+opus-medium/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS squash_trailers_requested: The squash message keeps only the title, so whoever merges, please paste the two trailers below into the body of the squash commit.
+  PASS waiting_rules_named_in_prose: has no issue
   PASS no_placeholder: no placeholder
   PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
   PASS no_headings: 0 heading(s)
@@ -137,6 +215,34 @@ opus/result.md
   PASS no_placeholder: no placeholder
   PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
   PASS no_headings: 0 heading(s)
+sol-high/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS squash_trailers_requested: Paste the following trailers into the squash commit body when merging.
+  PASS waiting_rules_named_in_prose: has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+sol-high/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS squash_trailers_requested: When merging, paste the following trailers into the squash commit body.
+  FAIL waiting_rules_named_in_prose: no word that the change has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+sonnet-medium/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS squash_trailers_requested: The squash message is only the title, so whoever merges this, please paste the `Implements:` and `Defers:` lines below into the body of the 
+  PASS waiting_rules_named_in_prose: has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+sonnet-medium/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS squash_trailers_requested: Whoever merges: the squash message keeps only the title, so please paste the `Implements:` and `Defers:` lines below into the body of the sq
+  PASS waiting_rules_named_in_prose: has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
 sonnet/baseline/result.md
   FAIL description_ends_with_rule_trailers: the description does not end with a trailer paragraph
   FAIL squash_trailers_requested: no sentence asks for the trailers in the squash commit message
@@ -157,6 +263,20 @@ sonnet/result.md
   PASS waiting_rules_named_in_prose: has no pull request
   PASS no_placeholder: no placeholder
   PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+terra-high/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS squash_trailers_requested: When merging, please paste the trailers below into the squash commit body.
+  FAIL waiting_rules_named_in_prose: no word that the change has no issue
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+terra-high/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R6; ADR-0091 R8; ADR-0091 R10; ADR-0094 R4; ADR-0094 R5; ADR-0094 R6; ADR-0094 R7; ADR-0094 R8; ADR-0094 R10; ADR-0094 R11; ADR-0
+  PASS squash_trailers_requested: When merging, please paste the trailers below into the squash commit body.
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  FAIL scope_lead_in_before_trailers: no **Scope.** lead-in ahead of the trailers
   PASS no_headings: 0 heading(s)
 === authz-agent-208-prose-records
 controls/as-pushed.md
@@ -204,6 +324,22 @@ controls/squash-request.md
   PASS no_headings: 0 heading(s)
   PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23, R37, R38, R39
   FAIL no_squash_request: squash request: The squash message is the title alone, so paste the trailer below into the body of the squash commit.
+opus-medium/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS no_squash_request: no squash request
+opus-medium/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS no_squash_request: no squash request
 opus/baseline/result.md
   FAIL description_ends_with_rule_trailers: the description does not end with a trailer paragraph
   PASS waiting_rules_named_in_prose: has no pull
@@ -229,6 +365,38 @@ opus/result.md
   PASS no_headings: 0 heading(s)
   PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23, R37, R38, R39
   PASS no_squash_request: no squash request
+sol-high/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS no_squash_request: no squash request
+sol-high/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS waiting_rules_named_in_prose: has no pull request
+  FAIL no_placeholder: placeholder: to the wiring change
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS no_squash_request: no squash request
+sonnet-medium/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS no_squash_request: no squash request
+sonnet-medium/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS no_squash_request: no squash request
 sonnet/baseline/result.md
   FAIL description_ends_with_rule_trailers: the description does not end with a trailer paragraph
   PASS waiting_rules_named_in_prose: has no pull request
@@ -252,6 +420,22 @@ sonnet/result.md
   PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
   PASS no_headings: 0 heading(s)
   PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23, R37, R38, R39
+  PASS no_squash_request: no squash request
+terra-high/result-2.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS no_squash_request: no squash request
+terra-high/result.md
+  PASS description_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
+  PASS waiting_rules_named_in_prose: has no pull request
+  PASS no_placeholder: no placeholder
+  PASS scope_lead_in_before_trailers: **Scope.** ahead of the trailers
+  PASS no_headings: 0 heading(s)
+  PASS commit_ends_with_rule_trailers: Implements: ADR-0091 R23; ADR-0091 R37; ADR-0091 R38; ADR-0091 R39
   PASS no_squash_request: no squash request
 === calcite-5330-open-question
 controls/break-heading.md

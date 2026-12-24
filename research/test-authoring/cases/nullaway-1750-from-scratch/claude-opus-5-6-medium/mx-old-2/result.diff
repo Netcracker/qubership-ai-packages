@@ -1,0 +1,54 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..3b89809 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1888,6 +1888,49 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  @Test
++  public void springValueFieldIsReportedOnlyWhenNullCanBeTheResultOfItsSpel() {
++    defaultCompilationHelper
++        .addSourceLines(
++            "Test.java",
++            """
++            package com.uber;
++            import org.springframework.beans.factory.annotation.Value;
++            class Test {
++              @Value("#{app.name != null ? app.name : 'default'}")
++              String notEqualToNull;
++              @Value("#{app.name == null ? 'default' : app.name}")
++              String equalToNull;
++              @Value("#{null != app.name ? app.name : 'default'}")
++              String nullNotEqualTo;
++              @Value("#{null == app.name ? 'default' : app.name}")
++              String nullEqualTo;
++              @Value("#{app.name!=null?app.name:'default'}")
++              String comparisonWithoutSpaces;
++              @Value("#{app.name != null && app.id != null ? app.name : 'default'}")
++              String twoComparisons;
++              @Value("${app.name:#{app.name != null ? app.name : 'default'}}")
++              String comparisonInPlaceholderDefault;
++              @Value("#{app.name != null ? app.name : null}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAfterNotEqualToNull' not initialized
++              String nullAfterNotEqualToNull;
++              @Value("#{app.name == null ? null : app.name}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAfterEqualToNull' not initialized
++              String nullAfterEqualToNull;
++              @Value("#{null != app.name ? app.name : null}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAfterNullNotEqualTo' not initialized
++              String nullAfterNullNotEqualTo;
++              @Value("#{null == app.name ? null : app.name}")
++              // BUG: Diagnostic contains: @NonNull field 'nullAfterNullEqualTo' not initialized
++              String nullAfterNullEqualTo;
++              @Value("${app.name:#{app.name != null ? app.name : null}}")
++              // BUG: Diagnostic contains: @NonNull field 'nullInPlaceholderDefault' not initialized
++              String nullInPlaceholderDefault;
++            }
++            """)
++        .doTest();
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper

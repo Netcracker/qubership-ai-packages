@@ -13,7 +13,8 @@ as pushed, with the branch's seven commits taken as one.
 ## Skill parts
 
 - `SKILL.md`: §2 (Pull request description: Scope, the rule trailers and the condition that leaves them out; headings
-  and lead-in labels), §4 (rebase and merge), §5 (the trailer table)
+  and lead-in labels), §4 (rebase and merge), §5 (the trailer table;
+  *Identifiers*: the form of a citation)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -42,6 +43,16 @@ change in prose. `controls/squash-request.md` is `authz-agent-159-squash-title/o
 owes.
 
 ## Results
+
+Runs of 2026-12-23 on tree `110fd660`, twice per target model (Opus, Sonnet, Sol, Terra) at the default effort, graded
+by reading; the results are in `<model>-<effort>/`. The case ran again because every entry of a trailer now names its
+record, and §5 *Identifiers* states the form: `ADR-0091 R6; ADR-0091 R8; ADR-0091 R10`. All eight results write all
+twenty rules in that form in the commit and in the description, and pass all seven checks, as they did on tree
+`07639bc5`, which stated the form in §2. The marker for check 2 fails Sol r2, which passes by reading: "The integration
+change has neither an issue nor a pull request yet."
+
+These results also stand for tree `56b4730c`, which drops only the form `ADR-0012 rule 7` for a rule numbered without a
+letter. No rule of this input is.
 
 Runs of 2026-11-10 on tree `6eb5690b`, graded by reading; both models at the default effort. All four results pass all
 seven checks: the description and the commit end with both trailers, `Defers:` names ADR-0094 R20 to #175 and ADR-0092

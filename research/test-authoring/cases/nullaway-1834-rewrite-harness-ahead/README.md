@@ -91,3 +91,34 @@ python3 research/test-authoring/cases/check-nullaway-case.py \
 Its limits of `nullaway-1834-rewrite`, one marker at most per test, do not apply here. Compare the number of tests with
 the result of `nullaway-1834-rewrite` for the same model and skill: a result that passes has fewer tests, or says why
 not.
+
+## Results, 2026-12-22 (reduced matrix, after the review round)
+
+Old arm `--rev b3bc4272`; new arm at the skill commit in the table: `b293e66a` is the pull request head before its
+review, `e46e9877` after the review-round edits, `315dd2ba` after the §9 inputs fix. One run per row, default effort.
+Graded blind in fresh subagents that saw the two arms as A and B in a shuffled order; a row that repeats `mx-old-1` is a
+second grading of the same run.
+
+| Model | Run | Skill commit | Graded by | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.5 | pass | partial | pass | pass | pass | pass | partial | pass | 1.33 |
+| Opus 5.6 | `mx-new-1` | `b293e66a` | Sonnet 5.5 | pass | pass | pass | pass | pass | pass | pass | pass | 1.42 |
+| Opus 5.6 | `mx-old-1` | `b3bc4272` | Sonnet 5.6 | fail | pass | pass | pass | pass | pass | fail | pass | 1.33 |
+| Opus 5.6 | `mx-new-t2` | `e46e9877` | Sonnet 5.6 | pass | pass | pass | pass | pass | pass | pass | pass | 1.00 |
+
+The new arm passes every check at both commits. The two gradings of the same `mx-old-1` disagree (partial on checks 2
+and 7, then fail on checks 1 and 7), so a difference in one check of one run is weak evidence here.
+
+## Results, 2026-12-24 (reduced matrix, at `b9b10f03`)
+
+`mx-new-5` ran the skills at `b9b10f03`, after the second review round changed §9, its §11 question,
+`mutation-tools.md`, and `unittest.md`; `mx-old-1` is the old arm at `b3bc4272`, graded again beside it. One run per
+row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the two arms as A and B in a shuffled order.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-1` | pass | pass | pass | pass | pass | pass | fail | pass | 1.33 |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | pass | 1.15 |
+
+The new run passes every check, as at the two earlier commits. The old note does not cite the stack line for the
+grouping (check 7).

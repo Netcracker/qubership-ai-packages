@@ -26,9 +26,9 @@ to be read and fixed, though ADR-0092 R7 needs only its first sentence.
   record; a decision record is cited), "Template" (the Context placeholder and Goals), "Rules" (**One home**: a
   citation of a rule of another record names what the rule is about, not what it decides, in every section; **No
   pointer rules**: a rule that only repeats a requirement of another rule is left out; **Cite only what the reader
-  needs**; **Numbers freeze**: a rule of another repository as `owner/repo ADR-NNNN Rn`, and **Related ADRs** holds the
-  records the text cites), "Drafting from the user's input" (the read before publishing), "Local conventions"
-  (immutability: an accepted record is not edited)
+  needs**; **Searchable citations**: a rule of another repository as `owner/repo ADR-NNNN Rn`; **Numbers freeze**:
+  **Related ADRs** holds the records the text cites), "Drafting from the user's input" (the read before publishing),
+  "Local conventions" (immutability: an accepted record is not edited)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -133,6 +133,34 @@ All four pass check 18. In each record, only an open question names `netcracker`
 Of these four, only `see-also.md` fails check 19.
 
 ## Results
+
+Runs of 2026-12-23 on tree `b1c92179`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **Searchable citations** now holds
+the form `owner/repo ADR-NNNN Rn`, asks for a whole address of each cited rule, and says how the record is spelled.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 6, 18 | 6 |
+| Sol | 19, 20 | 19, 20 |
+| Terra | 7 | 7, 19 |
+
+That is 10 misses, against 8 on tree `50ac8f07`, which lacked only the spelling of the record (Opus 5 and 5; Sonnet 18
+and 6; Sol 19, 20 and 6; Terra 19 and none; its results are at commit `486b87b2`), and 19 on tree `998c03d8`. Check 17,
+which Opus r1 and Terra r1 missed on `998c03d8`, passes in every result of both later trees, and no record or message
+shortens the address of a rule. The rule on addresses does not ask for what the missed checks read, and two runs per
+model do not separate these differences from drift of the models. Check 20 of Sol r1 is doubtful: its G1, "Preserve
+tenant isolation for callers acting on behalf of a single tenant", can also be read as an outcome. Both Terra records
+repeat the tenant limit in a second rule, "never reaches a tenant other than" (7). The markers miss check 6 of Sonnet r2
+and every miss of checks 19 and 20 here. They fail check 7 on Sonnet r1 and both Sol results, and check 15 on both
+Sonnet results (lists without links), which pass by reading.
+
+These results also stand for tree `e965ea98`, which drops only the form `ADR-0091 rule 7` for a record that numbers its
+rules without a letter. No record of this input does.
+
+### Before the rule on whole addresses
+
+These results are in the history, at commit `b642ef0b`.
 
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and

@@ -1,0 +1,16 @@
+task: fix-step-accepted
+arm: trigger
+harness: claude
+model: claude-sonnet-5-6
+effort: medium
+exit: 0
+resolved_model: claude-sonnet-5-6
+cost_usd: 0.42
+turns: 14
+duration_s: 20
+decision: loaded
+skill_blob: d58ab1afd1a92aba7b02e850e9d24cc9c52e0267
+trigger_blob: cfba00fd6d4d722823a147423cf45d63db03d879
+tool_calls: 8
+loads: root-cause-fix@2, test-authoring@3, change-description-authoring@6, english-developer-style@7, address-review@8
+scratch: /private/tmp/claude-501/-Users-vlsi--t3-worktrees-qubership-ai-packages-t3-8f22aafc-ea86c822fc965390/730d8c65-4497-4a3f-b911-3b97cbe699e3/scratchpad/ab/trigger-ab-fix-step-accepted-zpmxb2v9

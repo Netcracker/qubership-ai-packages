@@ -1,6 +1,6 @@
 # address-review
 
-A user-invoked skill for the author of a pull or merge request: take the review findings (a `review.json` or a ledger
+A skill for the author of a pull or merge request: take the review findings (a `review.json` or a ledger
 from a review skill, a pasted report, and the unresolved review threads and review bodies of the request), and decide
 for each claim whether it is fixed by this run, left as a pending user action, already fixed, disputed, answered,
 declined, deferred, or excluded. The run fixes every wrong result that is there, by root cause, unless you limited it
@@ -35,6 +35,13 @@ From the request's branch, with no uncommitted changes to tracked files:
 Address the review of PR 256 with the address-review skill. Only majors.
 ```
 
+The package also ships an instruction that asks the agent to load the skill before the first fix for the findings of a
+pull or merge request review, for tasks such as "review the pull request, then fix what you accept" that do not name it.
+What the task already decides, such as which findings to fix, still holds. The instruction exempts a review whose
+findings are all typos or rewordings, findings that a running skill such as `cross-review` handles itself, and those of
+a `final-review` of the agent's own change. An agent can still miss the instruction, so name the skill where the run has
+to follow it.
+
 The ledger and the plan go to `$(git rev-parse --git-path address-review)/<number>/`, inside the checkout's Git
 directory. The run commits on the branch and does not rewrite its history, push, post replies, or file issues: the
 ledger gives each reply its evidence, and the hand-back lists the text of each follow-up for you to file. A fix that
@@ -61,5 +68,6 @@ dependencies:
 
 Replace `<ref>` with the release tag, branch, or commit SHA you want to pin.
 
-Then run `apm install` and `apm compile`. `final-review` ships an instruction that runs it before the commit of any
-coding task, not only this skill's.
+Then run `apm install` and `apm compile`, which writes this package's instruction and those of its dependencies into
+`AGENTS.md` and `CLAUDE.md`. `final-review` ships an instruction that runs it before the commit of any coding task, not
+only this skill's.
