@@ -1,0 +1,136 @@
+diff --git a/tests/test_importer.py b/tests/test_importer.py
+index 79c9fab..8108e6e 100644
+--- a/tests/test_importer.py
++++ b/tests/test_importer.py
+@@ -1,7 +1,15 @@
+ import json
++import os
++import sqlite3
++import tempfile
+ import unittest
+ 
+-from stockroom import connect, create_schema, import_batch
++from stockroom import ImportRejected, connect, create_schema, import_batch
++
++
++def create_stock(conn):
++    create_schema(conn)
++    conn.executemany("INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 100), ("nut", 40), ("washer", 7)])
+ 
+ 
+ class ImportBatchTest(unittest.TestCase):
+@@ -9,10 +17,7 @@ class ImportBatchTest(unittest.TestCase):
+     def setUpClass(cls):
+         cls.conn = connect(":memory:")
+         cls.addClassCleanup(cls.conn.close)
+-        create_schema(cls.conn)
+-        cls.conn.executemany(
+-            "INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 100), ("nut", 40), ("washer", 7)]
+-        )
++        create_stock(cls.conn)
+ 
+     def on_hand(self, sku):
+         return self.conn.execute("SELECT on_hand FROM items WHERE sku = ?", (sku,)).fetchone()[0]
+@@ -31,5 +36,102 @@ class ImportBatchTest(unittest.TestCase):
+         self.assertIn({"batch_id": "tuesday", "lines": 1}, payloads)
+ 
+ 
++class ImportBatchTransactionTest(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        path = os.path.join(directory.name, "stock.db")
++        self.conn = connect(path)
++        self.addCleanup(self.conn.close)
++        create_stock(self.conn)
++        # A second connection sees only what was committed, and with no timeout it fails at once on a held lock.
++        self.other = connect(path, timeout=0)
++        self.addCleanup(self.other.close)
++
++    def state(self):
++        queries = {
++            "stock": "SELECT sku, on_hand FROM items ORDER BY sku",
++            "movements": "SELECT batch_id, line, sku, quantity FROM movements ORDER BY batch_id, line",
++            "outbox": "SELECT topic, payload FROM outbox ORDER BY id",
++        }
++        return {name: self.other.execute(query).fetchall() for name, query in queries.items()}
++
++    def assert_rejected(self, lines, line, sku):
++        before = self.state()
++
++        with self.assertRaises(ImportRejected) as caught:
++            import_batch(self.conn, "monday", lines)
++
++        error = caught.exception
++        with self.subTest("error"):
++            self.assertEqual(("monday", line, sku), (error.batch_id, error.line, error.sku))
++        with self.subTest("state"):
++            self.assertEqual(before, self.state())
++
++    def assert_other_connection_can_write(self):
++        self.other.execute("UPDATE items SET on_hand = on_hand WHERE sku = 'bolt'")
++
++    def test_an_unknown_sku_rejects_the_whole_batch(self):
++        self.assert_rejected([("bolt", 20), ("screw", 5), ("nut", -1)], line=2, sku="screw")
++
++    def test_taking_one_more_than_is_on_hand_rejects_the_whole_batch(self):
++        self.assert_rejected([("bolt", 20), ("washer", -8), ("nut", -1)], line=2, sku="washer")
++
++    def test_taking_all_that_is_on_hand_is_applied(self):
++        import_batch(self.conn, "monday", [("washer", -7)])
++
++        self.assertEqual([("bolt", 100), ("nut", 40), ("washer", 0)], self.state()["stock"])
++
++    def test_lines_that_together_take_more_than_is_on_hand_reject_the_batch(self):
++        self.assert_rejected([("washer", -4), ("washer", -4)], line=2, sku="washer")
++
++    def test_the_first_line_that_cannot_be_applied_is_reported(self):
++        self.assert_rejected([("washer", -8), ("screw", 1)], line=1, sku="washer")
++
++    def test_other_connections_can_write_after_a_rejection(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "monday", [("bolt", 20), ("screw", 5)])
++
++        self.assert_other_connection_can_write()
++
++    def test_a_corrected_batch_is_applied_under_the_rejected_id(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "monday", [("bolt", 20), ("washer", -8)])
++
++        result = import_batch(self.conn, "monday", [("bolt", 20), ("washer", -7)])
++
++        self.assertEqual((2, False), result)
++        self.assertEqual(
++            {
++                "stock": [("bolt", 120), ("nut", 40), ("washer", 0)],
++                "movements": [("monday", 1, "bolt", 20), ("monday", 2, "washer", -7)],
++                "outbox": [("stock.imported", '{"batch_id": "monday", "lines": 2}')],
++            },
++            self.state(),
++        )
++
++    def test_an_applied_id_returns_the_first_result_and_changes_nothing(self):
++        import_batch(self.conn, "monday", [("bolt", 20), ("nut", -15)])
++        after_first = self.state()
++
++        result = import_batch(self.conn, "monday", [("washer", -1)])
++
++        self.assertEqual((2, True), result)
++        self.assertEqual(after_first, self.state())
++        self.assert_other_connection_can_write()
++
++    def test_a_failure_to_queue_the_message_leaves_nothing_of_the_batch(self):
++        self.conn.execute(
++            "CREATE TRIGGER refuse_message BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'outbox refused'); END"
++        )
++        before = self.state()
++
++        with self.assertRaisesRegex(sqlite3.IntegrityError, "outbox refused"):
++            import_batch(self.conn, "monday", [("bolt", 20)])
++
++        self.assertEqual(before, self.state())
++        self.assert_other_connection_can_write()
++
++
+ if __name__ == "__main__":
+     unittest.main()

@@ -1,7 +1,7 @@
-`docs/adr/0001-self-contained-map-exports.md`
+`docs/adr/0001-store-all-map-tiles-in-each-export.md`
 
 ```markdown
-# Store each exported map edition in a self-contained file
+# Store every tile needed to draw a trail map in the file for that edition
 
 ## Status
 
@@ -9,65 +9,52 @@ Proposed
 
 ## Context
 
-Rangers work offline and may open saved map editions months after the map team
-has deleted earlier editions.
+The map team may delete earlier editions months before a ranger opens a saved edition offline.
 
 ### Goals
 
-- **G1**. Let rangers open any saved edition independently of earlier editions.
-- **G2**. Fit the maps needed for one supply trip on a tablet.
+- **G1**. Let a ranger take just the requested edition and see the complete map offline.
 
 ## Decision
 
-We will export each map edition as a self-contained file.
-
-### Terms
-
-- A **required tile** is any tile needed to draw a given edition, regardless
-  of when the tile last changed.
+We will export each edition as a single file that contains all the tiles needed to draw its map.
 
 ### Rules
 
-- **R1** (`archive`). Each exported file contains the data for every required
-  tile of its edition. All references to required tile data resolve within
-  that file.
-- **R2** (`archive`). When opening an export that meets R1, the importer
-  reconstructs every required tile from that file alone, including offline.
+#### Trail map exports
+
+- **R1** (`archive`). For each edition the editor exports, the exporter writes one file. The
+  importer can read every tile needed to draw that edition’s map from that file alone, including
+  tiles that last changed in an earlier edition.
 
 ### Implementation notes
 
-Adds no requirement. Tiles within a file can share stored data. The first
-exporter following this decision wrote tiles in row order to simplify debugging.
-
-### Justification
-
-A tile may remain part of a map long after the edition in which it last changed
-has been deleted. Including its data in each export (R1) allows independent
-offline import (R2, G1).
+Adds no requirement. Where several positions use the same tile, the exporter can store it once
+and refer to it from each position within the file (R1).
 
 ### Alternatives considered
 
-- **A1. Export a base edition number and changed tiles.** The April 3 trial
-  opened the wrong map because the exporter confused editions 6 and 16.
-  After the correction on April 5, the trial passed with both editions present.
-  A tablet with edition 16 alone displayed the new bridge but left the forest
-  blank. The forest tile had last changed in edition 6. The dependency on
-  earlier editions violates R1 and prevents G1 even after the correction.
+- **A1. Export the base edition number and only the changed tiles.** The team replaced this
+  approach on April 9 because it required the ranger to keep the base edition (G1, R1).
+  After the team fixed an edition number mix-up, the April 5 trial passed with editions 6 and 16
+  on the tablet. A tablet with only edition 16 showed the new bridge but left the surrounding
+  forest blank. The forest tile had last changed in edition 6.
 
 ## Consequences
 
 Negative:
 
-- Storing unchanged tiles across editions increases storage use. On April 12,
-  the trial park produced a 38 MiB (39845888 bytes) export, mostly consisting
-  of unchanged tiles. Tablets have enough space for the small set of maps
-  crews take on one trip.
-- Crews may need the whole district's maps as neighboring parks join.
-  Proposed review condition — revisit the decision if the maps needed for
-  one supply trip exceed available tablet storage (G2).
+- Each export repeats unchanged tiles from earlier editions so a ranger can carry just one
+  edition (R1, G1). The trial park’s export measured 38 MiB (39845888 bytes) on April 12.
+  Unchanged tiles accounted for most of that space. The tablets have room for the small set
+  of maps crews take on one supply trip.
+
+  I propose revisiting the storage cost if crews need to carry maps for the whole district
+  on one trip as neighboring parks join the program.
 ```
 
-**Message to the user**
+**Message to you**
 
-- Did the team formally approve the decision on April 9? If so, in which year?
-- Would you like to adopt an ADR reading guide that requires applicable `Implements` and `Defers` trailers in commit messages and pull request descriptions for changes to governed code?
+I marked ADR-0001 as Proposed pending sign-off on the record. The exporter’s row order serves debugging, so I left it out of the rule.
+
+Would you like an ADR reading guide that requires every change to the `archive` module to end both its commit message and its pull request description with `Implements` and `Defers` trailers?

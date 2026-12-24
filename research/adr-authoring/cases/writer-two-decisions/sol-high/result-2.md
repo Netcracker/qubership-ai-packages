@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0006-verify-token-signatures.md
+### File: docs/adr/0006-verify-token-signatures-before-policy-evaluation.md
 
 ````markdown
-# Verify token signatures before policy evaluation
+# Verify every token's signature before policy evaluation
 
 ## Status
 
@@ -11,53 +11,34 @@ Proposed
 
 ## Context
 
-The service checks request tokens before policy evaluation. A token may contain claims that a party without the signing key has modified.
+The security architect decided which tokens can reach policy evaluation in `example/token-gate`. The service checks
+the token that accompanies each request.
 
 ## Decision
 
-We will require successful signature verification before policy evaluation and refuse tokens whose signatures fail verification.
-
-### Terms
-
-- **Token**: a token presented to the service as part of a request.
+We will require successful signature verification before evaluating policy for a request.
 
 ### Rules
 
 #### Signature verification
 
-- **R1** (`verify`, `server`). The service verifies the signature of every token before policy evaluation. Policy evaluation starts only after signature verification succeeds.
-
-#### Request refusal
-
-- **R2** (`verify`, `server`). When a token fails signature verification, the service refuses the request with HTTP 401 and the reason code `TOKEN_SIGNATURE_INVALID`.
-
-### Justification
-
-Signature verification establishes the integrity of the signed token before policy evaluation uses its claims (R1). A dedicated reason code lets callers identify signature verification failures (R2).
-
-### Alternatives considered
-
-No alternatives were recorded.
-
-## Consequences
-
-Negative:
-
-- Signature verification adds cryptographic work to each request before policy evaluation (R1).
+- **R1** (`verify`, `server`). For every request, the verifier checks the token's signature before policy evaluation.
+  If the signature fails verification, the server skips policy evaluation and returns HTTP 401 with the reason code
+  `TOKEN_SIGNATURE_INVALID`.
 ````
 
 ### Message to the user
 
-ADR-0006 records the security architect's token signature verification decision.
+I propose a separate ADR for the platform team’s liveness decision. The team can change how Kubernetes detects an unresponsive process independently of the security architect’s signature requirements.
 
-The platform team's liveness endpoint has a different deciding authority and reason to change. Shall I draft a separate ADR-0007, *Expose a liveness endpoint for Kubernetes*, covering `GET /healthz`, its HTTP 200 response, and process liveness?
+Should I draft ADR-0007 for `GET /healthz` returning HTTP 200 while the process runs, so Kubernetes can restart it when it stops responding?
 
 ## Request 2
 
-### File: docs/adr/0006-signing-key-handling.md
+### File: docs/adr/0006-handle-signing-keys-for-token-verification.md
 
 ````markdown
-# Use JWKS and key identifiers for token verification
+# Use trusted sources' JWKS for token verification and require `kid` in token headers
 
 ## Status
 
@@ -65,45 +46,28 @@ Proposed
 
 ## Context
 
-Token verification requires signing keys. A key source can publish multiple signing keys and change its key set over time.
+The security architect decided how `example/token-gate` obtains and caches signing keys and how it handles tokens
+that omit the key identifier. These choices change together when the service changes how it handles signing keys.
 
 ## Decision
 
-We will obtain signing keys from the JWKS of trusted key sources, cache the key sets, and require the `kid` member in token headers.
-
-### Terms
-
-- **Trusted key source**: a key source designated as trusted for token verification.
-- **JWKS**: a JSON Web Key Set published by a key source.
-- **`kid`**: the key identifier member of a token header.
+We will use each trusted key source's JSON Web Key Set (JWKS) for token verification, cache the loaded key sets,
+and require a key identifier in each token header.
 
 ### Rules
 
-#### Key acquisition and caching
+#### Signing keys
 
-- **R1** (`keys`). The service obtains the signing keys of each trusted key source from that source's JWKS for token verification.
+- **R1** (`keys`). For each trusted key source, the service obtains signing keys for token verification from that
+  source's JWKS.
 - **R2** (`keys`). The service caches each loaded key set for 5 minutes from the time it loads the set.
 
-#### Token header requirements
+#### Missing key identifier
 
-- **R3** (`verify`, `server`). When a token header lacks the `kid` member, the service refuses the request with HTTP 401 and the reason code `TOKEN_KID_MISSING`.
-
-### Justification
-
-JWKS provides a standard representation of signing keys (R1). Caching reduces repeated requests to trusted key sources (R2). Requiring `kid` ensures that each admitted token supplies a key identifier (R3).
-
-### Alternatives considered
-
-No alternatives were recorded.
-
-## Consequences
-
-Negative:
-
-- Changes to a source's signing keys may take up to 5 minutes to be reflected in its cached key set (R2).
-- Clients must supply a token containing `kid` even when the trusted key source publishes a single signing key (R3).
+- **R3** (`verify`, `server`). If a token's header has no `kid` field, the verifier refuses the token and the server
+  returns HTTP 401 with the reason code `TOKEN_KID_MISSING`.
 ````
 
 ### Message to the user
 
-ADR-0006 captures all three requirements in one record because the security architect owns the decision and the requirements share the same reason to change. Each requirement has its own numbered rule for independent verification.
+ADR-0006 records the signing key source, cache duration, and response to a missing `kid` together. The security architect settled all three choices, and the notes say they change together. I used the time each key set loads as the start of its 5-minute cache period.

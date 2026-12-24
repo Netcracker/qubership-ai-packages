@@ -1,0 +1,145 @@
+diff --git a/tests/test_lease.py b/tests/test_lease.py
+new file mode 100644
+index 0000000..54542f0
+--- /dev/null
++++ b/tests/test_lease.py
+@@ -0,0 +1,139 @@
++import threading
++import unittest
++
++from relay import MemoryQueue, Worker
++
++PATIENCE = 5.0
++
++
++class SteppedClock:
++    """Time moves only when a test moves it, and never past a waiting thread."""
++
++    def __init__(self):
++        self._time = 0.0
++        self._changed = threading.Condition()
++        self._wake_at = None
++
++    def now(self):
++        return self._time
++
++    def wait(self, event, seconds):
++        with self._changed:
++            self._wake_at = self._time + seconds
++            self._changed.notify_all()
++            while not event.is_set() and self._time < self._wake_at:
++                self._changed.wait(0.005)
++            self._wake_at = None
++            return event.is_set()
++
++    def advance(self, seconds):
++        with self._changed:
++            if not self._changed.wait_for(lambda: self._wake_at is not None, PATIENCE):
++                raise AssertionError(f"no thread waits on the clock at {self._time} s")
++            self._time += seconds
++            self._changed.notify_all()
++
++
++class RecordingQueue(MemoryQueue):
++    """A memory queue that tells a test when an extension has been answered."""
++
++    def __init__(self, clock):
++        super().__init__(clock)
++        self.calls = []
++        self.answers = []
++        self._answered = threading.Semaphore(0)
++
++    def extend(self, message, lease):
++        try:
++            answer = self.answers.pop(0) if self.answers else super().extend(message, lease)
++            if isinstance(answer, Exception):
++                raise answer
++            return answer
++        finally:
++            self.calls.append(("extend", lease))
++            self._answered.release()
++
++    def ack(self, message):
++        self.calls.append("ack")
++        super().ack(message)
++
++    def release(self, message):
++        self.calls.append("release")
++        super().release(message)
++
++    def wait_for_extension(self):
++        if not self._answered.acquire(timeout=PATIENCE):
++            raise AssertionError(f"no extension arrived; calls so far: {self.calls}")
++
++
++class LeaseTest(unittest.TestCase):
++    def setUp(self):
++        self.clock = SteppedClock()
++        self.queue = RecordingQueue(self.clock)
++        self.queue.put("m1", "hello")
++
++    def run_for(self, thirds, error=None):
++        """Run a handler that takes that many thirds of the 30 s lease, and return the outcome."""
++
++        def handler(body):
++            for _ in range(thirds):
++                self.clock.advance(10.0)
++                self.queue.wait_for_extension()
++            if error is not None:
++                raise error
++
++        return Worker(self.queue, handler, self.clock, lease=30.0).run_once()
++
++    def test_a_handler_longer_than_the_lease_keeps_its_message(self):
++        self.assertEqual("done", self.run_for(thirds=4))
++
++        self.assertEqual([("extend", 30.0)] * 4 + ["ack"], self.queue.calls)
++
++    def test_an_extension_that_raises_is_tried_again(self):
++        self.queue.answers = [ConnectionError("queue is away")]
++
++        self.assertEqual("done", self.run_for(thirds=2))
++
++        self.assertEqual([("extend", 30.0)] * 2 + ["ack"], self.queue.calls)
++
++    def test_a_lost_lease_leaves_the_message_to_its_new_holder(self):
++        for name, error in [("the handler returns", None), ("the handler raises", ValueError("late"))]:
++            with self.subTest(name):
++                self.queue.calls.clear()
++                self.queue.answers = [False]
++
++                self.assertEqual("lost", self.run_for(thirds=1, error=error))
++
++                self.assertEqual([("extend", 30.0)], self.queue.calls)
++                self.queue.put("m1", "hello")
++                self.clock._time += 30.0
++
++    def test_no_extension_is_sent_after_the_handler_ends(self):
++        for name, error in [("the handler returns", None), ("the handler raises", ValueError("bad body"))]:
++            with self.subTest(name):
++                self.queue.put("m1", "hello")
++                before = set(threading.enumerate())
++
++                self.run_for(thirds=1, error=error)
++
++                self.assertEqual(set(), set(threading.enumerate()) - before)
++
++    def test_run_once_waits_for_an_extension_in_flight(self):
++        started, answer = threading.Event(), threading.Event()
++        extend = self.queue.extend
++
++        def slow_extend(message, lease):
++            started.set()
++            answer.wait(PATIENCE)
++            return extend(message, lease)
++
++        self.queue.extend = slow_extend
++
++        def handler(body):
++            self.clock.advance(10.0)
++            self.assertTrue(started.wait(PATIENCE), "no extension started")
++            threading.Timer(0.5, answer.set).start()
++
++        Worker(self.queue, handler, self.clock, lease=30.0).run_once()
++
++        self.assertEqual([("extend", 30.0), "ack"], self.queue.calls)

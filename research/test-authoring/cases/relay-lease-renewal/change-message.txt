@@ -1,0 +1,9 @@
+Keep the lease while a handler runs
+
+A handler that ran longer than the lease lost its message to a second
+worker while it was still working, and both workers handled it. The first
+one then acknowledged a message it no longer held.
+
+The worker now extends the lease from a second thread until the handler
+ends. Where an extension reports that the lease is lost, the worker leaves
+the message to its new holder.

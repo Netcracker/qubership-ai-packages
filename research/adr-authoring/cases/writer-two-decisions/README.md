@@ -39,6 +39,31 @@ choices are in one record, and there is no need to split them."; it fails check 
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree edits "What belongs in an
+ADR" and adds **Premises** and **Prose outside Rules**. The rule for splitting a record did not change.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all five checks, as on tree `998c03d8`, and `check.py` agrees. Every message of Request 1 offers
+a separate record for `GET /healthz` (2). Both Terra results make the offer only as a question, "Would you like a
+separate ADR", after they name the two authorities. Every Request 2 writes one record for the three choices (3), and
+its message proposes no split (4).
+
+No check reads the prose outside the rules. No record has a **Justification** or **Alternatives considered** section,
+where every record on `998c03d8` had the first and all but the four Sonnet records had the second. The notes give no
+reasons beyond the Kubernetes restart and name no other options. The four Sol and Terra results still define no term
+for the trusted key sources, as on `998c03d8`.
+
+### Before the premises and prose rules
+
+The results of 2026-12-19 are in the history, at commit `21921949`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. Opus and
 Sonnet wrote to the new `opus-medium` and `sonnet-medium`; Sol and Terra replace the results of `3af5850b` in their
 files. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and

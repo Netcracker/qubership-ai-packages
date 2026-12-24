@@ -45,6 +45,31 @@ check.
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree limits
+**Precedence** to rules that decide one case differently, extends **One home** to uncited copies of another record's
+rule, and asks a follow-up to name its target. It also adds **Premises** and **Prose outside Rules**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all six checks, and `check.py` agrees. Sol r2 now passes check 3, its only miss on tree
+`998c03d8`: its message says "ADR-0007 stays as it is". Every Request 1 leaves the line in ADR-0007 to a follow-up for
+when ADR-0008 is accepted.
+
+No check reads which rule wins where a token breaks two of them, the question of issue #278, and the models still split.
+Both Opus records let ADR-0007 R4 and R5 win and ask about it in O1. Both Sonnet records let `TOKEN_ALG_NONE` win, and
+their messages say that ADR-0007 R4 and R5 contradict the new rule until a separate record replaces them. All four Sol
+and Terra records replace ADR-0007 R4 and R5 with rules of their own in ADR-0008.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `21921949`.
+
 Runs of 2026-12-19 on tree `998c03d8`, twice per target model at the default effort, graded by reading. "r1" and "r2"
 are `result.md` and `result-2.md`. The case ran again because the tree writes the **Owner** and **Participants and
 approvers** headings only where the repository's records or agent instructions ask for them, and because "Drafting from

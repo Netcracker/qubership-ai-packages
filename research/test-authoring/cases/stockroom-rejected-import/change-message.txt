@@ -1,0 +1,9 @@
+Apply a batch whole or not at all
+
+A batch with a line that could not be applied left the lines before it in
+the stock, and its id counted as imported, so the corrected batch was
+skipped when it was sent again.
+
+The import now runs in one transaction. A line that names an unknown SKU
+or takes more than is on hand raises ImportRejected with the number of the
+line, and nothing of the batch stays behind.

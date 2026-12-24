@@ -1,27 +1,30 @@
 # adr-authoring
 
-An APM package that helps agents write Architecture Decision Records that an agent can
-write code under and a person or an agent can check code against: one decision per record,
-a defined vocabulary, numbered behavior or structural rules that name the code they
-constrain and the check that confirms them, a `Proposed | Accepted | Rejected | Superseded`
-status, ISO 8601 dates, and accepted records that a new record supersedes rather than an
-edit, apart from their confirming checks and implementation notes. Only a
-decision becomes a rule: a defect in the code goes to the user as a proposed
-issue, a dependency's own guarantee is at most a fact in **Context**, and a
-requirement that only retells the code, such as the buffer size a file copy uses,
-gets no rule, and a bound that a data type of the system imposes, which no
-record decides and no contract promises, goes into a schema or a page of
-limits that a rule cites. Where a decision record sets the
-guarantee, a new record cites that record's rule by its number and by what it
-is about. Outside the record that defines a rule, each citation spells out the
-whole address, `ADR-0091 R7`, with no ranges such as `R7 to R9`, so that a
-search for the rule finds every place that cites it. A rule states what a
-diagnostic lets its reader find, not how its text is rendered; a property of
-every component of a kind lives once, not in each feature's record; and a rule
-for an improbable misconfiguration is written only where the failure would
-otherwise be silent or a security hole. A record
-stays in the repository's existing directory, or in `docs/adr/` with a
-`NNNN-kebab-slug.md` filename where there is none.
+An APM package for writing Architecture Decision Records that coding agents can implement
+and reviewers can verify: one decision per record, defined terms, numbered behavior or
+structural rules with confirming checks, `Proposed | Accepted | Rejected | Superseded`
+statuses, ISO 8601 dates, and immutable accepted records (apart from confirming checks,
+implementation notes, and editorial fixes). Records follow the repository's existing
+directory and naming, or `docs/adr/NNNN-kebab-slug.md` where none exist.
+
+Key authoring rules:
+
+- **Decisions only**: defects become proposed issues; code retellings, diagnostic
+  wording, cross-cutting properties owned elsewhere, and harmless improbable cases get no
+  rule.
+- **External premises**: external or runtime behavior whose silent change would make a
+  rule give a wrong result goes under **Premises** (`P1`, `P2`, …) in **Context** with a
+  real-system check in **Confirmation**, getting an entry in **Open points** until backed
+  by a specification, vendor documentation, or a versioned observation. Any other
+  dependency guarantee that a rule or reason relies on stays in **Context** as a fact with
+  its source.
+- **Schemas and bounds**: machine-readable definitions the project owns (JSON Schema,
+  OpenAPI, `.proto`) live in repository files cited by path; type-imposed bounds live in a
+  schema or page of limits that a rule cites.
+- **One home and searchable citations**: another record's rule is cited by its whole
+  address (`ADR-0091 R7`, no ranges) and by subject without restating what it decides.
+- **Signal-only prose**: sections outside **Rules** keep only facts, reasons, and costs a
+  reader needs, and empty sections are omitted.
 
 Where the sources explain what matters when comparing options, **Goals**
 in **Context** gives each outcome a number (G1, G2, …). The record can

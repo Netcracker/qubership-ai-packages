@@ -66,6 +66,39 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree rewords
+**Cite only what the reader needs**, limits **Precedence** to rules that decide one case differently, and asks a
+follow-up to name its target. It also adds **Premises** and **Prose outside Rules**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all 13 checks, against 5 misses on tree `b1c92179`, and `check.py` agrees on the 12 it marks. No
+record 0023 cites ADR-0022 (11), which four did before. That check varied between none and four misses in the Opus and
+Sonnet runs of earlier trees, so two runs per model do not show that the new wording caused the change. Both Terra
+messages now say that the partner-relations team needs to replace `example/partner-contracts` ADR-0007 R3 (10).
+
+All eight results give R1 of ADR-0021 an exception for the part names too, and every message names that edit (2, 10).
+Both Terra results pass check 2 narrowly: they correct the title and the Decision sentence of ADR-0021 by dropping "one"
+("Write export files per partner and run"), so only R2 still says that a run writes one file. The Sol and Terra records
+state one goal, that partners with a file size limit can receive the export, and it restates no rule (13). The Opus and
+Sonnet records have no **Goals**.
+
+No check reads the premises. Every record 0023 has a P1 with an open point that asks for evidence. In seven it says that
+the partners' servers accept a file of exactly 2 GiB, and in Terra r1 that partners can load the parts. No check reads
+two other points either. Sonnet r2 adds a rule that uploads the checksum files to `/inbound`, which the request does not
+ask for, and asks about it in O4. Both Sonnet messages cite open points of ADR-0023 by number alone, such as "(O1)",
+where **Searchable citations** asks for the whole address.
+
+### Before the premises and prose rules
+
+These results are in the history, at commit `15a49ae4`.
+
 Runs of 2026-12-23 on tree `b1c92179`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **Searchable citations** now holds
 the form `owner/repo ADR-NNNN Rn` that check 6 reads, and says how the record is spelled.

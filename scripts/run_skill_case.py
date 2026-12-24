@@ -969,9 +969,10 @@ def prepare(args: argparse.Namespace, repo: Repository, plan: Plan, work: Path, 
         (work / sub).mkdir()
     if args.workspace in ("fixtures", "repository"):
         # Collection after the session reads these files; a checkout during the session must not change them.
+        # The session can read them too, so the README, which states how the case is graded, stays out.
         (work / CASE_INPUTS).mkdir()
         for entry in plan.case_dir.iterdir():
-            if entry.is_file():
+            if entry.is_file() and entry.name != "README.md":
                 shutil.copy2(entry, work / CASE_INPUTS / entry.name)
     skills_dir = work / "skills"
     if args.workspace == "fixtures":

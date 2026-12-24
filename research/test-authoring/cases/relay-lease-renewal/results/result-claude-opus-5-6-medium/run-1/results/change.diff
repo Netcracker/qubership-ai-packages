@@ -1,0 +1,181 @@
+diff --git a/tests/test_worker.py b/tests/test_worker.py
+index 76f7c80..447c4d6 100644
+--- a/tests/test_worker.py
++++ b/tests/test_worker.py
+@@ -1,8 +1,79 @@
++import threading
++import time
+ import unittest
+ 
+ from relay import MemoryQueue, SystemClock, Worker
+ 
+ 
++class ManualClock:
++    """A clock that moves only when a test advances it."""
++
++    def __init__(self):
++        self._now = 0.0
++        self._event = None
++        self._deadline = None
++        self._patience = 5.0
++
++    def now(self):
++        return self._now
++
++    def wait(self, event, seconds):
++        """Wait like SystemClock, but report a deadline that passed before the event was set as passed."""
++        deadline = self._now + seconds
++        self._event, self._deadline = event, deadline
++        while self._now < deadline and not event.wait(0.001):
++            pass
++        return self._now < deadline
++
++    def advance(self, seconds):
++        """Move the time once the other thread waits for a later moment or has been told to stop.
++
++        After five seconds in vain the time moves anyway, so that the test fails on its own assertion.
++        """
++        give_up = time.monotonic() + self._patience
++        while not self._is_settled():
++            if time.monotonic() >= give_up:
++                self._patience = 0.0
++                break
++            time.sleep(0.001)
++        self._now += seconds
++
++    def _is_settled(self):
++        return self._deadline is not None and (self._deadline > self._now or self._event.is_set())
++
++
++class RecordingQueue(MemoryQueue):
++    """A queue that records when each extension is asked for and its length, and raises for the first few."""
++
++    def __init__(self, clock, failures=0):
++        super().__init__(clock)
++        self._clock = clock
++        self._failures = failures
++        self.extensions = []
++
++    def extend(self, message, lease):
++        self.extensions.append((self._clock.now(), lease))
++        if len(self.extensions) <= self._failures:
++            raise ConnectionError("the queue is unreachable")
++        return super().extend(message, lease)
++
++
++class SlowExtensionQueue(MemoryQueue):
++    """A queue whose extension is answered late, giving the worker time to acknowledge before the answer."""
++
++    def __init__(self, clock):
++        super().__init__(clock)
++        self._acknowledged = threading.Event()
++
++    def extend(self, message, lease):
++        self._acknowledged.wait(0.2)
++        return super().extend(message, lease)
++
++    def ack(self, message):
++        super().ack(message)
++        self._acknowledged.set()
++
++
+ class WorkerTest(unittest.TestCase):
+     def setUp(self):
+         self.clock = SystemClock()
+@@ -33,5 +104,96 @@ class WorkerTest(unittest.TestCase):
+         self.assertIsNone(Worker(self.queue, print, self.clock).run_once())
+ 
+ 
++class WorkerLeaseTest(unittest.TestCase):
++    def setUp(self):
++        self.clock = ManualClock()
++
++    def advance_in_steps(self, step, count):
++        for _ in range(count):
++            self.clock.advance(step)
++
++    def take_over(self, queue):
++        """Let the 30-second lease run out before it is extended, and take the message as another worker."""
++        self.clock.advance(31)
++        return queue.take(30.0)
++
++    def test_a_second_worker_gets_nothing_while_a_handler_outlasts_the_lease(self):
++        queue = MemoryQueue(self.clock)
++        queue.put("m1", "hello")
++        second_outcomes = []
++
++        def handle(body):
++            self.advance_in_steps(10, 4)
++            second_outcomes.append(Worker(queue, lambda body: None, self.clock).run_once())
++
++        outcome = Worker(queue, handle, self.clock, lease=30.0).run_once()
++
++        self.assertEqual([None], second_outcomes)
++        self.assertEqual("done", outcome)
++
++    def test_extends_the_lease_to_its_full_length_every_third_of_it(self):
++        queue = RecordingQueue(self.clock)
++        queue.put("m1", "hello")
++
++        Worker(queue, lambda body: self.advance_in_steps(2, 7), self.clock, lease=12.0).run_once()
++
++        self.assertEqual([(4.0, 12.0), (8.0, 12.0), (12.0, 12.0)], queue.extensions)
++
++    def test_tries_an_extension_that_raises_again_at_the_next_interval(self):
++        queue = RecordingQueue(self.clock, failures=1)
++        queue.put("m1", "hello")
++
++        outcome = Worker(queue, lambda body: self.advance_in_steps(2, 5), self.clock, lease=12.0).run_once()
++
++        self.assertEqual([(4.0, 12.0), (8.0, 12.0)], queue.extensions)
++        self.assertEqual("done", outcome)
++
++    def test_leaves_a_lost_message_to_its_new_holder_when_the_handler_returns(self):
++        queue = MemoryQueue(self.clock)
++        queue.put("m1", "hello")
++        taken = []
++
++        outcome = Worker(queue, lambda body: taken.append(self.take_over(queue)), self.clock, lease=30.0).run_once()
++
++        self.assertEqual("lost", outcome)
++        self.assertTrue(queue.extend(taken[0], 30.0), "extend() by the new holder")
++
++    def test_leaves_a_lost_message_to_its_new_holder_when_the_handler_raises(self):
++        queue = MemoryQueue(self.clock)
++        queue.put("m1", "hello")
++        taken = []
++
++        def fail(body):
++            taken.append(self.take_over(queue))
++            raise ValueError(body)
++
++        outcome = Worker(queue, fail, self.clock, lease=30.0).run_once()
++
++        self.assertEqual("lost", outcome)
++        self.assertTrue(queue.extend(taken[0], 30.0), "extend() by the new holder")
++
++    def test_waits_for_the_answer_to_an_extension_sent_before_the_handler_returned(self):
++        queue = SlowExtensionQueue(self.clock)
++        queue.put("m1", "hello")
++
++        outcome = Worker(queue, lambda body: self.take_over(queue), self.clock, lease=30.0).run_once()
++
++        self.assertEqual("lost", outcome)
++
++    def test_stops_extending_the_lease_when_the_handler_is_interrupted(self):
++        queue = MemoryQueue(self.clock)
++        queue.put("m1", "hello")
++
++        def interrupt(body):
++            self.clock.advance(5)
++            raise KeyboardInterrupt
++
++        with self.assertRaises(KeyboardInterrupt):
++            Worker(queue, interrupt, self.clock, lease=30.0).run_once()
++        self.advance_in_steps(10, 4)
++
++        self.assertIsNotNone(queue.take(30.0), "take() after the lease of the interrupted worker ended")
++
++
+ if __name__ == "__main__":
+     unittest.main()

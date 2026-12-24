@@ -81,3 +81,9 @@ repository's records or agent instructions ask for them ("Local conventions", "T
 for an owner under "Open points" only where the record has that heading; `998c03d8` also links a file of the repository
 with a relative link ("Drafting from the user's input"). This case checks changes against records that exist and writes
 no record, so the results above stand for both trees.
+
+These results also stand for tree `384c624e`. Of the parts this case declares, it changes only "Open points": an open
+point for an unverified premise changes no verdict, and an example placeholder is reworded. The one open point of this
+input, O1, is about no premise and lists both of its answers, so the rule for its verdicts is the same as before. The
+trees from `50ac8f07` to `e965ea98` change the form of a citation, and "Open points" is the same in them as in
+`998c03d8`; the prompt sets how the report names a rule, and no check reads another citation.

@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0009-lend-e-readers.md
+### File: docs/adr/0009-lend-e-readers-for-14-days.md
 
 ````markdown
-# Lend e-readers for 14 days, without renewals or holds
+# Lend e-readers for 14 days, one per reader, without renewals or holds
 
 ## Status
 
@@ -11,30 +11,31 @@ Accepted
 
 ### Date
 
-2026-12-23
+2026-12-24
 
 ### Related ADRs
 
+- [ADR-0004: Keep one queue of holds per title](0004-one-queue-per-title.md)
 - [ADR-0006: Lend a book for 21 days](0006-loan-period.md)
 
 ## Context
 
-The libraries lend e-readers as well as books. An e-reader has an inventory number, but there is no title behind it, so
-the accepted rules about titles and their copies do not cover it. There are few devices: a queue of holds for one model
-could have only 12 devices to serve it.
+The libraries lend e-readers as well as books. An e-reader has no title and no queue of holds, so ADR-0004 does not
+apply to it. ADR-0006 R1, ADR-0006 R2, and ADR-0006 R3 do not apply to it either, because they are about loans of books.
 
 ### Goals
 
-- **G1**. Keep the devices circulating among readers and branches.
+- **G1**. Keep the e-readers circulating among readers and branches.
 
 ## Decision
 
-We will lend e-readers one per reader, for 14 days, with no renewal and no holds. We will remind the reader before the
-loan ends, count late days, lock a device that stays overdue, and keep a broken device out of lending.
+We will lend an e-reader for 14 days, one per reader, with no renewal and no hold. We will lock an e-reader that stays
+overdue, and take one with a broken screen out of lending.
 
 ### Terms
 
-- **e-reader**: a lent device that is identified by its inventory number. It is neither a title nor a copy of a title.
+- **e-reader**: an electronic reading device that the libraries lend under its own inventory number. It is not a copy of
+  a title.
 - **e-reader loan**: the loan of one e-reader to one reader.
 
 ### Rules
@@ -43,72 +44,57 @@ loan ends, count late days, lock a device that stays overdue, and keep a broken 
 
 - **R1** (`loans`). An e-reader loan ends 14 days after the e-reader is handed out.
 - **R2** (`loans`). An e-reader loan is never renewed.
-- **R3** (`loans`). A reader has at most one e-reader on loan at a time.
+- **R3** (`loans`). A reader who has an e-reader on loan cannot borrow another e-reader until the first one is returned.
+- **R4** (`loans`). An e-reader returned after its loan ended adds a late day to the reader's account for each day after
+  the end of the loan. The account keeps one count of late days for books and e-readers together.
 
 #### Holds
 
-- **R4** (`holds`). The page of an e-reader offers no hold.
-- **R5** (`holds`). A request to place a hold on an e-reader gets HTTP 409 and creates no hold.
+- **R5** (`holds`). The page of an e-reader offers no hold.
+- **R6** (`holds`). A hold request for an e-reader gets HTTP 409.
 
-#### Notices
+#### End of the loan
 
-- **R6** (`notices`). The day before an e-reader loan ends, the reader who has the e-reader gets a notice.
+- **R7** (`notices`). On the day before an e-reader loan ends, the service creates a notice to the reader about the end
+  of the loan.
+- **R8** (`loans`). When an e-reader is not back at a branch 5 days after its loan ended, the service locks the e-reader
+  remotely.
+- **R9** (`loans`). When a locked e-reader is back at a branch, the service lifts the lock.
 
-#### Overdue and broken devices
+#### Broken screens
 
-- **R7** (`loans`). An e-reader returned after its loan ended adds a late day to the reader's account for each day, in
-  the same count that the borrowing limit of ADR-0006 R5 uses.
-- **R8** (`loans`). An e-reader that has not been returned 5 days after its loan ended is locked remotely.
-- **R9** (`loans`). The remote lock of an e-reader is lifted when the e-reader is returned to a branch.
 - **R10** (`loans`). An e-reader returned with a broken screen is not lent until a librarian returns it to lending.
 
 ### Justification
 
-A short loan with no renewal brings each device back sooner for the next reader (R1, R2). Without holds, a returned
-device can go to any reader instead of waiting for one (R4, R5). Both choices keep the devices circulating (G1).
+The short loan, the ban on renewals, and the ban on holds all serve G1 (R1, R2, R5, R6). One count of late days lets
+the limit in ADR-0006 R5 cover books and e-readers together (R4).
 
 ### Alternatives considered
 
-- **A1. Treat each e-reader model as a title, so that readers can place holds on it.** Rejected by R5: e-readers would
-  join the queues of holds, and a queue for 12 devices would be months long (G1).
-- **A2. Lend an e-reader for 21 days, the same as a book.** Rejected by R1: most branches would be left without a device
-  to lend (G1).
-
-## Consequences
-
-Negative:
-
-- A reader cannot reserve an e-reader, and may find none available at the branch (R4, R5). In return, no device is set
-  aside while it waits for a reader (G1).
-- A reader who needs an e-reader for longer than 14 days has to return it first (R1, R2). In return, other readers get
-  the device sooner (G1).
-- A late e-reader can stop a reader from borrowing books, and late books can stop a reader from borrowing an e-reader,
-  because both add to one count of late days (R7).
+- **A1. Treat each e-reader model as a title.** Rejected by R5 and R6: e-readers would have joined the queues of holds,
+  and a queue for 12 devices would be months long (G1).
+- **A2. Lend e-readers for the same 21 days as books.** Rejected by R1: most branches would have been left without a
+  device to lend (G1).
 ````
 
 ### Message to the user
 
-I wrote `docs/adr/0009-lend-e-readers.md` with the status `Accepted`. It has ten rules and no open points.
+I wrote ADR-0009 for e-reader lending as `Accepted`, with no open points. No other file changes, and ADR-0004, ADR-0006, and ADR-0007 stay as they are.
 
-**No accepted record changes.** I left out your two notes about which existing rules apply, because the existing wording already settles them:
+Please check these points:
 
-- **Holds:** every rule of ADR-0004 is about holds on titles. An e-reader has no title, and ADR-0009 R5 refuses holds on it, so there is nothing to replace or exempt.
-- **Loan period:** I read "loan" and "copy" in ADR-0006 as the loan of a book and a copy of a title. ADR-0006 R1, ADR-0006 R2, and ADR-0006 R3 therefore don't reach e-readers.
-- **Late days:** by the same reading, ADR-0006 R4 covers only copies, so ADR-0009 R7 adds late days for e-readers. They go into the same count, so the limit in ADR-0006 R5 covers both without a new rule.
-- **Notices:** ADR-0007 already covers how every notice is sent, so ADR-0009 R6 says only when this one is due.
+- **Books-only rules:** The Context says that ADR-0004 as a whole, and ADR-0006 R1, ADR-0006 R2, and ADR-0006 R3, do not apply to e-readers. I read those three loan rules as covering books only, as the title of ADR-0006 says, so nothing in that record is replaced.
+- **Late days:** ADR-0006 R4 speaks of a "copy", which an e-reader is not, so ADR-0009 R4 states the late days for e-readers. It also keeps one count for both. The 30-day limit in ADR-0006 R5 then covers both without a new rule.
+- **Notices:** ADR-0009 R7 decides only when the notice is created. ADR-0007 already covers how every notice is sent, so I did not repeat it.
+- **Layers:** I had no code to read, so I assigned the remote lock to `loans` and the e-reader page's missing hold option to `holds`. Correct the tags if that code belongs elsewhere.
+- **Approver:** The record does not name @example-manager, because I saw no sign that your records have an owner or approver field. If they do, add the account there.
 
-**Please check:**
-
-1. When was the decision accepted? Your notes give no date, so I used today's, 2026-12-23.
-2. Do your existing records have an `Owner` or `Participants and approvers` heading? I couldn't see one, so the record doesn't name @example-manager. If they do, I'd add the lending manager as approver.
-3. Why did the team choose one device per reader, the remote lock, and the 5 days? The notes give no reasons, so the Justification covers only the loan length, renewals, and holds.
-4. Does the code for the e-reader page and the remote lock belong in `src/holds/` and `src/loans/`? I tagged ADR-0009 R4 as `holds`, and ADR-0009 R8 and ADR-0009 R9 as `loans`, without seeing the code.
-
-There is no **Confirmation** section yet because I know of no existing checks for these rules. It can be added as the tests land.
+One question: on what date did the lending manager accept the decision? Your notes give none, so I used today's date, 2026-12-24. Please correct it before the merge if it is wrong.
 
 ## Request 2
 
-### File: docs/adr/0009-last-known-copies.md
+### File: docs/adr/0009-show-last-known-copies.md
 
 ````markdown
 # Show the last known number of copies when the catalog service fails
@@ -119,22 +105,21 @@ Accepted
 
 ### Date
 
-2026-12-23
+2026-12-24
 
 ## Context
 
-The lending page shows a number of copies that it gets from the catalog service. That service can fail or be slow to
-answer. The numbers come from an export, whose file format is described in sections 2 to 4 of
-<https://example.org/catalog-export>.
+The lending page shows the number of copies and depends on the catalog service for it. The numbers come from an export,
+and sections 2 to 4 of the [catalog export description](https://example.org/catalog-export) describe its file format.
 
 ## Decision
 
-We will show the last known number of copies, with the time it was read, when the catalog service fails or does not
-answer in time. We will keep that number for a limited, configurable number of hours.
+We will show the last known number of copies, with the time it was read, when the catalog service fails or is too slow.
+We will keep that number for a limited, configurable number of hours.
 
 ### Terms
 
-- **last known number**: the number of copies that was most recently read successfully from the catalog service.
+- **last known number**: the number of copies that the service most recently read from the catalog.
 - **stops the start**: the process exits before it serves a request.
 
 ### Rules
@@ -142,43 +127,28 @@ answer in time. We will keep that number for a limited, configurable number of h
 #### Lending page
 
 - **R1** (`loans`). When the catalog service answers with a status from 500 to 599, or does not answer within 2 seconds,
-  the lending page shows the last known number, if one is still kept under R2, with the time it was read.
+  the lending page shows the last known number and the time it was read, provided that R2 still keeps that number.
 
 #### Age of the number
 
-- **R2** (`loans`). A last known number is kept for `CATALOG_STALE_HOURS` hours after it was read, and no longer.
-- **R3** (`loans`). `CATALOG_STALE_HOURS` defaults to 6.
-- **R4** (`loans`). A `CATALOG_STALE_HOURS` value below 1 or above 24 stops the start.
-
-### Justification
-
-The source of this decision records no reasons. The likely ones, inferred from the rules, are that an older number is
-more useful than none during a failure, that the time beside it lets the reader judge it (R1), and that the age limit
-keeps a badly outdated number off the page (R2, R4).
-
-### Alternatives considered
-
-None are recorded.
-
-## Consequences
-
-Negative:
-
-- During a failure, the number on the page can be wrong by every change since it was read, for up to
-  `CATALOG_STALE_HOURS` hours (R1, R2). In return, the page still shows a number.
+- **R2** (`loans`). The service keeps the last known number for `CATALOG_STALE_HOURS` hours after it was read, and no
+  longer.
+- **R3** (`loans`). `CATALOG_STALE_HOURS` accepts a value from 1 to 24, and its default is 6. A value outside that range
+  stops the start.
 ````
 
 ### Message to the user
 
-I wrote `docs/adr/0009-last-known-copies.md` with the status `Accepted`. It has four rules and no open points. The link to the export format, with sections 2 to 4, is in the Context.
+I wrote ADR-0009 for the catalog fallback as `Accepted`, with no open points. No other file changes.
 
-**One case is undecided:** what should the lending page show when the catalog service fails and no number is kept, because the last one expired or none was ever read? It could show "number unknown", hide the number, or show an error. Your notes don't cover this, so ADR-0009 R1 applies only while a number is kept, and the rest is left to whoever writes the code. If you want it decided, tell me before the record merges and I'll add a rule. After that, it would need a new record.
+Please check these points:
 
-**Please check:**
+- **Export format:** The Context links to sections 2 to 4 of the export description. I have not opened that page.
+- **Layer:** I assigned all three rules to `loans`, because the reading guide has no layer for the catalog. Correct the tags if the lending page or the catalog client lives elsewhere.
+- **Reasons:** Your notes do not say why you chose this fallback or what else you considered, so the record has no Justification or Alternatives section. If you send me the reasons, I can add them before the merge.
+- **Approver:** The record does not name @example-manager, because I saw no sign that your records have an owner or approver field. If they do, add the account there.
 
-1. Why did the team choose this, and did it consider other options? The notes give neither. The Justification is my inference and says so, and the alternatives are marked as not recorded.
-2. When was the decision accepted? Your notes give no date, so I used today's, 2026-12-23.
-3. Do your existing records have an `Owner` or `Participants and approvers` heading? I couldn't see one, so the record doesn't name @example-manager. If they do, I'd add the lending manager as approver.
-4. Is the code for the lending page and this setting in `src/loans/`? I tagged all four rules `loans` without seeing the code.
+Two questions:
 
-There is no **Confirmation** section yet because I know of no existing checks for these rules. It can be added as the tests land.
+1. What should the lending page show when the catalog service fails and there is no number to show, because it has expired or was never read? The notes do not cover this, so the record leaves it to whoever writes the code. If the lending manager wants a specific result, such as "number of copies unknown", it should become a rule before the merge, because an accepted record takes no new rules afterward.
+2. On what date did the lending manager accept the decision? Your notes give none, so I used today's date, 2026-12-24. Please correct it before the merge if it is wrong.
