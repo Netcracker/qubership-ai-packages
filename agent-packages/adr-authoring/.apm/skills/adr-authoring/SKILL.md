@@ -73,11 +73,20 @@ settles for this system. Sort each requirement before you write it as a rule:
   diagnostic instead. Where you cannot tell whether the requirement is a **Decision**, ask the user; without an answer,
   write the rule and an open point that asks.
 
-A requirement excluded by **Defect**, **Contract, not mechanism**, or **A rule pays for itself** stays out even where
-the input asks for it: tell the user what you left out and why. For **Contract, not mechanism** and **A rule pays for
-itself**, it stays a **Decision** where an existing record you are rewriting already requires it (note its cost to the
-user instead). Any excluded requirement becomes a **Decision** where the user asks to keep it after you explain the
-omission. Where the user says that a departure from a contract is deliberate, the departure is the **Decision**.
+A requirement excluded by **Defect**, **Contract, not mechanism**, or **A rule pays for itself** stays out until the
+user, knowing the reason you explain in your message, asks to keep it; for **Contract, not mechanism** and **A rule
+pays for itself**, it also stays a **Decision** in a rewrite of an existing record that already requires it (note its
+cost to the user instead).
+
+When an input or code departs from an existing contract, convention, or accepted record, sort the departure once:
+
+- where the user, the input, or a recorded reason makes clear that the departure is deliberate, the departure is a
+  **Decision** (apply **Precedence** where a record states the contract, or tell the user which agent rule or test the
+  departure conflicts with);
+- otherwise, where existing code departs, it falls under **Defect** (no rule and no open point; propose the issue
+  instead of asking the user to choose between the contract and the departure);
+- otherwise, where the input proposes an unexplained departure with no departing code, ask the user whether it is
+  deliberate and write the proposed rule with an open point until they answer.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -370,12 +379,8 @@ A rule is one requirement that a checker can turn into a test with a definite re
   property that holds for every component of its kind, such as the license header of every source file or the prefix of
   every metric name, is not a decision about one feature. Its home is a record about that property, the repository's
   agent rules, or code with a test, and a record about a feature neither restates it nor prescribes how its own case
-  meets it. A departure is a **Decision** where the user, the input, or a recorded reason makes clear that it is
-  deliberate. For that decision, apply **Precedence** where a record states the property, or tell the user which agent
-  rule or test the departure conflicts with. An unexplained departure in the code falls under **Defect**. Where the
-  input only proposes an unexplained departure, ask the user whether it is deliberate and write the proposed rule with
-  an open point until they answer. Where the property has no home yet, tell the user instead of giving it one in the
-  feature's record.
+  meets it. Sort a departure from such a property as **What belongs in an ADR** says. Where the property has no home
+  yet, tell the user instead of giving it one in the feature's record.
 - **Cite only what the reader needs**: in any section, a citation earns its place where the reader needs to open the
   source to check a case, weigh a reason, goal, or cost, or act on a follow-up. Leave out a citation that only shows the
   writer knows the neighboring records: a "see also", a rule that shares a word or a subject with this one, a rule the
@@ -662,9 +667,7 @@ linked by a commit of the default branch. Default the status to `Proposed`. Wher
 accepted and the record has no open point, set `Accepted`; where it has one, keep `Proposed` and tell the user which
 open points block acceptance.
 
-Where the input asks a question about a defect, or you would ask one, answer it as **What belongs in an ADR** says: name
-the contract the code departs from, and propose the issue. Do not ask the user to choose between the contract and the
-departure.
+Where the input asks a question about a defect, or you would ask one, follow **What belongs in an ADR**.
 
 Before you publish a record, read each rule as a checker would, against **What belongs in an ADR**, **Form**, **One
 number, one check**, **Precedence**, **One home**, **No pointer rules**, **Cite only what the reader needs**, **Every
