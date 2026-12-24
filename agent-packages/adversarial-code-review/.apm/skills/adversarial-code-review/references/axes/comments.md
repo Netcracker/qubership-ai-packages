@@ -1,7 +1,7 @@
 # Axis: comments
 
-Do the doc comments and inline comments the change adds or edits, and those it leaves above code it changes, say what
-the code does? Load the doc-comment skill of the language (`javadoc-authoring` for Java, Kotlin, Groovy, Scala;
+Do the comments still explain the code after the change? Load the doc-comment skill of the language
+(`javadoc-authoring` for Java, Kotlin, Groovy, Scala, or the corresponding skill for other languages:
 `godoc-authoring`, `rustdoc-authoring`, `jsdoc-authoring`, `pythondoc-authoring`). Wording, tense, sentence length, and
 dialect belong to the developer-style skill of the language the comments are written in (`english-developer-style` for
 English); load it too.
@@ -13,6 +13,9 @@ English); load it too.
   overload but is written on another is a finding.
 - Every comment left above changed code, unchanged itself: does it still hold? A comment that describes the old behavior
   is a finding.
+- When a change removes or shortens an explanation, check whether the constraint still applies. If it does and the
+  remaining code and documentation no longer explain it, name a plausible mistake a maintainer could make without
+  that explanation. Report the loss only if you can name one.
 - Comments that say different things about the same fact, in this file or in the files the change touches.
 - Every added inline comment: open each member the next statement calls, and read its body and doc comment. Where the
   callee already handles the case the comment describes, the comment restates the callee's contract; ask to delete it or

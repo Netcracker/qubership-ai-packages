@@ -287,7 +287,7 @@ compares the axes' coverage with it.
 | Helm charts | `helm-charts.md` | a Helm chart: a template, a helper, a values file the chart ships, `values.schema.json` |
 | Change reach | `change-reach.md` | a member of a set, behavior added to one implementation of an interface, a plugin point, or a service-provider contract, a documented command, a remedy |
 | Tests | `tests.md` | code or tests |
-| Comments | `comments.md` | added or changed doc comments or inline comments, changed code under a doc comment or inline comment the change leaves as it was, or a new member that is public or that the repository's rules require a doc comment on |
+| Comments | `comments.md` | added, changed, or deleted doc comments or inline comments, changed code under a doc comment or inline comment the change leaves as it was, or a new member that is public or that the repository's rules require a doc comment on |
 | Vocabulary | `vocabulary.md` | added or changed comments, new member names, or output text |
 | Naive reader | `naive-reader.md` | added or changed doc comments, or output text |
 | Documentation pages | `docs-pages.md` | user-visible behavior, options, errors, or the pages themselves, other than the map's Instructions, Decision records, and Tests files |
