@@ -73,7 +73,12 @@ export function execute(cmd, model, attempt) {
         main_only: true,
         turns: events.filter((e) => e.type === 'turn.completed').map((e) => e.usage),
       }
-    } else data = JSON.parse(readFileSync(file))
+    } else {
+      // The runner creates the receipt empty before the launch, and fills it after the session.
+      const text = readFileSync(file, 'utf8')
+      if (!text) throw Error('The runner ended without recording what the launch cost')
+      data = JSON.parse(text)
+    }
     return receipt(data, model)
   } finally {
     rmSync(dir, { recursive: true, force: true })

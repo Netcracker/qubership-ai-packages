@@ -1784,9 +1784,8 @@ def allowance_wrapper() -> Wrapper | None:
     """Return the `allowance run` whose reservation covers this launch, or None where none does.
 
     The ledger decides, not the environment: ALLOWANCE_RECEIPT and ALLOWANCE_ATTEMPT may be left over from an earlier
-    run, so the attempt must still be pending, and its receipt must have a directory and not exist yet: `allowance run`
-    deletes the directory when it ends, and a receipt that exists belongs to another launch. A ledger that cannot be
-    read is refused.
+    run, so the attempt must still be pending. Creates the empty receipt, which claims the reservation: of several
+    launches with the same variables, one gets it. A ledger that cannot be read is refused.
     """
     receipt = os.environ.get("ALLOWANCE_RECEIPT")
     if not receipt:
@@ -1806,12 +1805,17 @@ def allowance_wrapper() -> Wrapper | None:
         reason = "ALLOWANCE_ATTEMPT names no attempt"
     elif not pending:
         reason = f"attempt {attempt} is not pending"
-    elif Path(receipt).exists():
-        reason = f"attempt {attempt} has a receipt already"
-    elif not Path(receipt).parent.is_dir():
-        reason = f"the allowance run of attempt {attempt} has ended"
     else:
-        return Wrapper(pending[0]["model"], Path(receipt))
+        try:
+            Path(receipt).touch(exist_ok=False)
+            return Wrapper(pending[0]["model"], Path(receipt))
+        except FileExistsError:
+            reason = f"another launch took attempt {attempt}"
+        except FileNotFoundError:
+            # `allowance run` deletes the directory when it ends.
+            reason = f"the allowance run of attempt {attempt} has ended"
+        except OSError as error:
+            raise Refusal(f"cannot write the receipt of allowance attempt {attempt}: {error}") from error
     print(f"ignoring ALLOWANCE_RECEIPT: {reason}", file=sys.stderr)
     return None
 
@@ -1909,8 +1913,7 @@ def finish_allowance(args: argparse.Namespace | None, wrapper: Wrapper | None, r
                       file=sys.stderr)
                 data = {"unknown": True}
         if wrapper:
-            with wrapper.receipt.open("x", encoding="utf-8") as stream:
-                json.dump(data, stream)
+            wrapper.receipt.write_text(json.dumps(data), encoding="utf-8")
         else:
             subprocess.run(["node", str(ALLOWANCE), "settle", "--session", reservation["scope"],
                             "--attempt", reservation["attempt"], "--receipt"],

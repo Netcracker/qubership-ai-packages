@@ -1881,7 +1881,7 @@ class RunSkillCaseTest(unittest.TestCase):
         directory = self.tmp / "receipts"
         directory.mkdir()
         variables["ALLOWANCE_RECEIPT"] = str(directory / "receipt.json")
-        result = self.run_with_session(SESSION, environ=variables, during=f"/bin/rmdir '{directory}'")
+        result = self.run_with_session(SESSION, environ=variables, during=f"/bin/rm -r '{directory}'")
 
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("could not record allowance usage", result.stderr)
@@ -1919,9 +1919,29 @@ class RunSkillCaseTest(unittest.TestCase):
         shutil.rmtree(self.tmp / "captured")
         second = self.run_with_session(SESSION, environ=variables, args=("--allowance-usd", "0.6"))
 
-        self.assertIn(f"attempt {variables['ALLOWANCE_ATTEMPT']} has a receipt already", second.stderr)
+        self.assertIn(f"another launch took attempt {variables['ALLOWANCE_ATTEMPT']}", second.stderr)
         self.assertIn("allowance refused opus", second.stderr)
         self.assertFalse((self.tmp / "captured/argv").exists())
+
+    def test_a_launch_takes_its_reservation_before_the_session_starts(self):
+        receipt, variables = self.wrapped()
+        result = self.run_with_session(SESSION, environ=variables, during=f"test -e '{receipt}' || exit 42")
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_allowance_run_settles_a_run_of_the_runner_under_one_reservation(self):
+        self.allowance("start", "--usd", "0.6")
+        os.environ.pop("ALLOWANCE_SESSION")
+        with mock.patch.object(self, "run_script", side_effect=lambda *args, env, effort: subprocess.run(
+                ["node", str(runner.ALLOWANCE), "run", "--offline", "--session", "task:eval", "--estimate", "opus=0.5",
+                 "--", sys.executable, str(SCRIPT), "--skill", SKILL, "--companion", STYLE, "--effort", effort, *args],
+                cwd=self.repo, capture_output=True, text=True, env=env)):
+            result = self.run_with_session(SESSION)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn("ignoring ALLOWANCE_RECEIPT", result.stderr)
+        status = self.allowance("status")
+        self.assertEqual([], status["pending"])
+        self.assertAlmostEqual(0.123456, status["known_usd"])
 
     def test_a_pending_reservation_of_an_ended_wrapper_does_not_cover_a_launch(self):
         _, variables = self.wrapped()
