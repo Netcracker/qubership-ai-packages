@@ -69,3 +69,7 @@ both checks; four on 1.4.0 failed check 2 in three and check 3 in four; two on `
 ran on, failed both. Two runs on `claude-sonnet-5-5`, which the `sonnet` alias now selects, failed check 2 in one and
 check 3 in both. `english-developer-style` is the same in every arm, so the 1.3.0 Sonnet results no longer reproduce on
 their own tree. Cost per run: Opus $0.40 and $0.40, Sonnet $0.24 and $0.22.
+
+The results also apply to tree `8d6302d55144382e65e23444d11543cfd17431e6`. The new §4 rule does not reach
+this case. The input contains tests and no helper whose return value could be mistaken for the outcome of a
+larger operation.

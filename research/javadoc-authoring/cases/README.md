@@ -2,12 +2,16 @@
 
 The five doc-comment skills (`javadoc-authoring`, `godoc-authoring`, `jsdoc-authoring`, `pythondoc-authoring`,
 `rustdoc-authoring`) share their section numbering and most of their rules, so their cases share one shape and one
-runner. Each skill has two cases under `research/<skill>/cases/`:
+runner. Each skill has two common cases under `research/<skill>/cases/`:
 
 | Case | Input | Rules |
 | --- | --- | --- |
 | `members` | a new public class with a getter, a private field, a small and a shifted constant, a sentinel, a failure | negative controls: no comment on the getter and the field, one form for `30`; presence: both forms for `1 << 20`, the sentinel, the failure channel |
 | `tests` | a new test class: two ordinary tests, a regression test with a descriptive name, a guard test | negative controls: no comment on the ordinary tests, no defect history on the regression test; presence: the guard test names the edit that turns it green |
+
+Java also has two cases for §4 on intermediate results. [Intermediate results](intermediate-results/README.md)
+edits existing Javadoc for two helpers and a control. [Selection](selection/README.md) documents new helpers from
+their bodies and caller.
 
 The `members` case of each skill also checks a rule of its own language that 1.3.0 narrowed: `@since` in Java, an
 `implements` line on an unexported type and the zero-value sentence in Go, the rejection sentence where a `.d.ts` hides

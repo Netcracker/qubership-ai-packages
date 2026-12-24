@@ -44,3 +44,7 @@ adds these runs. Every check passed in every 1.4.0 run, and every run still says
 input has no specification, so the §1 scope rule had nothing to reach. The §3 rule reached
 `seconds_since_last_eviction()`: every run stated the result and the `None` case, and named `evict` only as the event it
 measures from, as 1.3.0 did. The rules added no noise. Cost per run: Opus $0.43 and $0.43, Sonnet $0.21 and $0.21.
+
+The results also apply to tree `886366c91bfabd9d23d25f50c89b7c5068cf55b6`. The new §4 rule does not reach
+this case. The cache methods report the result of the operation they perform. None returns an intermediate
+result that a caller could mistake for completion.

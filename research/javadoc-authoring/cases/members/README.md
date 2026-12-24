@@ -47,3 +47,7 @@ states the sentinel, as the 1.3.0 Sonnet r2 comment did. Cost per run: Opus $0.4
 Version 1.5.0 did not run this case. It changes the §3 sentence on a test method whose name states what it establishes,
 and adds a paragraph on test methods to §4 *Test class*. The input is a production class with no test, so neither
 reaches it, and the results above stand for 1.5.0 as well.
+
+The results also apply to tree `8d6302d55144382e65e23444d11543cfd17431e6`. The new §4 rule does not reach
+this case. The cache methods report the result of the operation they perform. None returns an intermediate
+result that a caller could mistake for completion.

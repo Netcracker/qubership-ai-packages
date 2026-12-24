@@ -47,3 +47,7 @@ value is not ready to use. The input has no specification, so the §1 scope rule
 reached `SinceLastEviction` and `Evict`: every run stated the result and linked the other method only for the eviction
 time it records or reads, as 1.3.0 did. The rules added no noise. Cost per run: Opus $0.45 and $0.44, Sonnet $0.21 and
 $0.21.
+
+The results also apply to tree `ef726a12c32e248d996163943c73cf39cf6599f3`. The new §4 rule does not reach
+this case. The cache methods report the result of the operation they perform. None returns an intermediate
+result that a caller could mistake for completion.

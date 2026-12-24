@@ -56,3 +56,7 @@ which restates the name; no check covers it. The input has no specification, so 
 The §3 rule reached `load`, whose body calls `put`: no run defined `load` as a call to `put`, and Opus r2 and Sonnet r2
 link `put` only for the no-copy behavior `load` passes through. Opus r2's `load` comment grew by a sentence on
 overlapping calls for one key; the rules added nothing else. Cost per run: Opus $0.49 and $0.49, Sonnet $0.22 and $0.22.
+
+The results also apply to tree `1b2853beba92b4664c2c0af3219a91a2575251cf`. The new §4 rule does not reach
+this case. The cache methods report the result of the operation they perform. None returns an intermediate
+result that a caller could mistake for completion.

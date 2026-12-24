@@ -45,3 +45,7 @@ section on `put`, and no `# Examples`. The input has no specification, so the §
 rule reached `since_last_eviction()`: every run stated the result and the `None` case, and linked `evict` only as the
 event it measures from, as 1.3.0 did. The rules added no noise; the comments are about as long as the 1.3.0 ones. Cost
 per run: Opus $0.49 and $0.48, Sonnet $0.24 and $0.24.
+
+The results also apply to tree `cfbcb9fb89be84d426c9093aae049615959893ff`. The new §4 rule does not reach
+this case. The cache methods report the result of the operation they perform. None returns an intermediate
+result that a caller could mistake for completion.

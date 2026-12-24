@@ -48,3 +48,7 @@ skill parts include only §8, and only the questions that restate §1's regressi
 1.4.0 leaves as they were. The input is a new test file: it cites no specification, it has no member whose result a
 comment would state, and it edits no existing comment, so none of the three rules has anything to act on. The results
 above stand for the 1.3.0 tree they name. The `members` case, whose skill parts include §3, ran with 1.4.0.
+
+The results also apply to tree `1b2853beba92b4664c2c0af3219a91a2575251cf`. The new §4 rule does not reach
+this case. The input contains tests and no helper whose return value could be mistaken for the outcome of a
+larger operation.
