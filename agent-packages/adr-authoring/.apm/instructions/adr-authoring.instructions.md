@@ -7,9 +7,7 @@ applyTo: "**/docs/{adr,decisions}/**"
 
 Apply the `adr-authoring` skill when authoring, amending, superseding, or
 rewriting an Architecture Decision Record or editing its reading guide under
-`docs/adr/` or `docs/decisions/`. (Other record directories, rule-trailer
-selection, and checking a change against records are triggered by the skill's
-frontmatter description.)
+`docs/adr/` or `docs/decisions/`.
 
 Fires on:
 

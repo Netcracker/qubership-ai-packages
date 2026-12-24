@@ -86,9 +86,8 @@ When an input or code departs from an existing contract, convention, or accepted
   departure conflicts with;
 - otherwise, where existing code departs, it falls under **Defect** (no rule and no open point; propose the issue
   instead of asking the user to choose between the contract and the departure);
-- otherwise, where the input proposes an unexplained departure from a convention or cross-cutting property with no
-  departing code, ask the user whether it is deliberate and write the proposed rule with an open point until they
-  answer.
+- otherwise, where the input proposes an unexplained departure with no departing code, ask the user whether it is
+  deliberate and write the proposed rule with an open point until they answer.
 
 Reach for an ADR when a choice affects structure (for example a pattern such as microservices), a non-functional
 requirement (security, availability, fault tolerance), a dependency, a published interface or API, or a construction
@@ -128,10 +127,10 @@ recording.
   the old one. The new record links the old one under **Related ADRs** at once, and the old record links back when the
   new one is accepted. A requirement added to an accepted record goes into a new record the same way; tell the user that
   the accepted record stays as it is. An accepted record takes these edits and no other: the acceptance date
-  (**Date**), a retired status (such as `Superseded` or `Deprecated`) when a later record replaces or retires it whole,
-  a **Related ADRs** backlink added when a later record is accepted (**Related ADRs**), an addition to or a correction
-  of **Confirmation** or **Implementation notes**, and an editorial fix that changes no rule or premise, such as a
-  broken link.
+  (**Date**), a retired status (such as `Superseded` or `Deprecated`) when a later record replaces it whole
+  (**Superseding a whole record**), a **Related ADRs** backlink added when a later record is accepted (**Related
+  ADRs**), an addition to or a correction of **Confirmation** or **Implementation notes**, and an editorial fix that
+  changes no rule or premise, such as a broken link.
 - **Superseding a whole record**: under **Related ADRs**, the new record writes `"replaces it whole"`. When the new
   record is accepted, set the old record's status to retired (`Superseded`), add `"replaced whole by it"` under the old
   record's **Related ADRs**, and name the reason in the new record's **Justification** or **Alternatives considered**.
@@ -333,20 +332,21 @@ A rule is one requirement that a checker can turn into a test with a definite re
   or applies to a case another rule decides differently, the two rules do not stand side by side without a stated
   relation. Before numbering a rule, search the records of this repository, and of any other repository that the user
   or a **Related ADRs** line names, for rules on the same case, by the result, the setting, or the subject they decide.
-  First decide which rule wins (or, for an unclear case, which record owns the rule). Where the new rule yields to an
-  earlier rule, write the exception inside the new rule, citing the winning rule by number, and leave the earlier
-  record untouched. Where an earlier rule in another record yields or is clarified (the affected rule), and it would
-  otherwise require another result, forbid the new one, or leave the case with two readings, a checker reading that
-  record alone enforces it. To decide whether an earlier rule conflicts with the new one in that case, disregard every
-  rule this change replaces in any record. An exception that points at a rule no longer applies once that rule stops
-  binding. What this change does to the affected earlier rule depends on where it is; take the first item that fits:
+  First decide which rule wins (or, for an unclear case, which record owns the rule). Any exception pointing at another
+  rule states in its own sentence that the exception, not the rule carrying it, holds only while the winning rule binds
+  the change. Where the new rule yields to an earlier rule, write that exception inside the new rule, citing the
+  winning rule by number, and leave the earlier record untouched. Where an earlier rule in another record yields or is
+  clarified (the affected rule), and it would otherwise require another result, forbid the new one, or leave the case
+  with two readings, a checker reading that record alone enforces it or gives `Cannot tell`. To decide whether an
+  earlier rule conflicts with the new one in that case, disregard every rule this change replaces in any record. An
+  exception that points at a rule no longer applies once that rule stops binding. What this change does to the affected
+  earlier rule depends on where it is; take the first item that fits:
   - a rule outside this branch, such as one in another repository or in a record that only another open change adds:
     tell the user which rule needs which exception or clarification, or which replacement where its record is accepted,
     and that the two rules conflict until it gets one; add a follow-up for a rule in another repository;
-  - a rule of a `Proposed` record on this branch: update that rule in this change (add an exception that points at the
-    winning rule by number and states that the exception, not the affected rule, holds only while the winning rule binds
-    the change, or clarify the unclear case in place), correct any title or Decision sentence of that record that the
-    edit makes false, and tell the user which records and rules you edited;
+  - a rule of a `Proposed` record on this branch: update that rule in this change (add that exception pointing at the
+    winning rule by number, or clarify the unclear case in place), correct any title or Decision sentence of that
+    record that the edit makes false, and tell the user which records and rules you edited;
   - a rule of an accepted record: replace it whole (**Superseding part of a record**), whether the new rule exempts a
     case from it, settles an unclear case in it, or overrides it, because an accepted record cannot take an inline
     exception or clarification and both checkers and coding agents skip a rule named as replaced under **Related ADRs**.
@@ -362,9 +362,9 @@ A rule is one requirement that a checker can turn into a test with a definite re
   layer. Where the check runs belongs under **Confirmation**. Use the names of the repository's reading guide. Where the
   code does not exist yet, name the component that will hold it.
 - **Numbers freeze**: number rules in reading order, and renumber them freely on the draft's own branch until the
-  record merges or one of its rule numbers appears in an issue, a commit outside the draft's branch, or another pull
-  request. After either, never renumber or reuse a number. A rule added before the record is accepted and merged takes
-  the next free number, under whichever topic it belongs to, and a removed rule leaves a gap.
+  record merges or one of its rule numbers appears in an issue, another pull request, or a commit other than one
+  editing the draft itself. After either, never renumber or reuse a number. A rule added before the record is accepted
+  and merged takes the next free number, under whichever topic it belongs to, and a removed rule leaves a gap.
 - **Searchable citations**: an agent that changes or checks a rule finds what depends on it by searching for the rule's
   address, so a citation of a numbered element of a record, such as a rule, a premise, a goal, an alternative, or an
   open point, holds its whole address on one line:
@@ -561,9 +561,11 @@ The guide holds the following, and no copy of this skill's procedure:
   `go.mod` under a rule about dependencies or a workflow under a rule about releases, belongs to a layer. A test
   beside its code belongs to the layer of that code, and a separate test directory belongs to the layer it tests or to
   no layer. A change that adds a file that neither the layers nor that list cover extends one of them;
-- which statuses bind a change, following the rule-binding conditions in **Checking a change**: by default `Accepted`
-  records bind and `Proposed`, `Rejected`, and retired records do not; state explicitly if the repository chooses to
-  make `Proposed` records bind as well;
+- which statuses bind a change, following **Which rules bind** in **Checking a change**: by default `Accepted` records
+  bind and `Proposed`, `Rejected`, and retired records do not; where the repository chooses to make `Proposed` records
+  bind as well, write out in the guide that a `Proposed` rule replacing or altering a binding accepted rule (as **Which
+  rules bind** states) does not bind until accepted, because the agent that writes code reads the guide and not this
+  skill;
 - what the agent that writes code reads in the records that govern it (**Related ADRs**, **Terms**, **Rules**,
   **Confirmation**, and **Implementation notes**), that a rule whose own record names it as replaced under **Related
   ADRs** does not apply and the replacing rule governs instead, and that anything no rule states is its choice;
@@ -590,16 +592,21 @@ renders `AGENTS.md`, to an instructions file in the repository's own `.apm/instr
 commit the files it renders. The paragraph says that the records govern code under the paths the guide maps, that the
 guide is read before that code changes, and that the commit message and the pull request description end with the
 trailers. It names the guide and does not copy its map. Where an existing guide omits **Related ADRs** from the coding
-agent's reading list or omits the trailer or citation forms, propose updating the guide in the same change.
+agent's reading list, omits the trailer or citation forms, or makes `Proposed` records bind without stating the
+exception for accepted rules, propose updating the guide in the same change.
 
 ## Checking a change
 
-**Which rules bind**: a rule of an `Accepted` record binds a change unless its own record names it as replaced under
-**Related ADRs**; `Rejected` and retired records bind nothing. By default, `Proposed` records bind nothing. Where the
-repository's reading guide makes `Proposed` records bind, a rule of a `Proposed` record binds unless it replaces an
-accepted rule (in whole or in part) or conflicts with, narrows, or exempts a case from a binding accepted rule that
-does not already carry an exception pointing at it; until the replacement record is accepted, the accepted rule governs
-in full. An exception pointing at another rule holds only while that target rule binds (**Precedence**).
+**Which rules bind**:
+
+- A rule of an `Accepted` record binds a change unless its own record names it as replaced under **Related ADRs**.
+- `Rejected` and retired records bind nothing.
+- By default, `Proposed` records bind nothing. Where the repository's reading guide makes `Proposed` records bind, a
+  rule of a `Proposed` record binds unless it replaces an accepted rule (in whole or in part) or exempts a case from,
+  settles an unclear case in, or conflicts with a binding accepted rule (**Precedence**) that does not already carry an
+  exception pointing at the `Proposed` rule. Until the replacement record is accepted, the accepted rule governs in
+  full.
+- An exception pointing at another rule holds only while that target rule binds (**Precedence**).
 
 1. Read the two trailers in the pull request description. They are claims: `Implements` makes a rule touched, and
    `Defers` can make an untouched rule `Deferred`, but neither shows that the code meets a rule. An entry that names a
@@ -618,7 +625,8 @@ in full. An exception pointing at another rule holds only while that target rule
    passed, and the change leaves that check and its configuration as they were, the cases the check covers meet the
    rule without further judgment, and the report names the check. The other cases of the rule are judged as usual, and
    so is every case where the checker cannot see the result. Where two binding rules conflict on a judged case so that
-   no outcome can satisfy both, give both rules `Cannot tell` on that case and report the contradiction.
+   no outcome can satisfy both, a change that fails both rules gets `Violates` on both; a change that meets one of them
+   gets `Cannot tell` on both rules for that case, and the report names the contradiction.
 4. Read each `Proposed` rule that binds nothing (**Which rules bind**), where the rule sits in a layer the change
    touches or the trailers name it, as if it bound the change, and read each `Proposed` rule that an exception in it
    points at as if it bound too, to decide that exception alone. For each such rule that the change would fail under
@@ -627,11 +635,11 @@ in full. An exception pointing at another rule holds only while that target rule
 
 | Verdict | Meaning |
 | --- | --- |
-| Conforms | The change touches the rule, and in the case it meets the rule under every reading and every answer an open point lists. |
-| Violates | The change touches the rule, and in the case it fails the rule under every reading and every answer an open point lists. |
+| Conforms | The change touches the rule, and in the case it meets the rule under every reading and every answer an open point lists (unless a conflict with another binding rule gives `Cannot tell` in step 3). |
+| Violates | The change touches the rule, and in the case it fails the rule under every reading and every answer an open point lists (unless a conflict with another binding rule gives `Cannot tell` in step 3). |
 | Deferred | The change names the rule under `Defers` and does not touch it, and the rule is unmet under at least one reading or its outcome depends on an open point. |
 | Not touched | The change does not touch the rule, and the rule is not `Deferred`. |
-| Cannot tell | The change touches the rule, and in the case it meets the rule under one reading or answer and fails it under another, the repository does not show the outcome, or two binding rules conflict so that no outcome satisfies both. |
+| Cannot tell | The change touches the rule, and in the case it meets the rule under one reading or answer and fails it under another, the repository does not show the outcome, or the change meets one of two conflicting binding rules as step 3 describes. |
 
 A case of a rule is one input or condition the rule describes, with the outcome the rule requires for it: a missing
 value and an invalid value of one field are two cases of one rule, and each member of a set a rule covers, such as each
