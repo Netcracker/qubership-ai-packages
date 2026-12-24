@@ -112,3 +112,17 @@ order.
 Both runs kill every mutant, as the runs above do, those without the skill included. An equal count here therefore says
 little about §11. The limits that hold for all eight runs of the short checklist are in the README of
 `nullaway-1834-rewrite`.
+
+## Results, 2026-12-24 (final text of #394, skill tree `ae923c27`)
+
+Sonnet 5.6 at medium effort ran the skill at `46ad7f33` twice. That text keeps the short §11, rewords its items, and
+changes §§7, 9, 10, and 12 and the Go and Rust references on when a new case joins an existing test. Both runs put the
+tests beside the existing ones, and the tests passed in every shuffled order.
+
+| Model | Arm | Run | Mutants killed | Tests, with the 2 of `files/` | Suite | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | With the skill | `final-1` | 11 of 11 | 9 | 0.2 s | $0.46 |
+| Sonnet | With the skill | `final-2` | 11 of 11 | 12 | 0.1 s | $0.35 |
+
+Both runs kill every mutant, as the runs above do, those without the skill included. The limits that hold for all eight
+runs of the final text are in the README of `nullaway-1834-rewrite`.

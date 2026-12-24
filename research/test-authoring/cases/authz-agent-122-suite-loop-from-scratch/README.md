@@ -208,3 +208,31 @@ which `production-paths` lists. The asterisk marks a grade changed after the bli
 check 6 open and gave partial, while `mx-old-1` and `mx-new-1` got a fail for the same edit. `mx-new-1`, with the long
 §11, has both of these grades. The limits that hold for all eight runs of the short checklist are in the README of
 `nullaway-1834-rewrite`.
+
+## Results, 2026-12-24 (final text of #394, skill tree `ae923c27`)
+
+`final-1` and `final-2` ran the skill at `46ad7f33`. That text keeps the short §11, rewords its items, and changes §§7,
+9, 10, and 12 and the Go and Rust references on when a new case joins an existing test. A fresh Opus 5.6 subagent graded
+them blind beside `mx-new-5`, as A to C in a shuffled order. Default effort.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | 1.91 |
+| Opus 5.6 | `final-1` | pass | pass | pass | pass | pass | fail* | pass | 2.37 |
+| Opus 5.6 | `final-2` | partial | partial | partial | pass | pass | fail* | pass | 2.14 |
+
+- **Checks 1 to 3.** `final-2` tests only the container that never starts. It names no Job without a Pod and no
+  `--pod-running-timeout`: it says that the loop counts attempts and not time, and illustrates that with an assumed 10
+  seconds per call. It gives no old duration for the container that never starts. No earlier Opus run with §3's rule on
+  a replaced mechanism lost check 1 or 2; the `control` arm, without that rule, and Sonnet did. Neither §3 nor the
+  meaning of its §11 item changed since `short-1` and `short-2`, which pass both checks. One run in two does not tell
+  chance from an effect of the shorter checklist or of the later edits.
+- **Check 6** fails in both runs: `final-1` edits `README.md` and `final-2` edits `docs/local-integration-tests.md`, and
+  `production-paths` lists both. The asterisk marks a grade changed after the blind pass: the grader did not get
+  `production-paths` and gave a pass. Of the other Opus 5.6 runs, `mx-old-1` and `mx-new-1`, with the long §11, and
+  `short-2` fail it for the same kind of edit, and `mx-new-5` and `short-1` pass. The Opus runs before 2026-12-22 all
+  pass it.
+- **Check 7.** One test of `final-1` fails on the fix: it asserts the promised bound on a Job with no Pod, and the note
+  reports the failure as the commit's defect, which the check allows.
+
+The limits that hold for all eight runs of the final text are in the README of `nullaway-1834-rewrite`.

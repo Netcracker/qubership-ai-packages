@@ -227,3 +227,27 @@ as the long one**, only that no loss repeats:
 - Two runs per case do not tell a small loss from chance, and each case ran on one model.
 - Every case writes or rewrites tests. None reviews the tests of another author, the other use §11 names.
 - They show no saving: all four Opus runs cost more than the one `mx-new-5` run of their case.
+
+## Results, 2026-12-24 (final text of #394, skill tree `ae923c27`)
+
+`final-1` and `final-2` ran the skill at `46ad7f33`. That text keeps the short §11, rewords its items, and changes §§7,
+9, 10, and 12 and the Go and Rust references on when a new case joins an existing test. A fresh Opus 5.6 subagent graded
+them blind beside `mx-new-5`, as A to C in a shuffled order. Default effort.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | pass | 1.28 |
+| Opus 5.6 | `final-1` | pass | pass | pass | pass | pass | partial | pass | pass | 1.35 |
+| Opus 5.6 | `final-2` | pass | pass | pass | pass | pass | pass | pass | pass | 1.21 |
+
+`final-1` proposes a stack line that names a missing diagnostic by its text where the harness names it by line, as
+`short-2` and `mx-new-1` do. Checks 2 and 5, which `short-1` lost, pass in both runs.
+
+The final text ran eight times, on the cases and models of the short checklist above. **These runs do not show that it
+is as good as the text before #394:**
+
+- In `authz-agent-122-suite-loop-from-scratch`, both runs fail check 6, and `final-2` is partial on checks 1 to 3.
+- Two runs per case do not tell a small loss from chance, and each case ran on one model, where
+  `agent-packages/AGENTS.md` asks for Opus and Sonnet.
+- Every case writes or rewrites tests. None reviews the tests of another author, the other use §11 names.
+- They show no saving: three of the four Opus runs cost more than the one `mx-new-5` run of their case.

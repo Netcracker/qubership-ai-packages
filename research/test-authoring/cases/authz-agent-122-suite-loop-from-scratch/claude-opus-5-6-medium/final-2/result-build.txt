@@ -1,0 +1,13 @@
+on the fix (build.sh exited with 0):
+  1 test files ran, 0 failed
+on the base (build.sh exited with 1):
+  1 test files ran, 1 failed
+    test/scripts/test-make-targets.sh (exit 1)
+      ---
+      > local/authz-parity-suite:ci Never
+      4c4
+      < local/pip-stub:x Always
+      ---
+      > local/pip-stub:ci Never
+      
+      make target checks: 10 failure(s)
