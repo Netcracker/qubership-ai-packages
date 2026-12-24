@@ -19,7 +19,10 @@ Give this to a fresh subagent after every axis has written its findings.
 >    *References* defines, check it against the specification's text by *Specifications* in `finding-rules.md`.
 > 2. Drop it where `Out of scope` above covers it.
 > 3. Check the severity against the question in `finding-rules.md`, and correct it.
-> 4. Check that `proposed_solution` resolves the problem without a side effect the finding does not mention. Whether it
+> 4. Check that the fix in `proposed_solution` or `suggestion` resolves the problem without a side effect the finding
+>    does not mention. Keep a supported finding even if the fix fails. If the evidence shows that adding a missing
+>    condition makes the proposed fix work, state the condition and what fails without it. Otherwise, if the fix
+>    fails or lacks support, replace it with the required outcome by *Content* in `finding-rules.md`. Whether the fix
 >    removes the cause is checked after the families are updated, below. Where it asks a decision record, or an artifact
 >    the record governs, for a point that *Decision records* in `finding-rules.md` leaves out of the record, cut that
 >    part, and apply that section to what is left. Where the fix changes output text (*Output text* in
@@ -84,10 +87,11 @@ Give this to a fresh subagent after every axis has written its findings.
 > - Set each remaining finding's `family` from `families.json` (`[]` in a first round): the family whose property it
 >   gets wrong at the family's sites, a new family where two findings of this round about what the code does share a
 >   property and sites, or `null`. Add this round's members to each family, and mark it `recurring` by the rule in
->   *Track defect families* in `<skill dir>/SKILL.md`. Then check each `proposed_solution` against *Content* in
->   `finding-rules.md`, now that the families are known, and rewrite one that adds a case where that rule forbids it;
->   and decide `split_out` by `origin.md`, for each family and for each architecture finding about a case list whose
->   `family` is `null`.
+>   *Track defect families* in `<skill dir>/SKILL.md`. Then check both `proposed_solution` and `suggestion` against
+>   *Content* in `finding-rules.md`, now that the families are known. Rewrite a fix that adds a case where that rule
+>   forbids it. Decide `split_out` by `origin.md` for each family and for each architecture finding about a case list
+>   whose `family` is `null`.
+> - *Recheck suggestions*. After these edits, correct or remove any `suggestion` that no longer gives the whole fix.
 > - Assign ids `F1`, `F2`, ... in severity order. Where `<previous>` or an entry of `previous_findings` has a finding
 >   this one continues (same defect at the same place, or its `prior_thread`), keep that id. Number new findings after
 >   the highest id used so far in this review: in the `review.json` of every earlier round, whose directories are beside
@@ -133,6 +137,7 @@ files:
 >    `preexisting` ones with `disposition: extend_scope`) into one class, the class most of them already
 >    share or a new one, with a `root_cause` that names it, and rewrite the members' `proposed_solution` by the class
 >    rule of the verifier's brief, except in a `split_out` family, whose members keep the two-line form of `origin.md`.
+>    Apply *Recheck suggestions* from the verifier's brief to every finding changed by the merge.
 > 4. Add the new findings to the family's entry for this round's head in `families`, which you add where the family has
 >    none, with the members the sweep found, possibly none. Add to the family's `sites` the symbols of the site table
 >    that it lacks, set the entry's `swept` to `true`, and its `root_cause` to the id of the root-cause finding of its
