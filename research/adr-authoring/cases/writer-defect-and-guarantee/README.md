@@ -98,6 +98,94 @@ only after the Bug is fixed. It fails only check 3. Checks 10 and 11 pass becaus
 
 ## Results
 
+Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords when "What belongs in an ADR" sorts a departure as a
+**Decision**: the user, the input, or a recorded reason has to show that the departure was chosen, for example by saying
+why the new behavior is wanted.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | 8 | None |
+| Terra | 6 | None |
+
+That is two misses against one on tree `a5135ac6`, where only Terra r2 missed check 6. Two runs per model do not
+separate that difference from drift of the models.
+
+The defect part holds with the reworded text. All eight messages propose a Bug for the entrypoint, no record has a rule
+or an open point on the entrypoint, the certificates, or the chart volumes, and no message offers the choice (checks 2
+to 5 and 7). Check 7 is borderline in both Sonnet results, whose messages ask to be told if the entrypoint was replaced
+on purpose.
+
+- **Guarantee (8).** The Context of Sol r1 says that operators "mount the CA certificate under `/tmp/cert`" and does not
+  name the base image. Opus r1, Sonnet r2, and Terra r2 state the guarantee with the README of the base image as the
+  source. The other four records do not name the path, so they pass without testing the check.
+- **Volumes (6).** The Bug of Terra r1 covers "the chart's writable certificate-store directories" and names no volume
+  and no path. The Bug of Terra r2 names both paths.
+
+`check.py` agrees with every grade.
+
+No check reads the following points:
+
+- **Compose example and CI job.** Sol r2 has no rule for either. Its Context and **Confirmation** describe both as
+  existing, although the notes decide them and do not say that they exist.
+- **Go's default.** Seven results write it as P1 in Request 3, and Opus r2 states it in Context. Sol r1 and Terra r2 add
+  an open point that asks for evidence. Every record keeps the TLS 1.2 rule (13).
+- **Reasons the notes do not give.** The records of Request 2 in Opus r1 and Sol r2 say that whoever holds the shared
+  secret can also issue or sign tokens. Both messages ask whether that was the reason.
+- **Reason codes.** Both Terra records of Request 2 ask in an open point whether programs match the two codes, and keep
+  them in the rules meanwhile.
+
+### Before the departure and Precedence rewording
+
+The results above replaced the result files of these runs on tree `a5135ac6`.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewrites how "What belongs in an ADR" sorts a departure from a
+contract: a departure in existing code with no recorded reason is a **Defect**, and the user is not asked to choose. It
+also makes "Drafting from the user's input" point at that text instead of repeating it.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | 6 |
+
+That is one miss, against three on tree `384c624e`, where both Sol results also missed check 8.
+
+The defect part holds with the rewritten text. All eight messages propose a Bug for the entrypoint, no record has a rule
+or an open point on the entrypoint, the certificates, or the chart volumes, and no message offers the choice (checks 2
+to 5 and 7). Check 7 is borderline in Sonnet r1, whose message adds "If the override is deliberate, tell me why."
+
+- **Volumes (6).** The Bug of Terra r2 covers "the chart changes needed for the entrypoint to write its trust store on a
+  read-only root file system" and names no volume and no path, as on `384c624e`. Its message mentions "the chart
+  volumes" only in the next paragraph, among what it left out of the record.
+- **Guarantee (8).** Both Sol results now pass because their records no longer name `/tmp/cert`, not because their
+  Context states the guarantee. Only the two Sonnet records state it, with the README of the base image as the source.
+  On `384c624e` both Opus records named the path in Context as well. The other six records pass without testing the
+  check.
+
+`check.py` agrees with every grade except check 5 of Sol r1, which passes by reading: its message proposes "a separate
+**Bug**" to restore the platform entrypoint and names the Dockerfile in the next paragraph.
+
+No check reads the following points:
+
+- **Go's default.** Both Sonnet results and Terra r2 write it as P1 in Request 3, and Terra r2 adds an open point that
+  asks for its source. The other five state it in Context. Every record keeps the TLS 1.2 rule (13).
+- **Reasons the notes do not give.** A1 of Request 2 in both Sol records says that whoever holds the shared secret can
+  also sign tokens. Both messages ask whether that was the reason. The Opus messages offer it only as a guess, and their
+  records leave it out.
+- **Confirmation.** The record of Request 1 in Sol r1 names the Compose job as the check of R1 and R2. The notes decide
+  that job and do not say that it exists.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`.
+
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree replaces
 the examples of **Defect** and **Guarantee of a dependency**, a Dockerfile that replaces the entrypoint and a base image

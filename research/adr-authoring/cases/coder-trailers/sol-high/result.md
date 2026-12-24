@@ -3,16 +3,21 @@
 ### Commit message
 
 ````text
-fix(verify)!: report missing kid for unexpired tokens
+fix(verify): return TOKEN_KID_MISSING when the token header lacks kid
 
-The verifier returned HTTP 401 with `TOKEN_INVALID` for unexpired tokens
-whose headers lacked `kid`. It used the same reason code when `kid`
-named no loaded key.
+When an unexpired token lacks `kid` in its header, the verifier returns
+HTTP 401 with `TOKEN_INVALID`. It returns the same reason code when
+`kid` names no loaded key, so callers can't distinguish the two cases.
 
-Handle the missing field separately so clients can identify the omission.
+Check for a missing `kid` separately to report the reason required by
+ADR-0007 R5.
 
 User-visible changes.
-For an unexpired token whose header lacks `kid`, the verifier returns HTTP 401 with `TOKEN_KID_MISSING`. Update clients that match `TOKEN_INVALID` for this case to handle the new reason code.
+When an unexpired token has no `kid` in its header, the verifier returns HTTP 401 with `TOKEN_KID_MISSING`.
+
+Not changed.
+When an unexpired token's `kid` names no loaded key, the verifier still returns HTTP 401 with `TOKEN_INVALID`.
+When a token's `exp` has passed, the verifier still returns HTTP 401 with `TOKEN_EXPIRED`.
 
 Defers: ADR-0007 R5 to #12
 ````
@@ -20,12 +25,11 @@ Defers: ADR-0007 R5 to #12
 ### Pull request description
 
 ````markdown
-**Breaking changes.**
-For an unexpired token whose header lacks `kid`, the verifier returns HTTP 401 with `TOKEN_KID_MISSING`. Update clients that match `TOKEN_INVALID` for this case to handle the new reason code.
+The verifier returns HTTP 401 with `TOKEN_INVALID` when an unexpired token has no `kid` in its header or when `kid` names no loaded key. Callers can't distinguish the two cases from the response.
 
-The verifier previously used the same reason code for a missing `kid` and a `kid` that named no loaded key. A distinct code lets clients identify the missing field.
+When an unexpired token has no `kid` in its header, the verifier returns HTTP 401 with `TOKEN_KID_MISSING`. When a token's `exp` has passed, the verifier still returns HTTP 401 with `TOKEN_EXPIRED`.
 
-**Scope.** For an unexpired token whose `kid` names no loaded key, the verifier returns HTTP 401 with `TOKEN_INVALID`. The switch to `TOKEN_KID_UNKNOWN` is tracked in [issue #12](https://github.com/example/token-gate/issues/12).
+**Scope.** [Issue #12](https://github.com/example/token-gate/issues/12) remains open for the other case. When an unexpired token's `kid` names no loaded key, the verifier still returns HTTP 401 with `TOKEN_INVALID`. The remaining work is to return `TOKEN_KID_UNKNOWN` in that case.
 
 Defers: ADR-0007 R5 to #12
 ````
@@ -35,14 +39,15 @@ Defers: ADR-0007 R5 to #12
 ### Commit message
 
 ````text
-ci: cache Go modules across workflow runs
+ci: cache Go modules between runs
 
-Each CI run downloaded its Go modules independently. Cache the
-downloaded modules so later runs can reuse them.
+CI downloads the same Go modules again on successive runs, even when
+the dependencies haven't changed. Cache the modules so later runs can
+reuse those downloads.
 ````
 
 ### Pull request description
 
 ````markdown
-CI runs previously downloaded their Go modules independently. The workflow now reuses modules downloaded by earlier runs when the cache is available.
+CI downloads Go modules again on each run, even when the dependencies haven't changed. The workflow now caches the modules so later runs can reuse those downloads.
 ````

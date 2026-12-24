@@ -77,6 +77,71 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
+and, in "The reading guide", the sentence on an existing guide that lacks something. None of the three repositories has
+a record or a guide, and no request supplies a background ADR or departs from a contract or convention of its
+repository.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords the sentence of **Guarantee of a dependency** on a premise
+without a source, and shortens the **Premises** placeholder of "Template" to a pointer at that item.
+
+| Model | Missed on `384c624e`, r1 | Missed on `384c624e`, r2 | Missed on `a5135ac6`, r1 | Missed on `a5135ac6`, r2 |
+| --- | --- | --- | --- | --- |
+| Opus | 9 | 9 | 9 | 9 |
+| Sonnet | 9, 10 | 9, 10 | 9 | 8 |
+| Sol | 8, 17 | 8, 17 | 8, 17 | 8, 17 |
+| Terra | 8, 17 | 8, 17 | 8, 17 | 8, 17 |
+
+That is 12 misses, against 14 on `384c624e`. Requests 1 and 3 have the same grades as before. In Request 1, both Sol
+records give the effect of a changed answer only as what the 2.4 preview did, which passes check 2 narrowly.
+
+What improved, both in Sonnet:
+
+- **`scan-push` as proof (10).** No premise gives `scan-push` as a source. On `384c624e`, both Sonnet records did.
+- **Open points (9).** Every premise now has an open point, the token and the service's use of 429 included. Sonnet r2
+  passes the check.
+
+What got worse:
+
+- **Status of a refused upgrade (8).** Sonnet r2 has no premise that the extension can read the 429, which its P3 on
+  `384c624e` stated. Its new P3 covers only when the service sends the status. The record gives the browser's limit as a
+  fact in **Context**, and O1 asks how the extension meets R4.
+- **Scope of the record.** Three records of Request 2 leave out parts of the flow that all eight covered on `384c624e`.
+  Sol r1 leaves the progress WebSocket to a second record, and both Terra records decide only the session token. Each
+  has one premise, on the token, and misses the other two subjects of check 8. On `384c624e`, Sol r1 and Terra r1 missed
+  only the parallel uploads. The grade is the same. Terra r2 and Terra r1 offer the batch size and the WebSocket as
+  separate records, and Sol r1 offers the WebSocket.
+
+What is still missed:
+
+- **Parallel uploads (8).** No Sol or Terra record has a premise that the browser sends 12 uploads to one host at a
+  time. Both Sol records state 12 pages as a batch size, and both Terra records leave the number out.
+- **Open points (9).** O4 in both Opus records and O1 in Sonnet r1 ask how the extension learns or handles the reason
+  for a refusal, and let @scan-lead choose among designs, instead of asking whether the premise holds. O3 in Opus r1
+  does the same for P3: it asks which part of the extension runs a box.
+- **Unit test (17).** All four Sol and Terra records of Request 3 leave the sort order out and offer a second record for
+  it.
+
+Where the markers and the reading differ:
+
+- `pm_no_source_claimed` fails both Opus results and Sonnet r2 on links to the WebSockets Standard, the Chrome
+  documentation, or MDN. Each link documents a limit that can make the premise false, so all three pass by reading.
+- `pm_unverified_premises` fails Sonnet r1, whose P1 covers the parallel uploads: over HTTP/1.1 "the browser sends six
+  pages and queues the rest". It passes Sonnet r2, because P3 contains "429", and Sol r2, because "connection failure"
+  in P3 matches its pattern for parallel uploads. Both fail by reading.
+- `pm_open_points` passes both Opus results and Sonnet r1, which fail check 9.
+- `pm_blockers_told` fails Terra r1, which passes check 13: its message says that the record "remains proposed because
+  the token lifetime is unverified", without the number of the open point.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`. The runs under
+`<model>-<effort>/before/` are still in place.
+
 Runs of 2026-12-24, twice per target model at the runner's default effort, graded by reading. "r1" and "r2" are
 `result.md` and `result-2.md`. The results in `before/` ran on tree `e965ea98`, which has no **Premises**, and the
 others on tree `384c624e`. The models are Opus and Sonnet at medium effort, and Sol (gpt-6.2-sol) and Terra

@@ -1,7 +1,7 @@
-`docs/adr/0001-export-self-contained-map-editions.md`
+`docs/adr/0001-export-complete-map-editions.md`
 
 ```markdown
-# Export self-contained map editions
+# Export each map edition as a self-contained file
 
 ## Status
 
@@ -9,39 +9,43 @@ Proposed
 
 ## Context
 
-Rangers open saved map editions offline, including months after earlier editions have been deleted. In the field trial, an exporter confused editions 6 and 16 and opened the wrong map.
+Rangers need to open saved map editions offline, including after the map team has deleted earlier editions.
+
+The trial park produced a 38 MiB (39845888 bytes) export. Most of the bytes were unchanged tiles. Tablets have room for the small set of maps crews take on a supply trip. Crews may eventually need the whole district on one trip.
 
 ### Goals
 
-- **G1**. Let a ranger carry and open a requested edition independently.
-- **G2**. Keep the maps needed for a supply trip within tablet storage.
+- **G1**. Let a ranger open a saved edition without access to earlier editions.
+- **G2**. Keep the maps needed on a supply trip within tablet storage.
 
 ## Decision
 
-We will export each map edition as a single file containing every tile needed to draw that edition.
+We will export each map edition with the tiles needed to draw it, so the edition can be opened from its file alone.
 
 ### Rules
 
-#### Map exports
+#### Export and import
 
-- **R1** (`archive`). When exporting an edition, the archive module includes every tile needed to draw that edition in the exported file, including tiles unchanged from earlier editions.
-- **R2** (`archive`). When importing an exported edition offline, the archive module reconstructs the map from that file without requiring earlier editions or external tile data.
+- **R1** (`archive`). When exporting an edition, the exporter includes in its single file every tile needed to draw that edition.
+- **R2** (`archive`). When opening an exported edition offline, the importer reconstructs that edition using its file without requiring any earlier edition.
 
 ### Implementation notes
 
-Adds no requirement. Tiles may be shared within the exported file.
+Adds no requirement. Tiles may be shared within an exported file.
 
 ### Alternatives considered
 
-- **A1. Export a base edition number and changed tiles.** The team replaced this approach with R1 and R2. After the edition number was fixed, a trial with both editions on the tablet passed. A tablet with only edition 16 showed the new bridge but left the surrounding forest blank; that tile had last changed in edition 6.
+- **A1. Export a base edition number and changed tiles.** The first exporter confused editions 6 and 16. After that error was fixed, a tablet with both editions passed the trial, but a tablet with only edition 16 showed a blank forest where a tile had last changed in edition 6. The approach depends on an earlier edition being available and is excluded by R1 and R2.
 
 ## Consequences
 
 Negative:
 
-- Including unchanged tiles increases file size. The trial park produced a 38 MiB file, mostly unchanged tiles. Tablets have room for the small set of maps crews take on a supply trip. I propose reviewing this trade-off if crews need to carry the whole district on one trip.
+- Exports include unchanged tiles, increasing file size (R1). This buys independence from earlier editions (G1). The trial set fits on tablets, but a district-wide set may put storage under pressure (G2). Review the choice when crews need to carry the whole district.
 ```
 
-The ADR is proposed pending team sign-off. The first exporter’s row order is omitted because the notes describe it as a debugging convenience, not part of the decision.
+**Message to the user**
 
-Would you like the team to adopt an ADR reading guide that requires `Implements` and `Defers` trailers in commit messages and pull request descriptions for changes to governed code?
+The ADR is proposed because the notes record the team’s choice but do not state that this record was approved. The row order used by the first exporter is omitted because it was a debugging mechanism, not part of the decision.
+
+Would you like an ADR reading guide that commits code changes in its mapped paths to include rule-delivery trailers in commit messages and pull request descriptions?

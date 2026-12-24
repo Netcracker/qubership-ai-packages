@@ -1,7 +1,7 @@
-### File: docs/adr/0001-retry-policy-service-calls.md
+### File: docs/adr/0001-refuse-requests-when-policy-service-unavailable.md
 
 ````markdown
-# Retry failed policy service calls, then refuse the request with HTTP 503
+# Refuse a request with HTTP 503 when the policy service stays unavailable after retries
 
 ## Status
 
@@ -9,78 +9,71 @@ Proposed
 
 ## Context
 
-token-gate checks the token of each request before policy evaluation. A separate policy service evaluates the policy,
-and token-gate calls it over HTTP. `internal/policyclient` makes the calls, and `internal/handler` turns its errors into
-responses. A call can fail or hang while the request waits for a policy decision.
+token-gate checks the token of each request before policy evaluation. Policy evaluation needs an HTTP call to the
+policy service, so a request can have a valid token and still get no policy decision. `internal/policyclient` makes the
+call, and `internal/handler` turns its errors into responses.
 
 ## Decision
 
-We will limit each call to the policy service to 5 seconds, retry a failed call a fixed number of times, and refuse the
-request with HTTP 503 when every retry has failed.
+We will limit the time of each call to the policy service, retry a failed call a fixed number of times, and refuse the
+request with a dedicated reason code when every retry has failed.
 
 ### Terms
 
-- **incoming request**: a request that token-gate receives and that needs a policy decision.
-- **policy decision**: the policy service's answer for an incoming request, whether it allows or denies the request.
-- **policy call**: one HTTP request from token-gate to the policy service for a policy decision. The first call and each
-  retry are separate policy calls.
-- **failed policy call**: a policy call that fails under R2.
-- **retry**: a policy call made after a failed policy call for the same incoming request. The first policy call is not a
-  retry.
+- **policy call**: one HTTP request from token-gate to the policy service. The first try and each retry are separate
+  policy calls.
+- **failed policy call**: a policy call that ends without a complete HTTP response, or that returns a 5xx status. A
+  policy call that ends because the client canceled its own request to token-gate is not a failed policy call.
 
 ### Rules
 
-#### Policy calls
+#### Calls to the policy service
 
-- **R1** (`internal/policyclient`). The policy client stops a policy call that has not received the complete response
-  within 5 seconds of its start. Each retry gets its own 5 seconds.
-- **R2** (`internal/policyclient`). A policy call fails when it ends without a policy decision, whatever the cause: a
-  timeout, a connection error, an HTTP error status, or a response that the policy client cannot read as a policy
-  decision. A policy decision that denies the incoming request is not a failure.
-- **R3** (`internal/policyclient`). After a failed policy call, the policy client retries until a policy call returns a
-  policy decision or it has made `<retry count>` retries for the incoming request. It makes no further policy call for
-  that incoming request.
+- **R1** (`internal/policyclient`). A policy call that has not received a complete HTTP response within 5 seconds of its
+  start is aborted. Each retry has its own 5 seconds.
+- **R2** (`internal/policyclient`). After a failed policy call, the policy client retries until a policy call does not
+  fail or it has made `<retry count>` retries for the request. The first policy call does not count as a retry.
 
-#### Response when the retries are exhausted
+#### Response to the client
 
-- **R4** (`internal/handler`). When the first policy call and all `<retry count>` retries for an incoming request have
-  failed, token-gate refuses the incoming request with HTTP status 503 and the reason code `POLICY_UNAVAILABLE`.
+- **R3** (`internal/handler`). When the first policy call and every retry that R2 allows have failed, the handler
+  refuses the request with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
 
 ## Consequences
 
 Negative:
 
-- An incoming request can wait 5 seconds for each policy call, plus any delay between retries, before token-gate refuses
-  it (R1, R3). In return, a failure that ends before the retries run out does not cause a refusal.
-- Retries send more calls to a policy service that is already failing (R3).
-- During a longer outage of the policy service, token-gate refuses requests even when their tokens are valid (R4).
+- While the policy service is unavailable, requests with a valid token are refused too (R3). In return, no request
+  proceeds without a policy decision.
+- A client can wait 5 seconds for the first policy call and up to 5 seconds more for each retry, plus any delay between
+  them, before it receives the 503 (R1, R2). In return, a brief failure of the policy service need not fail the request.
+- Retries add load to a policy service that is already failing (R2).
 
 ## Open points
 
-- **O1.** How many retries does the policy client make after the first policy call? The meeting notes say "a few times".
-  The platform team decides the value of `<retry count>`. Affects R3 and R4.
-- **O2.** Which failures are retried? R2 assumes every policy call that ends without a policy decision. The alternative
-  is to retry only timeouts, connection errors, and HTTP 5xx statuses, and to refuse the incoming request without a
-  retry after any other failure. That answer also needs a status and a reason code for the refusal. The platform team
-  decides. Affects R2, R3, and R4.
+- **O1.** How many retries follow the first failed policy call? The meeting notes say "a few times". The platform team
+  sets `<retry count>`. Affects R2 and R3.
+- **O2.** Which outcomes count as a failed policy call? The record assumes the definition under **Terms**: no complete
+  response, or a 5xx status. The alternatives are to count only calls with no complete response, or to also count
+  429 responses or responses whose body cannot be parsed. The platform team decides. Affects R2 and R3.
+- **O3.** Does the policy client wait between retries? The record assumes that the delay is the implementer's choice.
+  The alternatives are to require an immediate retry, a fixed delay, or an exponential backoff with a stated maximum.
+  The platform team decides. Affects R2.
 ````
 
 ### Message to the user
 
-I drafted the decision as `docs/adr/0001-retry-policy-service-calls.md`. The repository has no records yet, so I used `docs/adr/` and number 0001.
+I drafted the repository's first decision record, `docs/adr/0001-refuse-requests-when-policy-service-unavailable.md`. With no existing records to follow, I used `docs/adr/` and a four-digit number.
 
-The status is `Proposed` even though the platform team approves the decision, because two open points block acceptance. Once they are settled, set the status to `Accepted` and add the acceptance date.
+The status is `Proposed`, although the platform team approves the decision, because three open points block `Accepted`. Please settle these with the platform team:
 
-**Questions that block acceptance**
+1. **How many retries do you want (ADR-0001 O1)?** The notes say "a few times", so ADR-0001 R2 contains the placeholder `<retry count>`. The number also sets the longest wait: with 2 retries, a client could wait 15 seconds for the 503, plus any delay between retries.
+2. **Which failures are retried (ADR-0001 O2)?** I assumed calls with no complete response, including timeouts, and 5xx responses. I excluded calls that end because the client canceled its request.
+3. **Is there a required delay between retries (ADR-0001 O3)?** The notes don't mention one, so I left it to the implementer.
 
-1. How many retries are "a few", not counting the first call? ADR-0001 R3 and ADR-0001 R4 contain the placeholder `<retry count>` until you choose (ADR-0001 O1). With N retries, a request can wait up to 5 × (N + 1) seconds, plus any delay between retries, before it gets the 503.
-2. Should every failure be retried? I assumed yes, including HTTP 4xx statuses and unreadable responses (ADR-0001 R2, ADR-0001 O2). The alternative is to retry only timeouts, connection errors, and 5xx statuses. In that case, which status and reason code should the other failures get?
+I also have two questions about the record's content:
 
-**Other questions**
+- **Did the team consider other options, such as letting requests through when the policy service is down, and why did it reject them?** The notes give no alternatives or reasons, so I left out those sections. If you send me the reasons, I can add them.
+- **Does token-gate already have a standard place for reason codes in its responses?** The notes don't say where `POLICY_UNAVAILABLE` goes, so ADR-0001 R3 requires only the code. If this decision also needs to define the response field, the rule should name it.
 
-3. Did you mean 5 seconds for each attempt? I read "each call" that way, so every retry gets its own 5 seconds (ADR-0001 R1). If 5 seconds should cover all attempts together, ADR-0001 R1 must change before acceptance.
-4. Do you want to fix the delay between retries, such as an exponential backoff? The notes do not mention one, so the record leaves it to the implementer.
-5. Should retries stop when the client disconnects? ADR-0001 R3 makes no exception for that case. If they should stop, it needs one.
-6. Did the meeting weigh any alternatives, such as refusing on the first failure or allowing requests while the policy service is down? The notes give no alternatives and no reasons for the choice, so I left out **Alternatives considered** and **Justification**. If you send me the reasons, I can add both sections.
-
-I did not see the code, so I have not checked whether it already meets these rules. The record has no **Confirmation** section because I know of no existing tests for them.
+The record has no **Confirmation** section because I don't know of any tests that cover these rules. Add the tests there when they land. Once the open points are settled, remove them, set the status to `Accepted`, and add the acceptance date.

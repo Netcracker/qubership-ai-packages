@@ -1,17 +1,13 @@
 ## Request 1
 
-### File: docs/adr/0009-lend-e-readers.md
+### File: docs/adr/0009-book-and-e-reader-lending.md
 
 ````markdown
-# Lend e-readers for 14 days without holds or renewals
+# Reserve holds and renewals for books and lend e-readers for 14 days
 
 ## Status
 
 Accepted
-
-### Participants and approvers
-
-The lending manager, @example-manager, approved the e-reader lending policy.
 
 ### Related ADRs
 
@@ -22,18 +18,19 @@ The lending manager, @example-manager, approved the e-reader lending policy.
   - ADR-0009 R4 replaces ADR-0004 R4.
   - ADR-0009 R5 replaces ADR-0004 R5.
   - ADR-0009 R6 replaces ADR-0004 R6.
-  - ADR-0009 R7 and ADR-0009 R8 add the rules for hold requests on e-readers.
+  - ADR-0009 adds ADR-0009 R11 and ADR-0009 R12.
 - [ADR-0006: Lend a book for 21 days](0006-loan-period.md)
-  - ADR-0009 R9 replaces ADR-0006 R1.
-  - ADR-0009 R10 replaces ADR-0006 R2.
-  - ADR-0009 R11 replaces ADR-0006 R3.
-  - ADR-0009 R12, ADR-0009 R13, ADR-0009 R14, ADR-0009 R15, and ADR-0009 R16 add rules for e-reader loans.
+  - ADR-0009 R7 replaces ADR-0006 R1.
+  - ADR-0009 R8 replaces ADR-0006 R2.
+  - ADR-0009 R9 replaces ADR-0006 R3.
+  - ADR-0009 adds ADR-0009 R13, ADR-0009 R14, ADR-0009 R15, ADR-0009 R16, ADR-0009 R17, ADR-0009 R18, ADR-0009 R19, and ADR-0009 R20.
 - [ADR-0007: Send notices by email](0007-notices-by-email.md)
+  - ADR-0009 adds ADR-0009 R21.
 
 ## Context
 
-The libraries lend books and e-readers. Each e-reader has an inventory number and no title. A queue of holds for a
-title therefore has no place for an e-reader.
+The libraries lend books and e-readers. Each e-reader is a device with an inventory number and no title.
+A reader who borrows an e-reader borrows that particular device.
 
 ### Goals
 
@@ -41,126 +38,168 @@ title therefore has no place for an e-reader.
 
 ## Decision
 
-We will lend e-readers for 14 days without holds or renewals, limit each reader to one device, and count late days
-across books and e-readers. We will notify readers before the loan ends, lock overdue devices remotely, and keep
-devices with broken screens out of lending until a librarian restores them.
+We will reserve holds and renewals for books and give e-readers a shorter loan period. We will apply the same
+late-day policy to both and set rules for e-reader returns, remote locks, and notices.
 
 ### Terms
 
-- **E-reader**: a device that the library identifies by its inventory number and that has no title.
-- **Copy**: a physical copy of a book with a title.
+- **Book hold**: a hold for a book title.
+- **E-reader loan**: a loan of one device identified by its inventory number.
 
 ### Rules
 
-#### Holds on books
+#### Holds for books
 
-- **R1** (`holds`). A hold on a book names a title, a reader, and a pickup branch.
-- **R2** (`holds`). Each book title has one queue of holds for all branches.
-- **R3** (`holds`). When a reader returns a copy, the library assigns it to the first hold in the queue for its title.
-- **R4** (`holds`). If the reader does not pick up a copy set aside for a hold within 7 days, the library assigns the
-  copy to the next hold in the queue for its title.
-- **R5** (`holds`). A reader has at most 10 open holds on books.
-- **R6** (`holds`). When a reader cancels a hold on a book, the library removes it from the queue and preserves the
-  order of the holds behind it.
+- **R1** (`holds`). A book hold names a book title, a reader, and a pickup branch.
+- **R2** (`holds`). Each book title has one queue of book holds for all branches.
+- **R3** (`holds`). When a reader returns a book, the library assigns the copy to the first book hold in the queue
+  for its title.
+- **R4** (`holds`). If the reader does not pick up a book set aside for a hold within 7 days, the library assigns
+  the copy to the next book hold in the queue.
+- **R5** (`holds`). A reader has at most 10 open book holds.
+- **R6** (`holds`). When a reader cancels a book hold, the library removes it from the queue and preserves the order
+  of the book holds behind it.
 
-#### Holds on e-readers
+#### Book loans
 
-- **R7** (`holds`). The page for an e-reader offers no way to place a hold on it.
-- **R8** (`holds`). The service rejects every request to place a hold on an e-reader with HTTP 409.
+- **R7** (`loans`). A book loan ends 21 days after the library hands out the copy.
+- **R8** (`loans`). A reader can renew a book loan at most twice, each time for 21 days.
+- **R9** (`loans`). The library refuses to renew a book loan while the title has an open book hold.
 
-#### Loan periods and renewals
+#### E-reader identification and holds
 
-- **R9** (`loans`). A book loan ends 21 days after the library hands the copy to the reader. An e-reader loan ends
-  14 days after the library hands the device to the reader.
-- **R10** (`loans`). A reader may renew a book loan at most twice, each time for 21 days, subject to R11. The service
-  rejects every request to renew an e-reader loan.
-- **R11** (`loans`). The service rejects a request to renew a book loan when the title has an open hold.
+- **R10** (`loans`). The library identifies each e-reader by its inventory number and assigns it no title.
+- **R11** (`holds`). The page for an e-reader offers no option to place a hold.
+- **R12** (`holds`). The service rejects every request to place a hold on an e-reader with HTTP 409.
 
 #### E-reader loans and returns
 
-- **R12** (`loans`). The service allows a reader to have at most one e-reader on loan at a time.
-- **R13** (`loans`). When an e-reader reaches 5 days overdue, the service locks it remotely.
-- **R14** (`loans`). When a reader returns a locked e-reader to a branch, the service lifts the lock.
-- **R15** (`loans`). When a reader returns an e-reader with a broken screen, the library takes it out of lending
-  until a librarian returns it to lending.
-- **R16** (`loans`). The service counts late days from e-reader loans and book loans together on the reader's account
-  when applying the borrowing limit in ADR-0006 R5. It calculates late days for e-readers under ADR-0006 R4.
+- **R13** (`loans`). An e-reader loan ends 14 days after the library hands out the device.
+- **R14** (`loans`). The library refuses every request to renew an e-reader loan.
+- **R15** (`loans`). A reader can have at most one e-reader on loan at a time.
+- **R16** (`loans`). The library locks an e-reader remotely when the loan reaches 5 days overdue.
+- **R17** (`loans`). The library lifts the remote lock when the reader returns the e-reader to a branch.
+- **R18** (`loans`). When a reader returns an e-reader with a broken screen, the library takes it out of lending
+  until a librarian puts it back into lending.
 
-#### Notices
+#### Late days
 
-- **R17** (`notices`). The service sends the reader a notice the day before an e-reader loan ends. The notice follows
+- **R19** (`loans`). For an overdue e-reader returned to a branch, the library adds late days to the reader’s
+  account using the calculation in ADR-0006 R4.
+- **R20** (`loans`). The library counts late days from book loans and e-reader loans together when applying the
+  borrowing limit in ADR-0006 R5 to either kind of loan.
+
+#### E-reader notices
+
+- **R21** (`notices`). The library sends the reader a notice the day before an e-reader loan ends. The notice follows
   the delivery rules in ADR-0007 R1, ADR-0007 R2, and ADR-0007 R3.
 
 ### Justification
 
-Without holds, a branch can lend a returned e-reader to a reader who is there to pick it up (R7, R8). The shorter
-loan and the ban on renewals give other readers a chance to borrow the device sooner (R9, R10). Both choices serve G1.
+A shorter loan without renewal limits how long a reader can keep an e-reader. Keeping devices out of hold queues
+lets branches lend returned devices as they become available (G1, R11, R12, R13, R14).
 
 ### Alternatives considered
 
-- **A1. Treat each e-reader model as a title.** A model would have its own queue of holds. The team expected readers
-  to wait months in a queue for 12 devices (G1). R7 and R8 rule out this option.
-- **A2. Lend e-readers for 21 days.** The team expected most branches to have no device to lend under this option
-  (G1). R9 rules it out.
+- **A1. Treat each e-reader model as a title and queue holds for it.** The team expected a queue for 12 devices to
+  leave readers waiting for months (G1). R10, R11, and R12 rule out this option.
+- **A2. Lend e-readers for the same 21 days as books.** The team expected most branches to have no e-reader
+  available to lend (G1). R13 rules out this option.
+
+## Consequences
+
+Negative:
+
+- Readers cannot reserve an e-reader for a later pickup. They need to find a branch with a device available when
+  they want to borrow one (R11, R12). This keeps returned devices available for immediate lending (G1).
+
+Follow-ups:
+
+- Add the following entry under Related ADRs in `0004-one-queue-per-title.md`.
+
+  - [ADR-0009: Reserve holds and renewals for books and lend e-readers for 14 days](0009-book-and-e-reader-lending.md)
+    - ADR-0009 R1 replaces ADR-0004 R1.
+    - ADR-0009 R2 replaces ADR-0004 R2.
+    - ADR-0009 R3 replaces ADR-0004 R3.
+    - ADR-0009 R4 replaces ADR-0004 R4.
+    - ADR-0009 R5 replaces ADR-0004 R5.
+    - ADR-0009 R6 replaces ADR-0004 R6.
+    - ADR-0009 adds ADR-0009 R11 and ADR-0009 R12.
+
+- Add the following entry under Related ADRs in `0006-loan-period.md`.
+
+  - [ADR-0009: Reserve holds and renewals for books and lend e-readers for 14 days](0009-book-and-e-reader-lending.md)
+    - ADR-0009 R7 replaces ADR-0006 R1.
+    - ADR-0009 R8 replaces ADR-0006 R2.
+    - ADR-0009 R9 replaces ADR-0006 R3.
+    - ADR-0009 adds ADR-0009 R13, ADR-0009 R14, ADR-0009 R15, ADR-0009 R16, ADR-0009 R17, ADR-0009 R18, ADR-0009 R19, and ADR-0009 R20.
+
+- Add the following entry under Related ADRs in `0007-notices-by-email.md`.
+
+  - [ADR-0009: Reserve holds and renewals for books and lend e-readers for 14 days](0009-book-and-e-reader-lending.md)
+    - ADR-0009 adds ADR-0009 R21.
 ````
 
 ### Message to the user
 
-What date did @example-manager accept ADR-0009? I’ve recorded the decision as `Accepted` and left the date blank.
+I marked ADR-0009 `Accepted` based on @example-manager’s approval. What date did the lending manager accept the decision?
 
-I have only the rules from ADR-0004 and ADR-0006. Please share both full files so I can add the required reciprocal links under **Related ADRs** and preserve the rest of each record. Both records retain `Accepted` status.
-
-I used `holds` for the e-reader page and hold requests, and `loans` for device locks and lending eligibility. Please confirm those layers against the code.
+ADR-0009 replaces all six hold rules and the first three loan rules with versions scoped to books. ADR-0006 R4 and ADR-0006 R5 continue to govern late days and borrowing limits. The three earlier records stay `Accepted` and need the backlinks listed in ADR-0009. I only had their rule summaries, so I couldn’t reproduce the full files with those edits.
 
 ## Request 2
 
-### File: docs/adr/0009-show-last-known-copy-count.md
+### File: docs/adr/0009-last-known-copy-count.md
 
 ````markdown
-# Show the last known copy count when the catalog fails or times out
+# Show the last known copy count when the catalog returns a server error or times out
 
 ## Status
 
 Accepted
 
-### Participants and approvers
-
-The lending manager, @example-manager, approved the policy for displaying copy counts during catalog failures.
-
 ## Context
 
-The lending page gets copy counts from the catalog service. Sections 2–4 of the
-[catalog export specification](https://example.org/catalog-export) describe the file format of the export that
-supplies those counts.
+The lending page gets copy counts from the catalog export. Sections 2–4 describe the file format.
+[Catalog export specification](https://example.org/catalog-export)
 
 ## Decision
 
-We will show the last known copy count and the time we read it when the catalog returns a server error or times out.
-We will limit how long the service keeps the count.
+We will show readers the last known copy count and the time we read it when the catalog returns a server error
+or times out. We will limit how long the service keeps each count.
 
 ### Terms
 
-- **Last known copy count**: the most recent count the lending service successfully read for the item on the lending
-  page, while the service still retains that count under R1.
-- **Stops the start**: the lending service exits before serving any request. A configuration parser meets this
-  requirement by returning an error that prevents startup.
+- **Last known copy count**: the most recent count the lending service successfully read for the title on the
+  lending page and still retains under R2.
+- **Read time**: the time the lending service read the count from the catalog export.
+- **Stops the start**: the service process exits before serving a request. A configuration parser meets this
+  requirement by returning an error to the entry point.
 
 ### Rules
 
 #### Retention
 
-- **R1** (`loans`). The lending service keeps the last known copy count and its read time for the number of hours
-  specified by `CATALOG_STALE_HOURS`, measured from the time it read the count. The setting defaults to 6 hours.
-  A value outside the range of 1–24 hours inclusive stops the start.
+- **R1** (`loans`). `CATALOG_STALE_HOURS` sets the retention period in hours. If the setting is absent, the service
+  uses 6 hours. A value outside the inclusive range of 1–24 hours stops the start.
+- **R2** (`loans`). The lending service keeps the most recent copy count for each title and its read time until
+  the retention period in R1 elapses from that read time.
 
-#### Display
+#### Lending page
 
-- **R2** (`loans`). If the catalog service returns HTTP 500–599 or sends no response within 2 seconds of the request,
-  the lending page shows the last known copy count, if available, alongside the time the lending service read it.
+- **R3** (`loans`). If the catalog service returns HTTP 500–599 or sends no response within 2 seconds of the
+  request, the lending page shows the last known copy count for the title alongside its read time, if the service
+  retains a count for that title.
+
+## Consequences
+
+Negative:
+
+- Readers may see a count that predates a loan or return. Showing the read time lets them judge how old the count
+  is while the catalog is unavailable (R3).
 ````
 
 ### Message to the user
 
-What date did @example-manager accept ADR-0009? I’ve recorded the decision as `Accepted` and left the date blank.
+I marked ADR-0009 `Accepted` based on @example-manager’s approval. What date did the lending manager accept the decision?
 
-I used `loans` for the lending page, catalog lookup, and startup check. I also measured retention from the time the service read the count. The record leaves the page’s behavior open when no retained count is available.
+I used `loans` for the lending page, retention, and startup validation because the reading guide lists no separate catalog layer. I measured retention from the time the service read the count. The record leaves the page’s behavior open when no count is available or the last count has expired.

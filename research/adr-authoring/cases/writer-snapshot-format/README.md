@@ -82,6 +82,49 @@ python3 research/adr-authoring/cases/check.py "$case_dir" "$case_dir"/*/"$run"/r
 
 ## Results
 
+The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
+and, in "The reading guide", the sentence on an existing guide that lacks something. The editor has no records and no
+guide, and the notes name no contract or convention that the new format departs from.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the skill changed. The text on **Goals**, on **Justification** and
+**Alternatives considered**, and on the accepted cost and the review condition, which the checks read, did not.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | 4 |
+| Sonnet | None | None |
+| Sol | 4 | None |
+| Terra | 4 | 4 |
+
+That is four misses, all of check 4, against two on tree `384c624e`, where only the Terra results missed it:
+
+- **Opus r2** has no **Goals**. Its A1 still explains that the format "works only while the tablet also holds the
+  earlier edition", but no goal number carries the reason.
+- **Sol r1** has G1 and cites it only under **Negative**. A1 describes the trial and cites R1 alone. On `384c624e`,
+  A1 of the same run ended with "(G1)" and was graded borderline.
+- **Terra r1** cites neither of its goals. **Terra r2** cites both, but only under **Negative**.
+
+Six of the eight records leave the **Justification** out, as on `384c624e`, so in those a goal can count only in A1.
+Opus r1 and Sol r2 cite it there. Two runs per model do not separate the two new misses from chance, and the text of the
+skill gives no reason for them.
+
+Checks 1, 2, 3, and 5 pass in all eight. Every record says that the blank forest remained after the edition number was
+right, gives the 38 MiB as a measurement, and states a condition for a review without saying that the team agreed to it.
+No rule fixes the tile order or a size. Sonnet r2 is the only record whose condition is to measure the district's maps
+before the neighboring parks join, and it passes as a labeled review trigger. `check.py`
+agrees with every grade of checks 1, 2, and 4, the ones it reads.
+
+No check reads one other defect: the record of Sonnet r1 ends with an empty **Open points** heading, and its message
+tells the user to remove it.
+
+### Before the cross-record and audit fixes
+
+The results on tree `384c624e` are in the history, at commit `d3f2c003`.
+
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree adds **Prose
 outside Rules**, makes **Justification** optional, and rewrites what **Negative** carries.

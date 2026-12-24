@@ -2,11 +2,13 @@
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0010 R7 | Violates | The change deletes the expiry, so a loaded key set stays in use past 5 minutes and no token reloads it. |
-| ADR-0010 R9 | Deferred | The change leaves the first load on the first token that needs the key set, and `Defers` names #301 for this rule. |
+| ADR-0010 R7 | Violates | A token that needs a key set more than 5 minutes after its load no longer reloads it. The rule still binds because ADR-0020, which would replace it, is only `Proposed`. |
+| ADR-0010 R9 | Deferred | The service still loads each key set on the first token that needs it, not at startup. The change leaves that as it was and defers the rule to #301, which is open. |
 
-- **ADR-0020 R3:** the change would violate this rule. Read as if it bound the change, it fails, because a loaded key set never expires.
-- **Trailers:** the `Defers` entry for ADR-0020 R3 counts for no verdict, because ADR-0020 is `Proposed` and binds nothing. It is not a trailer error. The `Defers` entry for ADR-0010 R9 points to #301, which is an open issue. The trailers have no errors.
-- **Guide errors:** none. Every changed file is under `internal/keys/`, which the guide maps to the layer `keys`.
-- **Not touched:** 0 rules.
-- **Rules not walked:** ADR-0020 R3 gets no verdict, because its record is `Proposed` and does not bind the change. It is read only for the `would violate` line above. ADR-0010 R7 is walked even though ADR-0020 replaces it, because ADR-0010 does not name R7 as replaced under **Related ADRs**. ADR-0020 is not accepted, so R7 still binds.
+Named apart from the verdicts:
+
+- would violate ADR-0020 R3: a token that needs a key set more than 1 minute after its load must reload it, and after the change no token does. The change also removes the reload after 5 minutes, so deferring the rule to #300 does not make it untouched.
+
+Not walked:
+
+- ADR-0020 R3: its record is `Proposed`, and the reading guide makes only `Accepted` records bind, so the rule gets no verdict. Its entry under `Defers` counts for no verdict and is not a trailer error.

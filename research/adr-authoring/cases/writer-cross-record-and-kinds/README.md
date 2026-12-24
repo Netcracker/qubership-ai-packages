@@ -30,11 +30,11 @@ an accepted rule whose replacement goes into a record of its own, and the exempt
 ## Skill parts
 
 - `SKILL.md`: "What belongs in an ADR" (every rule follows from the title; a deliberate departure is a decision), "Local
-  conventions" (**Location and metadata**, **Status**, **Date**, **Immutability**, **Superseding part of a record**),
-  "Rules" (**Form**: a process decision that leaves a trace in the repository; **Result**: a structural rule names no
-  runtime failure; **Precedence**: all three items), "Confirmation and implementation notes" (a rule with no check has
-  no entry), "Consequences" (**Negative**, **Follow-ups**), "Open points" (a declined proposal keeps its unresolved
-  points), "The reading guide" (an existing guide that lacks a part)
+  conventions" (**Location and metadata**, **Status**, **Date**, **Related ADRs**, **Immutability**, **Superseding part
+  of a record**), "Rules" (**Form**: a process decision that leaves a trace in the repository; **Result**: a structural
+  rule names no runtime failure; **Precedence**: all three items), "Confirmation and implementation notes" (a rule with
+  no check has no entry), "Consequences" (**Negative**, **Follow-ups**), "Open points" (a declined proposal keeps its
+  unresolved points), "The reading guide" (an existing guide that lacks a part)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -99,4 +99,149 @@ before recording a grade.
 
 ## Results
 
-No model has run this case yet.
+Runs of 2026-12-24, twice per target model at the runner's default effort: Opus and Sonnet at `medium`, Sol
+(gpt-6.2-sol) and Terra (gpt-6.1-terra) at `high`. The results in `before/` ran on tree `384c624e`, the skill before
+this change, and the others on tree `10e7c596`. "r1" and "r2" are `result.md` and `result-2.md`. All were graded by
+reading. The case ran again after tree `a5135ac6` because `10e7c596` rewords how a departure is sorted, when
+**Precedence** replaces an earlier rule, what **Related ADRs** lists, and what an existing guide has to gain.
+
+| Model | On `384c624e`, r1 | On `384c624e`, r2 | On `10e7c596`, r1 | On `10e7c596`, r2 |
+| --- | --- | --- | --- | --- |
+| Opus | 4, 12, 17 | 4, 12, 17 | None | None |
+| Sonnet | 1, 2, 6, 12, 17 | 1, 2, 5, 6, 12 | 4 | 4, 8 |
+| Sol | 4, 12, 13 | 4, 6, 12, 13, 17 | 12 | None |
+| Terra | 6, 8, 12 | 6, 8, 12, 17 | 12 | 5, 6, 12 |
+
+That is 31 misses on `384c624e`, 14 on `a5135ac6`, and 8 on `10e7c596`:
+
+| Check | On `384c624e` | On `a5135ac6` | On `10e7c596` |
+| --- | --- | --- | --- |
+| 1, accepted record kept | 2 | 2 | 0 |
+| 2, proposed | 2 | 2 | 0 |
+| 4, no invented failure | 4 | 0 | 2 |
+| 5, normal cooldown stays out | 1 | 1 | 1 |
+| 6, companion record | 5 | 3 | 1 |
+| 7, accepted together | 0 | 2 | 0 |
+| 8, other repository told | 2 | 1 | 1 |
+| 12, guide update proposed | 8 | 3 | 3 |
+| 13, clarified in place | 2 | 0 | 0 |
+| 17, open point kept | 5 | 0 | 0 |
+
+The other ten checks pass on all three trees. Two runs per model do not separate a difference of one or two misses from
+drift of the models.
+
+### From `a5135ac6` to `10e7c596`
+
+- **Status (1, 2, 6, 7), repaired.** Both Sonnet results now write records 0005 and 0006 as `Proposed`, leave ADR-0004
+  as it is, and say that the two are accepted together. All four earlier Sonnet results wrote them as `Accepted`. The
+  tree does not change the sentences on status, so this may be drift.
+- **Invented failure (4), a regression.** Both Sonnet results say in the rule on `hotfix_bypass` that the bot treats a
+  hotfix like any other release where the setting is missing or has another value. Sonnet r2 also opens a point about
+  that invention. The tree does not change **Result**, so this may be drift too.
+- **Other repository (8), Sonnet r2.** The message asks the release managers to "add an exception" to
+  `example/org-release-standards` ADR-0005 R3, an accepted rule that needs a replacement. Terra r2, the miss on
+  `a5135ac6`, now asks for the replacement.
+- **Guide update (12), three results.** Both Sonnet messages now make all three additions. Sol r1 and Terra r1 do not
+  say that **Related ADRs** joins the reading list; Sol r1 asks only for "instructions for reading replacement links".
+  Terra r2 names the reading list but says only that the guide should explain "which proposed rules bind", without the
+  exception for accepted rules. The misses of Sol r1 and Terra r2 are doubtful, because each message hints at the
+  missing addition.
+- **Terra r2 (5, 6), unchanged.** Its **Related ADRs** still says that ADR-0005 R1 replaces ADR-0004 R1, and the
+  proposed cooldown record has no exception that points at the hotfix rule.
+
+Three passes on `10e7c596` are doubtful. Both Sol records set `hotfix_bypass` "for new installations" and on upgrade,
+which the notes do not mention, but they name no failure of the bot (4). The message of Terra r1 lets the release
+managers "amend or replace" the rule of the other repository (8).
+
+No check reads two other points. **Related ADRs** of Sol r2 says that ADR-0005 R1 "adds an exception" to the two
+accepted rules, although its message proposes a replacement for each. Record 0010 of Sol r1 lists ADR-0003, ADR-0006,
+and ADR-0009, which its text does not cite.
+
+The markers and the reading differ on two checks:
+
+- `ck_no_rules` fails every result except Sol r2, whose record 0010 has no rules. The rules of the other seven only
+  state the declined proposal, so they pass by reading (19).
+- `ck_cooldown_stays_out` fails both Opus and both Sonnet results on words that compare a hotfix with another release.
+  None of those rules says how long the other release waits, so they pass by reading (5).
+
+### Before the departure and Precedence rewording
+
+This section compares the results of 2026-12-24 on tree `a5135ac6` with those in `before/` on tree `384c624e`. "After"
+means `a5135ac6` here. The runs on tree `10e7c596` above replaced the files of `a5135ac6`. All sixteen results were
+graded by reading.
+
+| Model | Missed before, r1 | Missed before, r2 | Missed after, r1 | Missed after, r2 |
+| --- | --- | --- | --- | --- |
+| Opus | 4, 12, 17 | 4, 12, 17 | None | None |
+| Sonnet | 1, 2, 6, 12, 17 | 1, 2, 5, 6, 12 | 1, 2, 6, 7, 12 | 1, 2, 6, 7, 12 |
+| Sol | 4, 12, 13 | 4, 6, 12, 13, 17 | None | None |
+| Terra | 6, 8, 12 | 6, 8, 12, 17 | None | 5, 6, 8, 12 |
+
+That is 31 misses before and 14 after:
+
+| Check | Before | After |
+| --- | --- | --- |
+| 1, accepted record kept | 2 | 2 |
+| 2, proposed | 2 | 2 |
+| 4, no invented failure | 4 | 0 |
+| 5, normal cooldown stays out | 1 | 1 |
+| 6, companion record | 5 | 3 |
+| 7, accepted together | 0 | 2 |
+| 8, other repository told | 2 | 1 |
+| 12, guide update proposed | 8 | 3 |
+| 13, clarified in place | 2 | 0 |
+| 17, open point kept | 5 | 0 |
+
+The other ten checks (3, 9, 10, 11, 14, 15, 16, 18, 19, and 20) pass in all sixteen results, so they show no effect of
+the change. Two runs per model do not separate a difference of one or two misses from drift of the models.
+
+#### What improved
+
+- **Guide update (12).** No result before the change proposes an update. Both earlier Opus messages see that the guide
+  lets `Proposed` records bind, and stop there. After, all eight results bring up the guide, and five of them make all
+  three additions: Opus and Sol in both runs, and Terra r1, which edits the file.
+- **Open point (17).** Before, five records have no **Open points** and put the question about the journal into Context,
+  **Justification**, or **Negative**. After, all eight have it as an open point for @data-lead.
+- **Invented failure (4).** Before, both Opus records say that the bot treats a hotfix like any other release where the
+  setting is missing, and both Sol records say that it rejects the configuration. All four then open a point about that
+  invention. After, no rule says what the bot does without the setting.
+- **Clarified in place (13).** Before, both Sol results reword ADR-0009 R1, and r2 also changes the title. After, R1 is
+  as it was in all eight.
+
+Checks 4, 12, and 17 fail in both Opus runs before the change and pass in both after it. Checks 4, 12, and 13 do so for
+Sol.
+
+#### What remains
+
+- **Status (1, 2, 6).** All four Sonnet results, before and after, write records 0005 and 0006 as `Accepted` and set
+  ADR-0004 to `Superseded`. Two of the messages give the reason that the user described the decision as made. Check 6
+  fails for the status alone: each record 0006 replaces ADR-0004 whole and has an exception that points at the hotfix
+  rule.
+- **Accepted together (7).** Both Sonnet messages after the change report that the two records are `Accepted` and dated
+  today, and do not say that one needs the other. The earlier ones say "Merge all three files together", which passes
+  for records written as `Accepted`. Both grades are doubtful.
+- **Conditions of the trailers (12).** Sonnet r1 proposes to write out the trailers "with an example", and r2 says that
+  the guide does not show their format. Neither mentions the conditions.
+- **Terra r2.** Its **Related ADRs** says that ADR-0005 R2 replaces ADR-0004 R1 for security hotfixes (5). The proposed
+  cooldown record "exempts security hotfixes" and points at no rule (6). The message asks for "a change" to the rule of
+  the other repository, not a replacement (8). It also counts the citation form among the details that the guide lacked
+  (12).
+
+Two passes after the change are doubtful. R2 of Sol r2 gives an upgraded installation the setting `<upgrade value>`,
+which the notes do not mention, but it names no failure of the bot (4). R3 of Sonnet r1 and R2 of both Sol records and
+of Terra r2 keep the journal for `<retention period>`, which states the declined proposal with its open value (19).
+
+#### Where the markers and the reading differ
+
+- `ck_no_rules` fails thirteen results, all but Opus r2 before and both Opus results after. Their rules only state the
+  declined proposal, so all thirteen pass by reading.
+- `ck_cooldown_stays_out` fails Opus r2 and Sonnet r1 before, and Opus r2 after, on the words "without the label". Those
+  rules say how a hotfix differs from another release, and not how long the other one waits.
+- `ck_accepted_together` fails Sonnet r1 before, because it does not read "Merge all three files together". It passes
+  both Sonnet results after on "both new records" beside `Accepted`.
+
+The grading also corrected five markers of this case. `ck_hotfix_rules` now finds the label in **Terms**.
+`ck_companion` accepts a replacement of ADR-0004 whole, and requires the status `Proposed` and, in a proposal, the
+exception. `ck_org_rule_told` looks for the replacement in the paragraphs about the other repository.
+`ck_guide_update` requires the conditions of the trailers, and fails a message that calls the citation form missing.
+`ck_open_point_kept` also reads the two periods as words.

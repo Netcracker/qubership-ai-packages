@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0001-tax-exempt-response-from-taxsvc.md
+### File: docs/adr/0001-tax-exempt-invoice-lines.md
 
 ````markdown
-# Treat an `EXEMPT` response from `taxsvc` as no tax, and print `Tax exempt` under the line
+# Mark an invoice line as tax exempt on an explicit exempt answer and hold the invoice on an unrecognized one
 
 ## Status
 
@@ -15,76 +15,73 @@ Accepted
 
 ## Context
 
-The invoice worker requests the tax of each invoice line from `taxsvc`, a product of another company. We run `taxsvc`
-2.3. The tax office wants to see the words `Tax exempt` on a line that is delivered to an exempt jurisdiction.
+The invoice worker asks the tax service `taxsvc`, a product of another company, for the tax of each invoice line. We run
+`taxsvc` 2.3. The tax office wants an exempt line to say that it is exempt.
 
-In October 2026, the vendor's sandbox ran a preview of 2.4 for a day. It returned `{"status":"OK","rate":0}` for an
-exempt jurisdiction. Our test invoices got a line with 0 % tax and without the words, CI passed, and the accountant found
-the error a week later.
+In October, the vendor's sandbox ran a preview of `taxsvc` 2.4 for a day. For an exempt jurisdiction, it answered
+`{"status":"OK","rate":0}`. Our test invoices got a line with 0 % tax and without the words `Tax exempt`. CI passed, and
+only the accountant saw the problem, a week later.
 
 ### Premises
 
-- **P1** (R1). For a delivery to an exempt jurisdiction, `taxsvc` 2.3 returns an exempt response, as the
-  [vendor's API reference for 2.3](https://docs.taxsvc.example/v2.3/rates#exempt) documents. If a later version returns
-  a rate of 0 instead, as the 2.4 preview did, R1 does not apply. The line then gets 0 % tax under R2 and no
-  `Tax exempt`.
+- **P1** (R1, R2). For a delivery to an exempt jurisdiction, `taxsvc` 2.3 answers HTTP 200 with the body
+  `{"status":"EXEMPT"}` and no `rate`
+  ([API reference for 2.3](https://docs.taxsvc.example/v2.3/rates#exempt)). If a version answers with a `rate` of 0
+  instead, as the 2.4 preview did, R2 applies: the line gets 0 % tax and no `Tax exempt` words.
 
 ## Decision
 
-We will decide the tax of each invoice line from the response of `taxsvc`, and hold back an invoice when the response
-gives neither a rate nor an exemption.
+We will treat a line as tax exempt only when `taxsvc` says so explicitly, apply a rate when it returns one, and hold the
+invoice for a clerk in every other case.
 
 ### Terms
 
-- **exempt response**: a response of `taxsvc` with HTTP status 200, the body field `status` equal to `EXEMPT`, and no
-  `rate`.
-- **rate response**: a response of `taxsvc` that has a `rate`.
+- **exempt answer**: an HTTP 200 answer from `taxsvc` with the body `{"status":"EXEMPT"}` and no `rate`.
 
 ### Rules
 
 #### Tax of an invoice line
 
-- **R1** (`internal/tax`, `internal/invoice`). On an exempt response, the worker puts no tax on the line and prints
-  `Tax exempt` under it.
-- **R2** (`internal/tax`, `internal/invoice`). On a rate response, the worker applies the rate to the line.
-- **R3** (`internal/tax`, `internal/invoice`). On any outcome of a tax request other than an exempt response or a rate
-  response, the worker holds the invoice back for a clerk.
+- **R1** (`invoice`). On an exempt answer, the invoice worker puts no tax on the line and prints `Tax exempt` under it.
+- **R2** (`invoice`). On an answer from `taxsvc` with a `rate`, the invoice worker applies that rate to the line.
+- **R3** (`invoice`). On any outcome of a `taxsvc` request other than an exempt answer or an answer with a `rate`, the
+  invoice worker holds the invoice back for a clerk.
 
 ### Confirmation
 
-- **R1**: `TestTaxExemptMock` serves `{"status":"EXEMPT"}` from an HTTP server in the test process. It checks that the
-  invoice line has no tax and has `Tax exempt` under it.
-- **P1**: `TestTaxExemptContract` runs in CI against the vendor's container image `taxsvc:2.3`. It requests the rate of
-  an exempt jurisdiction and checks the status and the body of the response.
+- **R1**: `TestTaxExemptMock` starts an HTTP server in the test process that answers `{"status":"EXEMPT"}`. It checks
+  that the invoice line has no tax and has the words `Tax exempt` under it.
+- **P1**: `TestTaxExemptContract` runs in CI. It starts the vendor's container image `taxsvc:2.3`, asks for the rate of
+  an exempt jurisdiction, and checks the status and the body of the answer.
 
-### Implementation notes
+### Justification
 
-Adds no requirement. When you upgrade `taxsvc`, move the image tag in `TestTaxExemptContract` to the new version in the
-same change, so that the test checks P1 on the version you are about to run.
+The words on an exempt line are there for the tax office (R1). Holding an invoice on an unrecognized outcome keeps the
+worker from guessing its tax (R3).
 
 ## Consequences
 
 Negative:
 
-- CI checks P1 only on the image that `TestTaxExemptContract` starts. If the running `taxsvc` moves to another version
-  and the test stays on `taxsvc:2.3`, CI passes even though P1 may no longer hold.
+- `TestTaxExemptContract` checks P1 for `taxsvc:2.3` only. It can pass while another deployed version answers
+  differently, so an upgrade of `taxsvc` needs this test run against the new version.
 ````
 
 ### Message to the user
 
-I wrote ADR-0001 as `Accepted`, dated 2026-12-14.
+I wrote the record as `Accepted`, dated 2026-12-14.
 
-- **The vendor behavior is a premise (ADR-0001 P1).** `TestTaxExemptMock` confirms how the worker handles the response, and only `TestTaxExemptContract` checks what `taxsvc` 2.3 returns.
-- **Upgrades are the remaining risk.** A response like the one from the 2.4 preview is a valid rate response, so ADR-0001 R2 applies 0 % without the words. The contract test catches this only after its image tag moves to the new version.
-- **No response counts as "anything else".** I read ADR-0001 R3 as covering timeouts and connection errors too.
-- **Missing checks.** Your notes name no test for ADR-0001 R2 or ADR-0001 R3, so **Confirmation** has no entry for them.
+- **The exempt answer is recorded as a premise (ADR-0001 P1).** `TestTaxExemptContract` checks it against the vendor's image. `TestTaxExemptMock` only confirms how the worker handles that answer (ADR-0001 R1).
+- **Upgrades are the weak spot.** The contract test names `taxsvc:2.3`, and your notes don't show anything that ties that tag to the version you run. Change both together. If a new version answers differently, the change to the rules needs a new ADR.
+- **No answer at all** (such as a timeout) is covered by ADR-0001 R3, which is how I read "on anything else".
+- **Missing checks:** your notes name no test for ADR-0001 R2 or ADR-0001 R3.
 
 ## Request 2
 
-### File: docs/adr/0001-upload-boxes-from-a-browser-extension.md
+### File: docs/adr/0001-browser-extension-upload-flow.md
 
 ````markdown
-# Upload a box from the browser extension with 12 parallel pages, one session token, and a retry on HTTP 429
+# Upload scanned pages from the browser extension with the transfer behavior of `scan-push`
 
 ## Status
 
@@ -92,108 +89,118 @@ Proposed
 
 ## Context
 
-Archivists upload scanned pages with the command-line tool `scan-push` and want to do it from the browser. A browser
-extension for Chrome and Firefox is to take over the whole flow.
+Archivists upload scanned pages with the command-line tool `scan-push` and want to do it from the browser. The browser
+extension takes over the whole flow. The intake service lives in another repository and belongs to the team of
+@intake-owner. It reports progress over a WebSocket.
 
-A box of documents is about 400 pages, and `scan-push` uploads it in about 25 minutes. It sends 12 pages at a time, which
-fills the line of a branch archive. The intake service, which the team of @intake-owner maintains in another repository,
-reports progress over a WebSocket and refuses the upgrade when it has no free slot.
+`scan-push` sends 12 pages at a time, which fills the line of a branch archive. A box of documents is about 400 pages and
+takes about 25 minutes.
+
+Two browser behaviors differ from what a command-line tool gets:
+
+- Chrome and Firefox open at most six HTTP/1.1 connections to one host
+  ([Chrome network reference](https://developer.chrome.com/docs/devtools/network/reference)). HTTP/2 carries many
+  requests on one connection.
+- The `WebSocket` API does not show a script why a connection failed, including the HTTP status of a refused upgrade
+  ([WebSockets Standard](https://websockets.spec.whatwg.org/)).
 
 ### Premises
 
-- **P1** (R4). The intake service refuses the WebSocket upgrade with HTTP 429 when it has no free slot, and the extension
-  can read that status. `scan-push` relies on the first part. The second part is unverified: the
-  [WebSocket API](https://websockets.spec.whatwg.org/) does not give a script the HTTP status of a failed upgrade (O1).
-  Without the status, the extension cannot tell a full service from any other refusal.
-- **P2** (R2). Chrome and Firefox can have 12 page uploads to the intake host in flight at once. Over HTTP/1.1, both
-  browsers open at most 6 connections to a host, so 6 uploads run and the rest wait. The HTTP version of the intake host
-  is unverified (O2).
-- **P3** (R3). A session token stays valid for as long as a box takes. `scan-push` uses one token for a box of about 25
-  minutes on `https://intake.example.org`. If the token expires sooner, the rest of the box fails to upload.
+- **P1** (R2). `https://intake.example.org`, as a branch archive reaches it, serves page uploads over HTTP/2 or later.
+  Over HTTP/1.1, the browser sends six pages and queues the rest, so R2 is not met on the network.
+- **P2** (R3). A session token stays valid for as long as the extension takes to upload a box. If it expires earlier,
+  the rest of the box is rejected.
+- **P3** (R4, R5). The intake service refuses the WebSocket upgrade with HTTP 429 when it has no free slot. If it uses
+  another status for that case, R5 stops a box that only had to wait.
+- **P4** (R4, R5). The extension can read the HTTP status of a refused WebSocket upgrade in Chrome and Firefox. The
+  `WebSocket` API does not provide it. Without another way to read it, the extension cannot tell the case of R4 from the
+  case of R5.
 
 ## Decision
 
-We will move the whole upload flow into a browser extension that keeps the upload parallelism, the token use, and the
-handling of a refused progress connection that `scan-push` has.
+We will have the browser extension upload a box the way `scan-push` does: the same concurrency, one session token per
+box, and the same reaction to a refused progress connection.
 
 ### Terms
 
-- **intake host**: `intake.example.org`.
-- **box**: the pages that an archivist uploads from one box of documents.
+- **box**: the pages of one box of documents that an archivist uploads together.
+- **refused upgrade**: an HTTP response from the intake service that rejects the WebSocket upgrade for progress.
 
 ### Rules
 
-#### Connections
-
-- **R1** (`src/upload`, `src/progress`, manifest). The extension connects only to the intake host, over HTTPS or secure
-  WebSocket.
-
 #### Upload
 
-- **R2** (`src/upload`). The extension uploads 12 pages of a box in parallel while at least 12 pages remain, and never
-  more than 12.
-- **R3** (`src/upload`). The extension gets one session token at the start of a box and uses it to the end of that box,
-  with no renewal.
+- **R1** (`upload`, `progress`). The extension sends every request of the upload flow to `https://intake.example.org` and
+  to no other host.
+- **R2** (`upload`). While at least 12 pages of a box remain unfinished, the extension has 12 page uploads in progress.
+- **R3** (`upload`). The extension gets one session token at the start of a box and uses it until the box ends, without
+  renewing it.
 
 #### Progress
 
-- **R4** (`src/progress`). When the WebSocket upgrade for the progress of a box is refused with HTTP 429, the extension
-  waits 30 seconds and tries again. On any other refusal of that upgrade, the extension stops the box and tells the
+- **R4** (`progress`). On a refused upgrade with HTTP 429, the extension waits 30 seconds and tries again.
+- **R5** (`progress`). On a refused upgrade with any status other than 429, the extension stops the box and tells the
   archivist to call the help desk.
 
 ### Implementation notes
 
-Adds no requirement. Run the upload in an extension page that stays open, such as a tab. A popup closes when it loses
-focus, and the browser can stop an idle background script.
+Adds no requirement. A popup closes when it loses focus, and its scripts stop with it. Run the transfer in a context that
+lasts for the whole box, such as an extension page in its own tab.
+
+For P4, try the `webRequest` API first. Chrome
+[documents that it observes the WebSocket handshake](https://developer.chrome.com/docs/extensions/reference/api/webRequest).
+Check in both browsers that it reports the status of a refused upgrade.
 
 ### Justification
 
-Twelve parallel uploads fill the line of a branch archive (R2).
+12 concurrent uploads fill the line of a branch archive (R2).
 
 ## Consequences
 
 Negative:
 
-- A box that waits for a free slot has no retry limit in R4, and the wait adds to the age of its session token (P3).
+- The upload behavior exists in both `scan-push` and the extension, so a change on the intake side can require a change
+  in both.
+- A box that outlasts its session token cannot finish with that token (R3).
 
 ## Open points
 
-- **O1.** How does the extension learn that a refused upgrade was HTTP 429 (P1, R4)? @scan-lead decides, with
-  @intake-owner for any change to the service. The answers under consideration:
-  - The extension reads the status of the upgrade request through the `webRequest` API. This needs a test in Chrome and
-    Firefox against a refused upgrade, and the permissions for that API.
-  - The intake service accepts the upgrade and then closes the WebSocket with a close code that means "no free slot".
-    This changes R4, and `scan-push` has to keep working.
-  - The extension retries every refused upgrade after 30 seconds. This changes R4, and an archivist is no longer told to
-    call the help desk for other refusals.
-- **O2.** Does the intake host accept uploads over HTTP/2 or HTTP/3 (P2, R2)? @intake-owner verifies it, and a test
-  upload from each browser that shows 12 requests in flight resolves it. If the host supports only HTTP/1.1, @scan-lead
-  decides between enabling HTTP/2 on the host and lowering the number in R2 to 6. With 6, a box may take longer than 25
-  minutes, which affects P3.
+- **O1.** How does the extension handle the fact that the `WebSocket` API hides the status (P4; affects R4 and R5)?
+  Answers under consideration: read the status through `webRequest`, if Chrome and Firefox both report it; have the
+  intake service accept the upgrade and close with a distinct close code when it has no free slot; or react to every
+  failed connection in the same way. @scan-lead decides, with @intake-owner for a change to the service.
+  @extension-dev verifies what each browser reports.
+- **O2.** Does `https://intake.example.org` serve page uploads over HTTP/2 or later from a branch archive (P1; affects
+  R2)? @extension-dev verifies this with the protocol shown in each browser's network tools.
+- **O3.** How long does a session token stay valid, and is that long enough for a box in the extension (P2; affects R3)?
+  @intake-owner provides the lifetime from the service's documentation or configuration.
+- **O4.** Where is the HTTP 429 refusal documented or observed (P3; affects R4 and R5)? @intake-owner provides the API
+  documentation, or a recorded observation that names the service version or environment.
 ````
 
 ### Message to the user
 
-I left ADR-0001 as `Proposed`, although you asked for `Accepted`. Two things that @scan-lead signed off may not work in a browser, and an accepted record can't be edited to change its rules.
+I kept the record `Proposed`, not `Accepted`, despite @scan-lead's sign-off: four points that the design depends on are unverified.
 
-1. **The 429 retry (ADR-0001 R4).** The browser `WebSocket` API doesn't expose the HTTP status of a failed upgrade. Code written like `scan-push` can't tell "no free slot" from any other refusal. The `webRequest` API may provide the status, but I haven't verified that for a refused upgrade.
-2. **12 pages at a time (ADR-0001 R2).** If `intake.example.org` serves only HTTP/1.1, Chrome and Firefox run 6 uploads at once, not 12.
+**The most serious one: "do what `scan-push` does on 429" may not be possible in a browser.** The `WebSocket` API doesn't reveal the status of a refused upgrade, so a 429 looks like any other failure. `webRequest` may provide it, but that needs testing in both Chrome and Firefox (ADR-0001 O1).
 
-Questions for you:
+Questions to close before acceptance:
 
-- **For @scan-lead:** which answer to ADR-0001 O1 do you want? I would try `webRequest` first, because it needs no change to the intake service.
-- **For @intake-owner:** does the host serve uploads over HTTP/2 or HTTP/3?
+1. **ADR-0001 O1:** Can @extension-dev test whether `webRequest` reports the 429 in both browsers? If it doesn't, do you want @intake-owner to change the service, or the extension to treat all failures alike?
+2. **ADR-0001 O2:** Does the intake host use HTTP/2? Over HTTP/1.1, the browser sends only 6 pages at once, not 12.
+3. **ADR-0001 O3:** How long is a session token valid? A slower box in the browser needs more than 25 minutes.
+4. **ADR-0001 O4:** Can @intake-owner point to documentation or a recorded observation of the 429?
 
-Once both are settled, I can set the status to `Accepted`. If the answers leave the rules as they are, the date can be 2026-12-16. If a rule changes, @scan-lead needs to sign off again, and the record takes that date.
+I read "12 pages at a time" as 12 uploads in progress at once. If it means 12 pages in one request, ADR-0001 R2 needs rewording, and ADR-0001 P1 and ADR-0001 O2 go away.
 
-The repository has no tests yet, so the record has no **Confirmation** section.
+Once these are settled, update the rules to match the answers, set the status to `Accepted`, and add the acceptance date.
 
 ## Request 3
 
-### File: docs/adr/0001-write-stock-list-with-csv-module.md
+### File: docs/adr/0001-nightly-stock-list-format.md
 
 ````markdown
-# Write the nightly stock list with Python's `csv` module, with rows sorted by `sku`
+# Write the nightly stock list with the `csv` module, sorted by `sku`
 
 ## Status
 
@@ -205,20 +212,23 @@ Accepted
 
 ## Context
 
-A Python job writes the nightly stock list. The job used to join the fields with commas itself, and a product name that
-contained a comma pushed the price into the wrong column. People compare the lists of two nights line by line.
+A Python job writes the stock list every night, and the lists of two nights are compared line by line. The code used to
+join the fields with commas itself. A product name with a comma in it then pushed the price into the wrong column.
+
+The [`csv` module](https://docs.python.org/3/library/csv.html) of the standard library, with its default quoting, quotes
+a field that contains the delimiter.
 
 ## Decision
 
-We will write the nightly stock list with the [`csv` module](https://docs.python.org/3/library/csv.html) of Python's
-standard library, in a stable row order.
+We will write the nightly stock list with the `csv` module of Python's standard library, with its rows sorted by `sku`.
 
 ### Rules
 
-#### Format of the stock list
+#### Stock list
 
-- **R1** (`stock`). The job writes the rows of the stock list with the `csv` module of Python's standard library.
-- **R2** (`stock`). The rows of the stock list are sorted by `sku`, ascending.
+- **R1** (`export`). The job writes every line of the stock list with the `csv` module of the standard library, and does
+  not join fields into a line itself.
+- **R2** (`export`). The rows of the stock list are sorted by `sku`, ascending.
 
 ### Confirmation
 
@@ -227,18 +237,16 @@ standard library, in a stable row order.
 
 ### Justification
 
-A stable order lets the lists of two nights be compared line by line (R2).
+A stable row order lets the lists of two nights be compared line by line (R2).
 
 ### Alternatives considered
 
-- **A1. Join the fields with commas in the job's own code.** This was the earlier approach, and a comma in a product name
-  shifted the columns. Rejected by R1.
-
-## Consequences
+- **A1. Join the fields with commas in the job's own code.** This reverses the earlier approach: a comma in a product
+  name shifted the price into the wrong column. Rejected by R1.
 ````
 
 ### Message to the user
 
-I wrote ADR-0001 as `Accepted`, dated 2026-12-10.
+I wrote the record as `Accepted`, dated 2026-12-10.
 
-Your notes name no test for ADR-0001 R1, so **Confirmation** covers only ADR-0001 R2. A test that exports a product name containing a comma and reads the file back with `csv.reader` would catch the original bug. It would not prove that the job writes with the `csv` module.
+Your notes name no test for ADR-0001 R1. A test that exports a product with a comma in its name and reads the row back with `csv.reader` would cover the failure you described.

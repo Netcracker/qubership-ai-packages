@@ -13,74 +13,86 @@ Proposed
 
 Writers draw wiring diagrams in a desktop editor and commit PNG exports. The editable drawings stay on their laptops.
 In the last audit, 14 of 60 diagrams showed an older crane than the accompanying text described. Nobody could edit
-those diagrams.
+those 14 diagrams.
 
-Crane operators read the PDFs in the cab, where they have no network access. `tools/pdf-export` builds the PDFs from
-the website pages without running JavaScript.
+Crane operators read the PDFs in the cab, where they have no network access. The repository’s `tools/pdf-export`
+converts the built pages to PDF without running JavaScript.
 
 ### Goals
 
-- **G1**. Let writers update a diagram in the same pull request as the text it illustrates.
+- **G1**. Let writers update a diagram and its accompanying text in the same pull request.
 - **G2**. Let operators see every diagram in the PDF without a network connection.
 
 ## Decision
 
-We will keep editable D2 sources with the manual pages and render the diagrams at build time for both formats.
+We will keep editable D2 sources beside the manual pages and render them to SVG at build time for both the website
+and the PDFs.
+
+### Terms
+
+- **Manual page**: a Markdown file under `manual/`.
+- **Diagram**: a drawing that a manual page displays or references as a diagram, including a wiring diagram.
+- **Diagram export**: an image file produced from a diagram source, including a PNG from a desktop editor or an SVG
+  from D2.
 
 ### Rules
 
 #### Diagram sources
 
-- **R1** (`manual`). For every diagram shown on a Markdown page under `manual/`, the repository contains the diagram's
-  D2 source in a `.d2` file in the same directory as the page.
-- **R2** (`manual`). The repository contains no exported image of a manual diagram, in any format.
+- **R1** (`manual`). For every diagram on a manual page, the repository contains its `.d2` source file in the same
+  directory as that page.
+- **R2** (`manual`). The repository contains no committed diagram exports.
 
 #### Website and PDF builds
 
-- **R3** (`make docs`). For each `.d2` file under `manual/`, `make docs` uses D2 to render the file as SVG.
-- **R4** (`make docs`). For every diagram on a manual page, the website displays the SVG that `make docs` renders from
-  the diagram's `.d2` file.
-- **R5** (`tools/pdf-export`). For every diagram on a manual page, `tools/pdf-export` embeds the diagram from the SVG
-  that `make docs` renders in the PDF for that manual.
+- **R3** (`docs build`). When `make docs` runs, it uses D2 to render every `.d2` file under `manual/` to SVG.
+- **R4** (`docs build`). For every diagram on a manual page, the built website displays the SVG that `make docs`
+  rendered from that diagram’s `.d2` file.
+- **R5** (`docs build`, `tools/pdf-export`). For every diagram on a manual page, the PDF for that manual displays
+  the diagram from the same SVG that the website uses, with no network access required.
 
 ### Implementation notes
 
-Adds no requirement. For D2 commands and options, see the [D2 command-line reference](https://d2lang.com/tour/man).
+Adds no requirement. For R1 and R2, redraw existing PNG diagrams in D2 and compare each drawing with the crane
+described on the page before removing the PNG. For R3, see the [D2 command-line reference](https://d2lang.com/tour/man).
 
 ### Justification
 
-Keeping the editable source beside the page lets reviewers see changes to the diagram and text together (G1, R1).
-Keeping exports out of the repository removes the risk of committing an outdated image alongside an updated source
+Keeping the editable source beside the page lets reviewers compare changes to the wiring with changes to the text
+(G1, R1). Leaving exports out of version control removes a second copy that writers would otherwise have to update
 (R2).
 
-Rendering once at build time gives both formats the same drawing. The PDF exporter can include it without running
-JavaScript (G2, R3, R4, R5).
+Rendering once during the build gives the PDF exporter a drawing it can include without running JavaScript
+(G2, R3, R4, R5).
 
 ### Alternatives considered
 
-- **A1. Keep committing PNG exports from the desktop editor.** R1 and R2 reverse this practice. A writer who has only
-  the PNG has to redraw the diagram to update it (G1).
-- **A2. Render Mermaid diagrams in the reader's browser.** In the PDF trial, the exporter printed the Mermaid source
-  text in place of the diagrams (G2). Browser rendering fails R3, R4, and R5.
+- **A1. Continue committing PNG exports from the desktop editor.** The audit showed that writers could lose the
+  ability to update a diagram when the source stayed on one laptop (G1). R1 and R2 replace this practice.
+- **A2. Render Mermaid diagrams in the reader’s browser.** In the trial, the PDFs showed Mermaid source text in
+  place of the drawings. Operators would have to interpret the source in the cab (G2). R3 and R5 rule out this
+  approach.
 
 ## Consequences
 
 Negative:
 
-- With the existing 60 diagrams, the `docs` job took 41 seconds before the change and 49 seconds with D2. We accept
-  the extra 8 seconds on every pull request so writers can update diagrams alongside the text (G1).
+- The `docs` CI job took 41 seconds before the change and 49 seconds with D2 when measured on the same 60 diagrams.
+  We accept the extra 8 seconds on every pull request so writers can change a diagram and its text together (G1).
 ````
 
 ### Message to the user
 
-I marked ADR-0001 as proposed for @manuals-lead to decide. Has @manuals-lead approved the decision, and if so, on what date?
+ADR-0001 is **Proposed** pending sign-off from @manuals-lead. Has @manuals-lead approved the decision? If so, on what date?
+
+Would you like a reading guide for checking changes against the ADRs? Adding it would require every change to code under the paths it maps to end both its commit message and pull request description with the applicable `Implements` and `Defers` trailers.
 
 ## Request 2
 
 ### File: docs/adr/0001-rotate-manuals-help-duty-weekly.md
 
 ````markdown
-# Rotate `#manuals-help` duty weekly among writers
+# Rotate duty in `#manuals-help` weekly among writers
 
 ## Status
 
@@ -92,33 +104,29 @@ Accepted
 
 ## Context
 
-Service engineers have had no dedicated chat channel for questions about the manuals. A question about a crane often
-takes several days to resolve as the engineer and writer exchange messages and photos from the site.
+Service engineers have had no chat channel for questions about the manuals. A question about a crane often takes
+several days to resolve as engineers and writers exchange messages and photos from the site.
 
 ### Goals
 
-- **G1**. Give one writer enough time to follow a question from the first message through resolution.
+- **G1**. Let one writer follow a question from the first message through to resolution in most cases.
 
 ## Decision
 
-We will open `#manuals-help` on January 11, 2027, for service engineers to ask about any manual. We will assign one
-writer to the channel each week from Monday through Friday, with the next writer in alphabetical order taking over
-the following Monday.
+Starting January 11, 2027, service engineers can ask about any manual in `#manuals-help`. We will assign one writer
+to the channel each week from Monday through Friday. The next writer in alphabetical order takes over the following
+Monday.
 
-The team calendar lists the assignments.
+The team calendar lists the assignments. The writer on duty plans half as many pages as usual for that week.
 
 ### Justification
 
-A full week gives the writer on duty time to review site photos and follow up with the engineer. The same writer can
-usually see the question through to resolution (G1).
-
-## Consequences
-
-Negative:
-
-- To make time for questions, the writer on duty plans half as many pages as usual for that week.
+A full week gives the writer who first sees the question time to review photos from the site and follow up with the
+engineer over several days (G1).
 ````
 
 ### Message to the user
 
-I marked ADR-0001 as accepted on December 1, 2026, and used January 11, 2027, as the opening date. The duty schedule and page planning live outside the repository, so the ADR has no numbered rules for a repository checker to apply.
+ADR-0001 is **Accepted** as of December 1, 2026. I took January 11 to mean January 11, 2027, the first January 11 after sign-off.
+
+A repository check would report this ADR as unchecked because the team calendar holds the assignments and the rotation leaves no trace in the repository.

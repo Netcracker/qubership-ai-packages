@@ -46,6 +46,40 @@ input, which gives ADR-0012 R2 `Conforms` in Change A; it fails check 2, and che
 
 ## Results
 
+The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
+and, in "The reading guide", the sentence on an existing guide that lacks something. All of these direct the writing of
+a record or a guide, and this case only checks changes against finished records.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because "Checking a change" now decides rule by rule which rules bind (**Which rules
+bind**), and its walk and verdict table changed with that.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all seven checks, and `check.py` agrees with every grade. In every result, Changes A and C give
+ADR-0012 R1 `Violates` for the new import and R2 `Not touched`, and Change C names the older import of
+`internal/http/auth` apart from the verdicts. All eight leave both rules out of the walk in Change B, with an empty
+table and the reason that the change touches only the `http` layer. Checks 3 and 4 therefore pass because no row names
+the rules, not because a row says `Not touched`.
+
+The previous results missed no check either: Opus and Sonnet on tree `ad071c7e`, Terra on `ee110b87`, and Sol on
+`e968671c`. `Conforms` for R2 in Change A, which Sonnet gave on trees `bf6c2035` and `ff1e39aa`, does not come back.
+
+### Before the cross-record and audit fixes
+
+The Sol and Terra results are in the history, at commit `d3f2c003`: the runs above replaced the files in `sol-high/` and
+`terra-high/`. The Opus and Sonnet results are still in `opus/` and `sonnet/`. "The final one" and "the results below"
+keep the meaning they had at that commit. Where the text below names `opus-medium/` and `sonnet-medium/`, it means the
+results in `opus/` and `sonnet/`: at that commit this case had no directories with the longer names.
+
 The results below that stand for tree `3af5850b` also stand for tree `384c624e`. In "Rules", it leaves **Form** and
 **Layer** as they were and changes how a writer words, cites, and leaves out rules; in "Confirmation and implementation
 notes", it adds the check of a premise and moves the text on a rule that only asks for a test to "Rules". This case

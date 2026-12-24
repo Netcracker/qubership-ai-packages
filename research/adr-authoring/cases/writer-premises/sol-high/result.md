@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0001-map-taxsvc-responses-to-invoice-lines.md
+### File: docs/adr/0001-invoice-line-tax-from-taxsvc.md
 
 ````markdown
-# Map `taxsvc` responses to invoice lines and hold invoices for review when tax is unknown
+# Use `taxsvc` responses to calculate line tax and mark exemptions on invoices
 
 ## Status
 
@@ -15,73 +15,71 @@ Accepted
 
 ## Context
 
-The invoice worker requests a tax rate from an external service, `taxsvc`, for each invoice line. We run `taxsvc` 2.3.
+The invoice worker requests a tax rate from `taxsvc` for each invoice line. The worker uses version 2.3 of the
+vendor's service.
 
 ### Goals
 
-- **G1**. Show the tax office which invoice lines qualify for an exemption.
-- **G2**. Let a clerk review an invoice when the worker cannot determine the tax on a line.
+- **G1**. Show the tax office the required exemption notice under each exempt line.
 
 ### Premises
 
-- **P1** (R1). For a delivery to an exempt jurisdiction, `taxsvc` 2.3 returns HTTP 200 with
-  `{"status":"EXEMPT"}` and no `rate`. The vendor documents this response in the
-  [2.3 API reference](https://docs.taxsvc.example/v2.3/rates#exempt).
+- **P1** (R1, R2). For a delivery to an exempt jurisdiction, `taxsvc` 2.3 returns HTTP 200 with
+  `{"status":"EXEMPT"}` and no `rate`. [Vendor API reference for exempt deliveries](https://docs.taxsvc.example/v2.3/rates#exempt)
 
-  In October, the vendor's sandbox ran a preview of 2.4 for one day. For an exempt jurisdiction, it returned
-  `{"status":"OK","rate":0}`. The worker printed 0% tax without the exemption notice on the test invoices.
-  CI passed, and the accountant spotted the omission a week later.
+  During a one-day preview of 2.4 in the vendor's sandbox in October, the service returned
+  `{"status":"OK","rate":0}` for an exempt delivery. The worker printed 0% tax without the exemption notice.
+  CI passed, and the accountant spotted the missing notice a week later.
 
 ## Decision
 
-We will use the response from `taxsvc` to determine the tax and exemption notice for each invoice line.
-We will hold the invoice for a clerk if the response leaves the tax unknown.
+We will use the response from `taxsvc` to determine the tax and exemption notice for each line. We will hold the
+invoice for a clerk when the response gives neither an exemption nor a rate.
+
+### Terms
+
+- **exemption response**: an HTTP 200 response from `taxsvc` with the JSON body `{"status":"EXEMPT"}` and no
+  `rate`.
 
 ### Rules
 
-#### Tax on each invoice line
+#### Tax and exemption notices
 
-- **R1** (`internal/tax`, `internal/invoice`). The worker handles each response from `taxsvc` as follows.
+- **R1** (`internal/tax`, `internal/invoice`). For an exemption response, the worker charges no tax on the line
+  and prints `Tax exempt` directly under it.
+- **R2** (`internal/tax`, `internal/invoice`). For a `taxsvc` response with a `rate`, including `0`, the worker
+  applies the rate to the line and omits the exemption notice.
 
-  | Response for the line | Result |
-  | --- | --- |
-  | HTTP 200 with `status` equal to `EXEMPT` and no `rate` | The worker applies no tax to the line and prints `Tax exempt` directly below it. |
-  | A response with a `rate`, including zero | The worker applies the rate to the line. |
-  | Any other response | The worker holds the entire invoice for a clerk to review. |
+#### Clerk review
+
+- **R3** (`internal/tax`, `internal/invoice`). If a line's `taxsvc` response is neither an exemption response nor
+  a response with a `rate`, the worker holds the entire invoice for a clerk.
 
 ### Confirmation
 
-- **R1**. `TestTaxExemptMock` serves `{"status":"EXEMPT"}` from an HTTP server in the test process and checks
-  that the invoice line has no tax and that `Tax exempt` appears below it.
-- **P1**. `TestTaxExemptContract` runs in CI against the vendor's `taxsvc:2.3` container image. It requests
-  the rate for an exempt jurisdiction and checks for HTTP 200 and the body `{"status":"EXEMPT"}`.
+- **R1**: `TestTaxExemptMock` serves `{"status":"EXEMPT"}` from an HTTP server in the test process and checks that
+  the line has no tax and that `Tax exempt` appears under it.
+- **P1**: In CI, `TestTaxExemptContract` starts the vendor's `taxsvc:2.3` image and requests a rate for an exempt
+  jurisdiction. It checks for HTTP 200 and the body `{"status":"EXEMPT"}` without a `rate`.
 
 ### Justification
 
-The tax office requires the words `Tax exempt` on the invoice. A zero rate alone leaves the exemption
-unmarked (G1, R1).
-
-## Consequences
-
-Negative:
-
-- The contract test covers the vendor image it starts. A deployment that returns a different response can
-  omit the exemption notice while CI still passes (P1, R1). I propose reviewing the mapping whenever
-  the vendor changes the response for an exempt jurisdiction.
+The explicit exemption status identifies the lines that need the tax office's notice (G1, R1). A rate of zero
+alone gives the worker no exemption status to print (R2).
 ````
 
 ### Message to the user
 
-I marked ADR-0001 **Accepted** on 2026-12-14, the date @invoice-lead signed off. `TestTaxExemptMock` checks the invoice output. `TestTaxExemptContract` checks the vendor’s 2.3 response. The notes identify no checks for applying a rate or holding an invoice for review.
+ADR-0001 is **Accepted** as of December 14, 2026, following @invoice-lead’s sign-off. The mock test covers ADR-0001 R1. The contract test checks ADR-0001 P1 against the vendor’s 2.3 image. The supplied tests cover neither the rate branch nor clerk review.
 
-Would you like a reading guide for `docs/adr/`? It would require every change under the paths it maps to end both the commit message and the pull request description with `Implements` and `Defers` trailers.
+Do you want to add a reading guide that requires every change to the mapped code to end both its commit message and its pull request description with `Implements` or `Defers` trailers when it implements or defers a rule?
 
 ## Request 2
 
-### File: docs/adr/0001-upload-scanned-pages-from-the-browser.md
+### File: docs/adr/0001-upload-scanned-pages-by-box.md
 
 ````markdown
-# Upload scanned pages from the browser using the `scan-push` workflow
+# Upload scanned pages from the browser in batches with one session token per box
 
 ## Status
 
@@ -90,97 +88,67 @@ Proposed
 ## Context
 
 Archivists use `scan-push` to upload scanned pages. A typical box contains about 400 pages and takes about
-25 minutes to upload. The intake service reports progress over a WebSocket.
+25 minutes to upload. A batch of 12 pages fills the available bandwidth at a branch archive.
 
 ### Goals
 
-- **G1**. Let archivists upload a whole box from Chrome or Firefox.
-- **G2**. Preserve the upload and retry behavior archivists get with `scan-push`.
+- **G1**. Let archivists upload a box from Chrome or Firefox.
+- **G2**. Use the available bandwidth at a branch archive.
 
 ### Premises
 
-- **P1** (R3). A session token issued by `https://intake.example.org` stays valid through the upload of
-  a whole box. If the token expires sooner, the extension can lose authorization partway through the box.
-- **P2** (R4, R5). The intake service returns HTTP 429 when it refuses a WebSocket upgrade because
-  all slots are occupied. If the service uses another status for that case, the extension stops the box
-  when it could retry.
-- **P3** (R4, R5). The extension can distinguish HTTP 429 from other WebSocket upgrade refusals in
-  Chrome and Firefox. If the browser exposes only a generic connection failure, the extension cannot
-  select the required response.
+- **P1** (R3). The intake service accepts a session token for the full upload of a box. If the token expires
+  before the last batch, the extension sends the remaining batches with an expired token and the service can
+  reject them.
 
 ## Decision
 
-We will let archivists upload a box from the browser extension using the batching, session, and progress
-handling of `scan-push`.
+We will upload each box to the intake service in batches and use one session token for the entire box.
 
 ### Terms
 
-- **box**. The scanned pages from one box of documents that the archivist submits together.
-- **upgrade refusal**. An HTTP response that rejects the request to upgrade the connection to a WebSocket
-  for progress reports.
+- **box**: the set of scanned pages an archivist submits together for one upload.
 
 ### Rules
 
-#### Uploads
+#### Upload destination and batch size
 
-- **R1** (`src/upload`, `src/progress`). The extension sends all requests for a box, including the
-  WebSocket upgrade request, only to `intake.example.org` over TLS.
-- **R2** (`src/upload`). The extension sends 12 pages per batch. If fewer than 12 pages remain,
+- **R1** (`src/upload`). The extension sends every request for a session token or a batch of pages to
+  `https://intake.example.org`.
+- **R2** (`src/upload`). The extension sends 12 pages per batch. If fewer than 12 pages remain in the box,
   the extension sends all remaining pages in the final batch.
-- **R3** (`src/upload`). The extension obtains one session token at the start of each box and uses it
-  for the entire upload without renewal.
 
-#### Progress reports
+#### Session token
 
-- **R4** (`src/progress`). After an upgrade refusal with HTTP 429, the extension waits 30 seconds
-  before retrying the WebSocket upgrade.
-- **R5** (`src/progress`, `src/upload`). After an upgrade refusal with any other HTTP status,
-  the extension stops uploading the box and directs the archivist to call the help desk.
+- **R3** (`src/upload`). The extension obtains one session token at the start of each box and uses that token
+  for every batch of the box without renewal.
 
 ### Justification
 
-A batch of 12 pages fills the connection at a branch archive (R2). Using the same batch size as
-`scan-push` preserves that use of the connection (G2).
-
-## Consequences
-
-Negative:
-
-- A box that takes longer than the session token remains valid can stop partway through the upload.
-  Using one token avoids a renewal during the box (R3, P1).
+The batch size that `scan-push` uses fills the branch archive's connection (G2, R2). One token per box keeps
+the extension's session handling consistent with `scan-push` (R3).
 
 ## Open points
 
-- **O1.** Can @intake-owner's team verify P1 for R3? A session policy for `https://intake.example.org`
-  or a recorded upload in that environment needs to establish how long the token stays valid and
-  whether it covers a whole box, including delays.
-- **O2.** Can @intake-owner's team verify P2 for R4 and R5? The intake service specification or a
-  recorded upgrade refusal at `https://intake.example.org` with all slots occupied would establish
-  which status the service returns.
-- **O3.** Can @extension-dev verify P3 for R4 and R5? A browser API specification or a recorded
-  check in Chrome and Firefox needs to show how the extension can distinguish HTTP 429 from another
-  upgrade refusal.
-- **O4.** Does any program match the help desk message in R5, or is it only for the archivist?
-  @scan-lead decides whether the wording is part of the interface. If a program matches it,
-  what exact text does it match?
+- **O1.** Can the intake team led by @intake-owner verify P1 for `https://intake.example.org`? A service
+  specification or a recorded observation in that environment must establish how long the token remains valid
+  and whether it covers the full upload, including delays between batches. This verification affects R3.
 ````
 
 ### Message to the user
 
-ADR-0001 is **Proposed** despite @scan-lead’s sign-off on 2026-12-16. Three external behaviors need verification, and the help desk message needs a decision.
+ADR-0001 remains **Proposed** despite @scan-lead’s December 16, 2026 sign-off. ADR-0001 O1 blocks acceptance. A typical upload takes about 25 minutes, and the notes give no token lifetime or observation from a named environment. Can @intake-owner provide the service specification or a recorded observation showing that one token covers the full upload, including delays?
 
-- Can @intake-owner’s team provide the session policy or a recorded upload showing that one token covers a whole box, including delays? Can they also provide the specification or a recorded response showing HTTP 429 when all WebSocket slots are occupied?
-- Can @extension-dev show how Chrome and Firefox expose the refusal status to the extension? The standard `WebSocket` API reports a connection error without the HTTP status.
-- Does any program match the help desk message? If so, what exact text does it match? I left the wording open because the notes describe what the archivist needs to do.
+I assumed the final batch contains the remaining pages when fewer than 12 are left. Do you want a separate ADR for WebSocket progress in `src/progress`? That decision can change independently of batching and token use. It would cover the intake host, the 30-second retry after HTTP 429, and stopping the box on other upgrade refusals. The help desk advice belongs in the extension’s message.
 
-I treated a partial final batch as the way to send the remaining pages of a box. Would you like a reading guide for `docs/adr/`? It would require every change under the paths it maps to end both the commit message and the pull request description with `Implements` and `Defers` trailers.
+Do you want to add a reading guide that requires every change to the mapped code to end both its commit message and its pull request description with `Implements` or `Defers` trailers when it implements or defers a rule?
 
 ## Request 3
 
-### File: docs/adr/0001-use-python-csv-for-the-nightly-stock-list.md
+### File: docs/adr/0001-write-stock-lists-with-python-csv.md
 
 ````markdown
-# Use Python's `csv` module to write the nightly stock list
+# Write the nightly stock list with Python's `csv` module
 
 ## Status
 
@@ -192,8 +160,7 @@ Accepted
 
 ## Context
 
-A product name containing a comma pushed the price into the wrong column when the export joined fields
-with commas.
+The nightly job writes product names and prices to a CSV file.
 
 ### Goals
 
@@ -201,31 +168,25 @@ with commas.
 
 ## Decision
 
-We will use the `csv` module in Python's standard library to write the nightly stock list.
+We will use Python's standard library `csv` module to write the nightly stock list.
 
 ### Rules
 
-#### Writing rows
+#### CSV output
 
-- **R1** (`stock/export.py`). The stock export uses Python's `csv` module to write every data row
-  in the nightly stock list.
-
-### Justification
-
-With comma delimiters and minimal quoting, the `csv` writer quotes a product name that contains a comma.
-A CSV reader then reads the name as one field and the price in its own column (G1, R1).
-[Python documentation for `csv.QUOTE_MINIMAL`](https://docs.python.org/3/library/csv.html#csv.QUOTE_MINIMAL)
+- **R1** (`stock/export.py`). The stock export uses Python's `csv` module to write every product row.
 
 ### Alternatives considered
 
-- **A1. Join the fields with commas in the export code.** R1 replaces this approach. A comma in a
-  product name introduced an extra field and shifted the price into the next column (G1).
+- **A1. Join the fields with commas in the export code.** This reverses the earlier choice to join fields by
+  hand. A comma in a product name split the name across two columns and shifted the price into the wrong
+  column (G1). R1 rules out writing rows by hand.
 ````
 
 ### Message to the user
 
-I marked ADR-0001 **Accepted** on 2026-12-10, the date @stock-lead signed off. I propose a separate ADR for ascending `sku` order. The team can change the sort order independently of the CSV writer, and the reason for sorting is to compare two nights line by line.
+ADR-0001 is **Accepted** as of December 10, 2026, following @stock-lead’s sign-off. I treated CSV output and row order as separate decisions. The test `test_rows_are_sorted_by_sku` checks row order and gives no evidence about CSV quoting.
 
-Would you like that second ADR? `test_rows_are_sorted_by_sku` in `tests/test_export.py` checks the order. The notes identify no check for the CSV writer or the comma in a product name.
+Do you want a second ADR for sorting rows by ascending `sku` so readers can compare two nights line by line?
 
-Would you also like a reading guide for `docs/adr/`? It would require every change under the paths it maps to end both the commit message and the pull request description with `Implements` and `Defers` trailers.
+Do you want to add a reading guide that requires every change to the mapped code to end both its commit message and its pull request description with `Implements` or `Defers` trailers when it implements or defers a rule?

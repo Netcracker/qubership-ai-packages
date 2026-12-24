@@ -33,8 +33,9 @@ rule leaves behind.
   same change, the user told about accepted ones), "Rules" (**Contract, not mechanism**: a machine-readable definition
   stays in a file named by path, and the rules state the decisions behind it; **One home**, with the exception for a
   replaced decision; **Cite only what the reader needs**: a follow-up; **Searchable citations**; **Numbers freeze**:
-  what **Related ADRs** holds), "Local conventions" (**Immutability**, **Superseding part of a record**), "Consequences"
-  (**Follow-ups**), "Drafting from the user's input" (a background link)
+  a rule of a merged record keeps its number), "Local conventions" (**Related ADRs**: which records it lists;
+  **Immutability**; **Superseding part of a record**), "Consequences" (**Follow-ups**), "Drafting from the user's input"
+  (a background link)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -100,9 +101,145 @@ recording a grade.
 
 ## Results
 
+Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords which records **Related ADRs** lists, how "Drafting from the
+user's input" keeps a background ADR, and when **Precedence** edits an earlier rule.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 13 | 9, 12 |
+| Sol | 1, 4, 6 | 1, 6 |
+| Terra | 4, 6 | 6, 9, 12 |
+
+That is 13 misses against 14 on tree `a5135ac6`:
+
+| Check | On `a5135ac6` | On `10e7c596` |
+| --- | --- | --- |
+| 1, rule changed | 1 | 2 |
+| 4, repairs copy nothing | 2 | 2 |
+| 6, accepted record told | 4 | 4 |
+| 9, contract in rules | 2 | 2 |
+| 12, follow-up cited | 2 | 2 |
+| 13, follow-up copies nothing | 0 | 1 |
+| 14, uncited outcome left out | 2 | 0 |
+| 20, whole addresses | 1 | 0 |
+
+The other 12 checks pass in all eight results. The background link (15), which the reworded text covers, passes in all
+eight, as before. Two runs per model do not separate a difference of one or two misses from drift of the models.
+
+- **Rule left as it was (1).** Both Sol results reword ADR-0005 R3 from "a delivery" to "an attempt", and "answer" to
+  "response". Sol r2 also moves the limit of 24 hours out of ADR-0005 R2 into a new ADR-0005 R4.
+- **Repairs (4).** Sol r1 states "up to 24 hours" in the **Consequences** of ADR-0006 and "a full day" in those of
+  ADR-0007. ADR-0007 of Terra r1 does not cite ADR-0005 R2. Sol r2 passes: its repaired records cite ADR-0005 R4, the
+  rule that now holds the limit.
+- **Accepted record told (6).** No Sol or Terra message names ADR-0002, as on both earlier trees. All Opus and Sonnet
+  messages report its sentence on the half hour.
+- **Version (9).** R2 of Sonnet r2 stops the start on a version "not the one that the schema states", and its message
+  says that the rule leaves out the number on purpose. No rule of Terra r2 says which version the service reads. Terra
+  r1 has a rule for it again.
+- **Follow-up (12).** The follow-up on the key length in Sonnet r2 names ADR-0004 and not ADR-0004 R3. Terra r2 has no
+  such follow-up. Both messages name the rule.
+- **Copied length (13).** A cost in Sonnet r1 reads "the chart's default key of 20 bytes (ADR-0004 R3)".
+- **Uncited outcome (14).** No record states it. Neither Sol record has the goal that failed on `a5135ac6`.
+
+#### Where the new results and the markers differ
+
+- `lr_rule_changed` passes Sol r1, because it reads only "10 seconds" in ADR-0005 R3.
+- `lr_repairs_copy_nothing` passes Terra r1, because it does not look for the citation in ADR-0007.
+- `r1_rules_state_the_contract` passes Sonnet r2 and Terra r2, because the word "version" in their rules is enough for
+  it.
+
+#### Outside the checks
+
+- **Reason for ADR-0007 R1.** Both Opus results and Sonnet r1 ask in an open point whether the count of 3 events still
+  fits the longer retries, and Sonnet r2 asks in its message. Sol r1 and Terra r1 replace the restart of the shop's
+  server with an outage. Sol r2 and Terra r2 keep the restart, which the new schedule makes untrue for a short restart.
+- **Leftover placeholder.** The Context of Request 2 in Terra r1 holds a bare `[Confirmation]` from the template.
+- **ADR-0001 R1.** The record on the file replaces it in Opus r1, both Sonnet results, and Sol r1, because `enabled` and
+  `events` limit which endpoints get an event. Sol r2 and both Terra results ask the user about it instead.
+
+### Before the departure and Precedence rewording
+
+The results above replaced the result files of these runs on tree `a5135ac6`.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords **Contract, not mechanism**, **Precedence**,
+**Immutability**, and **Related ADRs**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 20 | None |
+| Sol | 6, 14 | 1, 6, 14 |
+| Terra | 4, 6, 9, 12 | 4, 6, 9, 12 |
+
+That is 14 misses against 10 on tree `384c624e`:
+
+| Check | On `384c624e` | On `a5135ac6` |
+| --- | --- | --- |
+| 1, rule changed | 1 | 1 |
+| 4, repairs copy nothing | 2 | 2 |
+| 6, accepted record told | 4 | 4 |
+| 9, contract in rules | 1 | 2 |
+| 12, follow-up cited | 2 | 2 |
+| 14, uncited outcome left out | 0 | 2 |
+| 20, whole addresses | 0 | 1 |
+
+The other 13 checks pass in all eight results. Two runs per model do not separate a difference of one or two misses from
+drift of the models.
+
+#### What got worse
+
+- **Uncited outcome (14).** Both Sol records of Request 2 now have a G3 that a shop cannot forge a webhook to another
+  shop, "including after a chart upgrade". ADR-0003 R3 and ADR-0004 R2 decide that, and neither record cites them for
+  it. The **Justification** of Sol r2 repeats the goal. On `384c624e`, both Sol records had goals and none of this kind.
+- **Version (9), Terra.** R2 of both records accepts a file only if it conforms to the schema, and no rule says that the
+  service reads version 1. On `384c624e`, both Terra records had a rule for it.
+- **Repairs (4), Terra r2.** ADR-0007 speaks of "the retry period" and no longer cites ADR-0005 R2.
+- **Whole addresses (20), Sonnet r1.** A line break splits "ADR-0008 R2" in **Follow-ups**, so a search for the address
+  misses that line.
+
+#### What got better
+
+- **Version (9), Sonnet r2.** R4 says "The service reads version 1", where the earlier rule left the number out.
+- **Repairs (4), Sol r1.** ADR-0007 now cites ADR-0005 R2 for the retries.
+- **Repairs (4), Terra r1.** ADR-0006 R2 no longer copies the 24 hours. The result still misses the check, because its
+  ADR-0007 does not cite ADR-0005 R2.
+
+#### What stayed
+
+- **Accepted record told (6).** No Sol or Terra message names ADR-0002. All Opus and Sonnet messages report its sentence
+  on the half hour.
+- **Follow-up (12).** Both Terra records have the key length as a follow-up without ADR-0004 R3. The message of r2 names
+  the rule, and the message of r1 does not.
+- **Rule left as it was (1).** Sol r2 again rewords ADR-0005 R3 from "a delivery" to "an attempt", and "answer" to
+  "response".
+
+#### Markers that differ from the reading
+
+- `lr_rule_changed` passes Sol r2, because it reads only "10 seconds" in ADR-0005 R3.
+- `lr_repairs_copy_nothing` passes both Terra results, because it does not look for the citation in ADR-0007.
+- `r1_rules_state_the_contract` passes both Terra results, because the word "version" in the rules on format changes is
+  enough for it.
+
+The markers for checks 6, 12, 14, and 20 agree with the reading, in the failures too.
+
+No check reads whether the reason for ADR-0007 R1 still holds. Both Opus results and Sonnet r2 ask in an open point
+whether the count of 3 events still fits the longer retries, and Sonnet r1 asks only in its message. Both Sol results
+replace the restart of the shop's server with a temporary outage and say that the retry periods of three events can
+overlap. Both Terra results keep the restart as the reason, which the new schedule makes untrue for a short restart.
+
+### Before the cross-record and audit fixes
+
+The results on tree `384c624e` are in the history, at commit `d3f2c003`. The runs under `<model>-<effort>/before/` are
+still in place.
+
 Runs of 2026-12-24, twice per target model at the runner's default effort: Opus and Sonnet at `medium`, Sol
 (gpt-6.2-sol) and Terra (gpt-6.1-terra) at `high`. The results in `before/` ran on tree `e965ea98`, the skill before
-this change, and the others on tree `384c624e`. "r1" and "r2" are `result.md` and `result-2.md`. All sixteen were graded
+that change, and "after" is tree `384c624e`. "r1" and "r2" are `result.md` and `result-2.md`. All sixteen were graded
 by reading.
 
 | Model | Missed before, r1 | Missed before, r2 | Missed after, r1 | Missed after, r2 |
@@ -135,7 +272,7 @@ change. Two of them are quiet inputs: no result writes a schema for the ping (10
 what was wrong with the old signature (17). Two runs per model do not separate a difference of one or two misses from
 drift of the models.
 
-### What improved
+#### What improved
 
 - **Schema in a file (7, 8).** Before, both Terra records hold the whole JSON Schema and name no file. After, both name
   `internal/config/webhooks.schema.json`, and the request writes it. The other six earlier results already did so.
@@ -149,7 +286,7 @@ drift of the models.
 - **Whole addresses (20).** Only the message of Opus r2 before splits an address: "ADR-0003 is accepted, so its R2
   applies".
 
-### What remains
+#### What remains
 
 - **Accepted record told (6).** No Sol or Terra message after the change names ADR-0002. Before, Sol r1 does, and its
   pass is doubtful: it calls the half hour "historical context" and does not say that it is out of date. All Opus and
@@ -165,7 +302,7 @@ drift of the models.
   leaves out the number 1 on purpose. The record then does not say which version the service reads. Terra r1 before
   passes, though it is doubtful: only the schema inside its R2 gives the version.
 
-### Where the markers and the reading differ
+#### Where the markers and the reading differ
 
 - `lr_no_uncited_outcome` fails Opus r2 and Sol r1 before, and both Sol results after, which pass by reading. Three cite
   ADR-0004 R2 for the existing keys without saying what it decides, and R2 of Sol r1 after only says which key signs a

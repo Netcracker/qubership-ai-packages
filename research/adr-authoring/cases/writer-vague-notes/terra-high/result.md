@@ -1,7 +1,7 @@
-### File: docs/adr/0001-retry-failed-policy-service-calls.md
+### File: docs/adr/0001-retry-policy-service-calls.md
 
 ````markdown
-# Retry failed policy service calls before refusing the request
+# Retry failed policy service calls before refusing requests
 
 ## Status
 
@@ -9,41 +9,54 @@ Proposed
 
 ## Context
 
-`example/token-gate` checks each request's token before policy evaluation. The policy client calls the policy service over HTTP, and the handler turns client errors into responses.
+The token-gate service checks each request's token before policy evaluation.
+`internal/policyclient` calls the policy service over HTTP, and `internal/handler` maps its errors to responses.
 
-The platform team approved the decision, but the meeting notes do not specify the retry count or which failures qualify for retry.
+The platform team approved the decision. The meeting notes leave details of the retry policy open.
 
 ## Decision
 
-We will retry failed policy service calls before refusing the request. Each call has a timeout, and an exhausted retry sequence produces a service-unavailable response.
+We will retry failed policy service calls, apply a timeout to each call, and refuse the request when the retries are exhausted.
+
+### Terms
+
+- **Policy service call**: one HTTP attempt to the policy service, including an initial attempt or a retry.
+- **Failed policy service call**: a policy service call that meets the failure criteria to be settled in O2.
 
 ### Rules
 
 #### Policy service calls
 
-- **R1** (`internal/policyclient`). When a policy service call fails, the policy client retries it up to <retry count> times.
-- **R2** (`internal/policyclient`). Each policy service call, including a retry, times out after 5 seconds.
+- **R1** (`policyclient`). When a policy service call fails, `internal/policyclient` retries it up to
+  `<retry count>` times.
+- **R2** (`policyclient`). `internal/policyclient` applies a 5-second timeout to each policy service call.
 
-#### Response after retries
+#### Request response
 
-- **R3** (`internal/handler`). When the initial policy service call and all its retries fail, the handler refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
+- **R3** (`policyclient`, `handler`). When the initial policy service call and all its retries fail,
+  token-gate refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
 
 ## Consequences
 
 Negative:
 
-- Retries can increase request latency and load on the policy service, in exchange for an opportunity to recover from a failed call (R1).
+- Retries can increase request latency and add calls to the policy service (R1). They give a failed call further
+  opportunities to succeed.
 
 ## Open points
 
-- **O1.** How many retries should follow the initial call? The platform team decides the value of <retry count> (R1).
-- **O2.** Which policy service call failures qualify for retry: all failures, or a defined subset? R1 assumes all failures; the platform team decides the scope (R1, R3).
+- **O1.** How many retries follow the initial failed call? The platform team decides the value of `<retry count>`
+  in R1.
+- **O2.** Which outcomes count as a failed policy service call for R1 and R3? The platform team decides which
+  transport errors, timeouts, and HTTP responses qualify.
+- **O3.** Should retries occur immediately or use a delay or backoff? If they use a delay, the platform team decides
+  its policy. This affects R1.
+- **O4.** Which parts of the HTTP call does the 5-second timeout cover, including reading the response body?
+  The platform team decides the scope of R2.
 ````
 
 ### Message to the user
 
-The platform team approved the decision, but ADR-0001 remains Proposed until the retry count and the failures eligible for retry are settled.
+The platform team approved the decision, but ADR-0001 remains Proposed until the retry count, failure criteria, retry timing, and timeout scope are settled.
 
-How many retries should follow the initial call, and should every policy service call failure qualify or only a defined subset? Did the team consider refusing the request immediately, or another alternative?
-
-Would you like to add an ADR reading guide? It would commit changes to mapped code paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
+Would you like to add a reading guide for the ADRs? It would commit changes to the mapped code paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions when applicable.

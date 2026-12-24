@@ -48,6 +48,47 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+The results of 2026-12-24 on tree `fe338583` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record.
+This input has no earlier record, supplies no background ADR, and names no contract that the notes depart from.
+
+Runs of 2026-12-24 on tree `fe338583`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. From `a5135ac6`, the tree changes the first item on sorting a departure, **Related ADRs**, **Precedence**
+(when an earlier rule is updated or replaced), and the sentence on an existing guide in "The reading guide".
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | 4 | None |
+| Terra | None | None |
+
+That is one miss, where tree `384c624e` had none, and `check.py` agrees with every grade. The Implementation notes of
+Sol r1 say "`loadSettings` already calls `strconv.ParseInt(value, 10, 32)` for integer settings", a retelling of the
+code in a note (4). Both Sol results failed the same check on `e968671c`. None of the four changed passages concerns
+implementation notes.
+
+Both Opus results and Terra r2 leave the log text out of the rules and ask whether a program matches it, Opus in the
+message and Terra in an open point. The other five keep the text in a rule with an open point that asks the same (3). No
+rule asks for the two CI tests (5): they stand in the Implementation notes or in the message.
+
+No check reads Context or the alternatives. No record names `loadSettings` or `strconv` in Context or **Terms**, where
+both Sol records on `384c624e` named `strconv.ParseInt` in Context. No record lists an alternative.
+
+### Before the departure and Precedence rewording
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`.
+
+The results of tree `384c624e` below also stand for tree `a5135ac6`. It leaves "Confirmation and implementation notes",
+**Form**, **No pointer rules**, and **Retelling of the code** as they were. In the rest of "What belongs in an ADR" and
+"Rules", it changes how a record treats a departure from a contract or an earlier rule, where the fields of an interface
+or a format are stated, and which rules owe a **Result**. This input has no earlier record, no unexplained departure,
+and no such fields. A rule on `UPLOAD_MAX_MB` still states what an invalid value does, and check 8 does not read whether
+the MinIO rule names a result. The other changes concern statuses, links between records, the reading guide, and
+checking a change, which no check here reads.
+
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree moves
 the exclusion of a requirement that only asks for a test of another rule from "Confirmation and implementation notes" to

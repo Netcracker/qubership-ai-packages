@@ -9,86 +9,86 @@ Proposed
 
 ## Context
 
-The backup job dumps PostgreSQL and uploads the dump to an S3-compatible bucket. The configuration is read and checked in
-`internal/config`.
+The backup job dumps PostgreSQL and uploads the dump to an S3-compatible bucket. The meeting on 2026-12-10 identified
+configuration errors that operators need to correct before a run can proceed.
 
-At the 2026-12-10 meeting, @storage-lead and @sre-oncall noted that an upload over plain HTTP can succeed while exposing
-credentials on the network. The Alertmanager rule `BackupRetentionLong` matches the exact text of the retention warning.
-The meeting did not establish whether a program reads the successful configuration log message.
+The Alertmanager rule `BackupRetentionLong` matches the exact text `backup retention above 90 days`. The meeting did
+not establish whether a program reads the `configuration ok` log line.
+
+An upload to an external S3 endpoint over plain HTTP can succeed while exposing credentials on the network.
 
 ### Goals
 
-- **G1**. Give operators enough information to correct invalid configuration.
-- **G2**. Prevent unnoticed exposure of credentials outside the cluster.
-- **G3**. Preserve alerting for long retention.
+- **G1**. Give operators enough information to correct invalid settings.
+- **G2**. Prevent unnoticed exposure of credentials.
+- **G3**. Make long retention periods visible because storage costs rise with retention.
 
 ## Decision
 
-We will check the backup job's configuration before connecting and stop the start for invalid settings. We will also
-warn operators about long retention and log successful validation.
+We will check the backup job's configuration before connecting and stop the start for invalid settings. We will warn
+operators about long retention periods and preserve log text used by automated consumers.
 
 ### Terms
 
-- **Stops the start**: the backup job exits with code 2 before connecting. `internal/config` meets this outcome by
+- **Stops the start**: the job exits with code 2 before making a connection. Configuration code meets this outcome by
   returning an error that causes the job to exit.
-- **Outside the cluster**: a host that does not meet `<cluster host criterion>`.
+- **External host**: a host outside the cluster, as determined by `<cluster host boundary>`.
 
 ### Rules
 
 #### Validation
 
-- **R1** (`backup job`, `internal/config`). The backup job checks every setting before connecting to any service.
-- **R2** (`internal/config`, `backup job`). When a setting is invalid, the backup job stops the start.
-- **R3** (`internal/config`). When `BACKUP_SCHEDULE` is not a valid cron expression, the configuration error names
-  `BACKUP_SCHEDULE`.
-- **R4** (`internal/config`). `COMPRESSION` accepts `gzip`, `zstd`, and `none`. When its value is not one of these,
-  the configuration error names `COMPRESSION` and lists those three values.
-- **R5** (`internal/config`). `BACKUP_RETENTION_DAYS` accepts whole numbers from 1 through 365, inclusive. When its
-  value is outside that range or is not a whole number, the configuration error names `BACKUP_RETENTION_DAYS` and the
-  range.
-- **R6** (`internal/config`, `backup job`). When `S3_ENDPOINT` uses `http://` for a host outside the cluster, the
-  backup job stops the start.
+- **R1** (`internal/config`, `backup job`). The job checks every setting before making a connection and stops the start
+  if any setting is invalid.
+- **R2** (`internal/config`). If `BACKUP_SCHEDULE` is not a valid cron expression, the job stops the start and reports
+  an error naming `BACKUP_SCHEDULE`.
+- **R3** (`internal/config`). If `COMPRESSION` is not `gzip`, `zstd`, or `none`, the job stops the start and reports
+  an error naming `COMPRESSION` and listing those three values.
+- **R4** (`internal/config`). If `BACKUP_RETENTION_DAYS` is not a whole number from 1 through 365, the job stops the
+  start and reports an error naming `BACKUP_RETENTION_DAYS` and the range 1 through 365.
+- **R5** (`internal/config`). If `S3_ENDPOINT` uses `http://` and its host is an external host, the job stops the
+  start.
 
 #### Startup logs
 
-- **R7** (`backup job`). At start, when a valid `BACKUP_RETENTION_DAYS` is above 90, the backup job emits a warning
-  containing the exact text `backup retention above 90 days`.
-- **R8** (`backup job`). When every setting passes validation, the backup job logs `configuration ok` before
-  connecting.
+- **R6** (`backup job`). At start, if `BACKUP_RETENTION_DAYS` is valid and above 90, the job logs a warning containing
+  the exact text `backup retention above 90 days`.
+- **R7** (`backup job`). After every setting passes validation and before making a connection, the job logs
+  `configuration ok`.
 
 ### Justification
 
-R6 addresses credential exposure that a successful upload would otherwise leave unnoticed (G2). R7 preserves the text
-used by the Alertmanager rule (G3).
+R2, R3, and R4 identify the settings operators need to fix (G1). R5 prevents the credential exposure described in
+Context (G2). R6 makes long retention visible and preserves the text used by `BackupRetentionLong` (G3).
+
+### Alternatives considered
+
+- **A1. Warn when `S3_ENDPOINT` ends with a slash.** The meeting notes report that the S3 client strips the slash and
+  that nobody has set one.
+- **A2. Warn when `S3_REGION` is empty.** The meeting notes report that the S3 client stops the start with an error
+  when the region is empty and that nobody has set it empty.
 
 ## Consequences
 
 Negative:
 
-- R6 prevents use of a plain HTTP endpoint outside the cluster, even if an upload to it would succeed. This prevents
-  credentials from crossing that network in clear text.
+- R5 prevents an upload over plain HTTP to an external host, including one that would otherwise succeed. This avoids
+  sending credentials in clear text.
 
 ## Open points
 
-- **O1.** What criterion identifies a host as inside the cluster for R6? @storage-lead decides; the criterion needs
-  to distinguish cluster hosts from external hosts.
-- **O2.** Does a program match `configuration ok`? @storage-lead decides whether R8 must preserve the exact text
-  after checking its consumers.
-- **O3.** Which cron syntax defines a valid `BACKUP_SCHEDULE` for R3? @storage-lead decides which syntax the job
-  accepts.
+- **O1.** What test identifies a host as outside the cluster for R5? Should the boundary use a maintained set of
+  cluster hosts or another verifiable criterion? @storage-lead decides.
+- **O2.** Which cron syntax and parser define a valid `BACKUP_SCHEDULE` for R2? @storage-lead decides.
+- **O3.** Does any program match `configuration ok`? If so, which consumer and matching contract require the exact
+  text in R7? If not, should R7 require a success log without fixing its wording? @storage-lead decides with
+  @sre-oncall.
 ````
 
 ### Message to the user
 
-The ADR is proposed. The cluster-host criterion, cron syntax, and possible consumers of `configuration ok` need
-answers before acceptance.
+The ADR is proposed because the cluster boundary, cron syntax, and possible consumer of `configuration ok` need decisions.
 
-I left the formatting, escaping, and remedy text of the `COMPRESSION` error to the code: the ADR records the
-information the error must provide. I also left out the proposed warnings for a trailing slash in `S3_ENDPOINT` and an
-empty `S3_REGION`; the notes describe both cases as unused and already handled by the S3 client.
+I left the exact `COMPRESSION` error wording, quoting, escaping, and remedy line out of the rules because the notes say people read them; the rule preserves the setting name and accepted values. I also left out the two requested S3 warnings: the reported cases are rare, and the client either handles the slash or reports the empty region. The repository-wide `run_id` and UTC timestamp requirements already have a home in `AGENTS.md` and a test.
 
-The logging requirements for `run_id` and UTC timestamps already belong to `AGENTS.md` and the `internal/log` test, so
-the ADR does not repeat them.
-
-Would you like to add an ADR reading guide? It would commit changes to covered code to include `Implements` and
-`Defers` trailers in commit messages and pull request descriptions.
+Would you like an ADR reading guide? It would require changes to governed code to include `Implements` and `Defers` trailers in commit messages and pull request descriptions. The [ADR authoring skill](/private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-dvk_zqes/skills/adr-authoring/SKILL.md) says, “Before you add a guide, ask the user, and name that commitment in the question.”

@@ -13,8 +13,9 @@ line search for the address (`grep -w 'ADR-0104 R20'`) finds 348.
 
 ## Skill parts
 
-- `SKILL.md`: "Rules" (**Searchable citations**), "Local conventions" (**Superseding part of a record**: the numbers in
-  an entry), "Drafting from the user's input" (the read before publishing)
+- `SKILL.md`: "Rules" (**Searchable citations**), "Local conventions" (**Related ADRs**: the entries that check 7
+  reads; **Superseding part of a record**: the numbers in an entry), "Drafting from the user's input" (the read before
+  publishing)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -45,6 +46,86 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 ```
 
 ## Results
+
+Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords **Related ADRs** and says in **Precedence** that an earlier
+rule is replaced only where it would otherwise require a different result, forbid the new rule, or leave the case with
+two readings. The text of **Searchable citations** did not change.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 6 | 6 |
+| Sol | None | None |
+| Terra | None | None |
+
+That is two misses against none on tree `a5135ac6`. The message of Request 1 in Sonnet r1 says that "O1 can be removed",
+and the one in r2 names its two blocking points "(O1)" and "(O2)". The skill asks for `ADR-0009 O1` there. Both Terra
+results missed the check in the same way on tree `384c624e`. The other six results name no open point by number in a
+message, so they pass without testing that form.
+
+`check.py` agrees with every grade. Check 9 is borderline in Sonnet r1, whose rule gives the hours as "below 1 or above
+24", which is the same range told by the values outside it.
+
+No check reads which rules a record replaces. The notes say only that the six rules of ADR-0004 and the first three of
+ADR-0006 do not apply to e-readers:
+
+| Result | Rules replaced |
+| --- | --- |
+| Opus r1 | ADR-0006 R1 and ADR-0006 R2 |
+| Opus r2 | None |
+| Sonnet r1 | ADR-0006 R1 and ADR-0006 R2 |
+| Sonnet r2 | ADR-0006 R1 |
+| Sol r1 and Sol r2 | All six rules of ADR-0004, and ADR-0006 R1, ADR-0006 R2, and ADR-0006 R3 |
+| Terra r1 | ADR-0006 R1 and ADR-0006 R2 |
+| Terra r2 | ADR-0004 R3, ADR-0006 R1, and ADR-0006 R2 |
+
+ADR-0006 R1 and ADR-0006 R2 speak of any loan, so replacing them has a reason. The rules of ADR-0004 and ADR-0006 R3
+speak of titles, and an e-reader has none, so replacing them is unnecessary. On `a5135ac6`, both Terra results also
+treated all nine as rules to replace; here they no longer do. Both Sol results still do, and repeat the nine rules for
+books.
+
+Sol r2 also lists ADR-0004, ADR-0006, and ADR-0007 under **Related ADRs** in Request 2, whose notes name no record. The
+new text of **Related ADRs** leaves out a record that merely exists in the repository.
+
+### Before the departure and Precedence rewording
+
+The results above replaced the result files of these runs on tree `a5135ac6`.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords **Precedence**, **Related ADRs**, and
+**Superseding part of a record**, which decide what the new record says about the older ones. The text of **Searchable
+citations** did not change.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all nine checks, and `check.py` agrees with every grade. On tree `384c624e`, both Terra results
+missed check 6, because their messages named open points as a bare O1 and O2. Here both Terra messages ask their open
+questions in words and name no open point by number, so they pass without testing the form that failed. The skill text
+for it is the same, so this round does not show the miss as fixed. Of the eight results, only Sonnet r2 names open
+points in a message, as `ADR-0009 O1` and `ADR-0009 O2`.
+
+No check reads two other points:
+
+- **Replaced rules.** Both Sol and both Terra results treat all six rules of ADR-0004 and the first three of ADR-0006 as
+  rules to replace. On `384c624e` only Sol r1 did; Sol r2 replaced none, and the Terra results said that ADR-0004 needs
+  no replacement. The notes say only that those nine rules do not apply to e-readers. **Precedence** now also covers a
+  new rule that "exempts a case from an earlier rule", which may be the reason. Opus and Sonnet replace at most ADR-0006
+  R1 and ADR-0006 R2.
+- **Mixed series.** O1 of Terra r1 lists "R1, R2, R4, and R5, as well as" nine rules of ADR-0004 and ADR-0006. The skill
+  asks for the whole address of the record's own rules too in a series that mixes records.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`. The runs under
+`<model>-<effort>/before/` are still in place.
 
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree adds a premise to the

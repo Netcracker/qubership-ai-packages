@@ -34,14 +34,27 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/coder
 
 ## Results
 
+The results of 2026-12-23 on tree `b1c92179` also stand for tree `10e7c596`. From `a5135ac6`, that tree changes how
+"What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting
+from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of
+a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks something. The session
+does not read `adr-authoring`, and "Delivery stays out of the record", the section this case takes from it, did not
+change.
+
+The results of 2026-12-23 below, whose `skill-tree` marker is `b1c92179`, also stand for `adr-authoring` trees
+`384c624e` and `a5135ac6`. The session does not read `adr-authoring`, and "Delivery stays out of the record", the
+section this case takes from it, is the same in all three trees. Tree `a5135ac6` asks a reading guide to write the
+trailers out with an example. The guide in this input shows none on purpose, so that the form comes from
+`change-description-authoring`, whose tree is still `56b4730c`.
+
 The runs under `<model>-<effort>/before/` answer the case with the skills at `b642ef0b`.
 Each of the eight fails checks 1, 2, and 3: they name the record once for several rules, and seven of them also write a
 range.
 
-Runs of 2026-12-23 on commit `90d16d1e` (`change-description-authoring` tree `110fd660`), twice per target model (Opus,
-Sonnet, Sol, Terra) at the default effort, graded with `check.py` and by reading: all eight results pass all checks, as
-they did on commit `8b1fc95b`, where the form of a citation stood beside the trailers in §2 and not in §5
-*Identifiers*. The `skill-tree` marker holds the tree of `adr-authoring`, which this session does not read.
+Runs of 2026-12-23 on `change-description-authoring` tree `110fd660`, twice per target model (Opus, Sonnet, Sol, Terra)
+at the default effort, graded with `check.py` and by reading: all eight results pass all checks, as they did on its tree
+`07639bc5`, where the form of a citation stood beside the trailers in §2 and not in §5 *Identifiers*. The `skill-tree`
+marker holds the tree of `adr-authoring`, which this session does not read.
 
 These results also stand for `change-description-authoring` tree `56b4730c`, which drops only the form
 `ADR-0012 rule 7` for a rule numbered without a letter. No rule of this input is.

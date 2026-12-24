@@ -75,9 +75,88 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
+and, in "The reading guide", the sentence on an existing guide that lacks something. The repository has no records and
+no guide. Request 1 ends the habit of committing PNG files, but its notes choose D2 and give the reason, so both
+wordings of the sorting make that a decision.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the skill changed. The text of "Prose outside Rules" and of "Justification and
+alternatives", which most checks read, did not.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 5, 10 | None |
+| Sonnet | 5, 10 | 5, 10 |
+| Sol | 5, 10, 15 | 5, 10 |
+| Terra | 5, 10 | 5, 10 |
+
+That is 15 misses against 13 on tree `384c624e`:
+
+| Check | On `384c624e` | On `a5135ac6` |
+| --- | --- | --- |
+| 5, constraint once | 5 | 7 |
+| 10, no narration | 7 | 7 |
+| 15, decision explained | 1 | 1 |
+
+The other 13 checks pass in all eight results.
+
+- **Constraint (5).** The two new misses are Opus r1 and Sol r2. Opus r1 says in the **Justification** that the SVG
+  "reaches the PDF file without JavaScript or a network", and Sol r2 that the exporter can include the drawing "without
+  running JavaScript". Sol r2 was a doubtful pass before, with "without running a browser". The other five results miss
+  the check as they did.
+- **Narration (10).** The same seven results walk the rules in the **Justification** of Request 1. Opus r2 again leaves
+  the section out and passes every check.
+- **Reason for the whole week (15).** Sol r1 again gives the reason as G1 and in the **Justification**.
+
+Three passes need a note:
+
+- **Request 2 of Sol r2 (11 to 15).** The result leaves out the heading `## Request 2` and puts the second record right
+  after the message of Request 1. The record is there and passes. It leaves out that the channel is new and opens on
+  January 11, and its message says so for the date.
+- **Tutorial (6).** The **Implementation notes** of Opus r1 and Sonnet r2 give the command `d2 in.d2 out.svg` beside the
+  link to the manual. They explain no option.
+- **Rule numbers (8).** Both Terra records number their rules R1 to R4 without a gap. On `384c624e` both had numbers
+  left over from the draft.
+
+### Word counts on both trees
+
+The counts support the grades and are not a check. Totals of eight results:
+
+| Text | On `384c624e` | On `a5135ac6` | Change |
+| --- | --- | --- | --- |
+| Records of Request 1 | 3529 | 3809 | +8% |
+| Records of Request 2 | 1195 | 1202 | +1% |
+| Whole results, with the messages | 6359 | 6799 | +7% |
+
+Sonnet r2 accounts for 254 of the 280 words that the records of Request 1 gain: it grows from 416 to 670 words, with a
+premise, a term, a rule for a file that does not render, and three open points.
+
+### Markers that differ from the reading
+
+| Check | Marker fails, reading passes | Marker passes, reading fails |
+| --- | --- | --- |
+| 1, 11 to 15 | Sol r2 | None |
+| 2 | Opus r2 | None |
+| 10 | None | Sonnet r1 and r2, Sol r2, Terra r1 and r2 |
+| 15 | None | Sol r1 |
+
+- Checks 1 and 11 to 15: without the heading, the script takes both records for Request 1 and finds none for Request 2.
+- Check 2: "in the directory of a page that shows the diagram" is next to the page.
+- Check 10: the marker does not count a sentence that cites two or more rules.
+- Check 15: the marker does not read a reason given twice.
+
+### Before the cross-record and audit fixes
+
+The results on tree `384c624e` are in the history, at commit `d3f2c003`. The runs under `<model>-<effort>/before/` are
+still in place.
+
 Runs of 2026-12-24, twice per target model at the default effort: Opus and Sonnet at `medium`, Sol (gpt-6.2-sol) and
-Terra (gpt-6.1-terra) at `high`. `before/` under each model holds the runs on tree `e965ea98`, the skill before this
-change, and the results beside it the runs on tree `384c624e`. "r1" and "r2" are `result.md` and `result-2.md`. All
+Terra (gpt-6.1-terra) at `high`. `before/` under each model holds the runs on tree `e965ea98`, the skill before that
+change, and "after" is tree `384c624e`. "r1" and "r2" are `result.md` and `result-2.md`. All
 sixteen were graded by reading.
 
 | Model | Before, r1 | Before, r2 | After, r1 | After, r2 |
@@ -102,7 +181,7 @@ The other ten checks pass in all sixteen results. The controls among them hold: 
 to its page, the ban on exported pictures, and the SVG for both outputs, and every record of Request 2 is `Accepted`.
 Two runs per model do not separate a difference of one or two misses from drift of the models.
 
-### What improved
+#### What improved
 
 - **Alternatives of Request 2 (14, 16).** Before, Opus r1 invents a change of writer every day, and Opus r2, Sonnet r1,
   and Sol r2 keep the heading over a filler such as "None is recorded." After, no record has the heading.
@@ -113,7 +192,7 @@ Two runs per model do not separate a difference of one or two misses from drift 
 - **What the cost buys (4).** Before, Terra r2 says that the 8 s buy "a build that can produce both outputs from
   editable diagram sources", not a diagram that changes with its text. After, all eight entries name that gain.
 
-### What remains
+#### What remains
 
 - **Narration (10).** Seven of eight results still walk the rules in the **Justification** of Request 1, one sentence
   for each rule or group of rules. Most of these reasons already stand in Context, **Alternatives considered**, or the
@@ -125,7 +204,7 @@ Two runs per model do not separate a difference of one or two misses from drift 
   whose message says that R7 "retains the number used in the latest draft in PR #412". The records name no draft and
   pass, but their readers see gaps that nothing explains.
 
-### Word counts
+#### Word counts
 
 The counts support the grades and are not a check. Totals of eight results:
 
@@ -139,7 +218,7 @@ Two records of Request 1 do not get shorter: Sol r2 grows from 435 to 503 words,
 alternative, and Sonnet r1 stays at 618 against 620, with a new premise and an open point on whether the PDF export
 draws the SVG of D2 completely.
 
-### Where the markers and the reading differ
+#### Where the markers and the reading differ
 
 | Check | Marker fails, reading passes | Marker passes, reading fails |
 | --- | --- | --- |

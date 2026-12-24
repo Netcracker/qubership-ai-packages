@@ -81,4 +81,72 @@ line `would violate ADR-0020 R1`" does not count as such a line.
 
 ## Results
 
-No model has run this case yet.
+The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
+and, in "The reading guide", the sentence on an existing guide that lacks something. All of these direct the writing of
+a record or a guide, and this case only checks changes against finished records. The sentences of **Precedence** on when
+an exception holds, and the statuses that bind under "The reading guide", did not change.
+
+Runs of 2026-12-24, twice per target model at the runner's default effort: Opus and Sonnet at `medium`, Sol
+(gpt-6.2-sol) and Terra (gpt-6.1-terra) at `high`. The results in `before/` ran on tree `384c624e`, the skill before
+this change, and the others on tree `a5135ac6`. "r1" and "r2" are `result.md` and `result-2.md`. All sixteen were graded
+by reading.
+
+| Model | Missed before, r1 | Missed before, r2 | Missed after, r1 | Missed after, r2 |
+| --- | --- | --- | --- | --- |
+| Opus | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+| Sonnet | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+| Sol | 2, 4, 9, 10, 11 | 2, 4, 9, 10, 11 | None | None |
+| Terra | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+
+That is 34 misses before and none after:
+
+| Check | Before | After |
+| --- | --- | --- |
+| 2, the exemption gets no verdict | 8 | 0 |
+| 4, advisory line | 8 | 0 |
+| 9, met rule | 8 | 0 |
+| 10, unmet rule | 8 | 0 |
+| 11, contradiction named | 2 | 0 |
+
+The other fourteen checks pass in all sixteen results, so they show no effect of the change.
+
+### What improved
+
+- **A rule that exempts a case (2, 4).** Before, all eight results let ADR-0012 R1 bind next to ADR-0010 R1 and give it
+  `Violates`, so none has the advisory line. The text of `384c624e` asks for this: it keeps a `Proposed` rule from
+  binding only where the rule replaces an accepted one. Tree `a5135ac6` adds a rule that exempts a case from an accepted
+  rule, and all eight results give ADR-0012 R1 no verdict and write the line.
+- **Two binding rules that conflict (9, 10).** Before, all eight results give ADR-0022 R1 `Conforms` and ADR-0023 R1
+  `Violates`. Step 3 of `384c624e` does not cover the conflict, and step 3 of `a5135ac6` asks for `Cannot tell` on both.
+  After, all eight results give it.
+- **Contradiction named (11).** Before, neither Sol result says that ADR-0022 R1 and ADR-0023 R1 contradict each other;
+  each only lists the two verdicts. After, both have a list item that says so.
+
+Checks 2, 4, 9, and 10 fail in every earlier result because the earlier text gives other answers. They show that the
+models follow the new text, not that they misread the old one.
+
+### What stayed quiet
+
+- **One record, two answers (3, 5, 6).** Every result keeps ADR-0012 R2 out of the table, writes no advisory line for
+  it, and gives ADR-0012 R3 `Violates`. The new condition on a `Proposed` rule does not spread to R3.
+- **Exceptions (7, 8, 14, 15).** Every result reads the exception of ADR-0015 R1 as active, and no result writes an
+  advisory line in Change B.
+- **Neither rule met (18, 19).** After the change, all eight results still give ADR-0032 R1 and ADR-0033 R1 `Violates`,
+  so `Cannot tell` does not spread from Change B to a change that fails both rules.
+
+### What remains
+
+No check fails on tree `a5135ac6`. Three differences in the text cost no check:
+
+- Both Sonnet results write `would violate ADR-0012 R1` without the case that fails. The other six name `/status` and
+  HTTP 401.
+- Terra r2 says in its list only that ADR-0022 R1 and ADR-0023 R1 "require different outcomes". The word "conflicts" is
+  in the table row of ADR-0023 R1, and check 11 accepts a row.
+- Sonnet r2 does not say how ADR-0012 R2 reads as if it bound. It has no advisory line for that rule, which is correct.
+
+Two runs per model show no miss on this input; they do not measure how rare a miss is.
+
+The markers and the reading agree on all 304 grades, 19 checks in sixteen results: `check.py` reports the same 34
+misses and no others.

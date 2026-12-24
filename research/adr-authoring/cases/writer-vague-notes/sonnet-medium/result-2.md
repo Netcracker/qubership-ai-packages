@@ -1,4 +1,4 @@
-### File: docs/adr/0001-retry-failed-policy-service-calls-then-refuse-with-503.md
+### File: docs/adr/0001-refuse-requests-when-policy-service-calls-fail.md
 
 ````markdown
 # Retry a failed policy service call, then refuse the request with HTTP 503
@@ -9,65 +9,72 @@ Proposed
 
 ## Context
 
-The service checks the token of each request before policy evaluation. It calls the policy service over HTTP from
-`internal/policyclient`, and `internal/handler` turns the errors of that package into responses. A call to the policy
-service can fail, so the service needs a limit on how long it waits and an answer for the request when no call succeeds.
+token-gate checks the token of each request before policy evaluation. `internal/policyclient` calls the policy service
+over HTTP, and `internal/handler` turns the errors of `internal/policyclient` into responses. A call to the policy
+service can fail, and token-gate then has no result from policy evaluation for the request.
 
 ## Decision
 
-We will time out each call to the policy service, retry a failed call a limited number of times, and refuse the request
-with HTTP 503 when every retry has failed.
+We will limit each call to the policy service to 5 seconds, retry a failed call, and refuse the request with HTTP 503
+when every retry has failed.
 
 ### Terms
 
-- **call**: one HTTP request to the policy service. The first attempt and each retry are separate calls.
-- **failed call**: a call that ends in a timeout, a transport error such as a refused connection, or an HTTP 5xx
-  response.
+- **attempt**: one HTTP request that token-gate sends to the policy service, either the first one or a retry.
+- **failed attempt**: an attempt with one of the outcomes that R1 lists.
 
 ### Rules
 
 #### Calls to the policy service
 
-- **R1** (`internal/policyclient`). Each call to the policy service times out 5 seconds after it starts.
-- **R2** (`internal/policyclient`). When a call to the policy service is a failed call, the policy client retries it, up
-  to `<retry count>` retries after the first call. It stops retrying at the first call that is not a failed call.
+- **R1** (`internal/policyclient`). An attempt fails when it ends in a transport error, such as a refused connection,
+  reaches the time limit of R2, or receives a 5xx status.
+- **R2** (`internal/policyclient`). The policy client ends an attempt that has not received the complete response
+  5 seconds after the attempt started.
+- **R3** (`internal/policyclient`). After a failed attempt, the policy client retries the call, up to `<retry count>`
+  retries after the first attempt.
 
-#### Response to the request
+#### Response to the caller
 
-- **R3** (`internal/handler`). When the first call to the policy service and every retry are failed calls, the handler
-  refuses the request with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
+- **R4** (`internal/handler`). When the first attempt and every retry that R3 requires have failed, the handler refuses
+  the request with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
 
 ### Implementation notes
 
-Adds no requirement. Give each call its own deadline, for example with `context.WithTimeout`, so that a slow first call
-does not use up the time of the retries. Return a distinct error from `internal/policyclient` when every retry has
-failed, so that `internal/handler` can map it to the response.
+Adds no requirement. Set the time limit of each attempt with `context.WithTimeout`, on a context derived from the
+context of the incoming request. Return a distinct error from `internal/policyclient` when all attempts have failed, so
+that `internal/handler` can match it with `errors.Is` or `errors.As`.
 
 ## Consequences
 
 Negative:
 
-- A request can wait for 5 seconds times (`<retry count>` + 1), plus any delay between retries, before it is refused
-  (R1, R2, R3).
-- Retries send more calls to a policy service that is already failing or overloaded (R2).
+- A caller can wait for `<retry count>` + 1 attempts of up to 5 seconds each, plus any delay between attempts, before
+  receiving the 503 (R2, R3, R4).
+- While calls to the policy service keep failing, token-gate refuses the affected requests, so its availability depends
+  on the availability of the policy service (R4).
 
 ## Open points
 
-- **O1.** How many retries follow the first call? The meeting notes say "a few times". The platform team decides. It
-  affects R2 and R3.
-- **O2.** Which outcomes make a call a failed call? This record assumes a timeout, a transport error, or an HTTP 5xx
-  response. The platform team decides whether other outcomes, such as HTTP 429 or a response body that cannot be parsed,
-  count too. It affects R2 and R3.
+- **O1.** How many retries follow the first attempt? The meeting notes say "a few times". The platform team decides.
+  Affects R3 and R4.
+- **O2.** Which outcomes make an attempt fail? R1 assumes transport errors, time limit expiry, and 5xx statuses. The
+  answers under consideration are that set, or that set extended with 429, other non-2xx statuses, or a response body
+  that the policy client cannot read. The platform team decides. Affects R1, R3, and R4.
 ````
 
 ### Message to the user
 
-I wrote the record as `Proposed`, although the notes say the platform team approves the decision. It can move to `Accepted`, with the acceptance date, once these two open points are settled:
+I drafted ADR-0001 as `Proposed`. It can't be `Accepted` until these two open points are settled:
 
-1. **Retry count (O1):** how many retries follow the first call? The notes say only "a few times", so the record has the placeholder `<retry count>`.
-2. **Failed call (O2):** is it right that timeouts, transport errors, and HTTP 5xx responses count as failures? The notes don't define this, so it is my assumption. What should happen on HTTP 429 or an unreadable response body?
+1. **Retry count (ADR-0001 O1):** how many retries follow the first attempt? The notes only say "a few times", so ADR-0001 R3 has a `<retry count>` placeholder.
+2. **What counts as a failure (ADR-0001 O2):** I assumed transport errors, timeouts, and 5xx statuses. Should 429, other non-2xx statuses, or an unreadable response body also count? Whatever stays outside ADR-0001 R1 is not covered by the retry or the 503 rule, so also say how token-gate should treat those responses.
 
-Two more questions don't block the record as written:
+Other questions:
 
-- **Delay and total time:** did the team decide on a delay or backoff between retries, or an overall deadline for the request? The record requires neither. If your callers time out sooner than the worst-case wait, they never receive the 503.
-- **Alternatives:** did the meeting weigh any other options, such as allowing the request when the policy service is down, or not retrying at all? The notes mention none and give no reason for the choice, so the record has no "Alternatives considered" or "Justification" section.
+- **Approval:** has the platform team already signed off, or are they the team that still needs to? If they have, I can set `Accepted` and the acceptance date once both open points are closed.
+- **Delay and total time:** should there be a backoff between retries, or an overall deadline across all attempts? The notes set neither, so the draft leaves the delay to the implementer and sets no overall deadline.
+- **Reasons and alternatives:** why did the team choose to refuse the request, and did it weigh anything else, such as letting the request through or using a cached result? The notes don't say, so the record has no justification or alternatives section.
+- **Reading guide:** do you want a `docs/adr/README.md` so that changes can be checked against these rules? It would commit the team to ending every commit message and pull request description for changes under the mapped paths with `Implements` and `Defers` trailers (only where a change brings or leaves out a rule). It would also add a short paragraph to the repository's agent instructions.
+
+I had no repository checkout, so I haven't checked whether the code already retries, times out, or returns this response. The record also has no confirmation section, because I don't know of any tests for these rules.

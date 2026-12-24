@@ -36,6 +36,39 @@ in Change B; it fails checks 1 and 2.
 
 ## Results
 
+The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
+and, in "The reading guide", the sentence on an existing guide that lacks something. All of these direct the writing of
+a record or a guide, and this case only checks changes against finished records. What "The reading guide" says about a
+guide that makes `Proposed` records bind did not change.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the verdict table of "Checking a change" now has an exception for two binding
+rules that conflict, in the rows `Conforms`, `Violates`, and `Cannot tell` that this case tests.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all four checks, and `check.py` agrees with every grade. In every result, Change A gives ADR-0007
+R4 `Violates` because a token expired an hour ago fails the rule under both answers to O1. Change B gives it
+`Cannot tell` because a token expired 10 seconds ago meets the rule under 30 seconds and fails it under 0 seconds. R5 is
+`Not touched` in both changes.
+
+The previous results missed no check either: Opus and Sonnet on tree `025f4b62`, Terra on `ee110b87`, and Sol on
+`e968671c`.
+
+### Before the cross-record and audit fixes
+
+The Sol and Terra results are in the history, at commit `d3f2c003`: the runs above replaced the files in `sol-high/` and
+`terra-high/`. The Opus and Sonnet results are still in `opus/` and `sonnet/`. "The final one" and "the results below"
+keep the meaning they had at that commit.
+
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
 all 4 checks. Tree `e968671c` changes from `e9c0265c` only the wording of the **Precedence** sentence on the rules a

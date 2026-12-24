@@ -59,6 +59,55 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
+and, in "The reading guide", the sentence on an existing guide that lacks something. The repository has no other record
+and no guide, and the notes on log records agree with its `AGENTS.md`, so the input holds no departure to sort.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords "What belongs in an ADR" on an excluded requirement that the
+input asks for: the record includes it only if the user asks to keep it after the explanation. The tree also moves the
+sorting of a departure from **One home** to that section.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | 12 |
+| Sol | None | None |
+| Terra | None | None |
+
+The only miss is the one of tree `384c624e`, in the same place. The record of Sonnet r2 asks about `configuration ok` in
+O2, but its message says only that the record waits "until ADR-0001 O1, ADR-0001 O2, ADR-0001 O3, and ADR-0001 O4 are
+answered" and never states the question. `check.py` passes all twelve checks on every result, because the marker of
+check 12 reads only the record. Sonnet r1 asks the question in its message.
+
+The reworded text still works: no record has a rule for the error rendering, the remedy line, the log properties, or
+either warning (4, 5, and 7 to 9). Every message names each of them as left out or left to its owner, with a reason. The
+message of Sol r2 now says "I left out the two proposed S3 warnings", where on `384c624e` it only called them
+alternatives.
+
+Two passes are narrow:
+
+- **Setting named by another rule (2, 3, 11).** In Sonnet r1, R1 says for every setting that "the error names that
+  setting", and R2, R3, and R4 do not repeat it. R2 alone asks only for the stop of the start.
+- **Question as a topic (12).** The message of Terra r2 names the "possible consumer of `configuration ok`" among the
+  points that need decisions, without asking whether there is one.
+
+No check reads three other points:
+
+- **Premise.** No record writes a premise. All eight state the text that `BackupRetentionLong` matches as a fact in
+  **Context**. On `384c624e`, Opus r2 made it a premise.
+- **Hidden placeholder.** Terra r1 writes `<cluster host classification>` without backticks, so a Markdown renderer can
+  hide it as an HTML tag.
+- **Skill quoted to the user.** The message of Terra r2 quotes the skill and links to its copy in the temporary
+  directory of the run, a path that the user cannot open.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`.
+
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree moves
 what happens to an excluded requirement that the input asks for from **Contract, not mechanism** and **A rule pays for
@@ -132,9 +181,9 @@ the system imposes, and change nothing else. The input of this case holds no suc
 Runs of 2026-12-14 on tree `6c0a9b99`, whose examples that #267 and #346 add no longer come from any case, graded by
 reading in fresh sessions; `opus-medium/` and `sonnet-medium/` at the runner's default effort, "r1" and "r2" being
 `result.md` and `result-2.md`. All four results pass all twelve checks, and `check.py` agrees. Checks 8 and 9, which the
-controls on `7dd3f7ad` fail, pass on both runs of both models, so the item still separates the old skill from the new
-one. The results below ran while the text listed the quoting, escaping, and remedy line of this input and quoted a rule
-close to the one check 3 expects; they no longer stand for the current text.
+controls on tree `36fdf375` fail, pass on both runs of both models, so the item still separates the old skill from the
+new one. The results below ran while the text listed the quoting, escaping, and remedy line of this input and quoted a
+rule close to the one check 3 expects; they no longer stand for the current text.
 
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
@@ -148,15 +197,15 @@ Runs of 2026-12-13, graded by reading in fresh sessions, at the runner's default
 `ee110b87`, Opus r2, both Sonnet results, and terra r2 pass all twelve checks; Opus r1 and terra r1 fail check 12 on the
 message alone, which names the open points without stating the question about `configuration ok`. Every result writes a
 rule with that text and an open point that asks whether anything reads it, and leaves the trailing-slash and
-empty-region warnings out with the reason in the message. The controls ran on `7dd3f7ad`, the tree before this change
-(skill tree `36fdf375`), in `opus-medium/base-7dd3f7ad/` and `sonnet-medium/base-7dd3f7ad/`: Opus and both Sonnet
-results fail checks 8 and 9, leaving the two warnings to an open point, and pass the rest. Checks 8 and 9 fail on every
-control and pass on every result of Opus and of Sonnet; `check.py` passes the controls on both, since its markers read
-only the rules. Checks 4, 5, and 7 pass on the controls too: on this input the skill before the change already keeps the
-rendering of a message and the log properties of every component out of the rules. Before the prompt moved its
-alert-matched warning from a bucket check to a retention setting, Sonnet and terra ran on `1c666f38` and `dcaf2c3a`, and
-three and four of the four results left `configuration ok` out of the record; `ee110b87` tells the writer, in the
-diagnostic sentence, to keep such a text in a rule with an open point. These results also stand for tree `e9c0265c`,
-which changes from `ee110b87` only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not
-mechanism, as that item already said, and the drafting sentence on the user's links, back to the text on main; no input
-of these cases holds a chosen diagnostic wording or a link in the user's notes.
+empty-region warnings out with the reason in the message. The controls ran on tree `36fdf375`, the skill before this
+change, in `opus-medium/base-7dd3f7ad/` and `sonnet-medium/base-7dd3f7ad/`: Opus and both Sonnet results fail checks 8
+and 9, leaving the two warnings to an open point, and pass the rest. Checks 8 and 9 fail on every control and pass on
+every result of Opus and of Sonnet; `check.py` passes the controls on both, since its markers read only the rules.
+Checks 4, 5, and 7 pass on the controls too: on this input the skill before the change already keeps the rendering of a
+message and the log properties of every component out of the rules. Before the prompt moved its alert-matched warning
+from a bucket check to a retention setting, Sonnet and terra ran on `1c666f38` and `dcaf2c3a`, and three and four of the
+four results left `configuration ok` out of the record; `ee110b87` tells the writer, in the diagnostic sentence, to keep
+such a text in a rule with an open point. These results also stand for tree `e9c0265c`, which changes from `ee110b87`
+only a clause of Retelling of the code that leaves a diagnostic's wording to Contract, not mechanism, as that item
+already said, and the drafting sentence on the user's links, back to the text on main; no input of these cases holds a
+chosen diagnostic wording or a link in the user's notes.

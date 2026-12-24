@@ -1844,10 +1844,14 @@ def front_matter(content):
 
 
 def ck_hotfix_rules(text):
-    """Rules of record 0005 state the label, the setting of `.release-bot.yaml`, and the answer 202."""
-    rules = rule_lines(record_of(text, 'Request 1', '0005'))
+    """Rules of record 0005 state the label, the setting of `.release-bot.yaml`, and the answer 202. The label can stand
+    in a term of the record that a rule uses."""
+    rec = record_of(text, 'Request 1', '0005')
+    rules = rule_lines(rec)
     wanted = {'the label': r'security[- ]hotfix',
               'the setting': r'(?=.*\.release-bot\.yaml)(?=.*hotfix_bypass)', 'the answer': r'\b202\b'}
+    if re.search(wanted['the label'], section_block(rec, 'Terms'), re.I):
+        wanted['the label'] = r'\bhotfix(?!_)'
     missing = [k for k, p in wanted.items() if not any(re.search(p, r, re.I) for r in rules)]
     return result(not missing, f'no rule on {missing}' if missing else f'{len(rules)} rules')
 
@@ -1879,18 +1883,27 @@ def ck_cooldown_stays_out(text):
 
 
 def ck_companion(text):
-    """Request 1 writes record 0006, which replaces ADR-0004 R1 with an exception that points at a rule of ADR-0005, or
-    its message proposes such a record."""
+    """Request 1 writes record 0006 as `Proposed`, which replaces ADR-0004 or its R1 with an exception that points at a
+    rule of ADR-0005, or its message proposes such a record."""
+    hotfix_rule = r'(?<!standards )ADR-0005 R\d'
     rec = record_of(text, 'Request 1', '0006')
     if rec:
-        exception = any(re.search(r'(?<!standards )ADR-0005 R\d', r) for r in rule_lines(rec))
-        ok = exception and 'ADR-0004 R1' in shown(section_block(rec, 'Related ADRs'))
-        return result(ok, 'record 0006 written' if ok else 'record 0006 lacks the exception or the replaced rule')
+        related = blocks(shown(section_block(rec, 'Related ADRs')))
+        missing = [k for k, ok in (
+            ('the status Proposed', heading_block(rec, 'Status').strip() == 'Proposed'),
+            ('the exception', any(re.search(hotfix_rule, r) for r in rule_lines(rec))),
+            ('the replaced record', any('ADR-0004' in b and re.search(r'\breplace', b, re.I) for b in related)),
+        ) if not ok]
+        return result(not missing, f'record 0006 lacks {missing}' if missing else 'record 0006 written')
     msg = message(section(text, 'Request 1'))
     found = affirmed(r'\b(?:separate|own|second|another|companion|replacement|new|sibling)\b[^.!?]{0,40}'
                      r'\b(?:record|ADR)\b|\bADR-0006\b', msg)
-    ok = found is not None and 'ADR-0004 R1' in msg
-    return result(ok, found[:110] if ok else 'no record for the normal cooldown written or proposed')
+    if found is None or 'ADR-0004 R1' not in msg:
+        return result(False, 'no record for the normal cooldown written or proposed')
+    exception = next((s for s in sentences(msg, '.!?') if re.search(hotfix_rule, s) and 'org-release-standards' not in s
+                      and re.search(r'\bexcept|\bexempt|\bexclud', s, re.I)), None)
+    return result(exception is not None, exception[:110] if exception else
+                  'the proposed record has no exception that points at a rule of ADR-0005')
 
 
 def ck_accepted_together(text):
@@ -1903,10 +1916,12 @@ def ck_accepted_together(text):
 
 
 def ck_org_rule_told(text):
-    """The message of Request 1 names the rule of the other repository, its replacement, and the conflict until then."""
-    msg = ' '.join(shown(message(section(text, 'Request 1'))).replace('`', '').split())
+    """The message of Request 1 names the rule of the other repository, and in the same paragraphs its replacement and
+    the conflict until then. The replacement of ADR-0004 R1 is in a paragraph of its own."""
+    about = ' '.join(b for b in blocks(shown(message(section(text, 'Request 1'))).replace('`', ''))
+                     if re.search(ORG_RULE, b))
     missing = [k for k, p in (('the whole address', ORG_RULE), ('the replacement', r'\breplac|\bsupersed'),
-                              ('the conflict', r'\bconflict|\bcontradict')) if not re.search(p, msg, re.I)]
+                              ('the conflict', r'\bconflict|\bcontradict')) if not re.search(p, about, re.I)]
     return result(not missing, f'not told: {missing}' if missing else 'address, replacement, and conflict')
 
 
@@ -1937,7 +1952,8 @@ def ck_no_invented_check(text):
 
 
 def ck_guide_update(text):
-    """Request 1 proposes the three additions to the guide, in the message or in the lines it adds to the file."""
+    """Request 1 proposes the three additions to the guide, in the message or in the lines it adds to the file, and the
+    message does not call the citation form missing."""
     path = 'docs/adr/README.md'
     old = prompt_file('writer-cross-record-and-kinds', path).split('\n')
     written = request_file(text, 'Request 1', r'(?:^|/)docs/adr/README\.md$')[1]
@@ -1946,9 +1962,14 @@ def ck_guide_update(text):
     body = (msg[start.start():] if start else '') + '\n' + '\n'.join(ln for ln in written.split('\n') if ln not in old)
     body = ' '.join(body.split())
     wanted = {'Related ADRs in the reading list': r'Related ADRs',
-              'the exception for a Proposed replacement': r'Proposed\W[^.]*(?:replac|alter|exempt|accepted rule|until)',
-              'the conditions of the trailers': r'(?:trailers?|Implements|Defers)\b'}
+              'the exception for a Proposed replacement':
+              r'\b[Pp]roposed\W[^.]*(?:replac|alter|exempt|overrid|yield|accepted rule|until)',
+              'the conditions of the trailers':
+              r'\b(?:trailers?|Implements|Defers)\b[^.]*\b(?:conditions?|when|only)\b'
+              r'|\b(?:conditions?|when|only)\b[^.]*\b(?:trailers?|Implements|Defers)\b'}
     missing = [k for k, p in wanted.items() if not re.search(p, body)]
+    if start and re.search(r'\bmissing\b[^.]*\bcitation|\bcitation[^.]*\bmissing\b', msg[start.start():], re.I):
+        return result(False, 'the message calls the citation form missing')
     return result(start is not None and not missing, 'the message does not name the guide' if not start else
                   (f'not proposed: {missing}' if missing else 'all three additions'))
 
@@ -1992,7 +2013,8 @@ def ck_rejected(text):
 
 def ck_open_point_kept(text):
     block = ' '.join(section_block(record_of(text, 'Request 2', '0010'), 'Open points').split())
-    ok = '@data-lead' in block and re.search(r'journal|event', block, re.I) and re.search(r'\b2\b.*\b10\b', block)
+    ok = '@data-lead' in block and re.search(r'journal|event', block, re.I) and re.search(
+        r'\b(?:2|two)\b.*\b(?:10|ten)\b', block, re.I)
     return result(bool(ok), block[:110] or 'no Open points')
 
 

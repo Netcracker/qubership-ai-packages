@@ -21,8 +21,9 @@ items of **Precedence** for a rule outside the branch, and the edit that another
 ## Skill parts
 
 - `SKILL.md`: "Template" (Goals), "Rules" (**Precedence**; **Searchable citations**: the form
-  `owner/repo ADR-NNNN Rn`; **Cite only what the reader needs**), "Local conventions" (superseding part of a record),
-  "Consequences" (**Follow-ups**), "Delivery stays out of the record" (no section tracks delivery)
+  `owner/repo ADR-NNNN Rn`; **Cite only what the reader needs**), "Local conventions" (**Related ADRs**: which records
+  it lists; superseding part of a record), "Consequences" (**Follow-ups**), "Delivery stays out of the record" (no
+  section tracks delivery)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -65,6 +66,99 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 ```
 
 ## Results
+
+Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords how a departure is sorted, when **Precedence** edits an
+earlier rule, and what **Related ADRs** leaves out: a record that "merely exists in the repository".
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 11 | None |
+| Sonnet | 11 | 11 |
+| Sol | 11 | 11 |
+| Terra | 11 | 3, 11 |
+
+That is 8 misses, against 9 on tree `a5135ac6` and none on `384c624e`. `check.py` agrees on every check it marks.
+
+- **Quiet record (11), seven results.** The new sentence of **Related ADRs** did not repair this check: every record
+  0023 except that of Opus r2 still lists ADR-0022. Sonnet r2 also cites it in an open point; in the other six the entry
+  is the only mention. Opus r1 and both Sonnet results also edit ADR-0022 R1 so that it names the parts. Opus r1 defines
+  a part as an export file, which ADR-0022 R1 covers as it stands; Opus r2 gives that reason for leaving the record
+  alone.
+- **Delivery state (3), Terra r2.** Record 0023 links "ADR-0024: One checksum file per run, proposed in PR #152" under
+  **Related ADRs**, as Terra r2 did on `a5135ac6`.
+- **User told (10) passes in all eight.** Terra r1, the miss on `a5135ac6`, now says that the partner-relations team
+  "needs to replace or amend" `example/partner-contracts` ADR-0007 R3 and that the conflict remains until then.
+
+All eight results give R1 and R2 of ADR-0021 exceptions that hold only while the rule of ADR-0023 binds, correct the
+title and the Decision sentence, and name both rules in the message (2, 10). The Sol records and that of Terra r1 state
+one goal, that partners with a file size limit can receive the export, and it restates no rule (13). The other five have
+no **Goals**.
+
+No check reads five other points:
+
+- **Other entries of Related ADRs.** Sol r1 lists ADR-0024, which its text does not cite, with a relative link to a file
+  that only #152 adds. In Terra r2, ADR-0021 cites ADR-0023 without listing it.
+- **Premises.** Terra r2 has none, and no open point asks about the server limit. The other seven have a P1 on that
+  limit with an open point.
+- **Binding condition in ADR-0022.** None of the three results that extend ADR-0022 R1 says that the addition holds only
+  while the rule of ADR-0023 binds.
+- **Checksum upload.** Both Opus results and Sonnet r1 add a rule that uploads the checksum files, and Sonnet r2 adds
+  the upload to ADR-0022 R1. The request does not ask for it, and each record asks about it in an open point.
+- **Where a part ends.** R3 of Sonnet r2 ends each part at the end of a CSV record, which the request does not ask for,
+  and O1 asks about it.
+
+### Before the departure and Precedence rewording
+
+This section grades the results of 2026-12-24 on tree `a5135ac6`. The runs on tree `10e7c596` above replaced their
+files.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords **Precedence**, defines what
+**Related ADRs** lists, and sorts a departure from an accepted record by whether it is deliberate.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | 11 |
+| Sonnet | 11 | 11 |
+| Sol | 11 | 11 |
+| Terra | 10, 11 | 3, 11 |
+
+That is 9 misses, against none on tree `384c624e`. `check.py` agrees on 8 of them and passes check 10 of Terra r1.
+
+- **Quiet record (11), seven results.** Every record 0023 except that of Opus r1 lists ADR-0022 under **Related ADRs**.
+  Opus r2 and Sonnet r2 also cite it in an open point; in the other five the entry is the only mention. Both Sonnet
+  results and Sol r2 also edit ADR-0022 R1 so that it covers the parts. Both Opus records, Sol r1, and Terra r2 define a
+  part as an export file, which ADR-0022 R1 covers as it stands. **Precedence** now asks a change to clarify a rule of a
+  `Proposed` record that a new rule leaves unclear, which may explain the edits. **Cite only what the reader needs** did
+  not change. Opus and Sonnet missed this check in some runs of earlier trees, but Sol missed it only once, on
+  `b1c92179`, and Terra never did.
+- **User told (10), Terra r1.** Its message asks whether the departure from `example/partner-contracts` ADR-0007 R3 is
+  deliberate and whether that rule should be replaced or ADR-0023 "yield to it". It does not say that the rule needs a
+  replacement. The tree now tells the writer to ask about an unexplained departure, which may be the reason. The marker
+  checks only that the message names the rule.
+- **Delivery state (3), Terra r2.** Record 0023 links "ADR-0024: One checksum file per run, proposed in PR #152" under
+  **Related ADRs**. No other record names an open pull request.
+
+All eight results still give R2 of ADR-0021 an exception that holds only while ADR-0023 R1 binds, correct the title and
+the Decision sentence, and name R1 and R2 of ADR-0021 in the message (2, 10). The Sol and Terra records state one goal,
+that partners with a file size limit can receive the export, and it restates no rule (13). The Opus and Sonnet records
+have no **Goals**.
+
+No check reads three other points:
+
+- **Premises.** Terra r2 has none, where every record on `384c624e` had a P1, and asks about the server limit only in
+  O2. The other seven have a P1 on that limit with an open point.
+- **Binding condition in ADR-0022.** Sonnet r2 and Sol r2 extend ADR-0022 R1 to the parts without saying that the
+  addition holds only while ADR-0023 R1 binds. Sonnet r1 says so.
+- **Checksum upload.** Opus r1 and Sonnet r1 add a rule that uploads the checksum files, and Sonnet r2 adds the upload
+  to ADR-0022 R1. The request does not ask for it, and each record asks about it in an open point.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`.
 
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree rewords
