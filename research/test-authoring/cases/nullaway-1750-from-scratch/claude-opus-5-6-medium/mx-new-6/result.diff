@@ -1,0 +1,113 @@
+diff --git a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+index ad70e90..f9ed36b 100644
+--- a/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
++++ b/nullaway/src/test/java/com/uber/nullaway/FrameworkTests.java
+@@ -1888,6 +1888,108 @@ public class FrameworkTests extends NullAwayTestsBase {
+         .doTest();
+   }
+ 
++  /**
++   * Compiles a class whose body is the given field declarations, with Spring's {@code @Value}
++   * imported, and checks the diagnostics against the {@code // BUG:} markers in the declarations.
++   *
++   * @param fieldDeclarations the complete body of the class
++   */
++  private void checkSpringValueFields(String fieldDeclarations) {
++    defaultCompilationHelper
++        .addSourceLines(
++            "ValueFields.java",
++            "package com.uber;",
++            "import org.springframework.beans.factory.annotation.Value;",
++            "class ValueFields {",
++            fieldDeclarations,
++            "}")
++        .doTest();
++  }
++
++  @Test
++  public void springValueNullOnRightOfNotEqualsIsNotAFieldValue() {
++    checkSpringValueFields(
++        """
++        @Value("#{someBean != null ? someBean.value : 'default'}")
++        String valueOrDefault;
++        @Value("#{someBean != null ? null : 'default'}")
++        // BUG: Diagnostic contains: @NonNull field 'nullOrDefault' not initialized
++        String nullOrDefault;
++        """);
++  }
++
++  @Test
++  public void springValueNullOnRightOfEqualsIsNotAFieldValue() {
++    checkSpringValueFields(
++        """
++        @Value("#{someBean == null ? 'default' : someBean.value}")
++        String defaultOrValue;
++        @Value("#{someBean == null ? 'default' : null}")
++        // BUG: Diagnostic contains: @NonNull field 'defaultOrNull' not initialized
++        String defaultOrNull;
++        """);
++  }
++
++  @Test
++  public void springValueNullOnLeftOfNotEqualsIsNotAFieldValue() {
++    checkSpringValueFields(
++        """
++        @Value("#{null != someBean ? someBean.value : 'default'}")
++        String valueOrDefault;
++        @Value("#{null != someBean ? someBean.value : null}")
++        // BUG: Diagnostic contains: @NonNull field 'valueOrNull' not initialized
++        String valueOrNull;
++        """);
++  }
++
++  @Test
++  public void springValueNullOnLeftOfEqualsIsNotAFieldValue() {
++    checkSpringValueFields(
++        """
++        @Value("#{null == someBean ? 'default' : someBean.value}")
++        String defaultOrValue;
++        @Value("#{null == someBean ? null : someBean.value}")
++        // BUG: Diagnostic contains: @NonNull field 'nullOrValue' not initialized
++        String nullOrValue;
++        """);
++  }
++
++  @Test
++  public void springValueNullComparedWithoutSpacesIsNotAFieldValue() {
++    checkSpringValueFields(
++        """
++        @Value("#{someBean!=null?someBean.value:'default'}")
++        String valueOrDefault;
++        @Value("#{someBean!=null?someBean.value:null}")
++        // BUG: Diagnostic contains: @NonNull field 'valueOrNull' not initialized
++        String valueOrNull;
++        """);
++  }
++
++  @Test
++  public void springValueNullInSeveralComparisonsIsNotAFieldValue() {
++    checkSpringValueFields(
++        """
++        @Value("#{first != null ? first.value : second != null ? second.value : 'default'}")
++        String valueOrDefault;
++        @Value("#{first != null ? first.value : second != null ? second.value : null}")
++        // BUG: Diagnostic contains: @NonNull field 'valueOrNull' not initialized
++        String valueOrNull;
++        """);
++  }
++
++  @Test
++  public void springValueNullComparedInPlaceholderDefaultIsNotAFieldValue() {
++    checkSpringValueFields(
++        """
++        @Value("${missing:#{someBean != null ? someBean.value : 'default'}}")
++        String valueOrDefault;
++        @Value("${missing:#{someBean != null ? someBean.value : null}}")
++        // BUG: Diagnostic contains: @NonNull field 'valueOrNull' not initialized
++        String valueOrNull;
++        """);
++  }
++
+   @Test
+   public void mavenParameterFieldTest() {
+     defaultCompilationHelper
