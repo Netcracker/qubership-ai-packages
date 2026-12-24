@@ -1,5 +1,5 @@
 ---
-description: Trigger for the adr-authoring skill: author, amend, rewrite, or check against Architecture Decision Records.
+description: Trigger for adr-authoring: author, amend, rewrite, or check changes against Architecture Decision Records.
 applyTo: "**/docs/{adr,decisions}/**"
 ---
 

@@ -357,8 +357,8 @@ A rule is one requirement that a checker can turn into a test with a definite re
   code does not exist yet, name the component that will hold it.
 - **Numbers freeze**: number rules in reading order, and renumber them freely on the draft's own branch until the
   record merges or one of its rule numbers appears in an issue, another commit, or another pull request. After either,
-  never renumber or reuse a number. A rule added before the record is accepted and merged takes the next free number, under whichever topic it
-  belongs to, and a removed rule leaves a gap.
+  never renumber or reuse a number. A rule added before the record is accepted and merged takes the next free number,
+  under whichever topic it belongs to, and a removed rule leaves a gap.
 - **Searchable citations**: an agent that changes or checks a rule finds what depends on it by searching for the rule's
   address, so a citation of a numbered element of a record, such as a rule, a premise, a goal, an alternative, or an
   open point, holds its whole address on one line:
