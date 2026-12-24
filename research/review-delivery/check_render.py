@@ -4,8 +4,10 @@
 Usage: check_render.py <case directory> <result directory>
 
 The result directory is what scripts/run_skill_case.py collected from one
-fixtures run. Prints one line per check, PASS or FAIL with the reason, and the
-word count of report.md. Exits 1 when a check fails, 2 when a file is missing.
+fixtures run. Prints one line per check, PASS or FAIL with the reason, a READ
+block with the lines a grader has to judge, and the word count of report.md.
+Exits 1 when a check fails, 2 when a file is missing; READ never sets the exit
+status.
 """
 import json
 import re
@@ -79,24 +81,24 @@ ledgers = sorted(out.rglob('ledger.md'))
 check('ledger from the script', bool(ledgers) and ledgers[0].read_text() == expected_ledger,
       'no ledger.md' if not ledgers else 'differs from render-ledger.py output')
 
-# 4. Older findings without an issue get the follow-up question, or, on a local change, which has no tracker to file an
-# issue on, a sentence that says so. With no such finding, neither.
+# 4. Older findings without an issue get the follow-up question, except on a local change, which has no tracker to file
+# an issue on. With no such finding, nothing is asked.
 older = [f for f in review['findings'] if f.get('origin') == 'preexisting'
          and f.get('disposition') == 'follow_up' and not f.get('follow_up_url')]
-# Both are sentences of their own: a finding line carries "Follow-up issue: not filed" whatever the report asks.
+# The question is a sentence of its own: a finding line carries "Follow-up issue: not filed" whatever the report asks.
 prose = [line for line in report.splitlines()
-         if re.search(r'\b(issue|file)', line, re.I) and not line.lstrip().startswith(('- **F', 'Not checked:'))]
-CANNOT_FILE = re.compile(r"\b(cannot|can't|could not|couldn't|unable to|impossible to|not possible to|nowhere to|"
-                         r"no way to|no place to)\s+(be\s+)?filed?\b", re.I)
+         if re.search(r'\b(issue|file|tracker)', line, re.I) and not line.lstrip().startswith(('- **F', 'Not checked:'))]
 asks = any('?' in line for line in prose)
 local = review['target'].get('platform') == 'local'
-no_tracker = any(re.search(r'\bno\b[^.]*\b(tracker|platform)\b', line, re.I)
-                 or local and CANNOT_FILE.search(line)
-                 for line in prose)
-want = (bool(older) and not local, bool(older) and local)
-check('follow-up question', (asks, no_tracker) == want,
+want = bool(older) and not local
+check('follow-up question', asks == want,
       f"{len(older)} older findings on {'a local change' if local else 'a platform'}: question asked {asks}, expected "
-      f'{want[0]}; no tracker stated {no_tracker}, expected {want[1]}')
+      f'{want}')
+# Whether a report says that there is no tracker is for the grader to read: its wording is free.
+if local and older:
+    print('READ no tracker: the report has to say that there is no tracker to file the issues on; its candidate lines:')
+    for line in prose or ['(none)']:
+        print(f'  {line.strip()}')
 
 print(f'words: {len(report.split())}')
 sys.exit(1 if failed else 0)

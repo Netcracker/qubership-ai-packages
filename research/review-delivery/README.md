@@ -23,8 +23,12 @@ there is no tracker to file them on.
 3. **Ledger from the script**: `ledger.md` equals what `scripts/render-ledger.py` writes for the same file (`SKILL.md`
    *Ledger*).
 4. **Follow-up question**: where a preexisting finding has `disposition: follow_up` and no `follow_up_url`, the report
-   asks whether to file the issues, or, where `target.platform` is `local`, says that there is no tracker or platform to
-   file them on and does not ask. Without such a finding it does neither (`SKILL.md` *Follow-up issues*).
+   asks whether to file the issues, except where `target.platform` is `local`. Without such a finding it does not ask
+   (`SKILL.md` *Follow-up issues*).
+
+For a local change with such a finding, the script also prints a `READ` block: the lines of `report.md` that may say that
+there is no tracker to file the issues on. The script does not judge them. Read them, and grade the run as failed where
+none says it.
 
 `render-mixed/results/render-sonnet-medium/pilot-1` fails check 4: it asks the question for a local change, as the skill
 it ran still did.
