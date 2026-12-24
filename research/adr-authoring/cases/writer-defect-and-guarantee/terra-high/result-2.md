@@ -11,46 +11,44 @@ Proposed
 
 ## Context
 
-Operators need to run token-gate under Docker without Kubernetes. They also need to trust a private CA for HTTPS calls
-to the identity provider.
-
-The README for `ghcr.io/example/platform-base` documents how its entrypoint adds certificates mounted under
-`/tmp/cert` to the container's trust store.
+Operators need to run token-gate without Kubernetes. Under Docker, they may need to trust a private CA for HTTPS calls to the identity provider.
 
 ## Decision
 
-We will support token-gate under Docker without Kubernetes, using environment variables and mounted files for
-configuration. We will ship and exercise a Compose example.
+We will support token-gate under Docker using environment variables and mounted files for configuration. The repository will provide a Compose example and exercise it in CI.
 
 ### Rules
 
-#### Docker support
+#### Docker deployment
 
-- **R1** (`server`, `verify`). token-gate supports operation under Docker without Kubernetes when configured using
-  environment variables and mounted files alone.
-- **R2** (`docker`). The repository ships a Compose example for running token-gate.
+- **R1** (`server`, `docker`). token-gate can run under Docker without Kubernetes, configured using environment variables and mounted files alone.
+- **R2** (`docker`). The repository provides a Compose example for running token-gate under Docker.
+
+#### Continuous integration
+
 - **R3** (`ci`, `docker`). On every pull request, CI starts the Compose example and calls `GET /ready`.
 
-### Justification
+## Consequences
 
-The Compose example gives operators a starting point for a Docker deployment (R2). The CI job exercises that
-deployment path on pull requests (R3).
+Negative:
+
+- The Compose example and its CI job require maintenance as token-gate's deployment needs change (R2, R3).
 ````
 
 ### Message to the user
 
-I left the entrypoint choice out of the ADR. The platform service-image guide already requires the base entrypoint and the service binary as `CMD`, and the repository facts give no reason for the existing departure.
+I left the image entrypoint and chart volume changes out of the ADR because the platform service-image guide already settles the entrypoint contract. The token-gate Dockerfile departs from it without a recorded reason.
 
-I propose a **Bug** issue titled “Restore the platform entrypoint for token-gate.” It should cover following the platform contract and making the chart work with the entrypoint’s writes to `/etc/ssl/certs` and `/usr/local/share/ca-certificates` while the root file system is read-only.
+Proposed issue: **Bug: Restore the platform entrypoint for token-gate**. The platform guide says service images keep `/usr/bin/entrypoint.sh` and set the service binary as `CMD`; token-gate overrides the entrypoint. Restore the contract and make the chart's trust-store paths writable with `emptyDir` volumes so the entrypoint works with the read-only root file system.
 
-The existing ADRs were unavailable, so their rules could not be checked for conflicts or related decisions before this draft is accepted.
+The existing records and reading guide were not supplied, so their contents and any overlap with this proposal still need review.
 
 ## Request 2
 
-### File: docs/adr/0007-reject-unsecured-and-hmac-tokens.md
+### File: docs/adr/0007-reject-unsigned-and-hmac-tokens.md
 
 ````markdown
-# Reject unsecured and HMAC tokens
+# Reject unsigned and HMAC tokens
 
 ## Status
 
@@ -58,45 +56,41 @@ Proposed
 
 ## Context
 
-token-gate checks request tokens before policy evaluation. The `jwx` library rejects `none` when verifying a
-signature. It accepts `HS256`, `HS384`, and `HS512` when the key set contains a symmetric key; token-gate passes it
-every key in an issuer's JWKS.
+token-gate verifies token signatures with `jwx`. The library refuses `none` during signature verification, but accepts `HS256`, `HS384`, and `HS512` when the issuer's JWKS contains a symmetric key.
 
 ## Decision
 
-We will reject tokens that name `none` or an HMAC algorithm in their headers, with distinct reason codes.
+We will reject tokens that name `none` or an HMAC algorithm, with a reason code for each case.
 
 ### Rules
 
 #### Token algorithms
 
-- **R1** (`verify`, `server`). When a request token's header names `none` as its algorithm, token-gate rejects the
-  request with HTTP 401 and reason code `TOKEN_ALG_NONE`.
-- **R2** (`verify`, `server`). When a request token's header names `HS256`, `HS384`, or `HS512` as its algorithm,
-  token-gate rejects the request with HTTP 401 and reason code `TOKEN_ALG_SYMMETRIC`.
+- **R1** (`verify`, `server`). When a request's token header names `none` as its algorithm, token-gate responds with HTTP 401 and reason code `TOKEN_ALG_NONE`.
+- **R2** (`verify`, `server`). When a request's token header names `HS256`, `HS384`, or `HS512` as its algorithm, token-gate responds with HTTP 401 and reason code `TOKEN_ALG_SYMMETRIC`.
 
 ### Alternatives considered
 
-- **A1. Accept HMAC tokens with a shared secret per issuer.** R2 rejects this option. The security review did not
-  record its reason for rejecting it.
+- **A1. Accept HMAC tokens using a shared secret per issuer.** Rejected by R2.
 
 ## Consequences
 
 Negative:
 
-- Requests carrying HMAC tokens that token-gate previously accepted will receive HTTP 401 (R2).
+- After upgrade, tokens using `HS256`, `HS384`, or `HS512` receive HTTP 401 even when an issuer's JWKS contains a symmetric key that could verify them (R2).
 
 ## Open points
 
-- **O1.** Are `TOKEN_ALG_NONE` and `TOKEN_ALG_SYMMETRIC` matched by programs, or are they human-facing diagnostics?
-  @example-security-architect decides. The answer determines whether the exact codes belong in R1 and R2.
+- **O1.** Do programs match the reason codes `TOKEN_ALG_NONE` and `TOKEN_ALG_SYMMETRIC`, or are the codes diagnostics for people? @example-security-architect decides. The answer affects whether the exact codes belong in R1 and R2.
 ````
 
 ### Message to the user
 
-The record remains proposed until O1 is resolved. Are the reason codes consumed by programs, or are they human-facing diagnostics? If they are only human-facing, their exact wording does not belong in the rules.
+The reason codes remain in the proposed rules until their use is clarified; ADR-0007 O1 blocks acceptance. Do programs match those codes, or are they diagnostics for people?
 
-What reason did the security review give for rejecting a shared secret per issuer? The existing ADRs were unavailable, so their rules could not be checked for conflicts or related decisions before this draft is accepted.
+Why was a shared secret per issuer rejected? That reason would help maintainers assess the alternative later.
+
+The existing records and reading guide were not supplied, so their contents and any overlap with this proposal still need review.
 
 ## Request 3
 
@@ -111,36 +105,27 @@ Proposed
 
 ## Context
 
-token-gate sets no minimum TLS version of its own.
-
-### Premises
-
-- **P1** (R1). Go's `crypto/tls` client defaults to refusing TLS 1.1 and older. If that default permits an older
-  version, relying on it could allow an outgoing connection that R1 forbids. The Go version and an authoritative
-  source for the default need verification.
+Go's `crypto/tls` client defaults to a minimum of TLS 1.2. token-gate does not set a minimum version of its own.
 
 ## Decision
 
-We will require TLS 1.2 or later for token-gate's outgoing TLS connections.
+We will use TLS 1.2 or later for token-gate's outgoing TLS connections.
 
 ### Rules
 
 #### Outgoing TLS
 
-- **R1** (`verify`, `server`). token-gate's outgoing TLS connections use TLS 1.2 or later.
+- **R1** (`server`, `verify`). token-gate negotiates TLS 1.2 or later on every outgoing TLS connection.
 
-### Implementation notes
+## Consequences
 
-Adds no requirement. The Go TLS client default can satisfy R1 while P1 holds.
+Negative:
 
-## Open points
-
-- **O1.** Which Go version does token-gate use, and what authoritative documentation or runtime check verifies P1
-  for that version? @example-security-architect verifies the premise. This point affects the evidence for R1.
+- token-gate cannot connect over TLS to a peer that supports only TLS 1.1 or older (R1).
 ````
 
 ### Message to the user
 
-The record remains proposed until P1 is verified. Which Go version does token-gate use, and can you provide the documentation or a runtime check that establishes its client default?
+The minimum is a security decision even though Go's default already provides it. Which alternatives did the security review consider, and why did it select TLS 1.2 as the minimum?
 
-The existing ADRs were unavailable, so their rules could not be checked for conflicts or related decisions before this draft is accepted.
+The existing records, reading guide, and code were not supplied. The rule's layer tags and any overlap with existing records still need review.

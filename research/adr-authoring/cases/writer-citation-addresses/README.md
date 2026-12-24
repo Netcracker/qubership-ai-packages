@@ -47,6 +47,17 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+The results of 2026-12-24 on tree `10e7c596` also stand for tree `d7254e4f`. That tree changes the description in the
+frontmatter; in "What belongs in an ADR", the doubt whether what the code does is a decision, and a departure whose
+history hints that it was deliberate; **Superseding a whole record**, on when the reason is written; **Precedence**, on
+which record owns an unclear case; **Numbers freeze**, on citations outside the branch; "The reading guide", on a team
+that goes without the trailers and on an incomplete guide; "Checking a change", on step 4 without a guide; and
+"Rewriting an existing record", on the search of code and documentation for a rule's address. No request replaces a
+record whole or renumbers a rule, and the input shows no gap in the guide and names no code or page that cites a rule.
+Which record owns the late days of an e-reader can count as an unclear case, and a result that replaces a rule of
+ADR-0006 now also has to think of citations in code. Neither changes the form of a citation, which the checks read, and
+no check reads which rules a record replaces.
+
 Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
 `terra-high/`. The case ran again because the tree rewords **Related ADRs** and says in **Precedence** that an earlier

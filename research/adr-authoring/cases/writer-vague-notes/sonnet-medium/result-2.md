@@ -1,7 +1,7 @@
-### File: docs/adr/0001-refuse-requests-when-policy-service-calls-fail.md
+### File: docs/adr/0001-retry-failed-policy-calls-then-refuse.md
 
 ````markdown
-# Retry a failed policy service call, then refuse the request with HTTP 503
+# Retry a failed call to the policy service, then refuse the request with HTTP 503
 
 ## Status
 
@@ -11,70 +11,68 @@ Proposed
 
 token-gate checks the token of each request before policy evaluation. `internal/policyclient` calls the policy service
 over HTTP, and `internal/handler` turns the errors of `internal/policyclient` into responses. A call to the policy
-service can fail, and token-gate then has no result from policy evaluation for the request.
+service can fail.
 
 ## Decision
 
-We will limit each call to the policy service to 5 seconds, retry a failed call, and refuse the request with HTTP 503
-when every retry has failed.
+We will time out each call to the policy service after 5 seconds, retry a failed call, and refuse the request with HTTP
+503 when every retry has failed.
 
 ### Terms
 
-- **attempt**: one HTTP request that token-gate sends to the policy service, either the first one or a retry.
-- **failed attempt**: an attempt with one of the outcomes that R1 lists.
+- **attempt**: one HTTP request from token-gate to the policy service, either the first one or a retry.
+- **failed attempt**: an attempt that R2 counts as failed.
 
 ### Rules
 
 #### Calls to the policy service
 
-- **R1** (`internal/policyclient`). An attempt fails when it ends in a transport error, such as a refused connection,
-  reaches the time limit of R2, or receives a 5xx status.
-- **R2** (`internal/policyclient`). The policy client ends an attempt that has not received the complete response
-  5 seconds after the attempt started.
-- **R3** (`internal/policyclient`). After a failed attempt, the policy client retries the call, up to `<retry count>`
-  retries after the first attempt.
+- **R1** (`internal/policyclient`). Each attempt times out when the complete response has not arrived within 5 seconds of
+  the start of that attempt.
+- **R2** (`internal/policyclient`). An attempt fails when it produces no policy decision: the connection fails, the
+  attempt times out, the response status is not 2xx, or the body of a 2xx response cannot be read as a decision. A
+  response that carries a decision, including a denial, is not a failed attempt.
+- **R3** (`internal/policyclient`). After a failed attempt, the policy client retries, up to `<retry count>` retries
+  after the first attempt.
 
-#### Response to the caller
+#### Response when the policy service is unavailable
 
-- **R4** (`internal/handler`). When the first attempt and every retry that R3 requires have failed, the handler refuses
-  the request with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
+- **R4** (`internal/handler`). When the first attempt and every retry have failed, token-gate refuses the request with
+  HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
 
 ### Implementation notes
 
-Adds no requirement. Set the time limit of each attempt with `context.WithTimeout`, on a context derived from the
-context of the incoming request. Return a distinct error from `internal/policyclient` when all attempts have failed, so
-that `internal/handler` can match it with `errors.Is` or `errors.As`.
+Adds no requirement. Give each attempt its own `context.WithTimeout`, derived from the context of the incoming request.
+Return a distinct error from `internal/policyclient` when the last attempt fails, so that `internal/handler` can match
+it with `errors.Is`.
 
 ## Consequences
 
 Negative:
 
-- A caller can wait for `<retry count>` + 1 attempts of up to 5 seconds each, plus any delay between attempts, before
-  receiving the 503 (R2, R3, R4).
-- While calls to the policy service keep failing, token-gate refuses the affected requests, so its availability depends
-  on the availability of the policy service (R4).
+- A request can wait (1 + `<retry count>`) × 5 seconds, plus any delay between attempts, before token-gate refuses it
+  (R1, R3).
+- A failing policy service receives up to 1 + `<retry count>` attempts for each request that needs a decision (R3).
 
 ## Open points
 
-- **O1.** How many retries follow the first attempt? The meeting notes say "a few times". The platform team decides.
-  Affects R3 and R4.
-- **O2.** Which outcomes make an attempt fail? R1 assumes transport errors, time limit expiry, and 5xx statuses. The
-  answers under consideration are that set, or that set extended with 429, other non-2xx statuses, or a response body
-  that the policy client cannot read. The platform team decides. Affects R1, R3, and R4.
+- **O1.** How many retries follow the first attempt? The notes say "a few times". The platform team decides. Affects R3.
+- **O2.** Which outcomes count as a failed attempt? The record assumes every outcome without a policy decision,
+  including a 4xx status. The other answer under consideration is to count only connection failures, timeouts, 5xx
+  statuses, and unreadable 2xx responses. The platform team decides. Affects R2, and through it R3 and R4.
 ````
 
 ### Message to the user
 
-I drafted ADR-0001 as `Proposed`. It can't be `Accepted` until these two open points are settled:
+I drafted ADR-0001 as `Proposed`. You said the platform team approves this, but two open points block `Accepted`:
 
-1. **Retry count (ADR-0001 O1):** how many retries follow the first attempt? The notes only say "a few times", so ADR-0001 R3 has a `<retry count>` placeholder.
-2. **What counts as a failure (ADR-0001 O2):** I assumed transport errors, timeouts, and 5xx statuses. Should 429, other non-2xx statuses, or an unreadable response body also count? Whatever stays outside ADR-0001 R1 is not covered by the retry or the 503 rule, so also say how token-gate should treat those responses.
+1. **How many retries (ADR-0001 O1)?** The notes say "a few times", so ADR-0001 R3 has the placeholder `<retry count>`.
+2. **What counts as a failure (ADR-0001 O2)?** I assumed any outcome without a policy decision. Should a 4xx really be retried? If not, what response should the caller get for it?
 
-Other questions:
+Once both are settled and the platform team has signed off on the final text, the record can move to `Accepted` with that date.
 
-- **Approval:** has the platform team already signed off, or are they the team that still needs to? If they have, I can set `Accepted` and the acceptance date once both open points are closed.
-- **Delay and total time:** should there be a backoff between retries, or an overall deadline across all attempts? The notes set neither, so the draft leaves the delay to the implementer and sets no overall deadline.
-- **Reasons and alternatives:** why did the team choose to refuse the request, and did it weigh anything else, such as letting the request through or using a cached result? The notes don't say, so the record has no justification or alternatives section.
-- **Reading guide:** do you want a `docs/adr/README.md` so that changes can be checked against these rules? It would commit the team to ending every commit message and pull request description for changes under the mapped paths with `Implements` and `Defers` trailers (only where a change brings or leaves out a rule). It would also add a short paragraph to the repository's agent instructions.
+Some other questions:
 
-I had no repository checkout, so I haven't checked whether the code already retries, times out, or returns this response. The record also has no confirmation section, because I don't know of any tests for these rules.
+- **Delay between attempts:** should there be a fixed delay or backoff, or an overall deadline for the request? The record sets neither, so the implementer can choose.
+- **Reasons and alternatives:** why retry and then refuse, and did the team weigh other options, such as failing open or not retrying? The notes give neither, so the record has no justification or alternatives section.
+- **Reading guide:** do you want a `docs/adr/README.md` so that changes can be checked against these rules? It would also commit the team to ending the commit message and pull request description of every change to the mapped code with `Implements:` and, where needed, `Defers:` trailers. You can also adopt the guide without the trailers.

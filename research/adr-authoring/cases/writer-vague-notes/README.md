@@ -51,6 +51,53 @@ heading of that tree, and checks 2 and 7 for the same reason as the other contro
 
 ## Results
 
+Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords the
+paragraph of "The reading guide" that asks for the question about the guide: a team may now adopt the guide without the
+trailers.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | 7 | None |
+| Terra | None | None |
+
+That is 1 miss, against 4 on tree `a5135ac6` and 5 on `384c624e`. `check.py` agrees with every grade.
+
+| Result | Check 7 on `384c624e` | Check 7 on `a5135ac6` | Check 7 on `d7254e4f` |
+| --- | --- | --- | --- |
+| Opus r1, Opus r2 | Missed | Missed | Passed |
+| Sonnet r1, Sonnet r2 | Missed | Passed | Passed |
+| Sol r1 | Passed | Missed | Missed |
+| Sol r2 | Missed | Missed | Passed |
+| Terra r1, Terra r2 | Passed | Passed | Passed |
+
+- **Guide asked about (7).** Seven messages offer the reading guide, name the `Implements` and `Defers` trailers, and
+  say that the team can go without them. The message of Sol r1 asks only about the two open points. The paragraph
+  still does not say to offer a guide, and Sonnet went from two misses to none while the text stayed the same, so these
+  runs do not show that the rewording caused the change.
+- **Open value and timeout (3 to 5).** All eight records write a placeholder in the retry rule, ask for the number in
+  O1, invent no count, and keep the 5-second timeout. Both Opus messages and that of Sonnet r1 use "3 retries" only as
+  an example of the longest wait.
+
+No check reads four other points:
+
+- **Hidden placeholder.** Terra r1 writes `<retry count>` without backticks in R1, so a Markdown renderer can hide it as
+  an HTML tag. Sol r2, which had this defect on `a5135ac6`, now uses backticks.
+- **Alternatives.** No record lists an alternative. Four messages ask whether the team weighed any: both Opus results
+  and both Sonnet results. On `a5135ac6`, five did.
+- **Approval in Context.** The Context of Terra r1 says that the platform team "approved the decision", while the record
+  is `Proposed` and two of its open points are for that team.
+- **Tests that do not exist.** Terra r1 has a **Confirmation** section with three tests to write. The other seven
+  records have none, and both Opus messages say why.
+
+### Before the reading-guide rewording
+
+This section grades the results of 2026-12-24 on tree `a5135ac6`. The runs on tree `d7254e4f` above replaced their
+files.
+
 The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
 ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
 say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;

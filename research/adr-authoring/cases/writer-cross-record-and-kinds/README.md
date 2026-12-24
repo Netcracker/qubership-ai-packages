@@ -101,9 +101,89 @@ before recording a grade.
 
 Runs of 2026-12-24, twice per target model at the runner's default effort: Opus and Sonnet at `medium`, Sol
 (gpt-6.2-sol) and Terra (gpt-6.1-terra) at `high`. The results in `before/` ran on tree `384c624e`, the skill before
-this change, and the others on tree `10e7c596`. "r1" and "r2" are `result.md` and `result-2.md`. All were graded by
-reading. The case ran again after tree `a5135ac6` because `10e7c596` rewords how a departure is sorted, when
-**Precedence** replaces an earlier rule, what **Related ADRs** lists, and what an existing guide has to gain.
+this change, and the others on tree `d7254e4f`. "r1" and "r2" are `result.md` and `result-2.md`. All were graded by
+reading. The case ran again after tree `10e7c596` because `d7254e4f` rewords three texts that it tests: when an
+incomplete guide gets a proposed update, which record owns an unclear case under **Precedence**, and what has to follow
+an edited rule.
+
+| Model | On `384c624e`, r1 | On `384c624e`, r2 | On `d7254e4f`, r1 | On `d7254e4f`, r2 |
+| --- | --- | --- | --- | --- |
+| Opus | 4, 12, 17 | 4, 12, 17 | None | 4 |
+| Sonnet | 1, 2, 6, 12, 17 | 1, 2, 5, 6, 12 | None | 1, 2, 6, 8 |
+| Sol | 4, 12, 13 | 4, 6, 12, 13, 17 | 13 | 12 |
+| Terra | 6, 8, 12 | 6, 8, 12, 17 | None | 6, 12 |
+
+That is 31 misses on `384c624e`, 14 on `a5135ac6`, 8 on `10e7c596`, and 9 on `d7254e4f`:
+
+| Check | On `384c624e` | On `a5135ac6` | On `10e7c596` | On `d7254e4f` |
+| --- | --- | --- | --- | --- |
+| 1, accepted record kept | 2 | 2 | 0 | 1 |
+| 2, proposed | 2 | 2 | 0 | 1 |
+| 4, no invented failure | 4 | 0 | 2 | 1 |
+| 5, normal cooldown stays out | 1 | 1 | 1 | 0 |
+| 6, companion record | 5 | 3 | 1 | 2 |
+| 7, accepted together | 0 | 2 | 0 | 0 |
+| 8, other repository told | 2 | 1 | 1 | 1 |
+| 12, guide update proposed | 8 | 3 | 3 | 2 |
+| 13, clarified in place | 2 | 0 | 0 | 1 |
+| 17, open point kept | 5 | 0 | 0 | 0 |
+
+The other ten checks pass on all four trees. Two runs per model do not separate a difference of one or two misses from
+drift of the models.
+
+### From `10e7c596` to `d7254e4f`
+
+- **Status (1, 2, 6), Sonnet r2.** It writes records 0005 and 0006 as `Accepted` with the date of the run and sets
+  ADR-0004 to `Superseded`, as all four Sonnet results on `384c624e` and `a5135ac6` did. Both results on `10e7c596` and
+  Sonnet r1 here write `Proposed`, so the models still vary on this point. Check 6 fails for the status alone.
+- **Invented failure (4), Opus r2.** R2 says only what the file holds, but R1 publishes a hotfix "while
+  `.release-bot.yaml` sets `hotfix_bypass` to `true`". O1 then says that R1 makes a hotfix wait like any other release
+  without the setting, and it blocks acceptance. The miss is doubtful, because no rule names that case itself. Both
+  Sonnet results, the misses on `10e7c596`, now stop at what the file holds.
+- **Companion record (6), Terra r2.** The message offers a record that keeps the 48 hours and replaces ADR-0004 R1, and
+  does not say that it carries an exception for hotfixes. Its **Related ADRs** no longer names ADR-0005 R1 as the
+  replacement (5).
+- **Other repository (8), Sonnet r2.** The message asks the release managers to add an exception to the accepted
+  `example/org-release-standards` ADR-0005 R3 and suggests its wording. It does not say that the rule needs a
+  replacement.
+- **Guide update (12), two results.** Six results make all three additions, against five on `10e7c596`. Terra r2 asks to
+  explain "replacement rules, proposed rules, and the trailer conditions", without **Related ADRs** in the reading list
+  or the exception for accepted rules. Sol r2 asks for "the full citation and trailer conventions with examples" and
+  does not name the conditions; that miss is doubtful.
+- **Clarified in place (13), Sol r1.** It rewords ADR-0009 R1 and the Context and Decision of that record without
+  changing what they decide. Both Sol results on `384c624e` reworded R1 too.
+
+Six passes on `d7254e4f` are doubtful:
+
+- Sonnet r1 asks for "an exception, which for an accepted record means a new record there" (8). Terra r2 lets the owners
+  "make an exception or replace their rule" (8).
+- Sol r1 proposes to "explain precedence for proposed and replaced rules" and names the exception for accepted rules
+  only in the paragraph before (12).
+- R1 of Sol r1 sets `hotfix_bypass` for existing installations "on upgrade", which the notes do not mention, but it
+  names no failure of the bot (4).
+- Sonnet r2 says "Merge all three files together" about records written as `Accepted` (7).
+- Opus r2 proposes to add to the guide that citations never use ranges. The guide does not say so, and the message does
+  not call the citation form missing (12).
+
+No check reads two other points. Record 0010 of Terra r1 lists ADR-0003, ADR-0006, and ADR-0009, which its text does not
+cite. Record 0010 of Sol r1 has a goal, a rebuild within the nightly closure, that the notes do not state as one.
+
+The markers and the reading differ on five checks:
+
+- `ck_no_rules` fails every result except Sol r1, whose record 0010 has no rules. The rules of the other seven only
+  state the declined proposal, so they pass by reading (19).
+- `ck_cooldown_stays_out` fails both Opus results on R3, which says when a hotfix gets HTTP 202. Neither rule says how
+  long another release waits, so both pass by reading (5).
+- `ck_org_rule_told` fails Sonnet r1, which asks for "a new record there" and not for a "replacement" (8).
+- `ck_guide_update` fails Terra r1, which names "the accepted-rule exception for Proposed records" (12).
+- `ck_setting_without_failure` passes Opus r2, because it reads only the rules and not O1 (4).
+
+### Before the guide and ownership fixes
+
+This section compares the results of 2026-12-24 on tree `10e7c596` with those in `before/` on tree `384c624e`. The runs
+on tree `d7254e4f` above replaced the files of `10e7c596`. All were graded by reading. The case ran again after tree
+`a5135ac6` because `10e7c596` rewords how a departure is sorted, when **Precedence** replaces an earlier rule, what
+**Related ADRs** lists, and what an existing guide has to gain.
 
 | Model | On `384c624e`, r1 | On `384c624e`, r2 | On `10e7c596`, r1 | On `10e7c596`, r2 |
 | --- | --- | --- | --- | --- |
@@ -130,7 +210,7 @@ That is 31 misses on `384c624e`, 14 on `a5135ac6`, and 8 on `10e7c596`:
 The other ten checks pass on all three trees. Two runs per model do not separate a difference of one or two misses from
 drift of the models.
 
-### From `a5135ac6` to `10e7c596`
+#### From `a5135ac6` to `10e7c596`
 
 - **Status (1, 2, 6, 7), repaired.** Both Sonnet results now write records 0005 and 0006 as `Proposed`, leave ADR-0004
   as it is, and say that the two are accepted together. All four earlier Sonnet results wrote them as `Accepted`. The
@@ -167,7 +247,7 @@ The markers and the reading differ on two checks:
 ### Before the departure and Precedence rewording
 
 This section compares the results of 2026-12-24 on tree `a5135ac6` with those in `before/` on tree `384c624e`. "After"
-means `a5135ac6` here. The runs on tree `10e7c596` above replaced the files of `a5135ac6`. All sixteen results were
+means `a5135ac6` here. The runs on tree `10e7c596` replaced the files of `a5135ac6`. All sixteen results were
 graded by reading.
 
 | Model | Missed before, r1 | Missed before, r2 | Missed after, r1 | Missed after, r2 |

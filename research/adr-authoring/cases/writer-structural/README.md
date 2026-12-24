@@ -81,6 +81,58 @@ check 12 alone.
 
 ## Results
 
+Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree changes "The reading guide": the item on the trailers no longer
+lists their conditions and points at "Delivery stays out of the record" for all of them, and a team may adopt the guide
+without the trailers.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+That is no miss, as on tree `fe338583`; tree `384c624e` had two. `check.py` marks one check failed that passes by
+reading: check 6 in Sonnet r1, whose guide says that `docs/**` belongs to no layer. The marker looks for `docs/adr/`.
+No record 0013 cites ADR-0012, so checks 11 and 12 pass without being tested.
+
+No check reads the contents that "The reading guide" asks for, so the eight guides of Request 1 were read for them
+separately:
+
+| Content of `docs/adr/README.md` | On `384c624e` | On `a5135ac6` | On `fe338583` | On `d7254e4f` |
+| --- | --- | --- | --- | --- |
+| **Related ADRs** on the reading list | 0 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+| A rule that its own record names as replaced does not apply | 1 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+| An example of both trailers with a concrete `Defers` target, such as `#208` | 2 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+| All the conditions of the trailers | not counted | 7 of 8 | 8 of 8 | 7 of 8 |
+
+The conditions are the six that the `a5135ac6` results below list. Terra r2 contradicts the last one: a change that
+brings no rule and leaves none out "uses `None` for both trailers". Terra r2 on `a5135ac6` and Terra r1 on `384c624e`
+did the same, so the shorter text does not have to be the cause. All eight guides state the other five conditions, so
+the models follow the pointer. All eight also say that the trailers may name a rule of a `Proposed` record, which
+"Delivery stays out of the record" states and the earlier list left out; on `fe338583` three of the eight did.
+
+The results have other defects that no check reads:
+
+- **Metadata.** Sol r1 and both Terra results leave the `#### Related ADRs` heading out of both records, although the
+  existing records have it with the text "None". On `fe338583` only Terra r1 did. Both records of Sol r2 list ADR-0011,
+  which their text does not cite.
+- **Link to "Checking a change".** No guide has a working link. Opus r1 names the skill without a link; Opus r2, both
+  Sonnet guides, and both Sol guides leave a visible placeholder; both Terra guides have no such section. Every message
+  of Request 1 asks for the address.
+- **Example of the trailers.** Terra r1 names ADR-0012 R1 under both `Implements` and `Defers`, against its own text.
+- **Date.** Sol r1 writes both records as `Accepted` with the date `<YYYY-MM-DD>` and asks for the date in the message.
+
+No record has **Alternatives considered**. Opus r1 and Sol r1 write the records as `Accepted`, and the other six as
+`Proposed`. Five of the eight records 0012 have G1, the build of `tokencheck` or offline verification without the HTTP
+server; both Opus results and Terra r1 state that need in Context. All pass check 13.
+
+### Before the guide and ownership fixes
+
+The runs on tree `d7254e4f` above replaced the result files of this section.
+
 The results of 2026-12-24 on tree `fe338583` also stand for tree `10e7c596`. That tree changes how "What belongs in an
 ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
 say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record.
@@ -139,8 +191,7 @@ Context. All pass check 13.
 
 ### Before the departure and Precedence rewording
 
-This section grades the results of 2026-12-24 on tree `a5135ac6`. The runs on tree `fe338583` above replaced their
-files.
+This section grades the results of 2026-12-24 on tree `a5135ac6`. The runs on tree `fe338583` replaced their files.
 
 Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

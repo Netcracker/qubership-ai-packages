@@ -82,11 +82,20 @@ python3 research/adr-authoring/cases/check.py "$case_dir" "$case_dir"/*/"$run"/r
 
 ## Results
 
-The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
-ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
-say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
-and, in "The reading guide", the sentence on an existing guide that lacks something. The editor has no records and no
-guide, and the notes name no contract or convention that the new format departs from.
+The results of 2026-12-24 on tree `a5135ac6` also stand for trees `10e7c596` and `d7254e4f`. Tree `10e7c596` changes how
+"What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting
+from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of
+a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks something. The editor has
+no records and no guide, and the notes name no contract or convention that the new format departs from.
+
+Tree `d7254e4f` changes the description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code
+does is a decision, and a departure whose history hints that it was deliberate; **Superseding a whole record**, on when
+the reason is written; **Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside
+the branch; "The reading guide", on a team that goes without the trailers and on an incomplete guide; "Checking a
+change", on step 4 without a guide; and "Rewriting an existing record", on the search of code and documentation for a
+rule's address. The editor has no record and no guide. The notes give the row order of the tiles as a debugging aid of
+the first exporter, so there is no doubt whether it is a decision, and no departure is in the input. A result may ask
+whether to add a guide, and the reworded paragraph governs that question, but no check reads it.
 
 Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

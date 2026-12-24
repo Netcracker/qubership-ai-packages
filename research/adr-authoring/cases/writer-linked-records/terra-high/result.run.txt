@@ -1,13 +1,13 @@
 harness: codex
 cost_usd: 0.08
 cost_basis: list price, short context
-tokens: 313602
-input_tokens: 309394
-cached_input_tokens: 266004
-output_tokens: 4208
-reasoning_output_tokens: 768
+tokens: 371691
+input_tokens: 367824
+cached_input_tokens: 319685
+output_tokens: 3867
+reasoning_output_tokens: 219
 turns: n/a
-tool_items: 16
-duration_s: 93
+tool_items: 15
+duration_s: 81
 effort: high
 model: gpt-6.1-terra

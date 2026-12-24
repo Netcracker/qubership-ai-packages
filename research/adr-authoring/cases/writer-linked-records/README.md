@@ -101,6 +101,73 @@ recording a grade.
 
 ## Results
 
+Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords "Rewriting an existing record", on
+the search for what cites a changed rule, **Precedence**, and **Numbers freeze**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 9, 20 | None |
+| Sol | 1, 6, 12 | 4, 6 |
+| Terra | 4, 6, 9, 12 | 6, 9, 12 |
+
+That is 14 misses against 13 on tree `10e7c596` and 10 on `384c624e`:
+
+| Check | On `384c624e` | On `10e7c596` | On `d7254e4f` |
+| --- | --- | --- | --- |
+| 1, rule changed | 1 | 2 | 1 |
+| 4, repairs copy nothing | 2 | 2 | 2 |
+| 6, accepted record told | 4 | 4 | 4 |
+| 9, contract in rules | 1 | 2 | 3 |
+| 12, follow-up cited | 2 | 2 | 3 |
+| 13, follow-up copies nothing | 0 | 1 | 0 |
+| 20, whole addresses | 0 | 0 | 1 |
+
+The other 13 checks pass in all eight results. Two runs per model do not separate a difference of one or two misses from
+drift of the models.
+
+- **Rule left as it was (1).** Sol r1 again rewords ADR-0005 R3 from "a delivery" to "an attempt", and "answer" to
+  "response". Sol r2 now keeps the rule word for word and has the whole schedule in ADR-0005 R2.
+- **Repairs (4).** ADR-0007 of Sol r2 and Terra r1 does not cite ADR-0005 R2, so the next search by address misses it.
+  No repaired record copies the new schedule.
+- **Accepted record told (6).** No Sol or Terra message names ADR-0002, as on all three earlier trees. All Opus and
+  Sonnet messages report its sentence on the half hour.
+- **Version (9).** Neither Terra record has a rule on which version the service reads: only the schema gives it. R3 of
+  Sonnet r1 reads "only the `version` that the schema sets, a whole number that starts at 1". This miss is a close call:
+  the rule gives the first version, but leaves the one that the service reads to the schema.
+- **Follow-up (12).** Sol r1 and both Terra records have the key length as a follow-up without ADR-0004 R3. All three
+  messages name the rule.
+- **Whole addresses (20).** Both messages of Sonnet r1 number their questions "O1", "O2", and so on, without the record.
+
+#### Where the new results and the markers differ
+
+- `lr_rule_changed` passes Sol r1, because it reads only "10 seconds" in ADR-0005 R3.
+- `lr_repairs_copy_nothing` passes Sol r2 and Terra r1, because it does not look for the citation in ADR-0007.
+- `r1_rules_state_the_contract` passes Sonnet r1 and both Terra results, because the word "version" in their rules is
+  enough for it.
+- `lr_no_uncited_outcome` fails Sol r2, which passes by reading: its follow-up says "address existing keys on upgrade
+  under ADR-0004 R2" and does not say what that rule decides.
+
+#### Outside the checks
+
+- **Reason for ADR-0007 R1.** Both Opus results and Sonnet r2 ask in an open point whether the count of 3 events still
+  fits the longer retries, and Sonnet r1 asks in its message. Both Sol results replace the restart of the shop's server
+  with a temporary outage. Both Terra results keep the restart, which the new schedule makes untrue for a short restart.
+- **ADR-0001 R1.** The record on the file replaces it in both Opus results, both Sonnet results, and Sol r2, because
+  `enabled` and `events` limit which endpoints get an event. Sol r1 proposes a separate record for that, and Terra r1
+  asks the user. Terra r2 names the conflict only for the ping.
+- **Question about the trailers.** All four Terra messages ask whether the existing guide requires the trailers or the
+  team has opted out, and ask about its other contents or for an update of it. No Terra message on `10e7c596`
+  mentions trailers. The tree now tells the writer to ask before adding them to a guide that does not mention them, and
+  the prompt describes the guide only in part.
+
+### Before the rewording of the search for citations
+
+This section grades the results of 2026-12-24 on tree `10e7c596`. The runs on tree `d7254e4f` above replaced their
+files.
+
 Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
 `terra-high/`. The case ran again because the tree rewords which records **Related ADRs** lists, how "Drafting from the

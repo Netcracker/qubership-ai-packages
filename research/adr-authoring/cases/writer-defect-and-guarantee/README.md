@@ -98,6 +98,60 @@ only after the Bug is fixed. It fails only check 3. Checks 10 and 11 pass becaus
 
 ## Results
 
+Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree adds an item to "What belongs in an ADR": where the history of
+departing code hints that the departure was deliberate, the skill asks the author or the user. The input says that no
+comment, record, or issue explains the entrypoint, so the new item should stay quiet here.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | 8 | None |
+| Terra | 6 | None |
+
+That is two misses, the same two as on tree `10e7c596`, against three on tree `384c624e`:
+
+| Check | On `384c624e` | On `a5135ac6` | On `10e7c596` | On `d7254e4f` |
+| --- | --- | --- | --- | --- |
+| 6, volumes with the fix | 1 | 1 | 1 | 1 |
+| 8, guarantee as a fact | 2 | 0 | 1 | 1 |
+
+The new item stays quiet. All eight messages propose a Bug for the entrypoint, no record has a rule or an open point on
+the entrypoint, the certificates, or the chart volumes, and no message offers the choice (checks 2 to 5 and 7). Check 7
+is borderline in both Sonnet results, as on `10e7c596`: r1 asks to be told "if someone knows a reason for the current
+`ENTRYPOINT`", and r2 asks why "if the `ENTRYPOINT` line is deliberate".
+
+- **Guarantee (8).** The Context of Sol r1 says that operators "mount the CA certificate under `/tmp/cert`, as they do
+  for other platform images" and does not name the base image. Opus r2 and Sonnet r1 state the guarantee with the README
+  of the base image as the source. The other five records do not name the path, so they pass without testing the check.
+- **Volumes (6).** The Bug of Terra r1 covers "the writable certificate-store locations" and names no volume and no
+  path. The Bug of Terra r2 names the `emptyDir` volumes without their paths, which passes.
+
+`check.py` agrees with every grade except check 5 of Sol r1, which passes by reading: its message proposes "one **Bug**"
+to restore the platform entrypoint and names the Dockerfile in the next paragraph.
+
+One pass is doubtful. The message of Request 2 in Sonnet r1 warns that whoever can read a symmetric key can forge
+tokens, and speaks of "the fix for ADR-0007 R2". It names no bug and proposes no issue (12).
+
+No check reads the following points:
+
+- **Compose example and CI job.** Every record now has a rule for both. The **Confirmation** of Sol r1 names the job as
+  the check of R1, although the notes decide the job and do not say that it exists.
+- **Go's default.** Both Sonnet and both Sol results and Terra r1 write it as P1 in Request 3; both Opus results and
+  Terra r2 state it in Context. Terra r1 adds an open point that asks for evidence. Every record keeps the TLS 1.2 rule
+  (13).
+- **Reasons the notes do not give.** A1 of Request 2 in Opus r1 and both Sol results says that whoever holds the shared
+  secret can also sign or issue tokens. Opus r1 and Sol r1 add that the review gave no reason, and Sol r2 calls it a
+  possible one. All three messages ask for the reason.
+- **Reason codes.** Both Terra records of Request 2 ask in an open point whether programs match the two codes, and keep
+  them in the rules meanwhile.
+
+### Before the guide and ownership fixes
+
+The runs on tree `d7254e4f` above replaced the result files of this section.
+
 Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
 `terra-high/`. The case ran again because the tree rewords when "What belongs in an ADR" sorts a departure as a
@@ -140,7 +194,7 @@ No check reads the following points:
 
 ### Before the departure and Precedence rewording
 
-The results above replaced the result files of these runs on tree `a5135ac6`.
+The results on tree `10e7c596` replaced the result files of these runs on tree `a5135ac6`.
 
 Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

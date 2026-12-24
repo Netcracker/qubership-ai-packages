@@ -67,6 +67,61 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/write
 
 ## Results
 
+Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords **Precedence**, on which
+record owns an unclear case, and **Numbers freeze**.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 11 | 11 |
+| Sol | 11 | 11 |
+| Terra | 11 | 11 |
+
+That is 6 misses, against 8 on tree `10e7c596` and none on `384c624e`. `check.py` agrees on every check it marks.
+
+- **Quiet record (11), six results.** Both Opus results leave ADR-0022 alone and say why: a part is an export file, so
+  ADR-0022 R1 covers it. The other six miss the check in three ways:
+
+  | Result | ADR-0022 edited | ADR-0022 cited in record 0023 |
+  | --- | --- | --- |
+  | Sonnet r1 | R1, title, and Decision sentence | No |
+  | Sonnet r2, Terra r1 | R1 | Under **Related ADRs** only |
+  | Sol r1, Terra r2 | No | Under **Related ADRs** only |
+  | Sol r2 | No | Under **Related ADRs** and in O4 |
+
+- **Delivery state (3) passes in all eight.** Terra r2, the miss on `10e7c596`, no longer lists ADR-0024.
+- **User told (10) passes in all eight.** Every message names each rule of ADR-0021 that the result edits, and both
+  outside rules with the conflict. Terra r2 says that ADR-0024 R1 needs an exception "if that proposal proceeds".
+
+All eight results give R2 of ADR-0021 an exception that holds only while ADR-0023 R1 binds (2). Seven do the same for
+R1, and Terra r1 leaves R1 as it was, which the check allows. Terra r1 passes narrowly: it corrects the title and the
+Decision sentence of ADR-0021 by dropping "one", so only R2 still says that a run writes one file. The Sol and Terra
+records state one goal, that partners with a file size limit can receive the export, and it restates no rule (13). The
+Opus and Sonnet records have no **Goals**.
+
+No check reads six other points:
+
+- **Other entries of Related ADRs.** Both Sol records list ADR-0024, which their text does not cite, with a relative
+  link to a file that only #152 adds. On `10e7c596`, Sol r1 did and Sol r2 did not. Both messages say that the link
+  resolves once #152 merges.
+- **Premises.** Terra r1 has none, and no open point asks about the server limit. The other seven have a P1 on that
+  limit with an open point.
+- **Binding condition in ADR-0022.** None of the three results that extend ADR-0022 R1 says that the addition holds only
+  while the rule of ADR-0023 binds. The addition in Terra r1 does not cite ADR-0023 at all.
+- **Checksum upload.** Sonnet r2 and Terra r1 add a rule that uploads the checksum files, and Sonnet r1 adds the upload
+  to ADR-0022 R1. The request does not ask for it, and each result asks about it in an open point.
+- **Where a part ends.** R3 of Sonnet r1 ends each part at the end of a CSV record, which the request does not ask for,
+  and O1 asks about it.
+- **Hidden placeholder.** Opus r2 writes `<owner account>`, `<role>`, and `<account>` without backticks, so a Markdown
+  renderer can hide them as HTML tags.
+
+### Before the ownership sentence of Precedence
+
+This section grades the results of 2026-12-24 on tree `10e7c596`. The runs on tree `d7254e4f` above replaced their
+files.
+
 Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
 `terra-high/`. The case ran again because the tree rewords how a departure is sorted, when **Precedence** edits an

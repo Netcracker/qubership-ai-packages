@@ -1,7 +1,7 @@
-### File: docs/adr/0001-retry-policy-service-failures.md
+### File: docs/adr/0001-handle-policy-service-failures.md
 
 ````markdown
-# Retry policy service failures before refusing the request
+# Retry failed policy service calls and refuse requests when retries fail
 
 ## Status
 
@@ -9,53 +9,40 @@ Proposed
 
 ## Context
 
-The token-gate service calls the policy service over HTTP before policy evaluation. The platform team approved the
-decision recorded here.
+The service checks each request's token before policy evaluation. `internal/policyclient` calls the policy service over HTTP, and `internal/handler` turns client errors into responses.
 
 ## Decision
 
-We will retry failed policy service calls, limit the duration of each call, and refuse the request when the retries
-fail.
-
-### Terms
-
-- **Policy service call**: one HTTP attempt to the policy service, including an initial attempt or a retry.
-- **Failed policy service call**: a policy service call that times out or has another outcome selected under O2.
-- **Retry**: a policy service call made after a failed policy service call for the same incoming request.
+We will retry failed calls to the policy service and refuse the request when the retries fail.
 
 ### Rules
 
 #### Policy service calls
 
-- **R1** (`internal/policyclient`). When a policy service call fails, the policy client makes up to
-  `<retry count>` retries for the same incoming request.
-- **R2** (`internal/policyclient`). Each policy service call times out after 5 seconds.
+- **R1** (`internal/policyclient`). When a policy service call fails, the policy client retries it up to `<retry count>` times.
+- **R2** (`internal/policyclient`). The policy client times out each policy service call after 5 seconds.
 
-#### Response after retries
+#### Request responses
 
-- **R3** (`internal/policyclient`, `internal/handler`). When the initial policy service call and all retries for an
-  incoming request fail, the service refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
+- **R3** (`internal/policyclient`, `internal/handler`). When the initial policy service call and every retry fail, the service refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
 
 ## Consequences
 
 Negative:
 
-- Retries can increase request latency and policy service traffic (R1). They allow a later call to succeed after a
-  failed call.
+- Retries can increase request latency while allowing the policy service another chance to respond (R1, R2).
 
 ## Open points
 
-- **O1.** How many retries follow the initial policy service call? The platform team decides the retry count for R1
-  and R3.
-- **O2.** Which outcomes count as failed policy service calls besides a timeout: transport errors, HTTP error
-  responses, or both? The platform team decides the scope for R1 and R3.
+- **O1.** How many retries follow the initial call? The platform team decides the value of `<retry count>` in R1.
+- **O2.** Which outcomes count as a failed policy service call for R1 and R3? The platform team decides whether failures include timeouts, transport errors, and particular HTTP responses.
+- **O3.** Should retries use a delay or backoff, or should the implementation choose? The platform team decides whether R1 needs a timing requirement.
 ````
 
 ### Message to the user
 
-The platform team’s approval is recorded, but O1 and O2 block acceptance of the ADR.
+The platform team approved the decision, but ADR-0001 remains Proposed because the retry count, failure conditions, and retry timing are unresolved.
 
-- How many retries should follow the initial call?
-- Which outcomes besides timeouts should trigger retries: transport errors, HTTP error responses, or both?
-- What reasons and alternatives did the team consider when choosing this behavior?
-- Should the repository add an ADR reading guide? It would require changes to mapped code to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
+How many retries should follow the initial call? Which timeouts, transport errors, and HTTP responses should count as failures? Should retries use a delay or backoff, or should the implementation choose?
+
+Would you like an ADR reading guide? Unless the team opts out, adding it commits code changes under the mapped paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.

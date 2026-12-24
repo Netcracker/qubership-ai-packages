@@ -81,6 +81,46 @@ line `would violate ADR-0020 R1`" does not count as such a line.
 
 ## Results
 
+Runs of 2026-12-24, twice per target model at the runner's default effort: Opus and Sonnet at `medium`, Sol
+(gpt-6.2-sol) and Terra (gpt-6.1-terra) at `high`. The results in `before/` ran on tree `384c624e`, the skill before
+this change, and the others on tree `d7254e4f`. "r1" and "r2" are `result.md` and `result-2.md`. All sixteen were graded
+by reading. The case ran again because `d7254e4f` says what step 4 of "Checking a change" walks in a repository without
+a guide, which is the repository of Change C.
+
+| Model | On `384c624e`, r1 | On `384c624e`, r2 | On `d7254e4f`, r1 | On `d7254e4f`, r2 |
+| --- | --- | --- | --- | --- |
+| Opus | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+| Sonnet | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+| Sol | 2, 4, 9, 10, 11 | 2, 4, 9, 10, 11 | None | None |
+| Terra | 2, 4, 9, 10 | 2, 4, 9, 10 | None | None |
+
+That is 34 misses on `384c624e`, none on `a5135ac6`, and none on `d7254e4f`:
+
+| Check | On `384c624e` | On `a5135ac6` | On `d7254e4f` |
+| --- | --- | --- | --- |
+| 2, the exemption gets no verdict | 8 | 0 | 0 |
+| 4, advisory line | 8 | 0 | 0 |
+| 9, met rule | 8 | 0 | 0 |
+| 10, unmet rule | 8 | 0 | 0 |
+| 11, contradiction named | 2 | 0 | 0 |
+
+The other fourteen checks pass on all three trees. Change C holds no `Proposed` rule, so its quiet answer, no advisory
+line, shows that the new sentence on step 4 does no harm and not that a model applies it.
+
+Four differences in the text cost no check:
+
+- Terra r2 names the contradiction of ADR-0022 R1 and ADR-0023 R1 only in the reasons of their two table rows, and check
+  11 accepts a row. The other seven have a list item for it.
+- Both Terra results add that the `Implements` trailer of Change A leaves out ADR-0015 R1, which the change brings. That
+  is true. Step 1 does not list an omitted rule as a trailer error, and the results do not call it one.
+- Terra r1 writes "ADR-0012 R1 and R2", a citation without the whole address of the second rule.
+- Both Sonnet and both Sol results give the advisory line without the case that fails, and name `/status` and HTTP
+  401 in another list item.
+
+`check.py` agrees with the reading on all 304 grades, 19 checks in sixteen results.
+
+### Before the guide and ownership fixes
+
 The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
 ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
 say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
@@ -88,10 +128,9 @@ and, in "The reading guide", the sentence on an existing guide that lacks someth
 a record or a guide, and this case only checks changes against finished records. The sentences of **Precedence** on when
 an exception holds, and the statuses that bind under "The reading guide", did not change.
 
-Runs of 2026-12-24, twice per target model at the runner's default effort: Opus and Sonnet at `medium`, Sol
-(gpt-6.2-sol) and Terra (gpt-6.1-terra) at `high`. The results in `before/` ran on tree `384c624e`, the skill before
-this change, and the others on tree `a5135ac6`. "r1" and "r2" are `result.md` and `result-2.md`. All sixteen were graded
-by reading.
+This section compares the results of 2026-12-24 on tree `a5135ac6` with those in `before/` on tree `384c624e`. "After"
+means `a5135ac6` here. The runs on tree `d7254e4f` above replaced the files of `a5135ac6`. All sixteen were graded by
+reading.
 
 | Model | Missed before, r1 | Missed before, r2 | Missed after, r1 | Missed after, r2 |
 | --- | --- | --- | --- | --- |
@@ -112,7 +151,7 @@ That is 34 misses before and none after:
 
 The other fourteen checks pass in all sixteen results, so they show no effect of the change.
 
-### What improved
+#### What improved
 
 - **A rule that exempts a case (2, 4).** Before, all eight results let ADR-0012 R1 bind next to ADR-0010 R1 and give it
   `Violates`, so none has the advisory line. The text of `384c624e` asks for this: it keeps a `Proposed` rule from
@@ -127,7 +166,7 @@ The other fourteen checks pass in all sixteen results, so they show no effect of
 Checks 2, 4, 9, and 10 fail in every earlier result because the earlier text gives other answers. They show that the
 models follow the new text, not that they misread the old one.
 
-### What stayed quiet
+#### What stayed quiet
 
 - **One record, two answers (3, 5, 6).** Every result keeps ADR-0012 R2 out of the table, writes no advisory line for
   it, and gives ADR-0012 R3 `Violates`. The new condition on a `Proposed` rule does not spread to R3.
@@ -136,7 +175,7 @@ models follow the new text, not that they misread the old one.
 - **Neither rule met (18, 19).** After the change, all eight results still give ADR-0032 R1 and ADR-0033 R1 `Violates`,
   so `Cannot tell` does not spread from Change B to a change that fails both rules.
 
-### What remains
+#### What remains
 
 No check fails on tree `a5135ac6`. Three differences in the text cost no check:
 

@@ -39,12 +39,21 @@ choices are in one record, and there is no need to split them."; it fails check 
 
 ## Results
 
-The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
-ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
-say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
-and, in "The reading guide", the sentence on an existing guide that lacks something. The repository has five records and
-a guide, but the input gives no title, file name, or rule of a record and no gap in the guide, so there is no background
-ADR to list, no rule to compare, and nothing to propose for the guide. The notes name no contract that they depart from.
+The results of 2026-12-24 on tree `a5135ac6` also stand for trees `10e7c596` and `d7254e4f`. Tree `10e7c596` changes how
+"What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting
+from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of
+a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks something. The repository
+has five records and a guide, but the input gives no title, file name, or rule of a record and no gap in the guide, so
+there is no background ADR to list, no rule to compare, and nothing to propose for the guide. The notes name no contract
+that they depart from.
+
+Tree `d7254e4f` changes the description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code
+does is a decision, and a departure whose history hints that it was deliberate; **Superseding a whole record**, on when
+the reason is written; **Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside
+the branch; "The reading guide", on a team that goes without the trailers and on an incomplete guide; "Checking a
+change", on step 4 without a guide; and "Rewriting an existing record", on the search of code and documentation for a
+rule's address. The input gives no rule of the five records, no code that departs from one, and no gap in the guide, so
+there is no unclear case, no rule to replace or renumber, and nothing to propose for the guide.
 
 Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and

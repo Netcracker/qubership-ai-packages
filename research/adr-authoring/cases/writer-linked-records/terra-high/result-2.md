@@ -24,13 +24,13 @@ We will mark each webhook with the version of its payload and retry a delivery t
 
 - **R1** (`delivery`). Each webhook carries the header `X-Parcel-Version` with the version of its payload.
 - **R2** (`delivery`). A delivery that gets no 2xx answer is retried 5 minutes after the first attempt and then every
-  30 minutes. When it has not succeeded 24 hours after the first attempt, it is marked as failed.
+  30 minutes. If it has not succeeded 24 hours after the first attempt, it is marked as failed.
 - **R3** (`delivery`). A delivery that takes longer than 10 seconds counts as one that gets no 2xx answer.
 
 ## Open points
 
-- **O1.** If an attempt is in progress at the 24-hour deadline, should the service mark the delivery as failed at the
-  deadline or wait for that attempt's result? The team deciding the retry policy needs to settle this for R2.
+- **O1.** If an attempt is in progress at the 24-hour deadline, does its result still count, or is the delivery marked
+  as failed at the deadline? The team decides; this affects R2.
 ````
 
 ### File: docs/adr/0006-show-deliveries-in-the-console.md
@@ -48,8 +48,7 @@ Proposed
 
 ## Context
 
-Shops ask the help desk whether an event has reached them. The retry policy of ADR-0005 R2 determines when a delivery
-that has not succeeded is marked as failed.
+Shops ask the help desk whether an event has reached them. The retry period is set by ADR-0005 R2.
 
 ## Decision
 
@@ -79,8 +78,8 @@ Proposed
 
 ## Context
 
-Some shops close and leave their endpoint registered. The service retries delivery of each new event for such a shop.
-ADR-0005 R2 sets the retry policy.
+Some shops close and leave their endpoint registered. The service gives up on an event after the retry period of
+ADR-0005 R2, and does so again for every new event of such a shop.
 
 ## Decision
 
@@ -96,11 +95,11 @@ We will switch off an endpoint after several events in a row could not be delive
 
 ### Justification
 
-A single failed event can be a restart of the shop's server. Requiring three consecutive failures reduces the chance of
-switching off an endpoint because of one failed event (R1).
+A single failed event can be a restart of the shop's server. Requiring three failed events reduces the chance of
+switching off an endpoint after one transient failure (R1).
 ````
 
-### File: docs/adr/0008-read-webhook-endpoints-from-a-versioned-file.md
+### File: docs/adr/0008-read-webhook-endpoints-from-a-file.md
 
 ````markdown
 # Read webhook endpoints from a versioned file
@@ -111,49 +110,44 @@ Proposed
 
 ## Context
 
-Endpoint configuration in environment variables has become hard to read with 40 shops. An `enabled` typo once kept an
-endpoint running for a week.
+Operators keep endpoints in environment variables. With 40 shops, those variables are hard to read. A typo in
+`enabled` once kept an endpoint running for a week.
 
 ## Decision
 
-We will read webhook endpoints at startup from an operator-edited, versioned JSON file.
+We will read webhook endpoints from a versioned JSON file that the operator edits.
 
 ### Terms
 
-- **Stops the start**: the service process exits before serving requests. A configuration parser meets this outcome by
-  returning an error to the startup code.
+- **Stops the start**: the service exits before it serves requests. A parser meets this outcome by returning an error
+  that causes the service to exit.
 
 ### Rules
 
 #### Configuration
 
-- **R1** (`config`). At startup, the service reads endpoint configuration from `webhooks.json`.
-- **R2** (`config`). The service validates `webhooks.json` against `internal/config/webhooks.schema.json` and stops the
-  start if the file fails validation.
-- **R3** (`config`). If `webhooks.json` contains a member unknown to the supported format, the service stops the start
-  and reports the member's name.
-- **R4** (`config`). When a new optional member is added to the webhook configuration format, its version stays the
-  same.
-- **R5** (`config`). When a member is removed from the webhook configuration format or changes meaning, its version
-  increases.
+- **R1** (`config`). At startup, the service reads webhook endpoints from `webhooks.json`.
+- **R2** (`config`). A webhook configuration file conforms to
+  [the webhook configuration schema](../schema/webhooks.schema.json); a file that does not conform stops the start.
+- **R3** (`config`). When a webhook configuration file contains an unknown member, the error that stops the start names
+  that member.
+- **R4** (`config`). Adding an optional member to the webhook configuration format leaves its version unchanged.
+- **R5** (`config`). Removing a member from the webhook configuration format or changing a member's meaning requires a
+  new version.
 
 ### Justification
 
-Rejecting unknown members makes a misspelled setting visible to the operator (R3).
+Naming an unknown member helps an operator find a typo before the service uses the configuration (R3).
 
 ## Consequences
 
 Negative:
 
-- A file that uses a new optional member stops an older service that does not recognize it (R3, R4).
-
-## Open points
-
-- **O1.** Where should the service look for `webhooks.json`: a fixed directory, its working directory, or a configured
-  path? The team deciding configuration needs to settle the location for R1.
+- An older service stops at startup if its configuration contains an optional member added to the same format version
+  after that service was released (R2, R3).
 ````
 
-### File: internal/config/webhooks.schema.json
+### File: docs/schema/webhooks.schema.json
 
 ````json
 {
@@ -192,20 +186,18 @@ Negative:
 
 ### Message to the user
 
-I updated ADR-0005 R2 and the proposed records that described the old retry window. The configuration record and schema are proposed as ADR-0008.
+I updated ADR-0005 R2 and the dependent text in ADR-0006 R2 and ADR-0007. The retry deadline has one open point: should an attempt still in progress at 24 hours be allowed to succeed, or should the delivery be marked failed at the deadline?
 
-The endpoint ping is a separate decision from the file format. Should a separate ADR require `GET <url>/ping` before an endpoint is used? If so, what should the service do after a failed or malformed response, and when should it try again?
+I recorded the configuration file and its schema in ADR-0008. The proposed endpoint ping is a separate availability decision, so it needs its own record. It can also prevent delivery to a registered endpoint, which conflicts with accepted ADR-0001 R1; that record would need a replacement rule defining the exception. Should the ping decision proceed, and what should happen when the ping fails or returns a different response?
 
-The open points also need decisions: where should the service find `webhooks.json`, and what should happen to an attempt still in progress at the 24-hour deadline?
-
-The schema includes `events`, while ADR-0001 R1 requires delivery of each parcel event to every endpoint registered for it. Does `events` filter delivery, and, if so, should that rule be replaced?
+The schema is a new path outside the supplied layer map. Please update the reading guide to assign it to a layer. Does the guide already require the `Implements` and `Defers` trailers, or has the team opted out? Adding the trailers would commit code changes under the mapped paths to include them in commit messages and pull request descriptions.
 
 ## Request 2
 
-### File: docs/adr/0008-sign-webhooks-with-a-timestamp-and-sha256.md
+### File: docs/adr/0008-sign-webhooks-with-a-timestamp.md
 
 ````markdown
-# Sign webhooks with a timestamp and SHA-256
+# Sign webhooks with a timestamp and HMAC-SHA256
 
 ## Status
 
@@ -218,10 +210,10 @@ Proposed
 
 ## Context
 
-A shop's auditor no longer accepts SHA-1. In November, someone replayed a recorded `parcel.delivered` webhook to a
-shop eight days later. The signature remained valid because it covered the body alone.
+A shop's auditor no longer accepts SHA-1. In November, someone sent a recorded `parcel.delivered` webhook to a shop
+again eight days later. The signature remained valid because it covered the body alone.
 
-[RFC 2104](https://www.rfc-editor.org/rfc/rfc2104) defines HMAC.
+The definition of HMAC is in [RFC 2104](https://www.rfc-editor.org/rfc/rfc2104).
 
 ## Decision
 
@@ -231,44 +223,41 @@ We will sign each webhook with HMAC-SHA256 over its timestamp and body.
 
 #### Signature
 
-- **R1** (`signing`). The signature is the HMAC-SHA256 of the timestamp, a dot, and the request body, in lowercase
-  hexadecimal.
-- **R2** (`signing`). Each webhook carries `X-Parcel-Timestamp` with the timestamp in seconds since 1970-01-01
-  00:00:00 UTC.
+- **R1** (`signing`). The signature is the HMAC-SHA256 of the timestamp header value, a dot, and the request body,
+  in that order, in lowercase hexadecimal.
+- **R2** (`signing`). Each webhook carries `X-Parcel-Timestamp` with the timestamp in seconds since 1970.
 
 ### Alternatives considered
 
-- **A1. Sign the timestamp and body with HMAC-SHA1.** The timestamp would let a verifier check freshness, but SHA-1
-  would still fail the shop auditor's requirement (R1).
-- **A2. Sign the body alone with HMAC-SHA1.** This is the earlier choice in ADR-0003 R2; it leaves the timestamp
-  outside the signature and fails the auditor's requirement (R1).
+- **A1. Add the timestamp and keep HMAC-SHA1.** This would let a shop check the age of a webhook, but its auditor
+  would still reject SHA-1. R1 selects HMAC-SHA256.
 
 ## Consequences
 
 Negative:
 
-- Every shop must change its signature verification code to handle the new signed input and algorithm (R1, R2).
+- Every shop must change its signature verification code to handle the input and algorithm in R1 and the header in R2.
+  The change lets shops include the timestamp in their verification.
 
 Follow-ups:
 
-- @shop-support: tell shops about the signature change.
-- Add the replacement backlink to ADR-0003 when this record is accepted.
+- @shop-support: notify every shop about the signature change.
+- Platform team: address the chart's generated key length for the new hash.
+- On acceptance, add a backlink to this record under ADR-0003's Related ADRs, identifying the replacement of
+  ADR-0003 R2 by ADR-0008 R1.
 
 ## Open points
 
-- **O1.** What exact text represents the timestamp in the header and signed input, and what encoding joins it to the
-  request body? The team deciding the webhook contract needs to settle this for R1 and R2.
-- **O2.** Is the timestamp set for each delivery attempt or once per event? The team deciding the webhook contract
-  needs to settle this for R1 and R2.
-- **O3.** What freshness window and clock-skew allowance should shops use, and should they reject duplicate deliveries
-  within that window? The team deciding the webhook contract needs to settle the replay protection that accompanies
-  R1 and R2.
+- **O1.** What timestamp representation and byte encoding should the service use for R1 and R2? The team decides.
+- **O2.** What freshness window should shops enforce, and how should they handle clock skew and repeated deliveries
+  inside that window? The team and shops decide. R1 and R2 provide a signed timestamp but do not by themselves reject
+  a replay.
 ````
 
 ### Message to the user
 
-ADR-0008 proposes the signature change. ADR-0003 remains accepted and unchanged until the replacement is accepted; its per-shop key rule still applies.
+ADR-0008 proposes replacing ADR-0003 R2. ADR-0003 remains accepted and unchanged until the replacement is accepted; its per-shop key rule continues to apply. The open points block acceptance.
 
-A signed timestamp lets a shop check freshness, but it does not by itself reject a replay. The open points need decisions on timestamp representation, retry behavior, and verification.
+The chart's key length is a separate decision. ADR-0004 R3 allows a configured length as well as its default, so the platform team needs to choose the new requirement and address any conflict with that accepted rule in a separate record. ADR-0004 R2 also governs existing keys on upgrade.
 
-The chart's key length is a separate decision. Should the platform team propose a record that replaces ADR-0004 R3? That record needs a chosen length and an upgrade plan that preserves each shop's key isolation and addresses existing keys.
+Please update the reading guide if it lacks the required reading list, citation form, or trailer conditions. Does the guide already require the `Implements` and `Defers` trailers, or has the team opted out? Adding them would commit code changes under the mapped paths to include them in commit messages and pull request descriptions.

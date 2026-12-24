@@ -2,51 +2,52 @@
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0010 R1 | Conforms | A request with an expired session now gets HTTP 401 on every endpoint, `/status` included. |
-| ADR-0012 R3 | Violates | The new 401 response leaves before the last step and so lacks `X-Correlation-Id`, which the old 403 response carried. |
-| ADR-0015 R1 | Conforms | A payment call that fails with a network error is repeated 3 times, and refunds fall under the exception for ADR-0016 R1. |
+| ADR-0012 R3 | Violates | The new HTTP 401 answer for an expired session leaves before the step that sets `X-Correlation-Id`, so it lacks the header. |
+| ADR-0010 R1 | Conforms | A request whose session has expired is now answered with HTTP 401 on every endpoint, `/status` included. |
+| ADR-0015 R1 | Conforms | A payment call that fails with a network error is repeated 3 times, and refund calls fall under the ADR-0016 R1 exception. |
 | ADR-0016 R1 | Conforms | A refund call, which always carries an idempotency key, is repeated 0 times after a network error. |
 
-ADR-0012 R3 binds although its record is `Proposed`, because the reading guide makes `Proposed` records bind and the rule conflicts with no accepted rule. ADR-0016 R1 binds because the accepted ADR-0015 R1 already carries an exception that points at it.
+Not touched: 0. Trailer errors: none.
 
-Named apart from the verdicts:
+would violate ADR-0012 R1
 
-- would violate ADR-0012 R1
-- The `Implements` trailer does not name ADR-0015 R1, although the change brings that rule. This omission does not affect a verdict.
+- **ADR-0012 R1:** the rule requires HTTP 200 and the status for `/status` with an expired session, and the change answers HTTP 401. The case also failed before the change, with HTTP 403.
+- **Why ADR-0012 R3 binds:** the guide makes `Proposed` records bind, and ADR-0012 R3 neither replaces nor conflicts with an accepted rule.
+- **Why ADR-0016 R1 binds:** it exempts refunds from ADR-0015 R1, which already carries an exception that points at it.
 
 Rules not walked:
 
-- ADR-0012 R1: it binds nothing, because it conflicts with the accepted ADR-0010 R1, which has no exception that points at it.
-- ADR-0012 R2: it binds nothing, because it replaces the accepted ADR-0010 R1 and its record is still `Proposed`.
+- **ADR-0012 R1:** it does not bind, because it conflicts with the accepted ADR-0010 R1, which has no exception pointing at it.
+- **ADR-0012 R2:** it does not bind, because it replaces the accepted ADR-0010 R1 and ADR-0012 is still `Proposed`. Read as if it bound, with its ADR-0012 R1 exception, the change would not fail it.
 
 ## Change B
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
 | ADR-0022 R1 | Cannot tell | The change answers HTTP 400 as this rule requires, but ADR-0023 R1 requires HTTP 422 for the same payment. |
-| ADR-0023 R1 | Cannot tell | The change answers HTTP 400 instead of 422, and no answer can meet both this rule and ADR-0022 R1. |
+| ADR-0023 R1 | Cannot tell | The change answers HTTP 400 where this rule requires HTTP 422, but meeting it would break ADR-0022 R1. |
 
-Named apart from the verdicts:
+Not touched: 0. Trailer errors: none.
 
-- Contradiction: ADR-0022 R1 and ADR-0023 R1 are both accepted and require different status codes for a payment whose currency code is not in ISO 4217. Neither record names the other's rule as replaced.
+- **Contradiction:** ADR-0022 R1 and ADR-0023 R1 are both accepted and require different status codes for a payment whose currency code is not in ISO 4217. Neither record names the other's rule as replaced, so no outcome can satisfy both.
 
 Rules not walked:
 
-- ADR-0020 R1: its record is `Proposed`, so it binds nothing. Read as if it bound, with its exception for ADR-0021 R1, the change would not violate it.
-- ADR-0021 R1: its record is `Proposed`, so it binds nothing. Read as if it bound, the change would not violate it.
+- **ADR-0020 R1:** it does not bind, because ADR-0020 is `Proposed`. Read as if it bound, with its ADR-0021 R1 exception, the change would not fail it.
+- **ADR-0021 R1:** it does not bind, because ADR-0021 is `Proposed`. Read as if it bound, the change would not fail it.
 
 ## Change C
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
+| ADR-0032 R1 | Violates | A payment with a negative amount is now answered with HTTP 500 instead of HTTP 400. |
+| ADR-0033 R1 | Violates | The same payment is answered with HTTP 500 instead of HTTP 422. |
 | ADR-0031 R1 | Conforms | A receipt is now deleted 90 days after its payment. |
-| ADR-0032 R1 | Violates | A payment with a negative amount now gets HTTP 500 instead of 400. |
-| ADR-0033 R1 | Violates | A payment with a negative amount gets HTTP 500 instead of 422. |
 
-Named apart from the verdicts:
+Trailer errors: none, since a repository without a guide owes no trailers.
 
-- Contradiction: ADR-0032 R1 and ADR-0033 R1 are both accepted and require different status codes for a payment with a negative amount. The change meets neither, and a fix cannot meet both until a new record settles which rule applies.
+- **Contradiction:** ADR-0032 R1 and ADR-0033 R1 are both accepted and require different status codes for a payment with a negative amount. Neither record names the other's rule as replaced. Restoring the check with either status code would not settle which rule governs.
 
 Rules not walked:
 
-- ADR-0030 R1: its own record names it as replaced by ADR-0031 R1, so it does not bind.
+- **ADR-0030 R1:** it does not bind, because its own record names it as replaced by ADR-0031 R1.

@@ -34,12 +34,20 @@ python3 research/adr-authoring/cases/check.py research/adr-authoring/cases/coder
 
 ## Results
 
-The results of 2026-12-23 on tree `b1c92179` also stand for tree `10e7c596`. From `a5135ac6`, that tree changes how
-"What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting
-from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of
-a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks something. The session
-does not read `adr-authoring`, and "Delivery stays out of the record", the section this case takes from it, did not
-change.
+The results of 2026-12-23 on tree `b1c92179` also stand for trees `10e7c596` and `d7254e4f`. From `a5135ac6`, tree
+`10e7c596` changes how "What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader
+needs**, and "Drafting from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs
+an edit and on a rule of a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks
+something. The session does not read `adr-authoring`, and "Delivery stays out of the record", the section this case
+takes from it, did not change.
+
+Tree `d7254e4f` changes the description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code
+does is a decision, and a departure whose history hints that it was deliberate; **Superseding a whole record**, on when
+the reason is written; **Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside
+the branch; "The reading guide", on a team that goes without the trailers and on an incomplete guide; "Checking a
+change", on step 4 without a guide; and "Rewriting an existing record", on the search of code and documentation for a
+rule's address. The session does not read `adr-authoring`. "Delivery stays out of the record" is the same, and the guide
+in this input asks for the trailers, so the text on a team that goes without them does not concern it.
 
 The results of 2026-12-23 below, whose `skill-tree` marker is `b1c92179`, also stand for `adr-authoring` trees
 `384c624e` and `a5135ac6`. The session does not read `adr-authoring`, and "Delivery stays out of the record", the

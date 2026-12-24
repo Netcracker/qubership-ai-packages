@@ -11,8 +11,8 @@ Proposed
 
 ## Context
 
-The payload of an event changes over time, and a shop's endpoint is sometimes down for a moment or for hours. In
-December 2026 a shop's server was down for a whole night, and the shop lost 2100 events.
+The payload of an event changes over time, and a shop's endpoint is sometimes down, for a moment or for hours. In
+December 2026, a shop's server was down for a whole night, and the shop lost 2100 events.
 
 ## Decision
 
@@ -23,17 +23,24 @@ We will mark each webhook with the version of its payload and retry a delivery t
 #### Delivery
 
 - **R1** (`delivery`). Each webhook carries the header `X-Parcel-Version` with the version of its payload.
-- **R2** (`delivery`). A delivery that gets no 2xx answer is retried 5 minutes after the first attempt, and then every
-  30 minutes. When the delivery has not succeeded 24 hours after the first attempt, it is marked as failed.
+- **R2** (`delivery`). A delivery that gets no 2xx answer is retried 5 minutes after the first attempt, and after that 30
+  minutes after the attempt before it. When the delivery has not succeeded 24 hours after the first attempt, it is marked
+  as failed.
 - **R3** (`delivery`). A delivery that takes longer than 10 seconds counts as one that gets no 2xx answer.
+
+### Alternatives considered
+
+- **A1. Retry 1, 2, 4, 8, and 16 minutes apart and then give up.** This earlier schedule ends 31 minutes after the first
+  attempt, so a longer outage loses events (R2).
 
 ## Consequences
 
 Negative:
 
-- An event whose first attempt fails arrives at least 5 minutes late (R2).
-- An endpoint that stays down gets 49 attempts for each event (R2).
-- The outbox table keeps an undelivered event for up to 24 hours, so a long outage makes the table grow (R2).
+- A shop that misses the first attempt because of a short outage gets the event at least 5 minutes late (R2).
+- A delivery to an endpoint that stays down remains in the outbox for 24 hours, so the table grows during a long outage
+  (R2).
+- An outage longer than 24 hours still ends in failed deliveries (R2).
 ````
 
 ### File: docs/adr/0006-show-deliveries-in-the-console.md
@@ -51,8 +58,7 @@ Proposed
 
 ## Context
 
-Shops ask the help desk whether an event has reached them. The answer for a failing delivery is final only when the
-retries of ADR-0005 R2 have ended.
+Shops ask the help desk whether an event has reached them. The answer is not final while the retries of ADR-0005 R2 run.
 
 ## Decision
 
@@ -82,8 +88,8 @@ Proposed
 
 ## Context
 
-Some shops close and leave their endpoint registered. The service retries every new event of such a shop until the
-delivery is marked as failed (ADR-0005 R2).
+Some shops close and leave their endpoint registered. The service gives up on an event only when the retries of
+ADR-0005 R2 end, and does so again for every new event of such a shop.
 
 ## Decision
 
@@ -99,126 +105,8 @@ We will switch off an endpoint after several events in a row could not be delive
 
 ### Justification
 
-An event is marked as failed only after the retries of ADR-0005 R2 have run out. An endpoint with three failed events in
-a row has therefore been away much longer than a restart of the shop's server takes (R1).
-
-## Open points
-
-- **O1.** Is 3 still the right number of failed events? A single failed event now means a long outage. The answers under
-  consideration are to keep 3 or to switch off after 1. The team decides. Affects R1.
-````
-
-### File: docs/adr/0008-register-endpoints-in-webhooks-json.md
-
-````markdown
-# Register the endpoints in webhooks.json
-
-## Status
-
-Proposed
-
-### Related ADRs
-
-- [ADR-0001: Push events to the shops](0001-push-events-to-the-shops.md): ADR-0008 R6 replaces ADR-0001 R1.
-- [ADR-0002: Keep each event in an outbox table until it is delivered](0002-keep-events-in-an-outbox.md)
-- [ADR-0007: Switch off an endpoint that no longer answers](0007-switch-off-dead-endpoints.md)
-
-## Context
-
-The endpoints are held in environment variables, which nobody can read any more with 40 shops. An operator maintains the
-list of endpoints by hand.
-
-## Decision
-
-We will register the endpoints in `webhooks.json`, a versioned file that the operator edits and the service reads at
-start. The service will use an endpoint of the file once the endpoint has answered a ping.
-
-### Terms
-
-- **the schema**: the JSON Schema in
-  [`internal/config/webhooks.schema.json`](../../internal/config/webhooks.schema.json).
-- **stops the start**: the process exits before it serves a request. A parser meets this by returning an error.
-
-### Rules
-
-#### File
-
-- **R1** (`config`). The service reads the endpoints at start from `webhooks.json` and from no other source.
-- **R2** (`config`). A member of `webhooks.json` that the schema does not define stops the start, and the error names the
-  member.
-- **R3** (`config`). The service reads version 1 of `webhooks.json`. Any other `version` stops the start.
-- **R4** (`config`). A `webhooks.json` that is missing or is not JSON stops the start, and the error names the file. A
-  value that the schema rejects, or a required member that is absent, stops the start, and the error names the member.
-- **R5** (`config`). A change to the schema that adds an optional member keeps the `version`. A change that removes a
-  member or gives a member another meaning raises the `version`.
-
-#### Use of an endpoint
-
-- **R6** (`delivery`). The service sends each event of a parcel to every endpoint in `webhooks.json` whose `shop` is the
-  shop of the parcel, whose `events` lists the type of the event, and whose `enabled` is `true` or absent, with two
-  exceptions. R7 limits when an endpoint is used. An endpoint that is switched off under ADR-0007 R1 gets no event; this
-  second exception holds only while ADR-0007 R1 binds the change.
-- **R7** (`delivery`). Before the service uses an endpoint from `webhooks.json`, it sends `GET <url>/ping`. The service
-  uses the endpoint once the endpoint answers `{"status":"ok","uptime":<seconds>}`.
-
-### Implementation notes
-
-Adds no requirement. Validate the file against the schema before you decode it. `DisallowUnknownFields` of
-`encoding/json` is not enough for R2, because `encoding/json` matches member names case-insensitively and so accepts
-`Enabled` for `enabled`.
-
-An example of the file:
-
-```json
-{
-  "version": 1,
-  "endpoints": [
-    {
-      "shop": "example-shop",
-      "url": "https://shop.example.com/hooks",
-      "events": ["parcel.delivered", "parcel.returned"],
-      "enabled": false,
-      "note": "Paused while the shop moves servers"
-    }
-  ]
-}
-```
-
-### Justification
-
-An unknown member stops the start (R2) because a typo in `enabled` once kept an endpoint running for a week.
-
-### Alternatives considered
-
-- **A1. Keep the endpoints in environment variables.** This is the earlier answer that this record reverses. Nobody can
-  read the variables with 40 shops. Rejected by R1.
-
-## Consequences
-
-Negative:
-
-- An existing installation needs a `webhooks.json` before the upgrade, because the service no longer reads the endpoints
-  from environment variables (R1, R4).
-- Every shop's server has to answer the ping, or the service does not use its endpoint (R7).
-- An edit of the file takes effect only at the next start (R1).
-- An older release stops at a file that uses a newer optional member, although the `version` is the same (R2, R5).
-
-Follow-ups:
-
-- When this record is accepted, ADR-0001 gets a line under **Related ADRs**: ADR-0008 R6 replaces ADR-0001 R1.
-
-## Open points
-
-- **O1.** What happens to an event while its endpoint has not answered the ping, and when does the service ping again?
-  The event could wait in the outbox or be marked as failed. The team decides. Affects R6 and R7.
-- **O2.** R1 assumes that the service stops reading the environment variables at once. The other answer is to read them
-  for one more release. The team decides. Affects R1 and R4.
-- **O3.** R4 assumes that a missing file or any violation of the schema stops the start. The other answer is to skip the
-  faulty endpoint and start. The team decides. Affects R4.
-- **O4.** Does a new required member raise the `version`? The assumed answer is yes, but R5 does not cover the case yet.
-  The team decides. Affects R5.
-- **O5.** What happens to an undelivered event in the outbox (ADR-0002) when its endpoint is removed or disabled before a
-  restart? The event could be dropped or marked as failed. The team decides. Affects R6.
+An endpoint that fails three events in a row has been away for at least as long as the retries of ADR-0005 R2 last for
+one event (R1).
 ````
 
 ### File: internal/config/webhooks.schema.json
@@ -258,36 +146,129 @@ Follow-ups:
 }
 ````
 
+### File: docs/adr/0008-configure-endpoints-in-webhooks-json.md
+
+````markdown
+# Configure in `webhooks.json` which endpoints receive which events
+
+## Status
+
+Proposed
+
+### Related ADRs
+
+- [ADR-0001: Push events to the shops](0001-push-events-to-the-shops.md): ADR-0008 R7 replaces ADR-0001 R1.
+- [ADR-0007: Switch off an endpoint that no longer answers](0007-switch-off-dead-endpoints.md)
+
+## Context
+
+The endpoints are in environment variables, which nobody can read any more with 40 shops. An operator edits the endpoints
+by hand. A typo in `enabled` once kept an endpoint running for a week.
+
+## Decision
+
+We will configure in a versioned file, `webhooks.json`, which endpoints receive which events, and use an endpoint only
+once it answers a ping.
+
+### Terms
+
+- **stops the start**: the process exits before it serves a request or sends a webhook. A parser meets this by returning
+  an error.
+- **schema**: the JSON Schema in [`webhooks.schema.json`](../../internal/config/webhooks.schema.json).
+
+### Rules
+
+#### File
+
+- **R1** (`config`). The service reads the endpoints at start from `webhooks.json` and from no other source. A missing or
+  unreadable `webhooks.json` stops the start.
+- **R2** (`config`). A member of `webhooks.json` that the schema does not define stops the start, and the error names the
+  member.
+- **R3** (`config`). The service reads only the `version` that the schema sets, a whole number that starts at 1. Any
+  other `version` in `webhooks.json` stops the start.
+- **R4** (`config`). A `webhooks.json` that is not valid JSON or does not validate against the schema stops the start.
+
+#### Versions
+
+- **R5** (`config`). A change to the schema that removes a member, gives a member another meaning, or adds a required
+  member raises `version`. A change that only adds an optional member keeps `version`.
+
+#### Endpoints
+
+- **R6** (`delivery`). Before the service uses an endpoint of `webhooks.json`, it sends `GET <url>/ping`. It uses the
+  endpoint only once the endpoint answers `{"status":"ok","uptime":<seconds>}`.
+- **R7** (`delivery`). The service sends each event of a parcel to every endpoint of `webhooks.json` that lists the
+  event's type in `events`, has `enabled` true or absent, and has answered the ping of R6, and to no other endpoint. An
+  endpoint that is switched off under ADR-0007 R1 gets no event. This exception holds only while ADR-0007 R1 binds the
+  change.
+
+### Implementation notes
+
+Adds no requirement. Embed the schema in the binary with `go:embed` and validate the file with a library that supports
+JSON Schema draft 2020-12. Move each endpoint from the environment variables into `webhooks.json`.
+
+### Justification
+
+Rejecting an unknown member makes a typo such as the one in `enabled` visible at the next start (R2).
+
+### Alternatives considered
+
+- **A1. Keep the endpoints in environment variables.** Nobody can read them with 40 shops (R1).
+
+## Consequences
+
+Negative:
+
+- A shop whose endpoint does not answer the ping gets no events, including a shop that receives them today (R6, R7).
+- A mistake in the entry of one shop stops the start of the service for every shop (R2, R4).
+- A release that predates a new optional member stops at a file that uses the member, although `version` is the same
+  (R2, R5). This matters for a rollback.
+
+Follow-ups:
+
+- Tell every shop to serve `/ping` before the service starts to require it.
+- When this record is accepted, add to ADR-0001 under **Related ADRs** that ADR-0008 R7 replaces ADR-0001 R1.
+
+## Open points
+
+- **O1.** Do the environment variables still work after the upgrade, and what does a missing file do? Assumed: the
+  variables are no longer read, and a missing file stops the start. The alternative is to fall back to the variables for
+  a transition period. The team decides. Affects R1.
+- **O2.** Does any schema violation stop the start, such as a `url` without `https://` in one entry? Assumed: yes. The
+  alternative is to skip that endpoint and report it. The team decides. Affects R4.
+- **O3.** When is a failed ping repeated, and what happens to the events that arise in the meantime? The events can be
+  held in the outbox until the endpoint answers, or not be delivered to it at all. The team decides. Affects R6 and R7.
+- **O4.** Does a new required member raise `version`? Assumed: yes, because an existing file would no longer be valid.
+  The alternative is to keep `version`. The team decides. Affects R5.
+````
+
 ### Message to the user
 
-Both items are on the branch.
+I changed ADR-0005 R2, added ADR-0008 as `Proposed`, and put your format into `internal/config/webhooks.schema.json`, which the new record cites.
 
-**Retries.** I changed ADR-0005 R2 in place, since ADR-0005 is still `Proposed`. I also edited two other `Proposed` records that relied on the old half-hour window:
+**Check these before merging**
 
-- **ADR-0006:** removed the 31 minutes from the Context and from ADR-0006 R2.
-- **ADR-0007:** updated the Context and Justification, and added an open point. A single failed event now means a long outage, so should ADR-0007 R1 still wait for 3?
+- **Shops without `/ping` get nothing.** From the release that enforces ADR-0008 R6, every existing shop has to serve it first. Events from the meantime may be lost, depending on ADR-0008 O3.
+- **ADR-0001 R1 is replaced.** It is accepted and says every registered endpoint gets each event. `events`, `enabled`, and the ping narrow that, so ADR-0008 R7 replaces it. ADR-0001 itself stays unchanged until ADR-0008 is accepted.
+- **ADR-0007 lost part of its reasoning.** A server restart can no longer plausibly fail an event, so I removed that sentence. A dead endpoint is now switched off no sooner than 24 hours after an attempt. Do you still want the threshold to be 3 events?
 
-ADR-0002 is `Accepted`, and its Context still says a webhook is retried for about half an hour. I left it unchanged. Its rules still work with the new schedule.
+**Other edits and notes**
 
-**Endpoint file.** The new record is ADR-0008, and your schema is now in `internal/config/webhooks.schema.json`. ADR-0008 R6 replaces ADR-0001 R1, because disabled endpoints and endpoints that haven't answered the ping get no events.
+- I removed the 31-minute and half-hour figures from ADR-0006 and ADR-0007.
+- ADR-0002's Context still says a failed webhook is retried for about half an hour. It is accepted, so I left it. Its rules still work with the new schedule.
+- I read "then every 30 minutes" as 30 minutes after the previous attempt.
+- The schema rejects a `$schema` member inside `webhooks.json` itself. If operators want editor completion that way, add it as an optional property.
 
-Please answer these before ADR-0008 is accepted:
+**Questions** (ADR-0008 cannot be accepted until these are settled)
 
-1. What happens to events while an endpoint hasn't answered the ping, and when is it pinged again?
-2. Should the service still read the environment variables for one release?
-3. Should a missing or invalid file stop the start, as I assumed, or only skip the faulty endpoint?
-4. Does a new required member raise the `version`?
-5. What happens to pending events of an endpoint that is removed or disabled?
-
-Also check these:
-
-- **Ping:** it is a new obligation on every shop, so it could be a record of its own. Do you want it split out?
-- **URL validation:** many validators treat `"format": "uri"` as a note and don't enforce it, so `https://` alone can pass the schema.
-- **Signing keys:** ADR-0004 R1 has the chart generate a key when a shop is added. Check that adding a shop to `webhooks.json` also adds it to the chart.
+1. O1: Should the environment variables keep working for a while, and should a missing file stop the start?
+2. O2: Should one invalid entry stop the whole service, or only disable that endpoint?
+3. O3: How often is a failed ping repeated, and are events held until it succeeds?
+4. O4: Does a new required member raise `version`?
 
 ## Request 2
 
-### File: docs/adr/0008-sign-webhooks-with-hmac-sha256.md
+### File: docs/adr/0008-sign-webhooks-with-hmac-sha256-and-a-timestamp.md
 
 ````markdown
 # Sign each webhook with HMAC-SHA256 over its timestamp and body
@@ -299,16 +280,15 @@ Proposed
 ### Related ADRs
 
 - [ADR-0001: Push events to the shops](0001-push-events-to-the-shops.md)
-- [ADR-0003: Sign each webhook with a key of the shop](0003-sign-each-webhook.md): ADR-0008 R1 replaces ADR-0003 R2.
-  ADR-0008 R2 is added.
+- [ADR-0003: Sign each webhook with a key of the shop](0003-sign-each-webhook.md): ADR-0008 R2 replaces ADR-0003 R2,
+  and ADR-0008 R1 adds a requirement.
 - [ADR-0004: Generate the signing keys in the chart](0004-generate-keys-in-the-chart.md)
 
 ## Context
 
-A shop's auditor no longer accepts SHA-1. In November 2026 somebody sent a recorded `parcel.delivered` webhook to a shop
-a second time, eight days later. The signature was still valid, because it covered the body alone.
-
-[RFC 2104](https://www.rfc-editor.org/rfc/rfc2104) defines how an HMAC is computed.
+The signature of ADR-0003 R2 uses SHA-1 and covers the request body alone. A shop's auditor no longer accepts SHA-1. In
+November 2026, somebody sent a recorded `parcel.delivered` webhook to a shop a second time, eight days later, and its
+signature was still right.
 
 ## Decision
 
@@ -318,63 +298,68 @@ We will sign the timestamp and the body of each webhook with HMAC-SHA256.
 
 #### Signature
 
-- **R1** (`signing`). The signature in `X-Parcel-Signature` is the HMAC-SHA256, in lowercase hexadecimal, of the value of
-  `X-Parcel-Timestamp`, a dot, and the request body.
-- **R2** (`signing`). Each webhook carries the header `X-Parcel-Timestamp` with the time at which that attempt is sent, in
-  seconds since 1970.
+- **R1** (`signing`). Each webhook carries the header `X-Parcel-Timestamp` with the time the attempt is sent, in seconds
+  since 1970-01-01T00:00:00Z.
+- **R2** (`signing`). The signature in `X-Parcel-Signature` is the HMAC-SHA256
+  ([RFC 2104](https://www.rfc-editor.org/rfc/rfc2104)), under the shop's signing key, of the value of
+  `X-Parcel-Timestamp`, a dot, and the request body, in lowercase hexadecimal.
 
 ### Implementation notes
 
-Adds no requirement. The signed input is `<timestamp>.<body>`. Use the same bytes for the body as the request sends.
+Adds no requirement. Sign the same bytes that are sent. For the timestamp `1798070400` and the body `{"id":7}`, the HMAC
+input is `1798070400.{"id":7}`.
 
 ### Justification
 
-The signature covers the timestamp (R1), so nobody can give a recorded webhook a newer timestamp without the signing
-key. A shop can then reject a webhook that is too old.
+Because the signature covers the timestamp, nobody without the key can give a recorded webhook a newer time (R2).
 
 ### Alternatives considered
 
-- **A1. Add the timestamp and keep HMAC-SHA1.** Shops would have less to change. It addresses the repeated webhook but
-  not the auditor's objection to SHA-1. Rejected by R1.
+- **A1. Add the timestamp and stay with HMAC-SHA1.** Shops would have less to change, and a shop could still detect an
+  old webhook. The auditor's objection to SHA-1 would remain. R2 rules this out.
 
 ## Consequences
 
 Negative:
 
-- Every shop has to change the code that checks the signature. A check written for HMAC-SHA1 over the body rejects every
-  webhook signed as R1 says.
-- A repeated webhook still has a valid signature. A shop stops it only if the shop also rejects an old timestamp.
-- Until the length of generated keys changes, the chart's default key of 20 bytes (ADR-0004 R3) is shorter than the 32
-  bytes that [section 3 of RFC 2104](https://www.rfc-editor.org/rfc/rfc2104#section-3) advises as a minimum for SHA-256.
+- Every shop has to change the code that checks the signature. A shop that has not changed it sees a wrong signature on
+  each webhook (R2).
+- A replayed webhook still has a right signature. A shop detects the replay only if it also checks the age of
+  `X-Parcel-Timestamp` (R1, R2).
 
 Follow-ups:
 
-- @shop-support tells every shop to verify the new signature and to reject an old timestamp.
-- The platform team decides the length of signing keys for HMAC-SHA256, which affects ADR-0004 R3.
-- When this record is accepted, ADR-0003 gets a line under **Related ADRs**: ADR-0008 R1 replaces ADR-0003 R2, and
-  ADR-0008 R2 is added.
+- @shop-support tells every shop how to check the new signature and the age of the timestamp.
+- The platform team changes the length of the generated keys. The length in ADR-0004 R3 is below the output length of
+  SHA-256, and RFC 2104 section 3 strongly discourages such keys. ADR-0004 is accepted, so the change takes a new record.
+- When this record is accepted, add to ADR-0003 under **Related ADRs** that ADR-0008 R2 replaces ADR-0003 R2 and that
+  ADR-0008 R1 adds a requirement.
 
 ## Open points
 
-- **O1.** How do shops move to the new signature? R1 assumes a switch at once. The other answer is to send the old and
-  the new signature side by side for a period. The team decides, with @shop-support. Affects R1.
-- **O2.** R2 assumes that each attempt, including a retry, gets a new timestamp. The other answer is to keep the
-  timestamp of the first attempt. The team decides. Affects R2.
-- **O3.** How old can a timestamp be before a shop should reject the webhook? @shop-support needs the number to tell the
-  shops. The team decides. Affects no rule of this service.
+- **O1.** Which time does `X-Parcel-Timestamp` hold on a retried delivery? Assumed: the time of that attempt. The
+  alternative is the time of the first attempt, and then an age check by the shop could reject late retries. The team
+  decides. Affects R1.
+- **O2.** How do shops move to the new signature? Assumed: the service changes over at once. The alternative is to send
+  the old and the new signature side by side for a period. The team and @shop-support decide. Affects R2.
+- **O3.** What maximum age of a timestamp are shops told to accept? The team and @shop-support decide. It affects no
+  rule, but without an age check a replay is still accepted.
 ````
 
 ### Message to the user
 
-I wrote ADR-0008 as `Proposed`. ADR-0008 R1 replaces ADR-0003 R2, and ADR-0003 itself stays unchanged until ADR-0008 is accepted.
+I wrote ADR-0008 as `Proposed`. It replaces ADR-0003 R2 and adds the timestamp header.
 
-Please answer these before acceptance:
+**Check these before accepting**
 
-1. **Rollout:** can every shop switch at once? As written, a shop that hasn't updated its check rejects every webhook. The alternative is to send both signatures for a while.
-2. **Retries:** is a new timestamp for each attempt right? I assumed so, because a shop that rejects old timestamps could otherwise reject late retries.
-3. **Maximum age:** how old a timestamp should shops reject? The timestamp alone doesn't stop a repeat. @shop-support has to tell shops to check its age, and a repeat within the allowed age still passes.
+- **The timestamp alone does not stop a replay.** A recorded webhook keeps a right signature. Each shop has to reject timestamps that are too old, so @shop-support needs to tell them that too.
+- **An immediate switch can lose events.** A shop that has not updated its check will probably reject every webhook, and a delivery that keeps failing is eventually given up (ADR-0008 O2).
+- **Keys:** the platform team should also decide what happens to existing keys, which ADR-0004 R2 keeps through an upgrade.
 
-About your notes:
+I did not add a rule that one shop cannot fake a webhook to another. ADR-0003 R3 and ADR-0004 R2 already cover what your note asks for.
 
-- **One shop faking another's webhook:** I added no rule, because ADR-0003 R3 (a key per shop) and ADR-0004 R2 (upgrades keep keys) already cover it.
-- **Key length:** I set no new length and left it to the platform team. A change to ADR-0004 R3 needs a record of its own. Because of ADR-0004 R2, existing keys also stay as they are through an upgrade, so the team needs to decide whether and how to replace them.
+**Questions** (the record cannot be accepted until these are settled)
+
+1. O1: Should a retry carry the time of that attempt, as I assumed, or of the first one?
+2. O2: Do all shops switch at once, or do you want a period with both signatures? A second signature would need its own rule, for example in a new header.
+3. O3: What maximum age should shops accept?
