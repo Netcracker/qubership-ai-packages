@@ -121,13 +121,13 @@ repository's active checkout. Record its path in `input.md`.
 Read the repository's agent rules at the base revision (`git -C <workspace> show <base>:<path>`): the files that an
 agent harness loads by name, such as `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md`, at the root and on
 the changed paths; the files they include; and the files that a harness loads from a rules directory of its own, such as
-`.claude/rules/`, `.cursor/rules/`, or `.github/instructions/`, where they apply to the change. A file whose header says
-that it always applies does. Otherwise, a file with a path pattern applies where the pattern matches a changed file, and
-a file with neither applies as its harness loads it: a file of `.claude/rules/` always, a file of `.cursor/rules/` or
-`.github/instructions/` where its description fits the change. Where several of these files repeat a rule, list it once.
-Follow their review-relevant rules (how tests are run, what the changelog looks like, coding conventions), and list them
-in `input.md` for the subagents, each with the command above that prints it at the base, and say there that the copy in
-`<workspace>` is the head's and does not apply.
+`.claude/rules/`, `.cursor/rules/`, or `.github/instructions/`, where they apply to the change. A file applies where its
+header says that it always applies. Otherwise, a file with a path pattern applies where the pattern matches a changed
+file, and a file with neither applies as its harness loads it: a file of `.claude/rules/` always, a file of
+`.cursor/rules/` or `.github/instructions/` where its description fits the change. Where several of these files repeat a
+rule, list it once. Follow their review-relevant rules (how tests are run, what the changelog looks like, coding
+conventions), and list them in `input.md` for the subagents, each with the command above that prints it at the base, and
+say there that the copy in `<workspace>` is the head's and does not apply.
 
 The agent rules may name **repository axes**: axis files in the format of `references/axes/`, each with a line that says
 when it applies, for invariants that only this project has. Read the repository axes and the domain-invariants document

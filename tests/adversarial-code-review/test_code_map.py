@@ -99,16 +99,18 @@ class CodeMapTest(unittest.TestCase):
                      "skills/review/references/rules.markdown": "x\n", "skills/review/adr/0001-example.md": "x\n",
                      "skills/review/scripts/run.py": "x\n", "AGENTS.md": "x\n", "pkg/CLAUDE.md": "x\n",
                      ".apm/instructions/style.instructions.md": "x\n", ".claude/rules/adr-authoring.md": "x\n",
-                     ".claude/agents/reviewer.md": "x\n", ".cursor/rules/go.mdc": "x\n",
+                     ".claude/agents/reviewer.md": "x\n", ".claude/skills/README.md": "x\n",
+                     ".cursor/rules/go.mdc": "x\n",
                      ".cursor/rules/sql.md": "x\n", ".cursor/commands/release.md": "x\n",
                      ".windsurf/rules/go.md": "x\n", ".clinerules/java.md": "x\n", "web/.cursorrules": "x\n",
                      "prompts/review.prompt.md": "x\n", "prompts/review.agent.md": "x\n",
                      "docs/guide.md": "x\n", "billing/rules/pricing.md": "x\n", ".cursor/rules/notes.txt": "x\n"})
         out = self.run_script()
-        self.assertIn("| total | 1 | 0 | 17 | 0 | 0 | 0 | 3 | 0 | 0 | 0 |\n", out)
+        self.assertIn("| total | 1 | 0 | 18 | 0 | 0 | 0 | 3 | 0 | 0 | 0 |\n", out)
         self.assertIn("## Instructions\n\n- .apm/instructions/style.instructions.md (+1), added 1\n"
                       "- .claude/agents/reviewer.md (+1), added 1\n"
-                      "- .claude/rules/adr-authoring.md (+1), added 1\n- .clinerules/java.md (+1), added 1\n"
+                      "- .claude/rules/adr-authoring.md (+1), added 1\n- .claude/skills/README.md (+1), added 1\n"
+                      "- .clinerules/java.md (+1), added 1\n"
                       "- .cursor/commands/release.md (+1), added 1\n- .cursor/rules/go.mdc (+1), added 1\n"
                       "- .cursor/rules/sql.md (+1), added 1\n- .windsurf/rules/go.md (+1), added 1\n"
                       "- AGENTS.md (+1), added 1\n"

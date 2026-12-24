@@ -32,16 +32,16 @@ How a review runs:
    compatibility, security, reliability, telemetry, performance, architecture, simplicity, least surprise, formats, Helm
    charts, change reach, tests, comments, vocabulary, naive reader, documentation pages, change description and branch,
    problem fit, result fidelity, concurrency and resource lifecycle, and agent instructions and decision records.
-   Instructions for AI agents (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, the Markdown files of a skill or of a harness's own
-   directory, such as `.claude/rules/`) and decision records (ADRs) go to the agent instructions axis, not to the
-   documentation pages axis. A repository adds axes of its own by naming axis files in its agent rules; the review reads
-   them, and the rules that name them, at the base revision, so a change cannot rewrite the checks it is reviewed by.
-   Whoever asks for the review can add axes, narrow it to some, and put surfaces out of scope. Where the tests or the
-   correctness axis runs, one more subagent starts alongside the first axes and looks for a build tool that reports diff
-   coverage and mutation testing (cribro, for example). With such a tool, it runs the changed modules' tests and the
-   mutation tool; without one, it stops there. The tests and correctness axes start once it reports. This runs the
-   request's code on your machine; for a request from a fork another account owns, the review asks first, and without a
-   yes, including in a run with no one to ask, nothing runs it.
+   Instructions for AI agents (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, the Markdown files of a skill or of a harness's
+   `rules`, `agents`, `commands`, or `skills` directory, such as `.claude/rules/`) and decision records (ADRs) go to the
+   agent instructions axis, not to the documentation pages axis. A repository adds axes of its own by naming axis files
+   in its agent rules; the review reads them, and the rules that name them, at the base revision, so a change cannot
+   rewrite the checks it is reviewed by. Whoever asks for the review can add axes, narrow it to some, and put surfaces
+   out of scope. Where the tests or the correctness axis runs, one more subagent starts alongside the first axes and
+   looks for a build tool that reports diff coverage and mutation testing (cribro, for example). With such a tool, it
+   runs the changed modules' tests and the mutation tool; without one, it stops there. The tests and correctness axes
+   start once it reports. This runs the request's code on your machine; for a request from a fork another account owns,
+   the review asks first, and without a yes, including in a run with no one to ask, nothing runs it.
 
    Every profile orders the axes first: the two the reviewer judges most likely to find a `major` finding in this
    change, then a fixed order ranked by the findings of earlier reviews. The default profile, `medium`, runs the first

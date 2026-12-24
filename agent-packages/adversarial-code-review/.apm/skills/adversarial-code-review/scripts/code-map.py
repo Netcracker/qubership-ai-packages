@@ -10,8 +10,8 @@ generated or lock files. Then, per changed code file, it gives the added line ra
 it removes, where it adds none), the top-level declarations with their line ranges, and the other changed files that
 use each declaration; per changed test file, its added line ranges and the code files whose declarations it uses; per
 changed instruction file, decision record, deployment file, and API contract, its added line ranges, or the number of
-lines it removes where it adds none, and the old path of a renamed one. The deleted files, with the kind each had at the merge
-base, are listed last but one, together with the renamed code files and the files renamed out of one of those four
+lines it removes where it adds none, and the old path of a renamed one. The deleted files, with the kind each had at the
+merge base, are listed last but one, together with the renamed code files and the files renamed out of one of those four
 kinds; the symlinks, submodules, and binary files the map skips are listed last.
 
 Declarations and references come from sb, the CLI of ast-bro: `sb map` outlines a file, and `sb callers` lists the
@@ -59,9 +59,11 @@ NAMES = {"license": "docs", "licence": "docs", "notice": "docs", "copying": "doc
          "rakefile": "code", "gemfile": "code", "podfile": "code", "tiltfile": "code", "build": "code",
          "workspace": "code"}
 HEAD_LINES = 10
-# Text an AI agent follows: the files an agent harness loads by name, the Markdown files of its own directories, which
-# are recognized by their shape (.<harness>/rules/, .<harness>rules/), so that a harness this script has never heard of
-# counts too, and every Markdown file in a skill directory. Cursor's rules have the extension mdc.
+# Text an AI agent follows, recognized by its path alone: a Markdown file with one of these names or suffixes, in a dot
+# directory of one of these shapes, or in a skill directory, and a file such as .cursorrules. The path does not show
+# which tool owns a dot directory, so a README.md in a linter's .<tool>/rules/ counts too, and the instructions of a
+# harness that keeps them under another name or directory, such as .<harness>/steering/, count as documentation.
+# Cursor's rules have the extension mdc.
 MARKDOWN = {"md", "markdown", "mdc"}
 INSTRUCTION_NAMES = {"skill.md", "agents.md", "claude.md", "gemini.md", "copilot-instructions.md"}
 INSTRUCTION_SUFFIXES = (".instructions.md", ".prompt.md", ".agent.md", ".chatmode.md")

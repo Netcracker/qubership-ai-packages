@@ -20,8 +20,8 @@ the repository has no releases, treat the base branch as released.
 Keep a released contract working for the callers, configurations, and stored data that rely on it, unless the break
 meets the terms for one. Take the terms for deprecating and removing a contract (a period, a major version, what a
 deprecation has to state) from the repository's agent rules, `CONTRIBUTING.md`, or compatibility policy. Where the
-repository sets none, the terms are a statement in the description and a migration path. Where a term turns on a fact the
-repository does not record, such as the date of a deprecation or the version the change ships in, ask for it in a
+repository sets none, the terms are a statement in the description and a migration path. Where a term turns on a fact
+the repository does not record, such as the date of a deprecation or the version the change ships in, ask for it in a
 `kind: question` finding.
 
 ## Specifications
