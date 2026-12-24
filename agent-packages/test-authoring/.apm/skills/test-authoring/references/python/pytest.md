@@ -58,7 +58,9 @@ that CI services set, prints it whole. A parametrized test would repeat the act 
 ## Errors
 
 `pytest.raises(ValueError, match=r"negative")` asserts the type and, with `match=`, a regular expression over the
-message; match only the part the behavior defines. Assert on `excinfo.value` for a code or a cause.
+message; match only the part the behavior defines. Assert on `excinfo.value` for a code or a cause, with the error as
+the message: `assert excinfo.value.code == "E_TYPE", repr(excinfo.value)`. Without it, the report of two string codes
+shows only the codes (SKILL.md §7).
 
 ## Order and flakiness
 

@@ -25,8 +25,9 @@ keep `assertTrue` for a method that returns a boolean.
 
 - **Operand order is `(expected, actual)`.** A swapped pair prints the bug as the expectation.
 - **The message is the last argument**, a `String` or a `Supplier<String>`, and the framework appends its own clause
-  after `==>`. The message carries the function and the input (`ensureBytes(-1)`), never the values, and for an
-  expected value a reader would correct, why it is that value (SKILL.md §7).
+  after `==>`. The message carries the function and the input (`ensureBytes(-1)`), never the values the assertion
+  prints. On a check of one property of an error, it also carries the error, unless the assertion prints or chains it.
+  For an expected value a reader would correct, it says why it is that value (SKILL.md §7).
 
 ## Grouping assertions
 

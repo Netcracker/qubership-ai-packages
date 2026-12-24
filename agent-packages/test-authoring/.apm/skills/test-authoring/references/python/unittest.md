@@ -55,7 +55,9 @@ behavior leaves the count of each element open.
 ## Errors
 
 `with self.assertRaises(ValueError) as cm:` asserts the type, and `cm.exception` gives the code or the cause to assert
-on. Use `assertRaisesRegex` only on the part of the message the behavior defines.
+on. A check on the code passes the error as the message, `assertEqual(cm.exception.code, "E_TYPE", repr(cm.exception))`,
+since the report otherwise shows only the two codes (SKILL.md §7). Use `assertRaisesRegex` only on the part of the
+message the behavior defines.
 
 ## Order and flakiness
 
