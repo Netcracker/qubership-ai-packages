@@ -315,10 +315,10 @@ it yourself:
 <skill dir>/scripts/render-ledger.py <review.json>
 ```
 
-It writes `ledger.md` next to `review.json` and prints the path. Its classes hold the same findings as the chat
-report's *Findings*, and its *Older than this change* and *Made by other requests* sections the rest. Where it exits
-with status 2, `review.json` lacks a field the ledger reads or contradicts itself; send the file back with the message,
-as for a file that does not validate.
+It writes `ledger.md` next to `review.json` and prints the path. Its classes hold the same findings as the chat report's
+*Findings*, and its *Older than this change* and *Made by other requests* sections the rest. Where it exits with status
+2, `review.json` lacks a field the ledger reads or holds values that exclude each other, such as `approve` beside a
+`major` finding the change makes; send the file back with the message, as for a file that does not validate.
 
 ## Email
 
@@ -467,9 +467,9 @@ empty:
 - *Not inline*: the findings without `prior_thread` that cannot be placed inline, each in the *One finding* form, with
   the location and the reason after the tag, and nothing between them.
 - *Reviewed at*, last: the head as a link to the reviewed range. Before it, each a paragraph of its own, stand `Assessed
-  by`, and `Reviewer model: <reviewer.model>` where `review.json` records the model. On GitHub that is
+  by`, and `Reviewer model: <reviewer.model>` where `review.json` records the model. On GitHub the link is
   `https://github.com/<owner>/<repo>/compare/<base>...<head>`: the pull request's files view accepts only its own
-  commits, and the base is not one. On GitLab it is `<project web_url>/-/compare/<base>...<head>`.
+  commits, and the base is not one. On GitLab the link is `<project web_url>/-/compare/<base>...<head>`.
 
 Write the general comment to `review-body.md` next to `ledger.md`, and give the user its path with the review's URL. The
 GitHub web UI does not show the body of a pending review, and the text of its submit dialog replaces that body, so for a
