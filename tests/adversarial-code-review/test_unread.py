@@ -189,6 +189,24 @@ class ReportTest(unittest.TestCase):
                          "Total: 20 lines.\n\n"
                          "## Not assigned\n\n- full kind: 20 lines in src/lib.go\n", result.stdout)
 
+    def test_a_file_ranks_where_the_plan_names_its_whole_path(self):
+        self.write("map.md", "# Code map\n\n## main.go (+1)\n\nAdded: 1\n\n## util.go (+1)\n\nAdded: 1\n\n")
+        for name, plan, expected in (
+                ("another file ends with the path", "pkg/auth/main.go, util.go, main.go", ["util.go", "main.go"]),
+                ("another file starts with the path", "main.go.tmpl, util.go, main.go", ["util.go", "main.go"]),
+                ("another file name ends with the file name", "my-main.go, util.go, main.go", ["util.go", "main.go"]),
+                ("the plan never names the path", "pkg/auth/main.go, util.go", ["util.go", "main.go"]),
+                ("a path in a table cell", "| api | util.go, main.go | 2 |", ["util.go", "main.go"]),
+                ("a path with line ranges", "util.go:1-9; main.go 1-9", ["util.go", "main.go"]),
+                ("a path in a code span at the end of a sentence", "First `util.go`, then main.go.",
+                 ["util.go", "main.go"]),
+                ("a path from the current directory", "./util.go, ./main.go", ["util.go", "main.go"])):
+            with self.subTest(name):
+                result = self.run_script("--gaps", "--plan", self.write("PLAN.md", plan + "\n"), "--full-axes",
+                                         "correctness", "--path-axes", "")
+                self.assertEqual(expected, [line[2:].split(":")[0] for line in result.stdout.splitlines()
+                                            if line.startswith("- ")])
+
 
 if __name__ == "__main__":
     unittest.main()

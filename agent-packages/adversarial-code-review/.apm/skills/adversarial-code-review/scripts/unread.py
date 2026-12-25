@@ -304,8 +304,9 @@ def gaps(args, measure):
     order_text = open(args.plan, encoding="utf-8").read() if args.plan else ""
 
     def rank(path):
-        at = order_text.find(path)
-        return (at if at >= 0 else len(order_text) + 1, path)
+        # The whole path, not the end of a longer one or the start of another file's name.
+        m = re.search(rf"(?<![\w/.-])(?:\./)?{re.escape(path)}(?![\w/-]|\.\w)", order_text)
+        return (m.start() if m else len(order_text) + 1, path)
 
     kinds = [("full", [a for a in args.full_axes.split(",") if a], True, args.full_size),
              ("path", [a for a in args.path_axes.split(",") if a], False, args.path_size)]
