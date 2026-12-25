@@ -1,0 +1,121 @@
+diff --git a/tests/test_importer.py b/tests/test_importer.py
+index 79c9fab..f2868ff 100644
+--- a/tests/test_importer.py
++++ b/tests/test_importer.py
+@@ -1,7 +1,10 @@
+ import json
++import os
++import sqlite3
++import tempfile
+ import unittest
+ 
+-from stockroom import connect, create_schema, import_batch
++from stockroom import ImportRejected, connect, create_schema, import_batch
+ 
+ 
+ class ImportBatchTest(unittest.TestCase):
+@@ -31,5 +34,104 @@ class ImportBatchTest(unittest.TestCase):
+         self.assertIn({"batch_id": "tuesday", "lines": 1}, payloads)
+ 
+ 
++class WholeOrNothingImportTest(unittest.TestCase):
++    def open_stock(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        self.path = os.path.join(directory.name, "stock.db")
++        conn = connect(self.path)
++        self.addCleanup(conn.close)
++        create_schema(conn)
++        conn.executemany("INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 100), ("washer", 7)])
++        return conn
++
++    def contents(self, conn):
++        queries = {
++            "stock": "SELECT sku, on_hand FROM items ORDER BY sku",
++            "movements": "SELECT batch_id, line, sku, quantity FROM movements ORDER BY batch_id, line",
++            "outbox": "SELECT topic, payload FROM outbox ORDER BY id",
++        }
++        return {name: conn.execute(query).fetchall() for name, query in queries.items()}
++
++    def test_a_line_that_cannot_be_applied_rejects_the_whole_batch(self):
++        cases = [
++            ("unknown SKU on the first line", [("gear", 1), ("bolt", 5)], 1, "gear"),
++            ("unknown SKU after an applied line", [("bolt", 5), ("gear", 1)], 2, "gear"),
++            ("one more than on hand", [("bolt", 5), ("washer", -8)], 2, "washer"),
++            ("two lines that together take too much", [("washer", -4), ("washer", -4)], 2, "washer"),
++            ("stock that a later line would add", [("washer", -8), ("washer", 5)], 1, "washer"),
++            ("two lines that cannot be applied", [("bolt", 5), ("washer", -8), ("gear", 1)], 2, "washer"),
++        ]
++        for case, lines, line, sku in cases:
++            with self.subTest(case=case):
++                conn = self.open_stock()
++                before = self.contents(conn)
++
++                with self.assertRaises(ImportRejected) as raised:
++                    import_batch(conn, "monday", lines)
++
++                error = raised.exception
++                self.assertEqual(
++                    (("monday", line, sku), before),
++                    ((error.batch_id, error.line, error.sku), self.contents(conn)),
++                )
++
++    def test_a_line_may_take_all_that_is_on_hand_at_that_point(self):
++        cases = [
++            ("exactly the stock", [("washer", -7)], 0),
++            ("stock that an earlier line added", [("washer", 5), ("washer", -12)], 0),
++        ]
++        for case, lines, left in cases:
++            with self.subTest(case=case):
++                conn = self.open_stock()
++
++                import_batch(conn, "monday", lines)
++
++                self.assertEqual([("bolt", 100), ("washer", left)], self.contents(conn)["stock"])
++
++    def test_a_corrected_batch_is_applied_under_the_id_of_a_rejected_one(self):
++        conn = self.open_stock()
++        with self.assertRaises(ImportRejected):
++            import_batch(conn, "monday", [("bolt", 5), ("washer", -8)])
++
++        result = import_batch(conn, "monday", [("bolt", 5), ("washer", -7)])
++
++        self.assertEqual((2, False), result)
++        self.assertEqual([("bolt", 105), ("washer", 0)], self.contents(conn)["stock"])
++
++    def test_another_connection_can_write_after_a_rejection(self):
++        conn = self.open_stock()
++        other = connect(self.path, timeout=0)
++        self.addCleanup(other.close)
++        with self.assertRaises(ImportRejected):
++            import_batch(conn, "monday", [("bolt", 5), ("washer", -8)])
++
++        other.execute("UPDATE items SET on_hand = 1 WHERE sku = 'bolt'")
++
++        self.assertEqual([("bolt", 1), ("washer", 7)], self.contents(conn)["stock"])
++
++    def test_an_applied_batch_id_returns_the_first_result_and_changes_nothing(self):
++        conn = self.open_stock()
++        import_batch(conn, "monday", [("bolt", 5), ("washer", -1)])
++        before = self.contents(conn)
++
++        result = import_batch(conn, "monday", [("bolt", 50)])
++
++        self.assertEqual((2, True), result)
++        self.assertEqual(before, self.contents(conn))
++
++    def test_a_batch_whose_message_cannot_be_queued_leaves_nothing_behind(self):
++        conn = self.open_stock()
++        conn.execute("CREATE TRIGGER refuse BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'refused'); END")
++        before = self.contents(conn)
++
++        with self.assertRaises(sqlite3.IntegrityError):
++            import_batch(conn, "monday", [("bolt", 5)])
++
++        self.assertEqual(before, self.contents(conn))
++        conn.execute("DROP TRIGGER refuse")
++        self.assertEqual((1, False), import_batch(conn, "monday", [("bolt", 5)]))
++
++
+ if __name__ == "__main__":
+     unittest.main()

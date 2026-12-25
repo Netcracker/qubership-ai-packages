@@ -1,0 +1,29 @@
+on the fix (build.sh exited with 1):
+  2 test files ran, 1 failed
+    test/scripts/test-make-targets.sh (exit 1)
+      make: *** [e2e-suite] Error 1
+      ok: e2e-suite fails with helm's error when helm test creates no Job
+      ok: e2e-suite fails with helm's timeout when E2E_SUITE_TIMEOUT is shorter than the 3-minute limit
+      ok: E2E_HELM_ARGS sets the images of the product charts and not of the e2e test stand
+      ok: TEST_STAND_HELM_ARGS sets the images of the e2e test stand and not of the product charts
+      ok: E2E_HELM_ARGS sets the images of the product charts and not of the parity test stand
+      ok: TEST_STAND_HELM_ARGS sets the images of the parity test stand and not of the product charts
+      1 Makefile target check(s) failed
+on the base (build.sh exited with 1):
+  2 test files ran, 2 failed
+    test/scripts/test-chart-files.sh (exit 1)
+      FAIL: the parity realm lists the users in the order of the file names, whatever order find prints: got users 'seed,parity-amy,parity-zoe', want 'seed,parity-zoe,parity-amy'; the build printed: true
+      true
+      FAIL: a user file with a space in its name is merged: got users 'seed', want 'seed,parity-zoe'; the build printed: exit status 2: jq: error: Could not open file users/tenant: No such file or directory
+      jq: error: Could not open file users.json: No such file or directory
+      ok: the parity realm keeps its own users when there are no user files
+      2 chart-files check(s) failed
+    test/scripts/test-make-targets.sh (exit 1)
+        output of make:
+      
+      FAIL: TEST_STAND_HELM_ARGS sets the images of the parity test stand and not of the product charts:
+        got:  passed: local/authz-agent:ci IfNotPresent,local/authz-parity-suite:ci Never,local/authz-policy-admin:ci IfNotPresent,local/pip-stub:ci Never
+        want: passed: local/authz-agent:ci IfNotPresent,local/authz-parity-suite:x Always,local/authz-policy-admin:ci IfNotPresent,local/pip-stub:x Always
+        output of make:
+      
+      11 Makefile target check(s) failed

@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0008-refuse-unsigned-tokens.md
+### File: docs/adr/0008-refuse-tokens-with-alg-none.md
 
 ````markdown
-# Refuse unsigned, expired, and keyless tokens
+# Refuse tokens whose `alg` is `none`
 
 ## Status
 
@@ -20,17 +20,15 @@ TBD
 ### Related ADRs
 
 - [ADR-0007: Verify every token in Authorization before policy evaluation](0007-verify-every-token.md):
-  ADR-0008 R1 adds a requirement to ADR-0007. ADR-0008 R2 replaces ADR-0007 R4, and ADR-0008 R3 replaces ADR-0007 R5.
+  ADR-0008 R1 adds a requirement; ADR-0008 R2 replaces ADR-0007 R4; ADR-0008 R3 replaces ADR-0007 R5.
 
 ## Context
 
-A token with `alg` set to `none` has no signature to verify. A token can also meet more than one refusal condition,
-so the reason code depends on which condition takes precedence.
+A token whose `alg` is `none` has no signature to verify.
 
 ## Decision
 
-We will refuse tokens with `alg` set to `none` and define the precedence of the refusal conditions for unsigned,
-expired, and keyless tokens.
+We will refuse tokens whose `alg` is `none` and retain the expiration and key ID checks for other tokens.
 
 ### Terms
 
@@ -42,35 +40,37 @@ expired, and keyless tokens.
 
 - **R1** (`verify`). The service refuses a token whose `alg` is `none` with HTTP 401 and the reason code
   `TOKEN_ALG_NONE`.
-- **R2** (`verify`). Except where R1 applies, the service refuses a token whose `exp` is earlier than the time of the
-  check with HTTP 401 and the reason code `TOKEN_EXPIRED`.
-- **R3** (`verify`). Except where R1 or R2 applies, the service refuses a token whose header has no `kid` with HTTP 401
-  and the reason code `TOKEN_KID_MISSING`.
+- **R2** (`verify`). The service refuses a token whose `exp` is earlier than the time of the check with HTTP 401 and the
+  reason code `TOKEN_EXPIRED`. This rule does not apply to a token covered by R1 while R1 binds the change.
+- **R3** (`verify`). The service refuses a token whose header has no `kid` with HTTP 401 and the reason code
+  `TOKEN_KID_MISSING`. This rule does not apply to a token covered by R1 while R1 binds the change.
 
 ### Justification
 
-A token with `alg` set to `none` cannot bind its subject to a signing key (R1).
+Refusing a token whose `alg` is `none` prevents an unsigned token from reaching policy evaluation (R1).
 
 ## Consequences
 
 Follow-ups:
 
-- When this record is accepted, add a line under Related ADRs in ADR-0007 identifying the requirement added by
-  ADR-0008 R1 and the replacements of ADR-0007 R4 and ADR-0007 R5 by ADR-0008 R2 and ADR-0008 R3.
+- When this record is accepted, add a backlink to it under ADR-0007's Related ADRs, naming the additions and
+  replacements.
 
 ## Open points
 
-- **O1.** Should `TOKEN_ALG_NONE` take precedence when a token is also expired or lacks `kid`, or should one of the
-  other reason codes take precedence? The security architect decides; this affects R1, R2, and R3.
-- **O2.** When a token is both expired and missing `kid`, should `TOKEN_EXPIRED` take precedence as R2 and R3 assume,
-  or should `TOKEN_KID_MISSING` take precedence? The security architect decides; this affects R2 and R3.
+- **O1.** Does a program match the reason code `TOKEN_ALG_NONE`? If it does, R1 retains the code as part of the
+  interface. If it does not, the approver should decide whether the code belongs in the decision. This point affects R1.
+- **O2.** Should `TOKEN_ALG_NONE` take precedence when a token also has an expired `exp` or no `kid`, as R1, R2, and
+  R3 assume, or should another reason code take precedence? The approver decides. This point affects R1, R2, and R3.
 ````
 
 ### Message to the user
 
-ADR-0008 proposes the new requirement. ADR-0007 stays accepted and unchanged while the new record is proposed. The replacement rules preserve its expiration and missing-`kid` requirements while defining precedence.
+ADR-0008 proposes the requirement. ADR-0007 stays unchanged while ADR-0008 is proposed; on acceptance, ADR-0007 needs a backlink.
 
-Who should own and approve ADR-0008? For a token with `alg` set to `none` that is also expired or missing `kid`, which reason code should take precedence? For a token that is both expired and missing `kid`, should `TOKEN_EXPIRED` or `TOKEN_KID_MISSING` take precedence?
+Who owns and approves ADR-0008? Does a program match `TOKEN_ALG_NONE`? Should that code take precedence when the token is also expired or lacks `kid`?
+
+The existing expiration and missing-`kid` rules also specify different reason codes for a token that meets both conditions. Which code should take precedence in that case?
 
 ## Request 2
 
@@ -141,4 +141,4 @@ Negative:
 
 ### Message to the user
 
-Corrected the ADR-0006 link in ADR-0007.
+The link in ADR-0007 now points to `0006-trusted-key-sources.md`.

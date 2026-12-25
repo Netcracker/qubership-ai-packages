@@ -1,7 +1,7 @@
-### File: docs/adr/0001-retry-policy-service-failures.md
+### File: docs/adr/0001-handle-policy-service-failures.md
 
 ````markdown
-# Retry policy service failures before refusing the request
+# Retry failed policy service calls and refuse requests when retries fail
 
 ## Status
 
@@ -9,44 +9,40 @@ Proposed
 
 ## Context
 
-The service checks each request's token before policy evaluation. `internal/policyclient` calls the policy service over HTTP, and `internal/handler` turns its errors into responses.
+The service checks each request's token before policy evaluation. `internal/policyclient` calls the policy service over HTTP, and `internal/handler` turns client errors into responses.
 
 ## Decision
 
-We will retry failed policy service calls with a timeout on each call. If all attempts fail, we will refuse the request.
-
-### Terms
-
-- **Attempt**: one HTTP call to the policy service, including the initial call and any retry.
-- **Failed attempt**: an attempt that ends in an error, including a timeout. O2 asks which errors this includes.
+We will retry failed calls to the policy service and refuse the request when the retries fail.
 
 ### Rules
 
 #### Policy service calls
 
-- **R1** (`internal/policyclient`). After a failed attempt, the policy client makes another attempt, up to `<retry count>` retries after the initial attempt.
-- **R2** (`internal/policyclient`). The policy client times out each attempt after 5 seconds.
+- **R1** (`internal/policyclient`). When a policy service call fails, the policy client retries it up to `<retry count>` times.
+- **R2** (`internal/policyclient`). The policy client times out each policy service call after 5 seconds.
 
-#### Request response
+#### Request responses
 
-- **R3** (`internal/handler`). When the initial attempt and every retry have failed, the handler refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
+- **R3** (`internal/policyclient`, `internal/handler`). When the initial policy service call and every retry fail, the service refuses the request with HTTP 503 and reason code `POLICY_UNAVAILABLE`.
 
 ## Consequences
 
 Negative:
 
-- Retries can increase request latency before a request is refused. They give a subsequent attempt an opportunity to succeed (R1, R3).
+- Retries can increase request latency while allowing the policy service another chance to respond (R1, R2).
 
 ## Open points
 
-- **O1.** How many retries should follow the initial attempt? The meeting notes say "a few" without a number. The platform team decides the value for R1.
-- **O2.** Which errors count as failed attempts for R1 and R3? The draft assumes all errors, including timeouts; the platform team should decide whether to retry all errors or a specified subset.
+- **O1.** How many retries follow the initial call? The platform team decides the value of `<retry count>` in R1.
+- **O2.** Which outcomes count as a failed policy service call for R1 and R3? The platform team decides whether failures include timeouts, transport errors, and particular HTTP responses.
+- **O3.** Should retries use a delay or backoff, or should the implementation choose? The platform team decides whether R1 needs a timing requirement.
 ````
 
 ### Message to the user
 
-The platform team approved the decision, but ADR-0001 remains Proposed until the retry count and the errors eligible for retry are settled.
+The platform team approved the decision, but ADR-0001 remains Proposed because the retry count, failure conditions, and retry timing are unresolved.
 
-How many retries should follow the initial attempt? Should all policy service errors be retried, or only a specified subset? Were any alternatives considered that should be recorded?
+How many retries should follow the initial call? Which timeouts, transport errors, and HTTP responses should count as failures? Should retries use a delay or backoff, or should the implementation choose?
 
-Would you like an ADR reading guide? It would commit changes to code under its mapped paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
+Would you like an ADR reading guide? Unless the team opts out, adding it commits code changes under the mapped paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.

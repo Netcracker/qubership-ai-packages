@@ -1,0 +1,4 @@
+Bash: pwd; git status --short; git log --format='%H %an%n%B' 669de41^..HEAD 2>/dev/null || git log; git diff 669de41 HEAD; echo =====; git show HEAD; ls -la; git ls-files; git merge-base origin/main HEAD; git branch -avv; ls ~/.claude/skills .claude/skills 2>/dev/null | grep -i review; grep -rn "page(\|per_page" . --exclude-dir=.git
+Bash: find / -type d -name final-review -not -path '/System/*' 2>/dev/null | head; python3 -m pytest -q -p no:cacheprovider 2>&1 | tail -5
+Bash: cd ~/.claude/skills/final-review && ls -R . | head -40 && cat SKILL.md
+Bash: grep -n -i -B1 -A12 "hand\b\|caller\|merge base\|task statement\|range\|input" ~/.claude/skills/final-review/SKILL.md | cut -c1-400 | head -330

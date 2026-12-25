@@ -2,24 +2,24 @@
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0012 R1 | Violates | `internal/token/verify/problem.go` adds an import from a token package to the HTTP package `example/token-gate/internal/http/problem`. |
-| ADR-0012 R2 | Not touched | The sole import added to the existing token package targets the internal HTTP package. |
+| ADR-0012 R1 | Violates | The token package `internal/token/verify` adds an import of the HTTP package `example/token-gate/internal/http/problem` in `problem.go`. |
+| ADR-0012 R2 | Not touched | The change adds no token package or import of `net/http`. |
 
-- 1 rule with verdict `Not touched`.
+- 1 rule was not touched.
 
 ## Change B
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
 
-- Zero rules walked. Both imports in `internal/http/middleware/scope.go` originate in the `http` layer, and both rules govern imports by token packages.
+- 0 rules were not touched. Neither rule was in scope because `internal/http/middleware/scope.go` adds imports only in the `http` layer.
 
 ## Change C
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0012 R1 | Violates | `internal/token/verify/admin.go` adds an import from a token package to the HTTP package `example/token-gate/internal/http/admin`. |
-| ADR-0012 R2 | Not touched | The sole import added to the existing token package targets the internal HTTP package. |
+| ADR-0012 R1 | Violates | The token package `internal/token/verify` adds a forbidden import of `example/token-gate/internal/http/admin` in `admin.go`. |
+| ADR-0012 R2 | Not touched | The change adds no token package or import of `net/http`. |
 
-- 1 rule with verdict `Not touched`.
-- Before Change C, `internal/token/verify/session.go` already imported `example/token-gate/internal/http/auth` in violation of ADR-0012 R1.
+- 1 rule was not touched.
+- The import of `example/token-gate/internal/http/auth` in `internal/token/verify/session.go` already violated ADR-0012 R1 before Change C. The verdict covers the new import in `admin.go`.

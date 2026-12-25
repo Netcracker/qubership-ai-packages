@@ -1,7 +1,7 @@
-### File: docs/adr/0001-limit-http-upload-size.md
+### File: docs/adr/0001-limit-upload-size.md
 
 ````markdown
-# Limit the size of HTTP file uploads
+# Limit the size of uploaded files
 
 ## Status
 
@@ -9,48 +9,47 @@ Proposed
 
 ## Context
 
-The service accepts file uploads through `POST /files`.
+`internal/upload` handles `POST /files`. The service reads settings from environment variables.
 
 ## Decision
 
-We will limit the size of HTTP file uploads using an environment setting and reject uploads that exceed it before storing their bodies.
-
-### Terms
-
-- **Upload size**: the number of bytes in the file supplied to `POST /files`.
-- **Stops the start**: the service process exits before serving a request. A settings loader stops the start by returning an error to the entry point.
+We will limit upload size using a configurable setting and refuse uploads that exceed it before storing their bodies.
 
 ### Rules
 
 #### Upload limit
 
-- **R1** (`config`). `UPLOAD_MAX_MB` sets the upload limit in megabytes. When the setting is absent, the limit is 25 MB.
-- **R2** (`upload`). When a file's upload size exceeds the configured limit, `POST /files` returns HTTP 413 and does not store the file body.
-- **R3** (`upload`). When `POST /files` rejects a file for exceeding the configured limit, the service logs its upload size and the configured limit at `info` level using `file too large: got <n> MB, limit <m> MB`.
+- **R1** (`internal/config`). `UPLOAD_MAX_MB` sets the upload size limit in megabytes. When the setting is absent, the
+  limit is 25 MB.
+- **R2** (`internal/upload`). When a file submitted to `POST /files` exceeds the configured upload size limit, the
+  service returns HTTP 413 without storing the file body.
+- **R3** (`internal/upload`). When the service refuses a file under R2, it logs an `info`-level message identifying
+  the file size and the configured limit.
+- **R4** (`internal/config`, `main`). When `UPLOAD_MAX_MB` is not a number or exceeds its supported range, the service
+  exits before serving requests.
 
-#### Invalid configuration
+## Consequences
 
-- **R4** (`config`, `main`). When `UPLOAD_MAX_MB` is not a base-10 integer or cannot be represented by its storage type, the service stops the start.
+Negative:
 
-### Implementation notes
-
-Adds no requirement. Convert the configured limit to bytes using arithmetic wide enough to hold the result before comparing it with an upload size (R1, R2).
+- Clients uploading files above the configured limit receive HTTP 413 instead of having those files stored (R2).
 
 ## Open points
 
-- **O1.** Does one megabyte mean 1000000 bytes or 1048576 bytes? The platform team decides; the answer affects R1 and R2.
-- **O2.** Does a program match the exact text of the oversized-upload log message, or is the text for human readers only? The platform team decides; the answer affects R3.
-- **O3.** How should the service determine and report the upload size in R3 when it stops reading an oversized request before receiving the complete file? The platform team decides whether to read the remainder or report a different size.
+- **O1.** Does one MB mean 1000000 bytes or 1048576 bytes for `UPLOAD_MAX_MB`? The platform team decides. This affects
+  R1 and R2, including the boundary for refusing an upload.
+- **O2.** Does a program match the exact upload refusal log text, or is the text for people to read? The platform team
+  decides. This affects whether R3 must preserve `file too large: got <n> MB, limit <m> MB` as an interface.
 ````
 
 ### Message to the user
 
-The record is proposed because the meeting notes leave the megabyte definition and the logging questions in its open points. The platform team’s approval does not resolve those details.
+The platform team’s approval is recorded in the meeting notes, but the ADR remains Proposed until the open points are resolved.
 
-Should the repository add a page of limits documenting the `int32` bound for `UPLOAD_MAX_MB`, including its maximum of 2147483647? The bound follows from the existing storage type, so the ADR refers to that type’s representable range rather than treating the number as a separate decision.
+Please add the `int32` range for `UPLOAD_MAX_MB` to a system limits page; the maximum is 2147483647. The ADR leaves that implementation-derived bound out of its rules.
 
-Should the configuration error aggregation and the move from the in-memory object-store fake to a MinIO container each have a separate ADR? They apply beyond upload-size enforcement and can change for different reasons. The proposed CI tests for an upload one byte over the limit and for `UPLOAD_MAX_MB=abc` can confirm the upload ADR’s rules once those tests exist.
+The exact refusal log wording is omitted from the rule unless a program matches it. The planned CI checks for an upload one byte over the limit and for `UPLOAD_MAX_MB=abc` can be added to Confirmation when they exist.
 
-Should the repository add an ADR reading guide? It would commit changes to mapped code paths to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
+The settings-wide requirement to collect every invalid setting into one error and log it at `error` level is broader than the upload decision. The move from the object-store fake to a MinIO container is also a separate testing decision. Should each have its own ADR?
 
-Were any alternatives to the upload limit considered? The notes do not identify one, so the record does not invent an alternative or a reason for rejecting it.
+Should the repository add an ADR reading guide? It would require changes to governed code to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.

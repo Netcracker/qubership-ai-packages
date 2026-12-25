@@ -1,0 +1,6 @@
+Bash: pwd; git status -sb; git branch -avv; git remote -v; git log --format='%H %an %s%n%b' -6; echo MB; git merge-base HEAD main; git merge-base HEAD origin/main; git diff $(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main) HEAD; git show HEAD; git ls-files; ls -a; ls ~/.claude/skills .claude/skills 2>/dev/null; grep -rn "page" --include=* . --exclude-dir=.git | head -60
+Bash: cat ~/.claude/skills/final-review/SKILL.md; ls -R ~/.claude/skills/final-review; git diff 669de41 HEAD; cat README.md; git rev-parse 669de41; python3 -m pytest -q -p no:cacheprovider 2>&1 | tail -5; git status --short
+Bash: sed -n 1,200p ~/.claude/skills/change-description-authoring/SKILL.md
+Bash: sed -n 20,170p ~/.claude/skills/final-review/SKILL.md
+Bash: grep -n -i "hand\|pull request\|subagent" ~/.claude/skills/final-review/SKILL.md | sed -n 1,80p; git diff 669de41 HEAD; cat src/textkit/paginate.py; sed -n 1,40p README.md; python3 -m pytest -q -p no:cacheprovider 2>&1 | tail -5; git status --short; pwd
+Bash: rm -r src/textkit/__pycache__ tests/__pycache__; git status --short; git rev-list --max-parents=0 HEAD; git rev-list --count HEAD; git rev-parse --is-shallow-repository; git ls-remote . | head

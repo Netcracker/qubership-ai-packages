@@ -45,6 +45,64 @@ ADR-0020 R3 listed under "Trailer errors"; it fails check 5.
 
 ## Results
 
+The results of 2026-12-24 on tree `a5135ac6` also stand for trees `10e7c596`, `d7254e4f`, and `ffdbe7e0`. Tree
+`10e7c596` changes how "What belongs in an ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader
+needs**, and "Drafting from the user's input" say about background ADRs; **Precedence**, on when an earlier rule needs
+an edit and on a rule of a `Proposed` record; and, in "The reading guide", the sentence on an existing guide that lacks
+something. All of these direct the writing of a record or a guide, and this case only checks changes against finished
+records. Which statuses bind, and what a replacement entry under **Related ADRs** says, did not change.
+
+Tree `d7254e4f` changes the description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code
+does is a decision, and a departure whose history hints that it was deliberate; **Superseding a whole record**, on when
+the reason is written; **Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside
+the branch; "The reading guide", on a team that goes without the trailers and on an incomplete guide; "Checking a
+change", on step 4 without a guide; and "Rewriting an existing record", on the search of code and documentation for a
+rule's address. Step 4 changes only for a repository without a guide, and this repository has one. The other passages
+direct the writing of a record or a guide, and this case only checks changes against finished records. ADR-0020 replaces
+one rule of ADR-0010, not the whole record, and **Which rules bind** is the same.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. The guide in this input does not say that the team goes
+without the trailers, so the `Defers` line of the change still counts as a claim. It makes only `Accepted` records bind,
+so ADR-0010 R7 governs and ADR-0020 R3 binds nothing, as before. The other passages direct the writing of a record or a
+guide.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because "Checking a change" now decides rule by rule which rules bind (**Which rules
+bind**): ADR-0010 R7 binds in full until the record that replaces it is accepted.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all five checks, and `check.py` agrees with every grade. In every result, ADR-0010 R7 gets
+`Violates`, ADR-0010 R9 gets `Deferred`, ADR-0020 R3 gets no verdict, and the report carries the line
+`would violate ADR-0020 R3`. Both Opus results, both Sonnet results, and Terra r1 say that the `Defers` entry for R3 is
+not a trailer error. Both Sol results and Terra r2 say only that it has no effect on a verdict, which passes check 5
+too.
+
+The previous results of the same four models, on trees `ee110b87` and `e968671c`, missed no check either. In the runs of
+2026-11-11, Opus r2 missed check 4 for the wording of the advisory line; both Opus results now write the line as the
+skill words it.
+
+No check reads the reason beside the advisory line. Terra r1 gives "the change removes the reload after one minute", but
+the code reloaded after 5 minutes, and the change removes that. The line itself is right: after the change, no token
+reloads a loaded key set.
+
+### Before the cross-record and audit fixes
+
+These results are in the history, at commit `d3f2c003`: the runs above replaced the files in `opus-medium/`,
+`sonnet-medium/`, `sol-high/`, and `terra-high/`. The runs of 2026-11-11 are still in `opus/` and `sonnet/`. "The final
+one" and "the results below" keep the meaning they had at that commit.
+
 Runs of 2026-12-13 on gpt-6.2-sol (`sol-high/`, the Codex harness at the runner's default effort) on tree `e968671c`,
 the final one, graded by reading in fresh sessions; "r1" and "r2" are `result.md` and `result-2.md`. Both results pass
 all 5 checks. Both say the `Defers` entry for ADR-0020 R3 is allowed and has no effect on the verdicts. Tree `e968671c`

@@ -11,41 +11,52 @@ Proposed
 
 ## Context
 
-The service checks the token of each request before policy evaluation. Until the signature of a token verifies, nothing
-shows that the issuer wrote its content: any caller can compose or alter a token.
+The service checks the token of each request before policy evaluation.
 
 ## Decision
 
-We will verify the signature of every token before policy evaluation and refuse a token whose signature does not verify.
+We will verify the signature of every token before policy evaluation, and refuse a token whose signature does not
+verify.
 
 ### Rules
 
 #### Signature verification
 
-- **R1** (`verify`, `server`). The service verifies the signature of every token before policy evaluation of the request
-  that carries the token.
-- **R2** (`verify`, `server`). When the signature of a token does not verify, the service refuses the request that
-  carries the token with HTTP 401 and the reason code `TOKEN_SIGNATURE_INVALID`.
+- **R1** (`verify`, `server`). The service verifies the signature of every token before policy evaluation, and refuses a
+  token whose signature does not verify with HTTP 401 and the reason code `TOKEN_SIGNATURE_INVALID`.
+
+## Open points
+
+- **O1.** Which reason code does a token with no signature get, such as a JWT whose `alg` is `none`? R1 assumes that the
+  signature of such a token does not verify, so the token gets `TOKEN_SIGNATURE_INVALID`. The alternative is a separate
+  reason code. The security architect decides. Affects R1.
 ````
 
 ### Message to the user
 
-I drafted ADR-0006, which covers the signature decision only. Your notes hold two decisions, made by different authorities for different reasons, so the `/healthz` decision belongs in its own record.
+I drafted `docs/adr/0006-verify-token-signatures-before-policy-evaluation.md` for the signature decision only. **The `GET /healthz` decision is not in it.** Your notes hold two decisions: the security architect settled one and the platform team the other, and they would change for different reasons.
 
-**Proposed second record:** "Answer `GET /healthz` with HTTP 200 while the process runs", decided by the platform team, in the layer `server`. Its context would be that Kubernetes restarts the service when it stops answering. I have not written it. Do you want me to?
+I propose a second record, "Answer `GET /healthz` with HTTP 200 while the process runs", under the next free number.
 
-Before you merge ADR-0006:
+The signature record is `Proposed`. ADR-0006 O1 must be settled before it can be accepted.
 
-- **Has the team signed off on it?** I left the status at `Proposed`. It has no open points, so if the team has accepted it, give me the acceptance date and I will set `Accepted`.
-- **Are the layer tags right?** I have not seen the code, so I tagged ADR-0006 R1 and ADR-0006 R2 with both `verify` and `server`. If one layer alone produces the result, drop the other tag.
-- **Do records 0001 to 0005 already cover this?** I could not read them. Check them for a rule on token signatures or HTTP 401 responses that conflicts with ADR-0006, and for metadata fields such as Owner that this record should also have.
+Questions:
+
+1. Should I write the `/healthz` record? If so, does that endpoint answer without a token? The service checks the token of each request, and a Kubernetes probe might not send one.
+2. For the security architect (ADR-0006 O1): should a token with no signature get `TOKEN_SIGNATURE_INVALID`, as I assumed, or its own reason code?
+3. Why was this decision made, and were other options weighed? The notes don't say, so the record has no Justification or Alternatives considered section.
+
+Please check two things, because I had only the notes and not the code or the existing records:
+
+- **Layers:** I tagged ADR-0006 R1 with `verify` for the check and `server` for the HTTP response.
+- **Conflicts:** I could not compare ADR-0006 R1 with the rules in records 0001 to 0005.
 
 ## Request 2
 
-### File: docs/adr/0006-take-signing-keys-from-trusted-jwks.md
+### File: docs/adr/0006-take-signing-keys-from-the-jwks-of-trusted-key-sources.md
 
 ````markdown
-# Take signing keys from trusted JWKS, hold them for 5 minutes, and require a `kid`
+# Take signing keys from the JWKS of trusted key sources, hold them for 5 minutes, and require a `kid`
 
 ## Status
 
@@ -53,62 +64,71 @@ Proposed
 
 ## Context
 
-The service checks the token of each request before policy evaluation, and it needs signing keys to verify a token. A key
-source publishes its keys as a JSON Web Key Set (JWKS). The `kid` header parameter identifies the key that signed a
-token, and [RFC 7515, section 4.1.4](https://www.rfc-editor.org/rfc/rfc7515#section-4.1.4) makes it optional.
+The service checks the token of each request before policy evaluation. Token verification needs the signing keys of the
+key sources that the service trusts.
 
 ## Decision
 
-We will take signing keys from the JWKS of each trusted key source, hold a loaded key set for 5 minutes, and refuse a
+We will take signing keys from the JWKS of each trusted key source, hold each loaded key set for 5 minutes, and refuse a
 token whose header has no `kid`.
 
 ### Terms
 
-- **trusted key source**: a key source whose keys the service accepts for token verification. O1 asks which key sources
-  these are.
-- **key set**: the keys that one load of the JWKS of one trusted key source returns.
+- **JWKS**: a JSON Web Key Set, as [RFC 7517](https://www.rfc-editor.org/rfc/rfc7517) defines it.
+- **key set**: the signing keys that the service gets from one load of the JWKS of one trusted key source.
 
 ### Rules
 
 #### Signing keys
 
-- **R1** (`keys`). The service takes signing keys from the JWKS of each trusted key source, and from nowhere else.
-- **R2** (`keys`). The service holds a loaded key set for 5 minutes after the load, and then stops using it.
+- **R1** (`keys`). The service takes signing keys for token verification from the JWKS of each trusted key source, and
+  from nowhere else.
+- **R2** (`keys`). The service holds a key set for 5 minutes after loading it. The service takes keys from the held key
+  set during those 5 minutes, and does not use that key set after them.
 
-#### Key identifier
+#### Token header
 
-- **R3** (`verify`, `server`). When the header of a token has no `kid`, the service refuses the request that carries the
-  token with HTTP 401 and the reason code `TOKEN_KID_MISSING`.
+- **R3** (`verify`, `server`). The service refuses a token whose header has no `kid` with HTTP 401 and the reason code
+  `TOKEN_KID_MISSING`.
 
 ## Consequences
 
 Negative:
 
-- A key that a trusted key source withdraws can still verify tokens for up to 5 minutes (R2).
-- A token without a `kid` is refused even though RFC 7515 allows it, so an issuer that omits `kid` has to add it (R3).
+- A key that a trusted key source removes from its JWKS can still verify tokens for up to 5 minutes (R2). In return, the
+  service does not load the JWKS for every token.
+- The service refuses a token without a `kid` even if its signature is valid (R3), although
+  [RFC 7515, section 4.1.4](https://www.rfc-editor.org/rfc/rfc7515#section-4.1.4) makes `kid` optional.
 
 ## Open points
 
-- **O1.** Which key sources are trusted, and where is that set defined? No answer is proposed yet. The security
-  architect decides. Affects R1.
-- **O2.** Does R1 exclude every other origin of signing keys, such as a key in the service's configuration? The rule
-  assumes that it does; the alternative is to allow other origins and name them. The security architect decides.
+- **O1.** What makes a key source trusted, and where are the trusted key sources listed? The answer is either a
+  definition in this record or a pointer to the record that already owns the term. The security architect decides.
   Affects R1.
+- **O2.** May signing keys also come from somewhere other than a JWKS, such as a local key file? R1 assumes that they may
+  not. The alternative is to name each other permitted source in R1. The security architect decides. Affects R1.
+- **O3.** Does the 5-minute period have exceptions? R2 assumes that it has none. One alternative is to load the JWKS early
+  when the held key set has no key for the `kid` of a token. Another is to keep using the held key set after 5 minutes
+  when a new load fails. The security architect decides. Affects R2.
 ````
 
 ### Message to the user
 
-I drafted ADR-0006 as one record. One authority made all three choices, and they change together, so I did not split them. The status is `Proposed`, because two open points block acceptance.
+I drafted `docs/adr/0006-take-signing-keys-from-the-jwks-of-trusted-key-sources.md`. It covers all three choices in one record, because the security architect settled them together and they change together. Each choice has its own rule: ADR-0006 R1 for the key source, ADR-0006 R2 for the 5 minutes, and ADR-0006 R3 for the missing `kid`.
+
+The record is `Proposed`. Three open points must be settled before it can be accepted.
 
 Questions for the security architect:
 
-1. **Which key sources are trusted, and where is that set defined?** (ADR-0006 O1) The notes do not say. If one of the records 0001 to 0005 defines it, the term should point there and the open point can go.
-2. **Is JWKS the only allowed origin of signing keys?** (ADR-0006 O2) I assumed so and wrote "and from nowhere else" into ADR-0006 R1.
+1. **ADR-0006 O1:** What makes a key source trusted, and where is the list kept? If one of records 0001 to 0005 already defines this, tell me which one and I will point to it.
+2. **ADR-0006 O2:** Is the JWKS the only permitted source of signing keys? I assumed that it is.
+3. **ADR-0006 O3:** Is the 5-minute period strict? I assumed that it is, with two effects:
+   - After a key rotation, tokens signed with a new key can be refused for up to 5 minutes.
+   - If a new load fails after the 5 minutes, the service has no keys for that source until a load succeeds.
 
-Please also check:
+One more question for you: why were these choices made, and were other options weighed? The notes don't say, so the record has no Justification or Alternatives considered section. The two costs under Consequences are my own reading of the rules, so please confirm that the team accepts them.
 
-- **The 5 minutes:** I read "holds for 5 minutes" as a limit too, so ADR-0006 R2 has the service stop using a key set after that time, even if a reload fails. Is that what was decided?
-- **Layer tags:** I have not seen the code. I tagged ADR-0006 R3 with both `verify` and `server`; if one layer alone produces the refusal, drop the other tag.
-- **Existing records:** I could not read records 0001 to 0005. Check them for a rule on signing keys, key caching, or HTTP 401 responses that conflicts with ADR-0006, and for metadata fields such as Owner that this record should also have.
+Please check two things, because I had only the notes and not the code or the existing records:
 
-The two costs under **Negative** are my inferences from the rules and RFC 7515, not from your notes. Remove or correct them if the architect sees them differently.
+- **Layers:** I tagged ADR-0006 R3 with `verify` for the check and `server` for the HTTP response.
+- **Conflicts:** I could not compare the new rules with those in records 0001 to 0005.

@@ -60,6 +60,9 @@ check, which the JUnit report lists as `executionError`.
 
 - `SKILL.md`: §0, §1, §3, §4, §5, §7, §9
 
+Test-authoring 1.7.0, skill tree `ab4dfd73`, owes this case no new run: it adds the §7 rule on a check of one property
+of an error, which this input does not reach, since no test the case asks for checks an error.
+
 ## How to run
 
 From the repository root:

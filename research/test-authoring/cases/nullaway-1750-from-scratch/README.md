@@ -50,6 +50,10 @@ neither kind of test. The results also stand for `5b3ae86`, which moves the reas
 into a §9 rule on adding a test, or another member that ordinary changes add, without editing a shared count, list, or
 index, and adds a §10 entry and a §11 question for it; this case's change edits no such count, list, or index.
 
+Test-authoring 1.7.0, skill tree `ab4dfd73`, owes this case no new run: it adds the §7 rule on a check of one property
+of an error, which this input does not reach, since `CompilationTestHelper` compares the diagnostics, and no test
+catches an exception.
+
 ## Files
 
 | File | What it is |

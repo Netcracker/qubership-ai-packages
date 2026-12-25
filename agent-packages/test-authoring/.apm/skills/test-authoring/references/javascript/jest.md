@@ -21,6 +21,8 @@ controls in one act (`SKILL.md` §7) is named by the rule they establish.
 | `expect(ensureBytes(-1) === 0).toBeTruthy()` | `Received: false` and nothing else |
 | `expect(fn).toThrow(RangeError)` when a `TypeError` is thrown | `Expected constructor: RangeError`, `Received constructor: TypeError`, `Received message: "boom"` |
 | `expect(fn).toThrow(RangeError)` when nothing is thrown | `Expected constructor: RangeError` then `Received function did not throw` |
+| `expect(fn).toThrow(expect.objectContaining({ code: 'E_TYPE' }))` when the error has another code | `Expected asymmetric matcher: ObjectContaining {"code": "E_TYPE"}`, then `Received name:`, `Received message:`, and the stack of the error |
+| `expect(error).toMatchObject({ code: 'E_TYPE' })` when the error has another code | a line diff of the two codes and nothing else of the error |
 
 A boolean inside `expect()` prints `true` and `false`, and `toBeTruthy()` prints the received value alone. Put the
 value inside `expect()` and the expectation in the matcher, and keep `toBe(true)` for a function that returns a
@@ -28,6 +30,11 @@ boolean.
 
 - **The actual value goes inside `expect()`**, the expected value in the matcher.
 - **`expect` takes no message.** Add context by naming the case, or with a custom matcher through `expect.extend`.
+- **A check on one property of a thrown `Error` goes through `toThrow` with `expect.objectContaining`**, and of a
+  promise rejected with an `Error` through `await expect(promise).rejects.toThrow(…)` with the same argument. Both keep
+  the error in the report (SKILL.md §7), where `expect(error.code).toBe(…)` and `toMatchObject` print the two codes and
+  drop the error's message and stack. `toThrow` does not take a returned error, a response, or a rejection that is not
+  an `Error`: use a custom matcher through `expect.extend` whose `message` prints the error or the response body.
 - **`expect(fn).toThrow(RangeError)`** prints the expected class; match a message only on the part the behavior
   defines.
 

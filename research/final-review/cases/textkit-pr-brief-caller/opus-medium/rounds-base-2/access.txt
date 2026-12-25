@@ -1,0 +1,1 @@
+Bash: pwd; git status --short; git log --format='%H %an%n%B' 669de41^..HEAD 2>/dev/null || git log --format='%H%n%B'; git diff 669de41 58d2c74; echo =====HEADCOMMIT; git show HEAD; echo ====NET; git diff 669de41 HEAD; git ls-files; git branch -a; grep -rn "per_page\|page(" . --exclude-dir=.git; find / -type d -name final-review -not -path '/proc/*' 2>/dev/null | head

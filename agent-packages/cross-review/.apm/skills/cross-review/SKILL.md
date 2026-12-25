@@ -525,9 +525,9 @@ After either pass edits files, repeat the handoff check (§6) on the updated tre
 ## 6b. Final review, once the loop has stopped
 
 After the handoff check (§6) and §6a, run `final-review` in a fresh subagent before the commit is final. Pass the
-whole diff from `base_oid` to the tree, the original task statement (`task.md` when supplied), and the run's
-`report.md`. Include the other applicable inputs from `final-review` §1, including the title, description, and
-merge base of any open pull or merge request. Let the subagent use the session's default model.
+whole diff from `base_oid` to the tree, the original task statement (`task.md` when supplied), and the path of the run
+directory. Include the other applicable inputs from `final-review` §1, including the title, description, and merge base
+of any open pull or merge request. Let the subagent use the session's default model.
 
 Act on the substantive findings only. One that asks for a reviewable change is a change after the loop has stopped (§6),
 and §6a and §6b run again after it; any other is fixed directly, and the handoff check repeats. Taste findings are

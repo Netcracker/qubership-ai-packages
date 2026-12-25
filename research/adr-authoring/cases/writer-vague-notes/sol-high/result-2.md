@@ -9,57 +9,56 @@ Proposed
 
 ## Context
 
-`token-gate` checks each request’s token before policy evaluation. The policy client calls the policy service over HTTP.
-A failed call can leave the handler without a policy decision for the request.
+`token-gate` checks each request's token before policy evaluation. The policy client calls the policy service over HTTP.
+The handler converts errors from the policy client into HTTP responses.
 
 ## Decision
 
-We will retry failed calls to the policy service with a separate timeout for each call. If every retry fails, we will
-refuse the request.
+We will give each call to the policy service its own timeout and retry failed calls up to a fixed limit.
+We will refuse the request if every retry fails.
 
 ### Terms
 
-- **Retry** means a call to the policy service after a failed call for the same policy evaluation. The initial call
-  precedes the first retry.
-- **Failed call** means a call that ends in a transport error or times out under R1.
+- **Retry**. A call to the policy service after the initial call for the same request.
+- **Failed call**. A call that meets the conditions in R2.
 
 ### Rules
 
 #### Calls to the policy service
 
-- **R1** (`internal/policyclient`). The policy client applies a timeout of 5 seconds to each call to the policy
-  service, starting when the call begins.
-- **R2** (`internal/policyclient`). After a failed call, the policy client retries the policy evaluation until it
-  receives a policy decision or `<retry count>` retries have failed.
+- **R1** (`internal/policyclient`). The policy client applies a 5-second timeout to each call to the policy service,
+  including the initial call and each retry.
+- **R2** (`internal/policyclient`). The policy client treats a call as failed if it ends without a policy decision,
+  including when the call times out.
+- **R3** (`internal/policyclient`). After a failed call, the policy client retries until it receives a policy decision
+  or `<retry count>` retries have failed for the same request.
 
 #### Response to the caller
 
-- **R3** (`internal/handler`). When the initial call and all `<retry count>` retries fail, the handler refuses the
+- **R4** (`internal/handler`). When the initial call and all `<retry count>` retries fail, the handler refuses the
   request with HTTP 503 and the reason code `POLICY_UNAVAILABLE`.
-
-### Justification
-
-A retry can recover a policy decision after a transient failure (R2). The reason code lets callers distinguish a
-failure to obtain a policy decision from a decision to deny the request (R3).
 
 ## Consequences
 
-### Negative
+Negative
 
-- If every call times out, the caller can wait 5 seconds for the initial call and another 5 seconds for each retry
-  (R1, R2, R3). The extra wait gives the policy service time to recover.
+- If every call times out, the caller can wait 5 seconds for the initial call and another 5 seconds per retry before
+  the handler refuses the request (R1, R3, R4). Each retry gives the policy service another chance to return a decision.
 
 ## Open points
 
-- **O1.** How many retries after the initial call does the platform team approve for R2 and R3? The meeting notes
-  leave `<retry count>` open.
-- **O2.** For R2 and R3, should the platform team count only transport errors and timeouts as failed calls, as
-  drafted, or also count HTTP error responses? If HTTP error responses qualify, which status codes should count?
+- **O1.** How many retries should the policy client make after the initial call? The platform team needs to choose
+  the exact count for R3 and R4. The meeting notes describe it as “a few.”
+- **O2.** Should the policy client retry every call that ends without a policy decision, as R2 assumes, or only
+  specific failures such as timeouts, connection errors, and HTTP 5xx responses? The platform team needs to define
+  which failures qualify under R2, R3, and R4.
 ````
 
 ### Message to the user
 
-The platform team approved the decision. ADR-0001 remains **Proposed** pending two details.
+The platform team approved the approach. ADR-0001 remains `Proposed` until the team resolves two questions.
 
-- **ADR-0001 O1** — How many retries should the policy client make after the initial call?
-- **ADR-0001 O2** — Should the client retry only transport errors and timeouts, as drafted, or also HTTP error responses? Which status codes should qualify?
+- **ADR-0001 O1** How many retries should the policy client make after the initial call?
+- **ADR-0001 O2** Should it retry every call that ends without a policy decision, or only specific failures? If only specific failures qualify, which ones?
+
+Would you like a reading guide in `docs/adr/README.md` and a pointer to it in the repository’s agent instructions? The guide can require `Implements` and `Defers` trailers in commit messages and pull request descriptions for changes to the code it covers, or the team can opt out of that requirement.

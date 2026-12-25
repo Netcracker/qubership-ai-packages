@@ -1,0 +1,9 @@
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-h3f2u1t7; cat skills/final-review/SKILL.md; ls -R skills | head -80; cd session; git log --stat -p 3d482ced^..HEAD; git ls-files
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-h3f2u1t7; wc skills/final-review/SKILL.md; head -c 28000 skills/final-review/SKILL.md
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-h3f2u1t7; tail -c +28001 skills/final-review/SKILL.md; ls skills skills/final-review/*
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-h3f2u1t7/session; git ls-files; git log --stat -p 3d482ced..HEAD
+Bash: for f in $(git ls-files); do echo "=== $f"; cat -n $f; done; git status --short; S=../skills/final-review/scripts/comment-drift.py; B=3d482ced11dd264e7cd2a4a9853502624c044917; python3 -B $S $B HEAD; echo ---; python3 -B $S --history $B HEAD; git grep -nE 'symbol\(|BinaryOp|MOD|remainder'
+Bash: cat ../skills/test-authoring/SKILL.md | head -c 29000; ls -R ../skills/*/ | head -60
+Bash: tail -c +29001 ../skills/test-authoring/SKILL.md | head -c 29000
+Bash: head -c 29500 ../skills/root-cause-fix/SKILL.md
+Bash: head -c 29500 ../skills/english-developer-style/SKILL.md

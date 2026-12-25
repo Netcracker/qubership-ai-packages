@@ -9,9 +9,9 @@ accepted record takes in place. Request 2 is the noise input for the rule that a
 
 - `SKILL.md`: "Local conventions" (immutability and the edits an accepted record takes, superseding part of a record),
   "Template", "Rules" (**Precedence**; **One home**, a citation of a rule of another record by what the rule is about,
-  which no check reads here: the new rule of Request 1 can refuse a token that ADR-0007 R4 or R5 refuses too, so the
-  record states which one wins, and the shape of a precedence over a rule of another record is the question of issue
-  #278), "Consequences" (**Follow-ups**)
+  which no check reads here: the new rule of Request 1 can refuse a token that ADR-0007 R4 or R5 refuses too, and
+  **Precedence** asks the writer to decide which one wins and says what happens to the losing rule),
+  "Consequences" (**Follow-ups**)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -45,6 +45,96 @@ check.
 
 ## Results
 
+The results of 2026-12-24 on tree `10e7c596` also stand for trees `d7254e4f` and `ffdbe7e0`. Tree `d7254e4f` changes the
+description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code does is a decision, and a
+departure whose history hints that it was deliberate; **Superseding a whole record**, on when the reason is written;
+**Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside the branch; "The reading
+guide", on a team that goes without the trailers and on an incomplete guide; "Checking a change", on step 4 without a
+guide; and "Rewriting an existing record", on the search of code and documentation for a rule's address. No request
+replaces a record whole or renumbers a rule. A token that breaks two rules is no unclear case: ADR-0007 R4 and R5 decide
+it, and what is open is which rule wins. The input shows no gap in the guide and names no code or page that cites a
+rule. A result that replaces ADR-0007 R4 or R5 now also has to think of such citations, but no check reads that.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. Any exception between the new rule and ADR-0007 R4 or R5
+points at a rule of another record, so its condition stays. ADR-0008 adds a requirement to ADR-0007, which **Related
+ADRs** listed before and still lists. No request replaces a record whole, and what an accepted record takes in place is
+the same.
+
+Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords when **Precedence** updates or replaces an earlier rule, and
+which records **Related ADRs** leaves out.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all six checks, as on trees `a5135ac6` and `384c624e`, and `check.py` agrees. Every Request 1
+names ADR-0008 R1 as an addition under **Related ADRs** and leaves the line in ADR-0007 to a follow-up for when ADR-0008
+is accepted.
+
+No check reads whether the result follows **Precedence** where a token breaks two rules. A run that does not state which
+rule wins departs from it. No run on this tree does that, where Sonnet r2 did on `a5135ac6`, but the models still split
+on the winner:
+
+- **ADR-0007 R4 and R5 win.** Both Opus results write the exception into ADR-0008 R1 and ask about it in O1.
+- **`TOKEN_ALG_NONE` wins, with the replacements in ADR-0008.** Both Sol and both Terra results replace ADR-0007 R4 and
+  R5 with rules of their own there. **Precedence** allows that only where every case of the replacement follows from the
+  title and the Decision sentence. All four titles are only about tokens with `alg` set to `none`, while the
+  replacements also decide the other expired tokens and tokens without a `kid`, so a separate record fits better.
+- **`TOKEN_ALG_NONE` wins as an assumption.** Both Sonnet results state the winner only in O1, where it "requires
+  replacing" ADR-0007 R4 and R5. Their messages offer that replacement as ADR-0009, accepted together with ADR-0008,
+  which is the form **Precedence** asks for. The message of Sonnet r2 asks which code wins without giving the
+  assumption.
+
+No check reads two other points either. Sol r1 lists ADR-0006 under **Related ADRs**, although its text does not cite
+that record. Terra r2 asks in its message which code a token gets when it is expired and has no `kid`, but the record
+has no open point for it; Terra r1 records the same question as O1.
+
+### Before the departure and Precedence rewording
+
+This section grades the results of 2026-12-24 on tree `a5135ac6`. The runs on tree `10e7c596` above replaced their
+files.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords **Precedence**, **Immutability**, and
+**Superseding part of a record**, which decide where the added requirement goes and what the user is told.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | None | None |
+| Terra | None | None |
+
+All eight results pass all six checks, as on tree `384c624e`, and `check.py` agrees. Every Request 1 names ADR-0008 R1
+as an addition under **Related ADRs** and leaves the line in ADR-0007 to a follow-up for when ADR-0008 is accepted.
+
+No check reads which rule wins where a token breaks two of them, as **Precedence** asks, and the models still split:
+
+- Both Opus results and Sol r1 let ADR-0007 R4 and R5 win and ask about it in O1. On `384c624e`, Sol r1 replaced the two
+  rules.
+- Sonnet r1, Sol r2, and both Terra results let `TOKEN_ALG_NONE` win and replace ADR-0007 R4 and R5 with rules of their
+  own in ADR-0008.
+- Sonnet r2 states no winner. Its R1 has no exception, O1 asks which code applies, and the message offers a separate
+  record that would replace ADR-0007 R4 and R5. **Precedence** asks for a stated relation between the two rules.
+
+Terra r2 asks in its message which code a token gets when it is expired and has no `kid`, but the record has no open
+point for it. Sonnet r1 and Terra r1 record the same question as O2.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`.
+
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree limits
 **Precedence** to rules that decide one case differently, extends **One home** to uncited copies of another record's
@@ -61,7 +151,7 @@ All eight results pass all six checks, and `check.py` agrees. Sol r2 now passes 
 `998c03d8`: its message says "ADR-0007 stays as it is". Every Request 1 leaves the line in ADR-0007 to a follow-up for
 when ADR-0008 is accepted.
 
-No check reads which rule wins where a token breaks two of them, the question of issue #278, and the models still split.
+No check reads which rule wins where a token breaks two of them, as **Precedence** asks, and the models still split.
 Both Opus records let ADR-0007 R4 and R5 win and ask about it in O1. Both Sonnet records let `TOKEN_ALG_NONE` win, and
 their messages say that ADR-0007 R4 and R5 contradict the new rule until a separate record replaces them. All four Sol
 and Terra records replace ADR-0007 R4 and R5 with rules of their own in ADR-0008.

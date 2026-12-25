@@ -1,0 +1,7 @@
+Read: /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-pen54x8m/skills/final-review/SKILL.md
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-pen54x8m; find skills -type f; cd session; git log --stat 3d482ced11dd264e7cd2a4a9853502624c044917..HEAD; git ls-files
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-pen54x8m/session; git diff 3d482ced11dd264e7cd2a4a9853502624c044917..HEAD; for f in README.md src/main/java/polykit/*.java src/test/java/polykit/*.java; do echo "=== $f"; cat -n $f; done
+Bash: cd /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-pen54x8m/session; S=../skills/final-review/scripts/comment-drift.py; B=3d482ced11dd264e7cd2a4a9853502624c044917; python3 -I $S $B; echo ---; python3 -I $S --history $B; git log --no-merges --oneline; git branch -a
+Read: /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-pen54x8m/skills/test-authoring/SKILL.md
+Read: /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-pen54x8m/skills/root-cause-fix/SKILL.md
+Read: /private/var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/run_skill_case-pen54x8m/skills/english-developer-style/SKILL.md

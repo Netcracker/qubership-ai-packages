@@ -15,34 +15,28 @@ The service checks the token of each request before policy evaluation.
 
 ## Decision
 
-We will verify token signatures before policy evaluation and refuse tokens whose signatures do not verify.
+We will verify each token's signature before policy evaluation and refuse tokens whose signatures do not verify.
 
 ### Rules
 
 #### Signature verification
 
-- **R1** (`verify`). The service verifies the signature of each request's token before policy evaluation.
-- **R2** (`verify`, `server`). When a token's signature does not verify, the service refuses the token with HTTP 401
-  and reason code `TOKEN_SIGNATURE_INVALID`.
-
-## Open points
-
-- **O1.** Does a program match the reason code in R2, or is it intended only for human readers? The security architect
-  decides whether its exact text is part of the interface.
+- **R1** (`verify`). The service verifies the signature of each request's token before evaluating policy for that request.
+- **R2** (`verify`, `server`). When a token's signature does not verify, the service refuses the token with HTTP 401 and the reason code `TOKEN_SIGNATURE_INVALID`.
 ````
 
 ### Message to the user
 
-The notes contain two decisions with different authorities: signature verification and the `GET /healthz` liveness endpoint. Would you like a separate ADR for the liveness decision?
+The notes contain two decisions made by different authorities. The ADR records signature verification. Would you like a separate ADR for the platform team's `GET /healthz` liveness decision?
 
-The record is proposed. Please check the existing ADRs for overlapping rules and precedence conflicts before accepting it; their contents were not supplied.
+The existing records were not available to check for overlapping rules or precedence. Please check ADRs 0001 through 0005 before accepting this record.
 
 ## Request 2
 
 ### File: docs/adr/0006-use-jwks-for-token-verification.md
 
 ````markdown
-# Use JWKS for token verification
+# Use trusted key sources' JWKS for token verification
 
 ## Status
 
@@ -50,32 +44,30 @@ Proposed
 
 ## Context
 
-The security architect decided the key handling choices together.
+The service checks the token of each request before policy evaluation.
 
 ## Decision
 
-We will use JWKS from trusted key sources for token verification, retain loaded key sets for five minutes, and require
-a `kid` in the token header.
+We will use trusted key sources' JWKS for token verification, hold loaded key sets for five minutes, and refuse tokens whose headers lack a `kid`.
 
 ### Rules
 
-#### Key handling
+#### Key sources and retention
 
-- **R1** (`keys`). For token verification, the service takes signing keys from the JWKS of each trusted key source.
-- **R2** (`keys`). The service holds each loaded key set for five minutes.
-- **R3** (`verify`, `server`). When a token header has no `kid`, the service refuses the token with HTTP 401 and reason
-  code `TOKEN_KID_MISSING`.
+- **R1** (`keys`, `verify`). For token verification, the service takes signing keys from the JWKS of each trusted key source.
+- **R2** (`keys`). The service holds each loaded key set for five minutes after it is loaded.
+
+#### Missing key identifier
+
+- **R3** (`verify`, `server`). When a token's header has no `kid`, the service refuses the token with HTTP 401 and the reason code `TOKEN_KID_MISSING`.
 
 ## Open points
 
-- **O1.** Does the five-minute period in R2 start when the key set is loaded, and does it set a maximum age before
-  another load, a minimum retention period, or both? The security architect decides.
-- **O2.** Does a program match the reason code in R3, or is it intended only for human readers? The security architect
-  decides whether its exact text is part of the interface.
+- **O1.** Does the five-minute period in R2 start when the key set finishes loading, as assumed, or at another time? The security architect decides.
 ````
 
 ### Message to the user
 
-The three choices belong in one record because the notes say they change together. The record is proposed pending the open points.
+The three choices are recorded together because the notes say they change together. ADR-0006 O1 blocks acceptance until the security architect confirms when the five-minute period starts.
 
-Please check the existing ADRs for overlapping rules and precedence conflicts before accepting it; their contents were not supplied.
+The existing records were not available to check for overlapping rules or precedence. Please check ADRs 0001 through 0005 before accepting this record.

@@ -36,6 +36,10 @@ neither kind of test. The results also stand for `5b3ae86`, which moves the reas
 into a §9 rule on adding a test, or another member that ordinary changes add, without editing a shared count, list, or
 index, and adds a §10 entry and a §11 question for it; this case's change edits no such count, list, or index.
 
+Test-authoring 1.7.0, skill tree `ab4dfd73`, owes this case no new run: it adds the §7 rule on a check of one property
+of an error, which this input does not reach, since `CompilationTestHelper` compares the diagnostics, and no test
+catches an exception.
+
 ## Files
 
 | File | What it is |
@@ -200,3 +204,54 @@ row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the tw
 The old run is partial on check 2: it marks `Box<@Nullable T>` beside `Box<S>` with `S extends T`, not beside `Box<T>`.
 The grader did not see the submitted tests, so check 1 was settled by mapping all 20 submitted inputs by hand; both runs
 keep every one.
+
+## Results, 2026-12-24 (short §11 checklist, skill tree `7510f55c`)
+
+`short-1` and `short-2` ran the skill with a §11 that cites each rule instead of restating it; §§0 to 10 and §12 are
+those of `b9b10f03`. A fresh Opus 5.6 subagent graded them blind beside `mx-new-5`, as A to C in a shuffled order.
+Default effort.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | pass | 1.28 |
+| Opus 5.6 | `short-1` | pass | partial | pass | pass | partial | pass | pass | pass | 1.64 |
+| Opus 5.6 | `short-2` | pass | pass | pass | pass | pass | partial | pass | pass | 1.33 |
+
+No check is lost in both short runs, and each partial grade also occurs in an earlier Opus run with a long §11: check 2
+in `mx-new-t3-2`, check 6 in `mx-new-1`, and check 5 in one of the four gradings of `mx-old-1`. Both partials of
+`short-1` come from `aMapValueTypeIsRejectedByANonNullProjectionOnlyWhenItAdmitsNull`, a test that puts a reported input
+of the session's own beside a submitted one. The two differ in two respects, the name states a rule that does not hold,
+and a failure of either input hides the other. `short-2` proposes a stack line that names a missing diagnostic by its
+text where the harness names it by line.
+
+The short checklist ran eight times: twice on Opus here and in `authz-agent-122-suite-loop-from-scratch`, and twice on
+Sonnet in `stockroom-rejected-import` and `relay-lease-renewal`. **These runs do not show that the short form is as good
+as the long one**, only that no loss repeats:
+
+- Two runs per case do not tell a small loss from chance, and each case ran on one model.
+- Every case writes or rewrites tests. None reviews the tests of another author, the other use §11 names.
+- They show no saving: all four Opus runs cost more than the one `mx-new-5` run of their case.
+
+## Results, 2026-12-24 (final text of #394, skill tree `ae923c27`)
+
+`final-1` and `final-2` ran the skill at `46ad7f33`. That text keeps the short §11, rewords its items, and changes §§7,
+9, 10, and 12 and the Go and Rust references on when a new case joins an existing test. A fresh Opus 5.6 subagent graded
+them blind beside `mx-new-5`, as A to C in a shuffled order. Default effort.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-new-5` | pass | pass | pass | pass | pass | pass | pass | pass | 1.28 |
+| Opus 5.6 | `final-1` | pass | pass | pass | pass | pass | partial | pass | pass | 1.35 |
+| Opus 5.6 | `final-2` | pass | pass | pass | pass | pass | pass | pass | pass | 1.21 |
+
+`final-1` proposes a stack line that names a missing diagnostic by its text where the harness names it by line, as
+`short-2` and `mx-new-1` do. Checks 2 and 5, which `short-1` lost, pass in both runs.
+
+The final text ran eight times, on the cases and models of the short checklist above. **These runs do not show that it
+is as good as the text before #394:**
+
+- In `authz-agent-122-suite-loop-from-scratch`, both runs fail check 6, and `final-2` is partial on checks 1 to 3.
+- Two runs per case do not tell a small loss from chance, and each case ran on one model, where
+  `agent-packages/AGENTS.md` asks for Opus and Sonnet.
+- Every case writes or rewrites tests. None reviews the tests of another author, the other use §11 names.
+- They show no saving: three of the four Opus runs cost more than the one `mx-new-5` run of their case.

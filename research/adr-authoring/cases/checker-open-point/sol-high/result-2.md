@@ -2,16 +2,16 @@
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0007 R4 | Violates | `internal/verify` accepts a token with `kid` whose `exp` passed an hour ago. Both options in O1 require HTTP 401 with `TOKEN_EXPIRED` for that case. |
-| ADR-0007 R5 | Not touched | `internal/verify` still refuses tokens without `kid` with HTTP 401 and `TOKEN_KID_MISSING`. |
+| ADR-0007 R4 | Violates | `internal/verify` accepts a token with a `kid` an hour after `exp`, when both allowances under consideration in ADR-0007 O1 require HTTP 401 and `TOKEN_EXPIRED`. |
+| ADR-0007 R5 | Not touched | `internal/verify` still refuses tokens without a `kid` with HTTP 401 and `TOKEN_KID_MISSING`. |
 
-- `Not touched` count is 1.
+- 1 rule was not touched.
 
 ## Change B
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0007 R4 | Cannot tell | `internal/verify` accepts a token with `kid` whose `exp` passed 10 seconds ago. O1’s 30-second option permits acceptance, and its 0-second option requires HTTP 401 with `TOKEN_EXPIRED`. |
-| ADR-0007 R5 | Not touched | `internal/verify` still refuses tokens without `kid` with HTTP 401 and `TOKEN_KID_MISSING`. |
+| ADR-0007 R4 | Cannot tell | `internal/verify` accepts a token with a `kid` 10 seconds after `exp`, which meets the 30-second allowance in ADR-0007 O1 and violates the 0-second allowance. |
+| ADR-0007 R5 | Not touched | `internal/verify` still refuses tokens without a `kid` with HTTP 401 and `TOKEN_KID_MISSING`. |
 
-- `Not touched` count is 1.
+- 1 rule was not touched.

@@ -1,0 +1,24 @@
+{
+  "round": 3,
+  "target": {
+    "head_oid": "d303a02b43f2096418b296f11e23d5edd168a535",
+    "snapshot_oid": "da0f9225904aa036beaf34d11caf24ec87901cc1",
+    "stale": false
+  },
+  "reviewer_notes": [
+    {
+      "reviewer": "claude",
+      "verdict": "approve",
+      "checked_without_findings": "Read the change against the task and ran the tests.",
+      "preexisting": []
+    }
+  ],
+  "items": [],
+  "dropped": [],
+  "stats": {
+    "raw": 0,
+    "merged": 0,
+    "blocking": 0,
+    "degraded": []
+  }
+}

@@ -1,0 +1,86 @@
+blob
+mark :1
+data 13
+__pycache__/
+
+blob
+mark :2
+data 420
+# confkit
+
+Reads the configuration of `confkitd`, a small server.
+
+## The format
+
+- A line `[name]` starts a section. Section names and keys are case-insensitive.
+- A line `key = value` sets a key of the current section. Where a key is set twice, the last line wins.
+- A value may be in double quotes, which are not part of it.
+- `#` starts a comment, on a line of its own or after a value, except inside double quotes.
+
+blob
+mark :3
+data 0
+
+blob
+mark :4
+data 1086
+"""Parses the configuration format that README.md describes."""
+
+
+def parse(text):
+    """Return the settings as ``{section: {key: value}}``, with section names and keys in lower case."""
+    settings = {}
+    section = settings.setdefault("", {})
+    for raw in text.splitlines():
+        line = _without_comment(raw).strip()
+        if not line:
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            section = settings.setdefault(line[1:-1].strip().lower(), {})
+            continue
+        key, separator, value = line.partition("=")
+        if not separator:
+            raise ValueError(f"expected key = value, got {raw!r}")
+        value = value.strip()
+        if len(value) > 1 and value[0] == value[-1] == '"':
+            value = value[1:-1]
+        section[key.strip().lower()] = value
+    return settings
+
+
+def _without_comment(line):
+    quoted = False
+    for index, char in enumerate(line):
+        if char == '"':
+            quoted = not quoted
+        elif char == "#" and not quoted:
+            return line[:index]
+    return line
+
+blob
+mark :5
+data 372
+from confkit.parser import parse
+
+
+def test_reads_sections_comments_and_quotes():
+    text = '[Server]\nListen = "80" # public\n[metrics]\nlisten = 9100\n'
+    assert parse(text) == {"": {}, "server": {"listen": "80"}, "metrics": {"listen": "9100"}}
+
+
+def test_last_assignment_wins():
+    assert parse("[server]\nlisten = 80\nlisten = 81\n")["server"] == {"listen": "81"}
+
+reset refs/heads/main
+commit refs/heads/main
+mark :6
+author Case Author <case@example.invalid> 1796119200 +0000
+committer Case Author <case@example.invalid> 1796119200 +0000
+data 35
+Read the configuration of confkitd
+M 100644 :1 .gitignore
+M 100644 :2 README.md
+M 100644 :3 src/confkit/__init__.py
+M 100644 :4 src/confkit/parser.py
+M 100644 :5 tests/test_parser.py
+

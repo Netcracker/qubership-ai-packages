@@ -1,0 +1,9 @@
+{
+  "base_oid": "d303a02b43f2096418b296f11e23d5edd168a535",
+  "head_oid": "d303a02b43f2096418b296f11e23d5edd168a535",
+  "snapshot_oid": "1f751fd98dd21f23273308087904ac0e0ac2f07f",
+  "snapshot_ref": "refs/cross-review/irbh1b_0/r2",
+  "snapshot_tree": "93a5a6066065145295c3fe07efd9687986785724",
+  "dirty_digest": "sha256:66259335c00a6d656818e769b096f798",
+  "captured_at": "2026-12-24T11:35:43+0300"
+}

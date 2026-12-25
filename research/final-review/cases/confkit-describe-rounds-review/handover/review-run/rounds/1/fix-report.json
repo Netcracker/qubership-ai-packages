@@ -1,0 +1,20 @@
+{
+  "round": 1,
+  "merged_digest": "sha256:8cc4ed91dc83e68de7e31298963b977092129ebc5139f6436958df7aaa9f0861",
+  "decisions": [
+    {
+      "id": "F-001",
+      "kind": "fixed",
+      "fix_shape": "removes_cause",
+      "rationale": "_line returns `added ...` for Kind.ADDED.",
+      "evidence": "src/confkit/describe.py: _line returns `added ...` for Kind.ADDED; test_added_key_and_order."
+    },
+    {
+      "id": "F-002",
+      "kind": "fixed",
+      "fix_shape": "removes_cause",
+      "rationale": "main opens both files as UTF-8.",
+      "evidence": "src/confkit/describe.py: main opens both files as UTF-8; test_main_reads_utf_8_and_returns_1."
+    }
+  ]
+}

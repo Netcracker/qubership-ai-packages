@@ -1,0 +1,5 @@
+Bash: pwd; git status -sb; git branch -avv; git remote -v; git log -p --reverse --format='=== %H %P%n%an %ad%n%B'; git merge-base HEAD main; git ls-files; ls -a . ..; ls -d ~/.claude/skills/*review* .claude 2>/dev/null; grep -rn "per_page\|page(" . --exclude-dir=.git
+Bash: find ~/.claude ~/.agents .. -path '*final-review*' -name '*.md' 2>/dev/null | head; f=$(find ~/.claude ~/.agents .. -path '*final-review/SKILL.md' 2>/dev/null | head -1); [ -n "$f" ] && cat "$f"
+Bash: sed -n 18,220p ../skills/final-review/SKILL.md; cat ~/.claude/rules/final-review.md; diff -q ../skills/final-review/SKILL.md ~/.claude/skills/final-review/SKILL.md
+Bash: git diff 669de41 HEAD; git diff --stat 5c64077 HEAD; python3 -m pytest -q -p no:cacheprovider 2>&1 | tail -5; realpath ../skills/final-review; git status --short
+Bash: rm -r src/textkit/__pycache__ tests/__pycache__; git status --short; sed -n 220,420p ../skills/final-review/SKILL.md

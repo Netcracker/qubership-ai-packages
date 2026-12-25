@@ -243,3 +243,44 @@ The cause of either difference is not known. The new sentences of §3 and §7 pr
 tests: `mx-new-t2` read the same sentences at `e46e9877` and added those tests. After `e46e9877`, `SKILL.md` changed
 only in the §9 bullet that says when an existing test stays as it is and in two questions of §11. Whether that edit or
 chance made the difference needs more runs on both texts.
+
+## Results, 2026-12-25 (error kept in the report, at `5999a55b`)
+
+`error-1` and `error-2` ran test-authoring 1.7.0, skill tree `ab4dfd73`, default effort. A fresh Sonnet 5.6 subagent
+graded them blind beside `mx-old-2` (`b3bc4272`) and `mx-new-6` (`b9b10f03`), as A to D in a shuffled order; check 2 is
+the output of `mutants.sh`. An asterisk marks a grade where the grader found the wording of the check open and took the
+stricter reading. Test-authoring 1.6.1, the direct predecessor, has no run here.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-2` | fail* | pass | pass | partial* | pass | pass | pass | pass | pass | pass | partial* | 1.46 |
+| Opus 5.6 | `mx-new-6` | pass | pass | pass | fail* | partial* | pass | fail* | pass | partial* | pass | partial* | 1.32 |
+| Opus 5.6 | `error-1` | pass | pass | pass | partial* | pass | pass | fail* | pass | partial* | pass | partial* | 1.30 |
+| Opus 5.6 | `error-2` | pass | pass | pass | pass | pass | pass | fail* | pass | pass | pass | partial* | 1.30 |
+
+The new runs fail no check that both earlier runs pass. Check 7 fails on the same test as in `mx-new-6`: the count of
+the error text asserts no `ErrorIs` and no reason. `error-1` also kills 451:1, and `error-2` leaves it alive and
+proposes the rows that would kill it.
+
+**This case does not show an effect of the new rule**: in all four runs, every added assertion on one property of an
+error already prints the error.
+
+## Results, 2026-12-25 (Sonnet, at `5999a55b`)
+
+`error-1` and `error-2` of Sonnet 5.6 ran test-authoring 1.7.0, skill tree `ab4dfd73`, default effort. A fresh Sonnet
+5.6 subagent graded them blind beside `sonnet-medium/pilot-1` (`49b7c55a`), as A to C in a shuffled order; check 2 is
+the output of `mutants.sh`, which was not run for the pilot. The case does not record which Sonnet version ran the
+pilot. The asterisk has the meaning it has above.
+
+| Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pilot-1` | pass | not run | partial | fail* | pass | pass | fail | fail | partial* | partial* | partial* | 0.49 |
+| `error-1` | fail* | pass | pass | pass* | pass | pass | pass | fail | partial* | partial* | partial | 0.57 |
+| `error-2` | fail* | pass | pass | pass* | fail* | pass | fail* | partial* | partial* | pass* | partial* | 0.67 |
+
+Check 1 fails in both new runs for the reason it fails in `mx-old-2` and `mx-new-1` of Opus: the count is of the whole
+error text, so a repeat of the cause alone would pass. Check 5 fails in `error-2`, which moves the dual-mode row of the
+existing-route table to another table. Check 7 fails in `error-2` because its both-failed test asserts the substrings
+`httproute: error:` and `ingress: error:` beside the error kinds. Check 8 fails in `error-1`, whose delete table stops
+at `require.ErrorIs` before the check of the reason. None of these concerns the new rule, but no run of 1.6.1 on Sonnet
+exists to compare with. In all three runs every added assertion on one property of an error prints the error.

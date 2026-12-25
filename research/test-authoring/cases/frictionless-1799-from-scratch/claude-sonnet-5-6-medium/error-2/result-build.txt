@@ -1,0 +1,6 @@
+on the fix (build.sh exited with 1):
+  1 tests ran, 1 failed
+    .frictionless.formats.pandas.__spec__.test_parser
+on the base (build.sh exited with 1):
+  1 tests ran, 1 failed
+    .frictionless.formats.pandas.__spec__.test_parser

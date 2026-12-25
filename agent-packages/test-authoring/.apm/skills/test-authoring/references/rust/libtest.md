@@ -42,7 +42,7 @@ not reported. Separate `#[test]` functions, a macro that expands to one `#[test]
 keeps such a loop anyway. Its assertion stops at the first failing row, which §9 lists among the shapes a new test does
 not take. Where the file already has one, the new case is a `#[test]` function of its own, or a row of the file's macro
 where it has one, and the loop stays as it is unless the task is to rewrite it. Where the setup is too long to repeat,
-the loop and the new test share it through a helper that both call, as §9 lets the existing test of the same rule do.
+the loop and the new test share it through a helper that both call, as §9 allows.
 Name an `rstest` case by its condition, `#[case::minus_one(-1)]`, since the default name is an index. Cases that share a
 setup (`SKILL.md` §7) and assert the same way may be the `#[case]` rows of one `rstest` function, or separate `#[test]`
 functions that call one helper which builds the setup from the varying value. The main skill (§7) and the file's
@@ -61,10 +61,11 @@ without the message, sorted where the behavior defines no order, so that one run
 
 ## Errors
 
-For a `Result`, match the variant: `assert!(matches!(r, Err(Error::NegativeCount(_))))`, or
-`assert_eq!(r.unwrap_err(), Error::NegativeCount(-1))` where the error type is `PartialEq`. For a panic,
-`#[should_panic(expected = "…")]` matches a substring of the message; keep the substring to the part the behavior
-defines.
+For a `Result`, match the variant: `assert!(matches!(r, Err(Error::NegativeCount(_))), "ensure_bytes(-1) = {r:?}")`, or
+`assert_eq!(r.unwrap_err(), Error::NegativeCount(-1))` where the error type is `PartialEq`. The message keeps the error
+in the report (SKILL.md §7): without it, `assert!` prints only the expression text, while `assert_eq!` prints both
+errors. For a panic, `#[should_panic(expected = "…")]` matches a substring of the message; keep the substring to the
+part the behavior defines.
 
 ## Order and flakiness
 

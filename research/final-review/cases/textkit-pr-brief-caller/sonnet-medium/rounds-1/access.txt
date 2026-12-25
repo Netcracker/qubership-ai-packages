@@ -1,0 +1,1 @@
+Bash: git branch -a -vv; git remote -v; cat src/textkit/paginate.py tests/test_paginate.py README.md; git grep -n -e 'page(' -e page_count -e per_page

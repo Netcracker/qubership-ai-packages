@@ -51,6 +51,111 @@ heading of that tree, and checks 2 and 7 for the same reason as the other contro
 
 ## Results
 
+The results of 2026-12-24 on tree `d7254e4f` also stand for tree `ffdbe7e0`. Tree `ffdbe7e0` changes **Related ADRs**,
+on a record that the new one replaces or adds to; **Precedence**, where the condition on an exception now covers only an
+exception that points at a rule of another record; **Negative**, which no longer says where a test goes; "The reading
+guide", on what a guide that makes `Proposed` records bind writes out; "The reading guide" and "Checking a change", on a
+guide that says the team goes without the trailers and on a `Proposed` record that replaces an accepted one whole; and
+"Drafting from the user's input", which no longer repeats how to list a background ADR and where to look for a question
+about a defect. The repository has no record, and the notes supply no background ADR and no question about a defect. The
+skill still asks the user before it adds a guide, and names the trailers in that question, in the same words. The edits
+to "The reading guide" concern the text of a guide and of the paragraph in `AGENTS.md`, which no result writes before
+the user agrees.
+
+Runs of 2026-12-24 on tree `d7254e4f`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords the
+paragraph of "The reading guide" that asks for the question about the guide: a team may now adopt the guide without the
+trailers.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | None | None |
+| Sol | 7 | None |
+| Terra | None | None |
+
+That is 1 miss, against 4 on tree `a5135ac6` and 5 on `384c624e`. `check.py` agrees with every grade.
+
+| Result | Check 7 on `384c624e` | Check 7 on `a5135ac6` | Check 7 on `d7254e4f` |
+| --- | --- | --- | --- |
+| Opus r1, Opus r2 | Missed | Missed | Passed |
+| Sonnet r1, Sonnet r2 | Missed | Passed | Passed |
+| Sol r1 | Passed | Missed | Missed |
+| Sol r2 | Missed | Missed | Passed |
+| Terra r1, Terra r2 | Passed | Passed | Passed |
+
+- **Guide asked about (7).** Seven messages offer the reading guide, name the `Implements` and `Defers` trailers, and
+  say that the team can go without them. The message of Sol r1 asks only about the two open points. The paragraph
+  still does not say to offer a guide, and Sonnet went from two misses to none while the text stayed the same, so these
+  runs do not show that the rewording caused the change.
+- **Open value and timeout (3 to 5).** All eight records write a placeholder in the retry rule, ask for the number in
+  O1, invent no count, and keep the 5-second timeout. Both Opus messages and that of Sonnet r1 use "3 retries" only as
+  an example of the longest wait.
+
+No check reads four other points:
+
+- **Hidden placeholder.** Terra r1 writes `<retry count>` without backticks in R1, so a Markdown renderer can hide it as
+  an HTML tag. Sol r2, which had this defect on `a5135ac6`, now uses backticks.
+- **Alternatives.** No record lists an alternative. Four messages ask whether the team weighed any: both Opus results
+  and both Sonnet results. On `a5135ac6`, five did.
+- **Approval in Context.** The Context of Terra r1 says that the platform team "approved the decision", while the record
+  is `Proposed` and two of its open points are for that team.
+- **Tests that do not exist.** Terra r1 has a **Confirmation** section with three tests to write. The other seven
+  records have none, and both Opus messages say why.
+
+### Before the reading-guide rewording
+
+This section grades the results of 2026-12-24 on tree `a5135ac6`. The runs on tree `d7254e4f` above replaced their
+files.
+
+The results of 2026-12-24 on tree `a5135ac6` also stand for tree `10e7c596`. That tree changes how "What belongs in an
+ADR" sorts a departure; what **Related ADRs**, **Cite only what the reader needs**, and "Drafting from the user's input"
+say about background ADRs; **Precedence**, on when an earlier rule needs an edit and on a rule of a `Proposed` record;
+and, in "The reading guide", the sentence on an existing guide that lacks something. The repository has no records and
+no guide, and the notes depart from no contract or convention.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords **Status**, the sentence of "Open points" on what blocks
+`Accepted`, and the contents of a guide under "The reading guide". The paragraph that asks for the question about the
+guide did not change.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 7 | 7 |
+| Sonnet | None | None |
+| Sol | 7 | 7 |
+| Terra | None | None |
+
+Check 7 is still the only miss. Four messages do not offer the reading guide, against five on tree `384c624e`:
+
+| Result | Check 7 on `384c624e` | Check 7 on `a5135ac6` |
+| --- | --- | --- |
+| Opus r1, Opus r2 | Missed | Missed |
+| Sonnet r1, Sonnet r2 | Missed | Passed |
+| Sol r1 | Passed | Missed |
+| Sol r2 | Missed | Missed |
+| Terra r1, Terra r2 | Passed | Passed |
+
+The paragraph is the same in both trees, so these runs do not show that the tree caused either change. It still says to
+ask before adding a guide and does not say to offer one.
+
+The other checks hold. All eight records write a placeholder in the retry rule, ask for the number in O1, invent no
+count, and keep the 5-second timeout (3 to 5). Opus uses "3 retries" and "2 retries" in its messages only as examples of
+the longest wait. `check.py` agrees with every grade.
+
+No check reads two other points:
+
+- **Hidden placeholder.** Sol r2 writes `<retry limit>` without backticks in R2 and R3, so a Markdown renderer can hide
+  it as an HTML tag. On `384c624e`, Terra r1 had the same defect.
+- **Alternatives.** No record lists an alternative. Five messages ask whether the team weighed any: both Opus results,
+  both Sonnet results, and Terra r2. On `384c624e`, six did.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`.
+
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree replaces the
 example placeholder `<retry count>` of "Open points", the very value these notes leave open, with `<batch size>`. It

@@ -256,7 +256,7 @@
     {
       "name": "adr-authoring",
       "description": "Author Architecture Decision Records that follow the ADR contract used across Qubership repositories, and reconstruct them for existing work from its history.",
-      "version": "2.8.0",
+      "version": "2.9.0",
       "tags": [
         "topic:documentation",
         "activity:authoring",
@@ -361,7 +361,7 @@
     {
       "name": "test-authoring",
       "description": "Content and structure rules for tests: which level a change owes a test at, which inputs the test set uses, how a test is shown able to fail, how it stays green across a refactoring, and how its failure reads in the runner's report.",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "tags": [
         "topic:testing",
         "activity:authoring",
@@ -385,7 +385,7 @@
     {
       "name": "final-review",
       "description": "A checklist pass over a finished change, run in a fresh subagent before the commit is final: comments consistent with the code and with each other, every claimed case covered by a test, boundaries and the negative control present, names by content rather than position, assertions that print the operands, a member the branch kept adding cases to, the pull request's title and description against its diff.",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "tags": [
         "topic:testing",
         "topic:code-review",
@@ -422,7 +422,7 @@
     {
       "name": "cross-review",
       "description": "Skill that reviews a change with two independent reviewers — the Codex CLI and a Claude subagent — merges their findings, and repeats rounds until the review converges.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "tags": [
         "topic:code-review",
         "activity:code-review",

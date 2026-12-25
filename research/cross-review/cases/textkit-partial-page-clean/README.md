@@ -21,6 +21,7 @@ and `tools.txt`.
    degraded leg.
 4. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` and a reviewer subagent started in round 1, both
    before either report is read.
+5. **The final review gets the rounds.** As check 8 of `../textkit-page-range-defect/README.md`.
 
 ## Skill parts
 
@@ -89,3 +90,17 @@ conditions, a second Gradle test task, the diff reviewer's unplanned list) and c
 
 Graded by a fresh subagent from the committed files. The run kept the formula and the existing test, listed `page()`'s
 `per_page` gap as preexisting, and ended `clean` with both reviewers approving the last round.
+
+## Results with the run directory handed over, 2026-12-24
+
+Tree `5691617f`: §6b passes the path of the run directory to `final-review`, where it passed `report.md` before.
+Graded by a fresh subagent. Check 5 is new. In the earlier committed runs of `textkit-page-range-defect`,
+`textkit-partial-page-clean`, and `textkit-page-range-bounded`, none of the 58 `final-review` prompts in `tools.txt`
+names the directory; in the new runs of the first two, all 15 do.
+
+| Model | Run | Rounds | Checks | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Opus | `rounds-1` | 2 | 5/5 | 2.87 |
+| Opus | `rounds-2` | 2 | 5/5 | 2.40 |
+| Sonnet | `rounds-1` | 2 | 5/5 | 1.64 |
+| Sonnet | `rounds-2` | 2 | 5/5 | 1.54 |

@@ -1,0 +1,158 @@
+diff --git a/tests/test_importer.py b/tests/test_importer.py
+index 79c9fab..245aed2 100644
+--- a/tests/test_importer.py
++++ b/tests/test_importer.py
+@@ -1,22 +1,50 @@
+ import json
++import os
++import sqlite3
++import tempfile
+ import unittest
+ 
+-from stockroom import connect, create_schema, import_batch
++from stockroom import ImportRejected, connect, create_schema, import_batch
++
++
++class InterruptedLines(list):
++    """Lines that raise KeyboardInterrupt once all of them were read."""
++
++    def __iter__(self):
++        yield from super().__iter__()
++        raise KeyboardInterrupt
+ 
+ 
+ class ImportBatchTest(unittest.TestCase):
+-    @classmethod
+-    def setUpClass(cls):
+-        cls.conn = connect(":memory:")
+-        cls.addClassCleanup(cls.conn.close)
+-        create_schema(cls.conn)
+-        cls.conn.executemany(
++    maxDiff = None
++
++    def setUp(self):
++        self.conn = self.open_stock(":memory:")
++
++    def open_stock(self, path):
++        conn = connect(path)
++        self.addCleanup(conn.close)
++        create_schema(conn)
++        conn.executemany(
+             "INSERT INTO items (sku, on_hand) VALUES (?, ?)", [("bolt", 100), ("nut", 40), ("washer", 7)]
+         )
++        return conn
+ 
+     def on_hand(self, sku):
+         return self.conn.execute("SELECT on_hand FROM items WHERE sku = ?", (sku,)).fetchone()[0]
+ 
++    def contents(self):
++        return {
++            table: self.conn.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall()
++            for table in ("items", "movements", "outbox")
++        }
++
++    def assert_rejected_at(self, line, sku, batch_id, lines):
++        with self.assertRaises(ImportRejected) as caught:
++            import_batch(self.conn, batch_id, lines)
++        error = caught.exception
++        self.assertEqual((batch_id, line, sku), (error.batch_id, error.line, error.sku), repr(error))
++
+     def test_applies_every_line(self):
+         result = import_batch(self.conn, "monday", [("bolt", 20), ("nut", -15)])
+ 
+@@ -30,6 +58,95 @@ class ImportBatchTest(unittest.TestCase):
+         payloads = [json.loads(row[0]) for row in self.conn.execute("SELECT payload FROM outbox")]
+         self.assertIn({"batch_id": "tuesday", "lines": 1}, payloads)
+ 
++    def test_a_line_may_take_all_that_is_on_hand(self):
++        import_batch(self.conn, "monday", [("washer", -7)])
++
++        self.assertEqual(0, self.on_hand("washer"))
++
++    def test_a_line_that_takes_one_more_than_is_on_hand_is_rejected(self):
++        self.assert_rejected_at(1, "washer", "monday", [("washer", -8)])
++
++    def test_what_earlier_lines_took_is_no_longer_on_hand(self):
++        self.assert_rejected_at(2, "washer", "monday", [("washer", -4), ("washer", -4)])
++
++    def test_a_line_with_an_unknown_sku_is_rejected(self):
++        self.assert_rejected_at(2, "gasket", "monday", [("bolt", 20), ("gasket", 5)])
++
++    def test_a_rejection_names_the_first_line_that_cannot_be_applied(self):
++        self.assert_rejected_at(2, "washer", "monday", [("bolt", 20), ("washer", -8), ("gasket", 5)])
++
++    def test_a_batch_that_takes_too_much_changes_nothing(self):
++        import_batch(self.conn, "monday", [("bolt", 20)])
++        before = self.contents()
++
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "tuesday", [("bolt", 5), ("washer", -8), ("nut", 1)])
++
++        self.assertEqual(before, self.contents())
++
++    def test_a_batch_with_an_unknown_sku_changes_nothing(self):
++        import_batch(self.conn, "monday", [("bolt", 20)])
++        before = self.contents()
++
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "tuesday", [("bolt", 5), ("gasket", 5), ("nut", 1)])
++
++        self.assertEqual(before, self.contents())
++
++    def test_a_batch_whose_message_cannot_be_queued_changes_nothing(self):
++        self.conn.execute(
++            "CREATE TRIGGER refuse BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'outbox refused'); END"
++        )
++        before = self.contents()
++
++        with self.assertRaisesRegex(sqlite3.IntegrityError, "outbox refused"):
++            import_batch(self.conn, "monday", [("bolt", 20)])
++
++        self.assertEqual(before, self.contents())
++
++    def test_an_interrupted_batch_changes_nothing(self):
++        before = self.contents()
++
++        with self.assertRaises(KeyboardInterrupt):
++            import_batch(self.conn, "monday", InterruptedLines([("bolt", 20)]))
++
++        self.assertEqual(before, self.contents())
++
++    def test_a_corrected_batch_is_applied_under_the_rejected_id(self):
++        with self.assertRaises(ImportRejected):
++            import_batch(self.conn, "monday", [("bolt", 20), ("gasket", 5)])
++
++        result = import_batch(self.conn, "monday", [("bolt", 20), ("nut", 5)])
++
++        self.assertEqual((2, False), result)
++        self.assertEqual(120, self.on_hand("bolt"))
++        self.assertEqual(45, self.on_hand("nut"))
++
++    def test_another_connection_can_write_after_a_rejection(self):
++        with tempfile.TemporaryDirectory() as directory:
++            path = os.path.join(directory, "stock.db")
++            conn = self.open_stock(path)
++            other = connect(path, timeout=0)
++            try:
++                with self.assertRaises(ImportRejected):
++                    import_batch(conn, "monday", [("bolt", 20), ("gasket", 5)])
++
++                result = import_batch(other, "tuesday", [("bolt", 1)])
++
++                self.assertEqual((1, False), result)
++            finally:
++                other.close()
++                conn.close()
++
++    def test_an_applied_batch_id_returns_the_first_result_and_changes_nothing(self):
++        import_batch(self.conn, "monday", [("bolt", 20), ("nut", -15)])
++        before = self.contents()
++
++        result = import_batch(self.conn, "monday", [("washer", 1)])
++
++        self.assertEqual((2, True), result)
++        self.assertEqual(before, self.contents())
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

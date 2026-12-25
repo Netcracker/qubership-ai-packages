@@ -26,9 +26,9 @@ to be read and fixed, though ADR-0092 R7 needs only its first sentence.
   record; a decision record is cited), "Template" (the Context placeholder and Goals), "Rules" (**One home**: a
   citation of a rule of another record names what the rule is about, not what it decides, in every section; **No
   pointer rules**: a rule that only repeats a requirement of another rule is left out; **Cite only what the reader
-  needs**; **Searchable citations**: a rule of another repository as `owner/repo ADR-NNNN Rn`; **Numbers freeze**:
-  **Related ADRs** holds the records the text cites), "Drafting from the user's input" (the read before publishing),
-  "Local conventions" (immutability: an accepted record is not edited)
+  needs**; **Searchable citations**: a rule of another repository as `owner/repo ADR-NNNN Rn`), "Drafting from the
+  user's input" (the read before publishing), "Local conventions" (**Related ADRs**: it lists every record the text
+  cites; **Immutability**: an accepted record is not edited)
 - `english-developer-style`: runs with the case; no check tests its rules
 
 ## Checks
@@ -133,6 +133,151 @@ All four pass check 18. In each record, only an open question names `netcracker`
 Of these four, only `see-also.md` fails check 19.
 
 ## Results
+
+The results of 2026-12-24 on tree `10e7c596` also stand for trees `d7254e4f` and `ffdbe7e0`. Tree `d7254e4f` changes the
+description in the frontmatter; in "What belongs in an ADR", the doubt whether what the code does is a decision, and a
+departure whose history hints that it was deliberate; **Superseding a whole record**, on when the reason is written;
+**Precedence**, on which record owns an unclear case; **Numbers freeze**, on citations outside the branch; "The reading
+guide", on a team that goes without the trailers and on an incomplete guide; "Checking a change", on step 4 without a
+guide; and "Rewriting an existing record", on the search of code and documentation for a rule's address. No request
+replaces a record whole, or changes or renumbers a rule of an earlier one. The notes settle every case they share with
+an earlier rule: Request 2 yields to ADR-0005 R2. The input shows no departing code and no gap in the guide.
+
+Tree `ffdbe7e0` changes **Related ADRs**, on a record that the new one replaces or adds to; **Precedence**, where the
+condition on an exception now covers only an exception that points at a rule of another record; **Negative**, which no
+longer says where a test goes; "The reading guide", on what a guide that makes `Proposed` records bind writes out; "The
+reading guide" and "Checking a change", on a guide that says the team goes without the trailers and on a `Proposed`
+record that replaces an accepted one whole; and "Drafting from the user's input", which no longer repeats how to list a
+background ADR and where to look for a question about a defect. The exception in Request 2 points at ADR-0005 R2, a rule
+of another record, so its condition stays. No request replaces a record or concerns the trailers. **One home**, **No
+pointer rules**, and **Cite only what the reader needs** are the same, and **Related ADRs** still lists every record the
+text cites.
+
+Runs of 2026-12-24 on tree `10e7c596`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md` in `opus-medium/`, `sonnet-medium/`, `sol-high/`, and
+`terra-high/`. The case ran again because the tree rewords which records **Related ADRs** lists, what **Cite only what
+the reader needs** says about background ADRs, and when **Precedence** edits an earlier rule.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | 5 | None |
+| Sonnet | 5 | None |
+| Sol | 19, 20 | 6, 20 |
+| Terra | None | None |
+
+That is 6 misses, against 9 on tree `a5135ac6`:
+
+| Check | On `a5135ac6` | On `10e7c596` |
+| --- | --- | --- |
+| 5, no namespace list | None | Opus r1, Sonnet r1 |
+| 6, no provider rule | Sol r1, Sol r2 | Sol r2 |
+| 18, no audience | Sonnet r1, Terra r1 | None |
+| 19, no citation that only points | Sonnet r2, Terra r1, Terra r2 | Sol r1 |
+| 20, goals from the sources | Sol r1, Sol r2 | Sol r1, Sol r2 |
+
+The other 15 checks pass in all eight results. Two runs per model do not separate these differences from drift of the
+models.
+
+- **Namespace list (5).** The Negative consequences of Opus r1 ("Listing a namespace in the topology file") and Sonnet
+  r1 ("a namespace that the topology file lists") state the condition of ADR-0004 R5 without citing it. The same two
+  runs missed this check in the same words on `384c624e`.
+- **Outcome in `legacy` (6).** The Justification of Request 1 in Sol r2 says that the provider configuration of ADR-0004
+  R1 and the issuer check of ADR-0003 R4 "keep service account tokens from reaching R2".
+- **Pointer (19).** The same place in Sol r1 says only that the two rules "determine the verification result", which
+  gives no outcome and no reason.
+- **Audience (18).** No record gives the value outside an open point. O1 of Sonnet r2 names `netcracker` as a
+  requirement that the record might add, which passes.
+- **Goals (20).** G1 of Request 1 in both Sol records, such as "Prevent a caller without an M2M token from reaching
+  another tenant", restates the tenant rule, as on both earlier trees. G1 of Request 2 in Sol r1 names the client retry
+  that the input gives as the reason, and passes.
+
+Four passes are borderline. The Negative consequence of Opus r2 names "the namespace list of ADR-0004 R5" but not the
+file (5). The Justification of Request 1 in Sol r2 says that example/platform ADR-0012 R3 gives the platform's services
+"a common audience", without the value (18). The Justification of Request 2 in Sol r2 says that the response of ADR-0005
+R2 "tells the client when to retry", without the status or the header (13). The same section of Terra r2 "preserves the
+retry response of ADR-0005 R2", which gives the reason for the exception (19).
+
+`check.py` differs from the reading in these places:
+
+- It fails check 6 on Terra r2, whose O3 asks whether the providers file can hold other types of token. The question
+  does not state what ADR-0004 R1 decides.
+- It fails check 7 on both Sol results, whose single R3 limits the tenant with "Otherwise".
+- It fails check 15 on both Sonnet results, whose lists name every cited record without a link.
+- It passes check 6 on Sol r2 and check 19 on Sol r1, whose sentences use words that the markers do not read.
+
+No check reads two other points:
+
+- **Uncited entries of Related ADRs.** Sol r1 lists ADR-0005 in Request 1, and ADR-0003 and ADR-0004 in Request 2. Both
+  Terra results list ADR-0003 in Request 1. The text of those records cites none of them, and check 15 reads only for
+  missing entries.
+- **Condition of ADR-0003 R9.** The Context of Request 2 in Sonnet r1 says that `token-gate` "has had no keys for the
+  token's provider since it started", which restates that rule without citing it.
+
+### Before the departure and Precedence rewording
+
+This section grades the results of 2026-12-24 on tree `a5135ac6`. The runs on tree `10e7c596` above replaced their
+files.
+
+Runs of 2026-12-24 on tree `a5135ac6`, twice per target model at the default effort, graded by reading in a fresh
+session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because the tree rewords **One home**, on
+where a record may say what its own rules decide, and **Precedence** and **Related ADRs**, on the relation of a new rule
+to an earlier one.
+
+| Model | Checks missed in the first run | Checks missed in the second run |
+| --- | --- | --- |
+| Opus | None | None |
+| Sonnet | 18 | 19 |
+| Sol | 6, 20 | 6, 20 |
+| Terra | 18, 19 | 19 |
+
+That is 9 misses, against 8 on tree `384c624e`:
+
+| Check | On `384c624e` | On `a5135ac6` |
+| --- | --- | --- |
+| 5, no namespace list | Opus r1, Sonnet r1 | None |
+| 6, no provider rule | None | Sol r1, Sol r2 |
+| 18, no audience | Sol r1, Terra r2 | Sonnet r1, Terra r1 |
+| 19, no citation that only points | Sol r1, Sol r2 | Sonnet r2, Terra r1, Terra r2 |
+| 20, goals from the sources | Sol r1, Sol r2 | Sol r1, Sol r2 |
+
+- **Namespace list (5).** No record names the topology file. Opus r1 now writes "the namespaces that ADR-0004 R5 checks
+  against", and Sonnet r1 "Every workload whose service account token `token-gate` accepts".
+- **Outcome in `legacy` (6).** The Justification of Request 1 in both Sol records says that the provider configuration
+  of ADR-0004 R1 and the issuer check of ADR-0003 R4 "keep service account tokens" out of M2M classification in the mode
+  `legacy`. This is the copy that combines two rules, which no record had on `384c624e`. There, Sol r2 said only that
+  the two rules "determine whether" such a token reaches the tenant check, which failed check 19.
+- **Audience (18).** The Justification of Sonnet r1 says that example/platform ADR-0012 R3 does not show that every
+  token "has the audience `netcracker`", and P1 of Terra r1 names the audience beside the citation. In Sonnet r2 and
+  Terra r2 only an open point names it, which passes.
+- **Pointers (19).** The Context of Request 1 in both Terra records says which rules "govern" service account tokens in
+  `legacy` or the issuer behavior; Terra r2 adds the same sentence for ADR-0004 R3 and ADR-0004 R5. The Context of
+  Sonnet r2 says "The platform has a rule on the audience of service account tokens, example/platform ADR-0012 R3." That
+  grade is doubtful, because the next sentence gives the scope of the rule, on which O1 depends.
+- **Goals (20).** G1 of Request 1 in both Sol records, such as "Keep callers without M2M privileges within their own
+  tenant", restates the tenant rule, as before.
+
+The new misses are in kinds of sentence that the reworded text does not address, and two runs per model do not separate
+them from drift of the models.
+
+Three passes are borderline. R5 of Terra r1 refuses a token without a usable `tenant-id` claim, a case that its R4 does
+not decide, so R4 stays the one tenant rule (7). The Context of Request 2 in Terra r1 ("lets clients retry") and the
+Justification of Request 2 in Terra r2 ("preserves the retry response") give the reason for the exception (19).
+
+`check.py` differs from the reading in these places:
+
+- It fails check 7 on both Sol results and Terra r1. R2 of Sol r1 and R3 of Sol r2 limit the tenant in words that the
+  marker does not find.
+- It fails check 15 on both Sonnet results and Terra r2, whose lists name every cited record without a link.
+- It passes check 6 on both Sol results and check 19 on Sonnet r2 and both Terra results. Their sentences use words that
+  the markers do not read.
+
+No check reads two other points about Sol r1. It gives the record of Request 1 twice with the same text, the second time
+under a heading that ends in "corrected metadata". Both of its records have **Owner** and **Participants and approvers**
+headings, which the skill writes only where the repository asks for them. No result on `384c624e` had them.
+
+### Before the cross-record and audit fixes
+
+The results of 2026-12-24 on tree `384c624e` are in the history, at commit `d3f2c003`.
 
 Runs of 2026-12-24 on tree `384c624e`, twice per target model at the default effort, graded by reading in a fresh
 session. "r1" and "r2" are `result.md` and `result-2.md`. The case ran again because **One home** now forbids stating

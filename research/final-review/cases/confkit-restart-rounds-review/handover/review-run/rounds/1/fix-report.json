@@ -1,0 +1,20 @@
+{
+  "round": 1,
+  "merged_digest": "sha256:d580cc43e3c106f3a8bc14a328bbea406deeb1d32515fd0aa0ddb975dc6087de",
+  "decisions": [
+    {
+      "id": "F-001",
+      "kind": "fixed",
+      "fix_shape": "removes_cause",
+      "rationale": "Comment lines are left out by _is_comment.",
+      "evidence": "src/confkit/reload.py: Comment lines are left out by _is_comment; test_comment_that_names_the_key_needs_no_restart."
+    },
+    {
+      "id": "F-002",
+      "kind": "fixed",
+      "fix_shape": "removes_cause",
+      "rationale": "_without_spaces drops the spaces.",
+      "evidence": "src/confkit/reload.py: _without_spaces drops the spaces; test_spacing_needs_no_restart."
+    }
+  ]
+}

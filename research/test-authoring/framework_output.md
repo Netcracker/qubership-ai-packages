@@ -456,3 +456,66 @@ pytest 8.4.2                        FAILED test_a.py::T::test_rows - AssertionEr
 ```
 
 Without subtest support, pytest stops the method at the first failing block, and its report names no row.
+
+## Jest 30.5.0 on Node 26.10.0, a check on one property of an error (measured 2026-12-25)
+
+`mk()` returns `Object.assign(new Error('insert into orders: duplicate key'), { code: 'E_DUP' })`, `fn` throws it, and
+each check expects the code `E_TYPE`:
+
+```text
+expect(e.code).toBe('E_TYPE')                          Expected: "E_TYPE"\nReceived: "E_DUP"
+expect(e).toMatchObject({ code: 'E_TYPE' })            Object {\n-   "code": "E_TYPE",\n+   "code": "E_DUP",\n  }
+expect(e).toHaveProperty('code', 'E_TYPE')             Expected path: "code"\n\nExpected value: "E_TYPE"\nReceived value: "E_DUP"
+expect(fn).toThrow(expect.objectContaining({ code: 'E_TYPE' }))
+    Expected asymmetric matcher: ObjectContaining {"code": "E_TYPE"}\n\nReceived name:    "Error"\nReceived message: "insert into orders: duplicate key"   (then the code frame and the stack of the error)
+await expect(Promise.reject(mk())).rejects.toMatchObject({ code: 'E_TYPE' })    the same diff as toMatchObject
+await expect(Promise.reject(mk())).rejects.toThrow(expect.objectContaining({ code: 'E_TYPE' }))    the same report as toThrow
+```
+
+Of these six, only the two `toThrow` forms print the message of the error. Both pass when the code matches. The forms for
+an error that is not a thrown `Error`:
+
+```text
+expect({ code: 'E_DUP' }).toThrow(expect.objectContaining({ code: 'E_DUP' }))
+    Matcher error: received value must be a function\n\nReceived has type:  object\nReceived has value: {"code": "E_DUP"}
+await expect(Promise.reject({ code: 'E_DUP' })).rejects.toThrow(expect.objectContaining({ code: 'E_DUP' }))
+    Expected asymmetric matcher: ObjectContaining {"code": "E_DUP"}\n\nReceived function did not throw   (the code matches)
+expect({ status: 409, body: '{"error":"duplicate key"}' }).toHaveStatus(201)
+    status: expected 201, received 409\nbody: {"error":"duplicate key"}   (what the message() of the matcher returns)
+```
+
+`toHaveStatus` is a matcher added through `expect.extend`.
+
+## Python, a check on one property of an error (measured 2026-12-25)
+
+pytest 8.4.2 and `unittest` on Python 3.12.14. The act raises `E('insert into orders: duplicate key')` with
+`code = 'E_DUP'`, and the check expects `'E_TYPE'`:
+
+```text
+assert excinfo.value.code == 'E_TYPE'                         AssertionError: assert 'E_DUP' == 'E_TYPE'   (then a diff of the two codes)
+assert excinfo.value.code == 'E_TYPE', repr(excinfo.value)    AssertionError: E('insert into orders: duplicate key')   (then the same lines)
+assertEqual(cm.exception.code, 'E_TYPE')                      AssertionError: 'E_DUP' != 'E_TYPE'\n- E_DUP\n+ E_TYPE
+assertEqual(cm.exception.code, 'E_TYPE', repr(cm.exception))  AssertionError: 'E_DUP' != 'E_TYPE'\n- E_DUP\n+ E_TYPE\n : E('insert into orders: duplicate key')
+```
+
+## Rust 1.98.1, a check on the variant of an error (measured 2026-12-25)
+
+`r` is `Err(Error::Io("read header: connection reset"))`:
+
+```text
+assert!(matches!(r, Err(Error::NegativeCount(_))))                                assertion failed: matches!(r, Err(Error::NegativeCount(_)))
+assert!(matches!(r, Err(Error::NegativeCount(_))), "ensure_bytes(-1) = {r:?}")    ensure_bytes(-1) = Err(Io("read header: connection reset"))
+```
+
+## AssertJ 3.27.7, a check on one property of an error (measured 2026-12-25)
+
+`f` throws `E("insert into orders: duplicate key", "E_DUP")`, and each check expects the code `E_TYPE`. None of the
+errors below has a cause:
+
+```text
+assertThat(e.getCode()).isEqualTo("E_TYPE")                                    expected: "E_TYPE"\n but was: "E_DUP"
+assertThat(e.getCode()).as("%s", e).isEqualTo("E_TYPE")                        [M$E: insert into orders: duplicate key] \nexpected: "E_TYPE"\n but was: "E_DUP"
+assertThatThrownBy(M::f).extracting("code").isEqualTo("E_TYPE")                [Extracted: code] \nexpected: "E_TYPE"\n but was: "E_DUP"
+assertThatThrownBy(M::f).hasFieldOrPropertyWithValue("code", "E_TYPE")
+    Expecting\n  M$E: insert into orders: duplicate key\n\tat M.f(M.java:4)\n (more of the stack)\nto have a property or a field named "code" with value\n  "E_TYPE"\nbut value was:\n  "E_DUP"
+```

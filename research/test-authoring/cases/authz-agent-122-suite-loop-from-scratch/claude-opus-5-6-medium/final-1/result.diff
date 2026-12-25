@@ -1,0 +1,526 @@
+diff --git a/README.md b/README.md
+index 1cd1e1d..72693fe 100644
+--- a/README.md
++++ b/README.md
+@@ -114,6 +114,15 @@ opa test policies/
+ bash test/scripts/test-chart-render.sh
+ ```
+ 
++### Test-stand tooling
++
++No cluster is needed: `kubectl`, `helm test`, and `docker` are replaced with fakes.
++
++```sh
++bash test/scripts/test-make-targets.sh   # the suite and install targets of the Makefile
++bash test/scripts/test-chart-files.sh    # the merge of the parity realm's user files
++```
++
+ ### Integration test suite
+ 
+ Runs the Testify suite as a Job inside a kind cluster, against the Helm chart.
+diff --git a/.github/workflows/integration-tests.yaml b/.github/workflows/integration-tests.yaml
+index 47a6a70..4bc7932 100644
+--- a/.github/workflows/integration-tests.yaml
++++ b/.github/workflows/integration-tests.yaml
+@@ -3,7 +3,9 @@
+ #
+ # Everything the Build workflow (go-build.yaml) does not cover:
+ #   rego                 Rego policy tests with the OPA CLI
+-#   chart                helm lint plus the chart-render assertions
++#   chart                helm lint, the chart-render assertions, and the tests of
++#                        the Makefile targets and of the chart-files stage, which
++#                        need no cluster
+ #   integration-compile  go vet with -tags integration, so a broken integration
+ #                        test file fails here instead of after a cluster boot
+ #   kind-e2e             the Helm chart installed on a kind cluster and the
+@@ -86,6 +88,12 @@ jobs:
+       - name: Render assertions
+         run: bash test/scripts/test-chart-render.sh
+ 
++      - name: Chart-files stage
++        run: bash test/scripts/test-chart-files.sh
++
++      - name: Makefile targets
++        run: bash test/scripts/test-make-targets.sh
++
+   integration-compile:
+     name: Vet tagged suites
+     runs-on: ubuntu-latest
+diff --git a/test/scripts/test-chart-files.sh b/test/scripts/test-chart-files.sh
+new file mode 100755
+index 0000000..15522ab
+--- /dev/null
++++ b/test/scripts/test-chart-files.sh
+@@ -0,0 +1,97 @@
++#!/usr/bin/env bash
++
++# Copyright 2024-2026 Netcracker Technology Corporation
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++# Tests of how build/authz-agent-transfer/Dockerfile merges the user files into
++# the parity realm.
++#
++# The RUN instruction of the generate stage is run with the local shell and jq,
++# in a temporary directory that stands for the root of the image, so Docker is
++# not needed.
++set -euo pipefail
++
++ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++TRANSFER_DIR="${ROOT_DIR}/build/authz-agent-transfer"
++
++for cmd in find jq; do
++  if ! command -v "${cmd}" >/dev/null 2>&1; then
++    echo "error: required command not found: ${cmd}" >&2
++    exit 1
++  fi
++done
++
++WORK_DIR="$(mktemp -d)"
++trap 'rm -rf "${WORK_DIR}"' EXIT
++REAL_FIND="$(command -v find)"
++export REAL_FIND
++
++# The instruction ends at the first line without a continuation backslash.
++generate="$(awk '/^RUN / {sub(/^RUN /, ""); run = 1} run {print} run && !/\\$/ {exit}' "${TRANSFER_DIR}/Dockerfile")"
++if [[ "${generate}" != *"/out/realms/parity/parity-realm.json"* ]]; then
++  echo "error: no RUN instruction that writes parity-realm.json in ${TRANSFER_DIR}/Dockerfile" >&2
++  exit 1
++fi
++
++# find lists the files in reverse name order, as a file system may.
++mkdir "${WORK_DIR}/bin"
++cat >"${WORK_DIR}/bin/find" <<'FAKE'
++#!/usr/bin/env bash
++if [[ "$*" == *-print0* ]]; then
++  "${REAL_FIND}" "$@" | LC_ALL=C sort -rz
++else
++  "${REAL_FIND}" "$@" | LC_ALL=C sort -r
++fi
++FAKE
++chmod +x "${WORK_DIR}/bin/find"
++
++failures=0
++
++# Merges the user files given as <file name>=<username> pairs, one user each,
++# into a realm that declares the user "seed", and compares the usernames.
++expect_users() {
++  local label="$1" want="$2" image pair got log
++  shift 2
++  image="$(mktemp -d "${WORK_DIR}/image.XXXXXX")"
++  mkdir -p "${image}/root" "${image}/src/e2e" "${image}/src/parity" "${image}/src/users" "${image}/src/pip-stub"
++  cp "${TRANSFER_DIR}/profile.jq" "${image}/root/.jq"
++  echo '{}' | tee "${image}/src/e2e/a-realm.json" "${image}/src/parity/cloud-common-realm.json" \
++    "${image}/src/parity/parity-mt-b-realm.json" >"${image}/src/pip-stub/rules.yaml"
++  echo '{"users": [{"username": "seed"}]}' >"${image}/src/parity/parity-realm.json"
++  for pair in "$@"; do
++    printf '[{"username": "%s"}]\n' "${pair#*=}" >"${image}/src/users/${pair%%=*}"
++  done
++  log="$(cd "${image}/src" && HOME="${image}/root" PATH="${WORK_DIR}/bin:${PATH}" \
++    sh -c "${generate//\/out/${image}/out}" 2>&1)" || log="exit status $?: ${log}"
++  got="$(jq -r '[.users[].username] | join(",")' "${image}/out/realms/parity/parity-realm.json" 2>&1 || true)"
++  if [[ "${got}" == "${want}" ]]; then
++    echo "ok: ${label}"
++  else
++    echo "FAIL: ${label}: got users '${got}', want '${want}'; the build printed: ${log}" >&2
++    failures=$((failures + 1))
++  fi
++}
++
++expect_users "the parity realm lists the users in the order of the file names, whatever order find prints" \
++  "seed,parity-zoe,parity-amy" 10-first.json=parity-zoe 20-second.json=parity-amy
++expect_users "a user file with a space in its name is merged" \
++  "seed,parity-zoe" "tenant users.json=parity-zoe"
++expect_users "the parity realm keeps its own users when there are no user files" \
++  "seed"
++
++if [[ "${failures}" -gt 0 ]]; then
++  echo "${failures} chart-files check(s) failed" >&2
++  exit 1
++fi
++echo "All chart-files checks passed"
+diff --git a/test/scripts/test-make-targets.sh b/test/scripts/test-make-targets.sh
+new file mode 100755
+index 0000000..a69b78a
+--- /dev/null
++++ b/test/scripts/test-make-targets.sh
+@@ -0,0 +1,369 @@
++#!/usr/bin/env bash
++
++# Copyright 2024-2026 Netcracker Technology Corporation
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++# Tests of the Makefile targets that run a suite Job and install the charts.
++#
++# No cluster is needed: kubectl, helm test, and docker are fakes on PATH, and
++# sleep advances a simulated clock instead of waiting. The chart installs go
++# through the real `helm template`.
++set -euo pipefail
++
++ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++
++require_cmd() {
++  if ! command -v "$1" >/dev/null 2>&1; then
++    echo "error: required command not found: $1" >&2
++    exit 1
++  fi
++}
++
++require_cmd helm
++require_cmd make
++
++# Settings of the caller's shell would override the defaults under test.
++unset MAKEFLAGS MAKELEVEL KIND_CLUSTER E2E_NAMESPACE PARITY_NAMESPACE \
++  E2E_HELM_ARGS TEST_STAND_HELM_ARGS E2E_SUITE_TIMEOUT PARITY_SUITE_TIMEOUT
++
++WORK_DIR="$(mktemp -d)"
++trap 'rm -rf "${WORK_DIR}"' EXIT
++BIN_DIR="${WORK_DIR}/bin"
++mkdir "${BIN_DIR}"
++REAL_HELM="$(command -v helm)"
++REAL_SLEEP="$(command -v sleep)"
++REAL_DATE="$(command -v date)"
++export REAL_HELM REAL_SLEEP REAL_DATE BIN_DIR
++
++failures=0
++
++fail() {
++  echo "FAIL: $*" >&2
++  failures=$((failures + 1))
++}
++
++pass() {
++  echo "ok: $*"
++}
++
++# ── Fakes ────────────────────────────────────────────────────────────────
++#
++# STATE_DIR holds the clock, in seconds since the target started, and what the
++# fake helm recorded. The knobs JOB_AT, POD_AT, and LOG_AT are the times at
++# which the Job exists, its Pod exists, and its log can be read.
++
++# Sourced by the other fakes. Each wait on the fake helm is bounded, so a
++# target that never starts it fails the test instead of hanging it.
++cat >"${BIN_DIR}/clock.bash" <<'FAKE'
++# Sets now to the simulated time.
++read_clock() { read -r now <"${STATE_DIR}/clock" || now=0; }
++await() {
++  local i
++  for ((i = 0; i < 250; i++)); do
++    [[ -e "${STATE_DIR}/$1" ]] && return 0
++    "${REAL_SLEEP}" 0.02
++  done
++  return 1
++}
++advance() {
++  await helm.deadline || true
++  local deadline=999999
++  if [[ -e "${STATE_DIR}/helm.deadline" ]]; then
++    read -r deadline <"${STATE_DIR}/helm.deadline" || deadline=999999
++  fi
++  read_clock
++  now=$((now + $1))
++  echo "${now}" >"${STATE_DIR}/clock"
++  if ((now >= deadline)); then
++    await helm.done || true
++  fi
++}
++FAKE
++
++cat >"${BIN_DIR}/sleep" <<'FAKE'
++#!/usr/bin/env bash
++source "${BIN_DIR}/clock.bash"
++advance "${1%s}"
++FAKE
++
++cat >"${BIN_DIR}/date" <<'FAKE'
++#!/usr/bin/env bash
++source "${BIN_DIR}/clock.bash"
++if [[ "$*" == "+%s" ]]; then
++  read_clock
++  echo "$((1000000000 + now))"
++else
++  exec "${REAL_DATE}" "$@"
++fi
++FAKE
++
++# A kubectl older than 1.31. While a Job has no Pod, `kubectl logs job/<name>`
++# waits --pod-running-timeout for one, 20s by default; the other failures of
++# `kubectl logs` return at once.
++cat >"${BIN_DIR}/kubectl" <<'FAKE'
++#!/usr/bin/env bash
++source "${BIN_DIR}/clock.bash"
++read_clock
++context="" namespace="" pod_timeout=20 args=""
++while (($#)); do
++  case "$1" in
++    --context) context="$2"; shift ;;
++    -n) namespace="$2"; shift ;;
++    --pod-running-timeout=*) pod_timeout="${1#*=}"; pod_timeout="${pod_timeout%s}" ;;
++    --request-timeout=*) ;;
++    *) args="${args:+${args} }$1" ;;
++  esac
++  shift
++done
++if [[ "${context}" != kind-authz-e2e ]]; then
++  echo "error: context \"${context}\" does not exist" >&2
++  exit 1
++fi
++case "${args}" in
++  "delete job ${SUITE_JOB} --ignore-not-found --wait") ;;
++  "wait --for=create "*)
++    echo 'error: unrecognized condition: "create"' >&2
++    exit 1
++    ;;
++  "logs job/"* | "logs -f job/"*)
++    job="${args##*job/}"
++    if [[ "${namespace}/${job}" != "${SUITE_NAMESPACE}/${SUITE_JOB}" ]] || ((now < JOB_AT)); then
++      echo "error: error from server (NotFound): jobs.batch \"${job}\" not found in namespace \"${namespace}\"" >&2
++      exit 1
++    elif ((now < POD_AT)); then
++      advance "${pod_timeout}"
++      echo "error: timed out waiting for the condition" >&2
++      exit 1
++    elif ((now < LOG_AT)); then
++      echo "Error from server (BadRequest): container \"${job}\" in pod \"${job}-x7k2p\" is waiting to start: ErrImageNeverPull" >&2
++      exit 1
++    fi
++    echo "=== RUN ${job}"
++    if [[ "${args}" == "logs -f "* ]]; then touch "${STATE_DIR}/streamed"; fi
++    ;;
++  "get pods -l job-name=${SUITE_JOB}"*)
++    if [[ "${namespace}" == "${SUITE_NAMESPACE}" ]] && ((now >= POD_AT)); then
++      echo "NAME                  READY   STATUS              RESTARTS"
++      echo "${SUITE_JOB}-x7k2p   0/1     ErrImageNeverPull   0"
++    else
++      echo "No resources found in ${namespace} namespace." >&2
++    fi
++    ;;
++  *)
++    echo "fake kubectl: unexpected arguments: ${args}" >&2
++    exit 64
++    ;;
++esac
++FAKE
++
++# `helm test` ends when the log has been streamed, when its --timeout passes on
++# the simulated clock, or on a signal. `helm upgrade --install` renders the
++# chart with the arguments that `helm template` accepts.
++cat >"${BIN_DIR}/helm" <<'FAKE'
++#!/usr/bin/env bash
++source "${BIN_DIR}/clock.bash"
++timeout="" rest=()
++while (($#)); do
++  case "$1" in
++    --kube-context | -n) shift ;;
++    --timeout) timeout="$2"; shift ;;
++    --wait | --create-namespace) ;;
++    *) rest+=("$1") ;;
++  esac
++  shift
++done
++if [[ "${rest[0]} ${rest[1]}" == "upgrade --install" ]]; then
++  "${REAL_HELM}" template "${rest[@]:2}" >>"${STATE_DIR}/renders"
++  exit
++fi
++if [[ "${rest[*]}" != "test authz-test-stand" ]]; then
++  echo "fake helm: unexpected arguments: ${rest[*]}" >&2
++  exit 64
++fi
++finish() {
++  touch "${STATE_DIR}/helm.done"
++  exit "$1"
++}
++trap 'touch "${STATE_DIR}/helm.stopped"; finish 143' TERM INT
++if [[ -n "${HELM_ERROR}" ]]; then
++  echo "${HELM_ERROR}" >&2
++  echo 999999 >"${STATE_DIR}/helm.deadline"
++  finish 1
++fi
++echo "$((${timeout%m} * 60))" >"${STATE_DIR}/helm.deadline"
++# A clock that stands still means that the target only waits for helm. The
++# suite then ends without its log having been streamed, or helm times out if
++# the container never starts.
++last=0 still=0
++while [[ ! -e "${STATE_DIR}/streamed" ]] && ((still < 150)); do
++  read_clock
++  if ((now >= ${timeout%m} * 60)); then break; fi
++  if ((now == last)); then still=$((still + 1)); else still=0; fi
++  last="${now}"
++  "${REAL_SLEEP}" 0.02
++done
++if [[ ! -e "${STATE_DIR}/streamed" ]] && ((now >= ${timeout%m} * 60 || LOG_AT == NEVER)); then
++  echo "Error: timed out waiting for the condition" >&2
++  finish 1
++fi
++echo "Phase: ${SUITE_PHASE}"
++if [[ "${SUITE_PHASE}" == Succeeded ]]; then finish 0; else finish 1; fi
++FAKE
++
++# `docker build --target chart-files` writes the least the test-stand chart
++# needs to render.
++cat >"${BIN_DIR}/docker" <<'FAKE'
++#!/usr/bin/env bash
++args="$*"
++if [[ "${args}" != *"--output type=local,dest="* ]]; then
++  echo "fake docker: unexpected arguments: ${args}" >&2
++  exit 64
++fi
++dest="${args##*dest=}"
++dest="${dest%% *}"
++mkdir -p "${dest}/realms/e2e" "${dest}/realms/parity" "${dest}/pip-stub"
++echo '{}' | tee "${dest}/realms/e2e/realm.json" "${dest}/realms/parity/realm.json" \
++  >"${dest}/pip-stub/requestargs.responses.yaml"
++FAKE
++chmod +x "${BIN_DIR}"/*
++
++# Runs make with the fakes and sets output, status, and STATE_DIR. -s keeps
++# make from echoing the recipe, whose text contains the messages under test.
++run_make() {
++  STATE_DIR="$(mktemp -d "${WORK_DIR}/state.XXXXXX")"
++  export STATE_DIR
++  echo 0 >"${STATE_DIR}/clock"
++  status=0
++  output="$(cd "${ROOT_DIR}" && PATH="${BIN_DIR}:${PATH}" make -s "$@" 2>&1)" || status=$?
++}
++
++# Compares two values and, on a mismatch, prints the output of the target too.
++expect() {
++  local label="$1" got="$2" want="$3"
++  if [[ "${got}" == "${want}" ]]; then
++    pass "${label}"
++  else
++    fail "${label}:"$'\n'"  got:  ${got}"$'\n'"  want: ${want}"$'\n'"  output of make:"$'\n'"${output}"
++  fi
++}
++
++# ── e2e-suite and parity-suite ───────────────────────────────────────────
++
++export NEVER=999999
++
++suite_job() {
++  export SUITE_NAMESPACE="$1" SUITE_JOB="$2"
++  export JOB_AT=4 POD_AT=6 LOG_AT=10 SUITE_PHASE=Succeeded HELM_ERROR=""
++}
++outcome() { if ((status == 0)); then echo passed; else echo failed; fi; }
++helm_stopped() { if [[ -e "${STATE_DIR}/helm.stopped" ]]; then echo yes; else echo no; fi; }
++# The suite log and helm's verdict, in the order they were printed.
++log_and_verdict() { grep -E '^(=== RUN|Phase:)' <<<"${output}" | paste -sd, - || true; }
++printed() { if grep -qE -- "$1" <<<"${output}"; then echo yes; else echo no; fi; }
++# "about 3 minutes" for any duration that rounds to it, so that the poll
++# interval stays free to change.
++duration() {
++  local seconds
++  seconds="$(cat "${STATE_DIR}/clock")"
++  if ((seconds >= 150 && seconds < 210)); then echo "about 3 minutes"; else echo "${seconds}s"; fi
++}
++start_failure() {
++  echo "$(outcome) after $(duration), message=$(printed "^The ${SUITE_JOB} container did not start within 3 minutes:"), helm test stopped=$(helm_stopped)"
++}
++
++for row in "e2e-suite authz-e2e runtime-suite" "parity-suite authz-parity parity-suite"; do
++  read -r target namespace job <<<"${row}"
++
++  suite_job "${namespace}" "${job}"
++  run_make "${target}"
++  expect "${target} streams the log of a passing suite while it runs, with a kubectl that has no wait --for=create" \
++    "$(outcome): $(log_and_verdict)" "passed: === RUN ${job},Phase: Succeeded"
++
++  suite_job "${namespace}" "${job}"
++  LOG_AT="${NEVER}"
++  run_make "${target}"
++  expect "${target} stops helm test and lists the Pod when the container has not started in 3 minutes" \
++    "$(start_failure), Pod status=$(printed "^${job}-x7k2p .*ErrImageNeverPull")" \
++    "failed after about 3 minutes, message=yes, helm test stopped=yes, Pod status=yes"
++done
++
++suite_job authz-e2e runtime-suite
++SUITE_PHASE=Failed
++run_make e2e-suite
++expect "e2e-suite fails when the suite fails, with its log streamed" \
++  "$(outcome): $(log_and_verdict)" "failed: === RUN runtime-suite,Phase: Failed"
++
++suite_job authz-e2e runtime-suite
++LOG_AT=175
++run_make e2e-suite
++expect "e2e-suite streams the log of a container that starts just before the 3-minute limit" \
++  "$(outcome): $(log_and_verdict)" "passed: === RUN runtime-suite,Phase: Succeeded"
++
++suite_job authz-e2e runtime-suite
++POD_AT="${NEVER}" LOG_AT="${NEVER}"
++run_make e2e-suite
++expect "e2e-suite stops helm test after 3 minutes when the Job never gets a Pod" \
++  "$(start_failure)" "failed after about 3 minutes, message=yes, helm test stopped=yes"
++
++suite_job authz-e2e runtime-suite
++JOB_AT="${NEVER}" POD_AT="${NEVER}" LOG_AT="${NEVER}" HELM_ERROR="Error: release: not found"
++run_make e2e-suite
++expect "e2e-suite fails with helm's error when helm test creates no Job" \
++  "$(outcome), helm's error=$(printed '^Error: release: not found$')" "failed, helm's error=yes"
++
++suite_job authz-e2e runtime-suite
++LOG_AT="${NEVER}"
++run_make e2e-suite E2E_SUITE_TIMEOUT=1m
++expect "e2e-suite fails with helm's timeout when E2E_SUITE_TIMEOUT is shorter than the 3-minute limit" \
++  "$(outcome), helm's error=$(printed '^Error: timed out waiting for the condition$')" "failed, helm's error=yes"
++
++# ── E2E_HELM_ARGS and TEST_STAND_HELM_ARGS ───────────────────────────────
++#
++# Both the product charts and the test stand read TAG and IMAGE_PULL_POLICY.
++
++# The image and the pull policy of every container whose image this repository
++# builds. Keycloak has settings of its own.
++local_images() {
++  tr -d "'" <"${STATE_DIR}/renders" \
++    | awk '$1 == "image:" {image = $2} $1 == "imagePullPolicy:" && image ~ /^local\// {print image, $2}' \
++    | sort -u | paste -sd, -
++}
++expect_images() {
++  local label="$1" want="$2"
++  shift 2
++  rm -rf "${WORK_DIR}/authz-test-stand"
++  cp -R "${ROOT_DIR}/helm-templates/authz-test-stand" "${WORK_DIR}/authz-test-stand"
++  run_make "$@" TEST_STAND_CHART="${WORK_DIR}/authz-test-stand"
++  expect "${label}" "$(outcome): $(local_images)" "passed: ${want}"
++}
++overrides='--set TAG=x --set IMAGE_PULL_POLICY=Always'
++
++expect_images "E2E_HELM_ARGS sets the images of the product charts and not of the e2e test stand" \
++  "local/authz-agent:x Always,local/authz-policy-admin:x Always,local/authz-runtime-suite:ci Never,local/pip-stub:ci Never,local/tenant-manager:ci Never" \
++  e2e-harness e2e-install E2E_HELM_ARGS="${overrides}"
++expect_images "TEST_STAND_HELM_ARGS sets the images of the e2e test stand and not of the product charts" \
++  "local/authz-agent:ci IfNotPresent,local/authz-policy-admin:ci IfNotPresent,local/authz-runtime-suite:x Always,local/pip-stub:x Always,local/tenant-manager:x Always" \
++  e2e-harness e2e-install TEST_STAND_HELM_ARGS="${overrides}"
++expect_images "E2E_HELM_ARGS sets the images of the product charts and not of the parity test stand" \
++  "local/authz-agent:x Always,local/authz-parity-suite:ci Never,local/authz-policy-admin:x Always,local/pip-stub:ci Never" \
++  parity-harness parity-install E2E_HELM_ARGS="${overrides}"
++expect_images "TEST_STAND_HELM_ARGS sets the images of the parity test stand and not of the product charts" \
++  "local/authz-agent:ci IfNotPresent,local/authz-parity-suite:x Always,local/authz-policy-admin:ci IfNotPresent,local/pip-stub:x Always" \
++  parity-harness parity-install TEST_STAND_HELM_ARGS="${overrides}"
++
++if [[ "${failures}" -gt 0 ]]; then
++  echo "${failures} Makefile target check(s) failed" >&2
++  exit 1
++fi
++echo "All Makefile target checks passed"

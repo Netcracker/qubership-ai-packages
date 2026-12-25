@@ -33,7 +33,10 @@ of one result. Do not mix it with JUnit's `assertAll`: one grouping mechanism pe
 
 `assertThatThrownBy(() -> …).isInstanceOf(IllegalArgumentException.class)` asserts the type and continues with the
 exception's subject; `hasMessageContaining` pins wording, so use it only for the part the behavior defines, and prefer
-`hasCauseInstanceOf` or a code where one exists. `assertThatExceptionOfType(…).isThrownBy(…)` reads the same with the
-type first. `assertThatCode(() -> …).doesNotThrowAnyException()` alone is the shape §5 rejects where the contract
-defines a result; follow it with an assertion on that result. It stands alone only where completing is the contract
-(the repair of §5's row *Passes only because nothing threw*), and the test's name then says what no longer throws.
+`hasCauseInstanceOf` or a code where one exists. Check a code with `hasFieldOrPropertyWithValue("code", "E_TYPE")`,
+which prints the exception with its message and stack beside the two codes (SKILL.md §7).
+`extracting("code").isEqualTo(…)` and `assertThat(e.getCode()).isEqualTo(…)` print only the codes, so they need the
+exception in the description, `as("%s", e)`. `assertThatExceptionOfType(…).isThrownBy(…)` reads the same with the type
+first. `assertThatCode(() -> …).doesNotThrowAnyException()` alone is the shape §5 rejects where the contract defines a
+result; follow it with an assertion on that result. It stands alone only where completing is the contract (the repair of
+§5's row *Passes only because nothing threw*), and the test's name then says what no longer throws.

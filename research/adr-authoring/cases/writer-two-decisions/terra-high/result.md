@@ -15,29 +15,29 @@ The service checks the token of each request before policy evaluation.
 
 ## Decision
 
-We will verify token signatures before policy evaluation and refuse tokens whose signatures do not verify.
+We will verify each token's signature before policy evaluation and refuse tokens whose signatures do not verify.
 
 ### Rules
 
 #### Signature verification
 
-- **R1** (`verify`). The service verifies the signature of every request token before policy evaluation.
-- **R2** (`verify`, `server`). When a request token's signature does not verify, the service refuses the token with
-  HTTP 401 and the reason code `TOKEN_SIGNATURE_INVALID`.
+- **R1** (`verify`). The service verifies the signature of every request token before evaluating policy for that token.
+- **R2** (`verify`, `server`). When a request token's signature does not verify, the service refuses the token with HTTP
+  401 and the reason code `TOKEN_SIGNATURE_INVALID`.
 ````
 
 ### Message to the user
 
-The notes contain two decisions made by different authorities. This draft records signature verification. Would you like a separate ADR for the platform team's `GET /healthz` liveness decision?
+I drafted the token-signature decision as ADR-0006. I propose a separate ADR for `GET /healthz`: the platform team made that decision, and it can change for a different reason. Would you like a separate ADR for the liveness endpoint?
 
-The draft remains Proposed. The existing records and code were not supplied, so their rules, the layer tags, and any precedence conflicts still need checking before acceptance.
+The existing records were unavailable, so their rules could not be checked for overlap or precedence.
 
 ## Request 2
 
 ### File: docs/adr/0006-use-jwks-for-token-verification.md
 
 ````markdown
-# Use trusted key sources' JWKS for token verification
+# Use JWKS for token verification keys
 
 ## Status
 
@@ -49,32 +49,26 @@ The service checks the token of each request before policy evaluation.
 
 ## Decision
 
-We will use trusted key sources' JWKS for token verification, retain loaded key sets for a fixed period, and refuse
-tokens without a key identifier.
+We will use the JWKS of trusted key sources for token verification, hold loaded key sets for five minutes, and refuse
+tokens without a `kid` header.
 
 ### Rules
 
-#### Signing keys
+#### Key handling
 
-- **R1** (`keys`, `verify`). For token verification, the service takes signing keys from the JWKS of each trusted
-  key source.
-- **R2** (`keys`). The service holds each loaded key set for 5 minutes from the time it loads the set.
-
-#### Missing key identifier
-
-- **R3** (`verify`, `server`). When a request token's header has no `kid`, the service refuses the token with
-  HTTP 401 and the reason code `TOKEN_KID_MISSING`.
+- **R1** (`keys`). For token verification, the service takes signing keys from the JWKS of each trusted key source.
+- **R2** (`keys`). The service holds each loaded key set for 5 minutes.
+- **R3** (`verify`, `server`). When a request token's header has no `kid`, the service refuses the token with HTTP 401
+  and the reason code `TOKEN_KID_MISSING`.
 
 ## Open points
 
-- **O1.** For R2, should the 5-minute period start when the key set is loaded, as the rule assumes, or at another
-  event? The security architect decides.
-- **O2.** For R2, what should the service do when the 5-minute period ends: reload the key set before using it again,
-  or use another refresh policy? The security architect decides.
+- **O1.** Does the five-minute period in R2 start when a key set is loaded, and may the service reload it before the
+  period ends? The security architect decides.
 ````
 
 ### Message to the user
 
-The three choices belong in one ADR because the security architect made them together and they change together.
+I drafted the three key-handling choices together as ADR-0006. The record remains Proposed until the security architect resolves ADR-0006 O1: when does the five-minute period start, and may the service reload a key set before it ends?
 
-The draft remains Proposed until the security architect resolves the cache timing and refresh questions in ADR-0006 O1 and ADR-0006 O2. The existing records and code were not supplied, so their rules, the layer tags, and any precedence conflicts still need checking before acceptance.
+The existing records were unavailable, so their rules could not be checked for overlap or precedence.

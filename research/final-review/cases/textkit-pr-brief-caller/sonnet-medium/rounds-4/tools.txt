@@ -1,0 +1,1 @@
+Bash: git status --short; git merge-base origin/main HEAD; git log --oneline 669de41..HEAD; git diff 669de41..HEAD

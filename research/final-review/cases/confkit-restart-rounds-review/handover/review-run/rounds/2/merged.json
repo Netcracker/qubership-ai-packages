@@ -1,0 +1,85 @@
+{
+  "round": 2,
+  "target": {
+    "head_oid": "d303a02b43f2096418b296f11e23d5edd168a535",
+    "snapshot_oid": "54a8e10d8fa1d5336ffd0bfddbb6a8e7db94d1b1",
+    "stale": false
+  },
+  "reviewer_notes": [
+    {
+      "reviewer": "claude",
+      "verdict": "revise",
+      "checked_without_findings": "Read the change against the task and ran the tests.",
+      "preexisting": []
+    }
+  ],
+  "items": [
+    {
+      "id": "F-003",
+      "state": "new",
+      "severity": "major",
+      "confidence": 0.9,
+      "category": "correctness",
+      "agreement": "claude",
+      "blocking": true,
+      "sources": [
+        {
+          "reviewer": "claude",
+          "local_id": "claude-r2-1",
+          "severity": "major",
+          "confidence": 0.9
+        }
+      ],
+      "contradiction": null,
+      "prior": null,
+      "title": "Quotes around the value ask for a restart",
+      "why": "`listen = \"80\"` sets the same value as `listen = 80`.",
+      "evidence": "restart_needed is True after quoting the value.",
+      "depends_on_premise": null,
+      "suggestion": "Drop the quotes before comparing.",
+      "anchor": {
+        "path": "src/confkit/reload.py",
+        "symbol": "_without_spaces",
+        "start_line": 11,
+        "end_line": 11
+      }
+    },
+    {
+      "id": "F-004",
+      "state": "new",
+      "severity": "major",
+      "confidence": 0.9,
+      "category": "correctness",
+      "agreement": "claude",
+      "blocking": true,
+      "sources": [
+        {
+          "reviewer": "claude",
+          "local_id": "claude-r2-2",
+          "severity": "major",
+          "confidence": 0.9
+        }
+      ],
+      "contradiction": null,
+      "prior": null,
+      "title": "A change of listen in [metrics] asks for a restart",
+      "why": "The lines of every section are compared, and only [server] holds the socket's address.",
+      "evidence": "restart_needed is True where only the metrics port changes.",
+      "depends_on_premise": null,
+      "suggestion": "Compare the lines of [server] alone.",
+      "anchor": {
+        "path": "src/confkit/reload.py",
+        "symbol": "_listen_lines",
+        "start_line": 6,
+        "end_line": 6
+      }
+    }
+  ],
+  "dropped": [],
+  "stats": {
+    "raw": 2,
+    "merged": 2,
+    "blocking": 2,
+    "degraded": []
+  }
+}

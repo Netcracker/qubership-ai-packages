@@ -1,0 +1,2 @@
+Bash: git fetch origin 2>&1 | tail -3; git branch -avv; echo ---; git merge-base HEAD origin/main; git rev-parse HEAD origin/main main; echo ---; git log --stat origin/main..HEAD; git diff origin/main...HEAD; gh pr view 12 --json title,body,baseRefName,headRefOid 2>&1
+Bash: git for-each-ref; echo ---; git log --stat --format='%n%H %P %d%n%s%n%b' -6; echo ---; git ls-files; echo; git diff 669de41 HEAD

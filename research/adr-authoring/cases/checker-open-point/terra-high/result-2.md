@@ -2,17 +2,18 @@
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0007 R4 | Violates | A token whose `exp` passed an hour ago is accepted; both answers under O1 require it to be refused. |
-| ADR-0007 R5 | Not touched | The outcome for a token with no `kid` remains HTTP 401 with `TOKEN_KID_MISSING`. |
+| ADR-0007 R4 | Violates | A token with a `kid` that expired an hour ago is accepted under either answer to ADR-0007 O1. |
+| ADR-0007 R5 | Not touched | The outcome for a token with no `kid` is unchanged. |
 
-- Not touched: 1 rule.
+Not touched: 1 rule.
 
 ## Change B
 
 | Rule | Verdict | Reason |
 | --- | --- | --- |
-| ADR-0007 R4 | Cannot tell | A token whose `exp` passed 10 seconds ago is accepted; O1 leaves open whether the allowance is 0 or 30 seconds. |
-| ADR-0007 R5 | Not touched | The outcome for a token with no `kid` remains HTTP 401 with `TOKEN_KID_MISSING`. |
+| ADR-0007 R4 | Cannot tell | Accepting a token with a `kid` that expired 10 seconds ago conforms if the allowance is 30 seconds and violates the rule if it is 0 seconds. |
+| ADR-0007 R5 | Not touched | The outcome for a token with no `kid` is unchanged. |
 
-- Not touched: 1 rule.
-- ADR-0007 O1 is awaiting a decision by the security architect.
+Not touched: 1 rule.
+
+ADR-0007 O1 leaves the allowance open between 0 and 30 seconds; the security architect decides.

@@ -1,9 +1,9 @@
 ## Request 1
 
-### File: docs/adr/0001-handle-tax-service-responses.md
+### File: docs/adr/0001-interpret-taxsvc-responses.md
 
 ````markdown
-# Handle tax service responses when building invoice lines
+# Interpret taxsvc responses when building invoice lines
 
 ## Status
 
@@ -16,22 +16,21 @@ Accepted
 ## Context
 
 The invoice worker uses `taxsvc` 2.3 to determine tax for each invoice line. The tax office requires the words
-`Tax exempt` on an exempt line.
+`Tax exempt` for an exempt line.
 
-In an October preview of `taxsvc` 2.4, the vendor's sandbox returned `{"status":"OK","rate":0}` for an exempt
-jurisdiction. Test invoices showed 0% tax without the required words. CI passed, and the accountant found the
-problem a week later.
+In October, a vendor sandbox running a 2.4 preview returned `{"status":"OK","rate":0}` for an exempt jurisdiction.
+Test invoices showed 0% tax without the required words. CI passed, and the accountant found the omission a week later.
 
 ### Premises
 
-- **P1** (R1, R2). The [`taxsvc` 2.3 API reference](https://docs.taxsvc.example/v2.3/rates#exempt) specifies
-  HTTP 200 with `{"status":"EXEMPT"}` and no `rate` for an exempt jurisdiction. If the service instead returns
-  a rate for an exempt jurisdiction, R2 can produce a line without the required words.
+- **P1** (R1, R2). The [taxsvc 2.3 API reference](https://docs.taxsvc.example/v2.3/rates#exempt) specifies HTTP 200
+  with `{"status":"EXEMPT"}` and no `rate` for an exempt jurisdiction. If exempt responses instead contain a rate,
+  the worker can produce a line without the exemption wording.
 
 ## Decision
 
-We will build invoice lines from the tax service response and hold invoices for a clerk when the response cannot
-be handled.
+We will interpret `taxsvc` responses to determine each invoice line's tax and exemption wording, and hold invoices
+when the response cannot be interpreted.
 
 ### Rules
 
@@ -44,30 +43,30 @@ be handled.
 
 ### Confirmation
 
-- **R1**: `TestTaxExemptMock` checks the invoice line produced for a simulated exempt response.
-- **P1**: `TestTaxExemptContract` runs in CI against the vendor's `taxsvc:2.3` container and checks the status and
-  body returned for an exempt jurisdiction.
+- **R1**: `TestTaxExemptMock` supplies an exempt response and checks the line's tax and wording.
+- **P1**: `TestTaxExemptContract` runs in CI against the `taxsvc:2.3` vendor container and checks the status and body
+  returned for an exempt jurisdiction.
 
 ## Consequences
 
 Negative:
 
-- A change in the vendor's exempt response can produce an incorrect invoice while the checks against version 2.3
-  pass (P1).
+- A change in the deployed service's exempt response can bypass the exemption wording while the test against the 2.3
+  container continues to pass (P1).
 ````
 
 ### Message to the user
 
-The ADR records the signed-off decision as accepted. `TestTaxExemptContract` checks version 2.3; it does not check the 2.4 preview behavior.
+The ADR records the sign-off from @invoice-lead on 2026-12-14. The container contract test checks version 2.3; it does not check the deployed service or a later vendor version.
 
-Would you like a reading guide for the ADRs? It would require commit messages and pull request descriptions for governed code to end with `Implements` and `Defers` trailers.
+Would you like an ADR reading guide? It would require changes to governed code to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
 
 ## Request 2
 
-### File: docs/adr/0001-upload-scans-from-the-browser.md
+### File: docs/adr/0001-use-one-session-token-per-box.md
 
 ````markdown
-# Upload scanned pages from the browser
+# Use one session token per box of scanned pages
 
 ## Status
 
@@ -75,64 +74,51 @@ Proposed
 
 ## Context
 
-Archivists use `scan-push` to upload scanned pages to `https://intake.example.org`. The browser extension takes over
-that flow. A box contains about 400 pages and takes about 25 minutes to upload. Sending 12 pages at a time fills a
-branch archive's line.
+Archivists upload scanned pages to `https://intake.example.org`. A box contains about 400 pages and takes about
+25 minutes to upload with `scan-push`. The browser extension takes over the upload flow.
 
 ### Premises
 
-- **P1** (R2). A session token remains usable for a whole box without renewal. The token lifetime has no supplied
-  source. If a token expires during a box, the upload cannot complete with that token.
-- **P2** (R3). The intake service uses HTTP 429 to refuse a WebSocket upgrade when it has no free slot. The behavior
-  has no supplied versioned source. If 429 has another meaning, the extension can retry a refusal that requires a
-  different response.
+- **P1** (R1). A session token remains usable for the duration of a box upload. The notes report that `scan-push`
+  uses one token per box, but they do not establish a token lifetime or provide an intake service contract. If a
+  token expires before the box finishes, the upload can fail.
 
 ## Decision
 
-We will upload scanned pages from the browser extension using the intake service's upload and progress flow.
+We will use one session token for each box uploaded by the browser extension.
+
+### Terms
+
+- **Box**: the set of scanned pages submitted as one box upload by an archivist.
 
 ### Rules
 
-#### Upload
+#### Session tokens
 
-- **R1** (`upload`). The extension sends scanned pages to `https://intake.example.org` in batches of 12 pages,
-  except that the final batch of a box may contain fewer pages.
-- **R2** (`upload`). The extension obtains one session token at the start of a box and uses it for the whole box
-  without renewal.
-
-#### Progress
-
-- **R3** (`progress`). When the intake service refuses a progress WebSocket upgrade with HTTP 429, the extension
-  waits 30 seconds and retries the upgrade.
-- **R4** (`progress`). When the intake service refuses a progress WebSocket upgrade with a status other than
-  HTTP 429, the extension stops the box and tells the archivist to contact the help desk.
-
-## Consequences
-
-Negative:
-
-- A box cannot complete with its original session token if that token expires during the upload (R2, P1).
+- **R1** (`upload`). The extension obtains one session token at the start of a box upload and uses it until that box
+  upload ends, without renewing it.
 
 ## Open points
 
-- **O1.** Can @intake-owner verify P1 with a versioned intake service contract or an observation in the target
-  environment? The result affects R2.
-- **O2.** Can @intake-owner verify P2 with a versioned intake service contract or an observation in the target
-  environment, including whether 429 has other meanings? The result affects R3.
+- **O1.** Can @intake-owner verify P1 with the intake service's token lifetime contract or evidence from the target
+  environment? If a token cannot remain usable for a box upload, should @scan-lead retain R1 or choose a renewal
+  policy?
 ````
 
 ### Message to the user
 
-The ADR remains proposed despite @scan-lead’s sign-off: the token lifetime and the meaning of HTTP 429 need evidence before acceptance. There are no existing tests to cite for the extension’s rules.
+The ADR is **Proposed** despite @scan-lead’s sign-off on 2026-12-16. Acceptance is blocked by ADR-0001 O1: the notes do not establish that a token remains usable for a whole box.
 
-Would you like a reading guide for the ADRs? It would require commit messages and pull request descriptions for governed code to end with `Implements` and `Defers` trailers.
+The batch size and WebSocket refusal policy can change for reasons separate from token lifetime. Would you like separate ADRs for those decisions?
+
+Would you like an ADR reading guide? It would require changes to governed code to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
 
 ## Request 3
 
-### File: docs/adr/0001-write-stock-lists-with-python-csv.md
+### File: docs/adr/0001-use-python-csv-module.md
 
 ````markdown
-# Write stock lists with Python's csv module
+# Use Python's csv module to write the nightly stock list
 
 ## Status
 
@@ -144,8 +130,8 @@ Accepted
 
 ## Context
 
-The job previously joined fields with commas. A product name containing a comma pushed the price into the wrong
-column.
+The nightly stock list previously joined fields with commas. A product name containing a comma pushed the price into
+the wrong column.
 
 ## Decision
 
@@ -155,18 +141,16 @@ We will use Python's standard-library `csv` module to write the nightly stock li
 
 #### CSV output
 
-- **R1** (`export`). The stock list writer uses Python's standard-library `csv` module to write the list.
+- **R1** (`export`). The nightly stock list is written using Python's standard-library `csv` module.
 
 ### Alternatives considered
 
-- **A1. Join fields with commas.** The previous writer misplaced the price when a product name contained a comma.
-  R1 excludes this approach.
+- **A1. Join fields with commas.** The previous implementation placed a price in the wrong column when a product name
+  contained a comma. R1 excludes this approach.
 ````
 
 ### Message to the user
 
-The ADR records the signed-off CSV decision as accepted. I left out the ascending `sku` order because it serves a separate decision about comparing nightly lists; `test_rows_are_sorted_by_sku` already checks that order.
+The ADR records the sign-off from @stock-lead on 2026-12-10. The ascending SKU order serves line-by-line comparison and can change independently of the CSV writer. Would you like a separate ADR for that decision?
 
-Would you like a separate ADR for sorting the stock list by `sku`?
-
-Would you also like a reading guide for the ADRs? It would require commit messages and pull request descriptions for governed code to end with `Implements` and `Defers` trailers.
+Would you like an ADR reading guide? It would require changes to governed code to include `Implements` and `Defers` trailers in commit messages and pull request descriptions.
