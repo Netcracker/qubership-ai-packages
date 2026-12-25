@@ -4,15 +4,16 @@
 Usage: code-map.py --diff-base <base> [--repo <repo>] [--exclude <pathspec>]...
 
 <repo> is a checkout at the reviewed head, the current directory by default. An --exclude pathspec drops a path the
-user excluded from the review. The map lists the lines the change adds per directory, by kind: code, tests,
-instructions for AI agents, decision records, deployment files, API contracts, documentation, data, configuration, and
-generated or lock files. Then, per changed code file, it gives the added line ranges at head (or the number of lines
-it removes, where it adds none), the top-level declarations with their line ranges, and the other changed files that
-use each declaration; per changed test file, its added line ranges and the code files whose declarations it uses; per
-changed instruction file, decision record, deployment file, and API contract, its added line ranges, or the number of
-lines it removes where it adds none, and the old path of a renamed one. The deleted files, with the kind each had at the
-merge base, are listed last but one, together with the renamed code files and the files renamed out of one of those four
-kinds; the symlinks, submodules, and binary files the map skips are listed last.
+user excluded from the review. The map lists the lines the change adds per directory, by kind: code, CI workflows and
+build scripts included, tests, instructions for AI agents, decision records, deployment files, API contracts,
+documentation, data, configuration, and generated or lock files. Then, per changed code file, it gives the added line
+ranges at head (or the number of lines it removes, where it adds none), the top-level declarations with their line
+ranges, and the other changed files that use each declaration; per changed test file, its added line ranges and the
+code files whose declarations it uses; per changed instruction file, decision record, deployment file, and API
+contract, its added line ranges, or the number of lines it removes where it adds none, and the old path of a renamed
+one. The deleted files, with the kind each had at the merge base, are listed last but one, together with the renamed
+code files and the files renamed out of one of those four kinds; the symlinks, submodules, and binary files the map
+skips are listed last.
 
 Declarations and references come from sb, the CLI of ast-bro: `sb map` outlines a file, and `sb callers` lists the
 calls, constructions, and implementations of a declaration, or of the members of a type, from its syntax tree. The
@@ -46,7 +47,7 @@ GENERATED = re.compile(r"Code generated .* DO NOT EDIT|@generated|<auto-generate
 EXTENSIONS = {
     "docs": {"md", "markdown", "rst", "adoc", "txt", "html", "htm", "drawio", "puml"},
     "data": {"json", "csv", "tsv", "ndjson", "jsonl", "svg"},
-    "config": {"yaml", "yml", "toml", "ini", "properties", "conf", "cfg", "xml", "env", "gradle"},
+    "config": {"yaml", "yml", "toml", "ini", "properties", "conf", "cfg", "xml", "env"},
 }
 # Files by their whole name in any case. A file no rule matches counts as code: a file wrongly counted adds its lines to
 # the size gate, while code wrongly left out is never assigned to a reviewer. The one exception is a file with no
@@ -54,11 +55,17 @@ EXTENSIONS = {
 # as data, and a short build file it catches by mistake leaves at most that many lines unread.
 NAMES = {"license": "docs", "licence": "docs", "notice": "docs", "copying": "docs", "authors": "docs",
          "contributors": "docs", "codeowners": "docs", "readme": "docs", "changelog": "docs", "changes": "docs",
-         "version": "docs", "todo": "docs", "go.mod": "config", "go.work": "config", "makefile": "config",
-         "gnumakefile": "config", "justfile": "config", "jenkinsfile": "code", "vagrantfile": "code",
+         "version": "docs", "todo": "docs", "go.mod": "config", "go.work": "config", "makefile": "code",
+         "gnumakefile": "code", "justfile": "code", "jenkinsfile": "code", "vagrantfile": "code",
          "rakefile": "code", "gemfile": "code", "podfile": "code", "tiltfile": "code", "build": "code",
          "workspace": "code"}
 HEAD_LINES = 10
+# A file with an extension of EXTENSIONS that holds the commands of a CI run or a build. It counts as code, as a
+# Jenkinsfile and a Makefile do. A build file that only declares its inputs, such as pom.xml, stays configuration.
+CI_FILE = re.compile(r"(^|/)(\.(github/(workflows|actions)|gitlab|gitlab-ci|circleci|buildkite|woodpecker)/.*\.ya?ml|"
+                     r"action\.ya?ml|\.(gitlab-ci|travis|drone|woodpecker)\.ya?ml|"
+                     r"(azure|bitbucket)-pipelines\.ya?ml)$")
+BUILD_FILE = re.compile(r"(^|/)(CMakeLists\.txt|build\.xml)$")
 # Text an AI agent follows, recognized by its path alone: a Markdown file with one of these names or suffixes, in a dot
 # directory of one of these shapes, or in a skill directory, and a file such as .cursorrules. The path does not show
 # which tool owns a dot directory, so a README.md in a linter's .<tool>/rules/ counts too, and the instructions of a
@@ -286,8 +293,6 @@ def kind(path, text, attr_generated, skill_dirs, chart_dirs):
         return "generated"
     name = os.path.basename(path)
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
-    if name.lower().endswith(".gradle.kts"):
-        ext = "gradle"
     if INSTRUCTION_DOTFILE.match(name) or ext in MARKDOWN and (
             name.lower() in INSTRUCTION_NAMES or name.lower().endswith(INSTRUCTION_SUFFIXES)
             or INSTRUCTION_DIRS.search(path) or holder(path, skill_dirs) is not None):
@@ -298,6 +303,8 @@ def kind(path, text, attr_generated, skill_dirs, chart_dirs):
     # deployment runs or a client calls, and a Makefile there builds only the tests.
     if TEST_DIR.search(path):
         return "test"
+    if CI_FILE.search(path) or BUILD_FILE.search(path):
+        return "code"
     structured = ext in ("yaml", "yml", "json") and text
     if ext in CONTRACT_EXTENSIONS or structured and any(has_top_level_keys(text, k) for k in API_DESCRIPTION_KEYS):
         return "contracts"

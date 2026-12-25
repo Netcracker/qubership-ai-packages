@@ -202,17 +202,38 @@ class CodeMapTest(unittest.TestCase):
         out = self.run_script()
         self.assertIn("| total | 0 | 2 | 0 | 0 | 2 | 0 | 2 | 0 | 1 | 0 |\n", out)
 
-    def test_a_build_script_is_configuration_its_wrapper_generated_a_helmfile_deployment_and_a_diagram_docs(self):
+    def test_a_build_script_is_code_its_wrapper_generated_a_helmfile_deployment_and_a_diagram_docs(self):
         self.commit({"build.gradle": "x\n", "settings.gradle.kts": "x\n", "pom.xml": "x\n", "gradlew": "#!/bin/sh\n",
                      "gradlew.bat": "x\n", "mvnw": "#!/bin/sh\n", "mvnw.cmd": "x\n",
                      "build-logic/src/main/kotlin/Toolchain.kt": "x\n", "scripts/check.main.kts": "x\n",
                      "deploy/helmfile.yaml": "x\n", "deploy/values/app.yaml.gotmpl": "x\n",
                      "deploy/notes.gotmpl": "x\n", "docs/flow.drawio": "x\n", "docs/sequence.puml": "x\n"})
         out = self.run_script()
-        self.assertIn("| total | 3 | 0 | 0 | 0 | 2 | 0 | 2 | 0 | 3 | 4 |\n", out)
-        self.assertEqual(["## build-logic/src/main/kotlin/Toolchain.kt (+1)", "## deploy/notes.gotmpl (+1)",
-                          "## scripts/check.main.kts (+1)", "## Deployment"],
+        self.assertIn("| total | 5 | 0 | 0 | 0 | 2 | 0 | 2 | 0 | 1 | 4 |\n", out)
+        self.assertEqual(["## build-logic/src/main/kotlin/Toolchain.kt (+1)", "## build.gradle (+1)",
+                          "## deploy/notes.gotmpl (+1)", "## scripts/check.main.kts (+1)",
+                          "## settings.gradle.kts (+1)", "## Deployment"],
                          [line for line in out.splitlines() if line.startswith("## ")])
+
+    def test_a_file_that_holds_the_commands_of_a_build_or_a_ci_run_counts_as_code_whatever_its_extension(self):
+        self.commit({".github/workflows/ci.yml": "x: 1\n", ".github/actions/setup/action.yaml": "x: 1\n",
+                     "action.yml": "x: 1\n", ".gitlab-ci.yml": "x: 1\n", ".gitlab/ci/test.yml": "x: 1\n",
+                     ".circleci/config.yml": "x: 1\n", "azure-pipelines.yml": "x: 1\n", "native/CMakeLists.txt": "x\n",
+                     "build.xml": "<project/>\n", ".github/dependabot.yml": "x: 1\n",
+                     ".github/workflows/README.md": "x\n", "tests/action.yml": "x: 1\n", "notes.txt": "x\n",
+                     "app.xml": "<app/>\n"})
+        out = self.run_script()
+        self.assertIn("| total | 9 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 0 |\n", out)
+        self.assertEqual(["## .circleci/config.yml (+1)", "## .github/actions/setup/action.yaml (+1)",
+                          "## .github/workflows/ci.yml (+1)", "## .gitlab-ci.yml (+1)", "## .gitlab/ci/test.yml (+1)",
+                          "## action.yml (+1)", "## azure-pipelines.yml (+1)", "## build.xml (+1)",
+                          "## native/CMakeLists.txt (+1)", "## Tests"],
+                         [line for line in out.splitlines() if line.startswith("## ")])
+
+    def test_a_deleted_ci_workflow_is_listed_as_code(self):
+        self.rebase_on_head({".github/workflows/ci.yml": "x: 1\n"})
+        self.commit({".github/workflows/ci.yml": None})
+        self.assertIn("## Deleted\n\n- .github/workflows/ci.yml (code)\n\n", self.run_script())
 
     def test_a_chart_at_the_root_leaves_the_code_beside_it_as_code(self):
         self.commit({"Chart.yaml": "x\n", "templates/deployment.yaml": "x\n", "src/main.go": "x\n",
@@ -227,8 +248,9 @@ class CodeMapTest(unittest.TestCase):
                      "tests/run": "#!/bin/sh\n", "cases/one/skills": ten_lines,
                      "SConstruct": ten_lines + "Program('hello.c')\n"})
         out = self.run_script()
-        self.assertIn("| total | 14 | 3 | 0 | 0 | 0 | 0 | 0 | 10 | 3 | 0 |\n", out)
-        self.assertEqual(["## Jenkinsfile (+1)", "## SConstruct (+11)", "## bin/tool (+2)", "## Tests"],
+        self.assertIn("| total | 17 | 3 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 |\n", out)
+        self.assertEqual(["## GNUmakefile (+1)", "## Jenkinsfile (+1)", "## Makefile (+1)", "## SConstruct (+11)",
+                          "## bin/tool (+2)", "## justfile (+1)", "## Tests"],
                          [line for line in out.splitlines() if line.startswith("## ")])
 
     def test_a_rename_into_or_out_of_instructions_is_listed_with_its_other_path(self):

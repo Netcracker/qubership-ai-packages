@@ -17,12 +17,12 @@ gets a second reader.
      what it parses, is split by line range.
    - Keep each shard between 1500 and 3500 added lines of code, tests not counted. Merge a smaller shard into the
      shard it shares the most references with; split a larger one along its least-referenced boundary.
-   - Assign every code file of the map, every test of its *Tests* list, every code file of its *Deleted* list, and every
-     changed CI workflow and build script. A test goes to a shard that holds a code file whose declarations the test
-     uses, the one first in the risk order where there are several, and a test that uses none to the shard of the
-     nearest directory. A deleted file, and a code file that only removes lines, goes to the shard of the nearest
-     directory. Code that does not run in the product, such as a command-line tool for developers or a benchmark, may
-     form a shard of its own, last in the risk order. Only the user's scope exclusions leave code out.
+   - Assign every code file of the map, every test of its *Tests* list, and every code file of its *Deleted* list. A
+     test goes to a shard that holds a code file whose declarations the test uses, the one first in the risk order where
+     there are several, and a test that uses none to the shard of the nearest directory. A deleted file, and a code file
+     that only removes lines, goes to the shard of the nearest directory. Code that does not run in the product, such as
+     a command-line tool for developers or a benchmark, may form a shard of its own, last in the risk order. Only the
+     user's scope exclusions leave code out.
    - Take the union of the seams both planners name, and drop one that names no declaration or line range, or does not
      cross two shards of the final partition. Add a seam for every file split by line range, and one for every pair of
      code paths in `plan.md` (*Plan from the earlier round* in `SKILL.md`) whose sides fall in different shards, with
