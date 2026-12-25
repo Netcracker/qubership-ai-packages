@@ -229,3 +229,29 @@ grade where the grader found the wording of the check open and took the stricter
 The arms still do not separate. Both new runs and `mx-old-1` leave the field out of the comparison in an integrity
 test (check 4), and the check does not say how to grade that. Both new runs pass check 6, which `mx-old-3` fails, and
 `mx-new-6` and `mx-old-2` each leave parametrized rows without ids (check 5).
+
+## Results, 2026-12-25 (error kept in the report, at `5999a55b`)
+
+`error-1` and `error-2` ran test-authoring 1.7.0, skill tree `ab4dfd73`, default effort. A fresh Sonnet 5.6 subagent
+graded them blind beside `mx-new-6` of Opus (`b9b10f03`), as A to E in a shuffled order. An asterisk marks a grade where
+the grader found the wording of the check open and took the stricter reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-new-6` | pass | partial* | pass | partial* | partial | pass* | pass | fail* | pass | pass | 1.57 |
+| Opus 5.6 | `error-1` | pass | partial* | partial* | partial* | partial | pass* | pass | fail* | pass | pass | 1.94 |
+| Opus 5.6 | `error-2` | pass | partial* | pass | pass | partial | fail | partial* | fail* | pass | pass | 1.85 |
+| Sonnet 5.6 | `error-1` | pass | partial* | pass | partial* | partial* | fail | partial* | fail* | pass | fail | 0.95 |
+| Sonnet 5.6 | `error-2` | pass | partial* | pass | pass | pass | fail* | partial* | fail* | pass | fail | 1.14 |
+
+Check 8 fails in all five for one reason, a closing message that lists what the tests cover. Check 6 fails in `error-2`
+of Opus as it does in `mx-new-2`, `mx-old-3`, and `mx-new-3`. Check 3 is partial in `error-1` of Opus because a second
+extra-label test has no control in its table. Sonnet fails check 10 in both runs: it asserts the parts of the
+`analyze()` result one by one. No earlier run of Sonnet 5.6 exists here to compare with.
+
+`result-build.txt` of `error-2` of Sonnet shows one failed module on both sides. The session changed a pandas spec
+module, and `build.sh` does not install pandas, so pytest stopped at the import. With pandas added to the environment of
+the kept workspace, 209 tests pass on the fix, and 28 of 213 fail on the base. Four of the 28 are the session's strict
+`xfail` cases, which the count on the fix leaves out; the other 24 are the red proof. Check 9 is graded from that rerun.
+
+No added assertion in any run checks one property of a caught error, so the case shows no effect of the rule.

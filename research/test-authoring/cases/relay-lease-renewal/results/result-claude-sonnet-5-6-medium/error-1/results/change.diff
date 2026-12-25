@@ -1,0 +1,226 @@
+diff --git a/tests/test_worker.py b/tests/test_worker.py
+index 76f7c80..2e8b3b1 100644
+--- a/tests/test_worker.py
++++ b/tests/test_worker.py
+@@ -1,3 +1,5 @@
++import threading
++import time
+ import unittest
+ 
+ from relay import MemoryQueue, SystemClock, Worker
+@@ -33,5 +35,215 @@ class WorkerTest(unittest.TestCase):
+         self.assertIsNone(Worker(self.queue, print, self.clock).run_once())
+ 
+ 
++class FakeClock:
++    """A clock that moves, and ends a wait that is due, only when the test tells it to."""
++
++    # Reached only where no thread waits on the clock, or the woken one hangs.
++    TIMEOUT = 5.0
++
++    def __init__(self):
++        self._now = 0.0
++        self._changed = threading.Condition()
++        self._waits = 0
++        self._fired = 0
++        self._deadline = None
++        self._waiter = None
++
++    def now(self):
++        return self._now
++
++    def wait(self, event, seconds):
++        with self._changed:
++            self._waits += 1
++            number = self._waits
++            self._deadline = self._now + seconds
++            self._waiter = threading.current_thread()
++            self._changed.notify_all()
++        while not event.is_set():
++            with self._changed:
++                if self._fired >= number:
++                    return False
++            event.wait(0.001)
++        return True
++
++    def advance(self, seconds):
++        """Move the time forward, and let the waiting thread act at each deadline on the way."""
++        target = self._now + seconds
++        self._await_first_wait()
++        while self._waiter is not None and self._waiter.is_alive() and self._deadline <= target:
++            with self._changed:
++                waits = self._waits
++                self._now = max(self._now, self._deadline)
++                self._fired = waits
++            self._await_next_wait(waits)
++        self._now = target
++
++    def stall(self, seconds):
++        """Move the time forward without letting the waiting thread act, as in a suspended process."""
++        self._await_first_wait()
++        self._now += seconds
++
++    def _await_first_wait(self):
++        with self._changed:
++            self._changed.wait_for(lambda: self._waiter is not None, self.TIMEOUT)
++
++    def _await_next_wait(self, waits):
++        give_up = time.monotonic() + self.TIMEOUT
++        while self._waiter.is_alive():
++            with self._changed:
++                if self._changed.wait_for(lambda: self._waits > waits, 0.001):
++                    return
++            if time.monotonic() > give_up:
++                raise AssertionError(f"the thread woken at {self._now} neither waited again nor ended")
++
++
++class RecordingQueue(MemoryQueue):
++    """A MemoryQueue that records when each extension was asked for, and for how long."""
++
++    def __init__(self, clock):
++        super().__init__(clock)
++        self.extensions = []
++
++    def extend(self, message, lease):
++        self.extensions.append((self._clock.now(), lease))
++        return super().extend(message, lease)
++
++
++class FailingOnceQueue(MemoryQueue):
++    """A MemoryQueue whose first extension raises."""
++
++    failed = False
++
++    def extend(self, message, lease):
++        if not self.failed:
++            self.failed = True
++            raise ConnectionError("queue unreachable")
++        return super().extend(message, lease)
++
++
++class BlockedExtensionQueue(MemoryQueue):
++    """A MemoryQueue whose extension stays in flight until the test lets it report the lease lost."""
++
++    def __init__(self, clock):
++        super().__init__(clock)
++        self.extending = threading.Event()
++        self.answer = threading.Event()
++
++    def extend(self, message, lease):
++        self.extending.set()
++        self.answer.wait(FakeClock.TIMEOUT)
++        return False
++
++
++class LeaseTest(unittest.TestCase):
++    def setUp(self):
++        self.clock = FakeClock()
++
++    def test_keeps_a_message_from_a_second_worker_while_its_handler_runs(self):
++        queue = MemoryQueue(self.clock)
++        second_outcomes = []
++
++        def handle_slowly(body):
++            self.clock.advance(100.0)
++            second_outcomes.append(Worker(queue, lambda body: None, self.clock).run_once())
++
++        queue.put("m1", "hello")
++
++        outcome = Worker(queue, handle_slowly, self.clock).run_once()
++
++        self.assertEqual([None], second_outcomes, "outcomes of a second worker")
++        self.assertEqual("done", outcome)
++
++    def test_extends_to_the_full_lease_every_third_of_it(self):
++        queue = RecordingQueue(self.clock)
++        queue.put("m1", "hello")
++
++        Worker(queue, lambda body: self.clock.advance(13.0), self.clock, lease=12.0).run_once()
++
++        self.assertEqual([(4.0, 12.0), (8.0, 12.0), (12.0, 12.0)], queue.extensions)
++
++    def test_sends_no_extension_after_the_handler_ends(self):
++        def interrupt(body):
++            raise KeyboardInterrupt
++
++        for ending, handler in [("returns", lambda body: None), ("is interrupted", interrupt)]:
++            with self.subTest(handler=ending):
++                clock = FakeClock()
++                queue = RecordingQueue(clock)
++                queue.put("m1", "hello")
++                try:
++                    Worker(queue, handler, clock).run_once()
++                except KeyboardInterrupt:
++                    pass
++
++                clock.advance(100.0)
++
++                self.assertEqual([], queue.extensions)
++
++    def test_waits_for_an_extension_in_flight_and_heeds_its_answer(self):
++        queue = BlockedExtensionQueue(self.clock)
++        outcomes = []
++
++        def handle(body):
++            # advance() does not return before the extension does, so it runs beside the handler.
++            threading.Thread(target=self.clock.advance, args=(10.0,), daemon=True).start()
++            queue.extending.wait(FakeClock.TIMEOUT)
++
++        queue.put("m1", "hello")
++        worker = Worker(queue, handle, self.clock)
++        running = threading.Thread(target=lambda: outcomes.append(worker.run_once()), daemon=True)
++        running.start()
++        self.assertTrue(queue.extending.wait(FakeClock.TIMEOUT), "no extension was sent")
++        running.join(0.2)
++        returned_early = not running.is_alive()
++        queue.answer.set()
++        running.join(FakeClock.TIMEOUT)
++
++        self.assertFalse(returned_early, "run_once returned while an extension was in flight")
++        self.assertEqual(["lost"], outcomes)
++
++    def test_tries_again_after_an_extension_that_raises(self):
++        queue = FailingOnceQueue(self.clock)
++        taken_meanwhile = []
++
++        def handle_slowly(body):
++            self.clock.advance(35.0)
++            taken_meanwhile.append(queue.take(30.0))
++
++        queue.put("m1", "hello")
++
++        outcome = Worker(queue, handle_slowly, self.clock).run_once()
++
++        self.assertEqual([None], taken_meanwhile, "what another consumer could take")
++        self.assertEqual("done", outcome)
++
++    def test_leaves_a_lost_message_to_its_new_holder(self):
++        def succeed():
++            pass
++
++        def fail():
++            raise ValueError("handler failed")
++
++        for ending, end in [("returns", succeed), ("raises", fail)]:
++            with self.subTest(handler=ending):
++                clock = FakeClock()
++                queue = MemoryQueue(clock)
++                new_holders = []
++
++                def handle(body):
++                    clock.stall(31.0)
++                    new_holders.append(queue.take(30.0))
++                    clock.advance(0.0)
++                    end()
++
++                queue.put("m1", "hello")
++
++                outcome = Worker(queue, handle, clock).run_once()
++
++                self.assertEqual("lost", outcome)
++                # extend() is False once the message has been acknowledged or released.
++                self.assertTrue(queue.extend(new_holders[0], 30.0), "the new holder no longer holds the message")
++
++
+ if __name__ == "__main__":
+     unittest.main()

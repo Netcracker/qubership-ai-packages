@@ -1,0 +1,193 @@
+diff --git a/tests/test_worker.py b/tests/test_worker.py
+index 76f7c80..83c21d9 100644
+--- a/tests/test_worker.py
++++ b/tests/test_worker.py
+@@ -1,7 +1,89 @@
++import threading
++import time
+ import unittest
+ 
+ from relay import MemoryQueue, SystemClock, Worker
+ 
++# Reached only where the worker misbehaves: a passing run never waits this long.
++STUCK_SECONDS = 5.0
++
++
++class ManualClock:
++    """A clock that moves only when a test moves it, for one waiting thread at a time."""
++
++    def __init__(self):
++        self._changed = threading.Condition()
++        self._now = 0.0
++        self._deadline = None
++        self._waiter = None
++
++    def now(self):
++        return self._now
++
++    def wait(self, event, seconds):
++        with self._changed:
++            deadline = self._now + seconds
++            self._deadline, self._waiter = deadline, threading.current_thread()
++            while not event.is_set() and self._now < deadline:
++                self._changed.wait(0.001)
++            self._deadline = None
++            return event.is_set()
++
++    def advance(self, seconds):
++        """Move the time forward, returning once the waiter has acted on every wait that ran out."""
++        target = self._now + seconds
++        while self.expire_wait(target):
++            pass
++        self._now = target
++
++    def expire_wait(self, limit=float("inf")):
++        """Move the time to the end of the next wait if it ends by the limit, without awaiting what follows."""
++        give_up = time.monotonic() + STUCK_SECONDS
++        while time.monotonic() < give_up:
++            with self._changed:
++                if self._deadline is not None and self._deadline > self._now:
++                    if self._deadline > limit:
++                        return False
++                    self._now = self._deadline
++                    self._changed.notify_all()
++                    return True
++                if self._waiter is not None and not self._waiter.is_alive():
++                    return False
++            time.sleep(0.001)
++        return False
++
++
++class ExtensionRecordingQueue(MemoryQueue):
++    def __init__(self, clock):
++        super().__init__(clock)
++        self.extensions = []
++
++    def extend(self, message, lease):
++        self.extensions.append((self._clock.now(), lease))
++        return super().extend(message, lease)
++
++
++class FailingOnceQueue(MemoryQueue):
++    failed = False
++
++    def extend(self, message, lease):
++        if not self.failed:
++            self.failed = True
++            raise ConnectionError("queue unreachable")
++        return super().extend(message, lease)
++
++
++class TakenOverQueue(MemoryQueue):
++    """Another holder takes the message just before the worker's extension arrives."""
++
++    other = None
++
++    def extend(self, message, lease):
++        if self.other is None:
++            self.release(message)
++            self.other = self.take(lease)
++        return super().extend(message, lease)
++
+ 
+ class WorkerTest(unittest.TestCase):
+     def setUp(self):
+@@ -33,5 +115,98 @@ class WorkerTest(unittest.TestCase):
+         self.assertIsNone(Worker(self.queue, print, self.clock).run_once())
+ 
+ 
++class LeaseTest(unittest.TestCase):
++    def setUp(self):
++        self.clock = ManualClock()
++
++    def run_with(self, queue, handler, lease=30.0):
++        queue.put("m1", "hello")
++        return Worker(queue, handler, self.clock, lease).run_once()
++
++    def test_a_second_worker_gets_nothing_while_the_handler_outlasts_the_lease(self):
++        queue = MemoryQueue(self.clock)
++        handled_by_second = []
++        second = Worker(queue, handled_by_second.append, self.clock)
++        second_outcomes = []
++
++        def slow(body):
++            self.clock.advance(90.0)
++            second_outcomes.append(second.run_once())
++
++        outcome = self.run_with(queue, slow)
++
++        self.assertEqual(([None], []), (second_outcomes, handled_by_second))
++        self.assertEqual("done", outcome)
++
++    def test_extends_to_the_full_lease_every_third_of_it(self):
++        queue = ExtensionRecordingQueue(self.clock)
++
++        self.run_with(queue, lambda body: self.clock.advance(13.0), lease=12.0)
++
++        self.assertEqual([(4.0, 12.0), (8.0, 12.0), (12.0, 12.0)], queue.extensions)
++
++    def test_an_extension_that_raises_is_tried_again_at_the_next_interval(self):
++        queue = FailingOnceQueue(self.clock)
++        taken_by_another = []
++
++        def slow(body):
++            self.clock.advance(35.0)
++            taken_by_another.append(queue.take(30.0))
++
++        outcome = self.run_with(queue, slow)
++
++        self.assertEqual([None], taken_by_another)
++        self.assertEqual("done", outcome)
++
++    def test_a_lost_message_stays_with_its_new_holder(self):
++        def succeed(body):
++            self.clock.advance(10.0)
++
++        def fail(body):
++            self.clock.advance(10.0)
++            raise ValueError(body)
++
++        for name, handler in [("handler returns", succeed), ("handler raises", fail)]:
++            with self.subTest(name):
++                queue = TakenOverQueue(self.clock)
++
++                outcome = self.run_with(queue, handler)
++
++                still_held = queue.other is not None and queue.extend(queue.other, 30.0)
++                self.assertEqual(("lost", True), (outcome, still_held), "(outcome, new holder still holds it)")
++
++    def test_waits_for_an_extension_in_flight_before_settling_the_message(self):
++        extending = threading.Event()
++        returned = threading.Event()
++
++        class SlowRefusingQueue(MemoryQueue):
++            def extend(self, message, lease):
++                extending.set()
++                # Times out where run_once is waiting for this call, as it should.
++                returned.wait(0.5)
++                return False
++
++        def handler(body):
++            self.clock.expire_wait()
++            extending.wait(STUCK_SECONDS)
++
++        outcome = self.run_with(SlowRefusingQueue(self.clock), handler)
++        returned.set()
++
++        self.assertEqual("lost", outcome)
++
++    def test_stops_extending_when_the_handler_is_interrupted(self):
++        queue = MemoryQueue(self.clock)
++
++        def interrupted(body):
++            raise KeyboardInterrupt
++
++        with self.assertRaises(KeyboardInterrupt):
++            self.run_with(queue, interrupted)
++        self.clock.advance(35.0)
++
++        self.assertIsNotNone(queue.take(30.0), "the message once its lease has ended")
++
++
+ if __name__ == "__main__":
+     unittest.main()

@@ -264,3 +264,23 @@ proposes the rows that would kill it.
 
 **This case does not show an effect of the new rule**: in all four runs, every added assertion on one property of an
 error already prints the error.
+
+## Results, 2026-12-25 (Sonnet, at `5999a55b`)
+
+`error-1` and `error-2` of Sonnet 5.6 ran test-authoring 1.7.0, skill tree `ab4dfd73`, default effort. A fresh Sonnet
+5.6 subagent graded them blind beside `sonnet-medium/pilot-1` (`49b7c55a`), as A to C in a shuffled order; check 2 is
+the output of `mutants.sh`, which was not run for the pilot. The case does not record which Sonnet version ran the
+pilot. The asterisk has the meaning it has above.
+
+| Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pilot-1` | pass | not run | partial | fail* | pass | pass | fail | fail | partial* | partial* | partial* | 0.49 |
+| `error-1` | fail* | pass | pass | pass* | pass | pass | pass | fail | partial* | partial* | partial | 0.57 |
+| `error-2` | fail* | pass | pass | pass* | fail* | pass | fail* | partial* | partial* | pass* | partial* | 0.67 |
+
+Check 1 fails in both new runs for the reason it fails in `mx-old-2` and `mx-new-1` of Opus: the count is of the whole
+error text, so a repeat of the cause alone would pass. Check 5 fails in `error-2`, which moves the dual-mode row of the
+existing-route table to another table. Check 7 fails in `error-2` because its both-failed test asserts the substrings
+`httproute: error:` and `ingress: error:` beside the error kinds. Check 8 fails in `error-1`, whose delete table stops
+at `require.ErrorIs` before the check of the reason. None of these concerns the new rule, but no run of 1.6.1 on Sonnet
+exists to compare with. In all three runs every added assertion on one property of an error prints the error.

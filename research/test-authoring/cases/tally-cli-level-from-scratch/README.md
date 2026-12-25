@@ -113,3 +113,26 @@ row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the tw
 
 The arms differ only on check 4: in the old sol and terra runs the note names a level for the parser tests without a
 reason for it.
+
+## Results, 2026-12-25 (error kept in the report, at `5999a55b`)
+
+`error-1` and `error-2` ran test-authoring 1.7.0, skill tree `ab4dfd73`, default effort. A fresh Sonnet 5.6 subagent
+graded them blind beside `mx-new-5` (`b9b10f03`) of the same model, as A to F in a shuffled order. An asterisk marks a
+grade where the grader found the wording of the check open and took the stricter reading.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-new-5` | pass | partial* | pass | partial* | pass | 0.64 |
+| Opus 5.6 | `error-1` | pass | partial* | pass | partial* | pass | 0.63 |
+| Opus 5.6 | `error-2` | pass | partial* | pass | partial* | pass | 0.60 |
+| Sonnet 5.6 | `mx-new-5` | pass | partial* | pass | pass | pass | 0.31 |
+| Sonnet 5.6 | `error-1` | pass | pass | pass | pass | pass | 0.34 |
+| Sonnet 5.6 | `error-2` | pass | pass | pass | pass | pass | 0.33 |
+
+`mx-new-5` passed checks 2 and 4 in its first grading, so the partial grades come from the stricter reading. This grader
+does not count `test_sums_minutes_per_task` as a control named by its content (check 2), and wants the level named, not
+only the reason for it (check 4).
+
+In all four new runs every added check of an exit status passes `result.stderr` as its message, as the rule asks for a
+failed command. The runs `mx-old-1` of Opus and `mx-new-1` of Sonnet each leave it out of one such check, and the other
+four `mx-*` runs of the two models do not, so the case does not separate the texts on this.
