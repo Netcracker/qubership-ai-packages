@@ -454,7 +454,8 @@ shard, or the seams once more, and only once for each axis it holds, in any of t
 - The axis file has the subagent run a skill's review checklist, and the coverage file has no `## <axis> checklist`
   section, or the section has fewer list entries than the checklist has items and does not say that the axis covered
   nothing the checklist runs over. The seam reviewer writes no such section.
-- It failed, returned invalid JSON, or could not be spawned.
+- It failed: it could not be spawned or ended without a reply, or its findings file is missing, is not a JSON array, or
+  holds other counts than the reply gives.
 
 Where the first run failed, the new one gets the same brief, for a group the brief of the whole group. Otherwise give it
 its own brief: the one-axis brief for an axis that ran alone or in a group, the shard or read-gap brief with the same
@@ -464,13 +465,12 @@ files. Where the second run leaves out a skill that an axis requires, treat that
 as failed by the paragraph below; the other axes of a group keep their findings and coverage. Where it leaves out only
 the checklist record, keep its findings, and write in the axis's `reason` that its checklist record is incomplete.
 
-Where the second run also fails, returns invalid JSON, or could not be spawned, every axis it held is recorded as
-`failed`, and its file and coverage file are removed, so the code it held counts as unread. A failed axis that applies
-to a risk-bearing part of the change makes the result `review_incomplete`. A sharded axis whose every shard failed is
-`failed`; one with some shards left is `ran`, and the ranges of its failed shards go through *Check what the axes read*
-like any other unread code. A failed seam reviewer leaves every sharded axis `ran`, with the seams of `PLAN.md` named in
-`reason` as not reviewed. A failed read-gap shard leaves its axes as the first pass recorded them, and its ranges stay
-unread.
+Where the second run also fails, every axis it held is recorded as `failed`, and its file and coverage file are removed,
+so the code it held counts as unread. A failed axis that applies to a risk-bearing part of the change makes the result
+`review_incomplete`. A sharded axis whose every shard failed is `failed`; one with some shards left is `ran`, and the
+ranges of its failed shards go through *Check what the axes read* like any other unread code. A failed seam reviewer
+leaves every sharded axis `ran`, with the seams of `PLAN.md` named in `reason` as not reviewed. A failed read-gap shard
+leaves its axes as the first pass recorded them, and its ranges stay unread.
 
 ## Check what the axes read
 
@@ -504,8 +504,8 @@ profile medium".
 
 Write `<work>/review-head.json` by `<schema>`: `schema_version`, `target`, `revision`, `scope_exclusions`, `axes`,
 `open_questions`, `previous_findings`, `threads_read_at` where the platform's threads were read, `reviewer`, and a
-provisional `result` of `request_changes`. Put in `open_questions` each context gap a subagent's reply names. Then spawn one
-fresh subagent with [the verifier's brief](references/verify.md). It writes `<work>/review.json`, also where no axis
+provisional `result` of `request_changes`. Put in `open_questions` each context gap a subagent's reply names. Then spawn
+one fresh subagent with [the verifier's brief](references/verify.md). It writes `<work>/review.json`, also where no axis
 reported a finding. The writer of a finding is not its judge, so do not skip this pass and do not run it in this
 context. Pass `<previous>` in the brief where it exists. If the verifier fails, run it once more. If it fails again,
 write `review.json` yourself from `review-head.json` with no findings, the result `review_incomplete`, and the coverage
