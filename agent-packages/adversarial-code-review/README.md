@@ -121,7 +121,7 @@ What changes:
 | Compatibility | also protects installation and deployment parameters valid two years before the head | compares with the newest release |
 | Review files | the workspace is removed | the input, `review.json`, and the ledger stay in the review directory |
 
-Measured cost and time of 2.x reviews on Claude Opus 5.5:
+Cost and time of reviews on Claude Opus 5.5, measured with earlier 2.x versions than this one:
 
 | Change | Cost | Time |
 | --- | --- | --- |
