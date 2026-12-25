@@ -22,9 +22,10 @@ and over the templates that render a values key the change adds, renames, or rem
   the check did not run. Read each changed `{{ }}` the script cannot see.
 - For each values key the change adds, renames, or removes, find every template, schema description, comment, and
   README entry that names it.
-- For each dependency whose version, alias, or condition the change edits in `Chart.yaml`, compare the manifests
-  rendered before and after the change, and check that every values key meant for the subchart still reaches it. The
-  chart's own `version`, `appVersion`, or description needs no such comparison unless a template renders it.
+- For each dependency the change adds, removes, or edits in `Chart.yaml`, compare the manifests rendered before and
+  after the change, and check that every values key meant for a subchart reaches it, and that none is left for a
+  subchart the change removes. The chart's own `version`, `appVersion`, or description needs no such comparison unless a
+  template renders it.
 - For each volume mount the change adds or moves, find what the application reads in that directory and where it takes
   the path from.
 
