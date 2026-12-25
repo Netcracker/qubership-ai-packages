@@ -9,3 +9,5 @@ doccmd==2026.12.14
 # Read by scripts/check-skill-descriptions.py. apm-cli pulls PyYAML in anyway,
 # but a script that imports it declares it.
 pyyaml==6.0.5
+# Checks reviews against review.schema.json in tests/review-delivery.
+jsonschema==4.26.0

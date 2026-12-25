@@ -10,8 +10,11 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(__file__), "..", "..", "agent-packages", "review-delivery", ".apm", "skills",
-                      "review-delivery", "scripts", "render-ledger.py")
+import jsonschema
+
+SKILL = os.path.join(os.path.dirname(__file__), "..", "..", "agent-packages", "review-delivery", ".apm", "skills",
+                     "review-delivery")
+SCRIPT = os.path.join(SKILL, "scripts", "render-ledger.py")
 
 
 def finding(fid, severity, cls=None, gate="none", **extra):
@@ -42,6 +45,33 @@ def review(findings, **extra):
             "revision": {"base": "b", "head": "h"}, "result": "request_changes", "findings": findings}
     data.update(extra)
     return data
+
+
+# (name, review, index of the major finding that forbids the approval)
+APPROVALS_BESIDE_A_MAJOR = (
+    ("an approval beside a major", review([finding("F1", "nit"), finding("F2", "major")], result="approve"), 1),
+    ("an approval beside a major marked as made by the change",
+     review([finding("F1", "major", origin="change")], result="approve"), 0),
+    ("an approval beside a major held until the code is settled",
+     review([finding("F1", "major", gate="code_settled")], result="approve"), 0))
+
+
+class SchemaTest(unittest.TestCase):
+    def errors(self, data):
+        """Return the path of each part of data that review.schema.json rejects."""
+        with open(os.path.join(SKILL, "schema", "review.schema.json"), encoding="utf-8") as fh:
+            schema = json.load(fh)
+        return [list(e.absolute_path) for e in jsonschema.Draft202012Validator(schema).iter_errors(data)]
+
+    def test_an_approval_beside_a_major_the_change_makes_is_rejected_at_that_finding(self):
+        for name, data, n in APPROVALS_BESIDE_A_MAJOR:
+            with self.subTest(name):
+                self.assertEqual([["findings", n]], self.errors(data))
+                self.assertEqual([], self.errors(dict(data, result="request_changes")))
+
+    def test_an_approval_beside_a_major_the_change_did_not_make_is_accepted(self):
+        self.assertEqual([], self.errors(review([older("F1", "major", "follow_up"), stacked("F2", "major")],
+                                                result="approve")))
 
 
 class RenderLedgerTest(unittest.TestCase):
@@ -131,12 +161,7 @@ class RenderLedgerTest(unittest.TestCase):
                 ("an unknown severity", review([finding("F1", "blocker")]), "findings[0].severity"),
                 ("an unknown gate", review([finding("F1", "minor", gate="later")]), "findings[0].gate"),
                 ("an unknown origin", review([finding("F1", "minor", origin="base")]), "findings[0].origin"),
-                ("an approval beside a major", review([finding("F1", "nit"), finding("F2", "major")], result="approve"),
-                 "findings[1].severity"),
-                ("an approval beside a major marked as made by the change",
-                 review([finding("F1", "major", origin="change")], result="approve"), "findings[0].severity"),
-                ("an approval beside a major held until the code is settled",
-                 review([finding("F1", "major", gate="code_settled")], result="approve"), "findings[0].severity"),
+                *((name, data, f"findings[{n}].severity") for name, data, n in APPROVALS_BESIDE_A_MAJOR),
                 ("two findings with one id", review([finding("F1", "minor"), finding("F2", "nit"),
                                                      finding("F1", "nit")]), "findings[2].id"),
                 ("a deferral without its issue", review([], previous_findings=[deferred]),
