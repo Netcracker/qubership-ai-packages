@@ -14,7 +14,9 @@ after the installation an ordinary coding task also loads `change-description-au
 `review-delivery`) when it reaches a commit message, a documentation page, a log call, a test, an instruction file, or a
 bug report. The triggers of the doc-comment skills and of `adr-authoring` name the files they apply to.
 
-A review needs `git`, Python 3, and `gh` for GitHub or `glab` for GitLab, authenticated for the request's host.
+A review needs `git`, Python 3, `gh` for GitHub or `glab` for GitLab, authenticated for the request's host, and an agent
+harness that can spawn subagents. Where it cannot, the review records every axis as `failed` and its result is
+`review_incomplete`. Coming from version 1.x, read [Upgrading from 1.x](#upgrading-from-1x) first.
 
 How a review runs:
 
@@ -101,3 +103,31 @@ branch is either proposed for this change, where the change's purpose reaches it
 
 Invoke `adversarial-code-review` with a pull or merge request URL, or an unambiguous repository and request number. For
 a local branch or revision that has no request, name the checkout, the base, and the head.
+
+## Upgrading from 1.x
+
+Update in two steps, because some APM versions (0.26.0 and 0.35.0 among them) leave out dependencies the installed
+version did not have: run `apm install --update`, then a plain `apm install`, and check that `apm deps list` names
+`review-delivery`.
+
+What changes:
+
+| | 1.x | 2.x |
+| --- | --- | --- |
+| Who reviews | one context walks every area and judges its own findings | subagents hold the axes, and a separate one verifies every finding |
+| Findings | `blocking` or `non-blocking`, at most three `non-blocking` | `major`, `minor`, or `nit`, with no limit on their number |
+| Publishing | posts comments and leaves the state of the request as it is | also approves the request or requests changes; on GitLab, approves it or revokes the account's approval |
+| GitHub access | any GitHub integration | `gh` only |
+| Compatibility | also protects installation and deployment parameters valid two years before the head | compares with the newest release |
+| Review files | the workspace is removed | the input, `review.json`, and the ledger stay in the review directory |
+
+Measured cost and time of 2.x reviews on Claude Opus 5.5:
+
+| Change | Cost | Time |
+| --- | --- | --- |
+| [About 6 lines](../../research/adversarial-code-review/cases/textkit-page-count-review/README.md), 3 runs | $3.40–3.64 | 3–4 minutes |
+| [One reworded warning](../../research/adversarial-code-review/cases/retrylint-retry-warning-control/README.md), 4 runs | $5.37–6.03 | 4–9 minutes |
+| [2585 lines, second round](../../research/adversarial-code-review/cases/nullaway-2080-r2-short-nits/README.md), 1 run | $27.41 | 69 minutes |
+| [uber/NullAway#2069](../../research/adversarial-code-review/results/nullaway-2069/README.md#cost) with one subagent per axis, 1 run | $25.13 | 80 minutes |
+
+On a small change, Claude Sonnet often skips part of the pipeline or all of it, so its review can be incomplete.
