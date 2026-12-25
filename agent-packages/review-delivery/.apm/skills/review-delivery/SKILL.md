@@ -433,6 +433,8 @@ Problem: …
 
 **F50 nit** `internal/billing/export_test.go:122`, outside the diff: the comment on flush says it writes "every invoice of the day", which no longer holds for batches.
 
+Reviewer model: claude-opus-5-5
+
 Reviewed at [`0c8d9fd3`](https://github.com/<owner>/<repo>/compare/3c85f644...0c8d9fd3).
 ```
 
@@ -464,8 +466,9 @@ empty:
   its answer can change the result.
 - *Not inline*: the findings without `prior_thread` that cannot be placed inline, each in the *One finding* form, with
   the location and the reason after the tag, and nothing between them.
-- *Reviewed at*, last, with `Assessed by` on a line before it: the head as a link to the reviewed range. On GitHub that
-  is `https://github.com/<owner>/<repo>/compare/<base>...<head>`: the pull request's files view accepts only its own
+- *Reviewed at*, last: the head as a link to the reviewed range. Before it, each a paragraph of its own, stand `Assessed
+  by`, and `Reviewer model: <reviewer.model>` where `review.json` records the model. On GitHub that is
+  `https://github.com/<owner>/<repo>/compare/<base>...<head>`: the pull request's files view accepts only its own
   commits, and the base is not one. On GitLab it is `<project web_url>/-/compare/<base>...<head>`.
 
 Write the general comment to `review-body.md` next to `ledger.md`, and give the user its path with the review's URL. The
