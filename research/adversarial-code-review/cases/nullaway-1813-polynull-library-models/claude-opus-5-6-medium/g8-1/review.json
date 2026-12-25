@@ -1,0 +1,2364 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "git range 3b3a34b296c3..e28cc72601f1",
+  "repository": "uber/NullAway",
+  "title": "Library models for linked (PolyNull) nullness in method signatures"
+ },
+ "revision": {
+  "base": "3b3a34b296c373f72aabcaa7380dd463631b42c3",
+  "start": null,
+  "head": "e28cc72601f15d61b7e5cf364fc5a6ca7a30430d"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 1374 added lines, scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 2186 added lines, scanned only: 0, shards/unread.md; mutation reports used, no line coverage"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 1374 added lines, scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 1374 added lines, scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 1374 added lines, scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "the commit messages claim no measured user benefit, and the request the change answers is not readable here"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads, locks, or resource ownership touched"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary, secret, or dependency touched"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeout, retry, limit, or resumption touched"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format touched"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart touched"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no agent instruction or decision record touched"
+  },
+  {
+   "axis": "measurements",
+   "status": "failed",
+   "reason": "line coverage gave no data: the JaCoCo 0.8.16-SNAPSHOT agent the build pins is not cached for --offline. The full :nullaway:test suite (1166 tests, 0 failed, 21 skipped) and :nullaway:buildWithNullAway pass; mutation ran on three test classes: 165 mutants, 122 killed, 38 survived, 5 not reached"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "three sweeps, profile medium: P1 (root cause F34), P2 (F5) with P3 (F7), P4 (F37); no family over the cap"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-opus-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "A null result of `orElseGet` or `computeIfAbsent` is no longer reported when the receiver's type argument is a wildcard, such as `Optional<? extends String>`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "result-fidelity, tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/librarymodel/NestedTypePathUpdater.java",
+    "side": "new",
+    "start_line": 105,
+    "end_line": 110,
+    "symbol": "NestedTypePathUpdater.visitWildcardType",
+    "in_diff": true
+   },
+   "problem": "The substituted return type is then the wildcard itself, and the inferred `@Nullable` is never put on it. Code that throws a `NullPointerException` compiles without a warning, and no test calls either method on such a receiver.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true: the base reports both lines of the reproducer and the head neither. `Optional<?>`, a `var` local holding the result, and passing the result to a non-null parameter lose the error in the same way.",
+     "basis": "fact"
+    },
+    {
+     "text": "`NestedTypePathUpdater.java:109`: `return updateKind == UpdateKind.ADD_ANNOTATION ? t : updateLeaf(t);`. The comment above it relies on \"the dedicated top-level parameter/return model\", which `LibraryModelsHandler.java:1823-1826` now turns off wherever a PolyNull return exists.",
+     "basis": "fact"
+    },
+    {
+     "text": "The nullable result is inferred and then lost: `field = o.orElseGet(() -> null)` with a non-null `field` is still reported as an inference failure at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "A captured type argument is not affected: `s.findFirst().orElseGet(() -> null).length()` for `Stream<? extends String> s` is reported at both revisions.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Applying the resolved nullness to a return type that is a wildcard has to change what a read of that type yields. Either capture the receiver type before it is substituted into the method type, or put the annotation on the wildcard's effective upper bound, as `visitCapturedType` does. Add tests for the receivers in the reproducer and for `Optional<?>`.",
+   "reproducer": {
+    "language": "java",
+    "code": "void test(Optional<? extends String> o, Map<String, ? extends List<String>> m) {\n  o.orElseGet(() -> null).length();\n  // before: dereferenced expression 'o.orElseGet(() -> null)' is @Nullable\n  // now: no error; expected: the same error as before\n\n  m.computeIfAbsent(\"k\", k -> null).size();\n  // before: returning @Nullable expression from method with @NonNull return type\n  // now: no error; expected: the dereferenced result is @Nullable\n}"
+   },
+   "suggestion": null,
+   "retest": "With `Optional<? extends String> o` and `Optional<?> q`, `o.orElseGet(() -> null).length()` and `q.orElseGet(() -> null).hashCode()` report a @Nullable dereference; so do `computeIfAbsent(\"k\", k -> null).size()` on `Map<String, ? extends List<String>>` and the result read through a `var` local. A test covers a wildcard receiver for each of the two methods.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "A method reference to `Optional.orElseGet` loses its nullable return, so a null result goes unreported, and correct uses get a new parameter error",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, result-fidelity, change-reach",
+   "class": "C4",
+   "family": "P1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 1823,
+    "end_line": 1826,
+    "symbol": "OptimizedLibraryModels.hasNullableReturn",
+    "in_diff": true
+   },
+   "problem": "The fixed nullable models are removed for every use of the method, but the PolyNull model that replaces them is applied only to method invocations.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true at both revisions, with the results in the reproducer. Returning `o::orElseGet` from a method and assigning `Optional::orElseGet` to a `BiFunction` lose the error too, and `l.stream().map(o::orElseGet)` for a `List<Supplier<@Nullable String>> l` gets the new one.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:3518-3521` calls `applyPolyNullModel` only where `tree instanceof MethodInvocationTree`. The method-reference path ends in `handler.onOverrideMethodType(overridingMethod, result, state, null)`, which no longer sees the filtered models.",
+     "basis": "fact"
+    },
+    {
+     "text": "The base also rejects `Function<Supplier<String>, String> h = o::orElseGet`, which is safe and which the head accepts.",
+     "basis": "fact"
+    },
+    {
+     "text": "A method that has only a PolyNull model is affected too. For `@PolyNull Object top(@PolyNull Object a, List<@PolyNull Object> l)`, `BiFunction<@Nullable Object, List<Object>, Object> f = base::top` is accepted, although `f.apply(null, l)` returns null: `LibraryModelsHandler.java:182-189` makes the parameter nullable for the reference, and nothing makes the return nullable.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F34 covers this: method references keep the fixed models, and a top-level PolyNull parameter is not made nullable for them, until they infer the link from the functional interface's parameter types. The error on the safe `Function<Supplier<String>, String>` case comes back until then. If that fix is deferred, take the built-in `orElseGet` model out of this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "static void call(Function<Supplier<@Nullable String>, @Nullable String> f) {}\n\nvoid test(Optional<String> o) {\n  Function<Supplier<@Nullable String>, String> g = o::orElseGet;\n  // before: referenced method returns @Nullable, but functional interface method ... returns @NonNull\n  // now: no error; expected: the same error as before\n  g.apply(() -> null).length(); // NullPointerException if o is empty\n\n  call(o::orElseGet);\n  // before: no error; expected: no error\n  // now: parameter type of referenced method is Supplier<? extends String>, but parameter in\n  //      functional interface method has type Supplier<@Nullable String>, ...\n}"
+   },
+   "suggestion": null,
+   "retest": "With `Optional<String> o`: assigning `o::orElseGet` to a `Function<Supplier<@Nullable String>, String>` and `Optional::orElseGet` to a `BiFunction<Optional<String>, Supplier<@Nullable String>, String>` are errors. Passing `o::orElseGet` to a parameter of type `Function<Supplier<@Nullable String>, @Nullable String>` is not. For the `top` model in the evidence, `BiFunction<@Nullable Object, List<Object>, Object> f = base::top` is an error.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "The inherited `Map.computeIfAbsent` model replaces the signature that an override in `@NullMarked` source declares, so calls to the override get both missed and false errors",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, result-fidelity, architecture",
+   "class": null,
+   "family": "P1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 1924,
+    "end_line": 1931,
+    "symbol": "OptimizedLibraryModels.polyNullLocations",
+    "in_diff": true
+   },
+   "problem": "The body of the override is still checked against its own annotations, so a function that returns null can cause a `NullPointerException` that is reported neither in the body nor at the call.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true at both revisions, with the results in the reproducer. A method reference to a @Nullable method and a `Function<String, @Nullable String>` variable passed to `Strict.computeIfAbsent` are also errors only at the base.",
+     "basis": "fact"
+    },
+    {
+     "text": "`LibraryModelsHandler.java:1927` passes `/* allowInheritedModelLookup= */ true` for every method.",
+     "basis": "fact"
+    },
+    {
+     "text": "The same file states the opposite rule for fixed return models (`LibraryModelsHandler.java:245-247`): \"the overriding method carries its own annotations, and an inherited model must not override them (issue #445)\".",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "An override declared in annotated source should be checked by its own signature. The inherited model should cover only overrides without nullness annotations of their own, such as `HashMap.computeIfAbsent`. Library classes that are null-marked only through a model have to keep inheriting it, so \"is the method annotated\" alone may not separate the two.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Strict extends HashMap<String, String> {\n  @Override\n  public String computeIfAbsent(String k, Function<? super String, ? extends String> f) {\n    return f.apply(k).trim();\n  }\n}\n\nstatic class Defaulting extends HashMap<String, String> {\n  @Override\n  public String computeIfAbsent(\n      String k, Function<? super String, ? extends @Nullable String> f) {\n    String r = f.apply(k);\n    return r == null ? \"default\" : r;\n  }\n}\n\nvoid test(Strict s, Defaulting d) {\n  s.computeIfAbsent(\"k\", k -> null); // throws NullPointerException\n  // before: returning @Nullable expression from method with @NonNull return type\n  // now: no error; expected: an error\n  d.computeIfAbsent(\"k\", k -> null).length();\n  // before: no error; expected: no error\n  // now: dereferenced expression 'd.computeIfAbsent(\"k\", k -> null)' is @Nullable\n}"
+   },
+   "suggestion": null,
+   "retest": "On `@NullMarked` source subclasses of `HashMap<String, String>`: `strict.computeIfAbsent(\"k\", k -> null)` and the same call with a method reference to a @Nullable method are errors, and `defaulting.computeIfAbsent(\"k\", k -> null).length()` is not. `mapComputeIfAbsentModelAppliesToOverride` still passes.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "After `map.computeIfAbsent(k, f)` with a lambda or method reference that returns null, `map.get(k)` is still treated as non-null, so its dereference is not reported",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 1241,
+    "end_line": 1254,
+    "symbol": "POLY_NULL_LOCATIONS",
+    "in_diff": true
+   },
+   "problem": "The model now accepts such functions, but dataflow still records the map entry as non-null after the call. If the function returns null, no entry is stored and `map.get(k)` returns null. Before the change NullAway rejected the function itself, so this code now compiles without any error.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true: the head reports nothing for the reproducer. The base reports the lambda (`returning @Nullable expression from method with @NonNull return type`) and the method reference (`referenced method returns @Nullable, but functional interface method ... returns @NonNull`).",
+     "basis": "fact"
+    },
+    {
+     "text": "`AccessPathNullnessPropagation.java:1190`: `// TODO: For now, Function<K, V> implies a @NonNull V.` Line 1209 then runs `bothUpdates.set(getAccessPath, NONNULL);` unless the javac type of the function argument has a @Nullable second type argument.",
+     "basis": "fact"
+    },
+    {
+     "text": "With a variable declared `Function<String, @Nullable String>`, both revisions do report the dereference of `m.get(\"k\")`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Where a PolyNull model applies to the call, dataflow should set the `get(k)` access path from the resolved nullness of the call's result, not from the annotations on the javac type of the function argument.",
+   "reproducer": {
+    "language": "java",
+    "code": "static @Nullable String nullableMapping(String s) { return null; }\n\nvoid test(Map<String, String> m, Map<String, String> m2) {\n  m.computeIfAbsent(\"k\", k -> null);\n  // current: no error; expected: dereferenced expression 'm.get(\"k\")' is @Nullable\n  m.get(\"k\").length();\n\n  m2.computeIfAbsent(\"k\", Test::nullableMapping);\n  // current: no error; expected: the same error\n  m2.get(\"k\").length();\n}"
+   },
+   "suggestion": null,
+   "retest": "`m.computeIfAbsent(\"k\", k -> null); m.get(\"k\").length();` and the same with a method reference to a @Nullable method each report an error, while `m.computeIfAbsent(\"k\", k -> \"a\"); m.get(\"k\").length();` reports none.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "`orElseGet` or `computeIfAbsent` in a lambda passed to a generic method rejects valid code when its fallback returns the lambda's nullable parameter",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, architecture",
+   "class": "C1",
+   "family": "P2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3598,
+    "end_line": 3615,
+    "symbol": "GenericsChecks.inferPolyNullnessSeparately",
+    "in_diff": true
+   },
+   "problem": "While the outer call is being inferred, the lambda parameter still has the unsolved type `T`, and the separate PolyNull inference treats it as non-null. For `orElseGet` this error is new.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true: the head reports `returning @Nullable expression from method with @NonNull return type` at both calls of the reproducer. The base accepts the `orElseGet` call and rejects the `computeIfAbsent` call. `app(n, x -> x)` is accepted at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:3612` caches the provisional answer when `resolved != null && !calledFromDataflow`, without the `lambdaParameterTypesForInference.isEmpty()` check of `okToCacheInferenceResult` (line 1101). With that check added, the head still reports both calls.",
+     "basis": "fact"
+    },
+    {
+     "text": "The outer inference takes the non-null result through `getTreeType` (`GenericsChecks.java:1724`), so its result variable is solved as non-null whatever is cached.",
+     "basis": "inference"
+    },
+    {
+     "text": "`isCallNeedingInference` (`GenericsChecks.java:2208`) is true only for a generic method without explicit type arguments and for a diamond constructor, so a non-generic PolyNull call, such as both built-in models, enters the outer inference as an expression with a finished type.",
+     "basis": "fact"
+    },
+    {
+     "text": "The error can also be the wrong one: for `app(n, x -> s.orElseGet(() -> x).length())` the head reports the inner lambda, the base the dereference.",
+     "basis": "fact"
+    },
+    {
+     "text": "Through a local, `takeNullable(app(n, x -> { String y = s.orElseGet(() -> x); return y; }))` is rejected only at the head. The same lambda with `String y = x; return y;` is rejected at both, so this form may stay rejected after the fix.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "A call with a PolyNull model should take part in inference as generic calls and diamond constructors do, decided in `isCallNeedingInference`:\n\n- Nested in such a call, it adds its PolyNull variable and constraints to that call's solver.\n- As the outermost call, it takes its target from `getCallAndContextForInference`, but only the target's nested type arguments: the ordinary checks compare the top level.\n- Its answer is cached under the condition of `okToCacheInferenceResult`. Guarding the cache alone does not remove the error.\n\nA separate inference then remains at most for explicit type arguments.\n\nSites, in `GenericsChecks.java` unless named otherwise:\n\n- wrong: `3598-3615` (solves alone and caches a provisional answer), `3649-3654` (reads the target for four kinds of parent only), `3655-3663` and `1625-1628` (read the target's nullness from its type), `1675-1732` (a nested non-generic call enters as a finished type), `2695` (asks without a path, so the cached answer omits the target);\n- right: `1631-1646` and `3667-3690` (argument constraints), `1346-1360` and `3265-3288` (apply the inferred value), `PolyNullInference.java:92` (an unconstrained variable resolves to non-null).",
+   "reproducer": {
+    "language": "java",
+    "code": "static <T extends @Nullable Object, R extends @Nullable Object> R app(T t, Function<T, R> f) {\n  return f.apply(t);\n}\nstatic void takeNullable(@Nullable Object o) {}\n\nvoid test(Optional<String> s, Map<String, String> m, @Nullable String n) {\n  // current: returning @Nullable expression from method with @NonNull return type\n  // expected: no error\n  takeNullable(app(n, x -> s.orElseGet(() -> x)));\n  // current: the same error; expected: no error\n  takeNullable(app(n, x -> m.computeIfAbsent(\"k\", k -> x)));\n}"
+   },
+   "suggestion": null,
+   "retest": "With a @Nullable `n`, `takeNullable(app(n, x -> s.orElseGet(() -> x)))` and the block-bodied `takeNullable(app(n, x -> { return s.orElseGet(() -> x); }))` report no error, and `app(n, x -> s.orElseGet(() -> x)).length()` reports a dereference of a @Nullable expression.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "With `JSpecifyJDKModels=true` and `HandleWildcardGenerics` off, the null result of `optional.orElseGet(nullableSupplier)` is no longer reported",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "class": "C4",
+   "family": "P1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 1527,
+    "end_line": 1529,
+    "symbol": "CombinedLibraryModels",
+    "in_diff": true
+   },
+   "problem": "This is the configuration of a user who sets `JSpecifyMode` and `JSpecifyJDKModels` without `JSpecifyExperimental`. The constraint solver then skips wildcards, and the inputs of both built-in PolyNull models are inside wildcards. An input that was skipped counts as non-null, while the fixed nullable return has been removed.",
+   "evidence": [
+    {
+     "text": "Compiled with the options in the reproducer and OnlyNullMarked=true: the base reports both lines and a dereference of a local holding the result, the head none of them. The head also rejects the lambda in `o.orElseGet(() -> null)`, which the base accepts. Adding `-XepOpt:NullAway:HandleWildcardGenerics=true` makes the head report all of them.",
+     "basis": "fact"
+    },
+    {
+     "text": "`ErrorProneCLIFlagsConfig.java` reads `HandleWildcardGenerics` independently of `JSpecifyJDKModels`; it defaults to the value of `JSpecifyExperimental`, which is false.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PolyNullInference.resolveContext` maps a variable without a solution to `NONNULL`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the condition changed to `config.isJSpecifyJDKModels() && config.handleWildcardGenerics()`, all six results above match the base again.",
+     "basis": "fact"
+    },
+    {
+     "text": "A raw argument is skipped as well, with `HandleWildcardGenerics` on: `o.orElseGet(rawSupplier).length()` is an error at the base and not at the head. The condition above does not cover it.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F34 covers this: an input that the solver skipped no longer counts as non-null. If that fix is deferred, load the PolyNull models only when `handleWildcardGenerics()` is also on, and name that condition in the Javadoc of `polyNullLocations()`; the raw argument then still loses its error. `jspecifyJdkModelsConfig()` in `LibraryModelsHandlerTest` has to enable the option as well.",
+   "reproducer": {
+    "language": "java",
+    "code": "// -XepOpt:NullAway:JSpecifyMode=true -XepOpt:NullAway:JSpecifyJDKModels=true\nString field = \"\";\n\nvoid test(Optional<String> o, Supplier<@Nullable String> s) {\n  o.orElseGet(s).length();\n  // before: dereferenced expression 'o.orElseGet(s)' is @Nullable; now: no error\n  field = o.orElseGet(s);\n  // before: assigning @Nullable expression to @NonNull field; now: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "With JSpecifyMode=true, JSpecifyJDKModels=true, and HandleWildcardGenerics unset, dereferencing `o.orElseGet(s)` for a `Supplier<@Nullable String> s`, assigning it to a non-null field, and dereferencing a local initialized with it are each reported. With HandleWildcardGenerics on, dereferencing `o.orElseGet(rawSupplier)` is reported too.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "With `WarnOnGenericInferenceFailure` off, a nullable argument to a generic PolyNull method reaches a non-null target without any error",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, result-fidelity, architecture, telemetry",
+   "class": "C2",
+   "family": "P3",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1462,
+    "end_line": 1465,
+    "symbol": "GenericsChecks.runInferenceForCall",
+    "in_diff": true
+   },
+   "problem": "The option is off by default without `JSpecifyExperimental`. The model lifts the ordinary check of a top-level PolyNull argument and leaves the decision to the solver, but the option silences the solver, and the call falls back to its unmodeled, non-null return. No built-in model has a top-level PolyNull parameter, so this affects custom library models.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyExperimental=true and WarnOnGenericInferenceFailure=false, and with only JSpecifyMode, JSpecifyJDKModels, and HandleWildcardGenerics on: the head reports nothing for either line of the reproducer. With the option on it reports an inference failure for both.",
+     "basis": "fact"
+    },
+    {
+     "text": "`LibraryModelsHandler.java:182-183`: \"The ordinary top-level argument check must allow that argument through to the solver.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "The option does not silence other calls: with it off, `field = id(n)` for an unmodeled generic `id` still reports `passing @Nullable parameter 'n' where @NonNull is required`, and the non-generic `field = base.top(n, \"a\", \"b\", () -> \"c\")` still reports the PolyNull failure (`GenericsChecks.java:3617` does not read the option).",
+     "basis": "fact"
+    },
+    {
+     "text": "Reporting regardless of the option only where the failing variable is the PolyNull one still leaves the `genericFirst` line silent, because its failure names `T`.",
+     "basis": "fact"
+    },
+    {
+     "text": "For non-generic calls, solving again without the result target turns the failure into the ordinary assignment or return error; generic calls need the same step in `runInferenceForCall`. On a wildcard receiver, `field = o.orElseGet(() -> null)` then reports nothing.",
+     "basis": "fact"
+    },
+    {
+     "text": "After a reported failure the ordinary checks can see a non-null result as well: with a `javax.annotation.Nullable` field `f` and a `Supplier<@Nullable String> s`, `f = o.orElseGet(s); f.length();` reports the dereference at the base and not at the head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "When inference fails for a call with a PolyNull model, generic or not, infer the nullness again from the arguments alone and apply it, so that the ordinary checks report the result. Where the arguments conflict with each other, report the failure whatever the option says.\n\nThis has to come with the fix for F1: until the inferred nullness survives on a wildcard receiver, dropping the failure loses the only error there. Reporting every failure of a call with a PolyNull model regardless of the option would also close this gap, but not F10.\n\nSites, in `GenericsChecks.java` unless named otherwise:\n\n- wrong: `1461-1479` (reports only with the option on), `1342-1360` and `3269-3280` (a failed call loses its PolyNull result), `3616-3619` (reports a conflict with the target as a PolyNull failure), `3558-3560` (falls back to the unmodeled type);\n- right: `1484-1499` (chooses the message by the failing variable), `3693-3707` (reports once per call), `LibraryModelsHandler.java:182-189` (lifts the argument check, which is right once every failure has an outcome).",
+   "reproducer": {
+    "language": "java",
+    "code": "// -XepOpt:NullAway:WarnOnGenericInferenceFailure=false\nprivate Object field = new Object();\n\nvoid test(Object nonNull, @Nullable Object n) {\n  // current: no error; expected: an error, since the result is null when n is null\n  field = PolyNullMethods.genericObject(n, () -> nonNull);\n  // current: no error; expected: an error\n  field = PolyNullMethods.genericFirst(n, () -> nonNull);\n}"
+   },
+   "suggestion": null,
+   "retest": "With WarnOnGenericInferenceFailure=false, both lines of the reproducer report an error, and so does a generic PolyNull call whose arguments conflict with each other, such as `<T> @PolyNull Object inv(@PolyNull Object o, List<@PolyNull Object> l, T t)` called with a nullable `o` and a `List<Object>`. With the option on or off, `field = o.orElseGet(() -> null)` for an `Optional<? extends String> o` and a non-null `field` reports an error too.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F8",
+   "title": "A top-level PolyNull location on a varargs parameter crashes NullAway when a call passes several varargs",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, change-reach",
+   "class": "C3",
+   "family": "P4",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java",
+    "side": "new",
+    "start_line": 134,
+    "end_line": 142,
+    "symbol": "PolyNullInference.createContext",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The call in the reproducer fails with `java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2` at `InvocationArguments.forEach(InvocationArguments.java:91)`. `top(l, o, o, o)` crashes in the same way; `top(l)` and `top(l, o)` do not.",
+     "basis": "fact"
+    },
+    {
+     "text": "Generic methods crash as well: `gtop(l, o, o)` for `static <T> Object gtop(List<T> l, Object... xs)` with the same locations fails through `GenericsChecks.generateConstraintsForCall` (`GenericsChecks.java:1636`).",
+     "basis": "fact"
+    },
+    {
+     "text": "A single argument does not crash but is checked as if it were the array: for `stop(Supplier<? extends Object> s, Object... xs)` with a top-level location on `xs`, a fixed model that allows null elements, and a nullable `n`, `stop(so, n).hashCode()` is reported as a @Nullable dereference.",
+     "basis": "fact"
+    },
+    {
+     "text": "`createContext` replaces the array type with the inference variable, and `InvocationArguments` treats a call as varargs only where `paramTypesArr[paramTypesArr.length - 1] instanceof Type.ArrayType`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Fixed models support a varargs index: `onOverrideMethodInvocationParametersNullability` maps it to `setVarargsArrayNullness`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F37 covers this: a call that passes varargs individually gets no constraint from an array location, in the separate and in the joint inference. If that fix is deferred, reject a model with a PolyNull location on a varargs parameter when it is loaded, as receiver locations are, and say so in the Javadoc.",
+   "reproducer": {
+    "language": "java",
+    "code": "// library: static Object top(List<Object> l, Object... xs)\n// PolyNull locations: Parameter(0) [TYPE_ARGUMENT 0], Parameter(1) [], Return []\nvoid test(List<Object> l, Object o) {\n  Lib.top(l, o, o);\n  // current: ArrayIndexOutOfBoundsException inside NullAway; expected: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "With the model in the reproducer, `top(l, o, o)` and `top(l, o, o, o)` are checked without an exception, and so is a generic method of the same shape. `stop(so, n)`, as in the evidence, does not take its nullness from the element `n`. Rejecting the model at load time with a message that names the method is accepted too.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "PolyNull locations on a varargs parameter do not permit nullable arguments: valid calls report \"passing @Nullable parameter\"",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, change-reach",
+   "class": "C3",
+   "family": "P4",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 182,
+    "end_line": 189,
+    "symbol": "LibraryModelsHandler.onOverrideMethodInvocationParametersNullability",
+    "in_diff": true
+   },
+   "problem": "A PolyNull model of a varargs method such as `firstOf(@PolyNull Object...)` has no effect for the nullable arguments it is written for.",
+   "evidence": [
+    {
+     "text": "The head infers the result of the reproducer's call as @Nullable and still reports the argument. With a top-level location on the varargs parameter, `top(l, (Object[]) null)` reports the same error.",
+     "basis": "fact"
+    },
+    {
+     "text": "For a varargs index, the fixed-model loops above this one call `setVarargsArrayNullness`, and the nested-annotation code below maps an `ARRAY_ELEMENT` path to the individual arguments. This loop does neither.",
+     "basis": "fact"
+    },
+    {
+     "text": "Method references are affected as well: `Function<@Nullable Object, @Nullable Object> f = Lib::firstOf` is rejected because of the parameter.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F37 covers this. Writing the two varargs slots in this loop alone accepts these calls, but then rejects valid overrides and lambdas. If that fix is deferred, reject such models at load time.",
+   "reproducer": {
+    "language": "java",
+    "code": "// library: static Object firstOf(Object... xs)\n// PolyNull locations: Parameter(0) [ARRAY_ELEMENT], Return []\nvoid test(Object o, @Nullable Object n) {\n  Lib.firstOf(o, n);\n  // current: passing @Nullable parameter 'n' where @NonNull is required; expected: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "With an `ARRAY_ELEMENT` location, `firstOf(o, n)` and `firstOf(n)` report no error and `firstOf(o, n).hashCode()` reports only the dereference. With a top-level location on the varargs parameter of `stop(Supplier<? extends Object> s, Object... xs)`, `stop(so, noa)` for an `Object @Nullable []` argument has no parameter error. Rejecting such models at load time is accepted too.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "title": "NullAway crashes on every call of `Properties.computeIfAbsent`, because the inherited `Map` model is applied to a parameter declared `Function<? super Object, ?>`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java",
+    "side": "new",
+    "start_line": 134,
+    "end_line": 137,
+    "symbol": "PolyNullInference.createContext",
+    "in_diff": true
+   },
+   "problem": "The compilation fails with an unhandled exception, whatever function is passed. The same happens for any compiled class that overrides `computeIfAbsent` with an unbounded wildcard in this position.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true: the head throws for a lambda, a method reference, and a `Function<Object, Object>` variable; the base compiles all three without an error. The head also throws with only JSpecifyMode=true and JSpecifyJDKModels=true.",
+     "basis": "fact"
+    },
+    {
+     "text": "Stack trace: `com.google.common.base.VerifyException: unbounded wildcard has no corresponding formal type variable`, at `NestedTypePathUpdater.visitWildcardType(NestedTypePathUpdater.java:122)`, from `PolyNullInference.createContext(PolyNullInference.java:137)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`Properties` in the JDK declares `computeIfAbsent(Object key, Function<? super Object, ?> mappingFunction)`. The `Map` model names the path type argument 1, then the wildcard bound, and is looked up for `Properties` through the inherited lookup in `OptimizedLibraryModels.polyNullLocations` (`LibraryModelsHandler.java:1924-1931`). For a wildcard read from a class file, `Type.WildcardType.bound` can be null; an override of the same shape in the source being compiled does not crash.",
+     "basis": "fact"
+    },
+    {
+     "text": "`HashMap`, `LinkedHashMap`, `TreeMap`, `Hashtable`, `WeakHashMap`, `EnumMap`, `ConcurrentHashMap`, `ConcurrentMap`, and `ConcurrentSkipListMap` do not crash.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `NestedTypePathUpdater.visitClassType` taking the missing type variable from the type parameters of the class (`t.tsym.type.getTypeArguments().get(argIndex)`), the crash is gone for `Properties` and for a compiled override of the same shape.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "An unbounded wildcard with no recorded type variable should use the type parameter of the class it is an argument of. `visitClassType` knows both the class and the argument index. `visitCapturedType` already handles a missing type variable; `visitWildcardType` does not.",
+   "reproducer": {
+    "language": "java",
+    "code": "void test(Properties p) {\n  p.computeIfAbsent(\"k\", k -> \"v\");\n  // before: no error; expected: no error\n  // now: An unhandled exception was thrown by the Error Prone static analysis plugin.\n}"
+   },
+   "suggestion": null,
+   "retest": "`properties.computeIfAbsent(\"k\", k -> \"v\")` compiles without an error or an exception, and so does the same call on a class from a compiled library that overrides `computeIfAbsent(String, Function<? super String, ?>)`.",
+   "prior_thread": null,
+   "id": "F33",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "follow_up_url": null,
+   "class": null
+  },
+  {
+   "title": "The fixed models are removed at every use of a PolyNull method, but the PolyNull nullness replaces them only at method invocations whose inputs the solver reads",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture",
+   "family": "P1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3543,
+    "end_line": 3562,
+    "symbol": "GenericsChecks.applyPolyNullModel",
+    "in_diff": true
+   },
+   "problem": "Every other use silently falls back to the declared, usually non-null, type. This loses errors for method references, for raw arguments, and with `HandleWildcardGenerics` off, and it rejects valid constructor calls.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true: the base reports both statements of the reproducer, the head neither. Raw arguments and method references fail with `HandleWildcardGenerics` on, so requiring that option for the models does not cover them.",
+     "basis": "fact"
+    },
+    {
+     "text": "For a constructor `Lib(@PolyNull Object a, Supplier<? extends @PolyNull Object> s)`, `new Lib(nullable, () -> null)` reports `returning @Nullable expression from method with @NonNull return type`: `GenericsChecks.java:3519` applies the model only to a `MethodInvocationTree`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`LibraryModelsHandler.java:1818-1826` hides a fixed return model whenever a PolyNull return exists. `GenericsChecks.java:3592-3594` leaves the method type unchanged when no input location matched, and `PolyNullInference.resolveContext` maps a variable without a solution to `NONNULL`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "`GenericsChecks.applyPolyNullModel` should own the decision:\n\n- The handler keeps returning the fixed models. This method replaces them at the modeled locations only once inference has resolved the nullness without skipping a modeled input; otherwise the fixed or declared nullness stays.\n- Where the model covers the return, the readers of a call's return nullness take it from that method type. Constructor calls go through the same method.\n- Method references keep the fixed models until they infer the link themselves.\n- Checks of overrides and lambdas have no call to infer from, so they treat a linked top-level parameter and a linked return both as `@Nullable`.\n\nWhich model an override inherits is a separate question (F3).\n\nSites that are wrong: `LibraryModelsHandler.java:182`, `:1527`, `:1557`, `:1818`, `:1823`, `:1841`, `:1894`, `:1924` (F3); `GenericsChecks.java:1983`, `:3519`, `:3592`; `NullAway.java:1374`, `:3009`; `AccessPathNullnessPropagation.java:1255`.\n\nSites that are right: `LibraryModelsHandler.java:1872`; `CompositeHandler.java:382`; `GenericsChecks.java:207`, `:1345`, `:1546`, `:1602`, `:2863`, `:3165`, `:3277`; `NullAway.java:936`.",
+   "reproducer": {
+    "language": "java",
+    "code": "@SuppressWarnings(\"rawtypes\")\nvoid test(Optional<String> o, Supplier raw) {\n  o.orElseGet(raw).length();\n  // before: dereferenced expression 'o.orElseGet(raw)' is @Nullable; now: no error\n\n  Function<Supplier<@Nullable String>, String> g = o::orElseGet;\n  // before: referenced method returns @Nullable, but functional interface method ... returns @NonNull\n  // now: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "With `Optional<String> o`: `o.orElseGet(rawSupplier).length()` and assigning that call to a non-null field are errors, and so is `Function<Supplier<@Nullable String>, String> g = o::orElseGet`. For a constructor `Lib(@PolyNull Object a, Supplier<? extends @PolyNull Object> s)`, `new Lib(nullable, () -> null)` is not an error. `o.orElseGet(() -> \"a\").length()` stays without an error.",
+   "prior_thread": null,
+   "id": "F34",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "follow_up_url": null,
+   "class": "C4"
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "gate": "none",
+   "suggestion": null,
+   "prior_thread": null,
+   "title": "A null `orElseGet` or `computeIfAbsent` result is rejected with an inference failure where the target accepts null without a type-use `@Nullable`, such as a `javax.annotation.Nullable` field or return",
+   "severity": "major",
+   "axis": "correctness",
+   "family": "P2",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3655,
+    "end_line": 3663,
+    "symbol": "GenericsChecks.addPolyNullResultConstraintsFromDirectAssignmentContext",
+    "in_diff": true
+   },
+   "problem": "For `orElseGet` these errors are new. Fields of `@NullUnmarked` code fail in the same way, and so does a conditional expression passed to an unannotated or library-modeled parameter. The ordinary check permits null in all of them.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true: the head reports the inference failure at the three marked lines of the reproducer; the base reports none of them. `Objects.toString` and `String.valueOf` fail in the same way as `println`. `WarnOnGenericInferenceFailure=false` does not silence the error.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:3658-3662` passes the declared type of the target to the solver, which takes a missing annotation for non-null. `NullAway.matchAssignment` instead returns early for an unannotated symbol and asks `Nullness.hasNullableAnnotation` and `handler.onOverrideFieldNullability`.",
+     "basis": "fact"
+    },
+    {
+     "text": "After the failure the result can count as non-null: with the `field` of the reproducer and a `Supplier<@Nullable String> s`, `field = o.orElseGet(s); field.length();` reports the dereference at the base and not at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "For a `@NullUnmarked` field the error depends on the statement order: `s.length(); Unm.ob = o.orElseGet(() -> null);` fails, and with the two statements swapped it passes. `GenericsChecks.java:2695` asks for the method type without a path, so unless dataflow ran first, the nullness is resolved without the target and cached.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the target's top-level nullness left out of the solver, all these lines pass and `field.length()` is reported, while non-null fields, arrays, primitives, and parameters get their ordinary errors back. One error is lost: `nonNullField = o.orElseGet(() -> null)` for an `Optional<? extends String> o`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F5 covers this, provided the outermost call takes only the nested type arguments of its target: the ordinary checks already compare the result with the target. If that fix is deferred, take the target's top-level nullness out of the constraints in this method, as for a local variable. Recognizing declaration annotations here would still miss unannotated code and library models. Either way the fix of F1 has to land with it, since the inference failure is now the only error for a null result on a wildcard receiver.",
+   "reproducer": {
+    "language": "java",
+    "code": "@javax.annotation.Nullable String field;\n\n@javax.annotation.Nullable String find(Optional<String> o) {\n  // current: inference failure: polymorphic nullness constrained to both @NonNull and @Nullable\n  // expected: no error\n  return o.orElseGet(() -> null);\n}\n\nvoid test(Optional<String> o, boolean b) {\n  field = o.orElseGet(() -> null); // current: the same error; expected: no error\n  System.out.println(b ? o.orElseGet(() -> null) : \"x\"); // current: the same error; expected: no error\n  System.out.println(o.orElseGet(() -> null)); // no error\n}"
+   },
+   "retest": "The three failing lines of the reproducer report no error, nor do `return map.computeIfAbsent(\"k\", k -> null)` from a method annotated with `javax.annotation.Nullable` and an assignment of `o.orElseGet(() -> null)` to a field of a `@NullUnmarked` class that follows a dereference in the same method. After `field = o.orElseGet(s)` with a `Supplier<@Nullable String> s`, `field.length()` reports a dereference, and the same assignment to a non-null field still reports an error.",
+   "id": "F35",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "follow_up_url": null,
+   "class": "C1"
+  },
+  {
+   "title": "Two PolyNull locations on one parameter or return type, an outer and a nested one, reject valid calls: inference keeps only the outer location",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java",
+    "side": "new",
+    "start_line": 134,
+    "end_line": 142,
+    "symbol": "PolyNullInference.createContext",
+    "in_diff": true
+   },
+   "problem": "For a parameter such as `@PolyNull List<@PolyNull Object>`, a nullable type argument is not seen by inference, so the linked nullness becomes non-null and the argument is then rejected. The return type has the same problem. The model loads without a complaint.",
+   "evidence": [
+    {
+     "text": "With JSpecifyMode and JSpecifyExperimental on, the head reports all three calls of the reproducer. `Supplier<? extends Object>` with the outer and the nested location fails in the same way, and so does an array passed to `both(Object... xs)` modeled at the array and at its elements.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PolyNullInference.java:137` replaces the type at each location in turn. Replacing the outer location puts the inference variable in place of the whole type; the nested location is then either overwritten or no longer found. The return type is handled the same way at lines 146-156.",
+     "basis": "fact"
+    },
+    {
+     "text": "`applyToMethodType` adds annotations and replaces nothing, so it does apply both locations once the nullness is known.",
+     "basis": "fact"
+    },
+    {
+     "text": "The Javadoc of `polyNullLocations()` promises inference variables \"at the modeled input locations\", and nothing rejects or excludes nested pairs.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Do not replace a type that has to keep its structure for another location. For example, build one method type per location, each with the same inference variable at that location only, and generate the constraints for each of them. Another order of replacement does not help, since the outer replacement always drops the nested one.",
+   "reproducer": {
+    "language": "java",
+    "code": "// library: static Object olist(List<Object> l)\n//   PolyNull locations: Parameter(0) [], Parameter(0) [TYPE_ARGUMENT 0], Return []\n// library: static List<Object> rl(List<Object> l)\n//   PolyNull locations: Parameter(0) [TYPE_ARGUMENT 0], Return [], Return [TYPE_ARGUMENT 0]\n// library: static Object both(Object... xs)\n//   PolyNull locations: Parameter(0) [], Parameter(0) [ARRAY_ELEMENT], Return []\nvoid test(List<@Nullable Object> ln, @Nullable Object[] na) {\n  Lib.olist(ln);\n  // current: List<@Nullable Object> cannot be converted to List<Object>; expected: no error\n  Lib.both(na);\n  // current: @Nullable Object [] cannot be converted to Object []; expected: no error\n  @Nullable List<@Nullable Object> x = Lib.rl(new ArrayList<>());\n  // current: List<Object> cannot be converted to @Nullable List<@Nullable Object>; expected: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "With the models of the reproducer, its three calls report no error, and `olist(ln).hashCode()` and `both(na).hashCode()` report only the dereference. A `Supplier<? extends Object>` parameter modeled at the top level and at its wildcard bound accepts a `Supplier<@Nullable Object>`. A model with such a pair being rejected at load time is accepted too.",
+   "prior_thread": null,
+   "id": "F36",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "follow_up_url": null,
+   "class": null
+  },
+  {
+   "title": "Each reader of a PolyNull location on a varargs parameter decides on its own whether it means the array or an element, and the answers disagree",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture",
+   "family": "P4",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/LibraryModels.java",
+    "side": "new",
+    "start_line": 371,
+    "end_line": 376,
+    "symbol": "LibraryModels.PolyNullLocation",
+    "in_diff": true
+   },
+   "problem": "The empty path means the array and `ARRAY_ELEMENT` means each argument, but which of them an argument takes depends on how the call passes it. Models of varargs methods therefore crash NullAway, reject valid calls, and accept null elements that the model does not allow.",
+   "evidence": [
+    {
+     "text": "With JSpecifyMode and JSpecifyExperimental on and the model of the reproducer, the head gives the results shown there. The first two are the wrong way round: the nullable array is rejected and the null element is accepted.",
+     "basis": "fact"
+    },
+    {
+     "text": "`MethodParameterNullness` has one slot for the elements and one for the array. `Handler.java:210-213` documents them, but `NullAway.java:929-980` (override check) and `CoreNullnessStoreInitializer.java:155-181` (lambda parameters) read the element slot as the nullness of the array.",
+     "basis": "fact"
+    },
+    {
+     "text": "A change to `LibraryModelsHandler` alone, which writes the array slot for a top-level location and the element slot for `ARRAY_ELEMENT`, fixes the calls but breaks those two readers: an override `e(@Nullable Object... xs)` of a method modeled at `ARRAY_ELEMENT` is then rejected with \"parameter xs is @NonNull\", and a lambda `xs -> xs.length` reports a dereference of `xs`. The missing-@Nullable error on an override of a method modeled at the array disappears.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Decide it in one place, from the declared method and the call: for example, a method next to `PolyNullLocation` that returns which part of a varargs parameter a location covers. Constraint generation, the argument check, the override check, and the lambda-parameter check then ask it, and the last two read the array slot for a varargs parameter. A call that passes elements individually gets no constraint from an array location.\n\nIf varargs are not meant to be supported yet, reject such models at load time, as receiver locations are, and say so in the Javadoc.\n\n- wrong: `PolyNullInference.java:134-142` (replaces the array type), `InvocationArguments.java:66-69` (recognizes varargs by the array type that was replaced), `LibraryModelsHandler.java:184-189` (writes the element slot for an array location, and nothing for an element location);\n- right today only because the array location is written to the element slot: `NullAway.java:929-980` (override check), `CoreNullnessStoreInitializer.java:155-181` (lambda parameters);\n- right: `PolyNullInference.java:56-64`, `GenericsChecks.java:4004-4012`.",
+   "reproducer": {
+    "language": "java",
+    "code": "// library: static Object stop(Supplier<? extends Object> s, Object... xs)\n// PolyNull locations: Parameter(0) [TYPE_ARGUMENT 0, WILDCARD_BOUND 0], Parameter(1) [], Return []\nvoid test(Supplier<Object> so, Object o, @Nullable Object n, Object @Nullable [] noa) {\n  Lib.stop(so, noa);\n  // current: passing @Nullable parameter 'noa' where @NonNull is required; expected: no error\n  Lib.stop(so, n);\n  // current: no error; expected: passing @Nullable parameter 'n' where @NonNull is required\n  Lib.stop(so, o, o);\n  // current: ArrayIndexOutOfBoundsException inside NullAway; expected: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "With the model of the reproducer, its three calls give the expected results. For `e(Object... xs)` modeled at `ARRAY_ELEMENT`, `e(o, n)` and an override `e(@Nullable Object... xs)` report no error. For a functional interface method modeled the same way, the lambda `xs -> xs.length` reports no error. An override that declares a non-null array for a parameter modeled at the array is still an error. Rejecting such models at load time is accepted too.",
+   "prior_thread": null,
+   "id": "F37",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "follow_up_url": null,
+   "class": "C3"
+  },
+  {
+   "title": "A PolyNull return does not replace a `@Nullable` declared on the method itself, so the result stays nullable even when every linked input is non-null",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "P1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/NullAway.java",
+    "side": "new",
+    "start_line": 3009,
+    "end_line": 3016,
+    "symbol": "NullAway.mayBeNullMethodCall",
+    "in_diff": true
+   },
+   "problem": "A `@NullMarked` library, which these models expect, already declares such a method `@Nullable`, so the model has no effect on it: every dereference of a non-null result is a false error.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true and the model in the reproducer: the call and a local initialized with it are both reported as @Nullable. A method with the same signature and a `nonNullReturns()` model is not reported.",
+     "basis": "fact"
+    },
+    {
+     "text": "`NullAway.java:3009` returns true for a declared `@Nullable` before `hasPolyNullModel` is read. `AccessPathNullnessPropagation.java:1255` makes the same decision in dataflow, so both have to change.",
+     "basis": "fact"
+    },
+    {
+     "text": "At a nested location the PolyNull model does replace the declared annotation: `List<Object> r = Lib.declNested(nonNullList)` is accepted for a method declared `List<@Nullable Object> declNested(List<@Nullable Object>)`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F34 covers this: where the model covers the top-level return, both places read the resolved method type before the declared annotation. If that fix is deferred, the Javadoc of `polyNullLocations()` has to say that a declared `@Nullable` return wins.",
+   "reproducer": {
+    "language": "java",
+    "code": "// library, @NullMarked: static @Nullable Object decl(Supplier<? extends @Nullable Object> s)\n// PolyNull locations: Parameter(0) [TYPE_ARGUMENT 0, WILDCARD_BOUND 0], Return []\nvoid test() {\n  Lib.decl(() -> \"a\").hashCode();\n  // current: dereferenced expression 'Lib.decl(() -> \"a\")' is @Nullable\n  // expected: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "With the model in the reproducer, `Lib.decl(() -> \"a\").hashCode()` and a dereference of a local initialized with `Lib.decl(() -> \"a\")` report nothing, and `Lib.decl(() -> null).hashCode()` is an error.",
+   "prior_thread": null,
+   "id": "F38",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "follow_up_url": null,
+   "class": "C4"
+  },
+  {
+   "id": "F10",
+   "title": "Assigning or returning a nullable `orElseGet` or `computeIfAbsent` result reports an inference failure instead of the usual assignment error",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "least-surprise",
+   "class": "C2",
+   "family": "P3",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3616,
+    "end_line": 3619,
+    "symbol": "GenericsChecks.inferPolyNullnessSeparately",
+    "in_diff": true
+   },
+   "problem": "The arguments are consistent and only the target is non-null. The message now speaks of \"polymorphic nullness\", which nothing in the user's code mentions, and a user who configured `CastToNonNullMethod` no longer gets the `castToNonNull` fix suggested.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true: the results are in the reproducer. A `return` changes in the same way, from `returning @Nullable expression from method with @NonNull return type`. The message replaces the array-write error (`a[0] = o.orElseGet(() -> null)`) and the unboxing error of an `int` field or return as well.",
+     "basis": "fact"
+    },
+    {
+     "text": "The wording depends on where the call stands. At the head, a call passed directly to a non-null parameter or used in a switch branch still gives the ordinary message, while `need(b ? o.orElseGet(() -> n) : \"x\")` gives the inference failure.",
+     "basis": "fact"
+    },
+    {
+     "text": "`ErrorBuilder.java:355`: ordinary message types such as `ASSIGN_FIELD_NULLABLE` and `RETURN_NULLABLE` get the `castToNonNull` fix; `GENERIC_INFERENCE_FAILURE` does not.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F7 covers this: once the nullness comes from the arguments alone, the ordinary assignment and return checks report. If that fix is deferred, this finding is deferred with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "String field = \"\";\n\nvoid test(Optional<String> o, Supplier<@Nullable String> s) {\n  field = o.orElseGet(s);\n  // before: assigning @Nullable expression to @NonNull field\n  // now:    inference failure: polymorphic nullness constrained to both @NonNull and @Nullable\n  // expected: the message from before\n}"
+   },
+   "suggestion": null,
+   "retest": "For a `Supplier<@Nullable String> s`, `field = o.orElseGet(s)` reports \"assigning @Nullable expression to @NonNull field\" and `return o.orElseGet(s)` reports \"returning @Nullable expression from method with @NonNull return type\"; `field = map.computeIfAbsent(\"k\", k -> null)` reports the assignment message too.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F11",
+   "title": "The PolyNull inference failure message names neither the called method nor what is linked, so a user cannot tell what conflicts",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader, telemetry",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java",
+    "side": "new",
+    "start_line": 26,
+    "end_line": 28,
+    "symbol": "PolyNullInference.INFERENCE_FAILURE_MESSAGE",
+    "in_diff": true
+   },
+   "problem": "The link comes from a library model that the source does not show, and \"polymorphic nullness\" is a term that no annotation or document the user sees mentions.",
+   "evidence": [
+    {
+     "text": "For `PolyNullMethods.first(nonNullList, nullableList)` the head reports `inference failure: polymorphic nullness constrained to both @NonNull and @Nullable`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The messages next to it name their subject, as in `inference failure: type variable %s constrained to be both @NonNull and @Nullable` (`GenericsChecks.java:1496-1498`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Name the invoked method and the library model, in words that fit arguments that disagree as well as a result target that rejects null. For the call above: `inference failure: the library model for 'first' requires the same nullness at several places in its signature, but this call requires both @NonNull and @Nullable there`. The tests that expect the current text change with it.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The errors for `PolyNullMethods.first(List<Object>, List<@Nullable Object>)` and for a generic PolyNull call each name the called method and can be understood without the term \"polymorphic nullness\".",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "35508b97919215352f95461fc528657d145fab75",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F12",
+   "title": "The target type of a non-generic PolyNull call is ignored when the call is itself an argument, so valid calls are rejected",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "architecture",
+   "class": "C1",
+   "family": "P2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3649,
+    "end_line": 3654,
+    "symbol": "GenericsChecks.addPolyNullResultConstraintsFromDirectAssignmentContext",
+    "in_diff": true
+   },
+   "problem": "It affects models with a nested return location, such as `List<@PolyNull Object> nested(List<@PolyNull Object>, ...)`, which no built-in model has. Assigning the call to a variable first avoids the error.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true with the test model of `PolyNullOverrides.Base.nested`: the results are in the reproducer. `new Holder(b.nested(new ArrayList<>(), u))` fails like `take`.",
+     "basis": "fact"
+    },
+    {
+     "text": "An unmodeled generic method `static <T extends @Nullable Object> List<T> gen(List<T> a, List<Object> u)` is accepted in the same positions.",
+     "basis": "fact"
+    },
+    {
+     "text": "The check accepts four kinds of parent: assignment, variable, return, and conditional expression. `getDirectCallContextForInference`, called right after it, already computes a target for method and constructor arguments.",
+     "basis": "fact"
+    },
+    {
+     "text": "A PolyNull call nested in another one fails too: `List<@Nullable Object> l = b.nested(b.nested(new ArrayList<>(), u), u)` reports two errors, and `gen(gen(new ArrayList<>(), u), u)` none.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F5 covers this, since a PolyNull call that takes part in inference gets the target of its context wherever it stands. If that fix is deferred, this finding is deferred with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "static <T extends @Nullable Object> List<T> gen(List<T> a, List<Object> u) { return a; }\nstatic void take(List<@Nullable Object> l) {}\n\nvoid test(PolyNullOverrides.Base b, List<Object> u) {\n  List<@Nullable Object> x = b.nested(new ArrayList<>(), u); // no error\n  take(b.nested(new ArrayList<>(), u));\n  // current: incompatible types: List<Object> cannot be converted to List<@Nullable Object>\n  // expected: no error\n  take(gen(b.nested(new ArrayList<>(), u), u));\n  // current: inference failure: type variable T constrained to be both @NonNull and @Nullable\n  // expected: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "With the test model, `take(b.nested(new ArrayList<>(), u))`, `new Holder(b.nested(new ArrayList<>(), u))`, `take(gen(b.nested(new ArrayList<>(), u), u))` and `List<@Nullable Object> l = b.nested(b.nested(new ArrayList<>(), u), u)` report no error, where `take` and `Holder` accept a `List<@Nullable Object>`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F13",
+   "title": "A PolyNull location on a method type variable, as in `<T> List<@PolyNull T> copy(List<@PolyNull T>)`, rejects nullable arguments unless `T` also has a modeled nullable upper bound, which the Javadoc does not say",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1631,
+    "end_line": 1645,
+    "symbol": "GenericsChecks.generateConstraintsForCall",
+    "in_diff": true
+   },
+   "problem": "A model author who follows the `polyNullLocations()` Javadoc gets false errors on the calls the model is meant to allow.",
+   "evidence": [
+    {
+     "text": "With only the two PolyNull locations modeled, the head reports the reproducer. With a `methodTypeVariablesWithNullableUpperBounds` entry for `T` it reports nothing.",
+     "basis": "fact"
+    },
+    {
+     "text": "The arguments are constrained against the original method type as well as the PolyNull one, so `T` itself has to be nullable.",
+     "basis": "fact"
+    },
+    {
+     "text": "The test models add such an entry for every type variable of the generic `PolyNullMethods` methods.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "State the requirement in the Javadoc of `polyNullLocations()`: a method type variable at a PolyNull location also needs an entry in `methodTypeVariablesWithNullableUpperBounds()`. If the entry should not be needed, the original signature must not constrain a type variable at the modeled locations.",
+   "reproducer": {
+    "language": "java",
+    "code": "// library: static <T> List<T> copy(List<T> l)\n// PolyNull locations: Parameter(0) [TYPE_ARGUMENT 0], Return [TYPE_ARGUMENT 0]\nvoid test(List<@Nullable Object> b) {\n  List<@Nullable Object> r = Lib.copy(b);\n  // current: inference failure: type variable T is constrained to be @Nullable, but its upper\n  //          bound requires it to be @NonNull (and two \"incompatible types\" errors)\n  // expected: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "Either the Javadoc names the entry a method type variable needs, or, with only the PolyNull locations modeled, `List<@Nullable Object> r = Lib.copy(b);` and `List<@Nullable Object> r = Lib.copy(new ArrayList<>());` report no error.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F14",
+   "title": "A second provider with a PolyNull model for the same method stops every compilation, even when `IgnoreLibraryModelsFor` names that method",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "least-surprise",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 1536,
+    "end_line": 1545,
+    "symbol": "CombinedLibraryModels",
+    "in_diff": true
+   },
+   "problem": "Every other kind of library model is merged across providers. Each PolyNull model NullAway adds later will break users who already model that method, and they cannot work around it with an option.",
+   "evidence": [
+    {
+     "text": "With a provider that returns exactly the built-in locations for `Optional.orElseGet`, compiling `class Hi {}` fails with `Failed to initialize com.uber.nullaway.NullAway`, caused by `Multiple PolyNull library model providers for ...`. The result is the same with `-XepOpt:NullAway:IgnoreLibraryModelsFor=java.util.Optional.orElseGet`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`shouldSkipModel(method)` is consulted only at `LibraryModelsHandler.java:1550`, after the exception.",
+     "basis": "fact"
+    },
+    {
+     "text": "With ignored methods left out of the second-provider check, that compilation succeeds and all 35 PolyNull and library-model tests pass, `rejectsTopLevelOnlyPolyNullModelsEvenWhenSkipped` included.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Leave ignored methods out of the second-provider check, and accept a second provider whose locations are identical. The option drops the model of every provider, so a user's own different model still cannot replace a built-in one; if it should, prefer the external provider instead of throwing.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A provider that repeats the built-in `orElseGet` locations compiles, and so does one with different locations when `IgnoreLibraryModelsFor=java.util.Optional.orElseGet` is set; the same holds for `Map.computeIfAbsent`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F15",
+   "title": "The `polyNullLocations()` Javadoc states two rules that inference does not follow: that all inputs must have the same nullness, and that explicit type arguments seed the inference",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments, intent-scope",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/LibraryModels.java",
+    "side": "new",
+    "start_line": 147,
+    "end_line": 149,
+    "symbol": "LibraryModels.polyNullLocations",
+    "in_diff": true
+   },
+   "problem": "This Javadoc is the only contract a model author has.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true, with the results in the reproducer. `genericMethodInfersTypeArgumentsAndPolyNullTogether` also expects `genericFirst(nonNull, () -> nullable)` to be accepted.",
+     "basis": "fact"
+    },
+    {
+     "text": "Only inputs in invariant positions have to agree: `customLibraryModelRejectsIncompatibleInvariantArguments` expects a failure for `first(List<Object>, List<@Nullable Object>)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PolyNullInference.createContext` replaces the substituted type at every modeled location with the shared variable, so the nullness of the explicit type argument is dropped there.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": {
+    "language": "java",
+    "code": "void test(String nonNull, @Nullable String nullable) {\n  // Javadoc: rejected, the inputs differ. Actual: accepted, and the result is @Nullable\n  PolyNullMethods.genericFirst(nonNull, () -> nullable);\n  // Javadoc: seeded as @Nullable, so a dereference error. Actual: no error\n  PolyNullMethods.<@Nullable String, @Nullable String>genericFirst(nonNull, () -> nonNull).hashCode();\n  // Javadoc: seeded as @NonNull, so an error. Actual: no error\n  PolyNullMethods.<String, String>genericFirst(nullable, () -> nullable);\n}"
+   },
+   "suggestion": "   * references. One nullness is inferred for all modeled locations of a call: {@code @Nullable}\n   * where an input or the type the result is assigned to requires it, and {@code @NonNull}\n   * otherwise. A call for which no single nullness fits is rejected. Explicit method type arguments\n   * do not affect the nullness at a modeled location. This model is used only in JSpecify mode,\n   * when JSpecify JDK",
+   "retest": "The Javadoc gives the right result for `genericFirst(nonNull, () -> nullable)`, for `first(List<Object>, List<@Nullable Object>)`, and for `<@Nullable String, @Nullable String>genericFirst(nonNull, () -> nonNull)`, whether that is the current result or a changed one.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F16",
+   "title": "The `polyNullLocations()` Javadoc does not say that NullAway fails to start when a receiver location is used or two providers model the same method",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/LibraryModels.java",
+    "side": "new",
+    "start_line": 155,
+    "end_line": 163,
+    "symbol": "LibraryModels.polyNullLocations",
+    "in_diff": true
+   },
+   "problem": "A reader of \"can be represented but are not yet supported\" expects the location to be ignored, and nothing hints that a method NullAway already models, such as `Optional.orElseGet`, cannot be modeled again.",
+   "evidence": [
+    {
+     "text": "`CombinedLibraryModels` throws `IllegalArgumentException` for both (`LibraryModelsHandler.java:1532-1545`) while NullAway is being initialized, whether or not the code calls the method.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "State together which inputs are rejected with an `IllegalArgumentException`: a receiver location, a method with only top-level locations, and a method that another provider already models, NullAway's built-in models included, as far as that stays rejected after F14.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "From the Javadoc alone, a reader can tell what happens when a provider returns a receiver location, and when it models a method NullAway already has a PolyNull model for.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F17",
+   "title": "`PolyNullLocation` and `polyNullLocations()` have no example of how a signature maps to locations",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/LibraryModels.java",
+    "side": "new",
+    "start_line": 367,
+    "end_line": 376,
+    "symbol": "LibraryModels.PolyNullLocation",
+    "in_diff": true
+   },
+   "problem": "A model author has to work out that one method takes several map entries, that a wildcard bound is a path step of its own, and that a top-level return has an empty path.",
+   "evidence": [
+    {
+     "text": "`Optional.orElseGet(Supplier<? extends T>)` needs two locations: `Parameter(0)` with the path `TYPE_ARGUMENT 0, WILDCARD_BOUND 0`, and `Return()` with an empty path (`LibraryModelsHandler.java:1229-1240`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Show that model as the example: the signature `@PolyNull T orElseGet(Supplier<? extends @PolyNull T>)` and its two locations.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The public Javadoc shows one method signature and the full set of locations that models it, including a nested path.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F18",
+   "title": "The comment on `visitCapturedType` says the backing wildcard is preserved, but the method replaces it, and the reason for doing so was deleted",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/librarymodel/NestedTypePathUpdater.java",
+    "side": "new",
+    "start_line": 141,
+    "end_line": 141,
+    "symbol": "NestedTypePathUpdater.visitCapturedType",
+    "in_diff": true
+   },
+   "problem": "Without the reason, a maintainer can simplify the method to annotate the capture itself, and wildcard-bound checks would then miss the annotation.",
+   "evidence": [
+    {
+     "text": "The method builds `updatedWildcard` and returns `replaceCapturedTypeWildcard(t, updatedWildcard)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The removed comment read: \"A direct annotation on the capture is insufficient because effective-bound computations unwrap the backing wildcard, so updates must be reflected there.\"",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "  /**\n   * Updates the backing wildcard of a captured type, or returns the replacement type where a\n   * replacement path ends at the capture.\n   *\n   * <p>A direct annotation on the capture is insufficient because effective-bound computations\n   * unwrap the backing wildcard, so updates must be reflected there.\n   */",
+   "retest": "The comment says that an added annotation goes to the backing wildcard, and why annotating the captured type itself is not enough.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "96f8f5ea8adf4ddfdd6e8b17f092b2035a153c58",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F19",
+   "title": "`addAnnotation` and `replaceType` no longer document that they return the same instance when nothing changes",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/librarymodel/NestedTypePathUpdater.java",
+    "side": "new",
+    "start_line": 36,
+    "end_line": 46,
+    "symbol": "NestedTypePathUpdater.addAnnotation",
+    "in_diff": true
+   },
+   "problem": "Callers compare the result with the input by reference, so a refactoring that returns an equal copy would mark a location as applied when it was not.",
+   "evidence": [
+    {
+     "text": "The removed class comment said the visitor returns \"the original type if no change was made\".",
+     "basis": "fact"
+    },
+    {
+     "text": "`PolyNullInference.createContext` tests `replaced != updated` to decide whether to record a location, and `applyToMethodType` tests `updatedParameterType != parameterType`.",
+     "basis": "fact"
+    },
+    {
+     "text": "At a wildcard the two methods differ: `addAnnotation` returns it unchanged and `replaceType` replaces it (line 109).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Say, on both methods or once on the class, that `type` itself is returned where the path does not match, and for `addAnnotation` also where it ends at a wildcard, as far as that stays so after F1.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The Javadoc of the class or of both methods states the identity of the result when nothing changes.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "96f8f5ea8adf4ddfdd6e8b17f092b2035a153c58",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F20",
+   "title": "No test fails when PolyNull is left out of generic inference, although `genericMethodInfersTypeArgumentsAndPolyNullTogether` is named for it",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1600,
+    "end_line": 1617,
+    "symbol": "GenericsChecks.generateConstraintsForCall",
+    "in_diff": true
+   },
+   "problem": "The existing generic tests give the same errors when PolyNull is inferred by the separate, later path. The difference shows only when a PolyNull call is an argument of another generic call, and no test has one.",
+   "evidence": [
+    {
+     "text": "With line 1603 changed to `if (false && !polyNullLocations.isEmpty())`, all 35 tests of `PolyNullLibraryModelsTests`, `JSpecifyLibraryModelsTests`, and `LibraryModelsHandlerTest` pass.",
+     "basis": "fact"
+    },
+    {
+     "text": "With that change, the second call of the reproducer reports `passing @Nullable parameter 'PolyNullMethods.genericFirst(nonNull, () -> nullable)' where @NonNull is required` instead of the dereference.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add the reproducer as a test.",
+   "reproducer": {
+    "language": "java",
+    "code": "static <X extends @Nullable Object> X id(X x) { return x; }\n\nvoid test(String nonNull, @Nullable String nullable) {\n  id(PolyNullMethods.genericFirst(nonNull, () -> nonNull)).hashCode();\n  // BUG: Diagnostic contains: dereferenced expression 'id(PolyNullMethods.genericFirst(nonNull, () -> nullable))' is @Nullable\n  id(PolyNullMethods.genericFirst(nonNull, () -> nullable)).hashCode();\n}"
+   },
+   "suggestion": null,
+   "retest": "A test with a PolyNull call as an argument of a generic method passes at the head and fails when no PolyNull context is created in `generateConstraintsForCall`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F21",
+   "title": "`genericMethodAcceptsCompatibleExplicitTypeArguments` passes even when PolyNull is not applied to calls with explicit type arguments",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/PolyNullLibraryModelsTests.java",
+    "side": "new",
+    "start_line": 344,
+    "end_line": 352,
+    "symbol": "PolyNullLibraryModelsTests.genericMethodAcceptsCompatibleExplicitTypeArguments",
+    "in_diff": true
+   },
+   "problem": "The test only expects silence and never uses a result, so the nullness inferred for such calls is unchecked, although the class Javadoc lists \"inferred and explicit method type arguments\".",
+   "evidence": [
+    {
+     "text": "With `applyPolyNullModel` skipped where `explicitTypeArgs` is not empty, all 35 tests of `PolyNullLibraryModelsTests`, `JSpecifyLibraryModelsTests`, and `LibraryModelsHandlerTest` pass.",
+     "basis": "fact"
+    },
+    {
+     "text": "With that change the first call of the reproducer is reported and the second is not, the reverse of the head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Dereference the results, and add a call that must be reported.",
+   "reproducer": {
+    "language": "java",
+    "code": "// Expected and current: no error\nPolyNullMethods.<@Nullable String, @Nullable String>genericFirst(nonNull, () -> nonNull).hashCode();\n// BUG: Diagnostic contains: dereferenced expression\nPolyNullMethods.<String, String>genericFirst(nullable, () -> nonNull).hashCode();"
+   },
+   "suggestion": null,
+   "retest": "A test with explicit type arguments asserts the nullness of the result for a non-null and for a nullable input, and fails when the PolyNull model is not applied to such calls.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F22",
+   "title": "Only assignment is tested as a result target of a PolyNull call; variable, return, conditional, and parenthesized targets are not",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3642,
+    "end_line": 3654,
+    "symbol": "GenericsChecks.addPolyNullResultConstraintsFromDirectAssignmentContext",
+    "in_diff": true
+   },
+   "problem": "Dropping one of them makes NullAway reject valid code, and no test notices.",
+   "evidence": [
+    {
+     "text": "With the condition reduced to `if (!(parent instanceof AssignmentTree))`, all 35 tests of `PolyNullLibraryModelsTests`, `JSpecifyLibraryModelsTests`, and `LibraryModelsHandlerTest` pass. The reproducer then reports `incompatible types: List<Object> cannot be converted to List<@Nullable Object>`; a variable initializer and a conditional branch fail in the same way.",
+     "basis": "fact"
+    },
+    {
+     "text": "The mutation run reports line 3642 (`while (parent instanceof ParenthesizedTree)`) as survived and line 3644 as not reached.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Test each context with a call whose arguments leave the nullness open, as in the reproducer, so that the target decides and the expected result does not depend on the failure message.",
+   "reproducer": {
+    "language": "java",
+    "code": "// Expected and current: no error\nList<@Nullable Object> result(PolyNullOverrides.Base base, List<Object> unrelated) {\n  return base.nested(new ArrayList<>(), unrelated);\n}"
+   },
+   "suggestion": null,
+   "retest": "Tests cover a variable initializer, a `return`, a conditional branch, and a parenthesized right-hand side, and each fails when its context is removed from the method.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F23",
+   "title": "No test covers a failed generic inference that involves a PolyNull call but not its PolyNull variable",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java",
+    "side": "new",
+    "start_line": 177,
+    "end_line": 183,
+    "symbol": "PolyNullInference.containsInferenceVariable",
+    "in_diff": true
+   },
+   "problem": "If the check matched every variable, an ordinary conflict on a type variable would be reported as a PolyNull conflict.",
+   "evidence": [
+    {
+     "text": "With `containsInferenceVariable` always returning true, all tests of `PolyNullLibraryModelsTests`, `JSpecifyLibraryModelsTests`, `LibraryModelsHandlerTest`, and `JSpecifyJDKModelsTest` pass, and the reproducer reports `polymorphic nullness constrained to both @NonNull and @Nullable`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add the reproducer as a test.",
+   "reproducer": {
+    "language": "java",
+    "code": "static <Y extends @Nullable Object> Y pick(List<Y> a, List<Y> b) { throw new RuntimeException(); }\n\nvoid test(List<String> nonNull, List<@Nullable String> nullable) {\n  // BUG: Diagnostic contains: type variable Y constrained to be both @NonNull and @Nullable\n  PolyNullMethods.genericFirst(pick(nonNull, nullable), () -> \"x\");\n}"
+   },
+   "suggestion": null,
+   "retest": "A test asserts that a conflict on an ordinary type variable inside a PolyNull call names that type variable.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F24",
+   "title": "PolyNull models on array elements and on the return type alone are accepted but never tested",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3592,
+    "end_line": 3594,
+    "symbol": "GenericsChecks.inferPolyNullnessSeparately",
+    "in_diff": true
+   },
+   "problem": "`PolyNullLocation` accepts any type path, and this branch exists only for a model without parameter locations.",
+   "evidence": [
+    {
+     "text": "Every location in `TestLibraryModels.createPolyNullLocations` is top-level or uses `TYPE_ARGUMENT` and `WILDCARD_BOUND`, and every modeled method has a parameter location.",
+     "basis": "fact"
+    },
+    {
+     "text": "With this branch disabled, and separately with replacement at `ARRAY_ELEMENT` disabled, all tests of `PolyNullLibraryModelsTests`, `JSpecifyLibraryModelsTests`, `LibraryModelsHandlerTest`, and `JSpecifyJDKModelsTest` pass.",
+     "basis": "fact"
+    },
+    {
+     "text": "For a model of `static List<@PolyNull Object> ret()`, `List<@Nullable Object> x = Lib.ret();` is an error at the head and accepted with this branch disabled.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add one test model with an array-element location and one with only a return location.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A test uses a PolyNull model with an `ARRAY_ELEMENT` path and one with only a return location, and each fails when the corresponding handling is removed.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F25",
+   "title": "`CombinedLibraryModels` removes fixed models at PolyNull locations that `OptimizedLibraryModels` filters again at every lookup",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 1581,
+    "end_line": 1597,
+    "symbol": "CombinedLibraryModels",
+    "in_diff": true
+   },
+   "problem": "The lookup filter covers both exact and inherited PolyNull locations, so the filter at construction changes no result, and the precedence rule has to be kept in step in two places.",
+   "evidence": [
+    {
+     "text": "`hasNonNullReturn`, `hasNullableReturn`, `parameterModelsWithoutPolyNull`, and `nestedAnnotationsForMethods` in `OptimizedLibraryModels` filter by `polyNullLocations(symbol, types)`, which looks up the method itself first and then the overridden ones.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the construction-time filters disabled, all tests of `PolyNullLibraryModelsTests`, `JSpecifyLibraryModelsTests`, `LibraryModelsHandlerTest`, and `JSpecifyJDKModelsTest` pass.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "With the fix of F34 neither filter is needed. Without it, delete `removePolyNullParameterModels`, `removePolyNullReturnModels`, and the filter loop over `nestedAnnotationsBuilder`; the lookup-time filter then stays, since inherited models need it.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The rule that a PolyNull location overrides a fixed model is applied in one place, and the inherited-precedence tests in `PolyNullLibraryModelsTests` pass.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F26",
+   "title": "`CompositeHandler` repeats on every lookup the PolyNull validation that `CombinedLibraryModels` already does at load time",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/CompositeHandler.java",
+    "side": "new",
+    "start_line": 391,
+    "end_line": 407,
+    "symbol": "CompositeHandler.onGetPolyNullLocations",
+    "in_diff": true
+   },
+   "problem": "Only one handler provides locations, so these branches are reached only by the mock handlers in the tests.",
+   "evidence": [
+    {
+     "text": "`LibraryModelsHandler.java:1532-1549` makes the same three checks when the models are loaded.",
+     "basis": "fact"
+    },
+    {
+     "text": "`LibraryModelsHandler` is the only class in `nullaway/src/main` besides `CompositeHandler` that overrides `onGetPolyNullLocations`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Return the first non-empty result, and drop the checks and their three mock-based tests.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The receiver and nested-location rules are checked by one piece of code, and invalid library models are still rejected at load time.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "title": "An override or lambda that returns its linked parameter is rejected: a top-level PolyNull parameter counts as `@Nullable` there, but the PolyNull return counts as `@NonNull`",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "P1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 182,
+    "end_line": 189,
+    "symbol": "LibraryModelsHandler.onOverrideMethodInvocationParametersNullability",
+    "in_diff": true
+   },
+   "problem": "For a library method such as `@PolyNull Object top(@PolyNull Object a, List<@PolyNull Object> l)`, a subclass in `@NullMarked` code has to declare `a` as `@Nullable` and then may not return it. The built-in models have no top-level PolyNull parameter, so only provided models are affected.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true and PolyNull models for `top` and for a functional interface method of the same shape: both cases of the reproducer are errors. Declaring the parameter without `@Nullable` is an error too (`parameter a is @NonNull, but parameter in superclass method ... is @Nullable`).",
+     "basis": "fact"
+    },
+    {
+     "text": "With `explicitlyNullableParameters()` and `nullableReturns()` models for the same methods in place of the PolyNull ones, both cases are accepted.",
+     "basis": "fact"
+    },
+    {
+     "text": "The handler method changed here is also called for the overridden method (`NullAway.java:936`) and for the parameters of a lambda (`CoreNullnessStoreInitializer.java:156`), while `overriddenMethodReturnsNonNull` and the check of a lambda's returned expression do not read the PolyNull model.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F34 covers this, since it treats both ends of the link as `@Nullable` where there is no call to infer from. If that fix is deferred, this finding is deferred with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "// library, @NullMarked: class Base { Object top(Object a, List<Object> l) }\n//                       interface FI { Object ap(Object a, List<Object> l); }\n// PolyNull locations of both: Parameter(0) [], Parameter(1) [TYPE_ARGUMENT 0], Return []\nstatic class Sub extends Lib.Base {\n  @Override\n  public @Nullable Object top(@Nullable Object a, List<Object> l) { return a; }\n  // current: method returns @Nullable, but superclass method ... returns @NonNull\n  // expected: no error\n}\n\nLib.FI f = (a, l) -> a;\n// current: returning @Nullable expression from method with @NonNull return type\n// expected: no error"
+   },
+   "suggestion": null,
+   "retest": "With the models in the reproducer, both `Sub.top` and the lambda `(a, l) -> a` compile without an error, and an override that declares `a` without `@Nullable` is still an error.",
+   "prior_thread": null,
+   "id": "F39",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "follow_up_url": null,
+   "class": "C4"
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "gate": "none",
+   "suggestion": null,
+   "prior_thread": null,
+   "title": "A generic PolyNull method that returns a null result into unannotated code or a `javax.annotation.Nullable` field is rejected, although its return type is not a type variable",
+   "severity": "minor",
+   "axis": "correctness",
+   "family": "P2",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1625,
+    "end_line": 1628,
+    "symbol": "GenericsChecks.generateConstraintsForCall",
+    "in_diff": true
+   },
+   "problem": "This affects custom library models only. Unlike a non-generic PolyNull call, the generic one also fails as a direct argument.",
+   "evidence": [
+    {
+     "text": "Compiled with JSpecifyMode=true, JSpecifyExperimental=true, OnlyNullMarked=true with the test model of `PolyNullMethods.genericObject`: the results are in the reproducer. The non-generic `Unm.accept(o.orElseGet(() -> n))` is accepted.",
+     "basis": "fact"
+    },
+    {
+     "text": "An unmodeled `static <T extends @Nullable Object> T id(T t)` fails in the same positions at the base, because its result constrains `T`. The return type of `genericObject` is `Object`, so here only the added PolyNull constraint fails.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the top-level target nullness left out for every call, all lines pass, but `PolyNullMethods.genericObject(nn, () -> PolyNullMethods.genericObject(n, () -> nn)).hashCode()` reports the inner lambda instead of the dereference: the inner call no longer passes its nullness to the outer one.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The fix of F5 covers this if only the outermost call drops the top-level nullness of its target. A nested call has to keep it, since its target is a parameter of the enclosing call and still under inference. If that fix is deferred, this finding is deferred with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "@javax.annotation.Nullable Object field;\n\n@NullUnmarked\nstatic class Unm {\n  static void accept(Object o) {}\n}\n\nvoid test(@Nullable Object n, Object nn) {\n  // current: inference failure: polymorphic nullness constrained to both @NonNull and @Nullable\n  // expected: no error\n  field = PolyNullMethods.genericObject(n, () -> nn);\n  Unm.accept(PolyNullMethods.genericObject(n, () -> nn)); // current: the same error; expected: no error\n}"
+   },
+   "retest": "Both lines of the reproducer report no error, nor does `Unm.accept(b ? PolyNullMethods.genericObject(n, () -> nn) : nn)`. `PolyNullMethods.genericObject(nn, () -> PolyNullMethods.genericObject(n, () -> nn)).hashCode()` still reports a dereference, and assigning the call to a non-null field still reports an error.",
+   "id": "F40",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "follow_up_url": null,
+   "class": "C1"
+  },
+  {
+   "id": "F27",
+   "title": "The comments in `PolyNullInference` call the substituted method type an \"overlay\" without defining it, and do not say that `locations` omits models whose path did not match",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "naive-reader, vocabulary",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java",
+    "side": "new",
+    "start_line": 30,
+    "end_line": 34,
+    "symbol": "PolyNullInferenceContext",
+    "in_diff": true
+   },
+   "problem": "A reader who takes `locations` for the full model misreads `hasInputLocations()`, which decides whether inference runs at all.",
+   "evidence": [
+    {
+     "text": "Lines 30, 36, 41, and 104 use \"overlay\"; the word occurs nowhere else in the Java sources, and the field is named `inferenceMethodType`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`createContext` adds a location to `appliedLocations` only where `replaceType` returned a different type.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Say that `inferenceMethodType` is the method type with `inferenceVariable` substituted at each location, and that `locations` holds only the modeled locations found in that type. Use `inferenceMethodType` in place of \"overlay\" at lines 36, 41, and 104 too.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The record comment says what `inferenceMethodType` contains and which modeled locations are missing from `locations`, and no comment in the class uses \"overlay\".",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F28",
+   "title": "`substituteTypeArgsInGenericMethodType` now also applies handler and PolyNull models, but its summary mentions only the substitution",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3197,
+    "end_line": 3199,
+    "symbol": "GenericsChecks.substituteTypeArgsInGenericMethodType",
+    "in_diff": true
+   },
+   "problem": "The `@return` line says library models are applied, but after a failed inference the PolyNull model is not.",
+   "evidence": [
+    {
+     "text": "The method calls `handler.onOverrideMethodType` and then `applyPolyNullModel`, except where `genericInferenceFailed` is true (`GenericsChecks.java:3277-3288`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "State the whole result in the summary, and the inference-failure case on `@return`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The comment says that library models are applied and what happens to the PolyNull model after a failed inference.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F29",
+   "title": "`OptimizedLibraryModels.polyNullLocations` has no Javadoc, though its lookup order decides which model wins on an override",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 1924,
+    "end_line": 1931,
+    "symbol": "OptimizedLibraryModels.polyNullLocations",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`AGENTS.md`: \"Whenever you add a non-trivial method, add Javadoc, even if it's a private method.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "`lookupHandlingOverrides` returns a single symbol: a model on the method itself wins over one on an overridden method, and the two are not merged.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Say that the model of the method itself is returned if there is one, otherwise that of an overridden method, and that the two are not combined.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The method has a Javadoc that states which model is returned for an override that has its own.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0cb24791190f8d6d44f3486a774561b5a62f7179",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F30",
+   "title": "`createInferenceVariable` takes a `group` number that is always 0, and two other checks the change adds never take effect",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java",
+    "side": "new",
+    "start_line": 186,
+    "end_line": 190,
+    "symbol": "PolyNullInference.createInferenceVariable",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`PolyNullInference.java:114-115` is the only call and passes 0.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PolyNullInference.java:121` tests `parameterIndex < 0`, but the constructor of `Parameter` rejects a negative index.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:3612` tests `resolved != null`, but `PolyNullInference.resolveContext` always returns `NULLABLE` or `NONNULL`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Drop the parameter, name the variable `$PolyNull`, and remove the two checks.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "`createInferenceVariable` has no parameter with a constant argument, and neither the negative-index check nor the null check on the result of `resolveContext` remains.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "35508b97919215352f95461fc528657d145fab75",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F31",
+   "title": "`rejectsTopLevelOnlyPolyNullModelsPerMethod` stops at the first failing combination and does not say which one failed",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/handlers/LibraryModelsHandlerTest.java",
+    "side": "new",
+    "start_line": 101,
+    "end_line": 120,
+    "symbol": "LibraryModelsHandlerTest.rejectsTopLevelOnlyPolyNullModelsPerMethod",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The loop runs over `ImmutableSet.of(parameter)`, `ImmutableSet.of(result)`, and `ImmutableSet.of(parameter, result)`; the `assertThrows` in it has no message.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Give each set its own test through one shared helper, named for the locations it models.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With rejection disabled for two of the three sets, the report names both.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F32",
+   "title": "`polyNullLocationPositionsRepresentReceiverParameterAndReturn` reads back the values it passed to record constructors, and hides the negative-index check at its end",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/handlers/LibraryModelsHandlerTest.java",
+    "side": "new",
+    "start_line": 60,
+    "end_line": 70,
+    "symbol": "LibraryModelsHandlerTest.polyNullLocationPositionsRepresentReceiverParameterAndReturn",
+    "in_diff": true
+   },
+   "problem": "Only a broken Java record would fail the first three assertions. The last one checks the only behavior these records add, and the test name does not mention it.",
+   "evidence": [
+    {
+     "text": "`PolyNullLocation` declares no constructor or accessor of its own; only `Parameter` validates its argument.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Keep the negative-index assertion as a test of its own, such as `negativeParameterIndexIsRejected`, and drop the read-back assertions.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A test whose name states that a negative parameter index is rejected exists, and no test only reads back record components.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "A PolyNull call is inferred in isolation from its context",
+   "root_cause": "F5: a non-generic PolyNull invocation runs its own inference instead of taking part in that of the enclosing call, so it misses unsolved lambda parameter types and argument targets, and the top-level nullness of a target is read from its declared type instead of being left to the ordinary checks."
+  },
+  {
+   "id": "C2",
+   "title": "A failed PolyNull inference discards what the arguments show",
+   "root_cause": "F7: when a result target makes inference fail, the call falls back to its unmodeled signature instead of the nullness its arguments give, so only the failure message, which an option can silence, reports the problem."
+  },
+  {
+   "id": "C3",
+   "title": "PolyNull locations on varargs parameters",
+   "root_cause": "F37: no single place decides whether a PolyNull location on a varargs parameter covers the array or the arguments passed in it."
+  },
+  {
+   "id": "C4",
+   "title": "PolyNull hides the fixed models without replacing them",
+   "root_cause": "F34: the fixed models are removed at the lookup for every use of a method, while the PolyNull nullness is applied only to invocations whose inputs the solver reads."
+  }
+ ],
+ "families": [
+  {
+   "id": "P1",
+   "name": "where PolyNull replaces other nullness",
+   "property": "Whether a PolyNull model replaces the fixed models or declared annotations of a method at a given use.",
+   "sites": [
+    "OptimizedLibraryModels.hasNullableReturn",
+    "OptimizedLibraryModels.polyNullLocations",
+    "CombinedLibraryModels",
+    "LibraryModelsHandler.onOverrideMethodInvocationParametersNullability",
+    "OptimizedLibraryModels.hasNonNullReturn",
+    "OptimizedLibraryModels.parameterModelsWithoutPolyNull",
+    "OptimizedLibraryModels.nullImpliesNullParameters",
+    "OptimizedLibraryModels.nestedAnnotationsForMethods",
+    "CompositeHandler.onGetPolyNullLocations",
+    "GenericsChecks.maybeStoreLibraryModeledPolyExpressionType",
+    "GenericsChecks.inferCallType",
+    "GenericsChecks.getExecutableTypeForInference",
+    "GenericsChecks.generateConstraintsForCall",
+    "GenericsChecks.getMemberReferenceMethodType",
+    "GenericsChecks.getModeledOverriddenMethodType",
+    "GenericsChecks.getGenericReturnNullnessAtInvocation",
+    "GenericsChecks.substituteTypeArgsInGenericMethodType",
+    "GenericsChecks.getInvokedMethodTypeAtCall",
+    "GenericsChecks.inferPolyNullnessSeparately",
+    "NullAway.checkParamOverriding",
+    "NullAway.overriddenMethodReturnsNonNull",
+    "NullAway.mayBeNullMethodCall",
+    "AccessPathNullnessPropagation.returnValueNullness"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "e28cc72601f15d61b7e5cf364fc5a6ca7a30430d",
+     "members": [
+      "F2",
+      "F3",
+      "F6",
+      "F34",
+      "F38",
+      "F39"
+     ],
+     "fixes": [],
+     "swept": true,
+     "root_cause": "F34",
+     "site_verdicts": [
+      {
+       "symbol": "LibraryModelsHandler.onOverrideMethodInvocationParametersNullability",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:182",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "CombinedLibraryModels",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:1527",
+       "verdict": "wrong",
+       "finding_id": "F6"
+      },
+      {
+       "symbol": "CombinedLibraryModels",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:1557",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "OptimizedLibraryModels.hasNonNullReturn",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:1818",
+       "verdict": "wrong",
+       "finding_id": "F34"
+      },
+      {
+       "symbol": "OptimizedLibraryModels.hasNullableReturn",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:1823",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "OptimizedLibraryModels.parameterModelsWithoutPolyNull",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:1841",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "OptimizedLibraryModels.nullImpliesNullParameters",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:1872",
+       "verdict": "right"
+      },
+      {
+       "symbol": "OptimizedLibraryModels.nestedAnnotationsForMethods",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:1894",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "OptimizedLibraryModels.polyNullLocations",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:1924",
+       "verdict": "wrong",
+       "finding_id": "F3"
+      },
+      {
+       "symbol": "CompositeHandler.onGetPolyNullLocations",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/CompositeHandler.java:382",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.maybeStoreLibraryModeledPolyExpressionType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:207",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.inferCallType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1345",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.getExecutableTypeForInference",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1546",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.generateConstraintsForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1602",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.getMemberReferenceMethodType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1983",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "GenericsChecks.getModeledOverriddenMethodType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2863",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.getGenericReturnNullnessAtInvocation",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3165",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.substituteTypeArgsInGenericMethodType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3277",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.getInvokedMethodTypeAtCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3519",
+       "verdict": "wrong",
+       "finding_id": "F34"
+      },
+      {
+       "symbol": "GenericsChecks.inferPolyNullnessSeparately",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3592",
+       "verdict": "wrong",
+       "finding_id": "F6"
+      },
+      {
+       "symbol": "NullAway.checkParamOverriding",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:936",
+       "verdict": "right"
+      },
+      {
+       "symbol": "NullAway.overriddenMethodReturnsNonNull",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:1374",
+       "verdict": "wrong",
+       "finding_id": "F39"
+      },
+      {
+       "symbol": "NullAway.mayBeNullMethodCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:3009",
+       "verdict": "wrong",
+       "finding_id": "F38"
+      },
+      {
+       "symbol": "AccessPathNullnessPropagation.returnValueNullness",
+       "location": "nullaway/src/main/java/com/uber/nullaway/dataflow/AccessPathNullnessPropagation.java:1255",
+       "verdict": "wrong",
+       "finding_id": "F38"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "name": "PolyNull nullness from context",
+   "property": "The linked nullness of a non-generic PolyNull call, inferred from its arguments and the context around it.",
+   "sites": [
+    "GenericsChecks.inferPolyNullnessSeparately",
+    "GenericsChecks.addPolyNullResultConstraintsFromDirectAssignmentContext",
+    "GenericsChecks.generateConstraintsForPseudoAssignment",
+    "GenericsChecks.generateConstraintsForCall",
+    "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+    "GenericsChecks.generateArgumentConstraintsForCall",
+    "GenericsChecks.inferCallType",
+    "GenericsChecks.substituteTypeArgsInGenericMethodType",
+    "PolyNullInference.resolveContext"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "e28cc72601f15d61b7e5cf364fc5a6ca7a30430d",
+     "members": [
+      "F5",
+      "F12",
+      "F35",
+      "F40"
+     ],
+     "fixes": [],
+     "swept": true,
+     "root_cause": "F5",
+     "site_verdicts": [
+      {
+       "symbol": "GenericsChecks.inferPolyNullnessSeparately",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3598",
+       "verdict": "wrong",
+       "finding_id": "F5"
+      },
+      {
+       "symbol": "GenericsChecks.addPolyNullResultConstraintsFromDirectAssignmentContext",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3649",
+       "verdict": "wrong",
+       "finding_id": "F12"
+      },
+      {
+       "symbol": "GenericsChecks.addPolyNullResultConstraintsFromDirectAssignmentContext",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3655",
+       "verdict": "wrong",
+       "finding_id": "F35"
+      },
+      {
+       "symbol": "GenericsChecks.generateConstraintsForPseudoAssignment",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1675",
+       "verdict": "wrong",
+       "finding_id": "F5"
+      },
+      {
+       "symbol": "GenericsChecks.generateConstraintsForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1625",
+       "verdict": "wrong",
+       "finding_id": "F40"
+      },
+      {
+       "symbol": "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2695",
+       "verdict": "wrong",
+       "finding_id": "F35"
+      },
+      {
+       "symbol": "GenericsChecks.generateConstraintsForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1631",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.generateArgumentConstraintsForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3667",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.inferCallType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1346",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.substituteTypeArgsInGenericMethodType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3265",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PolyNullInference.resolveContext",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java:92",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "name": "outcome of a failed PolyNull inference",
+   "property": "What is reported and which nullness is used when inference of a call with a PolyNull model fails.",
+   "sites": [
+    "GenericsChecks.runInferenceForCall",
+    "GenericsChecks.inferPolyNullnessSeparately",
+    "GenericsChecks.inferCallType",
+    "GenericsChecks.substituteTypeArgsInGenericMethodType",
+    "GenericsChecks.applyPolyNullModel",
+    "GenericsChecks.inferenceFailureMessage",
+    "GenericsChecks.reportPolyNullInferenceFailure",
+    "LibraryModelsHandler.onOverrideMethodInvocationParametersNullability"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "e28cc72601f15d61b7e5cf364fc5a6ca7a30430d",
+     "members": [
+      "F7",
+      "F10"
+     ],
+     "fixes": [],
+     "swept": true,
+     "root_cause": "F7",
+     "site_verdicts": [
+      {
+       "symbol": "GenericsChecks.runInferenceForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1461",
+       "verdict": "wrong",
+       "finding_id": "F7"
+      },
+      {
+       "symbol": "GenericsChecks.inferCallType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1342",
+       "verdict": "wrong",
+       "finding_id": "F7"
+      },
+      {
+       "symbol": "GenericsChecks.substituteTypeArgsInGenericMethodType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3269",
+       "verdict": "wrong",
+       "finding_id": "F7"
+      },
+      {
+       "symbol": "GenericsChecks.inferPolyNullnessSeparately",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3616",
+       "verdict": "wrong",
+       "finding_id": "F10"
+      },
+      {
+       "symbol": "GenericsChecks.applyPolyNullModel",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3558",
+       "verdict": "wrong",
+       "finding_id": "F7"
+      },
+      {
+       "symbol": "GenericsChecks.inferenceFailureMessage",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1484",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.reportPolyNullInferenceFailure",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3693",
+       "verdict": "right"
+      },
+      {
+       "symbol": "LibraryModelsHandler.onOverrideMethodInvocationParametersNullability",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:182",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "name": "PolyNull on varargs",
+   "property": "How a PolyNull location on a varargs parameter applies to the array and to the arguments passed in it.",
+   "sites": [
+    "PolyNullInference.createContext",
+    "LibraryModelsHandler.onOverrideMethodInvocationParametersNullability",
+    "InvocationArguments",
+    "NullAway.checkParamOverriding",
+    "CoreNullnessStoreInitializer",
+    "PolyNullInference.applyToMethodType",
+    "GenericsChecks.getParameterTypeNullness"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "e28cc72601f15d61b7e5cf364fc5a6ca7a30430d",
+     "members": [
+      "F8",
+      "F9",
+      "F37"
+     ],
+     "fixes": [],
+     "swept": true,
+     "root_cause": "F37",
+     "site_verdicts": [
+      {
+       "symbol": "PolyNullInference.createContext",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java:134",
+       "verdict": "wrong",
+       "finding_id": "F8"
+      },
+      {
+       "symbol": "InvocationArguments",
+       "location": "nullaway/src/main/java/com/uber/nullaway/InvocationArguments.java:66",
+       "verdict": "wrong",
+       "finding_id": "F8"
+      },
+      {
+       "symbol": "LibraryModelsHandler.onOverrideMethodInvocationParametersNullability",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:184",
+       "verdict": "wrong",
+       "finding_id": "F9"
+      },
+      {
+       "symbol": "NullAway.checkParamOverriding",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:929",
+       "verdict": "right"
+      },
+      {
+       "symbol": "CoreNullnessStoreInitializer",
+       "location": "nullaway/src/main/java/com/uber/nullaway/dataflow/CoreNullnessStoreInitializer.java:155",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PolyNullInference.applyToMethodType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/PolyNullInference.java:56",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.getParameterTypeNullness",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:4004",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": [
+  "Which changed lines the tests execute: the coverage agent the build pins is not cached for an offline build; the full test suite and a mutation run on the three library-model test classes did run.",
+  "Whether the change covers what issue #1616 asks for: the issue was not readable here."
+ ]
+}
