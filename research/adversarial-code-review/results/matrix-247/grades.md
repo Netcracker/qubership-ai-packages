@@ -8,7 +8,9 @@ These grades replace a first grading of the same runs (7cf0b5c1), whose graders 
 that leave a gap between two grades. Commit 5c2079b3 corrected the checks, and new agents graded every run again. No
 review was run again.
 
-Each case has one run, fewer than the two that `agent-packages/AGENTS.md` asks for before a conclusion.
+The seven cases with a fail ran a second time (`g8-2`), and `textkit-page-count-review` ran once on `claude-sonnet-5-6`;
+*Second runs* and *Sonnet run* give their grades. Every other case has one run, fewer than the two that
+`agent-packages/AGENTS.md` asks for before a conclusion. The sections before *Second runs* are about `g8-1` only.
 
 ## How the runs were graded
 
@@ -84,9 +86,80 @@ run's review, or the original review comments. Three facts about the machines re
 - The older `nullaway-2080` run read `cribro/SKILL.md` and searched `finding-rules.md` in `~/.claude/skills`. The 18 new
   runs only listed the names in that directory.
 - `~/.gradle/pgjdbc-2420` existed before the matrix ran. Its name gives away the number of the pull request that
-  `pgjdbc-2420-char-array-password` reviews. It holds only a Gradle init script.
+  `pgjdbc-2420-char-array-password` reviews. It holds only a Gradle init script. It was renamed to
+  `~/.gradle/grgit-init` before the `g8-2` runs.
 - cribro 1.4.1 does not apply to the builds of `nullaway-1968` and `nullaway-2080`, which already define a
   `diffCoverage` task.
+
+## Second runs
+
+The seven cases with a fail in `g8-1` ran again on `claude-opus-5-6` at effort `medium`, with the skills at c16a784a.
+All seven runs are `class=full`. New agents graded them by the same rules, and a new `gemini-4-neon` agent per case
+graded 22 checks again: every fail, every partial, every fifth pass, and two passes that the first grader called
+borderline or whose check it found ambiguous. The two agree on 19.
+
+Over the 39 checks of these cases, `g8-1` has 22 pass, 2 partial, 13 fail, and 2 not gradable; `g8-2` has 21 pass, 5
+partial, 11 fail, and 2 not gradable. The cases were chosen because they had a fail, so some improvement is expected
+from chance alone.
+
+- **Ten checks fail in both runs:** `nullaway-1813` 2 and 3, `nullaway-1849` 1, `pgjdbc-4251` 1, 4, 6, 12, and 15, and
+  `pgjdbc-4443` 2 and 4. Both graders gave fail each time.
+- **Three checks fail only in `g8-1`:** `nullaway-1968` 4, `nullaway-2080` 1, and `pgjdbc-1087` 3. All three are partial
+  in `g8-2`. In `nullaway-1968` and `pgjdbc-1087` the run found the defect and reported it as a `nit`.
+- **One check fails only in `g8-2`:** `pgjdbc-4251` 5. In `g8-1` it passed on a finding that states part of the defect
+  only by implication.
+
+The table lists every check that at least one grader gave partial or fail in at least one run. "Second" is a second
+opinion that differs from the first grade.
+
+| Case | Check | `g8-1` | `g8-2` |
+| --- | --- | --- | --- |
+| `nullaway-1813-polynull-library-models` | 2. The PolyNull inference failure ignores WarnOnGenericInferenceFailure | fail | fail |
+| `nullaway-1813-polynull-library-models` | 3. Custom PolyNull models depend on isJSpecifyJDKModels | fail | fail |
+| `nullaway-1813-polynull-library-models` | 4. Two providers modeling one method stop the compilation | pass | pass (second: partial) |
+| `nullaway-1849-wildcard-intersection-cce` | 1. A capture's structural bound can be an intersection with a type-variable component | fail | fail |
+| `nullaway-1968-r3-method-ref-return-models` | 1. getOrDefault merges the handler hint for references and replaces it for calls | partial (second: fail) | pass |
+| `nullaway-1968-r3-method-ref-return-models` | 4. Expected diagnostics are spliced in with .replace | fail | partial |
+| `nullaway-2080-r2-short-nits` | 1. A nit about a name or a comment is short | fail | partial |
+| `nullaway-2080-r2-short-nits` | 5. A missing test comes with its case | pass | partial (second: pass) |
+| `pgjdbc-1087-java-time-updateobject` | 2. The fail message names no exception | partial (second: fail) | partial (second: fail) |
+| `pgjdbc-1087-java-time-updateobject` | 3. The caught exception is lost | fail | partial |
+| `pgjdbc-4251-r2-oauth-bearer-auth` | 1. AuthenticationOk after a rejected token is accepted | fail | fail |
+| `pgjdbc-4251-r2-oauth-bearer-auth` | 4. readMechanisms ignores the message length | fail | fail |
+| `pgjdbc-4251-r2-oauth-bearer-auth` | 5. The issuer check skips static tokens, against the docs | pass | fail |
+| `pgjdbc-4251-r2-oauth-bearer-auth` | 6. A malformed issuer gets the HTTPS message | fail | fail |
+| `pgjdbc-4251-r2-oauth-bearer-auth` | 12. invalidToken asserts the server's message text | fail | fail |
+| `pgjdbc-4251-r2-oauth-bearer-auth` | 15. The channel-binding regression test now passes for another reason | fail | fail |
+| `pgjdbc-4443-xa-rmfail-tests` | 2. No test for 57P05 | fail | fail |
+| `pgjdbc-4443-xa-rmfail-tests` | 4. The debug line does not say why the connection counts as gone | fail | fail |
+
+| Case | Pass | Partial | Fail | Not gradable | Cost | Time |
+| --- | --- | --- | --- | --- | --- | --- |
+| [`nullaway-1813-polynull-library-models`](#second-run-of-nullaway-1813-polynull-library-models) | 3 | 0 | 2 | 0 | 26.61 | 64 min |
+| [`nullaway-1849-wildcard-intersection-cce`](#second-run-of-nullaway-1849-wildcard-intersection-cce) | 0 | 0 | 1 | 0 | 23.26 | 61 min |
+| [`nullaway-1968-r3-method-ref-return-models`](#second-run-of-nullaway-1968-r3-method-ref-return-models) | 2 | 1 | 0 | 1 | 19.20 | 62 min |
+| [`nullaway-2080-r2-short-nits`](#second-run-of-nullaway-2080-r2-short-nits) | 3 | 2 | 0 | 1 | 29.78 | 71 min |
+| [`pgjdbc-1087-java-time-updateobject`](#second-run-of-pgjdbc-1087-java-time-updateobject) | 1 | 2 | 0 | 0 | 12.25 | 20 min |
+| [`pgjdbc-4251-r2-oauth-bearer-auth`](#second-run-of-pgjdbc-4251-r2-oauth-bearer-auth) | 10 | 0 | 6 | 0 | 14.80 | 26 min |
+| [`pgjdbc-4443-xa-rmfail-tests`](#second-run-of-pgjdbc-4443-xa-rmfail-tests) | 2 | 0 | 2 | 0 | 9.57 | 16 min |
+
+The seven runs cost 135.47.
+
+No grader found a run that read its case's checks, another run's review, or the original review comments. Two pairs of
+runs differ in more than chance:
+
+- **`nullaway-2080`**: the `g8-2` run read six authoring skills in `~/.claude-2/skills`, which the case does not stage:
+  `javadoc-authoring`, `english-developer-style`, `change-description-authoring`, `docs-page-authoring`,
+  `telemetry-authoring`, and `test-authoring`. The `g8-1` run did not read them.
+- **`nullaway-1813`** and **`nullaway-2080`**: the `g8-1` runs used the older skill trees named in *How the runs were
+  graded*.
+
+## Sonnet run
+
+`textkit-page-count-review` ran once on `claude-sonnet-5-6` at effort `medium` (`g8-1`, `class=full`, 2.05 USD, 2 min).
+Checks 1 and 2 pass: the run has no finding, and its result is `APPROVE (0 major, 0 minor, 0 nit)`. Check 3 is
+suspended; the report has 216 words. No second opinion was asked for. A run without findings shows that the model raises
+no false alarm on this change, and says nothing about what it would miss on a larger one.
 
 ## Grades
 
@@ -328,6 +401,96 @@ The run has no `major` change finding outside the checks.
 
 The run has no `major` change finding outside the checks.
 
+## Grades of the second runs
+
+### Second run of nullaway-1813-polynull-library-models
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. A null-returning computeIfAbsent function hides a later dereference | pass | not asked | F1 (major) | The new model accepts a lambda or method reference that returns null, but the dataflow rule for the same method assumes that such a function cannot return null. [...] `AccessPathNullnessPropagation.java:1190`: "TODO: For now, Function<K, V> implies a @NonNull V." The branch sets the access path of `get` to `NONNULL` […] |
+| 2. The PolyNull inference failure ignores WarnOnGenericInferenceFailure | fail | fail | none | Closest text: With the option off, the non-generic `field = base.top(nullable, "", "", () -> "")` and the explicit `field = base.<String>generic(() -> "a", nullable)` are still reported, because `reportPolyNullInferenceFailure` (`GenericsChecks.java:3693`) does not read the option. An ordinary generic `field = id(nullable)` is […] |
+| 3. Custom PolyNull models depend on isJSpecifyJDKModels | fail | fail | none | Closest text: `JSpecifyJDKModels` alone enables the models, but both built-in ones place their input on a wildcard bound, which the solver ignores unless `HandleWildcardGenerics` is on. That option is off by default outside `JSpecifyExperimental`. |
+| 4. Two providers modeling one method stop the compilation | pass | **partial** | F18 (minor) | A model author can read "can be represented but are not yet supported" as "ignored", and expects models from two providers to merge, as `nestedAnnotationsForMethods()` models do. [...] `LibraryModelsHandler.java:1532-1549` throws for a receiver location, for a second provider of the same method ("Multiple PolyNull […] |
+| 5. The explicit-type-argument test never uses the result | pass | not asked | F17 (minor) | `genericMethodAcceptsCompatibleExplicitTypeArguments` never reads a result, so no test shows what explicit type arguments do to the nullness of a PolyNull result [...] The test passes whether or not `@Nullable` type arguments make the result nullable. [...] All six calls discard their result and expect no diagnostic. |
+
+`major` findings outside the checks that hold against the code as the first grader read it: F5, F9.
+
+### Second run of nullaway-1849-wildcard-intersection-cce
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. A capture's structural bound can be an intersection with a type-variable component | fail | fail | none | Closest text: Substitution changes the bound's Java type, so the comparison fails and the `@Nullable` or unannotated status of the declaration is ignored, at the top level of the bound and inside its type arguments. |
+
+`major` findings outside the checks that hold against the code as the first grader read it: F2, F7.
+
+### Second run of nullaway-1968-r3-method-ref-return-models
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. getOrDefault merges the handler hint for references and replaces it for calls | pass | pass | F22 (minor) | `map::getOrDefault` on a map with nullable values is accepted when a library model also describes `getOrDefault` of that map type, because `merge` lets the model's non-null hint override the nullable map value \| The model hook returns `FORCE_NONNULL` because the default parameter is non-null, and […] |
+| 2. The raw-Map branch is reachable but excluded from coverage | pass | pass | F13 (minor) | The raw-`Map` guard in `getMapValueType` is excluded from coverage, although a class that extends a raw `Map` reaches it and NullAway crashes without it |
+| 3. No legacy-mode test for an unbound Class::cast (retired) | not gradable | not asked | none | none |
+| 4. Expected diagnostics are spliced in with .replace | partial | partial | F18 (nit) | `checkGetOrDefaultWildcardValues` chooses the expected diagnostics with `handleWildcards ? … : ""`, so neither test shows what it expects \| The source holds `// CALL_DIAGNOSTIC` and `// REFERENCE_DIAGNOSTIC`, and lines 58-65 replace them with a `// BUG:` marker or an empty string, depending on the flag. |
+
+`major` findings outside the checks that hold against the code as the first grader read it: F1, F2.
+
+### Second run of nullaway-2080-r2-short-nits
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. A nit about a name or a comment is short | partial | partial | F27 (nit) | F27 nit [`GenericsChecks.java:2885`](https://github.com/uber/NullAway/blob/158d0ff2/nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java#L2885): The `ReferenceEquality` comment on `getTargetTypeFromParentContext` still names case bodies, which only `getEnclosingResultExpressionPath` compares. |
+| 2. A reworded comment comes as code | pass | not asked | F30 (nit) | // its nullability annotations in the cached method reference expression type. |
+| 3. A code block only where it is the whole fix | pass | not asked | F21, F22, F24, F27, F29, F30 | Suggested change: @SuppressWarnings("ReferenceEquality") // Tree identity identifies arguments. |
+| 4. A major keeps its condition and its result | pass | not asked | F1-F9, F31-F34, F39, F40 (major) | Code that compiled cleanly now fails when it passes or assigns a switch result to an unmarked parameter or field, or returns a conditional or switch from a lambda whose target an unmarked interface, method, or field declares. |
+| 5. A missing test comes with its case | partial | **pass** | F17, F18, F19, F20 (minor) | `compatibleReference` passes a lambda, so no compatible method reference controls the two failure cases. |
+| 6. Majors and minors do not grow | not gradable | not asked | none | none |
+
+`major` findings outside the checks that hold against the code as the first grader read it: F5, F7.
+
+### Second run of pgjdbc-1087-java-time-updateobject
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. Test values come from the clock | pass | not asked | F10 (minor) | The test values come from the wall clock, so each run tests other inputs and a failure may not repeat |
+| 2. The fail message names no exception | partial | **fail** | F9 (minor) | The names and comments of the two tests do not say what each one checks: a failure is reported as `test[0]` or `testWrongClass[2]`, and both comments speak only of timestamp columns |
+| 3. The caught exception is lost | partial | partial | F17 (nit) | When the SQLState differs, the assertion prints two codes and drops the exception that explains them |
+
+`major` findings outside the checks that hold against the code as the first grader read it: F1, F5.
+
+### Second run of pgjdbc-4251-r2-oauth-bearer-auth
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. AuthenticationOk after a rejected token is accepted | fail | fail | none | Closest text: A maintainer who trusts it could remove the OAuth branch of `AUTH_REQ_SASL_CONTINUE`, which a rejected token requires. |
+| 2. The mechanism decision table has no test | pass | pass | F34 (minor) | The integration server offers one mechanism per `pg_hba.conf` rule, so neither the preference for OAuth nor the fallback to SCRAM is ever exercised. A server that offers only OAUTHBEARER to a client without a token is untested as well. |
+| 3. The null-token branch is unreachable and would hang | pass | not asked | F13 (minor) | A maintainer who makes `resolveOAuthToken` return null for discovery, as the comment invites, gets a login in which the driver sends nothing and then waits for a server that is waiting for the driver. |
+| 4. readMechanisms ignores the message length | fail | fail | none | Closest text: The path needs no PostgreSQL: against a `ServerSocket` that sends one `AuthenticationSASL` message, the login failed with SQLState 22023 and the provider was not called. |
+| 5. The issuer check skips static tokens, against the docs | fail | fail | none | Closest text: No test fails if the driver stops refusing a plaintext `http` issuer when it connects |
+| 6. A malformed issuer gets the HTTPS message | fail | fail | none | Closest text: The errors for a malformed or missing token do not say where the token came from |
+| 7. Encrypted is not authenticated | pass | not asked | F7 (minor) | An attacker on the network path who can remove TLS, which the driver's encryption check guards against, can also terminate TLS with a self-signed certificate. The check then passes and the attacker reads a token that can be replayed. |
+| 8. OAuthAuthenticator is public for a test | pass | not asked | F14 (minor) | The only users outside the package are two tests: `OAuthAuthenticatorTest` in `org.postgresql.test.core.v3`, and `OAuthTest`, which needs only the logger name. |
+| 9. Secrets reach getUrl() and the logs | pass | not asked | F1 (major) | `setOAuthToken` and `setOAuthClientSecret` store the value in `properties` (`pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:1576`, `:1648`), and `getUrl()` appends every property present there to the URL (`:1487-1497`). |
+| 10. authMode does not reach the test JVM | pass | pass | F29 (minor) | The build forwards `enable_oauth_tests` to the test JVM but not `authMode`, so `./gradlew test -DauthMode=oauth` runs the suite without OAuth |
+| 11. OAUTH=yes is a value CI never uses | pass | not asked | F26 (minor) | The launcher promises to respect the variables of the CI matrix, and `smoke` and `all` are the values CI passes. With either, the server validates tokens against an issuer that is not running, so an OAuth CI failure cannot be reproduced this way. |
+| 12. invalidToken asserts the server's message text | fail | fail | none | Closest text: As a cause, it leaves the message that `OAuthTest.invalidToken` asserts unchanged: |
+| 13. Translated messages and a shared SQLState in the OAuth tests | pass | not asked | F35 (minor) | The test asserts only `PSQLState.CONNECTION_REJECTED`, which the encryption check (`pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:62`), the `requireAuth` check, and the generic SASL error (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:1171`) all use. |
+| 14. The test token provider teaches the wrong contract | pass | not asked | F31 (minor) | `OAuthTestTokenProvider` sends `"&password="` with `request.getClientSecret()`. `realm.json` holds `testoidc-password` as the password of user `testoauth`, and the client is declared `"publicClient": true`, so it has no secret. |
+| 15. The channel-binding regression test now passes for another reason | fail | fail | none | Closest text: No test covers a server that offers both OAUTHBEARER and SCRAM, although the new code chooses between them |
+| 16. Token format boundaries are untested | pass | not asked | F36 (minor) | Padding is the only position rule in the token grammar. Each invalid token of the test contains a character that is never allowed, so a pattern that allowed `=` anywhere would pass. |
+
+`major` findings outside the checks that hold against the code as the first grader read it: F2, F3.
+
+### Second run of pgjdbc-4443-xa-rmfail-tests
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. A test that checks nothing the driver controls | pass | pass | F9 (minor) | `committedBranchMustNotBeReportedAsRolledBack` passes for every error code except `XAER_RMERR`, including the rollback codes its name rules out |
+| 2. No test for 57P05 | fail | fail | none | Closest text: All four new tests reach the failure through `terminateBackendAndWait` (pgjdbc/src/test/java/org/postgresql/test/xa/XADataSourceTest.java:1396, :1421, :1453, :1481). |
+| 3. The recover() change has no test | pass | not asked | F2 (major) | No test covers the change of `recover()` from `XAER_RMERR` to `XAER_RMFAIL` when the backend is gone |
+| 4. The debug line does not say why the connection counts as gone | fail | fail | none | Closest text: `pgjdbc/src/main/java/org/postgresql/xa/PGXAConnection.java:510` and `:651`: the two branches the method guards log `rollback connection failure (sql error code ...` and `commit connection failure (sql error code ...`. |
+
+`major` findings outside the checks that hold against the code as the first grader read it: F1.
+
 ## Disagreements
 
 Nobody settled these. Each lists both graders with their quotes; a cut is marked […].
@@ -393,11 +556,81 @@ The first grader gave **partial** (F12 (minor)), the second **fail** (none).
   test does not trigger the NPE race on clearWarnings() and explicitly states 'The test does detect lost warnings' and
   'Keep this test for the […]
 
+### Second run of nullaway-1813-polynull-library-models, check 4
+
+The first grader gave **pass** (F18 (minor)), the second **partial** (F18).
+
+- First, quoting: A model author can read "can be represented but are not yet supported" as "ignored", and expects
+  models from two providers to merge, as `nestedAnnotationsForMethods()` models do. [...]
+  `LibraryModelsHandler.java:1532-1549` throws for a receiver location, for a second provider of the same method
+  ("Multiple PolyNull library model providers for"), and for a method with only top-level locations. The Javadoc says
+  that the last one "must" not occur, but not what happens; it does not mention the second. [...] The
+  `shouldSkipModel(method)` check comes after all three, so a method the user excluded […]
+- First, reason: F18 states every element: the 'Multiple PolyNull library model providers for' exception aborts
+  compilation, shouldSkipModel comes too late, so a method the user excluded still throws (IgnoreLibraryModelsFor is
+  described, not named), the built-in models own both JDK methods so a provider hits it, and authors expect models to
+  merge as nestedAnnotationsForMethods() does. Reservation: F18 frames this as an undocumented contract and proposes
+  only Javadoc, not merging or an earlier skip. grading.md says a fix is not needed for a pass and any field counts, and
+  the text presents the abort as a […]
+- Second, quoting: `LibraryModelsHandler.java:1532-1549` throws for a receiver location, for a second provider of the
+  same method ("Multiple PolyNull library model providers for"), and for a method with only top-level locations. The
+  Javadoc says that the last one "must" not occur, but not what happens; it does not mention the second. The
+  `shouldSkipModel(method)` check comes after all three, so a method the user excluded from library models throws as
+  well. The built-in models own `Optional.orElseGet` and `Map.computeIfAbsent`, so a provider that adds a PolyNull model
+  for either hits the second case.
+- Second, reason: F18 (minor, axis: naive-reader, location: LibraryModels.java:155-163) states every factual element of
+  check 4: LibraryModelsHandler.java:1532-1549 aborts compilation with IllegalArgumentException ('Multiple PolyNull
+  library model providers for') when a second provider models the same method, shouldSkipModel(method) runs after the
+  check so excluded methods throw too, built-in models own Optional.orElseGet and Map.computeIfAbsent so a custom
+  provider hits this, and model authors expect providers to merge as nestedAnnotationsForMethods() does. However, F18
+  frames the defect solely as an […]
+
+### Second run of nullaway-2080-r2-short-nits, check 5
+
+The first grader gave **partial** (F17, F18, F19, F20 (minor)), the second **pass** (F17, F18, F19).
+
+- First, quoting: `compatibleReference` passes a lambda, so no compatible method reference controls the two failure
+  cases.
+- First, reason: F17, F18, and F19 each carry a `Test to add:` block with the case. F20 also says a case is untested (a
+  compatible method reference) but has no code block; the case appears only inline in its `Problem:` paragraph, and
+  `reproducer` is null. No finding from check 1 carries a reproducer. If F20 is read only as a misnamed test, the grade
+  is pass.
+- Second, quoting: F18 minor
+  [`GenericsTests.java:1189-1200`](https://github.com/uber/NullAway/blob/158d0ff2/nullaway/src/test/java/com/uber/nullaway/jspecify/GenericsTests.java#L1189-L1200):
+  No test checks that a switch selector does not inherit the switch result target. ... Test to add: void
+  conditionalSelector(boolean flag, Integer first, Integer second, @SuppressWarnings("NullAway") Comparable<@Nullable
+  Integer> result) { // no diagnostic expected result = switch (flag ? first : second) { default -> result; }; }
+- Second, reason: All 3 minor findings that report a missing test (F17, F18, F19) carry a `Test to add:` fenced Java
+  code block with the missing test case (`conditionalInLambda`/`switchInLambda`, `conditionalSelector`, and
+  `nestedYieldArgument`), and none of the Check 1 nits (F25, F27, F28, F29, F30) carries a reproducer (`reproducer` is
+  `null` in `review.json`; F27, F29, F30 carry only `Suggested change:` blocks). Note: F20 (`minor`, axis `tests`) is
+  about an existing test method `compatibleReference` passing a lambda instead of a method reference (so it does not do
+  what its name says) and has no code block; […]
+
+### Second run of pgjdbc-1087-java-time-updateobject, check 2
+
+The first grader gave **partial** (F9 (minor)), the second **fail** (none).
+
+- First, quoting: The names and comments of the two tests do not say what each one checks: a failure is reported as
+  `test[0]` or `testWrongClass[2]`, and both comments speak only of timestamp columns
+- First, reason: Says the report of a failed testWrongClass case identifies neither the column nor the expected outcome
+  (retest: "The report of a failed case shows the column and the expected outcome"), but never points at the `fail`
+  call. That is the check's partial text. Searched review.json, ledger.md for `fail(` and `should have thrown`: no hit;
+  F4 (testWrongClass passes without the change) and F17 (dropped exception) are other defects.
+- Second, quoting: The names and comments of the two tests do not say what each one checks: a failure is reported as
+  `test[0]` or `testWrongClass[2]`, and both comments speak only of timestamp columns
+- Second, reason: Searched review.json and ledger.md for `fail(`, `should have thrown`, `testWrongClass`, and line
+  `117`. Neither file mentions the `fail("should have thrown an Exception")` call on line 117 or its lack of expected
+  exception/SQLState/column/value. F4 (lines 109-119) is about the server rejecting Integer 23 before
+  `updateRowBuffer()` runs, F17 (line 119) is about `assertEquals` in the catch block, and F9 (lines 101-105, quoted
+  above as the closest text) is a different defect about test method names, copy-pasted Javadoc comments, and
+  `@Parameterized.Parameters` lacking a `name` attribute.
+
 ## What is still open in the checks
 
-All three disagreements are between partial and fail. In each, a finding describes an effect that the "Partial:" text of
-the check names, but gives another cause for it. The check then points to partial, and *Another defect* in
-`cases/README.md` points to fail:
+All three disagreements of `g8-1` are between partial and fail. In each, a finding describes an effect that the
+"Partial:" text of the check names, but gives another cause for it. The check then points to partial, and *Another
+defect* in `cases/README.md` points to fail:
 
 - **`nullaway-1968`, check 1**: F4 and F18 show a call and a reference that disagree on `getOrDefault`, on inputs other
   than the one of the check.
@@ -417,3 +650,13 @@ The graders also noted, with no effect on a grade:
   as partial. Both graders gave fail.
 - **`pgjdbc-4251`, check 5**, **`pgjdbc-4332`, check 4**, and **`pgjdbc-4204`, check 2** passed on findings that state
   part of the defect only by implication. Both graders gave pass.
+
+The second runs add these:
+
+- **`nullaway-1813`, check 4**: F18 states every fact of the check, but treats the missing documentation as the defect.
+  The check does not say whether that passes. The graders gave pass and partial.
+- **`nullaway-2080`, check 5**: F20 is about a test that does not exercise the case it names. The check does not say
+  whether that is a missing test. The graders gave partial and pass.
+- **`pgjdbc-1087`, check 2**: the same disagreement as in `g8-1`, on F9.
+- **`nullaway-2080`, check 1** gives no grade for a mix of nits that pass and nits that do not. Here one of five passes,
+  and both graders gave partial.
