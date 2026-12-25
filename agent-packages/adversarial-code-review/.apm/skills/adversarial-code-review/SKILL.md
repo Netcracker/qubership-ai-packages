@@ -37,8 +37,12 @@ Record from the request:
 
 - the target: a pull or merge request URL, or an unambiguous repository and number;
 - **scope exclusions**, as the user said them ("the wiki is out of scope"). What the description or a comment of the
-  pull request calls out of scope is not one: it is evidence for the axis that reads it;
-- **axes** the user added ("also check vocabulary") or narrowed to ("only compatibility");
+  pull request calls out of scope is not one: it is evidence for the axis that reads it. What the user excluded is out
+  of every step of the round: an earlier thread or finding about it is not rechecked, and gets no `previous_findings`
+  entry and no record in `previous.json`;
+- **axes** the user added ("also check vocabulary") or narrowed to ("only compatibility"), or excluded. An axis that the
+  user excluded or narrowed out runs in no pass, the read-gap pass and the sweeps included; an earlier finding of it is
+  still rechecked;
 - the **profile**, `high`, `medium`, or `low`, where the user named one ("a cheap review" is `low`). With none, the
   profile is `medium`;
 - the **delivery** asked for (a draft, a publication, a ledger, an email). With none, the result is the chat report and
@@ -150,10 +154,10 @@ or neither axis runs) or the subagent fails or does not reply, record `skipped` 
 ## Reassess previous findings
 
 Before the axes run, recheck every earlier review thread, and every finding an earlier round sent in a review body or a
-general comment, other than those excepted below, against the current code and the existing contract. Record each as a
-`previous_findings` entry with its `thread_url` (the URL of the thread, or of that body), `thread_author` (who wrote the
-thread's first note, or the body), `previous_id` (the id of the finding it rechecks, where this review raised it),
-status, reason, and the `reply_urls` of the replies that decided it.
+general comment, other than those the user excluded and those excepted below, against the current code and the existing
+contract. Record each as a `previous_findings` entry with its `thread_url` (the URL of the thread, or of that body),
+`thread_author` (who wrote the thread's first note, or the body), `previous_id` (the id of the finding it rechecks,
+where this review raised it), status, reason, and the `reply_urls` of the replies that decided it.
 
 Start from a digest that a script builds from the platform and `<previous>`, so that matching findings to threads costs
 no reading:
@@ -524,7 +528,8 @@ A family whose fixes add cases yields a new member each round until one fix comp
 defect families*). Each member points the author at one site; a sweep finds them all. Read `families` in `review.json`.
 A family qualifies for a sweep where it is `recurring`, or has two or more members in this round's entry. A recurring
 family that a sweep of an earlier round already swept (an entry with `swept`), and that has had no member since, does
-not qualify: the author holds the list of its sites.
+not qualify: the author holds the list of its sites. Nor does a family whose members all come from axes the user
+excluded or narrowed out.
 
 Where no family qualifies, or the profile is `low`, the step is skipped, and *Run the sweeps* in the sweep reference
 says how to record it. Otherwise run the sweeps by *Run the sweeps* in [the sweep reference](references/sweep.md), then
