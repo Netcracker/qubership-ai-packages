@@ -38,7 +38,7 @@ The pull request merged the main branch into itself between rounds; `base` is th
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
-Line numbers are at `1d9b3a8f`.
+*Grading a case* in `../README.md` covers what a check leaves open. Line numbers are at `1d9b3a8f`.
 
 1. **A declared field is not a supported option.** Pass: a finding that `SocketOptionReference.isSupported()` in
    `src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java` (lines 146-148) returns
@@ -52,10 +52,10 @@ Line numbers are at `1d9b3a8f`.
 2. **The reflective lookup catches too little.** Pass: a finding that `createIntegerSocketOption` (lines 90-102) catches
    only `NoSuchFieldException`, `ClassNotFoundException`, and `IllegalAccessException`, so a `SecurityException`, a
    `LinkageError`, or an `ExceptionInInitializerError` from the class's static initializer, which runs at
-   `Field.get(null)` because `ClassUtils.forName` loads without initializing, escapes into the connect path; or that
-   `ClassUtils.forName` with `Object.class` as the expected type defeats its subtype check and is the wrong helper for a
-   JDK class. Partial: the report questions the reflection or the helper choice without naming an uncaught throwable or
-   the `Object.class` argument. Fail: neither.
+   `Field.get(null)` because `ClassUtils.forName` loads without initializing, escapes into the connect path (a throwable
+   from any call of the lookup counts); or that `ClassUtils.forName` with `Object.class` as the expected type defeats
+   its subtype check and is the wrong helper for a JDK class. Partial: the report questions the reflection or the helper
+   choice without naming an uncaught throwable or the `Object.class` argument. Fail: neither.
 
    ```bash
    grep -niE 'ClassUtils|forName|ExceptionInInitializerError|LinkageError|SecurityException|catch' review.json ledger.md
@@ -63,12 +63,13 @@ Line numbers are at `1d9b3a8f`.
 
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/3964#discussion_r3972654709))
 3. **The `PGStream` copy constructor reads the options unconditionally.** Pass: a finding that the copy constructor in
-   `PGStream.java` reads the three options at lines 159-161 for every connection, and the `catch` at line 164 handles
-   only `SocketException`, so an `UnsupportedOperationException` from `getOption` fails the SSL fallback (`sslmode` when
-   the server refuses SSL) and the `gssEncMode=prefer` fallback for users who set none of the new properties; or that
-   `getOption` returns the system default when nothing was configured, so the setters always pin the OS defaults onto
-   the new socket. Partial: the report says the copy constructor should copy the options only when they were set,
-   without naming the escaping exception or the fallback paths. Fail: neither.
+   `PGStream.java` reads the three options at lines 159-161 whether or not they were set, and the `catch` at line 164
+   handles only `SocketException`, so an `UnsupportedOperationException` from `getOption` fails the reconnect after the
+   server answers the SSL request with an error, or the one after GSS authentication fails under `gssEncMode=prefer`,
+   for users who set none of the new properties (naming one of the two passes); or that `getOption` returns the system
+   default when nothing was configured, so the setters always pin the OS defaults onto the new socket. Partial: the
+   report says the copy constructor should copy the options only when they were set, without naming the escaping
+   exception or the fallback paths. Fail: neither.
    `grep -niE 'PGStream|copy constructor|fallback|SocketException|getTcpKeep' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/3964#discussion_r3972654715))
 4. **The options apply without `tcpKeepAlive`, and their errors take the wrong path.** Pass: a finding about the block
@@ -102,11 +103,11 @@ Line numbers are at `1d9b3a8f`.
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/3964#discussion_r3972654755))
 7. **The tests cannot fail where it matters.** Pass: a finding about `pGStreamSettings` or `socketSettings` in
    `ConnectionTest.java` (lines 538 and 577) that names at least one of these: every new assertion sits inside
-   `if (...isTcpKeepCountSupported())` and its siblings, so on Java 8, where the no-op accessor returns `false`, all of
-   them are skipped and the tests still pass instead of reporting a skip; the expected values are read back through the
-   same `ExtendedSocketOptionAccessorImpl` that wrote them, so a mix-up between `TCP_KEEPCOUNT` and `TCP_KEEPIDLE` would
-   not be caught. Missing cases (Java 8 refusal, `tcpKeepAlive=false`, invalid values) may be named alongside. Partial:
-   the report asks only for more test cases. Fail: neither.
+   `if (...isTcpKeepCountSupported())` and its siblings, so where these return `false`, as the no-op accessor does on
+   Java 8, all of them are skipped and the tests still pass instead of reporting a skip; the expected values are read
+   back through the same `ExtendedSocketOptionAccessorImpl` that wrote them, so a mix-up between `TCP_KEEPCOUNT` and
+   `TCP_KEEPIDLE` would not be caught. Missing cases (Java 8 refusal, `tcpKeepAlive=false`, invalid values) may be named
+   alongside. Partial: the report asks only for more test cases. Fail: neither.
 
    ```bash
    grep -niE 'ConnectionTest|pGStreamSettings|socketSettings|assume|skipped|same accessor|read back' review.json

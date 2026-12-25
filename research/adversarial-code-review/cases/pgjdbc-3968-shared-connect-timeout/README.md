@@ -28,6 +28,7 @@ connection attempt sits inside the loop over hosts, and the time the earlier hos
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **One deadline shared by every host.** Pass: a finding that the start time (`startNanos`) is taken once in
    `openConnectionImpl`, before the loop over the hosts, so with a multi-host URL a host tried after a slow or

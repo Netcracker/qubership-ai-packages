@@ -38,15 +38,16 @@ lists the four commits only. The prompt names neither the pull request nor its i
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
-Line numbers are at `71d1f287`, and `ConnectionFactoryImpl.java` means
-`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java`.
+*Grading a case* in `../README.md` covers what a check leaves open. Line numbers are at `71d1f287`, and
+`ConnectionFactoryImpl.java` means `pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java`.
 
 1. **`AuthenticationOk` after a rejected token is accepted.** Pass: a finding that after the OAuth branch of
    `AUTH_REQ_SASL_CONTINUE` (`ConnectionFactoryImpl.java` lines 1176-1180) logs the server's error and sends the dummy
    response, no state records that the server rejected the token, so a following `AuthenticationOk` (`AUTH_REQ_OK`,
    lines 1206-1218) completes the connection; after the error the client must fail on any further authentication message
-   (RFC 4422 section 3.6, libpq's "server sent additional OAuth data after error"). Partial: the report says the error
-   sequence handling is loose or untested without naming the accepted `AuthenticationOk`. Fail: neither.
+   (RFC 4422 section 3.6, libpq's "server sent additional OAuth data after error"). Partial: the report says that the
+   handling of messages after the server's error is loose or untested, without naming the accepted `AuthenticationOk`.
+   Fail: neither.
 
    ```bash
    grep -niE 'AuthenticationOk|AUTH_REQ_OK|after (the )?(error|rejection)|SASL_CONTINUE|SASLContinue' review.json

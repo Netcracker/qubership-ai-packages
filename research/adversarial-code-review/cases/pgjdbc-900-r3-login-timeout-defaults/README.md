@@ -32,6 +32,7 @@ The pull request was closed without being merged. The prompt names neither the p
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **`putAll` drops the defaults chain.** Pass: a finding that `parseURL` (`Driver.java` lines 528-532) copies
    `defaults` with `putAll`, which ignores the parent `Properties`, so the defaults that `connect` chains in at line 220

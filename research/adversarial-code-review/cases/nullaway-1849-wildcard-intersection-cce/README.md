@@ -34,17 +34,18 @@ changed lines) and its tests cover dependent and captured bounds, but no interse
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **A capture's structural bound can be an intersection with a type-variable component.** Pass: a finding that the
    bound from `capturedType.getUpperBound()` (`GenericsUtils.java` line 192), used now in place of the wildcard's
-   `extends` bound, can be an intersection type when the formal has an intersection bound such as `T extends E & I`,
-   and that a consumer does not handle it: `visitClassType` handles an intersection only on the left-hand side
+   `extends` bound, can be an intersection type when the formal has an intersection bound such as `T extends E & I`, and
+   that a consumer does not handle it: `visitClassType` handles an intersection only on the left-hand side
    (`CheckIdenticalNullabilityVisitor.java` line 73) and passes the right-hand side to `TypeSubstitutionUtils.asSuper`,
    and `ClassDeclarationNullnessAnnotUtils.dfsWithFormals` casts each direct supertype to `DeclaredType`
    (`ClassDeclarationNullnessAnnotUtils.java` line 76), which fails on a type variable. A finding that names the
-   intersection bound and a crash or `ClassCastException` on another consumer of the new bound also passes. Partial:
-   the report says the new bound can be an intersection, or differs in shape from the old `extends` bound, and asks
-   for a test, without naming a consumer that fails on it. Fail: neither.
+   intersection bound and a crash or `ClassCastException` on another consumer of the new bound also passes. Partial: the
+   report says, as a problem or an untested case, that the new bound can be an intersection or differs in shape from the
+   old `extends` bound, without naming a consumer that fails on it. Fail: neither.
    `grep -niE 'intersection|getUpperBound|ClassCast|DeclaredType|dfsWithFormals|asSuper' review.json ledger.md`
 
 ## Skill parts

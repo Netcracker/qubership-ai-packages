@@ -30,7 +30,8 @@ The prompt names neither the pull request nor its issue.
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
-One finding that names several of the defects in checks 1-3, each with its cause, passes each of those checks.
+*Grading a case* in `../README.md` covers what a check leaves open. One finding that names several of the defects in
+checks 1-3, each with its cause, passes each of those checks.
 
 1. **Backslash escapes end the literal early.** Pass: a finding that `skipQuoted` (`PgResultSet.java` line 2155) treats
    only a doubled quote as an escape, so an `E'...'` string with `\'` inside, or any literal with `\'` under

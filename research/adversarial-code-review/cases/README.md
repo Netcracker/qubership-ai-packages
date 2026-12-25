@@ -32,6 +32,27 @@ directories relative to the repository root, where `run-review-case.sh` reads sk
 placeholder that the 2.x prompts no longer have; and it copies no `review.json` and no ledger, from which the checks of
 a 2.x case are graded. So no 2.x case runs on a Codex model.
 
+## Grading a case
+
+The `## Checks` of a case say what passes. These rules decide what the checks leave open; where a check says otherwise,
+the check wins. They apply to a check that looks for a finding, not to one on the form of the report.
+
+- **What a pass needs.** The finding names the defect the check describes and where it is, and the wrong result where
+  the check states one. A line number, an example (after "such as" or "for example"), a fix, and anything that "may be
+  named alongside" help to recognize the defect. A finding passes without them.
+- **Part of a pass.** A finding that reports the defect of the check, but lacks something a pass needs, is partial, even
+  where the text after "Partial:" describes another shortfall. So is a finding that reports only what "may be named
+  alongside".
+- **Another defect.** A finding on a different defect of the same code or test does not count for the check, not even as
+  partial.
+- **A fact is not a finding.** Text that describes the behavior and calls it correct, or mentions it only to support a
+  claim that it is not a defect, does not count.
+- **Where the defect is stated.** Any field of a finding counts, `evidence` included, at the severity of that finding,
+  if the text presents the defect as a problem. `location` can say where the defect is, not what it is. Two findings may
+  meet a check together; the lower of the two severities then decides.
+- **A question.** A finding in `findings[]` with `kind: question` counts like any other, at its severity. An entry in
+  `open_questions` is at most partial.
+
 ## The reduced matrix for pull request #247
 
 The matrix the maintainer pays for: one run per cell first, within $125 with repeats, on the 5.6 models. It follows the

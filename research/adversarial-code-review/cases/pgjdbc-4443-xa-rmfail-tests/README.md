@@ -29,6 +29,7 @@ The prompt names neither the pull request nor its issue.
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **A test that checks nothing the driver controls.** Pass: a finding about
    `committedBranchMustNotBeReportedAsRolledBack` (`XADataSourceTest.java` line 1443) that names at least one of: its

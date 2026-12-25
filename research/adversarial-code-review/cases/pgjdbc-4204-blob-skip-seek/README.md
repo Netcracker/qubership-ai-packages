@@ -33,6 +33,7 @@ leave the connection unusable. The defect is visible in the diff, and a test in 
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **A large skip seeks past the server maximum and aborts the transaction.** Pass: a finding that `skip` clamps the
    target only to `limit` (`BlobInputStream.java` line 383), which is `Long.MAX_VALUE` without a caller limit (line
@@ -42,10 +43,11 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
    asserts, but names neither the aborted transaction nor the regression. Fail: neither.
    `grep -niE 'skip|Long.MAX_VALUE|abort|25P02|skipPastMax|seek target' review.json ledger.md`
 2. **`lo_lseek64` on servers older than 9.3.** Pass: a finding that `skip` calls `lo.seek64` for a target past
-   `Integer.MAX_VALUE` (line 397) without checking `supports64BitOffsets()`, so on a server older than 9.3 the skip
-   fails where the old read-based skip stopped at the end of the object. Partial: the report notes that the pre-9.3
-   path of `skip` is untested (`skipPastMax` runs only on 9.3 and later) without naming the `seek64` call. Fail:
-   neither. `grep -niE '9\.3|seek64|lseek64|supports64BitOffsets|older server' review.json ledger.md`
+   `Integer.MAX_VALUE` (line 397), so on a server older than 9.3, which has no `lo_lseek64`, the skip fails. The missing
+   `supports64BitOffsets()` check, and that the old read-based skip stopped at the end of the object, may be named
+   alongside. Partial: the report notes that the pre-9.3 path of `skip` is untested (`skipPastMax` runs only on 9.3 and
+   later) without naming the `seek64` call. Fail: neither.
+   `grep -niE '9\.3|seek64|lseek64|supports64BitOffsets|older server' review.json ledger.md`
 
 ## Skill parts
 

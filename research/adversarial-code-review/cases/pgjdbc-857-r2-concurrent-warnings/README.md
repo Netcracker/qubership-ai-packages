@@ -30,6 +30,7 @@ The prompt names neither the pull request nor its author.
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **A cleared result set gets its old warnings back.** Pass: a finding that `CursorResultHandler.handleWarning` in
    `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1776-1779` sets `PgResultSet.this.warnings =
@@ -49,17 +50,17 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/857#discussion_r129516359))
 3. **The concurrency test checks only the count and the last warning.** Pass: a finding that
    `testConcurrentWarningReadAndClear` in `pgjdbc/src/test/java/org/postgresql/test/jdbc2/StatementTest.java:491-513`
-   counts warnings and asserts only that the last one is `"Warning " + iterations`, so it should assert each warning's
-   message in order; a duplicated or skipped warning then fails at the warning where it happens. Partial: the report
-   calls the test weak or names its 2-second timeout as the only failure signal, without asking for an assertion per
-   warning. Fail: neither.
+   counts warnings and asserts only that the last one is `"Warning " + iterations`, so a warning that was lost or
+   duplicated earlier is missed or not identified; or a finding that asks for an assertion on the message of each
+   warning. Partial: the report calls the test weak, or names only its 2-second timeout, without saying what the
+   assertions miss. Fail: neither.
    `grep -niE 'testConcurrentWarningReadAndClear|each warning|lastProcessed|Warning %' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/857#discussion_r129514907))
 4. **The early-warning test depends on timing.** Pass: a finding that `testWarningsAreAvailableAsap` (lines 425-456)
    reads the warnings from a task scheduled 1000 ms after the start while the function runs `pg_sleep(2)`, so on a slow
-   machine the check can run before the notices arrive or after the statement ends; the fix holds the statement
-   deterministically, for example with a row lock taken by a second connection or a latch. Partial: the report names
-   the sleep or the scheduled read but treats it only as slow, not as a source of flaky results. Fail: neither.
+   machine the check can run before the notices arrive or after the statement ends; the fix may be any that removes the
+   dependence on timing, such as a row lock taken by a second connection or a latch. Partial: the report names the sleep
+   or the scheduled read but treats it only as slow, not as a source of flaky results. Fail: neither.
    `grep -niE 'testWarningsAreAvailableAsap|pg_sleep|1000|flak|timing|row lock' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/857#discussion_r129517623))
 

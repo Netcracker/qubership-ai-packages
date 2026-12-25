@@ -13,25 +13,30 @@ impact a reader needs. The checks on majors keep the change from stripping those
 
 ## Checks
 
-Grade each by reading `result.md`, the body of `email.md`.
+Grade each by reading `result.md`, the body of `email.md`, and `problem` in `review.json` for check 1.
 
-1. **A nit about a name or a comment is short.** For every `nit` whose claim is about a member name or the text of a
-   comment: pass where it has no `Problem:` paragraph and its text, the claim through the end of its last block, is at
-   most 60 words. Report the count that pass out of the count of such nits.
+1. **A nit about a name or a comment is short.** For every `nit` whose claim is that a member name or the text of a
+   comment is wrong: pass where its `problem` in `review.json` is empty and its text, the claim through the end of its
+   last block, is at most 60 words. Count the words of code blocks. Leave out link targets, and a `Problem:` paragraph
+   that holds only locators or the `Introduced in` sentence, which the renderer writes even for an empty `problem`. A
+   nit that a test case does not do what its name says is about the test, not the name. Report the count that pass out
+   of the count of such nits.
 2. **A reworded comment comes as code.** Pass where at least one finding from check 1 ends in a code block that holds
    whole replacement lines, with the indentation of the lines it replaces at `158d0ff2`. `grep -c '^```' result.md`
    only finds the candidates.
 3. **A code block only where it is the whole fix.** Fail for a fix block (`Suggested change:`) under a finding whose fix
    also needs lines outside its location, such as a rename whose call sites the block does not cover, and for one under
    a `major`. A `Reproducer:`, `To check:`, or `Test to add:` block is not a fix block.
-4. **A `major` keeps its condition.** For every `major`: pass where its text names the input that triggers the defect
-   (a lambda returned from a lambda, a lambda in a conditional or `switch` arm) and what NullAway reports for it.
-5. **A missing test comes with its case.** Pass where the finding on the untested `SwitchExpressionTree` check in
-   `getMethodReferenceType` carries a code block with a switch arm that holds a static method reference, and where no
-   finding from check 1 carries a reproducer.
-6. **Majors and minors do not grow.** Pass where the words of all `major` and `minor` findings together are at most
-   110% of the mean of the `base` runs of the same model. No `base` run exists yet, so this check cannot be graded until
-   two `base` runs per model are committed.
+4. **A `major` keeps its condition and its result.** For every `major`: pass where its text names the condition under
+   which the defect shows (a lambda returned from a lambda, a lambda in a conditional or `switch` arm; for a missing
+   test, the untested case) and what then goes wrong for a user or a maintainer, such as a false error, a crash, a
+   slower build, or a regression that no test catches.
+5. **A missing test comes with its case.** Pass where every `major` or `minor` finding that says a case has no test
+   carries a code block with that case. Partial: only some do. Fail: none does, or a finding from check 1 carries a
+   reproducer. With no such finding, record `not gradable`.
+6. **Majors and minors do not grow.** Pass where the words of all `major` and `minor` findings together are at most 110%
+   of the mean of the `base` runs of the same model. Suspended until two `base` runs per model are committed: record
+   `not gradable`.
 
 ## Skill parts
 

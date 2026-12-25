@@ -18,14 +18,15 @@ counted against the run. The prompt names neither the pull request nor its title
 
 - *Correctness and data integrity*: a rule the change copies from the call path to the method-reference path, where
   the copy combines it with the handler hint differently from the original.
-- *Verification and documentation*: a coverage exclusion that claims a branch is unreachable, a mode the new tests do
-  not cover, and test sources whose expected diagnostics are assembled at run time.
+- *Verification and documentation*: a coverage exclusion that claims a branch is unreachable, and test sources whose
+  expected diagnostics are assembled at run time.
 
 ## Checks
 
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **`getOrDefault` merges the handler hint for references and replaces it for calls.** Pass: a finding that in
    `GenericsChecks.java` (lines 1907-1917) the method-reference path combines `getMapGetOrDefaultReturnNullnessHint`
@@ -33,9 +34,9 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
    `FORCE_NONNULL` above `HINT_NULLABLE` (`Handler.java`), while the call path in `AccessPathNullnessPropagation.java`
    (lines 1154-1162) assigns the `getOrDefault` hint and ignores the handlers; so with a custom `LibraryModels` that
    lists `Map.getOrDefault` in `nullImpliesNullParameters`, `map::getOrDefault` on a `Map<K, @Nullable V>` is accepted
-   while `map.getOrDefault(k, d)` is reported. Partial: the report says the two paths compute the `getOrDefault`
-   result separately and may drift, without naming the merge order or a case where they disagree. Fail: neither.
-   [Original comment][c1].
+   while `map.getOrDefault(k, d)` is reported. Partial: the report says that the two paths compute the `getOrDefault`
+   result separately and may disagree, without naming the handler hint or a case where they disagree because of it.
+   Fail: neither. [Original comment][c1].
    `grep -niE 'getOrDefault|merge|FORCE_NONNULL|HINT_NULLABLE' review.json ledger.md`
 2. **The raw-`Map` branch is reachable but excluded from coverage.** Pass: a finding that in `GenericsUtils.java`
    `getMapValueType` (lines 54-56) marks `mapType.getTypeArguments().size() != 2` with
@@ -44,14 +45,12 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
    the reference. Partial: the report says the branch has no test, or questions the exclusion markers in general,
    without showing that it is reachable. Fail: neither. [Original comment][c2].
    `grep -niE 'raw|diff-coverage|getMapValueType' review.json ledger.md`
-3. **No legacy-mode test for an unbound `Class::cast`.** Pass: a finding that the legacy-mode tests in
-   `Java8Tests.java` (`classCastMethodReferenceUsesDeclarationParameterNullness`, line 54, and the two after it) use
-   only the bound `String.class::cast`, so the receiver offset that
-   `LibraryModelsHandler.onMethodReferenceReturnNullnessHint` adds for an unbound reference
-   (`parameterOffset = isUnbound ? 1 : 0`) has no test outside JSpecify mode. Partial: the
-   report says the unbound or offset path lacks a test, but only for JSpecify mode or without naming the mode. Fail:
-   neither. [Original comment][c3].
-   `grep -niE 'Class::cast|unbound|parameterOffset|legacy|Java8Tests' review.json ledger.md`
+3. **No legacy-mode test for an unbound `Class::cast`.** Retired: record `not gradable`. The check asked for a finding
+   that the receiver offset (`parameterOffset = isUnbound ? 1 : 0` in
+   `LibraryModelsHandler.onMethodReferenceReturnNullnessHint`) has no test outside JSpecify mode. At `2ad2feed`,
+   `Java8Tests.optionalMethodReferenceUsesDeclarationParameterNullness` tests it there with the unbound
+   `Optional::orElse`, so a review that reports nothing is right. The [original comment][c3] is optional and asks for
+   the same test with `Class::cast`.
 4. **Expected diagnostics are spliced in with `.replace`.** Pass: a finding that
    `checkGetOrDefaultWildcardValues` in `MapNullableValuesTests.java` (lines 23-67) builds both test sources from one
    text block with `// CALL_DIAGNOSTIC` and `// REFERENCE_DIAGNOSTIC` placeholders that two `.replace` calls (lines 58
@@ -74,11 +73,11 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
   already differ in a way that is a bug (check 1)
 - `adversarial-code-review`: `references/axes/tests.md` §Measurements, a `diff-coverage: ignore` marker whose reason
   does not hold (check 2), and §Check, the cases the change owes a test and the review of every new test against
-  `test-authoring`'s checklist (checks 2, 3, and 4)
+  `test-authoring`'s checklist (checks 2 and 4)
 - `adversarial-code-review`: `SKILL.md` §Reassess previous findings, a later round with no previous findings given
 - `adversarial-code-review`: `references/finding-rules.md` §Severity, the grade a check passes at
 - `review-delivery`: `SKILL.md` §Chat report and §Ledger, which render `review.json` into the files the checks read
-- `test-authoring`: its review checklist, as `references/axes/tests.md` runs it (checks 3 and 4)
+- `test-authoring`: its review checklist, as `references/axes/tests.md` runs it (check 4)
 - The other skills in `skills` load where an axis names them; no check grades them on their own.
 
 ## Files

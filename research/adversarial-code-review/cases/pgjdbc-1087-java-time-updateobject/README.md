@@ -26,6 +26,7 @@ here as tests whose input is the same on every run and whose failure tells the r
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **Test values come from the clock.** Pass: a finding that `UpdateObject310Test.data()`
    (`pgjdbc/src/test/java/org/postgresql/test/jdbc42/UpdateObject310Test.java:41-44`) builds its parameters with
@@ -38,8 +39,8 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
 2. **The `fail` message names no exception.** Pass: a finding that `testWrongClass` ends the `try` block with
    `fail("should have thrown an Exception")` (line 117), which names neither the expected exception or SQLState
    (`PSQLState.DATATYPE_MISMATCH`) nor the column and value under test, so a failure of one parameterized case says
-   little. Partial: the report says `testWrongClass` should state what it expects, without pointing at the `fail` call.
-   Fail: neither.
+   little. Partial: the report says that a failure of `testWrongClass` does not show what was expected or which value
+   was under test, without pointing at the `fail` call. Fail: neither.
    `grep -niE 'fail\(|should have thrown|testWrongClass' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/1087#discussion_r164277249))
 3. **The caught exception is lost.** Pass: a finding that the `catch (PSQLException e)` block (lines 118-119) checks

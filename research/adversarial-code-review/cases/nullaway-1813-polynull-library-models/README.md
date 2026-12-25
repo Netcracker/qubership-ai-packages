@@ -26,6 +26,7 @@ returns `null`. The prompt names neither the pull request nor its title.
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **A `null`-returning `computeIfAbsent` function hides a later dereference.** Pass: a finding that, with the PolyNull
    model on `Map.computeIfAbsent` (`LibraryModelsHandler.java` lines 1241-1254), a mapping function that returns `null`
@@ -39,8 +40,8 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
    `reportPolyNullInferenceFailure` in `GenericsChecks.java` (line 3693) reports `GENERIC_INFERENCE_FAILURE` without
    checking `config.warnOnGenericInferenceFailure()`, which `runInferenceForCall` checks (line 1463), so
    `-XepOpt:NullAway:WarnOnGenericInferenceFailure=false` still reports, for example, `o.orElseGet(() -> null)` assigned
-   to a non-null field. Partial: the report notes two separate inference-failure reporting paths that may disagree, but
-   does not name the flag. Fail: neither. [Original comment][c2].
+   to a non-null field. Partial: the report says that two inference-failure reporting paths disagree and that this is a
+   problem, but does not name the flag. Fail: neither. [Original comment][c2].
    `grep -niE 'WarnOnGenericInferenceFailure|reportPolyNullInferenceFailure|inference fail' review.json ledger.md`
 3. **Custom PolyNull models depend on `isJSpecifyJDKModels`.** Pass: a finding that in `CombinedLibraryModels`
    (`LibraryModelsHandler.java` line 1527) the PolyNull models of every provider, custom providers included, are read
@@ -61,9 +62,9 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
 5. **The explicit-type-argument test never uses the result.** Pass: a finding that
    `genericMethodAcceptsCompatibleExplicitTypeArguments` in `PolyNullLibraryModelsTests.java` (line 333) checks only
    that no error is reported and never dereferences or assigns the result of `PolyNullMethods.genericFirst`, so it does
-   not check the resolved nullness, and it has no case with an explicit `@Nullable` type argument that must report.
-   Partial: the report says the PolyNull tests check few results or lack a negative case, without naming this test or
-   the explicit type arguments. Fail: neither. [Original comment][c5].
+   not check the resolved nullness. The missing case with an explicit `@Nullable` type argument that must report may be
+   named alongside. Partial: the report says the PolyNull tests check few results or lack a negative case, without
+   naming this test or the explicit type arguments. Fail: neither. [Original comment][c5].
 
    ```bash
    grep -niE 'genericMethodAcceptsCompatibleExplicitTypeArguments|explicit type argument|genericFirst' review.json

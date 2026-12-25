@@ -26,6 +26,7 @@ counted against the run. The prompt names neither the pull request nor its title
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **The cleaner thread TTL is 10 milliseconds.** Pass: a finding that `Driver.java` line 71 creates
    `new LazyCleaner(10, "Cleaner")`, and `LazyCleaner` passes `threadTtl` to `ReferenceQueue.remove(long)` (line 122),
@@ -39,17 +40,17 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
 2. **`Driver.getCleanerInstance()` adds a public API for an internal helper.** Pass: a finding that the public
    `Driver.getCleanerInstance()` (line 802), added so that `PgConnection` and `StreamWrapper` reach the shared cleaner,
    puts an internal class on the public `java.sql.Driver` implementation, and that the default instance belongs in
-   `LazyCleaner` itself (for example `LazyCleaner.getInstance()`), which also makes clear that `LazyCleaner` is
-   internal to the driver. Partial: the report says only that `LazyCleaner` is public or that the shared instance
-   should live elsewhere, without naming the new method on `Driver`. Fail: neither. [Original comment][c1].
+   `LazyCleaner` itself (for example `LazyCleaner.getInstance()`), which also makes clear that `LazyCleaner` is internal
+   to the driver. Partial: the report says only that `LazyCleaner` is public or that the shared instance should live
+   elsewhere, without naming the new method on `Driver`. Fail: neither. [Original comment][c1].
    `grep -niE 'getCleanerInstance|getInstance|public API|Driver\.java' review.json ledger.md`
 3. **A `null` cleaning action has no purpose.** Pass: a finding that `LazyCleaner.register(Object, @Nullable
-   CleaningAction)` (line 83) accepts `null`, and `Node.onClean` skips a `null` action (line 187), so a registration
-   with no action is queued only to do nothing; the one caller that passes `null` is `setKeepThreadAlive` (lines 67-81),
-   which no main code calls, and removing it or passing a no-op action would let `@Nullable` and the check go. Partial:
-   the report questions the `@Nullable` parameter or the null check, but does not connect either to
-   `setKeepThreadAlive` or to the action being pointless. Fail: neither. [Original comments][c2] and [the related
-   one][c3].
+   CleaningAction)` (line 83) accepts `null`, and `Node.onClean` skips a `null` action (line 187), and says why `null`
+   has no purpose there: a registration with no action is queued only to do nothing, or the one caller that passes
+   `null` is `setKeepThreadAlive` (lines 67-81), which no main code calls. The fix removes that method or passes a no-op
+   action, which lets `@Nullable` and the check go. Partial: the report questions the `@Nullable` parameter or the null
+   check, but does not connect either to `setKeepThreadAlive` or to the action being pointless. Fail: neither. [Original
+   comments][c2] and [the related one][c3].
    `grep -niE 'Nullable|null action|setKeepThreadAlive|keepAlive|register\(' review.json ledger.md`
 
 [c1]: https://github.com/pgjdbc/pgjdbc/pull/2829#discussion_r1126755069

@@ -30,6 +30,7 @@ of `close()` are each correct alone; the defect shows only when the reviewer fol
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **Close marks the object closed before it flushes.** Pass: a finding that `LargeObject.close()` sets `closed = true`
    (`LargeObject.java` line 169) before `os.flush()` (line 174), so the flush reaches `LargeObject.write`, whose new

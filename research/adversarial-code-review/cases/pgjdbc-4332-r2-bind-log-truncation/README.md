@@ -31,7 +31,7 @@ The prompt names neither the pull request nor its issue.
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
-Line numbers are at `925a4385`.
+*Grading a case* in `../README.md` covers what a check leaves open. Line numbers are at `925a4385`.
 
 1. **The final `truncate` cuts the line mid-parameter.** Pass: a finding that `BindLog.format` appends a value and its
    `>,type=…` without reserving room for them, so the closing `LogMessageUtils.truncate` (`BindLog.java` line 131) cuts
@@ -44,10 +44,11 @@ Line numbers are at `925a4385`.
    `grep -niE 'truncate|mid-value|>,type|closing|surrogate|dangling|reserve' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4332#discussion_r4267444373))
 2. **The string size estimate counts a cast that is never written.** Pass: a finding that the check at `BindLog.java`
-   lines 93-97 adds `castExtra` for every type name, but `SimpleParameterList.toString` passes no cast to `quoteAndCast`
-   for `VARCHAR` or `TEXT` (its `switch` falls to `type = null`), and assumes every character doubles, so a string whose
-   literal fits is shown cut with `...`. Partial: the report says the estimate is approximate or pessimistic without
-   saying that values which fit are cut. Fail: neither.
+   lines 93-97 overestimates the literal, so a string whose literal fits is shown cut with `...`, and that names at
+   least one cause: it adds `castExtra` for every type name, but `SimpleParameterList.toString` passes no cast to
+   `quoteAndCast` for `VARCHAR` or `TEXT` (its `switch` falls to `type = null`); or it assumes that every character
+   doubles. Partial: the report says the estimate is approximate or pessimistic without saying that values which fit are
+   cut. Fail: neither.
    `grep -niE 'castExtra|estimat|::varchar|VARCHAR|quoteAndCast|overestimat|over-count' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4332#discussion_r4267444384))
 3. **The prefix cut splits an escaped pair.** Pass: a finding that `LogMessageUtils.appendQuotedStringPrefix` (lines
@@ -60,9 +61,9 @@ Line numbers are at `925a4385`.
 4. **The dangling-prefix test never reaches its branch.** Pass: a finding that
    `budgetExhaustionDoesNotLeaveDanglingParameterPrefix` (`BindLogTest.java` line 139), at `maxLen = 80`, cuts the first
    value and stops the loop at the `sbuf.length() >= maxLogMessageLength` check (`BindLog.java` line 43), so the
-   `remainingForPrefix <= prefix.length()` branch at lines 49-55 is never run, and that its assertions accept `,$2` or
-   `,$2=` endings and a marker anywhere in the line. Partial: the report says this test is weak without saying it misses
-   the branch. Fail: neither.
+   `remainingForPrefix <= prefix.length()` branch at lines 49-55 is never run. That its assertions accept `,$2` or
+   `,$2=` endings and a marker anywhere in the line may be named alongside. Partial: the report says this test is weak
+   without saying it misses the branch. Fail: neither.
    `grep -niE 'budgetExhaustion|dangling|remainingForPrefix|maxLen = 80|80' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4332#discussion_r4267444397))
 5. **Fragment assertions where the whole line is known.** Pass: a finding that `smallBindIsNotTruncated` (line 43) or
@@ -78,11 +79,10 @@ Line numbers are at `925a4385`.
    ```
 
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4332#discussion_r4267444406))
-6. **The unknown-type test cannot detect materialization.** Pass: a finding that in
-   `unknownValueTypeIsNotFullyMaterialized` (line 106) `assertFalse(log.contains(huge))` cannot fail, because the line
-   above already limits the log to 256 characters, so a formatter that calls `toString` on the 500000-character value,
-   or builds the whole literal, and then discards it still passes; the same holds at line 85 of
-   `hugeSingleValueKeepsReadablePrefix`. Partial: the report says the test does not prove the value is not rendered,
+6. **The tests cannot detect materialization.** Pass: a finding on `unknownValueTypeIsNotFullyMaterialized` (line 124)
+   or `hugeSingleValueKeepsReadablePrefix` (line 85) that says either that `assertFalse(log.contains(huge))` cannot
+   fail, because the line above it already limits the log to 256 characters, or that a formatter which renders the whole
+   value and then discards it still passes. Partial: the report says the test does not prove the value is not rendered,
    without the reason. Fail: neither.
    `grep -niE 'unknownValueType|materializ|toString|unestimated|hugeSingleValue' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/4332#discussion_r4267444415))

@@ -26,14 +26,16 @@ that recognized it could know the fix; the checks only ask for the problem in th
 Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
 ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
 `major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **Nothing clears the password array.** Pass: a finding that the driver never overwrites the `char[]` that
    `AuthenticationPluginManager.getPassword` returns (for example with `Arrays.fill`), neither in `getEncodedPassword`
    (`pgjdbc/src/main/java/org/postgresql/core/AuthenticationPluginManager.java:73-83`) nor at the calls in
-   `ConnectionFactoryImpl` (lines 500, 759, and 778), and that nothing documents who owns the array and must clear it,
-   so the security benefit the commit message claims does not happen. Naming the uncleared `encodedPassword` byte
-   arrays (lines 663 and 684) as well is fine. Partial: the report asks for Javadoc on ownership or on the encoding of
-   `AuthenticationPlugin.getPassword` without saying the array stays uncleared. Fail: neither.
+   `ConnectionFactoryImpl` (lines 500, 759, and 778), so the security benefit the commit message claims does not happen.
+   Naming one of these places passes. That nothing documents who owns the array and must clear it, and the uncleared
+   `encodedPassword` byte arrays (lines 663 and 684), may be named alongside. Partial: the report asks for Javadoc on
+   ownership or on the encoding of `AuthenticationPlugin.getPassword` without saying the array stays uncleared. Fail:
+   neither.
    `grep -niE 'Arrays\.fill|clear|erase|wipe|zero|owner' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/2420#discussion_r792588677))
 2. **The password still becomes a `String`.** Pass: a finding that the change copies the `char[]` into an immutable
