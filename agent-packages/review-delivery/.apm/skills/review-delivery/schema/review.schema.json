@@ -426,6 +426,33 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "const": "approve"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "findings": {
+            "items": {
+              "not": {
+                "properties": {
+                  "severity": {
+                    "const": "major"
+                  },
+                  "origin": {
+                    "const": "change"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {

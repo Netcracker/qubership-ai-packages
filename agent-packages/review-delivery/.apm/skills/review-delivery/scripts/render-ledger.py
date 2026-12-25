@@ -4,7 +4,8 @@
 Usage: render-ledger.py <review.json> [<ledger.md>]
 
 Writes the ledger next to review.json unless an output path is given. Exits with status 2, naming the field, where a
-field the ledger reads is missing or has a value the schema does not allow; it is not a full schema validator.
+field the ledger reads is missing or has a value the schema does not allow, where two findings share an id, and where
+the result is approve beside a major the change makes; it is not a full schema validator.
 """
 import json
 import os
@@ -29,17 +30,22 @@ def check(review):
         fail(f"result: unknown value '{review['result']}'")
     if review["result"] == "review_incomplete" and not review.get("coverage_gap"):
         fail("coverage_gap: required when result is review_incomplete")
+    first = {}
     for n, f in enumerate(review["findings"]):
         for key in ("id", "title", "kind", "severity", "confidence", "axis", "location", "problem",
                     "proposed_solution"):
             if key not in f:
                 fail(f"findings[{n}]: missing '{key}'")
+        if first.setdefault(f["id"], n) != n:
+            fail(f"findings[{n}].id: '{f['id']}' is already the id of findings[{first[f['id']]}]")
         if f["severity"] not in SEVERITIES:
             fail(f"findings[{n}].severity: unknown value '{f['severity']}'")
         if f.get("gate", "none") not in ("none", "code_settled"):
             fail(f"findings[{n}].gate: unknown value '{f['gate']}'")
         if origin(f) not in ORIGINS:
             fail(f"findings[{n}].origin: unknown value '{f['origin']}'")
+        if review["result"] == "approve" and f["severity"] == "major" and origin(f) == "change":
+            fail(f"findings[{n}].severity: a major the change makes is not allowed when result is approve")
         if origin(f) == "stack" and not (f.get("introduced_by") or {}).get("request"):
             fail(f"findings[{n}].introduced_by.request: required for a stack finding")
         if origin(f) == "preexisting" and f.get("disposition") not in ("extend_scope", "follow_up"):

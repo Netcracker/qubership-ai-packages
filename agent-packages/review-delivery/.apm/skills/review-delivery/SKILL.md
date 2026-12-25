@@ -317,8 +317,8 @@ it yourself:
 
 It writes `ledger.md` next to `review.json` and prints the path. Its classes hold the same findings as the chat
 report's *Findings*, and its *Older than this change* and *Made by other requests* sections the rest. Where it exits
-with status 2, `review.json` lacks a field the ledger reads; send the file back with the message, as for a file that
-does not validate.
+with status 2, `review.json` lacks a field the ledger reads or contradicts itself; send the file back with the message,
+as for a file that does not validate.
 
 ## Email
 

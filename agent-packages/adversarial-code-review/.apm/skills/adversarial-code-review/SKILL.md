@@ -503,7 +503,7 @@ profile medium".
 
 Write `<work>/review-head.json` by `<schema>`: `schema_version`, `target`, `revision`, `scope_exclusions`, `axes`,
 `open_questions`, `previous_findings`, `threads_read_at` where the platform's threads were read, `reviewer`, and a
-provisional `result` of `approve`. Put in `open_questions` each context gap a subagent's reply names. Then spawn one
+provisional `result` of `request_changes`. Put in `open_questions` each context gap a subagent's reply names. Then spawn one
 fresh subagent with [the verifier's brief](references/verify.md). It writes `<work>/review.json`, also where no axis
 reported a finding. The writer of a finding is not its judge, so do not skip this pass and do not run it in this
 context. Pass `<previous>` in the brief where it exists. If the verifier fails, run it once more. If it fails again,
