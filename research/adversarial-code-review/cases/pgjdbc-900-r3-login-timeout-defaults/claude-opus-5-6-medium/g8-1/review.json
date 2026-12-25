@@ -1,0 +1,904 @@
+{
+  "schema_version": 1,
+  "target": {
+    "platform": "local",
+    "url": "/var/tmp/eval-247/tmp/tmp.he3Ca16z37/repo",
+    "repository": "pgjdbc",
+    "title": "fix: Use DriverManager.getLoginTimeout() if no value is set from conn properties"
+  },
+  "revision": {
+    "base": "fd86e66007c4fa1fdefde29600f157b1cd5238a4",
+    "head": "ede2da1898aee4e503e1041c133dbf95322fa4a8"
+  },
+  "result": "request_changes",
+  "scope_exclusions": [],
+  "axes": [
+    {
+      "axis": "correctness",
+      "status": "ran",
+      "reason": "single, profile medium, not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "compatibility",
+      "status": "ran",
+      "reason": "single, profile medium"
+    },
+    {
+      "axis": "tests",
+      "status": "ran",
+      "reason": "single, profile medium, not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "naive-reader",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "change-description",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "comments",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "change-reach",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "reliability",
+      "status": "ran",
+      "reason": "group-1, profile medium, not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "architecture",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "docs-pages",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "intent-scope",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "vocabulary",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "telemetry",
+      "status": "ran",
+      "reason": "group-2, profile medium, not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "security",
+      "status": "ran",
+      "reason": "group-2, profile medium, not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "least-surprise",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "simplicity",
+      "status": "ran",
+      "reason": "group-2, profile medium, not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "problem-fit",
+      "status": "skipped",
+      "reason": "a bug fix; the messages claim no benefit such as speed or capacity and answer no feature request"
+    },
+    {
+      "axis": "result-fidelity",
+      "status": "skipped",
+      "reason": "the change computes no value that users read as a result"
+    },
+    {
+      "axis": "concurrency-lifecycle",
+      "status": "skipped",
+      "reason": "no thread, lock, shared state, or resource ownership changed"
+    },
+    {
+      "axis": "performance",
+      "status": "skipped",
+      "reason": "the changed code runs once per connection attempt or driver metadata call, not per query or per row"
+    },
+    {
+      "axis": "formats",
+      "status": "skipped",
+      "reason": "no configuration file or schema changed"
+    },
+    {
+      "axis": "helm-charts",
+      "status": "skipped",
+      "reason": "no Helm chart"
+    },
+    {
+      "axis": "agent-instructions",
+      "status": "skipped",
+      "reason": "no agent instructions or decision records changed"
+    },
+    {
+      "axis": "measurements",
+      "status": "ran",
+      "reason": "coverage and mutation testing through a throwaway Gradle build, without a PostgreSQL server; measure/README.md"
+    },
+    {
+      "axis": "family-sweep",
+      "status": "skipped",
+      "reason": "no defect family recurs or has two members"
+    }
+  ],
+  "open_questions": [
+    "The behavior against a real PostgreSQL server was not run: successful logins under a login timeout, and the connecting LoginTimeoutTest cases, were checked only against a local stub.",
+    "Issue #879 could not be read, so the intended behavior was taken from the commit messages; a further requirement in the issue would be unchecked."
+  ],
+  "previous_findings": [],
+  "reviewer": {
+    "model": "claude-opus-5-6"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "title": "`parseURL` drops every property that `defaults` itself inherits, so the driver ignores `driverconfig.properties`, the default user name, and the `info` passed to `getPropertyInfo`",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness, compatibility, architecture, security, reliability, tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+        "side": "new",
+        "start_line": 531,
+        "end_line": 531,
+        "symbol": "Driver.parseURL",
+        "in_diff": true
+      },
+      "problem": "`Properties.putAll` copies only an object's own entries, and both callers pass an object that keeps values in its defaults. A connection without `user` sends an empty user name instead of the OS user name. Every setting in `driverconfig.properties` is ignored without a message: with `ssl=true` there, the driver now connects in plaintext, and with `loginTimeout` there, `connect` can wait forever.",
+      "evidence": [
+        {
+          "text": "`Driver.java:220` builds `Properties props = new Properties(defaults);` from the driver defaults, and `Driver.java:484` builds `Properties copy = new Properties(info);`. Both objects go to `parseURL`. The base used `new Properties(defaults)` there, which kept the inherited values.",
+          "basis": "fact"
+        },
+        {
+          "text": "Connecting to a local socket that records the first packet, with `-Duser.name=osuser` and no `user` property: the base sends `user=osuser`, the head sends an empty `user`.",
+          "basis": "fact"
+        },
+        {
+          "text": "With `ssl=true`, `loginTimeout=2`, and `ApplicationName=fromfile` in `org/postgresql/driverconfig.properties` on the class path and a server that never answers: the base sends an SSLRequest first and fails with `Connection attempt timed out.` after about 2 s. The head sends the plaintext startup packet and is still blocked after 4 s.",
+          "basis": "fact"
+        },
+        {
+          "text": "`getPropertyInfo` with `user=alice` and `ssl=true` in `info` returns both values at the base and `null` for both at the head.",
+          "basis": "fact"
+        },
+        {
+          "text": "The tests do not show this: `DriverTest.java:79` and `PGPropertyTest.java:165`, `171`, `175`, `178`, and `212` call `parseURL` with `null` or with a `Properties` that has no defaults.",
+          "basis": "fact"
+        },
+        {
+          "text": "With the suggested lines, all these runs give the base's results, and `DriverManager.setLoginTimeout(1)` still takes effect.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add a test in which `parseURL` receives `new Properties(inherited)` and returns a `user` that only `inherited` holds.",
+      "reproducer": {
+        "language": "java",
+        "code": "Properties info = new Properties();\ninfo.setProperty(\"user\", \"alice\");\nfor (DriverPropertyInfo p : new org.postgresql.Driver().getPropertyInfo(\"jdbc:postgresql://localhost/test\", info)) {\n  if (p.name.equals(\"user\")) {\n    System.out.println(p.value); // current: null, expected: alice\n  }\n}"
+      },
+      "suggestion": "      for (String name : defaults.stringPropertyNames()) {\n        urlProps.setProperty(name, defaults.getProperty(name));\n      }",
+      "retest": "`getPropertyInfo` returns `user` and `ssl` as given in `info`. `connect` without a `user` sends the `user.name` system property. With `ssl=true` set only in `driverconfig.properties`, the first packet is an SSLRequest, and a `loginTimeout` set only there limits a stalled login. `parseURL` returns a `user` held two default levels deep, as in `new Properties(new Properties(d))`. A test covers an inherited default and fails at ede2da1.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F2",
+      "title": "The two new `DriverManager` login timeout tests pass without the fix, so no test covers the behavior this change adds",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/LoginTimeoutTest.java",
+        "side": "new",
+        "start_line": 94,
+        "end_line": 118,
+        "symbol": "testUseDriverManagerLoginTimout",
+        "in_diff": true
+      },
+      "problem": "Both tests only open and close a connection to a server that answers at once, which succeeds whatever timeout the driver uses. The fallback to `DriverManager.getLoginTimeout()` can be removed without a test failing, and so can the precedence of `loginTimeout=0` over it.",
+      "evidence": [
+        {
+          "text": "`LoginTimeoutTest.java:100-103` and `:113-117` set the timeout, connect, close, and reset the timeout. Neither test has an assertion.",
+          "basis": "fact"
+        },
+        {
+          "text": "Against a server that answers at once, both tests should also pass on the base driver, which ignores the `DriverManager` timeout.",
+          "basis": "inference"
+        },
+        {
+          "text": "The tests in `reproducer` need no PostgreSQL server. The first fails on the base driver and on the head with `Driver.java:653` changed to `result = 0L;`, and both pass at the head.",
+          "basis": "fact"
+        },
+        {
+          "text": "CONTRIBUTING.md at the base: \"In the case of bug fixes, where possible include a new unit test that failed before the fix and passes after it.\"",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Assert when an attempt against a server that never answers ends: soon after the `DriverManager` timeout where the property is absent, and not at that timeout where `loginTimeout=0` is set.",
+      "reproducer": {
+        "language": "java",
+        "code": "// A listening socket that never answers; socketTimeout ends an attempt that has no login timeout.\nprivate static long millisUntilFailure(int driverManagerTimeout, String loginTimeout) throws Exception {\n  int previous = DriverManager.getLoginTimeout();\n  ServerSocket silent = new ServerSocket(0, 1, InetAddress.getByName(\"127.0.0.1\"));\n  try {\n    DriverManager.setLoginTimeout(driverManagerTimeout);\n    Properties props = new Properties();\n    props.setProperty(\"user\", \"dummy\");\n    props.setProperty(\"socketTimeout\", \"4\");\n    if (loginTimeout != null) {\n      props.setProperty(\"loginTimeout\", loginTimeout);\n    }\n    long start = System.nanoTime();\n    try {\n      DriverManager.getConnection(\"jdbc:postgresql://127.0.0.1:\" + silent.getLocalPort() + \"/dummy\", props);\n      fail(\"connected to a server that never answers\");\n    } catch (SQLException e) {\n      // the elapsed time shows which limit fired\n    }\n    return (System.nanoTime() - start) / 1000000;\n  } finally {\n    DriverManager.setLoginTimeout(previous);\n    silent.close();\n  }\n}\n\n@Test\npublic void testDriverManagerTimeoutAppliesWhenPropertyIsAbsent() throws Exception {\n  long millis = millisUntilFailure(1, null);\n  assertTrue(\"gave up after \" + millis + \" ms\", millis >= 900 && millis < 3000);\n  // base: fails, gave up after about 4100 ms; head: passes\n}\n\n@Test\npublic void testZeroLoginTimeoutOverridesDriverManagerTimeout() throws Exception {\n  long millis = millisUntilFailure(1, \"0\");\n  assertTrue(\"gave up after \" + millis + \" ms\", millis >= 3500);\n}"
+      },
+      "suggestion": null,
+      "retest": "A test with a `DriverManager` login timeout and no `loginTimeout` property fails on the base driver and passes with the change. A test with `loginTimeout=0` and a non-zero `DriverManager` timeout fails when the driver ignores the property.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F3",
+      "title": "No test fails when the driver ignores the `loginTimeout` property or converts it to the wrong unit",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+        "side": "new",
+        "start_line": 650,
+        "end_line": 651,
+        "symbol": "Driver.timeout",
+        "in_diff": true
+      },
+      "problem": "The change rewrites how the property is read and adds `getFloat`. The tests with a valid value either only connect or accept any failure after 2.5 s. `testTimeoutOccurs` sets 5 s, but its helper closes the socket after 30 s, so it passes with no login timeout at all.",
+      "evidence": [
+        {
+          "text": "`LoginTimeoutTest.java:195` asserts only a lower bound, `assertTrue(endTime > startTime + 2500);`, and `LoginTimeoutTest.java:145` is `Thread.sleep(30000);`. Both lines are the same at the base.",
+          "basis": "fact"
+        },
+        {
+          "text": "Mutation testing with PIT and a 60 s time limit, without a PostgreSQL server: `testTimeoutOccurs` reaches these mutants and all survive: `Driver.java:650` `isPresent` replaced with false, `Driver.java:651` multiplication replaced with division, `Driver.java:655` return replaced with 0, `PGProperty.java:542` return replaced with 0.0f.",
+          "basis": "fact"
+        },
+        {
+          "text": "The test in `reproducer` passes at the head and fails when `timeout` returns 0: `gave up after 4012 ms`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Use the elapsed-time check of F2 with a fractional `loginTimeout`, so that truncation to whole seconds fails too. If F2 is deferred, this is deferred with it.",
+      "reproducer": {
+        "language": "java",
+        "code": "// millisUntilFailure as in F2: elapsed time against a server that never answers\n@Test\npublic void testFractionalLoginTimeoutPropertyApplies() throws Exception {\n  long millis = millisUntilFailure(0, \"1.5\");\n  assertTrue(\"gave up after \" + millis + \" ms\", millis >= 1400 && millis < 3000);\n  // passes at the head; fails when timeout() returns 0\n}"
+      },
+      "suggestion": null,
+      "retest": "A test with a fractional `loginTimeout` against a server that never answers fails when `timeout()` returns 0, when it ignores the property, and when the value is not converted to milliseconds.",
+      "prior_thread": null,
+      "origin": "preexisting",
+      "introduced_by": null,
+      "disposition": "extend_scope"
+    },
+    {
+      "id": "F4",
+      "title": "The `DriverManager` timeout is multiplied as an `int`, so it overflows above 2147483 seconds",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness, reliability, intent-scope",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+        "side": "new",
+        "start_line": 653,
+        "end_line": 653,
+        "symbol": "Driver.timeout",
+        "in_diff": true
+      },
+      "problem": "The cast to `long` applies after the multiplication. A very large timeout becomes negative, which disables the limit, or very short: 4294968 seconds becomes 704 ms.",
+      "evidence": [
+        {
+          "text": "At the head, `timeout` returns -2147483296 after `DriverManager.setLoginTimeout(2147484)` and 704 after `setLoginTimeout(4294968)`.",
+          "basis": "fact"
+        },
+        {
+          "text": "The base line, `return (long) DriverManager.getLoginTimeout() * 1000;`, cast before multiplying.",
+          "basis": "fact"
+        },
+        {
+          "text": "With the suggested line, `timeout` returns 2147484000 and 4294968000.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": {
+        "language": "java",
+        "code": "DriverManager.setLoginTimeout(4294968); // about 50 days\n// a server that accepts and never answers\nDriverManager.getConnection(url, \"u\", \"p\");\n// current: \"Connection attempt timed out.\" after about 0.7 s\n// expected: still waiting"
+      },
+      "suggestion": "      result = DriverManager.getLoginTimeout() * 1000L;",
+      "retest": "`timeout` returns 4294968000 after `DriverManager.setLoginTimeout(4294968)` and 2147484000 after `setLoginTimeout(2147484)`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0eb302ae64d83724c6d7c28a56efdbd8b86417e0",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F5",
+      "title": "A `DataSource` configured with `setUrl` ignores `DriverManager.setLoginTimeout`, because `setUrl` stores the default `loginTimeout=0` as if the user had set it",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness, change-reach, least-surprise",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+        "side": "new",
+        "start_line": 1087,
+        "end_line": 1089,
+        "symbol": "BaseDataSource.setUrl",
+        "in_diff": false
+      },
+      "problem": "The same data source configured with `setServerName` now gets the fallback, so the two ways to configure it differ: one times out, and the other can wait forever.",
+      "evidence": [
+        {
+          "text": "`BaseDataSource.java:1088` runs `setProperty(property, property.get(p));` for every `PGProperty`, and `get` returns the default, `\"0\"` for `loginTimeout` (`PGProperty.java:246`). `getUrl()` then contains `loginTimeout=0`, so `isPresent` is true in the driver.",
+          "basis": "fact"
+        },
+        {
+          "text": "With `DriverManager.setLoginTimeout(1)` and a server that never answers, at the head: the `setServerName` data source times out after about 1 s, and the `setUrl` one is still blocked after 4 s. At the base, both are still blocked after 4 s.",
+          "basis": "fact"
+        },
+        {
+          "text": "`setUrl` is the same at the base and the head, and no commit message mentions data sources.",
+          "basis": "fact"
+        },
+        {
+          "text": "With the proposed handling, the `setUrl` data source times out after about 1 s, also after an earlier `setUrl` with `loginTimeout=3`, and `loginTimeout=0` in the URL still means no limit.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "`setUrl` should decide by whether the URL sets a property: store it only where `property.isPresent(p)`. For an absent property that has a default, remove any stored value. Skipping it is not enough, because a second `setUrl` call would keep the first call's value where it now resets it to the default.",
+      "reproducer": {
+        "language": "java",
+        "code": "DriverManager.setLoginTimeout(1);\nPGSimpleDataSource ds = new PGSimpleDataSource();\n// port: a ServerSocket that accepts and never answers\nds.setUrl(\"jdbc:postgresql://127.0.0.1:\" + port + \"/db\");\nds.getConnection();\n// current: blocks, ds.getUrl() contains loginTimeout=0\n// expected: \"Connection attempt timed out.\" after 1 s"
+      },
+      "suggestion": null,
+      "retest": "With `DriverManager.setLoginTimeout(1)` and a server that never answers, a data source configured by `setUrl` with no `loginTimeout` times out after about 1 s, also when an earlier `setUrl` call set `loginTimeout=3`. A URL with `loginTimeout=0` still has no limit.",
+      "prior_thread": null,
+      "origin": "preexisting",
+      "introduced_by": null,
+      "disposition": "follow_up"
+    },
+    {
+      "id": "F6",
+      "title": "A `loginTimeout` that is not a number now fails the connection, and no commit footer records this as a breaking change",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "compatibility",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+        "side": "new",
+        "start_line": 650,
+        "end_line": 651,
+        "symbol": "Driver.timeout",
+        "in_diff": true
+      },
+      "problem": "A URL with `loginTimeout=30s` or an empty `loginTimeout=` connected with a warning on 42.1.4. After the upgrade, every such connection fails with SQLSTATE 22023. The release notes list commit subjects only, and none mentions it.",
+      "evidence": [
+        {
+          "text": "With `loginTimeout=30s` and with `loginTimeout=`, the base goes on to connect. The head opens no connection and throws `loginTimeout parameter value must be an float but was: 30s` (22023), or the same message with an empty value.",
+          "basis": "fact"
+        },
+        {
+          "text": "`CONTRIBUTING.md`, *Footer*: \"The footer should contain any information about **Breaking Changes**\". The footer of all seven commits holds only `fixes #879`.",
+          "basis": "fact"
+        },
+        {
+          "text": "The body of 0eb302a states the new exception. Its subject, `fix: Add PgProperty.getFloat and reuse in Driver to fetch login timeout`, does not, and `release_notes.sh` builds the notes with `git shortlog --format=\"%s@@@%H@@@%h@@@\"`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Record in the commit footer that a `loginTimeout` that is not a number, the empty value included, now fails the connection, and that the user has to set a number of seconds or remove the property. If the break is not intended, keep the warning and the fallback to `DriverManager.getLoginTimeout()` instead.",
+      "reproducer": {
+        "language": "java",
+        "code": "// 42.1.4: logs a warning and connects\n// current: PSQLException, SQLSTATE 22023\nDriverManager.getConnection(\"jdbc:postgresql://localhost/test?user=test&loginTimeout=30s\");"
+      },
+      "suggestion": null,
+      "retest": "A commit footer names the rejected values as a breaking change and says how to correct the setting, or `loginTimeout=30s` and an empty `loginTimeout=` both connect with a warning.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0eb302ae64d83724c6d7c28a56efdbd8b86417e0",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F7",
+      "title": "`getFloat` documents a `PSQLException` for a value it cannot convert, but throws `NullPointerException` when the property is unset and has no default",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+        "side": "new",
+        "start_line": 537,
+        "end_line": 543,
+        "symbol": "PGProperty.getFloat",
+        "in_diff": true
+      },
+      "problem": "A caller of this public method that catches `SQLException`, as for `getInt`, does not catch this. `Driver.timeout` is not affected, because it checks `isPresent` first.",
+      "evidence": [
+        {
+          "text": "`PGProperty.java:537`: \"@throws PSQLException if it cannot be converted to float.\"",
+          "basis": "fact"
+        },
+        {
+          "text": "`Integer.parseInt(null)` throws `NumberFormatException`, which `getInt` catches. `Float.parseFloat(null)` throws `NullPointerException`, which `getFloat` does not catch.",
+          "basis": "fact"
+        },
+        {
+          "text": "`getInt` on the same input throws `PSQLException: sslmode parameter value must be an integer but was: null`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Treat `null` as a value that cannot be converted, as `getInt` does. With the wording of F8, the message reads: `sslmode parameter value must be a number but was: null`.",
+      "reproducer": {
+        "language": "java",
+        "code": "PGProperty.SSL_MODE.getFloat(new Properties());\n// current: NullPointerException\n// expected: PSQLException, as getInt throws"
+      },
+      "suggestion": null,
+      "retest": "`getFloat` on an unset property with no default, such as `SSL_MODE` or `SSL_CERT`, does what its Javadoc says.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0eb302ae64d83724c6d7c28a56efdbd8b86417e0",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F8",
+      "title": "The error for a bad `loginTimeout` reads \"must be an float\": wrong article, and a Java type name where users know a number of seconds",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "naive-reader, vocabulary",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+        "side": "new",
+        "start_line": 544,
+        "end_line": 544,
+        "symbol": "PGProperty.getFloat",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "Connecting with `?loginTimeout=30s` gives `loginTimeout parameter value must be an float but was: 30s`.",
+          "basis": "fact"
+        },
+        {
+          "text": "`docs/documentation/head/connect.md:248-251` describes the value as a timeout in seconds and does not use `float`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "The user would see: `loginTimeout parameter value must be a number but was: 30s`",
+      "reproducer": null,
+      "suggestion": "      throw new PSQLException(GT.tr(\"{0} parameter value must be a number but was: {1}\",",
+      "retest": "The message for `loginTimeout=30s` is grammatical, names the property and the value, and says what is accepted in words a user of the property knows.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0eb302ae64d83724c6d7c28a56efdbd8b86417e0",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F9",
+      "title": "The new `connect` Javadoc does not say that a `loginTimeout` in the URL counts or that zero turns the limit off, and it names a private field of `DriverManager`",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "naive-reader, vocabulary",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+        "side": "new",
+        "start_line": 190,
+        "end_line": 191,
+        "symbol": "Driver.connect",
+        "in_diff": true
+      },
+      "problem": "A caller reads \"not present in properties\" as the `info` argument, although the URL and `driverconfig.properties` can set the value too. The caller also cannot tell that `loginTimeout=0` overrides a nonzero `DriverManager` timeout and waits without a limit.",
+      "evidence": [
+        {
+          "text": "With `DriverManager.setLoginTimeout(1)` and a server that never answers, a URL without `loginTimeout` fails after about 1 s, and the same URL with `?loginTimeout=0` is still waiting after 4 s.",
+          "basis": "fact"
+        },
+        {
+          "text": "The JDK declares `private static volatile int loginTimeout` in `java.sql.DriverManager`. The public accessor is `getLoginTimeout()`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "The mention of `driverconfig.properties` is true only once F1 is fixed; at this head the file is ignored.",
+      "reproducer": null,
+      "suggestion": "   * <p>The login timeout comes from the {@code loginTimeout} property, set in the URL, in\n   * {@code info}, or in {@code driverconfig.properties}. If none of them sets it, the value of\n   * {@link DriverManager#getLoginTimeout()} applies. A {@code loginTimeout} of zero means no limit,\n   * even if {@code DriverManager} has one.</p>",
+      "retest": "The comment states every source of `loginTimeout` that overrides the `DriverManager` value and what zero does, and it names a public member.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "3ae91953d67113018b51cd5dfd6aa8235595fe35",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F10",
+      "title": "The documentation of `loginTimeout` does not mention the `DriverManager` fallback, and the README still gives 0 as the default",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-reach, docs-pages",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "docs/documentation/head/connect.md",
+        "side": "new",
+        "start_line": 248,
+        "end_line": 251,
+        "symbol": null,
+        "in_diff": false
+      },
+      "problem": "A user who has called `DriverManager.setLoginTimeout` now gets that timeout when the property is unset, and cannot learn from either page that `loginTimeout=0` turns it off.",
+      "evidence": [
+        {
+          "text": "`docs/documentation/head/connect.md:248-251` says only: \"Specify how long to wait for establishment of a database connection. The timeout is specified in seconds.\"",
+          "basis": "fact"
+        },
+        {
+          "text": "`README.md:203` lists `loginTimeout` with the default `0`. The Javadoc of `PGProperty.LOGIN_TIMEOUT` (`PGProperty.java:242-245`) does not mention the fallback either.",
+          "basis": "fact"
+        },
+        {
+          "text": "At the head, an unset property uses `DriverManager.getLoginTimeout()` (`Driver.java:650-654`), which is 0 only until the application sets it.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "In `connect.md`, the README row, and the `LOGIN_TIMEOUT` Javadoc, give the `DriverManager` login timeout as the default. In `connect.md`, also say that zero turns the limit off even where `DriverManager` sets one, and what a value that is not a number does.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "Each of the three places says what applies when `loginTimeout` is unset, and `connect.md` says what zero and an invalid value do.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F11",
+      "title": "`testBadTimeout` accepts any exception, so it passes when the connection fails for another reason",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/LoginTimeoutTest.java",
+        "side": "new",
+        "start_line": 85,
+        "end_line": 90,
+        "symbol": "testBadTimeout",
+        "in_diff": true
+      },
+      "problem": "Without a reachable server, it passes on the old code too, which only logged a warning.",
+      "evidence": [
+        {
+          "text": "At the head, `getFloat` throws with SQLSTATE 22023 before the driver opens a connection. With `loginTimeout=zzzz` and a closed port, the base driver throws `Connection to 127.0.0.1:<port> refused.` with SQLSTATE 08001, which `catch (Exception e)` accepts.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Catch `SQLException` and assert its SQL state.",
+      "reproducer": {
+        "language": "java",
+        "code": "try {\n  DriverManager.getConnection(TestUtil.getURL(), props);\n  fail(\"loginTimeout=zzzz was accepted\");\n} catch (SQLException e) {\n  assertEquals(e.toString(), PSQLState.INVALID_PARAMETER_VALUE.getState(), e.getSQLState());\n  // old code, connection refused: expected:<[22023]> but was:<[08001]>\n}"
+      },
+      "suggestion": null,
+      "retest": "With no server listening, `testBadTimeout` fails on the base driver and passes with the change.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F12",
+      "title": "The new tests leave the global `DriverManager` login timeout at 5 seconds when the connection fails; restore it in `finally`",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/LoginTimeoutTest.java",
+        "side": "new",
+        "start_line": 100,
+        "end_line": 103,
+        "symbol": "testUseDriverManagerLoginTimout",
+        "in_diff": true
+      },
+      "problem": "The driver now applies this value to every connection without its own `loginTimeout`, so one failure here changes the timeout of later tests in the same JVM. `testUseDriverManagerLoginTimout2` does the same at lines 113-117.",
+      "evidence": [
+        {
+          "text": "`DriverManager.setLoginTimeout(0);` at `LoginTimeoutTest.java:103` and `:117` follows `getConnection` with no `finally`, and the class has no `@After` method.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Restore the value `DriverManager.getLoginTimeout()` had before the test, rather than 0.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "After either test fails in `getConnection`, `DriverManager.getLoginTimeout()` returns the value it had before the test.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F13",
+      "title": "The names `testUseDriverManagerLoginTimout` and `testUseDriverManagerLoginTimout2` misspell \"Timeout\" and do not say which case failed",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/LoginTimeoutTest.java",
+        "side": "new",
+        "start_line": 107,
+        "end_line": 107,
+        "symbol": "testUseDriverManagerLoginTimout2",
+        "in_diff": true
+      },
+      "problem": "The second test checks that the property overrides `DriverManager`, the opposite of what its name says.",
+      "evidence": [
+        {
+          "text": "`LoginTimeoutTest.java:112` describes the second test as `// Case where we can override it, even when DriverManager.loginTimeout is set`; its name differs from the first (line 94) only by the suffix `2`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Name each test for its condition and outcome, for example `testDriverManagerTimeoutAppliesWhenPropertyIsAbsent` and `testZeroLoginTimeoutOverridesDriverManagerTimeout`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "Each of the two test names states its own condition and outcome, with \"Timeout\" spelled correctly.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F14",
+      "title": "Commit ede2da1 says it fixes `PGProperty.isPresent`, but it changes `Driver.parseURL`",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-description",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+        "side": "new",
+        "start_line": 529,
+        "end_line": 532,
+        "symbol": "Driver.parseURL",
+        "in_diff": true
+      },
+      "problem": "The changelog is generated from commit subjects, so an upgrading user reads about a method that did not change, and `git blame` on these lines gives no reason for the copy.",
+      "evidence": [
+        {
+          "text": "Subject of ede2da1: \"fix: Fix PGProperty.isPresent check and add tests\"; its body is only \"fixes #879\".",
+          "basis": "fact"
+        },
+        {
+          "text": "Its only main-source hunk replaces `new Properties(defaults)` with a `putAll` copy in `Driver.parseURL`. `PGProperty.isPresent` is identical at base and head.",
+          "basis": "fact"
+        },
+        {
+          "text": "`CONTRIBUTING.md`: \"The body should include the motivation for the change and contrast this with previous behavior.\"",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Name the change to `parseURL` in the subject and its reason in the body, for example `fix: copy default properties in Driver.parseURL so that isPresent finds them`. A squashed message that explains the copy serves as well.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The message of the commit that changes `parseURL` describes that change and its reason, and none says that `PGProperty.isPresent` was fixed.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F15",
+      "title": "Squash the seven commits: they include two approaches that later commits undo and a typo fix, and none says why the `DriverManager` timeout was ignored",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-description",
+      "class": null,
+      "family": null,
+      "gate": "code_settled",
+      "location": null,
+      "problem": "If the commits survive the merge, each subject becomes a changelog line, two of them identical, and `git blame` does not lead to the cause.",
+      "evidence": [
+        {
+          "text": "d3efe08 treats a zero `loginTimeout` as unset, and 10f99d2, with the same subject, switches to `Integer.parseInt`. aa5378e undoes both.",
+          "basis": "fact"
+        },
+        {
+          "text": "7bc6bd8 only corrects \"flat\" to \"float\" in the Javadoc that 0eb302a added.",
+          "basis": "fact"
+        },
+        {
+          "text": "The cause: `LOGIN_TIMEOUT` has the default `\"0\"`, so `get(props)` never returned `null`, and for a valid or unset value the base never reached `DriverManager.getLoginTimeout()`. No message says this.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "One commit whose body gives that cause, the new fallback, and the exception that a malformed `loginTimeout` now raises.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The branch has no commit that another commit in it reverts or corrects, and the message states why the fallback did not work.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F16",
+      "title": "The Javadoc of `timeout` says the value comes from the URL, but it can also come from the properties or from `DriverManager`",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "comments",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+        "side": "new",
+        "start_line": 646,
+        "end_line": 646,
+        "symbol": "Driver.timeout",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "`Driver.java:646`: \"@return the timeout from the URL, in milliseconds\". The line is the same at the base.",
+          "basis": "fact"
+        },
+        {
+          "text": "With no `loginTimeout` set and `DriverManager.setLoginTimeout(1)`, the base had no limit; the head returns the `DriverManager` value at line 653, a source the comment does not name.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "   * @return the {@code loginTimeout} property if it is set, otherwise the {@link DriverManager}\n   *         login timeout, in milliseconds",
+      "retest": "The comment covers the `loginTimeout` property and the `DriverManager` fallback.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F17",
+      "title": "`timeout` initializes `result` to `0L`, a value both branches overwrite; return from each branch instead",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "simplicity",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+        "side": "new",
+        "start_line": 649,
+        "end_line": 655,
+        "symbol": "Driver.timeout",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "Both branches assign `result` before its only read, `return result;` (`Driver.java:649-655`).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "`timeout` has no assignment whose value is never read.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "aa5378e2b71249b96a6ffef89aefeba3b7907966",
+        "request": null
+      },
+      "disposition": null
+    }
+  ],
+  "classes": [
+    {
+      "id": "C1",
+      "title": "The login timeout tests do not measure when an attempt ends",
+      "root_cause": "No test bounds from above the time an attempt against a server that never answers takes, so the tests pass whatever timeout the driver computes."
+    }
+  ],
+  "families": [],
+  "unchecked": []
+}
