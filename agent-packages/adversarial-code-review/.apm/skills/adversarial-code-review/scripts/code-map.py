@@ -64,10 +64,11 @@ NAMES = {"license": "docs", "licence": "docs", "notice": "docs", "copying": "doc
 HEAD_LINES = 10
 # A file with an extension of EXTENSIONS that holds the commands of a CI run or a build. It counts as code, as a
 # Jenkinsfile and a Makefile do. A build file that only declares its inputs, such as pom.xml, stays configuration.
-CI_FILE = re.compile(r"(^|/)(\.(github/(workflows|actions)|gitlab|gitlab-ci|circleci|buildkite|woodpecker)/.*\.ya?ml|"
-                     r"action\.ya?ml|\.(gitlab-ci|travis|drone|woodpecker)\.ya?ml|"
-                     r"(azure|bitbucket)-pipelines\.ya?ml)$")
-BUILD_FILE = re.compile(r"(^|/)(CMakeLists\.txt|build\.xml)$")
+# The names are the common ones, not all: a file they miss counts as configuration.
+CI_FILE = re.compile(r"(^|/)(\.(github/(workflows|actions)|gitlab|gitlab-ci|circleci|buildkite|woodpecker|tekton)/"
+                     r".*\.ya?ml|action\.ya?ml|\.gitlab-ci[^/]*\.ya?ml|\.(travis|drone|woodpecker)\.ya?ml|"
+                     r"\.?appveyor\.ya?ml|(azure|bitbucket)-pipelines\.ya?ml|(cloudbuild|buildspec)\.ya?ml)$")
+BUILD_FILE = re.compile(r"(^|/)(CMakeLists\.txt|build\.xml|[Tt]askfile(\.dist)?\.ya?ml)$")
 # Text an AI agent follows, recognized by its path alone: a Markdown file with one of these names or suffixes, in a dot
 # directory of one of these shapes, or in a skill directory, and a file such as .cursorrules. The path does not show
 # which tool owns a dot directory, so a README.md in a linter's .<tool>/rules/ counts too, and the instructions of a
@@ -311,13 +312,14 @@ def kind(path, text, skill_dirs, chart_dirs):
     # deployment runs or a client calls, and a Makefile there builds only the tests.
     if TEST_DIR.search(path):
         return "test"
-    if CI_FILE.search(path) or BUILD_FILE.search(path):
+    chart = holder(path, chart_dirs)
+    in_chart = chart is not None and CHART_FILE.search(os.path.relpath(path, chart or "."))
+    # A template may have any name, action.yml included.
+    if not in_chart and (CI_FILE.search(path) or BUILD_FILE.search(path)):
         return "code"
     structured = ext in ("yaml", "yml", "json") and text
     if ext in CONTRACT_EXTENSIONS or structured and any(has_top_level_keys(text, k) for k in API_DESCRIPTION_KEYS):
         return "contracts"
-    chart = holder(path, chart_dirs)
-    in_chart = chart is not None and CHART_FILE.search(os.path.relpath(path, chart or "."))
     if (DEPLOYMENT_NAME.search(name) or in_chart
             or structured and has_top_level_keys(text, ("apiVersion", "kind"))):
         return "deployment"

@@ -220,6 +220,20 @@ class CodeMapTest(unittest.TestCase):
                           "## native/CMakeLists.txt (+1)", "## Tests"],
                          [line for line in out.splitlines() if line.startswith("## ")])
 
+    def test_a_ci_or_build_file_of_another_tool_counts_as_code_by_its_name(self):
+        paths = ["Taskfile.yml", "taskfile.dist.yaml", ".tekton/run.yaml", "cloudbuild.yaml", "buildspec.yml",
+                 ".appveyor.yml", "appveyor.yml", ".gitlab-ci-build.yml"]
+        self.commit({path: "apiVersion: v1\nkind: Run\n" for path in paths})
+        self.assertEqual([f"## {path} (+2)" for path in sorted(paths)],
+                         [line for line in self.run_script().splitlines() if line.startswith("## ")])
+
+    def test_a_chart_template_with_the_name_of_a_ci_or_build_file_counts_as_deployment(self):
+        self.commit({"chart/Chart.yaml": "name: x\n", "chart/templates/action.yml": "x: 1\n",
+                     "chart/files/build.xml": "<x/>\n", "chart/action.yml": "x: 1\n"})
+        out = self.run_script()
+        self.assertIn("| total | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |\n", out)
+        self.assertIn("## chart/action.yml (+1)\n", out)
+
     def test_a_deleted_ci_workflow_is_listed_as_code(self):
         self.rebase_on_head({".github/workflows/ci.yml": "x: 1\n"})
         self.commit({".github/workflows/ci.yml": None})
