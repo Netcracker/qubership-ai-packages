@@ -20,8 +20,8 @@ skills install glab --global` only after approval. Read the installed skill befo
 installed but the MR read fails, follow the skill to configure host, authentication, or repository access. Repeat the
 same preflight check after setup.
 
-Use HTTPS for the disposable clone unless the user explicitly asks for SSH. Keep tokens in the operating-system keyring;
-never print them or put them in a remote URL, repository, or report.
+Use HTTPS for the disposable clone unless the user explicitly asks for SSH. Before setting up `glab` or cloning, read
+*Tokens* in `references/gitlab.md` of the `review-delivery` skill, installed beside this one, and follow it.
 
 Record the reported `glab` version. Prefer high-level `glab` commands; use `glab api` only for surfaces that high-level
 commands do not cover, including unpublished Draft Notes.

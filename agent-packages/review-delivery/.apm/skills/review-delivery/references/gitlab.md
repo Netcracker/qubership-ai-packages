@@ -1,13 +1,17 @@
 # GitLab merge request publication
 
 Read this reference only when the target is a GitLab merge request. The main skill owns authorization, content, the
-thread-ownership rule, and the write protocol; this file owns only the `glab` mechanics of writing and reading back.
-Unless this session has already read the merge request with `glab`, run `glab --version` and
+thread-ownership rule, and the write protocol; this file owns only the `glab` mechanics of writing and reading back, and
+the rule on tokens. Unless this session has already read the merge request with `glab`, run `glab --version` and
 `glab mr view <iid> --repo <repository-url> --output json` first. Where either fails, tell the user what to install or
 which host to authenticate, and write nothing until both pass.
 
 Use the revision from `review.json` (`base`, `start`, `head`) for every inline position, after the main skill's step 1
 confirmed it is still the merge request's current `diff_refs`.
+
+## Tokens
+
+Keep tokens in the operating-system keyring; never print them or put them in a remote URL, repository, or report.
 
 ## Write commands
 
