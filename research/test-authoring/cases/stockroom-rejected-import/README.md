@@ -15,6 +15,7 @@ nothing to do.
 ## Skill parts
 
 - `SKILL.md`: the frontmatter, §0, §1, §3, §4, §6, §7, §8, §9, §11
+- `references/python/unittest.md`
 
 ## Files
 
@@ -126,3 +127,18 @@ tests beside the existing ones, and the tests passed in every shuffled order.
 
 Both runs kill every mutant, as the runs above do, those without the skill included. The limits that hold for all eight
 runs of the final text are in the README of `nullaway-1834-rewrite`.
+
+## Results, 2026-12-25 (error kept in the report, skill tree `ab4dfd73`)
+
+Sonnet 5.6 at medium effort ran the skill at `5999a55b` twice. That text adds the §7 rule that a check on one property
+of an error keeps the error in the report, and changes `references/python/unittest.md` accordingly. Both runs put the
+tests beside the existing ones, and the tests passed in every shuffled order.
+
+| Model | Arm | Run | Mutants killed | Tests, with the 2 of `files/` | Suite | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet | With the skill | `error-1` | 11 of 11 | 12 | 0.1 s | $0.35 |
+| Sonnet | With the skill | `error-2` | 11 of 11 | 10 | 0.1 s | $0.37 |
+
+Both runs pass `repr(error)` as the message of the comparison of `batch_id`, `line`, and `sku`. None of the 12 earlier
+runs, with the skill or without it, keeps the caught error in the report of that comparison. The case has no numbered
+check for this. Opus has not run this text here.

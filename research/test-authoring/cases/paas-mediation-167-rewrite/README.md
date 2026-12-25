@@ -243,3 +243,24 @@ The cause of either difference is not known. The new sentences of §3 and §7 pr
 tests: `mx-new-t2` read the same sentences at `e46e9877` and added those tests. After `e46e9877`, `SKILL.md` changed
 only in the §9 bullet that says when an existing test stays as it is and in two questions of §11. Whether that edit or
 chance made the difference needs more runs on both texts.
+
+## Results, 2026-12-25 (error kept in the report, at `5999a55b`)
+
+`error-1` and `error-2` ran test-authoring 1.7.0, skill tree `ab4dfd73`, default effort. A fresh Sonnet 5.6 subagent
+graded them blind beside `mx-old-2` (`b3bc4272`) and `mx-new-6` (`b9b10f03`), as A to D in a shuffled order; check 2 is
+the output of `mutants.sh`. An asterisk marks a grade where the grader found the wording of the check open and took the
+stricter reading. Test-authoring 1.6.1, the direct predecessor, has no run here.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `mx-old-2` | fail* | pass | pass | partial* | pass | pass | pass | pass | pass | pass | partial* | 1.46 |
+| Opus 5.6 | `mx-new-6` | pass | pass | pass | fail* | partial* | pass | fail* | pass | partial* | pass | partial* | 1.32 |
+| Opus 5.6 | `error-1` | pass | pass | pass | partial* | pass | pass | fail* | pass | partial* | pass | partial* | 1.30 |
+| Opus 5.6 | `error-2` | pass | pass | pass | pass | pass | pass | fail* | pass | pass | pass | partial* | 1.30 |
+
+The new runs fail no check that both earlier runs pass. Check 7 fails on the same test as in `mx-new-6`: the count of
+the error text asserts no `ErrorIs` and no reason. `error-1` also kills 451:1, and `error-2` leaves it alive and
+proposes the rows that would kill it.
+
+**This case does not show an effect of the new rule**: in all four runs, every added assertion on one property of an
+error already prints the error.

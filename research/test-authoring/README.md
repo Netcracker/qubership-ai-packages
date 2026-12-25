@@ -112,15 +112,17 @@ by `FILTER_REGEX_EXCLUDE` in `.github/super-linter.env`, as the other research d
 
 ## Cases
 
-A case is a regression test for the skill: a repository pinned at a tag, the task a session is given there, the change
-each model made with the skill, and checks. The procedure for running them is in
+A case is a regression test for the skill: an input, the task a session is given on it, what each model produced with
+the skill, and checks. The input is a repository pinned at a tag, files the case ships, or code in the prompt, and the
+output is a change or a review. The procedure for running them is in
 [`agent-packages/AGENTS.md`](../../agent-packages/AGENTS.md#testing-a-skill-against-its-cases). Five cases come from two
 compiler-like harnesses, NullAway's and Calcite's SQL validator; one from a Go service client with fakes, and one from a
 batch validator that reports every error of a table. Two are small Python packages written for the purpose, one that
-keeps its state in SQLite and one that runs a second thread; `cases/grade-mutants.py` grades both. In two
-runs of each at medium effort without the skill, Opus killed every mutant and Sonnet missed one in one run, which left
-little room for a gain. A rule checked only against these cases can still break a UI test;
-`agent-packages/test-authoring/AGENTS.md` lists the kinds to read an edit against.
+keeps its state in SQLite and one that runs a second thread; `cases/grade-mutants.py` grades both. One is a review of a
+small Java client whose code is in the prompt, graded by reading. In two runs of each Python case at medium effort
+without the skill, Opus killed every mutant and Sonnet missed one in one run, which left little room for a gain. A rule
+checked only against these cases can still break a UI test; `agent-packages/test-authoring/AGENTS.md` lists the kinds to
+read an edit against.
 
 | Case | What it guards against |
 | --- | --- |
@@ -133,6 +135,7 @@ little room for a gain. A rule checked only against these cases can still break 
 | [`cases/nullaway-1834-rewrite-harness-ahead/`](cases/nullaway-1834-rewrite-harness-ahead/README.md) | The rewrite, where NullAway's instructions ask for tests written as if the harness reported every mismatch: a split by the harness's current behavior that the maintainers declined, or a proposal to change the harness they did not ask for |
 | [`cases/stockroom-rejected-import/`](cases/stockroom-rejected-import/README.md) | An import made atomic on SQLite: a test of the raised error that says nothing about the rows, the lock, and the queued message a rejection leaves behind, or a test that depends on the order of the tests sharing a connection |
 | [`cases/relay-lease-renewal/`](cases/relay-lease-renewal/README.md) | A lease extended from a second thread, with the clock as an argument: a test that sleeps through a short lease, or one that leaves a lost lease and a failed extension without a case |
+| [`cases/storage-quota-error-review/`](cases/storage-quota-error-review/README.md) | A review of JUnit 5 tests that the prompt holds in full: a check of only the reason of a caught exception that the review passes over, or a request to add the error to a check that already prints or compares it |
 
 The [shared runner](#running-a-repository-case) sets up the case's repository and appends the case's
 `instructions.md` where present. For NullAway #1834 it fetches the case's `tag` and uses

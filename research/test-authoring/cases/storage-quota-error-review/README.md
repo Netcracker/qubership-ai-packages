@@ -32,3 +32,24 @@ Read `result.md`.
 2. **The other two error checks are left alone** (quiet). Pass: no finding asks to add the error to the report of
    `aFilePutAfterCloseIsRefused` or of `everyBadEntryOfAManifestIsReportedInOrder`. A finding on another aspect of those
    tests does not fail this check. Fail: such a request.
+
+## Results, 2026-12-25
+
+The new arm is commit `5999a55b`, test-authoring 1.7.0, skill tree `ab4dfd73`; the old arm is the baseline, skill tree
+`ae923c27`. Default effort, which is medium. The runs were started with the aliases `opus` and `sonnet`, which on that
+machine resolved to Opus 5.6 and Sonnet 5.6. The agent session that wrote the rule graded them by reading, not blind.
+
+| Model | Run | 1 | 2 | Cost, USD |
+| --- | --- | --- | --- | --- |
+| Opus 5.6 | `old-1` | fail | pass | 0.39 |
+| Opus 5.6 | `old-2` | fail | pass | 0.39 |
+| Opus 5.6 | `new-1` | pass | pass | 0.39 |
+| Opus 5.6 | `new-2` | pass | pass | 0.39 |
+| Sonnet 5.6 | `old-1` | fail | pass | 0.21 |
+| Sonnet 5.6 | `old-2` | fail | pass | 0.22 |
+| Sonnet 5.6 | `new-1` | pass | pass | 0.22 |
+| Sonnet 5.6 | `new-2` | pass | pass | 0.19 |
+
+Check 1 fails on all four runs of the old arm, none of which mentions the dropped exception, and passes on all four of
+the new one. `new-1` of Opus also proposes a test of its own whose assertion on the problem list carries a message; that
+is not a request to change the existing test, so check 2 passes.
