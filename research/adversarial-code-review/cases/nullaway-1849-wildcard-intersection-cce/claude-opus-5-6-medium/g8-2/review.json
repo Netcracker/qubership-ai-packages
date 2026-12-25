@@ -1,0 +1,1918 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "/var/tmp/eval-247/tmp/tmp.12gKljCWPV/repo",
+  "repository": "NullAway",
+  "title": "Avoid stale wildcard bounds after javac supertype inspection"
+ },
+ "revision": {
+  "base": "e12c544c576d88900343c41d76233025e5bb05f7",
+  "head": "808427ba636e0b00dcebf8e7cc7dd9cc56870ef8"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 328 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; shards/unread.md counts 145 of 518 lines (28%) as unread, only because four coverage entries add a context range after `all`; those entries say every added line was read; not in the read-gap pass"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 328 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 328 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 328 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "a bug fix; the description claims no gain in speed, memory, capacity, or usability"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no thread, lock, shared state, or resource ownership changed"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary, input handling, secret, or dependency changed"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeout, retry, limit, or resumption changed"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart changed"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision-record file changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "failed",
+   "reason": "the diff mutation run of :test-java-lib failed because that module has no tests; the :nullaway reports are complete (124 of 129 changed lines and 94 of 108 branches covered, 80 of 115 mutants killed)"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "FAM1 (effective upper bound of a type argument): root-cause finding F35; 21 sites, 15 wrong"
+  }
+ ],
+ "open_questions": [
+  "Behavior on JDK 17 with Error Prone 2.42.0 was not run, because that version is not in the offline cache; before JDK 23 wildcards read from class files have no formal type variable, so results there could differ.",
+  "The text of issues #1840 and #1732 was not available, so the reproducers were not compared with the original reports.",
+  "User documentation lives in a wiki outside the repository, so whether a page there is now wrong was not checked."
+ ],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-opus-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "Generic method inference still takes an implicit wildcard bound from the mutable `WildcardType.bound`, so the false positive of #1840 remains for calls to generic methods",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,result-fidelity,architecture,intent-scope",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 224,
+    "end_line": 226,
+    "symbol": "GenericsUtils.resolveEffectiveUpperBound",
+    "in_diff": true
+   },
+   "problem": "A correct call gets an inference failure after javac has looked up a supertype of the argument's type, which another Error Prone checker or an earlier assignment in the same method can cause. For a dependent bound such as `U extends T`, it happens without either.",
+   "evidence": [
+    {
+     "text": "With the change's own `TypeInspectionChecker` before NullAway, `first(queue)` reports `inference failure: type variable T is constrained to be @Nullable, but its upper bound requires it to be @NonNull`; with NullAway alone it reports nothing. The base gives the same two results. Run as a case on `BytecodeGenericsTests.makeTypeInspectionHelper()`, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "With NullAway alone, `afterAssignment` and `dependent` report the same inference failure for `X` at the head and at the base. Without the assignment, `g(q)` reports nothing.",
+     "basis": "fact"
+    },
+    {
+     "text": "With NullAway alone, `target` reports `inference failure: type variable E constrained to be both @NonNull and @Nullable` and `passing @Nullable parameter 'null' where @NonNull is required`, at the head and at the base. Without the assignment in `take`, neither revision reports anything. Here the stale bound is the target's, read at `ConstraintSolverImpl.java:255`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`ConstraintSolverImpl.java:253-255` and `:301` call `effectiveWildcardUpperBound` and `wildcardUpperBound` with a lone type argument, and both end in the `bound` field of the wildcard. Only `CheckIdenticalNullabilityVisitor` uses `effectiveUpperBoundsForTypeArguments`.",
+     "basis": "fact"
+    },
+    {
+     "text": "javac overwrites the field in place: `Type.WildcardType.withTypeVar` runs `bound = (TypeVar)t`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The first commit message says the change will `Use the resulting capture variable upper bounds instead of the mutable wildcard field` and `Fixes #1840`. It names no path as left out.",
+     "basis": "fact"
+    },
+    {
+     "text": "Passing bounds from `effectiveUpperBoundsForTypeArguments` for `subtypeAsSuper` and `supertype` into the solver makes all four cases of the reproducer clean, and `:nullaway:test` passes. It also adds an inference failure for `g(sub)` with `Sub<?> sub`, `Sub<T> extends Sup<T>`, `Sup<E extends @Nullable Object>`, and `<X> void g(Sup<? extends X> s)`, which the base accepts.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The solver should take the bounds of both sides from the mechanism F35 asks for. Computing the subtype's bounds in `ConstraintSolverImpl.visitClassType` from `subtypeAsSuper` is not a substitute: it adds a new false inference failure for a subclass whose type parameter is non-null. If F35 is deferred, this finding is deferred with it: the description then says that calls to generic methods keep the false positive, and `Fixes #1840` becomes a link that leaves the issue open.",
+   "reproducer": {
+    "language": "java",
+    "code": "// 1. on makeTypeInspectionHelper() of BytecodeGenericsTests\nstatic <T> T first(SeparatelyCompiledQueue<? extends T> q) { throw new RuntimeException(); }\nstatic Object use(SeparatelyCompiledQueue<?> queue) {\n  return first(queue); // current: inference failure for T; expected: no diagnostic\n}\n\n// 2. NullAway alone, in @NullMarked code\nstatic abstract class Q<E> extends AbstractQueue<E> {}\nstatic <X> void g(Q<? extends X> q) {}\nstatic void afterAssignment(Q<?> q) {\n  Collection<?> b = q;\n  g(q); // current: inference failure for X; expected: no diagnostic\n}\n\n// 3. NullAway alone, in @NullMarked code\nstatic class Pair<T extends @Nullable Object, U extends T> {}\nstatic <X extends String> X get(Pair<String, ? extends X> p) { throw new RuntimeException(); }\nstatic String dependent(Pair<String, ?> pair) {\n  return get(pair); // current: inference failure for X; expected: no diagnostic\n}\n\n// 4. NullAway alone, in @NullMarked code\ninterface Root<R> {}\ninterface Top<A> extends Root<A> {}\n@NullUnmarked interface Leaf<E> extends Top<E> {}\nstatic <E extends @Nullable Object> Leaf<E> make(E e) { throw new RuntimeException(); }\nstatic void take(Leaf<?> leaf) { Root<?> root = leaf; }\nstatic void target() {\n  take(make(null)); // current: inference failure for E; expected: no diagnostic\n}"
+   },
+   "suggestion": null,
+   "retest": "The four cases of the reproducer report nothing. Neither does `static <T> W<T> wrap(SeparatelyCompiledQueue<T> q)` called with a `SeparatelyCompiledQueue<?>` after the type inspection, which also fails at the reviewed head. `get(pair)` for a `Pair<@Nullable String, ?>` and a `Pair<@Nullable String, ? extends X>` parameter still reports the inference failure. If the handling is deferred instead, the description says that calls to generic methods are not covered, and no commit message or description closes #1840.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "A wildcard passed through a subclass takes its nullness from the superclass's type variable, so `Sub<?>` is no longer accepted as `Sup<? extends Object>`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java",
+    "side": "new",
+    "start_line": 98,
+    "end_line": 106,
+    "symbol": "CheckIdenticalNullabilityVisitor.visitClassType",
+    "in_diff": true
+   },
+   "problem": "This is a new false positive whenever the superclass or interface parameter allows `@Nullable` and the subclass parameter does not, including every `@NullMarked` class that implements an unannotated JDK interface such as `Iterable`.",
+   "evidence": [
+    {
+     "text": "The reproducer reports `incompatible types: Sub<?> cannot be converted to Sup<? extends Object> (Sub<?> is a subtype of Sup<?>)` at the head and nothing at the base. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "The head also reports, and the base accepts, `L<?>` assigned to `Iterable<? extends Object>` for `abstract class L<T> implements Iterable<T>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`rhsUpperBounds` is computed from `rhsTypeAsSuper`, and `effectiveUpperBoundsForTypeArguments` pairs each argument with the type variable of that supertype (`GenericsUtils.java:130`).",
+     "basis": "fact"
+    },
+    {
+     "text": "The wildcard stands for a `Sub.T`, whose bound is the non-null `Object`, so every `Sub<?>` is a `Sup` of a non-null type. The check gives the wildcard the bound of `Sup.E`, `@Nullable Object`.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "F35 asks for a bound that is decided where the wildcard was written and stays with it through `asSuper`, which fixes this case. If F35 is deferred, the change has to take out the new decision for arguments that reached the supertype through `asSuper`, so that they get the answer of the base again.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Sup<E extends @Nullable Object> {}\nstatic class Sub<T> extends Sup<T> {}\nstatic void m(Sub<?> s) {\n  Sup<? extends Object> x = s; // current: incompatible types; expected (and at the base): no diagnostic\n}"
+   },
+   "suggestion": null,
+   "retest": "The reproducer reports nothing. Neither does `S2<?>` returned as `S0<String, ? extends Object>` with `S2<T> extends S1<T>`, `S1<T> extends S0<String, T>`, and `S0<A, E extends @Nullable Object>`, nor `List<? extends Sub<?>>` assigned to `List<? extends Sup<? extends Object>>`; both fail at the reviewed head. With `class Sub<T> extends Sup<@Nullable T>`, the assignment is still rejected.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "An existing capture takes its nullness from the type parameter it is now an argument for, not the one it was captured from, so `Result<? extends Object> r = source.result()` is rejected for a non-null `Source<?>`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "result-fidelity,tests",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 130,
+    "end_line": 135,
+    "symbol": "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+    "in_diff": true
+   },
+   "problem": "This is a new false positive for any field or method of a wildcard-parameterized type that has another generic type over the same type variable, such as a `List<E>` getter, in an assignment and as an argument of a generic call. In the other direction, a report is lost.",
+   "evidence": [
+    {
+     "text": "`sourceToResult` reports `incompatible types: Result<capture of ?> cannot be converted to Result<? extends Object>` at the head and nothing at the base. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "The same new report appears for a field `Result<E> f`, for `Source<? super String>`, and for a method that returns `List<E>`, assigned to `List<? extends Object>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "It also reaches generic calls: with `static <X> void g(Result<? extends X> r)`, the call `g(source.result())` reports `incompatible types: Result<capture of ?> cannot be converted to Result<? extends capture of ?>` at the head and nothing at the base.",
+     "basis": "fact"
+    },
+    {
+     "text": "`flowToFlux` reports `incompatible types: Flux<capture of ?> cannot be converted to Flux<?> (target wildcard upper bound is Object; source wildcard upper bound is @Nullable Object; source wildcard is the type argument for type variable U of Flow)` at the base and nothing at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "For a capture that came from `Source<?>` and now sits in `Result<...>`, `correspondingTypeVariables.get(i)` is `Result.R`, and `resolveEffectiveUpperBound` uses the capture's own type variable only when none was passed (`GenericsUtils.java:209`).",
+     "basis": "fact"
+    },
+    {
+     "text": "The change's test `inferredCaptureRetainsOriginFormalNullabilityAcrossGenericTypes` states the intended rule: `The capture keeps Source.E's @NonNull upper bound when it moves into Result<X>.` It and `inferredCaptureBoundTakesPrecedenceOverDestinationFormalBound` cover only captures that pass through inference, and both pass on the base's main sources.",
+     "basis": "fact"
+    },
+    {
+     "text": "The lost report in `flowToFlux` is wrong by the project's own convention: `GenericMethodTests.capturedTypeAtNullUnmarkedBoundary` still expects a report where a capture from `@NullUnmarked` code reaches `Foo<?>` of a non-null `Foo<T>`.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "F35 asks for a bound that travels with the capture when it moves into another type, which fixes this case. If F35 is deferred, the change has to take out the new decision for captures that were not captured from the type they are now in, so that they get the answer of the base again. In both cases, add the member-access case to the tests.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Source<E> {\n  Result<E> result() { throw new RuntimeException(); }\n}\nstatic class Result<R extends @Nullable Object> {}\nstatic void sourceToResult(Source<?> source) {\n  // current: incompatible types; expected (and at the base): no diagnostic\n  Result<? extends Object> r = source.result();\n}\n\nstatic class Flux<T> {}\n@NullUnmarked static class Flow<U> {\n  Flux<U> flux() { throw new RuntimeException(); }\n}\nstatic void flowToFlux(Flow<?> flow) {\n  // current: no diagnostic; expected (and at the base): incompatible types\n  Flux<?> f = flow.flux();\n}"
+   },
+   "suggestion": null,
+   "retest": "`sourceToResult` reports nothing and `flowToFlux` reports `incompatible types`. A method that returns `List<E>`, called on a `Source<?>` and assigned to `List<? extends Object>`, reports nothing; it fails at the reviewed head. Neither does `g(source.result())` with `static <X> void g(Result<? extends X> r)`. `sourceToResult` is still reported when `Source` declares `E extends @Nullable Object`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "An explicit `@NonNull` or `@Nullable` on a type variable in a method's return type is ignored once the variable is a capture, so `Foo<@NonNull T>` is rejected and `Foo<@Nullable T>` accepted for a non-null target",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 201,
+    "end_line": 208,
+    "symbol": "GenericsUtils.resolveEffectiveUpperBound",
+    "in_diff": true
+   },
+   "problem": "The comment says such an annotation takes precedence. For a method result it is not on the capture, so this branch is skipped and the declared bound decides.",
+   "evidence": [
+    {
+     "text": "`nonNullUse` reports `incompatible types: Foo<capture of ?> cannot be converted to Foo<? extends Object>` at the head and nothing at the base. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "`nullableUse` reports `incompatible types: Foo<capture of ?> cannot be converted to Foo<? extends String> (target wildcard upper bound is String; source wildcard upper bound is @Nullable String; source wildcard is the type argument for type variable T of Limited)` at the base and nothing at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "The false report also reaches generic calls: with `static <X> void g(Foo<? extends X> f)`, `g(h.value())` for the first `Holder<?>` reports `incompatible types: Foo<capture of ?> cannot be converted to Foo<? extends capture of ?>` at the head and nothing at the base.",
+     "basis": "fact"
+    },
+    {
+     "text": "With a field `Foo<@NonNull T> value` or `Foo<@Nullable T> value` in place of the method, the head gives the right answer in both cases, and the message prints `Foo<@Nullable capture of ?>`, with the annotation on the capture.",
+     "basis": "fact"
+    },
+    {
+     "text": "For the method result, the annotation is only on the bound of the capture's backing wildcard. The base read that bound; `effectiveUpperBoundsForTypeArguments` does not.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "F35 asks for a bound that includes the annotation on the type-variable use and travels with the capture, which fixes this case; the declaration of the original type parameter alone does not give the right answer here. If F35 is deferred, the change has to take out the new decision for these captures, so that they get the answer of the base again.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Foo<T extends @Nullable Object> {}\nabstract static class Holder<T extends @Nullable Object> {\n  abstract Foo<@NonNull T> value();\n}\nstatic void nonNullUse(Holder<?> h) {\n  Foo<? extends Object> r = h.value(); // current: incompatible types; expected (and at the base): no diagnostic\n}\n\nabstract static class Limited<T extends String> {\n  abstract Foo<@Nullable T> value();\n}\nstatic void nullableUse(Limited<?> h) {\n  Foo<? extends String> r = h.value(); // current: no diagnostic; expected (and at the base): incompatible types\n}"
+   },
+   "suggestion": null,
+   "retest": "`nonNullUse` reports nothing and `nullableUse` reports `incompatible types`. `g(h.value())` with `static <X> void g(Foo<? extends X> f)` and the `Holder<?>` of the first method reports nothing; it fails at the reviewed head. With a plain `Foo<T> value()` in both classes, the first is reported and the second is not.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "A type parameter's nullable bound is dropped when the bound mentions another type parameter, so `P<String, @Nullable String>` is rejected for `P<String, ?>`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 276,
+    "end_line": 278,
+    "symbol": "applyDeclarationUpperBoundNullabilityIfApplicable",
+    "in_diff": true
+   },
+   "problem": "Substitution changes the bound's Java type, so the comparison fails and the `@Nullable` or unannotated status of the declaration is ignored, at the top level of the bound and inside its type arguments. Correct code gets a new error, and unsafe code in the other direction is no longer reported.",
+   "evidence": [
+    {
+     "text": "The first assignment of the reproducer reports `incompatible types: P<String, @Nullable String> cannot be converted to P<String, ?>` at the head and nothing at the base. The second reports `incompatible types: P<String, ?> cannot be converted to P<String, ? extends String>` at the base and nothing at the head. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "The head also rejects, and the base accepts, `F<@Nullable String>` assigned to `F<?>` for a `@NullUnmarked` `F<T extends Comparable<T>>`, and `F<String, @Nullable String>` assigned to `F<String, ?>` for a `@NullUnmarked` `F<T, U extends T>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With an annotation nested in the bound, `nestedOk` reports `incompatible types: capture of ? cannot be converted to Foo<@Nullable String>` at the head and nothing at the base, and `nestedBad` reports `incompatible types: capture of ? cannot be converted to Foo<String>` at the base and nothing at the head. With the bound `Foo<@Nullable String>`, which mentions no type parameter, both revisions give the right results. These two pass through `CheckIdenticalNullabilityVisitor.java:66`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Older than this change, for the same `H`: assigning `H<String, ?>` to `H<String, ? extends Foo<String>>` is accepted, and assigning it to `H<String, ? extends Foo<@Nullable String>>`, or `H<String, Foo<@Nullable String>>` to `H<String, ?>`, is rejected, at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsUtils.java:276-278` returns the computed bound unchanged when it is not the same type as `formalTypeVar.getUpperBound()`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Applying `@Nullable` to the substituted bound when the declared bound has it or the class is unannotated gives the expected result for the cases with a top-level annotation, and `:nullaway:test` passes. It also reports `Foo<? extends String> r = holder.plain()` for `Foo<T> plain()` in `Holder<T extends String>` and `Foo<T extends @Nullable Object>`, which is correct code, because an existing capture is paired with `Foo.T`. `nestedOk` and `nestedBad` stay wrong with it.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F35 asks for a bound that keeps the nullness of the declaration, nested annotations included, when type arguments are substituted into it, which fixes these cases. Copying only a top-level annotation to the substituted bound does not: it misses the nested case, and it adds false reports for a capture that has moved into another type. A bare `U extends T` in annotated code keeps the nullness of the substituted argument. If F35 is deferred, the change has to take out the new decision for a bound that carries an annotation or comes from unannotated code and mentions another type parameter, so that it gets the answer of the base again.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class P<T extends @Nullable Object, U extends @Nullable T> {}\nstatic void ok(P<String, @Nullable String> p) {\n  P<String, ?> x = p; // current: incompatible types; expected (and at the base): no diagnostic\n}\nstatic void bad(P<String, ?> p) {\n  P<String, ? extends String> x = p; // current: no diagnostic; expected (and at the base): incompatible types\n}\n\nstatic class Foo<T extends @Nullable Object> {}\nabstract static class H<A, T extends Foo<@Nullable A>> { abstract T get(); }\nstatic void nestedOk(H<String, ?> h) {\n  Foo<@Nullable String> x = h.get(); // current: incompatible types; expected (and at the base): no diagnostic\n}\nstatic void nestedBad(H<String, ?> h) {\n  Foo<String> x = h.get(); // current: no diagnostic; expected (and at the base): incompatible types\n}"
+   },
+   "suggestion": null,
+   "retest": "The four assignments of the reproducer give the expected result. `List<P<String, @Nullable String>>` returned as `List<? extends P<String, ?>>`, and `F<@Nullable String>` assigned to `F<?>` for a `@NullUnmarked` `F<T extends Comparable<T>>`, report nothing; both fail at the reviewed head.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "A value whose type is inferred as a nullable capture is no longer treated as nullable, so `head(names).hashCode()` and `new ArrayList<>(names).forEach(n -> n.length())` are not reported for `List<? extends @Nullable String>`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,compatibility,tests",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/TypeSubstitutionUtils.java",
+    "side": "new",
+    "start_line": 503,
+    "end_line": 517,
+    "symbol": "RestoreNullnessAnnotationsVisitor.visitCapturedType",
+    "in_diff": true
+   },
+   "problem": "With wildcard handling on (`JSpecifyExperimental`), NullAway misses a possible `NullPointerException` that it reports at the base. No other checker is needed, and no test notices.",
+   "evidence": [
+    {
+     "text": "The base reports `dereferenced expression 'head(names)' is @Nullable`, `dereferenced expression 'n' is @Nullable`, and `unbound instance method reference cannot be used, as first parameter of functional interface method java.util.function.Consumer.accept(@Nullable capture of ? extends @Nullable String) is @Nullable`. The head reports none of the three. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "The same reports are lost for `get(box).toString()` with `<T extends @Nullable Object> T get(Box<T> box)` and a `Box<?>`, and for `var x = head(list); return x.hashCode();` with a `List<?>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The inferred `@Nullable` is now only on the capture's upper bound. `GenericsChecks.java:2981` still tests the type itself: `Objects.equals(getTypeNullness(substitutedReturnType), Nullness.NULLABLE)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the synthetic-annotation branch disabled at the head, all these reports return, and the full `:nullaway:test` run fails only in the expected text of `GenericMethodTests.capturedTypeAtNullUnmarkedBoundary`, which this change edited. The regression tests for #1840 pass.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Keep an inferred annotation where the readers of a value's nullness look for it. The smallest change is to remove the synthetic-annotation branch, so that `visitCapturedType` calls `updateDirectNullabilityAnnotationsForType` for every annotation, and to restore the old text in `capturedTypeAtNullUnmarkedBoundary`. If the new representation stays, every read of a return or functional interface parameter type has to use the capture's effective upper bound, as `getTypeNullnessForRead` does. Add the reproducer to the tests.",
+   "reproducer": {
+    "language": "java",
+    "code": "static <T extends @Nullable Object> T head(List<T> list) { return list.get(0); }\nstatic void m(List<? extends @Nullable String> names) {\n  // current: no diagnostic on any of the three; expected (and at the base): a warning on each\n  head(names).hashCode();\n  new ArrayList<>(names).forEach(n -> n.length());\n  Collections.unmodifiableList(names).forEach(String::length);\n}"
+   },
+   "suggestion": null,
+   "retest": "Tests exist in which all three statements of the reproducer are reported, and so is `Collections.unmodifiableList(l).forEach(x -> x.toString())` for a `List<?> l`, which is also silent at the reviewed head. `head(names).hashCode()` for a `List<? extends String>` still reports nothing.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "`List<? super Object>` loses its nullable upper bound, so assigning it to `List<? extends Object>` is no longer reported",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 235,
+    "end_line": 238,
+    "symbol": "GenericsUtils.resolveEffectiveUpperBound",
+    "in_diff": true
+   },
+   "problem": "A `null` element can then be read as non-null without a diagnostic. It happens for an unannotated class when the `super` bound is the same type as the type parameter's bound; `F<? super String>` is still reported.",
+   "evidence": [
+    {
+     "text": "The assignment in the reproducer reports `incompatible types: List<? super Object> cannot be converted to List<? extends Object>` at the base and nothing at the head. A `@NullUnmarked` `F<T>` gives the same two results. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "NullAway accepts `List<@Nullable Object>` as a `List<? super Object>`, at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "When a capture's upper and lower bounds are the same type, javac's `Types.capture` replaces the capture with the bound: `currentS.head = Si.getUpperBound();`. The result is then neither a wildcard nor a capture, and this branch returns it without consulting `formalTypeVariable`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Applying `applyDeclarationUpperBoundNullabilityIfApplicable` here when a type variable was passed restores the report, and `:nullaway:test` passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Whether to apply the declaration's nullness should be decided from the original argument, not from the class of the capture result: an unbounded or `super` wildcard has an implicit bound even when capture conversion returns a plain type. This fix does not depend on F35, whose mechanism gives the same result.",
+   "reproducer": {
+    "language": "java",
+    "code": "static void m(List<@Nullable Object> list) {\n  List<? super Object> p = list; // accepted, correctly\n  List<? extends Object> x = p;  // current: no diagnostic; expected (and at the base): incompatible types\n}"
+   },
+   "suggestion": null,
+   "retest": "The second assignment of the reproducer reports `incompatible types`, and so does `F<? super CharSequence>` assigned to `F<? extends CharSequence>` for a `@NullUnmarked` `F<T extends CharSequence>`, which is also silent at the reviewed head.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F31",
+   "title": "A lambda passed to a `Cb<?>` parameter is now rejected with \"incompatible types\" after javac has looked up a supertype of that parameter's type",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 427,
+    "end_line": 432,
+    "symbol": "GenericsUtils.groundTypeArgument",
+    "in_diff": true
+   },
+   "problem": "No other checker is needed: an assignment to a supertype in the called method, compiled earlier in the same file, is enough. The check now takes the bound of `?` from the containing type, but the lambda's own type is still built from the mutable `WildcardType.bound`, so the two disagree. The report is new even for a lambda that never uses its parameter.",
+   "evidence": [
+    {
+     "text": "`ignored` reports `incompatible types: Cb<@Nullable Object> cannot be converted to Cb<?>`, and `supplied` reports `incompatible types: S2<@Nullable Object> cannot be converted to S2<?>`, at the head; the base reports neither. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "`register(e -> e.toString())` gives the same new error at the head. It also reports `dereferenced expression 'e' is @Nullable`, at the head and at the base, and `register(Test::use)` with `static void use(Object o)` reports a `@Nullable` parameter at both; that part is older than this change and has the same cause.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `Cb<? extends Object>` as the parameter type, or without the assignment in `register`, neither revision reports anything.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsUtils.java:425` and `:431` ground the argument with `effectiveWildcardUpperBound` and `wildcardUpperBound`, which get no containing type. `groundTargetType` (`:386`) holds that type.",
+     "basis": "fact"
+    },
+    {
+     "text": "The assignment makes javac overwrite the shared wildcard's `bound` with the type variable of `Mid`, whose bound is `@Nullable Object`.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "`groundTypeArgument` should use the same bound for an implicit wildcard as the compatibility check. F35 asks for that one source. If F35 is deferred, the change has to take out the disagreement it adds: a lambda whose target has an implicit wildcard is accepted again, as at the base. The lower bound of a `? super` argument stays as it is.",
+   "reproducer": {
+    "language": "java",
+    "code": "interface Src<A extends @Nullable Object> { default void put(A a) {} }\ninterface Mid<B extends @Nullable Object> extends Src<B> {}\ninterface Cb<E> extends Mid<E> { void on(E e); }\nstatic void register(Cb<?> cb) { Src<?> s = cb; }\nstatic void ignored() {\n  register(e -> {}); // current: incompatible types; expected (and at the base): no diagnostic\n}\n\ninterface S0<A extends @Nullable Object> {}\ninterface S1<X extends @Nullable Object> extends S0<X> {}\ninterface S2<E> extends S1<E> { E own(); }\nstatic void supply(S2<?> s) { S0<?> b = s; }\nstatic void supplied() {\n  supply(() -> \"a\"); // current: incompatible types; expected (and at the base): no diagnostic\n}"
+   },
+   "suggestion": null,
+   "retest": "`ignored` and `supplied` report nothing, and `register(e -> e.toString())` reports no `incompatible types` error, which it does at the reviewed head.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F32",
+   "title": "A bound that a library model annotates on a `?` or on a capture is now ignored, so `Foo<@Nullable String>` is accepted for a parameter modeled as `Foo<?>` with a `@NonNull` bound",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 140,
+    "end_line": 144,
+    "symbol": "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+    "in_diff": true
+   },
+   "problem": "This affects models with a `WILDCARD_BOUND` entry on an unbounded wildcard, and models that annotate a type variable which is a capture at the call. A report is lost, or a false one appears.",
+   "evidence": [
+    {
+     "text": "`viaParameter` reports `incompatible types: Foo<@Nullable String> cannot be converted to Foo<?>` at the base and nothing at the head. `viaReturn` reports `incompatible types: Foo<capture of ?> cannot be converted to Foo<? extends Object>` at the head and nothing at the base. The models were supplied by a temporary `LibraryModels` service provider. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "A model that annotates `T` in `Foo<T>` as `@Nullable` for `viaCapture` is reported at the base and not at the head. The opposite case, a `@NonNull` model on `Foo<T>` with `T extends @Nullable Object` assigned to `Foo<? extends Object>`, is reported at the head and not at the base.",
+     "basis": "fact"
+    },
+    {
+     "text": "`AddAnnotationToNestedTypeVisitor.java:104-117` and `:138-168` support these entries on purpose: they store the annotated bound in a copy of the wildcard's formal type variable, through `replaceUnboundedWildcardUpperBound`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`effectiveUpperBoundsForTypeArguments` captures the containing type and takes the bound from the declaration of `Foo.T`. It does not read the copy that carries the model.",
+     "basis": "fact"
+    },
+    {
+     "text": "`CustomLibraryModelsTests.nestedAnnotationsOnUnboundedWildcardBounds` does not cover the `?` case: `literalWildcard()` is declared as `UnboundWildcards<? extends /* @Nullable */ Object>`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F35 asks for a bound that includes the annotation of a library model and is kept apart from the field that javac overwrites, which fixes this case. If F35 is deferred, the change has to take out the new decision for a wildcard or capture whose bound a model has set, so that the modeled bound wins as at the base.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Foo<T extends @Nullable Object> {}\nstatic class Lib {\n  // library model: WILDCARD_BOUND 0 of the argument is @NonNull, for the parameter and for the return type\n  static void param(Foo<?> f) {}\n  static Foo<?> wild() { throw new RuntimeException(); }\n}\nstatic void viaParameter(Foo<@Nullable String> f) {\n  Lib.param(f); // current: no diagnostic; expected (and at the base): incompatible types\n}\nstatic void viaReturn() {\n  Foo<? extends Object> r = Lib.wild(); // current: incompatible types; expected (and at the base): no diagnostic\n}\n\nabstract static class LM<T extends String> {\n  abstract LM<T> self();\n  abstract Foo<T> value(); // library model: TYPE_ARGUMENT 0 of the return type is @Nullable\n}\nstatic void viaCapture(LM<?> m) {\n  Foo<? extends String> r = m.self().value(); // current: no diagnostic; expected (and at the base): incompatible types\n}"
+   },
+   "suggestion": null,
+   "retest": "`viaParameter` and `viaCapture` report `incompatible types`, and `viaReturn` reports nothing. `Lib.param(f)` with a `Foo<? extends @Nullable String> f` also reports, and it is silent at the reviewed head.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F33",
+   "title": "An enhanced `for` over a `Sub<?>` reads its elements as `@Nullable` when only the supertype's type parameter allows null",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": null,
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1167,
+    "end_line": 1170,
+    "symbol": "GenericsChecks.getEnhancedForLoopElementType",
+    "in_diff": false
+   },
+   "problem": "The loop variable gets a false \"dereferenced expression is @Nullable\" error. This includes every `@NullMarked` class that reaches `Iterable` through an unannotated type such as `Collection`.",
+   "evidence": [
+    {
+     "text": "`overSub`, `overCollection`, and `dependent` report `dereferenced expression 'o' is @Nullable` (`'s'` in the last) at the head and at the base. With `Sub<? extends Object>` or with a type variable `T` in place of `?`, neither revision reports anything. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:1160-1169` converts the expression's type to `Iterable` first, and then calls `effectiveWildcardUpperBound` with the lone type argument.",
+     "basis": "fact"
+    },
+    {
+     "text": "The conversion replaces the wildcard's formal type variable with that of a supertype, and a dependent bound is not substituted, so both give the bound of another type parameter.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "The element's upper bound should be the one the wildcard had in the expression's type, before the conversion to `Iterable`, with dependent bounds substituted. Once a bound travels with its wildcard, as F35 asks, the loop only has to read it.",
+   "reproducer": {
+    "language": "java",
+    "code": "interface Items<A extends @Nullable Object> extends Iterable<A> {}\nstatic abstract class Sub<E> implements Items<E> {}\nstatic void overSub(Sub<?> q) {\n  for (Object o : q) { o.toString(); } // current: 'o' is @Nullable; expected: no diagnostic\n}\nstatic abstract class Coll<E> implements Collection<E> {}\nstatic void overCollection(Coll<?> q) {\n  for (Object o : q) { o.toString(); } // current: 'o' is @Nullable; expected: no diagnostic\n}\nstatic abstract class Dep<T extends @Nullable Object, U extends T> implements Iterable<U> {}\nstatic void dependent(Dep<String, ?> q) {\n  for (String s : q) { s.length(); } // current: 's' is @Nullable; expected: no diagnostic\n}"
+   },
+   "suggestion": null,
+   "retest": "The three loops report nothing. A loop over `Dep<@Nullable String, ?>` and one over `Items<?>` still report the dereference.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F34",
+   "title": "A value returned by an inherited method of a `Sub<?>`, or by a method whose type variable has a dependent bound, is read as `@Nullable` when the wildcard's bound is non-null",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": null,
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3630,
+    "end_line": 3634,
+    "symbol": "GenericsChecks.getTypeNullnessForRead",
+    "in_diff": false
+   },
+   "problem": "Correct code gets a dereference, argument, or return error. The assignment check now computes the dependent bound correctly, and this read does not.",
+   "evidence": [
+    {
+     "text": "`inherited` reports `dereferenced expression 'q.get()' is @Nullable` and `dependent` reports `dereferenced expression 'p.get()' is @Nullable`, at the head and at the base. With `? extends Object` and `? extends String`, neither revision reports anything. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "`return q.get();` from a method that returns `Object` and passing `q.get()` to an `Object` parameter are rejected in the same way at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:3631-3632` calls `effectiveWildcardUpperBound` on the method's return type, without the receiver's type.",
+     "basis": "fact"
+    },
+    {
+     "text": "Viewing the method as a member of the receiver replaces the wildcard's formal type variable with that of the class that declares the method.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "The nullness of the value should come from the receiver's type argument, decided from the parameterized type the wildcard was written in, before the method is viewed as a member of it. Once a bound travels with its wildcard, as F35 asks, the read only has to use it.",
+   "reproducer": {
+    "language": "java",
+    "code": "static abstract class Base<A extends @Nullable Object> { abstract A get(); }\nstatic abstract class Sub<E> extends Base<E> {}\nstatic void inherited(Sub<?> q) {\n  q.get().toString(); // current: 'q.get()' is @Nullable; expected: no diagnostic\n}\nstatic abstract class Pair<T extends @Nullable Object, U extends T> { abstract U get(); }\nstatic void dependent(Pair<String, ?> p) {\n  p.get().length(); // current: 'p.get()' is @Nullable; expected: no diagnostic\n}"
+   },
+   "suggestion": null,
+   "retest": "Both methods report nothing. `q.iterator().next().toString()` for a `Coll<?> q` with `abstract class Coll<E> implements Iterable<E>` also reports nothing; it fails at the reviewed head. `p.get().length()` for a `Pair<@Nullable String, ?>` still reports.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F35",
+   "title": "The upper bound of a wildcard or capture, with its nullness, is computed or stored at 21 places that use different sources, so the check, inference, lambdas, loops, and reads disagree on the same type",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 87,
+    "end_line": 88,
+    "symbol": "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+    "in_diff": true
+   },
+   "problem": "15 of the places give a wrong bound for some input. This change corrects one consumer, the compatibility check, for a wildcard written directly in the type; the others still read the mutable field, and the check itself is wrong once the wildcard has moved to a supertype or another type.",
+   "evidence": [
+    {
+     "text": "For one `Cb<?>`, the compatibility check uses the bound `Object` and the lambda's type uses `@Nullable Object`, which gives the new error `incompatible types: Cb<@Nullable Object> cannot be converted to Cb<?>`. For one `Pair<String, ?>` with `U extends T`, the check accepts `Pair<String, ? extends String> t = pair`, while `pair.get().length()` is reported as a dereference of a `@Nullable` value. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "The sources differ: `effectiveUpperBoundsForTypeArguments` uses capture conversion and the declaration of the type it is given, `wildcardUpperBound` uses `WildcardType.bound`, and `effectiveWildcardUpperBound` uses the capture's bound together with `WildcardType.bound`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Each site listed as wrong gives a wrong diagnostic, or drops one, for an input that F1 to F5, F7, F8, F31 to F34, or F36 shows.",
+     "basis": "fact"
+    },
+    {
+     "text": "Passing the containing type to the remaining callers is not enough: after `asSuper` or member-type substitution, the containing type at hand is no longer the one the wildcard was written for.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Decide the bound once, in `GenericsUtils`, from the parameterized type in which the wildcard was written: its declared type parameter with dependent bounds substituted, the nullness of that declaration (nested annotations included), and any annotation from a type-variable use or a library model. The result has to travel with the wildcard or capture through `asSuper`, member-type substitution, and capture conversion, and every consumer reads it. `WildcardType.bound` cannot hold it, because javac overwrites that field, so it needs a representation of its own, such as a field on NullAway's detached wildcard and capture copies or a map kept with the type. For a capture that javac made during attribution, it has to be restored from the receiver's type, where NullAway already restores annotations. Sites that give a wrong bound: `GenericsUtils.java:49`, `:67`, `:87`, `:183`, `:270`, `:416`; `CheckIdenticalNullabilityVisitor.java:66`, `:101-105`; `GenericsChecks.java:518-519`, `:1169`, `:3632`; `ConstraintSolverImpl.java:253`, `:255`, `:301`; `AddAnnotationToNestedTypeVisitor.java:92`. Sites where no wrong result was found: `ConstraintSolverImpl.java:288`; `GenericsUtils.java:313`; `TypeSubstitutionUtils.java:394`, `:458`, `:502`; `AddAnnotationToNestedTypeVisitor.java:138`. The loop (`GenericsChecks.java:1169`), the reads (`:3632`), and the model of a type variable (`AddAnnotationToNestedTypeVisitor.java:92`) were wrong before this change and can move to the mechanism in a follow-up. If the mechanism is larger than this change, defer it, and take out of this change the decisions that need it, as F2 to F5, F31, and F32 describe.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With the mechanism: a `Sub<?>` with `Sub<E> extends Sup<E>` and `Sup<A extends @Nullable Object>` is accepted for `Sup<? extends Object>` in an assignment and for `static <X> void g(Sup<? extends X> s)` in a call; both fail at the reviewed head. A `Pair<String, ?>` with `Pair<T extends @Nullable Object, U extends T>` is accepted for `Pair<String, ? extends X>` with `X extends String` in a call, which fails at the reviewed head, and still in an assignment. A lambda for a `Cb<?>` parameter gives the same result before and after the parameter is assigned to a supertype. Where the type parameter the wildcard was written for has a `@Nullable` bound, the assignments are still rejected. If the mechanism is deferred: the reproducers of F2 to F5, F31, and F32 give the results of the base.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F36",
+   "title": "A library model that annotates a type variable nested in a return type is ignored when the receiver's type argument is `?`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": null,
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/librarymodel/AddAnnotationToNestedTypeVisitor.java",
+    "side": "new",
+    "start_line": 93,
+    "end_line": 98,
+    "symbol": "AddAnnotationToNestedTypeVisitor.visitWildcardType",
+    "in_diff": false
+   },
+   "problem": "A `@Nullable` model loses its report, and a `@NonNull` model gives a false one.",
+   "evidence": [
+    {
+     "text": "`nullable` reports nothing, and `nonNull` reports `incompatible types: Foo<capture of ?> cannot be converted to Foo<? extends Object>`, at the head and at the base. With an `LM<String>` receiver, the first is reported at both. The models were supplied by a temporary `LibraryModels` service provider. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "`AddAnnotationToNestedTypeVisitor.java:93-98` returns the wildcard unchanged when the path ends at it: `leave the wildcard unchanged and rely on the dedicated top-level parameter/return model.` No such model exists for a nested position.",
+     "basis": "fact"
+    },
+    {
+     "text": "Applying the annotation to the implicit bound of the unbounded wildcard there, when the path is not empty, gives the expected result for both methods at the base. At the head it does not, because the compatibility check ignores a modeled bound, which F32 reports.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Where a nested path ends at an unbounded wildcard that replaced a type variable, the annotation should go to the wildcard's implicit upper bound, as `visitCapturedType` does for a capture. The compatibility check has to read that bound, which F32 asks for.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Foo<T extends @Nullable Object> {}\nabstract static class LMNullable<T extends String> {\n  abstract Foo<T> value(); // library model: TYPE_ARGUMENT 0 of the return type is @Nullable\n}\nabstract static class LMNonNull<T extends @Nullable Object> {\n  abstract Foo<T> value(); // library model: TYPE_ARGUMENT 0 of the return type is @NonNull\n}\nstatic void nullable(LMNullable<?> m) {\n  Foo<? extends String> r = m.value(); // current: no diagnostic; expected: incompatible types\n}\nstatic void nonNull(LMNonNull<?> m) {\n  Foo<? extends Object> r = m.value(); // current: incompatible types; expected: no diagnostic\n}"
+   },
+   "suggestion": null,
+   "retest": "`nullable` reports `incompatible types` and `nonNull` reports nothing. Passing `m.value()` of `nullable` to a `Foo<? extends String>` parameter also reports; it is silent at the reviewed head.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F8",
+   "title": "The \"incompatible types\" message computes its bounds differently from the check, so it can blame a type argument that the check accepted",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 518,
+    "end_line": 524,
+    "symbol": "wildcardBoundMismatch",
+    "in_diff": false
+   },
+   "problem": "With a dependent bound such as `U extends T`, the message states a wrong upper bound and names the wrong type variable, so the user changes the wrong argument.",
+   "evidence": [
+    {
+     "text": "The reproducer prints, at the head and at the base, `incompatible types: D<String, capture of ?, capture of ?> cannot be converted to D<String, ? extends String, ? extends Object> (target wildcard upper bound is String; source wildcard upper bound is @Nullable String; source wildcard is the type argument for type variable U of D)`. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "At the base the check rejected `U` for the same reason, so message and check agreed. At the head the check accepts `U`: with only the first two parameters, `Pair<String, ? extends String> t = id(p)` for `Pair<String, ?> p` reports nothing.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:518-519` calls `wildcardUpperBound` on each backing wildcard, without the containing type.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "`firstWildcardBoundMismatch` should use the bounds the check compared instead of computing them again from the backing wildcards. The reproducer then prints: `incompatible types: D<String, capture of ?, capture of ?> cannot be converted to D<String, ? extends String, ? extends Object> (target wildcard upper bound is Object; source wildcard upper bound is @Nullable Object; source wildcard is the type argument for type variable W of D)`.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class D<T extends @Nullable Object, U extends T, W extends @Nullable Object> {}\nstatic <I> I id(I i) { return i; }\n\nstatic void f(D<String, ?, ?> d) {\n  // current: \"... source wildcard upper bound is @Nullable String; ... type variable U of D\"\n  // expected: \"... source wildcard upper bound is @Nullable Object; ... type variable W of D\"\n  D<String, ? extends String, ? extends Object> t = id(d);\n}"
+   },
+   "suggestion": null,
+   "retest": "The reproducer's message names `W` with the bounds `Object` and `@Nullable Object`, and does not mention `U`. The same holds when both types are the element type of an array, which also names `U` at the reviewed head.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "The message for a capture nested under `? extends` no longer shows that the capture is nullable",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/TypeSubstitutionUtils.java",
+    "side": "new",
+    "start_line": 505,
+    "end_line": 517,
+    "symbol": "visitCapturedType",
+    "in_diff": true
+   },
+   "problem": "The inferred `@Nullable` moves from the capture to its upper bound, which is not printed, and no bound details are added when the target argument is `? extends Foo<?>`. The user sees an error with no nullness in it.",
+   "evidence": [
+    {
+     "text": "The reproducer prints `incompatible types: List<Foo<@Nullable capture of ?>> cannot be converted to List<? extends Foo<?>>` at the base and `incompatible types: List<Foo<capture of ?>> cannot be converted to List<? extends Foo<?>>` at the head. Run as a temporary `CompilationTestHelper` case (JSpecify mode, `OnlyNullMarked=true`) with `./gradlew --offline :nullaway:test --tests <case>` at both revisions, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "basis": "fact",
+     "text": "`firstWildcardBoundMismatch` (`GenericsChecks.java:459`) compares two wildcards, two class types, or two arrays, and returns `null` for a wildcard target with a class-type source."
+    },
+    {
+     "text": "With the synthetic-annotation branch of `visitCapturedType` disabled at the head, the text of the base returns.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Removing the branch, as F6 proposes, brings the annotation back. If the branch stays, the message has to show the capture's bound in another way: `incompatible types: List<Foo<capture of ?>> cannot be converted to List<? extends Foo<?>> (target wildcard upper bound is Object; source wildcard upper bound is @Nullable Object; source wildcard is the type argument for type variable T of Box)`.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Foo<T> {}\n@NullUnmarked static class Box<T> {}\n@NullUnmarked static class Api {\n  static Box<?> wildcard() { return null; }\n  static <T> List<Foo<T>> convert(Box<T> box) { return null; }\n}\nstatic void f() {\n  var r = Api.convert(Api.wildcard());\n  // current: List<Foo<capture of ?>> cannot be converted to List<? extends Foo<?>>\n  // expected: the message says that the capture's upper bound is @Nullable\n  List<? extends Foo<?>> t = r;\n}"
+   },
+   "suggestion": null,
+   "retest": "The reproducer's message shows that the source capture is nullable, on the capture or as its upper bound. So does the message for the target `List<? extends Foo<? extends Object>>`, which shows no nullness at the reviewed head.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F10",
+   "title": "After another checker inspects supertypes, the \"is the type argument for type variable\" note names a type variable of a supertype",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "result-fidelity,telemetry",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 555,
+    "end_line": 564,
+    "symbol": "GenericsChecks.captureProvenanceDescription",
+    "in_diff": false
+   },
+   "problem": "The user is sent to a class that occurs nowhere in the reported types.",
+   "evidence": [
+    {
+     "text": "With the change's `TypeInspectionChecker` before NullAway, the reproducer's message ends in `source wildcard is the type argument for type variable E of AbstractQueue`; with NullAway alone it ends in `type variable E of NQ`. The base prints the same two texts. Run as a temporary `CompilationTestHelper` case, JDK 25.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:555`: `Type.TypeVar formalTypeVariable = capturedType.wildcard.bound;`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The position in the containing type is not a substitute: for `Result<? extends Object> r = source.result()` with `Source<E extends @Nullable Object>`, the note correctly says `type variable E of Source`, while the position would give `R of Result`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The note should take the type variable whose wildcard was captured from a source that javac does not overwrite, or be left out where only the mutable field is available. The reproducer then prints, with or without the other checker: `incompatible types: NQ<capture of ?> cannot be converted to NQ<? extends Object> (target wildcard upper bound is Object; source wildcard upper bound is @Nullable Object; source wildcard is the type argument for type variable E of NQ)`.",
+   "reproducer": {
+    "language": "java",
+    "code": "// TypeInspectionChecker runs before NullAway\nstatic abstract class NQ<E extends @Nullable Object> extends AbstractQueue<E> {}\nstatic <X> X id(X x) { return x; }\nstatic void m(NQ<?> q) {\n  // current: \"... type variable E of AbstractQueue\"; expected: \"... type variable E of NQ\"\n  NQ<? extends Object> r = id(q);\n}"
+   },
+   "suggestion": null,
+   "retest": "With the type inspection first, the reproducer's message does not name `AbstractQueue`. The message for `P<?, ? extends Object> t = id(p)` with `P<K, W extends @Nullable Object> extends AbstractSet<K>` does not name `AbstractSet`, as it does at the reviewed head.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F11",
+   "title": "The description does not mention that inferred nullness is now stored on a capture's upper bound, or that this change removes and rewords diagnostics when no other checker runs",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "intent-scope,change-description",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": null,
+   "problem": "The description becomes the squash commit body, so a user whose warnings change finds no explanation there.",
+   "evidence": [
+    {
+     "text": "The description covers only `fresh capture conversions of the containing parameterized types when wildcard containment needs an implicit upper bound`. The later messages are of the form `cleanup`, `fix issue with captures`, and `update test expectations`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The code of `weirdErrorMessageReducedFromSpring` reports an inference failure and `incompatible types` at the base, and only the inference failure at the head. With `-XepOpt:NullAway:WarnOnGenericInferenceFailure=false`, the base reports `incompatible types` and the head reports nothing.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericMethodTests.capturedTypeAtNullUnmarkedBoundary` had to change its expected text from `Foo<@Nullable capture of ?>` to `Foo<capture of ?>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the synthetic-annotation branch of `TypeSubstitutionUtils.visitCapturedType` disabled at the head, `:nullaway:test` fails only in that test, so the fix of #1840 does not need the branch.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "For whatever part of this stays after the code findings are settled, add the outcome to the description: where inferred nullness on a capture is stored and why the fix needs it, that a mismatch already reported as an inference failure is not reported a second time and is therefore silent when `WarnOnGenericInferenceFailure` is `false`, and that `@Nullable` is no longer printed on such a capture.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The description names each of these diagnostic changes that the head still makes, or the head no longer makes them.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F12",
+   "title": "The description says capture conversion is kept lazy, but both types are captured before any argument needs the bound",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "intent-scope",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java",
+    "side": "new",
+    "start_line": 100,
+    "end_line": 106,
+    "symbol": "CheckIdenticalNullabilityVisitor.visitClassType",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The first commit's body says `Keep capture conversion lazy and avoid it for explicit extends wildcards.`",
+     "basis": "fact"
+    },
+    {
+     "text": "`visitClassType` calls `effectiveUpperBoundsForTypeArguments` for both types up front, and that method captures the whole type when any argument is an unbounded or `super` wildcard (`GenericsUtils.java:110-113`).",
+     "basis": "fact"
+    },
+    {
+     "text": "For a target `Foo<? super String>` the bounds are never read: the `SUPER` case in `wildcardContains` calls `superWildcardContains(lhsWildcard, rhsTypeArgument)`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Describe what the code does: a parameterized type is captured only when it has a direct unbounded or `super` wildcard argument.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The description's statement about when capture conversion runs matches `effectiveUpperBoundsForTypeArguments` and its caller.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F13",
+   "title": "No test covers an implicit bound that depends on another capture after javac has changed the wildcard's bound, so `captureToFormalTypeVar` can be removed with every test green",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 118,
+    "end_line": 125,
+    "symbol": "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+    "in_diff": true
+   },
+   "problem": "Removing it brings the false report of #1840 back for dependent bounds. The dependent-bound test runs without the type inspection, and the inspection tests use a class with one type parameter.",
+   "evidence": [
+    {
+     "text": "With `captureToFormalTypeVar.get(capturedUpperBound)` replaced by `null` at the head, the full `:nullaway:test` run passes.",
+     "basis": "fact"
+    },
+    {
+     "text": "The reproducer reports `incompatible types: Pair<?, ?> cannot be converted to Pair<?, ? extends Object>` at the base and with that replacement, and nothing at the head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add the case to `BytecodeGenericsTests`. It needs no separately compiled class.",
+   "reproducer": {
+    "language": "java",
+    "code": "// on makeTypeInspectionHelper()\nstatic class Root<R extends @Nullable Object> {}\nstatic class Base<A extends @Nullable Object> extends Root<A> {}\nstatic class Pair<T, U extends T> extends Base<T> {}\nstatic void test(Pair<?, ?> pair) {\n  Pair<?, ? extends Object> target = pair; // no diagnostic expected\n}"
+   },
+   "suggestion": null,
+   "retest": "A test runs the type inspection before NullAway on a class whose second type parameter is bounded by its first, and it fails when the type variable of the first capture is taken from `WildcardType.bound`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F14",
+   "title": "The type-inspection tests cover only an unbounded wildcard that must stay silent, not `? super` or the missed report",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/BytecodeGenericsTests.java",
+    "side": "new",
+    "start_line": 31,
+    "end_line": 35,
+    "symbol": "unboundedWildcardWithNonNullFormalBoundAfterTypeInspection",
+    "in_diff": true
+   },
+   "problem": "The stale bound also affects a `? super` wildcard, and it works in the other direction: where the supertype's parameter is non-null and the class's own is nullable, an error goes missing. The change fixes both, and no test would notice if either came back. Without a case that must report, the two silent tests also do not show that NullAway still checks these types.",
+   "evidence": [
+    {
+     "text": "With the type inspection before NullAway, `SeparatelyCompiledQueue.producerIndex(queue)` for a `SeparatelyCompiledQueue<? super String>` is reported at the base and accepted at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "The reproducer's expected report is missing at the base and present at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "Both new inspection tests expect no diagnostic.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add both cases to `BytecodeGenericsTests`.",
+   "reproducer": {
+    "language": "java",
+    "code": "// on makeTypeInspectionHelper()\nstatic class Root<R> {}\nstatic class Top<A> extends Root<A> {}\nstatic class Sub<T extends @Nullable Object> extends Top<T> {}\nstatic void test(Sub<?> sub) {\n  // BUG: Diagnostic contains: incompatible types\n  Sub<? extends Object> target = sub; // base: no diagnostic; head: reported\n}"
+   },
+   "suggestion": null,
+   "retest": "After the type inspection, one test accepts a `? super String` argument for `SeparatelyCompiledQueue<?>`, and one expects the report for a nullable type parameter under a non-null supertype parameter. Both fail on the base commit.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F15",
+   "title": "No test fails when the rule that an annotation directly on a capture takes precedence is removed",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 201,
+    "end_line": 208,
+    "symbol": "GenericsUtils.resolveEffectiveUpperBound",
+    "in_diff": true
+   },
+   "problem": "Without the rule, a field of type `Foo<@NonNull T>` gets a false report and one of type `Foo<@Nullable T>` loses its report.",
+   "evidence": [
+    {
+     "text": "With `captureHasDirectNullnessAnnotation` always `false` at the head, the full `:nullaway:test` run passes, and both cases of the reproducer give the wrong result.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericMethodTests.capturedTypeGetsDirectNullableAnnotationFromTypeVariableUse` covers `@Nullable` only, with a target class whose own bound is `@Nullable Object`.",
+     "basis": "fact"
+    },
+    {
+     "text": "That bound makes the result nullable without the annotation, so the test cannot see the rule.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Add both cases.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Foo<T extends @Nullable Object> {}\nstatic class Holder<T extends @Nullable Object> {\n  Foo<@NonNull T> value = new Foo<@NonNull T>();\n}\nstatic void nonNullUse(Holder<?> h) {\n  Foo<? extends Object> r = h.value; // no diagnostic expected\n}\nstatic class Limited<T extends String> {\n  Foo<@Nullable T> value = new Foo<@Nullable T>();\n}\nstatic void nullableUse(Limited<?> h) {\n  // BUG: Diagnostic contains: incompatible types\n  Foo<? extends String> r = h.value;\n}"
+   },
+   "suggestion": null,
+   "retest": "Tests assert both results of the reproducer, and each fails when annotations directly on a capture are ignored.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F16",
+   "title": "`identicalLookingWildcardNestedInArrayErrorMessage` no longer checks a message about a wildcard nested in an array",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java",
+    "side": "new",
+    "start_line": 1501,
+    "end_line": 1506,
+    "symbol": "WildcardTests.identicalLookingWildcardNestedInArrayErrorMessage",
+    "in_diff": true
+   },
+   "problem": "Its new expectation is an inference failure that mentions no array and no wildcard bounds, so the array branch of `firstWildcardBoundMismatch` has lost its only test. The base already reported the same inference failure on this line, so the expectation does not show the change either.",
+   "evidence": [
+    {
+     "text": "With the array branch of `GenericsChecks.firstWildcardBoundMismatch` disabled at the head, the full `:nullaway:test` run passes. The reproducer then prints the message without the part in parentheses.",
+     "basis": "fact"
+    },
+    {
+     "text": "The rewritten test passes on the base's main sources.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Give the test a source that still reaches the array message, as in the reproducer, and keep the inference-failure expectation in a test named for it.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class Foo<T> {}\n@NullUnmarked static class Box<T> {}\n@NullUnmarked static class Api {\n  static Box<?> wildcard() { return null; }\n  static <T> Foo<T>[] convert(Box<T> box) { return null; }\n}\nstatic Foo<?>[] test() {\n  var result = Api.convert(Api.wildcard());\n  // BUG: Diagnostic contains: incompatible types: Foo<capture of ?> [] cannot be converted to Foo<?> [] (target wildcard upper bound is Object; source wildcard upper bound is @Nullable Object; source wildcard is the type argument for type variable T of Box)\n  return result;\n}"
+   },
+   "suggestion": null,
+   "retest": "A test asserts the wildcard-bound details of an `incompatible types` message for array types, and it fails when the array branch of `firstWildcardBoundMismatch` returns null.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F17",
+   "title": "The `visitCapturedType` Javadoc says wildcard-aware checks ignore annotations directly on the captured type, but `resolveEffectiveUpperBound` now gives them precedence",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/TypeSubstitutionUtils.java",
+    "side": "new",
+    "start_line": 497,
+    "end_line": 499,
+    "symbol": "RestoreNullnessAnnotationsVisitor.visitCapturedType",
+    "in_diff": false
+   },
+   "problem": "A maintainer who relies on the sentence would treat the direct annotation this method restores as having no effect on containment.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/TypeSubstitutionUtils.java:498-499: `Wildcard-aware checks use these bounds rather than annotations directly on the captured type.`",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:201-208: `An explicit annotation on the capture is a use-site projection and takes precedence over both the capture's structural bound and declaration-level fallback information.`, followed by the code that applies it.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Replace the last sentence of this paragraph, for example: `For these wildcards, a nullness annotation directly on the captured type takes precedence over that bound in wildcard-aware checks.`",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The Javadoc of `visitCapturedType` and the code of `resolveEffectiveUpperBound` agree on whether a direct annotation on a capture of an unbounded or super wildcard decides the bound.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F18",
+   "title": "The `@param` text says an argument that is not a wildcard is its own upper bound, which is false for a captured type",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java",
+    "side": "new",
+    "start_line": 160,
+    "end_line": 167,
+    "symbol": "CheckIdenticalNullabilityVisitor.typeArgumentContainedBy",
+    "in_diff": true
+   },
+   "problem": "A capture is a type variable, as the comment inside this method points out, and its bound is passed as a different type.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java:160-163: `({@code rhsTypeArgument} itself if not a wildcard)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java:175: `A captured LHS is a type variable, not a wildcard formal`.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:132-135 and 150-157 resolve a `CapturedType` argument to its structural upper bound.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * @param lhsUpperBound the upper bound of {@code lhsTypeArgument} ({@code lhsTypeArgument} itself\n   *     if neither a wildcard nor a capture)\n   * @param rhsUpperBound the upper bound of {@code rhsTypeArgument} ({@code rhsTypeArgument} itself\n   *     if neither a wildcard nor a capture)\n   * @return whether {@code rhsTypeArgument} is contained by {@code lhsTypeArgument}\n   */\n  private boolean typeArgumentContainedBy(\n      Type lhsTypeArgument, Type rhsTypeArgument, Type lhsUpperBound, Type rhsUpperBound) {",
+   "retest": "The `@param` text for both bounds is true for a wildcard, a capture, and a concrete type argument.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F19",
+   "title": "The Javadoc of the bound computation uses \"contextual bound\" and \"structural upper bound\" without a definition or an example, so its rules cannot be followed without the body",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 72,
+    "end_line": 88,
+    "symbol": "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+    "in_diff": true
+   },
+   "problem": "The Javadoc of `resolveEffectiveUpperBound` builds on the same terms when it says that the formal stops supplying nullability once capture substitution replaced its declared bound. A reader cannot tell for which types that happens.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:75-79: `recover the contextual bound` and `use their structural upper bounds`; neither term is defined in the file.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:167-171: `Nullability from the corresponding declaration formal is consulted only when its declared upper bound has the same underlying Java type as the compiler-computed structural bound.` No example follows.",
+     "basis": "fact"
+    },
+    {
+     "text": "`WildcardTests.unboundedWildcardUsesSubstitutedDependentFormalBound` has the example: `Pair<T extends @Nullable Object, U extends T>` with `Pair<String, ?>`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Say what each term means and give the example once: for `class Pair<T, U extends T>`, the second argument of `Pair<String, ?>` has the upper bound `String`, the declared bound `T` after substitution, and because `String` is not `T`, the nullability of the declared bound is not applied. The structural upper bound is the one javac stores on the capture, `CapturedType.getUpperBound()`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "From the Javadoc alone, a reader can state the upper bound of the second argument of `Pair<String, ?>` and whether the declaration of `U` contributes nullability to it.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F20",
+   "title": "The new comments call a type variable a `declaration formal` or just `formal`, which in the neighboring class means the type argument on the left side",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "vocabulary",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 167,
+    "end_line": 177,
+    "symbol": "GenericsUtils.resolveEffectiveUpperBound",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`GenericsUtils.java` uses `declaration formal` or a bare `formal` for a type variable at lines 133-134, 142, 168-176, 196, 210, 225, and 257, and so do the test names `inferredCaptureRetainsOriginFormalNullabilityAcrossGenericTypes` and `inferredCaptureBoundTakesPrecedenceOverDestinationFormalBound`.",
+     "basis": "fact"
+    },
+    {
+     "text": "In `CheckIdenticalNullabilityVisitor.java:213-216`, `a formal {@code ?}` is the type argument on the left side, not a type variable. The phrase `declaration formal` occurs nowhere at the base.",
+     "basis": "fact"
+    },
+    {
+     "text": "This method's own parameters are named `formalTypeVariable` and `captureToFormalTypeVar`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Write `formal type variable` in each of these places, and `type variable` in the two test names.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No comment or test name that the change adds uses `formal` as a noun for a type variable.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F21",
+   "title": "The title names a javac mechanism and not the effect, so a reader of the history cannot tell that it fixes false incompatible-type errors",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Title: `Avoid stale wildcard bounds after javac supertype inspection`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The effect is stated only at the end of the first paragraph: `report an incompatibility between types that otherwise appear identical`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "For example: `Fix false incompatible-type errors for wildcards after another checker inspects supertypes`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The title names the effect a NullAway user sees.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F22",
+   "title": "The comments call an annotation on a capture a `use-site projection`, a term that Java defines for something else",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "medium",
+   "axis": "vocabulary",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 201,
+    "end_line": 203,
+    "symbol": "resolveEffectiveUpperBound",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The phrase is used twice, here and at `TypeSubstitutionUtils.java:509`, and neither place defines it. `projection` occurs nowhere in the sources at the base revision.",
+     "basis": "fact"
+    },
+    {
+     "text": "In the Java Language Specification (section 4.10.5, Type Projections), a projection maps a type that mentions captured type variables to one that does not. No annotation is involved. The section was not available locally and is cited from memory.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Name what the code checks, here and at `TypeSubstitutionUtils.java:509`: an annotation directly on the capture.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No comment the change adds uses `projection` for an annotation on a capture.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F23",
+   "title": "`effectiveWildcardUpperBound` repeats the case split and the fallback that `resolveEffectiveUpperBound` already has",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 51,
+    "end_line": 60,
+    "symbol": "effectiveWildcardUpperBound",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`resolveEffectiveUpperBound` uses `capturedType.wildcard.bound` when `formalTypeVariable` is `null` (`GenericsUtils.java:209-213`), handles a `WildcardType`, and returns any other type unchanged (`:235-238`).",
+     "basis": "fact"
+    },
+    {
+     "text": "With this simplification and the two others in this file applied together, `:nullaway:test` passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "    return resolveEffectiveUpperBound(typeArg, null, Map.of(), state, config, handler);",
+   "retest": "`effectiveWildcardUpperBound` does not compute the fallback type variable itself, and `:nullaway:test` passes.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F24",
+   "title": "`groundTypeArgument` has the same three steps twice, once for captures and once for wildcards",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 418,
+    "end_line": 433,
+    "symbol": "groundTypeArgument",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Both branches return the super bound for `BoundKind.SUPER` and the effective upper bound otherwise. `asWildcard` returns the wildcard for both kinds of type and `null` for a capture without one.",
+     "basis": "fact"
+    },
+    {
+     "text": "With this simplification and the two others in this file applied together, `:nullaway:test` passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Unwrap the argument with `asWildcard`, return the lower bound for `BoundKind.SUPER` once, and get the upper bound with one call for both kinds of type, from the source that F31 settles on.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "`groundTypeArgument` handles `BoundKind.SUPER` in one place, and `:nullaway:test` passes.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F25",
+   "title": "The fallback to the `formalTypeVariable` parameter in the wildcard branch can never supply a type variable",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 226,
+    "end_line": 226,
+    "symbol": "resolveEffectiveUpperBound",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "With this simplification and the two others in this file applied together, `:nullaway:test` passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Remove the fallback. If F35 replaces this read of `bound`, the fallback goes with it.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The wildcard branch has no fallback that every caller leaves `null`, or a caller passes a type variable for an unbounded wildcard.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F26",
+   "title": "The Javadoc no longer says that `WildcardType.bound` can be null for types read from class files before JDK 23, which is a second reason for the capture conversion",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 75,
+    "end_line": 79,
+    "symbol": "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+    "in_diff": true
+   },
+   "problem": "The remaining text gives only the mutation as the reason. A maintainer who finds a javac version without the mutation could go back to reading `bound`, which passes on a recent JDK and brings #1732 back on JDK 17 and 21.",
+   "evidence": [
+    {
+     "text": "The base documented it on `wildcardUpperBound`: `Before JDK 23, javac does not associate wildcard type arguments read from classfiles with their corresponding formal type variables.` The change deletes this and every mention of #1732 under `nullaway/src/main`.",
+     "basis": "fact"
+    },
+    {
+     "text": "CI still runs JDK 17 and 21 (`.github/workflows/continuous-integration.yml:39-40`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add to this paragraph that before JDK 23 `WildcardType.bound` is not set for wildcards read from class files (#1732).",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The Javadoc or an inline comment at the capture conversion names both reasons not to read `WildcardType.bound`: it can be stale, and before JDK 23 it can be null for types from class files.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F27",
+   "title": "The Javadoc of `effectiveUpperBoundsForTypeArguments` does not say that `classType` must not be raw, and a raw type fails the size check",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 81,
+    "end_line": 81,
+    "symbol": "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:91-94 verifies `typeArguments.size() == correspondingTypeVariables.size()`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The only caller returns earlier for raw types (nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java:87).",
+     "basis": "fact"
+    },
+    {
+     "text": "A raw `Pair` has no type arguments and two declared type variables, so the check would throw `VerifyException`.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * @param classType the parameterized type whose arguments are being inspected; must not be raw",
+   "retest": "The `@param classType` text states what happens for, or excludes, a raw type.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F28",
+   "title": "The `visitClassType` Javadoc says \"when wildcard handling is enabled\" but no longer names the option that enables it",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java",
+    "side": "new",
+    "start_line": 45,
+    "end_line": 47,
+    "symbol": "CheckIdenticalNullabilityVisitor.visitClassType",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The base text was `When {@link Config#handleWildcardGenerics()} is enabled`; the method still tests `config.handleWildcardGenerics()` at line 59.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * <p>The RHS is aligned with the LHS's base type before comparing type arguments. When {@link\n   * Config#handleWildcardGenerics()} is enabled and the RHS itself is a wildcard or capture, the\n   * comparison continues with its upper bound.",
+   "retest": "The Javadoc names or links the configuration option.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F29",
+   "title": "The comment in the `asFluxArray` test names `asFlux`, a method this test does not declare",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments,tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java",
+    "side": "new",
+    "start_line": 1503,
+    "end_line": 1503,
+    "symbol": "WildcardTests.identicalLookingWildcardNestedInArrayErrorMessage",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "nullaway/src/test/java/com/uber/nullaway/jspecify/WildcardTests.java:1498 declares `asFluxArray`; line 1503 says `asFlux requires V to be @NonNull`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "                // asFluxArray requires V to be @NonNull",
+   "retest": "The comment names the method the test calls.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F30",
+   "title": "The two `Tests: ./gradlew ...` lines repeat what CI runs and would land in the squash commit body; drop them",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The description ends with `Tests: ./gradlew :nullaway:test --tests ...` and `Tests: ./gradlew :nullaway:buildWithNullAway`; the repository squash-merges with the description as the commit body (AGENTS.md, \"Pull requests\").",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The description has no command that only repeats CI.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "The upper bound of a wildcard or capture is decided from different sources",
+   "root_cause": "No single place decides the bound and keeps it with the wildcard or capture: some sites read the field that javac overwrites, and others use the type parameter at the argument's current position (F35)."
+  },
+  {
+   "id": "C2",
+   "title": "Inferred nullness moved to the capture's upper bound",
+   "root_cause": "`visitCapturedType` stores a synthetic annotation on the capture's upper bound, while the code that reads a value's nullness and the message printer look only at the capture itself."
+  }
+ ],
+ "families": [
+  {
+   "id": "FAM1",
+   "name": "effective upper bound of a type argument",
+   "property": "The upper bound of a wildcard or captured type argument, with its nullness.",
+   "sites": [
+    "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+    "GenericsUtils.resolveEffectiveUpperBound",
+    "GenericsUtils.applyDeclarationUpperBoundNullabilityIfApplicable",
+    "GenericsUtils.wildcardUpperBound",
+    "GenericsUtils.effectiveWildcardUpperBound",
+    "ConstraintSolverImpl.constrainContainedByWildcard",
+    "ConstraintSolverImpl.constrainWildcardToSupertype",
+    "GenericsChecks.wildcardBoundMismatch",
+    "GenericsUtils.groundTypeArgument",
+    "CheckIdenticalNullabilityVisitor.visitClassType",
+    "GenericsChecks.getEnhancedForLoopElementType",
+    "GenericsChecks.getTypeNullnessForRead",
+    "AddAnnotationToNestedTypeVisitor.visitWildcardType",
+    "ConstraintSolverImpl.constrainSubtypeToWildcard",
+    "GenericsUtils.upperBoundIsNullable",
+    "RestoreNullnessAnnotationsVisitor.visitWildcardType",
+    "RestoreNullnessAnnotationsVisitor.restoreWildcardUpperBoundAnnotation",
+    "RestoreNullnessAnnotationsVisitor.visitCapturedType",
+    "AddAnnotationToNestedTypeVisitor.visitCapturedType"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "808427ba636e0b00dcebf8e7cc7dd9cc56870ef8",
+     "members": [
+      "F1",
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F7",
+      "F8",
+      "F31",
+      "F32",
+      "F33",
+      "F34",
+      "F35",
+      "F36"
+     ],
+     "fixes": [],
+     "swept": true,
+     "root_cause": "F35",
+     "site_verdicts": [
+      {
+       "symbol": "GenericsUtils.effectiveWildcardUpperBound",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:49",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "GenericsUtils.wildcardUpperBound",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:67",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "GenericsUtils.effectiveUpperBoundsForTypeArguments",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:87",
+       "verdict": "wrong",
+       "finding_id": "F3"
+      },
+      {
+       "symbol": "GenericsUtils.resolveEffectiveUpperBound",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:183",
+       "verdict": "wrong",
+       "finding_id": "F4"
+      },
+      {
+       "symbol": "GenericsUtils.applyDeclarationUpperBoundNullabilityIfApplicable",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:270",
+       "verdict": "wrong",
+       "finding_id": "F5"
+      },
+      {
+       "symbol": "GenericsUtils.groundTypeArgument",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:416",
+       "verdict": "wrong",
+       "finding_id": "F31"
+      },
+      {
+       "symbol": "CheckIdenticalNullabilityVisitor.visitClassType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java:66",
+       "verdict": "wrong",
+       "finding_id": "F5"
+      },
+      {
+       "symbol": "CheckIdenticalNullabilityVisitor.visitClassType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/CheckIdenticalNullabilityVisitor.java:101",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "GenericsChecks.wildcardBoundMismatch",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:518",
+       "verdict": "wrong",
+       "finding_id": "F8"
+      },
+      {
+       "symbol": "GenericsChecks.getEnhancedForLoopElementType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1169",
+       "verdict": "wrong",
+       "finding_id": "F33"
+      },
+      {
+       "symbol": "GenericsChecks.getTypeNullnessForRead",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3632",
+       "verdict": "wrong",
+       "finding_id": "F34"
+      },
+      {
+       "symbol": "ConstraintSolverImpl.constrainContainedByWildcard",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/ConstraintSolverImpl.java:253",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "ConstraintSolverImpl.constrainContainedByWildcard",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/ConstraintSolverImpl.java:255",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "ConstraintSolverImpl.constrainWildcardToSupertype",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/ConstraintSolverImpl.java:301",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "AddAnnotationToNestedTypeVisitor.visitWildcardType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/librarymodel/AddAnnotationToNestedTypeVisitor.java:92",
+       "verdict": "wrong",
+       "finding_id": "F36"
+      },
+      {
+       "symbol": "ConstraintSolverImpl.constrainSubtypeToWildcard",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/ConstraintSolverImpl.java:288",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsUtils.upperBoundIsNullable",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:313",
+       "verdict": "right"
+      },
+      {
+       "symbol": "RestoreNullnessAnnotationsVisitor.visitWildcardType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/TypeSubstitutionUtils.java:394",
+       "verdict": "right"
+      },
+      {
+       "symbol": "RestoreNullnessAnnotationsVisitor.restoreWildcardUpperBoundAnnotation",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/TypeSubstitutionUtils.java:458",
+       "verdict": "right"
+      },
+      {
+       "symbol": "RestoreNullnessAnnotationsVisitor.visitCapturedType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/TypeSubstitutionUtils.java:502",
+       "verdict": "right"
+      },
+      {
+       "symbol": "AddAnnotationToNestedTypeVisitor.visitCapturedType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/librarymodel/AddAnnotationToNestedTypeVisitor.java:138",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": [
+  "Mutation testing of the new test fixture in `test-java-lib` did not run, because that module has no tests of its own; the `nullaway` module was measured in full."
+ ]
+}
