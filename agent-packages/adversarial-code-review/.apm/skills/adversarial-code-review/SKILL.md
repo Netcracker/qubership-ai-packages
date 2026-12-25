@@ -461,16 +461,20 @@ shard, or the seams once more, and only once for each axis it holds, in any of t
 - The axis file has the subagent run a skill's review checklist, and the coverage file has no `## <axis> checklist`
   section, or the section has fewer list entries than the checklist has items and does not say that the axis covered
   nothing the checklist runs over. The seam reviewer writes no such section.
-- It failed: it could not be spawned or ended without a reply, or its findings file is missing, is not a JSON array, or
-  holds other counts than the reply gives.
+- It failed: it could not be spawned or ended without a reply, or its findings file is missing or is not a JSON array.
+- Its findings file holds fewer findings than its reply counts in total, so findings may be lost. A reply that gives no
+  counts, or counts fewer than the file holds, is no reason to run it again.
 
-Where the first run failed, the new one gets the same brief, for a group the brief of the whole group. Otherwise give it
-its own brief: the one-axis brief for an axis that ran alone or in a group, the shard or read-gap brief with the same
-`<name>` for a shard or a read-gap shard, and the seam reviewer's brief for the seam reviewer. The new run's files
-replace the old ones; for an axis that ran in a group, remove its findings and its coverage sections from the group's
-files. Where the second run leaves out a skill that an axis requires, treat that axis, or that shard or seam reviewer,
-as failed by the paragraph below; the other axes of a group keep their findings and coverage. Where it leaves out only
-the checklist record, keep its findings, and write in the axis's `reason` that its checklist record is incomplete.
+Where the first run failed or its file held too few findings, the new one gets the same brief, for a group the brief of
+the whole group. Otherwise give it its own brief: the one-axis brief for an axis that ran alone or in a group, the shard
+or read-gap brief with the same `<name>` for a shard or a read-gap shard, and the seam reviewer's brief for the seam
+reviewer. The new run's files replace the old ones; for an axis that ran in a group, remove its findings and its
+coverage sections from the group's files. Where the first file held too few findings, set the first run's files aside
+before the new run and put them back if it fails. Where the file kept in the end still holds fewer findings than the
+reply of its run counts, the `reason` of each axis that run held names the disagreement. Where the second run leaves out
+a skill that an axis requires, treat that axis, or that shard or seam reviewer, as failed by the paragraph below; the
+other axes of a group keep their findings and coverage. Where it leaves out only the checklist record, keep its
+findings, and write in the axis's `reason` that its checklist record is incomplete.
 
 Where the second run also fails, every axis it held is recorded as `failed`, and its file and coverage file are removed,
 so the code it held counts as unread. A failed axis that applies to a risk-bearing part of the change makes the result
