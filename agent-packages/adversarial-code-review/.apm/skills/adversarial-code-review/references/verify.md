@@ -109,8 +109,8 @@ Give this to a fresh subagent after every axis has written its findings.
 ## Merge brief
 
 After the sweeps of *Run the sweeps* in [the sweep reference](sweep.md) reply or fail, give this to one fresh subagent.
-`<name>` in it stands for the name of each sweep, as the sweep reference defines it, so the brief names every sweep's
-files:
+`<name>` in it stands for the name of each sweep that did not fail, as the sweep reference defines it, so the brief
+names the files of those sweeps only:
 
 > You verify the results of family sweeps and merge them into a pull request review. Read
 > `<skill dir>/references/verify.md`, `<skill dir>/references/finding-rules.md`, and

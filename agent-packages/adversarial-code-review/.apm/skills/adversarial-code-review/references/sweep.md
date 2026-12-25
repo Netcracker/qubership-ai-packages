@@ -15,9 +15,10 @@ through another family, go to one sweep, which counts once below.
 | `medium` | the first three |
 
 Copy `review.json` to `<work>/review-verified.json`, and spawn in one message one subagent per sweep with the brief
-below. When they reply or fail, spawn one fresh subagent with the merge brief in [the verifier's reference](verify.md);
-it writes `review.json` again. If the merge pass fails, run it once more; if it fails again, copy
-`review-verified.json` back to `review.json`.
+below. When they reply or fail, remove from `<work>/sweeps/` every file of a sweep that failed as *Run the axes* in
+`SKILL.md` defines it, or that left no site table. Then, unless every sweep failed, spawn one fresh subagent with the
+merge brief in [the verifier's reference](verify.md); it writes `review.json` again. If the merge pass fails, run it
+once more; if it fails again, copy `review-verified.json` back to `review.json`.
 
 Record the step in `axes` as `family-sweep`: `ran`, with a `reason` that names each family swept with its root-cause
 finding, each family whose sweep failed, and each family that qualified and was not, with why ("over the cap of profile
