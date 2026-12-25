@@ -1,0 +1,95 @@
+diff --git a/README.md b/README.md
+index 5fd3624..0593ea3 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # tally
+ 
+ `python -m tally LOG` reads a work log, one `<task> <duration>` per line, where a duration is hours and minutes such as
+-`1h30m` or `45m`, and prints the minutes per task and the total in hours.
++`1h30m`, `2h` or `45m`, and prints the minutes per task and the total in hours.
+ 
+ Run the tests with `python3 -m unittest discover -s tests -t .`. CI runs them with `PYTHONIOENCODING=ascii`, as its
+ runners have no UTF-8 locale.
+diff --git a/tally/__main__.py b/tally/__main__.py
+index e810f6e..13730f0 100644
+--- a/tally/__main__.py
++++ b/tally/__main__.py
+@@ -2,4 +2,8 @@ import sys
+ 
+ from tally.cli import main
+ 
++# The output is UTF-8 whatever PYTHONIOENCODING or the locale says.
++sys.stdout.reconfigure(encoding="utf-8")
++sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
++
+ sys.exit(main())
+diff --git a/tally/parse.py b/tally/parse.py
+index 225e9fd..aa8a798 100644
+--- a/tally/parse.py
++++ b/tally/parse.py
+@@ -2,11 +2,11 @@
+ 
+ import re
+ 
+-_DURATION = re.compile(r"^(?:(\d+)h)?(\d+)m$")
++_DURATION = re.compile(r"^(?=\d)(?:(\d+)h)?(?:(\d+)m)?$")
+ 
+ 
+ def parse_duration(text):
+-    """Return the minutes in a duration such as ``1h30m`` or ``45m``.
++    """Return the minutes in a duration such as ``1h30m``, ``2h`` or ``45m``.
+ 
+     Raises ``ValueError`` for text that is not a duration.
+     """
+@@ -14,7 +14,7 @@ def parse_duration(text):
+     if not match:
+         raise ValueError(f"not a duration: {text!r}")
+     hours, minutes = match.groups()
+-    return int(hours or 0) * 60 + int(minutes)
++    return int(hours or 0) * 60 + int(minutes or 0)
+ 
+ 
+ def parse_line(line):
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index 8f22a4a..cdcfdc4 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -20,3 +20,17 @@ class TallyCommandTest(CliTestCase):
+     def test_missing_log_exits_with_1(self):
+         result = self.run_tally("no-such.log")
+         self.assertEqual(result.returncode, 1)
++
++    def test_writes_the_summary_as_utf8_under_an_ascii_io_encoding(self):
++        for name, task in [("plain.log", "review"), ("accented.log", "café")]:
++            with self.subTest(task=task):
++                path = self.write_log(name, f"{task} 30m\n")
++                result = self.run_tally(path, env={"PYTHONIOENCODING": "ascii"})
++                self.assertEqual(result.returncode, 0, result.stderr)
++                self.assertEqual(result.stdout.decode("utf-8"), f"{task}: 30 min\ntotal ≈ 0.5 h\n")
++
++    def test_writes_errors_as_utf8_under_an_ascii_io_encoding(self):
++        path = self.write_log("accent.log", "planning bientôt\n")
++        result = self.run_tally(path, env={"PYTHONIOENCODING": "ascii"})
++        self.assertEqual(result.returncode, 2, result.stderr)
++        self.assertIn("accent.log:1: not a duration: 'bientôt'".encode("utf-8"), result.stderr)
+diff --git a/tests/test_parse.py b/tests/test_parse.py
+new file mode 100644
+index 0000000..d650426
+--- /dev/null
++++ b/tests/test_parse.py
+@@ -0,0 +1,14 @@
++import unittest
++
++from tally.parse import parse_duration
++
++
++class ParseDurationTest(unittest.TestCase):
++    def test_counts_hours_and_minutes_together_or_alone(self):
++        for text, minutes in [("2h", 120), ("45m", 45), ("1h30m", 90)]:
++            with self.subTest(text=text):
++                self.assertEqual(parse_duration(text), minutes)
++
++    def test_refuses_an_empty_duration(self):
++        with self.assertRaises(ValueError):
++            parse_duration("")

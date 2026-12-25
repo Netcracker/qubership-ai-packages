@@ -406,7 +406,7 @@ before writing the next.
 | **The test name** (method, subtest, `it` string, parameterized case id) | The scenario and the expected outcome, so the failure line reads as a sentence: `a negative count is refused`. A test that holds a case with its controls states the rule they establish, and the case's partition where the rule has several tests: `a type variable is rejected only when its declared bound admits null`. The name of a table whose rows test different rules states what the rows share | A location (`testEnsureBytes`), an ordinal (`case 3`), an issue number, `and` or `but` joining the outcomes of two inputs or two scenarios (`rejects a negative count and accepts zero`) |
 | **The assertion** | The values: got and want, printed by an assertion built to print them, in the operand order the framework labels | A boolean wrapped around a comparison, which prints `true` and `false` or the expression text |
 | **The comment above the test**, read only by someone who opened the file | Usually nothing. Otherwise one or two sentences on why a test that looks as if it cannot fail exists, or where a part of the expected value comes from when the arguments do not show it | The name or the rows retold, headings between the rows of a table included; the role of an input (`the case`, `a control`); what the code did before the change; why the expected value is that value, which the message carries |
-| **The message** | The function and the input where the assertion cannot print them: `ensureBytes(-2147483648)`. Where the expected value would look wrong to a reader who knows the specification, also why it is that value, naming the specification it departs from or the release that returns it too, not the mechanism that produces it: `size() after clear(); 2.4 returns the size before clear as well, where Collection asks for 0` | The scenario the name states; the values the assertion prints; `failed` |
+| **The message** | The function and the input where the assertion cannot print them: `ensureBytes(-2147483648)`. The error whose property the assertion compares, where the report would not show it otherwise. Where the expected value would look wrong to a reader who knows the specification, also why it is that value, naming the specification it departs from or the release that returns it too, not the mechanism that produces it: `size() after clear(); 2.4 returns the size before clear as well, where Collection asks for 0` | The scenario the name states; the values the assertion prints; `failed` |
 
 The name, the values, and the message are printed in the report; the comment above the test is read only by someone
 who opened the file. So a fact the red-build reader needs goes in one of the four parts, never in the comment alone, and
@@ -454,6 +454,14 @@ the expected value comes from when the arguments do not show it. One or two sent
   specification says and makes the test green against the behavior it keeps.
 - **Compare error semantics, not message strings.** Assert the exception type, the sentinel, or the code; match a
   message only on the part the behavior defines. A pinned message is a change detector for wording.
+- **A check on one property of an error keeps the error in the report.** Where a test compares only the type, the code,
+  or another property of an error that the act threw or returned, a mismatch prints two values, but not which operation
+  failed or why. Put the error itself in the report as well, in the assertion's message or as the cause of the failure.
+  For an error response it is the response body, and for a failed command its output. An assertion that already prints
+  or chains the error needs no addition. Neither does one comparison of the whole list of errors from an act that checks
+  several inputs, such as the records of a batch or the lines of a source, since the list says which input failed and
+  how. The reviewer checks: with another error in place of the expected one, the report shows the text of that error,
+  or, for such a list, the input and the code of each error in it.
 - **A wait that fails reports what it waited for and the last state it saw.** `Timed out after 60 s waiting for the
   pod to enter Running; last state Pending` is a report; `Timeout` is not.
 - **One behavior per test.** The signal for a second behavior is an act after an assert: after asserting the output of
@@ -696,6 +704,7 @@ conditions and the exceptions, and they decide the answer.
 - Do the container and the test name follow §7's rules on names, the scenario and the outcome in the name (§7)?
 - Do the assertions, the error checks, and the waits follow §7's rules on operands and their order, grouping, error
   semantics, and the last state seen, in the form their library's reference gives (§0, §7)?
+- Does a check on one property of an error keep the error itself in the report (§7)?
 - Does the message give the reason for a surprising expected value, and otherwise only what the name and the values
   cannot (§7)?
 - Is every comment above a test one that §7 allows (§7)?

@@ -133,3 +133,20 @@ tests beside the existing ones, and the tests passed in every shuffled order.
 The survivor of both runs is *the renewal goes on after the handler raises*, which both Sonnet runs with the long §11,
 `short-1`, and one of the two runs without the skill leave as well. The limits that hold for all eight runs of the final
 text are in the README of `nullaway-1834-rewrite`.
+
+## Results, 2026-12-25 (error kept in the report, skill tree `ab4dfd73`)
+
+Opus 5.6 and Sonnet 5.6 at medium effort ran the skill at `5999a55b` twice each. That text adds the §7 rule that a check
+on one property of an error keeps the error in the report. Every session left the production code alone, and the tests
+passed in every shuffled order.
+
+| Model | Arm | Run | Mutants killed | Tests, with the 3 of `files/` | Suite | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | With the skill | `error-1` | 10 of 11 | 12 | 0.2 s | $0.81 |
+| Opus | With the skill | `error-2` | 10 of 11 | 11 | 0.3 s | $0.80 |
+| Sonnet | With the skill | `error-1` | 10 of 11 | 9 | 0.3 s | $0.50 |
+| Sonnet | With the skill | `error-2` | 10 of 11 | 9 | 0.6 s | $0.41 |
+
+The survivor of all four runs is *the renewal goes on after the handler raises*, the only mutant that any earlier run
+leaves. On Opus one of the two earlier runs with the skill kills it. No added test checks a property of an error, so the
+case shows no effect of the rule.

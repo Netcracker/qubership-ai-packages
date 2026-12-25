@@ -27,8 +27,9 @@ expectation in the matcher, and keep `toBe(true)` for a function that returns a 
 
 - **The actual value goes inside `expect()`**, the expected value in the matcher.
 - **`expect(actual, message)` takes a message as the second argument**, printed as a prefix of the first line; it
-  carries the function and the input, not the values, and for an expected value a reader would correct, why it is
-  that value (SKILL.md §7).
+  carries the function and the input, not the values the assertion prints. On a check of one property of an error, it
+  also carries the error, unless the assertion prints or chains it. For an expected value a reader would correct, it
+  says why it is that value (SKILL.md §7).
 - **`expect(fn).toThrow(RangeError)`** prints the expected class; match a message only on the part the behavior
   defines.
 

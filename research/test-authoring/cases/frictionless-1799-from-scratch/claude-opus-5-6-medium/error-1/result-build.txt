@@ -1,0 +1,37 @@
+on the fix (build.sh exited with 0):
+  195 tests ran, 0 failed
+on the base (build.sh exited with 1):
+  195 tests ran, 33 failed
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[exact: missing label]
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[superset: missing label]
+    test_resource.test_analyze_resource_detailed_covers_only_declared_fields_with_a_label[subset: extra label]
+    test_validate.test_package_validate_with_schema_issue_348
+    test_validate.test_package_validate_schema_foreign_key_is_checked_only_when_all_its_labels_are_present[exact-header_errors0]
+    test_validate.test_package_validate_schema_foreign_key_is_checked_only_when_all_its_labels_are_present[superset-header_errors1]
+    test_validate_schema.test_resource_validate_schema_extra_headers_and_cells
+    test_validate_schema.test_resource_validate_less_actual_fields_with_required_constraint_issue_950
+    test_validate_schema.test_resource_validate_fields_match_extra_label[exact-expected0]
+    test_validate_schema.test_resource_validate_fields_match_missing_field[exact-expected0]
+    test_validate_schema.test_resource_validate_exact_only_rows_irregular_to_the_header_get_cell_errors[missing label]
+    test_validate_schema.test_resource_validate_exact_only_rows_irregular_to_the_header_get_cell_errors[extra label]
+    test_validate_schema.test_resource_validate_exact_ambiguous_extra_labels_give_no_cell_errors[repeating a field name]
+    test_validate_schema.test_resource_validate_exact_ambiguous_extra_labels_give_no_cell_errors[repeating a name next to its numbered form]
+    test_validate_schema.test_resource_validate_exact_ambiguous_extra_labels_give_no_cell_errors[blank]
+    test_validate_schema.test_resource_validate_fields_match_without_header_checks_cells_by_position[equal]
+    test_validate_schema.test_resource_validate_fields_match_without_header_checks_cells_by_position[subset]
+    test_validate_schema.test_resource_validate_fields_match_without_header_checks_cells_by_position[superset]
+    test_validate_schema.test_resource_validate_fields_match_without_header_checks_cells_by_position[partial]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_when_the_label_is_present[exact-header_errors0]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_when_the_label_is_present[equal-header_errors1]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_when_the_label_is_present[subset-header_errors2]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_when_the_label_is_present[superset-header_errors3]
+    test_validate_schema.test_resource_validate_unique_is_checked_only_when_the_label_is_present[partial-header_errors4]
+    test_validate_schema.test_resource_validate_exact_primary_key_is_checked_only_when_all_its_labels_are_present[label present-case matters]
+    test_validate_schema.test_resource_validate_exact_primary_key_is_checked_only_when_all_its_labels_are_present[label present-case ignored]
+    test_validate_schema.test_resource_validate_exact_primary_key_is_checked_only_when_all_its_labels_are_present[label missing-case matters]
+    test_validate_schema.test_resource_validate_exact_primary_key_is_checked_only_when_all_its_labels_are_present[label missing-case ignored]
+    test_validate_schema.test_resource_validate_exact_primary_key_is_checked_only_when_all_its_labels_are_present[one of two labels missing-case matters]
+    test_validate_schema.test_resource_validate_exact_primary_key_is_checked_only_when_all_its_labels_are_present[one of two labels missing-case ignored]
+    test_header.test_get_expected_fields[exact: extra labels get a default any-typed field]
+    test_header.test_get_expected_fields[exact: fields beyond the labels are dropped]
+    test_header.test_get_expected_fields_default_field_is_any_typed[exact]

@@ -30,8 +30,9 @@ cases that expect the same outcome.
 - **A new case goes to a kind the cases do not cover yet**, where the edit rests on a kind they miss. The cases so far
   are `uber/NullAway#1834` and `#1750` and `apache/calcite#4410` (compiler-like harnesses),
   `qubership-core-lib-go-paas-mediation-client#167` (a Go service client), `frictionless-py#1799` (a batch validator),
-  `qubership-authz-agent#122` (a Makefile recipe that waits for a Kubernetes Job), and two packages written for the
-  purpose, `stockroom-rejected-import` (state in SQLite) and `relay-lease-renewal` (a second thread and a clock).
+  `qubership-authz-agent#122` (a Makefile recipe that waits for a Kubernetes Job), two packages written for the
+  purpose, `stockroom-rejected-import` (state in SQLite) and `relay-lease-renewal` (a second thread and a clock), and
+  `storage-quota-error-review` (a review of JUnit 5 unit tests of a small Java client).
 
 ## One rule, five places
 

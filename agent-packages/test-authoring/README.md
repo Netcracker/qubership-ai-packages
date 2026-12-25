@@ -38,17 +38,18 @@ rule can be satisfied by a test worth nothing.
 - Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before
   stub, no mock of a type the repository does not own, the fields the behavior defines, no logic in the test that a
   reviewer cannot check against the specification.
-- The failure report and its four parts, container, name, assertion, message, with what each carries and what it may
-  not repeat; the assertion that prints the operands; the framework's operand order; parameterized case names; grouped
-  assertions; error semantics over message strings; what a failed wait reports; related cases under four principles:
-  each case fails on its own under its own name, in a unit the runner schedules on its own where a run shows the acts of
-  one unit overrunning its budget or holding up idle workers, so cases share one act only where it evaluates each on its
-  own and the harness reports every mismatch and names each by content, a fact learned once per harness and proposed for
-  the repository's instructions, which may accept a form ahead of the harness; the reader sees each input whole and the
-  difference between cases on one line, through a helper that takes the varying value or one act's input, never a helper
-  that assembles the input from pieces; a case whose outcome is a report or its absence stands with its nearest control,
-  whichever of the two reports; and the form follows the assertions; why an expected value a reader would correct is
-  what it is, carried in the assertion message; and the comment above a test, which most tests do without.
+- The failure report and its four parts, container, name, assertion, message, with what each carries and what it may not
+  repeat; the assertion that prints the operands; the framework's operand order; parameterized case names; grouped
+  assertions; error semantics over message strings; the error itself in the report of a check on one of its properties;
+  what a failed wait reports; related cases under four principles: each case fails on its own under its own name, in a
+  unit the runner schedules on its own where a run shows the acts of one unit overrunning its budget or holding up idle
+  workers, so cases share one act only where it evaluates each on its own and the harness reports every mismatch and
+  names each by content, a fact learned once per harness and proposed for the repository's instructions, which may
+  accept a form ahead of the harness; the reader sees each input whole and the difference between cases on one line,
+  through a helper that takes the varying value or one act's input, never a helper that assembles the input from pieces;
+  a case whose outcome is a report or its absence stands with its nearest control, whichever of the two reports; and the
+  form follows the assertions; why an expected value a reader would correct is what it is, carried in the assertion
+  message; and the comment above a test, which most tests do without.
 - Determinism as a checklist keyed by cause, a timeout on an operation expected to succeed among them, each with its one
   fix, and the random-order run for the cause the file does not show.
 - Organization: the varying input and the expected value in the test body and the shared part written once, in one

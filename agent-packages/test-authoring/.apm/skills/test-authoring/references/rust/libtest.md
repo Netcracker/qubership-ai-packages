@@ -61,10 +61,11 @@ without the message, sorted where the behavior defines no order, so that one run
 
 ## Errors
 
-For a `Result`, match the variant: `assert!(matches!(r, Err(Error::NegativeCount(_))))`, or
-`assert_eq!(r.unwrap_err(), Error::NegativeCount(-1))` where the error type is `PartialEq`. For a panic,
-`#[should_panic(expected = "…")]` matches a substring of the message; keep the substring to the part the behavior
-defines.
+For a `Result`, match the variant: `assert!(matches!(r, Err(Error::NegativeCount(_))), "ensure_bytes(-1) = {r:?}")`, or
+`assert_eq!(r.unwrap_err(), Error::NegativeCount(-1))` where the error type is `PartialEq`. The message keeps the error
+in the report (SKILL.md §7): without it, `assert!` prints only the expression text, while `assert_eq!` prints both
+errors. For a panic, `#[should_panic(expected = "…")]` matches a substring of the message; keep the substring to the
+part the behavior defines.
 
 ## Order and flakiness
 
