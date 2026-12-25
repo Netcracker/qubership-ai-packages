@@ -290,7 +290,7 @@ compares the axes' coverage with it.
 | Simplicity | `simplicity.md` | code |
 | Least surprise | `least-surprise.md` | behavior a user or caller sees |
 | Formats | `formats.md` | a format a person writes by hand or through a chart: a configuration file, its schema, chart values |
-| Helm charts | `helm-charts.md` | a Helm chart: a template, a helper, a values file the chart ships, `values.schema.json` |
+| Helm charts | `helm-charts.md` | a Helm chart: `Chart.yaml`, a template, a helper, a values file the chart ships, `values.schema.json`, or a file under `crds/`, `charts/`, or `files/`; a change to `Chart.lock` alone does not count |
 | Change reach | `change-reach.md` | a member of a set, behavior added to one implementation of an interface, a plugin point, or a service-provider contract, a documented command, a remedy |
 | Tests | `tests.md` | code or tests |
 | Comments | `comments.md` | added, changed, or deleted doc comments or inline comments, changed code under a doc comment or inline comment the change leaves as it was, or a new member that is public or that the repository's rules require a doc comment on |
