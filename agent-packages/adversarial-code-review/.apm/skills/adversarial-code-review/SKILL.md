@@ -154,10 +154,10 @@ or neither axis runs) or the subagent fails or does not reply, record `skipped` 
 ## Reassess previous findings
 
 Before the axes run, recheck every earlier review thread, and every finding an earlier round sent in a review body or a
-general comment, other than those the user excluded and those excepted below, against the current code and the existing
-contract. Record each as a `previous_findings` entry with its `thread_url` (the URL of the thread, or of that body),
-`thread_author` (who wrote the thread's first note, or the body), `previous_id` (the id of the finding it rechecks,
-where this review raised it), status, reason, and the `reply_urls` of the replies that decided it.
+general comment, other than those a scope exclusion covers and those excepted below, against the current code and the
+existing contract. Record each as a `previous_findings` entry with its `thread_url` (the URL of the thread, or of that
+body), `thread_author` (who wrote the thread's first note, or the body), `previous_id` (the id of the finding it
+rechecks, where this review raised it), status, reason, and the `reply_urls` of the replies that decided it.
 
 Start from a digest that a script builds from the platform and `<previous>`, so that matching findings to threads costs
 no reading:
@@ -536,7 +536,7 @@ defect families*). Each member points the author at one site; a sweep finds them
 A family qualifies for a sweep where it is `recurring`, or has two or more members in this round's entry. A recurring
 family that a sweep of an earlier round already swept (an entry with `swept`), and that has had no member since, does
 not qualify: the author holds the list of its sites. Nor does a family whose members all come from axes the user
-excluded or narrowed out.
+excluded or narrowed out, or whose sites a scope exclusion covers.
 
 Where no family qualifies, or the profile is `low`, the step is skipped, and *Run the sweeps* in the sweep reference
 says how to record it. Otherwise run the sweeps by *Run the sweeps* in [the sweep reference](references/sweep.md), then
@@ -577,9 +577,11 @@ narrowed out, one sentence for each other axis that applies and was skipped, fai
 requires, and for the `measurements` entry of `axes` where it failed, saying what behavior of the change went unchecked
 and why, in the author's terms, without model names, tool names, or paths of `<work>`. Where correctness or security ran
 and left lines unread after *Check what the axes read*, add one sentence that names the behavior those lines implement;
-lines that no behavior of the change depends on get none. Where `input.md` says the request's code may not run and the
-change touches code or tests, add one sentence that the review ran neither the build nor the tests, and why. An axis
-that does not apply to the change, and a gap `coverage_gap` already names, get no sentence.
+lines that no behavior of the change depends on get none. Where a scope exclusion kept this round from rechecking a
+`major` finding that an earlier round published and no round recorded as fixed or withdrawn, add one sentence that names
+each such finding as not rechecked. Where `input.md` says the request's code may not run and the change touches code or
+tests, add one sentence that the review ran neither the build nor the tests, and why. An axis that does not apply to the
+change, and a gap `coverage_gap` already names, get no sentence.
 
 ## Hand over
 
