@@ -11,9 +11,10 @@ ranges at head (or the number of lines it removes, where it adds none), the top-
 ranges, and the other changed files that use each declaration; per changed test file, its added line ranges and the
 code files whose declarations it uses; per changed instruction file, decision record, deployment file, and API
 contract, its added line ranges, or the number of lines it removes where it adds none, and the old path of a renamed
-one. The deleted files, with the kind each had at the merge base, are listed last but one, together with the renamed
-code files and the files renamed out of one of those four kinds; the symlinks, submodules, and binary files the map
-skips are listed last.
+one. The files that count as generated only because of a header or a linguist-generated attribute that the merge base
+does not have are listed with their added line ranges and the kind they have without it. The deleted files, with the
+kind each had at the merge base, are listed last but one, together with the renamed code files and the files renamed
+out of one of those four kinds; the symlinks, submodules, and binary files the map skips are listed last.
 
 Declarations and references come from sb, the CLI of ast-bro: `sb map` outlines a file, and `sb callers` lists the
 calls, constructions, and implementations of a declaration, or of the members of a type, from its syntax tree. The
@@ -32,6 +33,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 # Lock files, and the build tool wrappers that `gradle wrapper` and `mvn wrapper` write.
 GENERATED_NAMES = {"go.sum", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "Cargo.lock",
@@ -114,8 +116,8 @@ SB_TIMEOUT = 600
 CALLERS_LIMIT = 100000
 
 
-def git(repo, *args, stdin=None):
-    return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=True, input=stdin).stdout
+def git(repo, *args, stdin=None, env=None):
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=True, input=stdin, env=env).stdout
 
 
 def entries(repo, base, excludes):
@@ -154,23 +156,28 @@ def changed_lines(repo, base, old, new):
     return ranges, removed
 
 
-def generated_by_attribute(repo, paths, source=None):
+def generated_by_attribute(repo, paths, rev=None):
     """Return the paths that .gitattributes marks linguist-generated, read from the checkout or from a revision."""
     if not paths:
         return set()
     stdin = "\0".join(paths).encode("utf-8", "surrogateescape") + b"\0"
-    try:
-        out = git(repo, "check-attr", *(["--source", source] if source else []), "--stdin", "-z", "linguist-generated",
-                  stdin=stdin).split(b"\0")
-    except subprocess.CalledProcessError:
-        if not source:
-            raise
-        # Git before 2.40 has no --source; the attributes of the checkout are the nearest answer.
-        print("code-map: git check-attr --source failed; deleted files take the attributes of the checkout",
-              file=sys.stderr)
-        return generated_by_attribute(repo, paths)
-    return {out[i].decode("utf-8", "surrogateescape") for i in range(0, len(out) - 2, 3)
-            if out[i + 2] in (b"true", b"set")}
+    query = ["--stdin", "-z", "linguist-generated"]
+    if rev is None:
+        out = git(repo, "check-attr", *query, stdin=stdin)
+    else:
+        # check-attr has --source only from Git 2.40 on. An index of the revision works in every version.
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "GIT_INDEX_FILE": os.path.join(tmp, "index")}
+            git(repo, "read-tree", rev, env=env)
+            out = git(repo, "check-attr", "--cached", *query, stdin=stdin, env=env)
+    fields = out.split(b"\0")
+    return {fields[i].decode("utf-8", "surrogateescape") for i in range(0, len(fields) - 2, 3)
+            if fields[i + 2] in (b"true", b"set")}
+
+
+def generated_by_header(text):
+    """Return whether one of the first lines of text, None for a file that could not be read, says it is generated."""
+    return text is not None and bool(GENERATED.search("".join(text.splitlines(keepends=True)[:HEAD_LINES])))
 
 
 def roots(repo, rev):
@@ -283,14 +290,15 @@ def has_top_level_keys(text, keys):
     return False
 
 
-def kind(path, text, attr_generated, skill_dirs, chart_dirs):
-    """Classify a path from its name, its place, and its text, which is None where the file could not be read."""
-    if os.path.basename(path) in GENERATED_NAMES or path.endswith(".lock") or path in attr_generated:
+def kind(path, text, skill_dirs, chart_dirs):
+    """Classify a path from its name, its place, and its text, which is None where the file could not be read.
+
+    A linguist-generated attribute and a generated-code header do not count here: main() weighs who set them.
+    """
+    if os.path.basename(path) in GENERATED_NAMES or path.endswith(".lock"):
         return "generated"
     lines = text.splitlines(keepends=True)[:HEAD_LINES + 1] if text is not None else None
     head = "".join(lines[:HEAD_LINES]) if lines is not None else ""
-    if GENERATED.search(head):
-        return "generated"
     name = os.path.basename(path)
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if INSTRUCTION_DOTFILE.match(name) or ext in MARKDOWN and (
@@ -433,16 +441,26 @@ def main():
                     renamed[new] = old
 
     gone = deleted + list(renamed.values())
-    attr_generated = generated_by_attribute(repo, list(changed))
+    texts = {path: text_at_head(repo, path) for path in changed}
     skill_dirs, chart_dirs = roots(repo, "HEAD")
-    kinds = {path: kind(path, text_at_head(repo, path), attr_generated, skill_dirs, chart_dirs) for path in changed}
+    kinds = {path: kind(path, texts[path], skill_dirs, chart_dirs) for path in changed}
+    marked = generated_by_attribute(repo, list(changed)) | {p for p in changed if generated_by_header(texts[p])}
     # A deleted or renamed-away file takes the kind it had where the change starts: the merge base the diff compares
     # from, with that revision's text, attributes, and skill and chart directories.
     fork = git(repo, "merge-base", args.diff_base, "HEAD").decode().strip()
-    old_generated = generated_by_attribute(repo, gone, source=fork)
     old_skill_dirs, old_chart_dirs = roots(repo, fork)
-    old_kinds = {path: kind(path, text, old_generated, old_skill_dirs, old_chart_dirs)
-                 for path, text in texts_at(repo, fork, gone)}
+    marked_before = generated_by_attribute(repo, sorted({*gone, *marked}), rev=fork)
+    old_kinds = {}
+    for path, text in texts_at(repo, fork, sorted({*gone, *marked})):
+        if generated_by_header(text):
+            marked_before.add(path)
+        if path in gone:
+            old_kinds[path] = "generated" if path in marked_before else kind(path, text, old_skill_dirs, old_chart_dirs)
+    # The author of a change can mark their own code as generated, so a mark that the merge base does not have yet is
+    # reported beside the file's kind without it.
+    newly_marked = {p: kinds[p] for p in marked
+                    if kinds[p] != "generated" and not {p, renamed.get(p)} & marked_before}
+    kinds.update(dict.fromkeys(marked, "generated"))
     # A file renamed out of one of these kinds no longer acts in that role, and a renamed code file leaves callers of its
     # old path, so each is listed as deleted too.
     roles = ("instructions", "decisions", "deployment", "contracts")
@@ -517,19 +535,27 @@ def main():
             ranges = f"added {fmt_ranges(changed[path])}" if changed[path] else f"removes {n_lines(removed[path])}"
             print(f"- {path} (+{added[path]}), {ranges}{used}")
         print()
-    for k in roles:
+
+    def print_files(title, paths, notes=None):
+        """Print a section with the changed lines of each path, and its note in parentheses where notes has one."""
         # A rename lists the file even where it changes no line: the new name alone can change how the file is read.
-        paths = sorted(p for p in changed if kinds[p] == k and (added[p] or removed[p] or p in renamed))
-        if paths:
-            print(f"## {KINDS[k]}\n")
-            for path in paths:
-                parts = [f"added {fmt_ranges(changed[path])}"] if changed[path] else []
-                if removed[path] and not changed[path]:
-                    parts.append(f"removes {n_lines(removed[path])}")
-                if path in renamed:
-                    parts.append(f"renamed from {renamed[path]}")
-                print(f"- {path} (+{added[path]}), {', '.join(parts)}")
-            print()
+        paths = sorted(p for p in paths if added[p] or removed[p] or p in renamed)
+        if not paths:
+            return
+        print(f"## {title}\n")
+        for path in paths:
+            parts = [f"added {fmt_ranges(changed[path])}"] if changed[path] else []
+            if removed[path] and not changed[path]:
+                parts.append(f"removes {n_lines(removed[path])}")
+            if path in renamed:
+                parts.append(f"renamed from {renamed[path]}")
+            note = f" ({notes[path]})" if notes else ""
+            print(f"- {path}{note} (+{added[path]}), {', '.join(parts)}")
+        print()
+
+    for k in roles:
+        print_files(KINDS[k], [p for p in changed if kinds[p] == k])
+    print_files("Marked generated by this change", newly_marked, {p: KINDS[k].lower() for p, k in newly_marked.items()})
     if deleted or renamed_out:
         print("## Deleted\n")
         for path in sorted(deleted + list(renamed_out)):
