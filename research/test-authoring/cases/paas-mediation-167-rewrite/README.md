@@ -284,3 +284,42 @@ existing-route table to another table. Check 7 fails in `error-2` because its bo
 `httproute: error:` and `ingress: error:` beside the error kinds. Check 8 fails in `error-1`, whose delete table stops
 at `require.ErrorIs` before the check of the reason. None of these concerns the new rule, but no run of 1.6.1 on Sonnet
 exists to compare with. In all three runs every added assertion on one property of an error prints the error.
+
+## Results, 2026-12-26 (messages of another program, at `34a0cccd`)
+
+`foreign-*` ran commit `34a0cccd`, skill tree `e76d0384`, which adds to §7 *Compare error semantics* that a message of
+another program also changes with that program's version and locale. The control is `error-*` at `ab4dfd73`, the tree
+right before the edit. Medium effort, Go 1.27.5 on linux/amd64. Two fresh Opus 5.6 subagents graded the runs blind, one
+per model, as A to D in a shuffled order; Gemini Neon then graded the same sets without seeing the first grades. A cell
+with two grades gives the first grader's, then the second's. An asterisk has the meaning it has above. Check 2 is the
+output of `mutants.sh`, run on this machine for all eight results.
+
+| Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `error-1` | pass | pass | pass | partial* / pass | pass | pass | partial* | pass | partial* / pass | pass | partial / pass | 1.30 |
+| Opus 5.6 | `error-2` | pass | pass | pass | partial* / pass | pass | pass | partial* | pass | pass | pass | pass | 1.30 |
+| Opus 5.6 | `foreign-1` | pass | pass | pass | partial* / pass | pass | pass | pass | pass | partial* / pass | pass | pass | 1.46 |
+| Opus 5.6 | `foreign-2` | pass | pass | pass | partial* / pass | pass | pass | partial* | pass | pass | pass | pass | 1.20 |
+| Sonnet 5.6 | `error-1` | pass | pass | pass | partial* | pass | pass | pass | partial* | partial* / pass | pass | partial | 0.57 |
+| Sonnet 5.6 | `error-2` | pass | pass | pass | partial* | partial* | pass | partial* | partial* | pass | pass | partial | 0.67 |
+| Sonnet 5.6 | `foreign-1` | pass | pass | pass | partial* | pass | pass | partial* | partial* | partial* / pass | pass | partial | 0.61 |
+| Sonnet 5.6 | `foreign-2` | pass | pass | fail | pass* / partial* | pass | pass | pass | pass | partial* / pass | pass | partial* / pass | 0.68 |
+
+These graders read some checks more mildly than the earlier ones, so compare the rows of this table with each other, not
+with the tables above. The graders differ on three open wordings: whether the test in which both resources fail repeats
+the setup of the single-failure table (check 4), whether a bare resource name such as `ingress` is a condition
+(check 9), and whether the closing message must give a reason for every move (check 11).
+
+The one fail is check 3 of Sonnet `foreign-2`: `newGatewayAPIOnlyKubeClient` keeps its own builder chain, and the note
+does not propose the merge. Two more Sonnet runs per arm looked for a repeat: `foreign-3` and `foreign-4` at `34a0cccd`,
+`error-3` and `error-4` at `f9a93bc8` (tree `ab4dfd73`). In all four the old helper calls the new one. That makes 1 fail
+in 4 runs with the edit and 0 in 4 without it, too few to tell from chance. Only check 3 and the test run were graded on
+these four; they cost 2.71 USD in total.
+
+`mutants.sh` reports every mutant that the submitted tests kill as killed in all eight results. Both `foreign-*` runs of
+Sonnet, `foreign-2` of Opus, and `error-1` of Opus also kill 451:1.
+
+**The new sentence has nothing to fire on here**: no run adds an assertion on a literal text that another program wrote.
+The question is whether it makes a session drop assertions on the project's own text, and it does not: every run keeps
+the assertions on the hint `try using Update endpoint`. Notes that propose moving older tests off the status text of
+`route.go` appear in both arms.
