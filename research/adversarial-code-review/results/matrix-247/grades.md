@@ -12,6 +12,8 @@ The seven cases with a fail ran a second time (`g8-2`), and `textkit-page-count-
 *Second runs* and *Sonnet run* give their grades. Every other case has one run, fewer than the two that
 `agent-packages/AGENTS.md` asks for before a conclusion. The sections before *Second runs* are about `g8-1` only.
 
+`grades-g10.md` has the runs after the edit of the security axis in 1fcb4ee7.
+
 ## How the runs were graded
 
 - A new `claude-opus-5-6` agent per case graded every check against the run's files and the code, by the text of the

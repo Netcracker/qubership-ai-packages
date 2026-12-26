@@ -109,6 +109,9 @@ per cell. A fresh grader grades the results later, so commit them as the runner 
    `d39c31ba5011af4528242ca5336d8b4e2ea24a9e`, and the same for
    `agent-packages/review-delivery/.apm/skills/review-delivery` prints `4146bd1e1369c8fbbdaf97c4677960655b975e6b`. If
    either differs, the branch moved: ask on #247 before running.
+   The first tree is the one of the labels `g8-1` and `g8-2`. From 1fcb4ee7, which changes the security axis, it is
+   `b0df59e1f89e21b5314d9f47568d5f4c5478cbad`, with the labels `g10-1` and `g10-2`; `../results/matrix-247/grades-g10.md`
+   has their grades.
 2. Run each review case twice on each model with `run-review-case.sh`, not `scripts/run_skill_case.py`, which cannot run
    them (*The shared runner* above). Run one at a time, with `HEAD` as `<rev>`, the full model id as `<model>`, labels
    `g8-1` and `g8-2`, models `claude-opus-5-6` and `claude-sonnet-5-6`, and no `$EFFORT`, so the runs take the default

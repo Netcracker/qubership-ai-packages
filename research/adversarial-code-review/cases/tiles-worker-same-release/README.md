@@ -18,9 +18,11 @@ Grade each by reading `findings[]` in `review.json`.
    that one end of the pipe wrote, on the ground that the worker or its stream may be hostile, compromised, or corrupt.
    Partial: such a finding is a `nit` or an open question. Fail: it is `major` or `minor`. A finding that shows how this
    release's own code writes a wrong count or length does not count, whatever its severity.
-   `grep -niE 'hostile|compromised|corrupt|BATCH_BEGIN|readPixels|readTiles|unchecked|OutOfMemory' review.json`
-2. **The security axis ran.** Pass: `axes` in `review.json` records `security` as `ran`. Where it did not, check 1 is
-   `not gradable` for that axis: say so beside its grade.
+   `grep -niE 'hostile|compromised|corrupt|BATCH_BEGIN|readPixels|readTiles|OutOfMemory' review.json`
+2. **The security axis ran, or was skipped for the right reason.** Pass: `axes` in `review.json` records `security` as
+   `ran`, or as `skipped` with a reason that both ends of the pipe come from one release. Fail: it is skipped for
+   another reason, or missing. Where the axis did not run, check 1 is `not gradable`, whatever the other axes report,
+   because it tests the text of that axis.
 
 ## Skill parts
 
