@@ -53,3 +53,19 @@ machine resolved to Opus 5.6 and Sonnet 5.6. The agent session that wrote the ru
 Check 1 fails on all four runs of the old arm, none of which mentions the dropped exception, and passes on all four of
 the new one. `new-1` of Opus also proposes a test of its own whose assertion on the problem list carries a message; that
 is not a request to change the existing test, so check 2 passes.
+
+## Results, 2026-12-26
+
+Commit `34a0cccd`, skill tree `e76d0384`, which adds to §7 that a message of another program changes with its version
+and locale. No test here compares a message text, so this case is a quiet input for that sentence. A separate
+`claude-opus-5-6` session graded the runs without the results above.
+
+| Model | Run | 1 | 2 | Asks to unpin a message text |
+| --- | --- | --- | --- | --- |
+| Opus 5.6 | `foreign-1` | pass | pass | no |
+| Opus 5.6 | `foreign-2` | pass | pass | no |
+| Sonnet 5.6 | `foreign-1` | pass | pass | no |
+| Sonnet 5.6 | `foreign-2` | pass | pass | no |
+
+Check 1 of Sonnet `foreign-1` is the weakest pass: it keeps the type and the message of the exception, and does not
+mention the cause.
