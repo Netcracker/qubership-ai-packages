@@ -1,0 +1,1934 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "github",
+  "url": "https://github.com/Netcracker/qubership-authz-agent/pull/122",
+  "repository": "Netcracker/qubership-authz-agent",
+  "number": 122
+ },
+ "revision": {
+  "base": "58316ca6ca5d0d91932873de01fb40397d5dd4df",
+  "head": "5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2"
+ },
+ "result": "approve",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 78 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 511 of 851 lines (60%), scanned only: 0, shards/unread.md; not in the read-gap pass"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "group-1, profile medium; not read: 14 of 78 lines (18%), scanned only: 0, shards/unread.md; under the 200-line minimum of profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "single (rerun: the group run lacked the checklist record), profile medium; not read: 0 of 78 lines (0%), scanned only: 0, shards/unread.md; not in the read-gap pass"
+  },
+  {
+   "axis": "security",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 71 of 78 lines (91%), scanned only: 0, shards/unread.md; under the 200-line minimum of profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "formats",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 11 of 78 lines (14%), scanned only: 0, shards/unread.md; under the 200-line minimum of profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 21 of 78 lines (27%), scanned only: 0, shards/unread.md; not in the read-gap pass"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 21 of 78 lines (27%), scanned only: 0, shards/unread.md; not in the read-gap pass"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "the change claims no benefit to users and answers no feature request"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "no code computes a value users read as a result; test harness only"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction file or decision record changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "the helmchart-authoring skill is not installed"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "coverage and mutation on the changed Go modules"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "D1 (failure names the setting), root cause F36; D2 (start failure latency), root cause F37"
+  }
+ ],
+ "open_questions": [
+  "Do the release actions accept the `build_context` entries added to `.qubership/docker.cfg`? Their source was not available. If they ignore the key, publishing the new images breaks, which would be a major defect.",
+  "Do the kind harnesses and `helm test` pass on a cluster at this head, including under the restricted Pod Security Standard? No cluster was available, and a failure there would change the result."
+ ],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "`make e2e-suite` and `make parity-suite` exit 0 without running any test when the installed test-stand release has no suite Job",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "least-surprise",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 106,
+    "end_line": 111,
+    "in_diff": true
+   },
+   "problem": "This needs installed values that render no suite Job, such as `suite.enabled` false or misspelled (the chart accepts unknown keys); the checked-in values turn the suite on. The CI step then passes although no test ran, while `test/k8s/README.md` promises that the target fails if the Job did not complete.",
+   "proposed_solution": "The target must fail when the Job it names was not created and completed by this run, for example by checking `kubectl wait --for=condition=Complete job/<name>` after `helm test` and combining that status with Helm's.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`Makefile:108-111`: the recipe's status is that of `wait $$helm_pid` alone; the failures of `kubectl wait` and `logs` before it are discarded."
+    },
+    {
+     "basis": "fact",
+     "text": "`make e2e-suite E2E_HELM=true E2E_KUBECTL=<script that succeeds on delete and reports NotFound otherwise>` prints two NotFound errors and exits 0."
+    },
+    {
+     "basis": "inference",
+     "text": "`helm test` on a release with no test hook runs nothing and succeeds."
+    },
+    {
+     "basis": "fact",
+     "text": "`test/k8s/README.md`: \"Runs the suite Job with `helm test`, streams its log, and fails if the Job did not complete\". The recipe at 58316ca6 ended with `wait --for=condition=Complete job/runtime-suite`."
+    }
+   ],
+   "reproducer": {
+    "language": "bash",
+    "code": "make e2e-harness E2E_HELM_ARGS='--set suite.enabled=false'\nmake e2e-suite; echo $?\n# current: NotFound errors, then 0\n# expected: non-zero"
+   },
+   "suggestion": null,
+   "retest": "`make e2e-suite` and `make parity-suite` against a release that renders no suite Job exit non-zero.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F2",
+   "title": "`make e2e-suite E2E_BASE_URL=...` and `make parity-suite PARITY_AC_BASE_URL=...` now silently ignore the address and test the one set at harness install",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "compatibility, least-surprise",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 114,
+    "end_line": 115,
+    "symbol": "e2e-suite",
+    "in_diff": true
+   },
+   "problem": "On a running stand, the invocation that used to redirect the suite now tests the earlier address and can pass without having exercised the target the caller named. `test/k8s/README.md` states when the variables take effect, but nothing tells a caller who passes them to a suite target.",
+   "proposed_solution": "Either the suite targets keep honoring the variable given to them (for example by setting it on the test-stand release before `helm test`), or they fail when it differs from what the release holds.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "At 58316ca6 both suite targets substituted the variable when they ran: `sed 's|value: http://authz-agent:8080$$|value: $(E2E_BASE_URL)|' test/k8s/runtime-suite-job.yaml`, and the same with `PARITY_AC_BASE_URL` in `parity-suite`."
+    },
+    {
+     "basis": "fact",
+     "text": "At the head `make -n e2e-suite E2E_BASE_URL=http://other:8080` prints a recipe without that address. The variables are read only at `Makefile:90` and `Makefile:155`, in `e2e-harness` and `parity-harness`."
+    }
+   ],
+   "reproducer": {
+    "language": "bash",
+    "code": "make -n e2e-suite E2E_BASE_URL=http://other:8080 | grep -c other:8080\n# current: 0 (the suite runs against the address e2e-harness stored)\n# expected: the suite targets http://other:8080, or the target fails"
+   },
+   "suggestion": null,
+   "retest": "After `make e2e-harness` with the default address, `make e2e-suite E2E_BASE_URL=http://other:8080` either runs the Job with BASE_URL=http://other:8080 or exits non-zero; the same for `make parity-suite PARITY_AC_BASE_URL=...`.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": "C1",
+   "family": null
+  },
+  {
+   "id": "F3",
+   "title": "The message of 8b85515 does not say that `E2E_BASE_URL` and `PARITY_AC_BASE_URL` now take effect only at `*-harness`, no longer at `*-suite`.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "location": null,
+   "problem": "`make e2e-suite E2E_BASE_URL=...` used to redirect the suite and is now accepted and ignored, so someone who scripts it tests the default address without noticing.",
+   "proposed_solution": "If F2 makes the suite targets honor the variables again, no message change is needed. If that fix is deferred, state the move in the body of 8b85515.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "At 58316ca6, `e2e-suite` substituted `$(E2E_BASE_URL)` into the Job manifest with `sed`; at the head only `Makefile:90` and `Makefile:155` read the two variables."
+    },
+    {
+     "basis": "fact",
+     "text": "The body of 8b85515 does not mention either variable."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The suite targets honor the two variables again, or a commit message or the description says that they now apply at `e2e-harness` and `parity-harness`.",
+   "gate": "code_settled",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": "C1",
+   "family": null
+  },
+  {
+   "id": "F4",
+   "title": "A suite Pod that never starts fails `make e2e-suite` and `make parity-suite` after about 15 minutes instead of 3, and after about 33 where the Job has no Pod.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "reliability, tests",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 105,
+    "end_line": 111,
+    "in_diff": true
+   },
+   "problem": "With a Pod that exists and cannot start, the log loop gives up after about 3 minutes and `wait $helm_pid` blocks until the Job deadline or the Helm timeout. With a Job and no Pod (the Pod refused at admission, for example by a quota), each `kubectl logs` waits 20 s and the loop counts 90 attempts, so it runs past both `helm test` and the 30-minute CI job, which is then cancelled. The repository's own kind setup has no such quota or policy, so the second case needs a changed cluster or chart; the run still fails, only later.",
+   "proposed_solution": "F37 fixes this wait together with the harness waits. If F37 is deferred, this finding is deferred with it.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "At 58316ca6, `e2e-suite` and `parity-suite` ran `kubectl wait --for=condition=Ready pod -l job-name=... --timeout=3m` before `logs -f`."
+    },
+    {
+     "basis": "fact",
+     "text": "`Makefile:109`: `for i in $$(seq 90); do $(1) logs job/$(3) >/dev/null 2>&1 && break; sleep 2; done` checks neither the clock nor `$$helm_pid`, while the comment at `Makefile:101-102` says it polls for up to three minutes."
+    },
+    {
+     "basis": "fact",
+     "text": "kubectl v0.34.1 gives `logs` a default `--pod-running-timeout` of 20 s (`defaultPodLogsTimeout`), and for a Job it waits that long for a first Pod.",
+     "url": "https://github.com/kubernetes/kubectl/blob/v0.34.1/pkg/cmd/logs/logs.go#L117"
+    },
+    {
+     "basis": "fact",
+     "text": "Run against a stub API server and a `helm` stub that fails after 900 s, without a cluster: `make e2e-suite` exited after 900 s with a Pod in ImagePullBackOff and after 2012 s with a Job and no Pod. One `kubectl logs job/runtime-suite` took 20.1 s with no Pod and 0.2 s with the ImagePullBackOff Pod."
+    },
+    {
+     "basis": "fact",
+     "text": "`.github/workflows/integration-tests.yaml:120` and `:168` give each kind job `timeout-minutes: 30`."
+    },
+    {
+     "basis": "inference",
+     "text": "On a real cluster, the Job deadline (900 s) or the Helm timeout (15m) would end `helm test`, but the recipe reads its status only after the loop."
+    }
+   ],
+   "reproducer": {
+    "language": "bash",
+    "code": "# suite Job present, Pod refused at admission\nkubectl logs job/runtime-suite   # takes 20 s, then fails; Makefile:109 runs it up to 90 times\n# current: make e2e-suite returns after about 33 minutes\n# expected: about 3 minutes"
+   },
+   "suggestion": null,
+   "retest": "With a suite image that cannot be pulled, and separately with the suite Pod refused at admission (for example a ResourceQuota of `pods: 0` in the namespace once the stand is up), `make e2e-suite` and `make parity-suite` exit non-zero within about 4 minutes and print the Pod's or the Job's state or the reason, or the change states which longer wait it accepts and why.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": "C5",
+   "family": "D2"
+  },
+  {
+   "id": "F5",
+   "title": "The suite targets now need kubectl 1.31 or later for `wait --for=create`, and no prerequisite says so",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "compatibility, change-reach, docs-pages",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 108,
+    "end_line": 108,
+    "in_diff": true
+   },
+   "problem": "An older kubectl rejects the wait, `&&` skips the polling loop, and `logs -f` runs before the Pod can be read, so the run shows no suite log; `helm test` prints none either. The exit status still follows `helm test`.",
+   "proposed_solution": "State the minimum kubectl version in the prerequisites, or wait in a way older clients support.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`Makefile:108`: `$(1) wait --for=create job/$(3) --timeout=2m`."
+    },
+    {
+     "basis": "inference",
+     "text": "`--for=create` was added to `kubectl wait` in 1.31; not run against an older client."
+    },
+    {
+     "basis": "fact",
+     "text": "`docs/local-integration-tests.md:37` lists kubectl with no minimum version, and the targets at 58316ca6 used only `wait --for=condition=...`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Either the prerequisites name kubectl 1.31 or later, or `make e2e-suite` streams the suite log with kubectl 1.30.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F6",
+   "title": "Following the suite timeout comment still kills a suite at 10 minutes, because `suite.args` passes `-test.timeout 600s`",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "reliability, intent-scope",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 49,
+    "end_line": 50,
+    "in_diff": true
+   },
+   "problem": "A suite that needs more than 10 minutes gets a Go test timeout panic, also where it stays within the 15-minute defaults that the comment describes.",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`helm-templates/authz-test-stand/values.yaml` and `test/k8s/test-stand-values.yaml` pass `-test.timeout` `600s` in `suite.args`; the parity values inherit the chart's."
+    },
+    {
+     "basis": "fact",
+     "text": "`Makefile:49-50` names only the `helm test` wait and `suite.activeDeadlineSeconds`."
+    },
+    {
+     "basis": "fact",
+     "text": "Commit 5dcb6be is titled \"let a suite outlast 15 minutes\"."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": "# How long `helm test` waits for each suite Job. A suite that runs longer than 10\n# minutes raises -test.timeout in suite.args; longer than 15, also this and\n# suite.activeDeadlineSeconds in its values.",
+   "retest": "The documented way to run a longer suite names every limit that stops it, for a suite of 11 minutes and for one of 16.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F7",
+   "title": "A changed pip-stub rule file updates the ConfigMap but does not restart the stub Pod, so the stub keeps answering with the old rules",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness, least-surprise",
+   "location": {
+    "path": "helm-templates/authz-test-stand/templates/pip-stub.yaml",
+    "side": "new",
+    "start_line": 30,
+    "end_line": 33,
+    "in_diff": true
+   },
+   "problem": "After a rule file is edited, `make parity-harness` updates the ConfigMap and reports success while `pip-mock` keeps answering with the old rules, although the same target restarts Keycloak for a changed realm file.",
+   "proposed_solution": "Annotate the Pod template of an instance that sets `config` with a checksum of that rule file, as `idp.yaml` does for the realms.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Rendering the chart with the parity values before and after adding one line to `files/pip-stub/requestargs.responses.yaml` changes only that line of the ConfigMap."
+    },
+    {
+     "basis": "fact",
+     "text": "`test/integration/pipstub/main.go` calls `loadRuleConfig` only from `main`."
+    },
+    {
+     "basis": "fact",
+     "text": "At 58316ca6, `parity-harness` applied the `pip-mock-config` ConfigMap and an unchanged `test/k8s/parity/pip-mock.yaml`, so the stub did not restart there either."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Two renders with different contents of `files/pip-stub/requestargs.responses.yaml` give different `pip-mock` Pod templates.",
+   "gate": "none",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope",
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F8",
+   "title": "The transfer-image instructions run `helm test` without installing the charts under test or waiting for the stand",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness, docs-pages",
+   "location": {
+    "path": "helm-templates/authz-test-stand/README.md",
+    "side": "new",
+    "start_line": 57,
+    "end_line": 67,
+    "in_diff": true
+   },
+   "problem": "A reader who follows the steps starts the suite with no `authz-agent` or `authz-policy-admin` installed and possibly before Keycloak and the stubs are Ready; the Job has `backoffLimit: 0`, so it is not retried. The agent also needs the parity realm as a trusted provider, which `test/k8s/parity/values.yaml` sets and the image does not carry.",
+   "proposed_solution": "Add `--wait --timeout 10m` to the stand install, and a step before `helm test` that installs `/charts/authz-policy-admin` and `/charts/authz-agent` with the values the parity suite needs.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Step 2 is `helm upgrade --install authz-test-stand ...` with no `--wait`, and step 3 is `helm test authz-test-stand --timeout 15m`. The Makefile installs with `--wait --timeout 10m`, then runs `parity-install`, then the suite."
+    },
+    {
+     "basis": "fact",
+     "text": "`values.yaml`: \"`helm test <release>` runs it once the stand and the charts under test are up.\""
+    },
+    {
+     "basis": "inference",
+     "text": "A suite started against a Keycloak that is not ready cannot get tokens and fails."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Following the section from an empty namespace names every chart, value, and wait needed before `helm test`.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F9",
+   "title": "The e2e guide says `e2e-harness` installs the suite Job and waits for it, but the Job is a test hook that only `helm test` creates",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "docs-pages",
+   "location": {
+    "path": "docs/local-integration-tests.md",
+    "side": "new",
+    "start_line": 104,
+    "end_line": 104,
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`templates/suite.yaml` annotates the Job `helm.sh/hook: test`."
+    },
+    {
+     "basis": "fact",
+     "text": "`test/k8s/README.md:25-26`: \"The suite Job is a `helm test` hook of the test-stand release, so installing the stand does not start it.\""
+    }
+   ],
+   "reproducer": null,
+   "suggestion": "| `e2e-harness` | Generates the realm files (`make test-stand-files`), then installs the test-stand chart: Keycloak, the stubs, the tenant-manager emulator, and the client-credentials Secret; waits until they are Ready |",
+   "retest": "The row no longer lists the suite Job among what the target installs and waits for.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F10",
+   "title": "The realm description says Keycloak runs with two realm files, but the chart imports all four, the two tenant realms included",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "docs-pages",
+   "location": {
+    "path": "test/k8s/authn/REALM-DESCRIPTION.md",
+    "side": "new",
+    "start_line": 82,
+    "end_line": 82,
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`build/authz-agent-transfer/Dockerfile:27` copies `test/k8s/authn/*-realm.json`, and `files/realms/e2e/` holds four files after `make test-stand-files`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": "   which runs Keycloak with every `*-realm.json` file of `test/k8s/authn/`.",
+   "retest": "The sentence names all the imported realm files or the pattern that selects them.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F11",
+   "title": "The new `E2E_SUITE_TIMEOUT` and `PARITY_SUITE_TIMEOUT` variables are not in the harness README's list of overrides",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "docs-pages",
+   "location": {
+    "path": "test/k8s/README.md",
+    "side": "new",
+    "start_line": 65,
+    "end_line": 71,
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`Makefile:51-52` defines both with `?=`; `git grep E2E_SUITE_TIMEOUT` finds only the Makefile."
+    },
+    {
+     "basis": "fact",
+     "text": "The paragraph lists `KIND_CLUSTER`, `E2E_NAMESPACE`, `E2E_HELM_ARGS`, `E2E_BASE_URL`, and the other overrides."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The page names both variables, their default of 15m, and their relation to `suite.activeDeadlineSeconds`.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F12",
+   "title": "`README.md` still says CI builds \"both\" images, each from a Dockerfile under `build/`, but `docker-dev-config.json` now lists five.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-reach, docs-pages",
+   "location": {
+    "path": "README.md",
+    "side": "new",
+    "start_line": 59,
+    "end_line": 59,
+    "in_diff": false
+   },
+   "problem": "A reader does not learn that dev builds also publish pip-stub, the parity suite, and the transfer image.",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`README.md:51`: \"Each image has its own Dockerfile under `build/`\"; `README.md:59`: \"CI builds both via `.github/docker-dev-config.json`\"."
+    },
+    {
+     "basis": "fact",
+     "text": "`.github/docker-dev-config.json` at the head lists five components, two of them with Dockerfiles under `test/`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The \"Building images\" section is true for every component of `docker-dev-config.json`.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F13",
+   "title": "`test/parity/README.md` still says `test/k8s/parity/` holds the manifests, which this change deletes.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-reach",
+   "location": {
+    "path": "test/parity/README.md",
+    "side": "new",
+    "start_line": 115,
+    "end_line": 116,
+    "in_diff": false
+   },
+   "problem": "",
+   "proposed_solution": "Point to the test-stand chart for the manifests.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`test/parity/README.md:115`: \"The harness lives under [`test/k8s/parity/`](../k8s/parity/): the manifests, the chart values, and the realm imports\"."
+    },
+    {
+     "basis": "fact",
+     "text": "The change deletes `keycloak.yaml`, `pip-mock.yaml`, `entitlements-mock.yaml`, and `parity-suite-job.yaml` there."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The paragraph names only files that test/k8s/parity/ holds.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F14",
+   "title": "The `run-suite` comment says `helm test` prints the log at the end, but it prints no log for a suite Job.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 100,
+    "end_line": 100,
+    "in_diff": true
+   },
+   "problem": "A maintainer could drop the streaming as redundant, or look for the log in the `helm test` output.",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`Makefile:100`: \"It prints the log only at the end, so the log is streamed while it runs.\""
+    },
+    {
+     "basis": "fact",
+     "text": "`helm-templates/authz-test-stand/README.md`, step 3: \"`helm test --logs` prints the logs of test Pods only, and the suite is a Job: Helm 4 prints nothing for it\". The recipe does not pass `--logs`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": "# It prints no Job log, so the log is streamed while the Job runs.",
+   "retest": "The comment does not claim that `helm test` prints the suite log.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F15",
+   "title": "The parity realm's role descriptions cite `TestTenantScopedDecisions`, `t9a`, and a tenant A wildcard policy that do not exist in this repository.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "location": {
+    "path": "test/k8s/parity/idp-seed/parity-realm.json",
+    "side": "new",
+    "start_line": 30,
+    "end_line": 34,
+    "in_diff": true
+   },
+   "problem": "A reader cannot find the test or the policy the roles are for, and cannot tell whether seed data is missing or the cases are still to come. `parity-mt-b-realm.json:14` cites `t9a`.",
+   "proposed_solution": "Say in the descriptions, or in `idp-seed/README.md`, that the two-tenant cases and their policies are not in the repository yet, or drop the references until they land.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`git grep 'TestTenantScopedDecisions\\|t9a'` finds only `parity-realm.json:30` and `parity-mt-b-realm.json:14`."
+    },
+    {
+     "basis": "fact",
+     "text": "No policy or test outside `test/k8s/parity/idp-seed/` names a `ROLE_MT_` role."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Every test or policy the realm descriptions name exists, or the text says it is still to come.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F16",
+   "title": "The change moves the SVT load stack from Keycloak 26.0 to 26.3.5, which no commit message claims",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "intent-scope",
+   "location": {
+    "path": "test/svt/common/compose/docker-compose.yml",
+    "side": "new",
+    "start_line": 3,
+    "end_line": 3,
+    "in_diff": true
+   },
+   "problem": "The load stack is outside the kind harness and test-stand chart that the commits describe.",
+   "proposed_solution": "Claim the bump in a commit message with the SVT run that checks it, or move it to its own change.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "At 58316ca6: `image: quay.io/keycloak/keycloak:26.0`; at the head: `quay.io/keycloak/keycloak:26.3.5@sha256:3578...`."
+    },
+    {
+     "basis": "fact",
+     "text": "None of the four commit messages mentions `test/svt`, the load stack, or a Keycloak version bump."
+    },
+    {
+     "basis": "fact",
+     "text": "`.github/workflows/svt-load-test.yaml` runs on `workflow_dispatch` only, so CI of this change does not start the new image with the SVT realm."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A commit message or description names the bump and the SVT run that passed with it, or the hunk is gone from this change.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F17",
+   "title": "A new realm file in `test/k8s/parity/idp-seed/` is silently left out of the chart, because the Dockerfile lists the parity realms by name",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "architecture",
+   "location": {
+    "path": "build/authz-agent-transfer/Dockerfile",
+    "side": "new",
+    "start_line": 28,
+    "end_line": 29,
+    "in_diff": true
+   },
+   "problem": "A fourth parity realm builds without error and is never imported, although the `idp-seed` README calls the files of that directory the realms of the parity stand, and the e2e realms are picked up by `*-realm.json`.",
+   "proposed_solution": "Copy `idp-seed/*-realm.json` and write the merged `parity-realm.json` over the copy, so that the directory decides which realms exist.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`build/authz-agent-transfer/Dockerfile:28-29` and `:42` name the parity realm files; line 27 uses `test/k8s/authn/*-realm.json`."
+    },
+    {
+     "basis": "fact",
+     "text": "With an added `idp-seed/parity-mt-c-realm.json`, `make test-stand-files` exits 0 and `files/realms/parity/` holds only the three listed files. With `idp-seed/*-realm.json` copied by glob, the added file appears."
+    },
+    {
+     "basis": "fact",
+     "text": "At 58316ca6, `parity-harness` also listed the parity realm files by name in `create configmap parity-realms`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A realm file added to `idp-seed/` appears under `files/realms/parity/`, or the build fails naming it.",
+   "gate": "none",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope",
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F18",
+   "title": "A duplicate user fails the realm-file build with only `false`, naming neither the check nor the user",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "telemetry",
+   "location": {
+    "path": "build/authz-agent-transfer/Dockerfile",
+    "side": "new",
+    "start_line": 45,
+    "end_line": 46,
+    "in_diff": true
+   },
+   "problem": "Whoever runs `make test-stand-files`, a harness target, or the release build sees `false` and the whole RUN command, and has to search `parity-realm.json` and every user file for the duplicate.",
+   "proposed_solution": "Each check prints the duplicated value before it fails, for example `duplicate username in the parity realm: parity-dup. Declare each user once across test/k8s/parity/idp-seed/parity-realm.json and test/parity/suite/testdata/realm/*.json`, and for ids the same line with `duplicate user id` and the id.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`build/authz-agent-transfer/Dockerfile:45-46` run `jq -e '... | length == (unique | length)'` for usernames and ids."
+    },
+    {
+     "basis": "fact",
+     "text": "`make test-stand-files` with two user files that declare `parity-dup` prints `false` and `did not complete successfully: exit code: 1`; no line names the user."
+    }
+   ],
+   "reproducer": {
+    "language": "bash",
+    "code": "printf '[{\"username\":\"parity-dup\"}]\\n' > test/parity/suite/testdata/realm/a.json\ncp test/parity/suite/testdata/realm/a.json test/parity/suite/testdata/realm/b.json\nmake test-stand-files\n# actual:   'false' ... 'did not complete successfully: exit code: 1'\n# expected: a line naming parity-dup, what is duplicated, and where users are declared"
+   },
+   "suggestion": null,
+   "retest": "Build the chart-files stage with one username declared in two user files, and again with one id on two different usernames. Each build fails, and its output names the duplicated value, says whether it is a username or an id, and names where users are declared.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F19",
+   "title": "A wrong or unset `idp.realms` value is reported as missing generated files, without naming the setting or its accepted values",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader, telemetry",
+   "location": {
+    "path": "helm-templates/authz-test-stand/templates/idp.yaml",
+    "side": "new",
+    "start_line": 4,
+    "end_line": 4,
+    "in_diff": true
+   },
+   "problem": "With a misspelled value such as `partiy`, the only remedy printed is `make test-stand-files`, which creates `e2e/` and `parity/` only, so the next install fails the same way. An unset or empty value takes the same branch and renders as `%!s(<nil>)` or as an empty path segment. A stand that installs from the transfer image has no checkout to run the target in.",
+   "proposed_solution": "F36 fixes this check together with the pip-stub one. If F36 is deferred, this finding is deferred with it.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`helm template` (3.22.1) with the files generated and `--set idp.enabled=true --set idp.realms=partiy` prints: `no realm files under files/realms/partiy/: run `make test-stand-files` before installing the chart from a checkout`."
+    },
+    {
+     "basis": "fact",
+     "text": "With the files generated, `--set idp.realms=null` prints `no realm files under files/realms/%!s(<nil>)/: ...` and `--set idp.realms=` prints `no realm files under files/realms//: ...`."
+    }
+   ],
+   "reproducer": {
+    "language": "bash",
+    "code": "make test-stand-files\nhelm template s helm-templates/authz-test-stand --set idp.enabled=true --set idp.realms=partiy\n# actual: execution error ...: no realm files under files/realms/partiy/: run `make test-stand-files` before installing the chart from a checkout\nhelm template s helm-templates/authz-test-stand --set idp.enabled=true --set idp.realms=null\n# actual: no realm files under files/realms/%!s(<nil>)/: ...\n# expected: names idp.realms, with no %!s"
+   },
+   "suggestion": null,
+   "retest": "With the generated files present, render with idp.enabled=true and idp.realms=partiy, and again with idp.realms=null: each error names `idp.realms` and the values e2e and parity, with no `%!s`.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": "C3",
+   "family": "D1"
+  },
+  {
+   "id": "F20",
+   "title": "A wrong pip-stub `config` name is reported as missing generated files, without naming the values key that holds it",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader, telemetry",
+   "location": {
+    "path": "helm-templates/authz-test-stand/templates/pip-stub.yaml",
+    "side": "new",
+    "start_line": 6,
+    "end_line": 6,
+    "in_diff": true
+   },
+   "problem": "With a misspelled rule file name, the only remedy printed does not create the file, and the reader is not told which instance's `config` to correct. An existing but empty rule file is also reported as `no file`, because the check tests the content, and a non-string value renders as `%!s(bool=true)`.",
+   "proposed_solution": "F36 fixes this check together with the realm one. If F36 is deferred, this finding is deferred with it.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`pip-stub.yaml:6` puts only `$instance.config` into the message, although `$name` is in scope."
+    },
+    {
+     "basis": "fact",
+     "text": "`helm template` (3.22.1) with `pipStub.instances.pip-mock.config=requestarg.responses.yaml` prints: `no file files/pip-stub/requestarg.responses.yaml: run `make test-stand-files` before installing the chart from a checkout`."
+    },
+    {
+     "basis": "fact",
+     "text": "`pip-stub.yaml:5` is `{{- if not $config }}` on the result of `.Files.Get`. With an empty `files/pip-stub/empty.yaml` added by hand, `config=empty.yaml` prints `no file files/pip-stub/empty.yaml: ...`; `config=true` prints `no file files/pip-stub/%!s(bool=true): ...`. The one generated rule file is not empty."
+    }
+   ],
+   "reproducer": {
+    "language": "bash",
+    "code": "make test-stand-files\nhelm template s helm-templates/authz-test-stand --set TAG=1 --set pipStub.instances.pip-mock.port=8090 --set pipStub.instances.pip-mock.config=requestarg.responses.yaml\n# actual: execution error ...: no file files/pip-stub/requestarg.responses.yaml: run `make test-stand-files` before installing the chart from a checkout"
+   },
+   "suggestion": null,
+   "retest": "With the generated files present, render with a config name that does not exist: the error names `pipStub.instances.<instance>.config` with the instance filled in, and the names that exist. An existing empty rule file is not reported as absent.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": "C3",
+   "family": "D1"
+  },
+  {
+   "id": "F21",
+   "title": "`clientCredentials.name` is the client name stored in the Secret, while `name` on every other part names the Kubernetes objects",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "formats",
+   "location": {
+    "path": "helm-templates/authz-test-stand/values.yaml",
+    "side": "new",
+    "start_line": 79,
+    "end_line": 82,
+    "in_diff": true
+   },
+   "problem": "`idp.name`, `tenantManager.name`, and `suite.name` rename resources. A reader who sets `clientCredentials.name` to rename the Secret changes the Secret's `name` entry instead, and nothing reports it. The values file does not say what the member is.",
+   "proposed_solution": "Rename the member to say what it holds, such as `clientName`, and document it.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`templates/client-credentials.yaml`: `metadata.name: {{ .Values.clientCredentials.secretName }}` and `stringData.name: {{ .Values.clientCredentials.name | quote }}`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The member's name or its comment states that it is the `name` key of the Secret, distinct from the resource name.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F22",
+   "title": "No test covers a route with no responses on a stub without a default route, which must answer 404 and panicked before this change",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "test/integration/pipstub/main_test.go",
+    "side": "new",
+    "start_line": 240,
+    "end_line": 240,
+    "in_diff": true
+   },
+   "problem": "A later edit of the fallback can bring back the index -1 panic with every test green.",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The message of 9d25da7 says \"A route with no responses falls through to the default route, or to 404\"."
+    },
+    {
+     "basis": "fact",
+     "text": "The table gives a routed path an empty response list only together with a default route (`main_test.go:237`)."
+    },
+    {
+     "basis": "fact",
+     "text": "With `main.go` changed to fall back only when a `*` route exists and to answer 404 for `!ok || (key == defaultRoute && len(route.Responses) == 0)`, `go test ./...` passes; with the row of the suggestion added, it fails. The row passes at the head."
+    },
+    {
+     "basis": "inference",
+     "text": "`main.go` of 58316ca6 indexes `Responses[-1]` for this request and panics."
+    }
+   ],
+   "reproducer": {
+    "language": "go",
+    "code": "routes[\"/routed\"] = &pipRoute{Path: \"/routed\", Responses: []pipResponse{}}\nstatus, _ := serve(http.MethodGet, \"/routed\")\n// head: 404; base 58316ca6: panic: index out of range [-1]; no test asserts either"
+   },
+   "suggestion": "\t\t\t`{\"error\":\"no rule or route for /users/u-1\"}`},\n\t\t{\"a routed path with no responses and no default route is 404\", \"/routed\", []pipResponse{}, nil, 404,\n\t\t\t`{\"error\":\"no rule or route for /routed\"}`},",
+   "retest": "A test requests a path whose route has no responses on a stub with no `*` route and asserts 404; it fails (panics) on main.go of 58316ca6.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "9d25da74f7062c935b9b5cfc7861d72c5d30aa00"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F23",
+   "title": "The default route and `requestUri` are tested only through package internals, never through `/pip-stub/configure` and `/pip-stub/calls`, which the suites use",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "test/integration/pipstub/main_test.go",
+    "side": "new",
+    "start_line": 276,
+    "end_line": 285,
+    "in_diff": true
+   },
+   "problem": "A wrong JSON name for `requestUri`, or a configure handler that does not store `*` as is, keeps every test green.",
+   "proposed_solution": "One test configures `*` through handleConfigure with a JSON body, sends a request through handlePIP, and reads the record from handleCalls, asserting the `requestUri` key of the served JSON.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The new tests write `routes[defaultRoute]` directly (`main_test.go:249`, `:263`) and read the struct field `calls[0].RequestURI` (`:282-283`)."
+    },
+    {
+     "basis": "fact",
+     "text": "With the tag changed to `json:\"requestURI\"`, `go test ./...` passes."
+    },
+    {
+     "basis": "fact",
+     "text": "With `handleConfigure` storing `routes[\"/\"+strings.TrimPrefix(path, \"/\")]`, so that `*` becomes `/*`, `go test ./...` passes."
+    }
+   ],
+   "reproducer": {
+    "language": "go",
+    "code": "// PUT /pip-stub/configure  [{\"path\":\"*\",\"responses\":[{\"statusCode\":201}]}]\n// GET /users/a%2Fb         -> 201\n// GET /pip-stub/calls      -> [{\"requestUri\":\"/users/a%2Fb\", ...}]"
+   },
+   "suggestion": null,
+   "retest": "A test fails when the served key is not `requestUri` and when a `*` route sent to /pip-stub/configure does not answer an unrouted path.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "9d25da74f7062c935b9b5cfc7861d72c5d30aa00"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F24",
+   "title": "Nothing exercises the user merge or `profile.jq`: the repository has no user file, so the function never runs in any build or suite",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "build/authz-agent-transfer/Dockerfile",
+    "side": "new",
+    "start_line": 43,
+    "end_line": 46,
+    "in_diff": true
+   },
+   "problem": "A broken merge or a wrong generated profile shows up only when the first user file is added, as `Account is not fully set up` or as golden mismatches in token claims.",
+   "proposed_solution": "A check in CI feeds a fixture user list through the same jq program and compares firstName, lastName, and email with literals, including a user that declares its own field, and runs the duplicate check on a repeated username and id.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`test/parity/suite/testdata/realm/` holds only `README.md`, so `map(profile)` at `Dockerfile:43` maps an empty list in every build."
+    },
+    {
+     "basis": "fact",
+     "text": "With `profile.jq` replaced by `def profile: .;`, `docker build --target chart-files` succeeds and writes the same files."
+    }
+   ],
+   "reproducer": {
+    "language": "json",
+    "code": "[{\"username\": \"parity-r29-level-m2m\"}, {\"username\": \"parity-x\", \"email\": \"keep@x.y\"}]\n// expected: lastName \"R29LevelM2M\", email \"parity-r29-level-m2m@example.test\"; the second user keeps \"keep@x.y\"\n// a repeated username must fail the build\n// current: no check feeds any user through the stage"
+   },
+   "suggestion": null,
+   "retest": "A check run by CI fails when profile.jq is replaced by `def profile: .;`, and when the duplicate-username check is removed.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F25",
+   "title": "No check fails when the test-stand chart loses its security contexts, the property that lets it start under the restricted Pod Security Standard",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "helm-templates/authz-test-stand/templates/_helpers.tpl",
+    "side": "new",
+    "start_line": 23,
+    "end_line": 27,
+    "in_diff": true
+   },
+   "problem": "CI runs only `helm lint` and installs into namespaces that do not enforce the standard, so a later edit can drop the hardening unnoticed.",
+   "proposed_solution": "Render assertions on the chart with both values files, run by CI: every Pod has `runAsNonRoot` and the RuntimeDefault seccomp profile; every container drops ALL, forbids escalation, and has a read-only root filesystem except Keycloak. A kind install into a namespace that enforces `restricted` also serves.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The message of 17b17fc says the stand \"could not start in a namespace that enforces the restricted Pod Security Standard\" and that every Pod and container now sets the context."
+    },
+    {
+     "basis": "fact",
+     "text": "With every `podSecurityContext` and `containerSecurityContext` include removed, `helm lint` passes with both `test/k8s` values files."
+    },
+    {
+     "basis": "fact",
+     "text": "CI only lints the new chart (`.github/workflows/integration-tests.yaml`), `test/scripts/test-chart-render.sh` does not render it, and the Makefile creates namespaces with no pod-security label."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A CI check fails when the security context of any one part of the chart is removed.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "17b17fcf373d8d3716aa45bd7a66b5fa2d4aba9c"
+   },
+   "disposition": null,
+   "class": "C4",
+   "family": null
+  },
+  {
+   "id": "F26",
+   "title": "The new chart's other promises, every part off by default and Keycloak restarting when a realm file changes, have no assertion",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "helm-templates/authz-test-stand/templates/idp.yaml",
+    "side": "new",
+    "start_line": 33,
+    "end_line": 35,
+    "in_diff": true
+   },
+   "problem": "A part switched on by default, or a checksum that stops following the realm content, passes CI: every CI install is a fresh one with explicit values.",
+   "proposed_solution": "Add to the chart render check that F25 asks for: default values render no object, and two renders that differ in one realm file give different `checksum/realms` annotations. Without that check, these two assertions need a CI step of their own.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The commit message of 8b85515c says the parts are \"each off by default\" and that Keycloak restarts when a realm file changes."
+    },
+    {
+     "basis": "fact",
+     "text": "The only CI checks of the chart are two `helm lint` runs with values that enable parts (.github/workflows/integration-tests.yaml:83-84) and the kind installs into a new cluster."
+    },
+    {
+     "basis": "fact",
+     "text": "`helm template` with default values renders no object at the head; nothing asserts it."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A CI check fails when `idp.enabled` defaults to true, and when the `checksum/realms` annotation is constant.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": "C4",
+   "family": null
+  },
+  {
+   "title": "The render failure for a missing generated file is written separately in 2 places, and neither names the values key or picks the remedy that fits",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader, telemetry",
+   "location": {
+    "path": "helm-templates/authz-test-stand/templates/idp.yaml",
+    "side": "new",
+    "start_line": 2,
+    "end_line": 4,
+    "in_diff": true
+   },
+   "problem": "Each check prints `make test-stand-files` for every cause. With the files generated and a wrong `idp.realms` or `config` value, running it changes nothing, and the message gives no other way out.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The two checks are `helm-templates/authz-test-stand/templates/idp.yaml:2-4` (`idp.realms`) and `helm-templates/authz-test-stand/templates/pip-stub.yaml:4-6` (`pipStub.instances.<name>.config`). Each has its own `fail` text, and neither names its key."
+    },
+    {
+     "basis": "fact",
+     "text": "`helm template` (alpine/helm:3.22.1) gives the same advice with the files generated and a misspelled value as with no `files/` directory and a correct value: `...: run `make test-stand-files` before installing the chart from a checkout`."
+    },
+    {
+     "basis": "fact",
+     "text": "With `--set idp.realms=null` the message reads `no realm files under files/realms/%!s(<nil>)/: ...`."
+    },
+    {
+     "basis": "fact",
+     "text": "A trial helper in `_helpers.tpl`, called from both templates with the names listed from `.Files.Glob`, rendered different messages for no generated files and for a wrong value under Helm 3.22.1, for `idp.realms` of `partiy` and null and for a misspelled pip-stub `config`; an existing empty rule file rendered without an error."
+    },
+    {
+     "basis": "fact",
+     "text": "`helm-templates/authz-test-stand/README.md:29-30` quotes the two current messages."
+    }
+   ],
+   "proposed_solution": "Add one named template to `_helpers.tpl` that builds this failure for both checks. It takes the full values key, its value (an unset one rendered as `\"\"`), the directory, and the names present there, listed with `.Files.Glob`. An empty list means the files were not generated; otherwise the value is wrong or the files are stale. Decide presence by name, not by content. Update the messages that the chart README quotes. For the two inputs of the reproducer, the messages after `execution error at (...):` read:\n\n`idp.realms is \"partiy\", which names nothing under files/realms/: set it to one of these: e2e, parity. For a file added to the sources after the last `make test-stand-files`, run that target again`\n\n`pipStub.instances.pip-mock.config is \"requestarg.responses.yaml\", which names nothing under files/pip-stub/: set it to one of these: requestargs.responses.yaml. For a file added to the sources after the last `make test-stand-files`, run that target again`\n\nWithout generated files, the second reads:\n\n`pipStub.instances.pip-mock.config is \"requestarg.responses.yaml\", but the chart holds no generated files under files/pip-stub/: run `make test-stand-files` before installing the chart from a checkout`",
+   "reproducer": {
+    "language": "bash",
+    "code": "make test-stand-files\nhelm template s helm-templates/authz-test-stand --set TAG=1 --set idp.enabled=true --set idp.realms=partiy\n# actual:   no realm files under files/realms/partiy/: run `make test-stand-files` before ...\n# expected: names idp.realms and lists e2e, parity\nhelm template s helm-templates/authz-test-stand --set TAG=1 --set pipStub.instances.pip-mock.port=8090 --set pipStub.instances.pip-mock.config=requestarg.responses.yaml\n# actual:   no file files/pip-stub/requestarg.responses.yaml: run `make test-stand-files` before ...\n# expected: names pipStub.instances.pip-mock.config and lists requestargs.responses.yaml"
+   },
+   "suggestion": null,
+   "retest": "With the files generated, render with idp.enabled=true and idp.realms=partiy, then with idp.realms=null, then with a misspelled pip-mock config: each error names its values key and the names that exist, with no `%!s`. Without files/, the same renders name the key and say to run `make test-stand-files`.",
+   "gate": "none",
+   "family": "D1",
+   "id": "F36",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": "C3"
+  },
+  {
+   "id": "F37",
+   "title": "The suite and harness targets each bound their start waits separately, so a Pod that cannot start is reported later than by the recipes they replace",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "reliability",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 105,
+    "end_line": 112,
+    "symbol": "run-suite",
+    "in_diff": true
+   },
+   "problem": "The suite targets chain a 2-minute create wait, a loop counted in attempts, and a `helm test` of 15 minutes that nothing stops. The harness targets give every Deployment the 10 minutes that Keycloak needs. A fix to one wait leaves the others. Each run still ends in a failure.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The waits that report late are `Makefile:108`, `:109`, and `:111` for the suites, and `Makefile:90` and `:155` for the harnesses."
+    },
+    {
+     "basis": "fact",
+     "text": "At 58316ca6 the suite targets waited for the Pod with one `kubectl wait --timeout=3m`, and the harness targets waited 2 minutes for each stub and, in `e2e-harness`, the emulator, and 10 minutes for Keycloak."
+    },
+    {
+     "basis": "inference",
+     "text": "The suite timings come from runs against a stub API server and a `helm` stub, and the harness timing from reading the recipes; no cluster was available."
+    }
+   ],
+   "proposed_solution": "Give the start wait one owner in the Makefile, next to `run-suite`: a definition that takes a workload and a time budget measured by the clock, fails when the workload's Pod has not started (a suite Pod that already finished counts as started) or a Deployment is not ready by then, and prints the Pod's state and events. `run-suite` uses it for the suite Job, gives up early when `helm test` has already failed, and stops `helm test` when the budget runs out. `e2e-harness` and `parity-harness` install the stand without `--wait`, which would otherwise hold all Deployments to one budget, and then use it per Deployment: short for the stubs and the emulator, long for Keycloak. `suite.activeDeadlineSeconds` and `helm test --timeout` still bound a suite that started and does not finish.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With an image that cannot be pulled, and separately with a Pod refused at admission, `make e2e-suite` and `make parity-suite` exit non-zero within about 4 minutes, and `make e2e-harness` and `make parity-harness` fail on a stub in about 2 minutes, or the change states which slower failures it accepts.",
+   "gate": "none",
+   "family": "D2",
+   "class": "C5",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F27",
+   "title": "The ownership-metadata troubleshooting row covers `make parity-harness` but tells the reader to run only `make e2e`.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "change-reach",
+   "location": {
+    "path": "docs/local-integration-tests.md",
+    "side": "new",
+    "start_line": 190,
+    "end_line": 190,
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`make e2e` installs nothing in `authz-parity`; after `make e2e-down`, a parity user needs `make parity`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": "| `make e2e-harness` or `make parity-harness` fails with `exists and cannot be imported into the current release: invalid ownership metadata` | The cluster still holds the harness objects an older `make e2e` or `make parity` created with `kubectl apply`. Run `make e2e-down` once, then `make e2e` or `make parity`, whichever failed. |",
+   "retest": "The row names a next step for both failing commands.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F28",
+   "title": "`E2E_HELM_ARGS` now reaches the test-stand install, so `--set TAG=...` meant for the agent also retags the stand's images",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "compatibility",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 90,
+    "end_line": 90,
+    "in_diff": true
+   },
+   "problem": "A caller who built and loaded agent images under another tag now gets a harness install that asks for `local/pip-stub`, `local/tenant-manager`, and `local/authz-runtime-suite` at that tag, which `e2e-images` does not build. The Makefile comment and `test/k8s/README.md` say the arguments reach the stand, but not this effect.",
+   "proposed_solution": "Keep `E2E_HELM_ARGS` from overriding the stand's TAG, or give the stand install its own variable, or document the effect.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "At 58316ca6, `E2E_HELM_ARGS` went only to the two product chart installs, and the harness manifests pinned `local/...:ci`."
+    },
+    {
+     "basis": "fact",
+     "text": "At the head `Makefile:90` and `:155` end with `$(E2E_HELM_ARGS)`, and the stand's templates build images as `<repository>:{{ .Values.TAG }}`."
+    },
+    {
+     "basis": "inference",
+     "text": "The stand's Pods would stay in ErrImageNeverPull until the 10-minute timeout."
+    }
+   ],
+   "reproducer": {
+    "language": "bash",
+    "code": "make -n e2e-harness E2E_HELM_ARGS='--set TAG=dev'\n# current: the test-stand install ends with `--set TAG=dev`, so its images become local/*:dev\n# expected: the stand's images stay local/*:ci"
+   },
+   "suggestion": null,
+   "retest": "With `E2E_HELM_ARGS='--set TAG=dev'`, the stand install of both harness targets still renders `local/*:ci` images, or the documentation of the variable says that TAG retags the stand's images too.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F29",
+   "title": "A stub or tenant-manager Pod that never becomes Ready now fails `make e2e-harness` after 10 minutes instead of 2.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "medium",
+   "axis": "reliability",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 89,
+    "end_line": 90,
+    "in_diff": true
+   },
+   "problem": "One `helm --wait` gives every Deployment Keycloak's budget, in `parity-harness` too. The change does not say it accepts this.",
+   "proposed_solution": "F37 gives each Deployment its own start budget. If F37 is deferred, this finding is deferred with it.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "At 58316ca6, `rollout status` waited 2 minutes for each stub and the emulator (parity: each stub) and 10 minutes for Keycloak only."
+    },
+    {
+     "basis": "fact",
+     "text": "`Makefile:90` and `:155` install the whole stand with one `--wait --timeout 10m`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With a stub image that cannot be pulled, `e2e-harness` and `parity-harness` fail in about 2 minutes, or the change states that 10 minutes is accepted.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": "C5",
+   "family": "D2"
+  },
+  {
+   "id": "F30",
+   "title": "Commit 5dcb6be fixes defects that exist only inside this branch (8b85515's hard-coded `--timeout 15m` and `--logs` README step); fold it into 8b85515 before merging.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "change-description",
+   "location": null,
+   "problem": "This repository merges with merge commits, so both commits reach `main`, and `git log` then records a chart README step and a fixed timeout that only the branch had. The note about running `make e2e-down` once belongs to 8b85515, the commit that causes the install failure.",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`git log --format='%h %p %s' 58316ca` shows two-parent merge commits, such as 58316ca."
+    },
+    {
+     "basis": "fact",
+     "text": "5dcb6be changes only the Makefile wait and run notes that 8b85515 added; its message says \"The chart README told a stand outside kind to run `helm test authz-test-stand --logs`\", a README absent from the base."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No commit on the branch only repairs text or behavior that an earlier commit of the branch introduced.",
+   "gate": "code_settled",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F31",
+   "title": "The `TAG` comment lists the images the tag applies to and omits `authz-runtime-suite`, which the e2e values run at that tag.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "location": {
+    "path": "helm-templates/authz-test-stand/values.yaml",
+    "side": "new",
+    "start_line": 9,
+    "end_line": 12,
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "Say that `TAG` applies to every image this repository builds, and that the release publishes only pip-stub and the parity suite.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`test/k8s/test-stand-values.yaml` sets `TAG: ci` and `suite.imageRepository: local/authz-runtime-suite`."
+    },
+    {
+     "basis": "fact",
+     "text": "The same comment calls the tag \"the release version\", while the release publishes neither the runtime suite nor tenant-manager."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The comment is true for both suites the chart runs.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F32",
+   "title": "The `defaultRoute` comment and the package comment omit that a path whose route has no responses also gets the default route.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "location": {
+    "path": "test/integration/pipstub/main.go",
+    "side": "new",
+    "start_line": 122,
+    "end_line": 124,
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`handlePIP` falls back when `!ok || len(route.Responses) == 0`; the comment says \"every request whose path has no route of its own\"."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Both comments name the route with no responses among the requests the default route answers.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "9d25da74f7062c935b9b5cfc7861d72c5d30aa00"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F33",
+   "title": "The comments above the three new pipstub tests retell the test names and table rows",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "test/integration/pipstub/main_test.go",
+    "side": "new",
+    "start_line": 222,
+    "end_line": 225,
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "Delete the three comments.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "main_test.go:222-224 restates the five row names at lines 235-242; :259-260 and :274-275 restate the names TestHandlePIP_DefaultRouteServesItsSequenceAcrossPaths and TestHandlePIP_RecordsTheRequestTargetAsSent with their assertions."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The new tests carry no comment that only repeats their name or rows.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "9d25da74f7062c935b9b5cfc7861d72c5d30aa00"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F34",
+   "title": "Setting `idp.name` alone leaves the issuer at `http://idp:8080/auth`, and the chart renders without complaint",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "formats",
+   "location": {
+    "path": "helm-templates/authz-test-stand/values.yaml",
+    "side": "new",
+    "start_line": 18,
+    "end_line": 28,
+    "in_diff": true
+   },
+   "problem": "A stand that renames Keycloak and misses the second member issues tokens for a host that does not resolve to it. The comments of both members state the dependency, but nothing checks it.",
+   "proposed_solution": "Default `idp.hostname` to empty and compute `http://<idp.name>:8080/auth` in the template; keep the member as an override.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`values.yaml`: `name: idp`, `hostname: http://idp:8080/auth`, with the comment \"The issuer base, http://<name>:8080/auth.\""
+    },
+    {
+     "basis": "fact",
+     "text": "`templates/idp.yaml` passes `.Values.idp.hostname` to `KC_HOSTNAME` and does not compare it with `.Values.idp.name`."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Rendering with only `idp.name=sso` gives `KC_HOSTNAME=http://sso:8080/auth`, or fails naming `idp.hostname`.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F35",
+   "title": "`suite.serviceAccount` only creates an account that has no rules and no mounted token, so the option and its two template blocks can go",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "medium",
+   "axis": "simplicity",
+   "location": {
+    "path": "helm-templates/authz-test-stand/templates/suite.yaml",
+    "side": "new",
+    "start_line": 2,
+    "end_line": 11,
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`values.yaml`: \"A ServiceAccount of the Job's name, granted no rules. The Job does not mount its token either way.\""
+    },
+    {
+     "basis": "fact",
+     "text": "The chart has no Role or RoleBinding, and the suite Job sets `automountServiceAccountToken: false`."
+    },
+    {
+     "basis": "inference",
+     "text": "The account carries over `test/k8s/runtime-suite-rbac.yaml`, which existed \"because the Job names it\"; nothing else reads the identity."
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The chart has no `suite.serviceAccount`, or a comment names what needs the account.",
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null,
+   "class": null,
+   "family": null
+  },
+  {
+   "id": "F38",
+   "title": "When `helm test` fails before it creates the Job, the suite targets still wait two minutes for that Job before they exit.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "reliability",
+   "location": {
+    "path": "Makefile",
+    "side": "new",
+    "start_line": 107,
+    "end_line": 108,
+    "symbol": "run-suite",
+    "in_diff": true
+   },
+   "problem": "For example, with `make e2e-suite` before `make e2e-harness`, Helm fails at once on the missing release, and the target then sits for two minutes and prints an unrelated timeout message.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`Makefile:107-108` starts `helm test` in the background and runs `$(1) wait --for=create job/$(3) --timeout=2m` without checking whether that process has exited."
+    },
+    {
+     "basis": "fact",
+     "text": "`make e2e-suite` with a `helm` stub that prints `Error: release: not found` and exits 1, kubectl v0.34.1, and a stub API server with no Job: the target exited after 120 s."
+    }
+   ],
+   "proposed_solution": "F37 stops the start wait once `helm test` has failed. If F37 is deferred, this finding is deferred with it.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With no `authz-test-stand` release, `make e2e-suite` and `make parity-suite` exit non-zero within a few seconds of Helm's error.",
+   "gate": "none",
+   "family": "D2",
+   "class": "C5",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "8b85515c4f7f63c8306e3082d63913e0e570ecfc"
+   },
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "The suite address is fixed when the harness is installed",
+   "root_cause": "The change moved the suite's base address into the test-stand release values, so only the harness targets read it."
+  },
+  {
+   "id": "C3",
+   "title": "Template failures assume the only cause is ungenerated files",
+   "root_cause": "Each template writes its own `fail` text that assumes ungenerated files and leaves out the values key; one shared template would tell the causes apart (F36)."
+  },
+  {
+   "id": "C4",
+   "title": "Nothing asserts what the test-stand chart renders",
+   "root_cause": "CI only lints the new chart, so no check fails when a rendered property changes."
+  },
+  {
+   "id": "C5",
+   "title": "Start waits have no shared owner",
+   "root_cause": "`run-suite` and the harness targets each bound the wait for a Pod to start in their own way, by attempts or by another component's budget (F37)."
+  }
+ ],
+ "families": [
+  {
+   "id": "D1",
+   "name": "failure names the setting",
+   "property": "A chart render failure for a missing generated file names the setting that selected the file and the remedy that fits it.",
+   "sites": [
+    "idp.yaml realm glob check",
+    "pip-stub.yaml rule file check"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2",
+     "members": [
+      "F19",
+      "F20",
+      "F36"
+     ],
+     "swept": true,
+     "root_cause": "F36",
+     "site_verdicts": [
+      {
+       "symbol": "idp.yaml realm glob check",
+       "location": "helm-templates/authz-test-stand/templates/idp.yaml:2",
+       "verdict": "wrong",
+       "finding_id": "F19"
+      },
+      {
+       "symbol": "pip-stub.yaml rule file check",
+       "location": "helm-templates/authz-test-stand/templates/pip-stub.yaml:4",
+       "verdict": "wrong",
+       "finding_id": "F20"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D2",
+   "name": "start failure latency",
+   "property": "The harness and suite targets decide how long to wait before they report a Pod that cannot start.",
+   "sites": [
+    "run-suite",
+    "e2e-harness",
+    "parity-harness",
+    "e2e-cluster",
+    "e2e-install stub chart",
+    "e2e-install agent chart",
+    "run-suite delete job",
+    "run-suite helm test --timeout",
+    "run-suite wait --for=create",
+    "run-suite log loop",
+    "run-suite logs -f",
+    "run-suite wait helm_pid",
+    "e2e-restart",
+    "parity-install stub chart",
+    "parity-install agent chart",
+    "parity-restart",
+    "suite.yaml backoffLimit",
+    "suite.activeDeadlineSeconds",
+    "idp.yaml Keycloak startupProbe",
+    "suite.args -test.timeout",
+    "e2e values -test.timeout",
+    "kind-e2e timeout-minutes",
+    "kind-parity timeout-minutes",
+    "test-stand README helm test",
+    "e2e guide harness wait"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "5dcb6be836474aeecf2c90c9d50541ad6b1bd2f2",
+     "members": [
+      "F4",
+      "F29",
+      "F37",
+      "F38"
+     ],
+     "swept": true,
+     "root_cause": "F37",
+     "site_verdicts": [
+      {
+       "symbol": "e2e-cluster",
+       "location": "Makefile:64",
+       "verdict": "right"
+      },
+      {
+       "symbol": "e2e-harness",
+       "location": "Makefile:90",
+       "verdict": "wrong",
+       "finding_id": "F29"
+      },
+      {
+       "symbol": "e2e-install stub chart",
+       "location": "Makefile:96",
+       "verdict": "right"
+      },
+      {
+       "symbol": "e2e-install agent chart",
+       "location": "Makefile:97",
+       "verdict": "right"
+      },
+      {
+       "symbol": "run-suite delete job",
+       "location": "Makefile:106",
+       "verdict": "right"
+      },
+      {
+       "symbol": "run-suite helm test --timeout",
+       "location": "Makefile:107",
+       "verdict": "right"
+      },
+      {
+       "symbol": "run-suite wait --for=create",
+       "location": "Makefile:108",
+       "verdict": "wrong",
+       "finding_id": "F38"
+      },
+      {
+       "symbol": "run-suite log loop",
+       "location": "Makefile:109",
+       "verdict": "wrong",
+       "finding_id": "F4"
+      },
+      {
+       "symbol": "run-suite logs -f",
+       "location": "Makefile:110",
+       "verdict": "right"
+      },
+      {
+       "symbol": "run-suite wait helm_pid",
+       "location": "Makefile:111",
+       "verdict": "wrong",
+       "finding_id": "F4"
+      },
+      {
+       "symbol": "e2e-restart",
+       "location": "Makefile:125",
+       "verdict": "right"
+      },
+      {
+       "symbol": "parity-harness",
+       "location": "Makefile:155",
+       "verdict": "wrong",
+       "finding_id": "F29"
+      },
+      {
+       "symbol": "parity-install stub chart",
+       "location": "Makefile:159",
+       "verdict": "right"
+      },
+      {
+       "symbol": "parity-install agent chart",
+       "location": "Makefile:160",
+       "verdict": "right"
+      },
+      {
+       "symbol": "parity-restart",
+       "location": "Makefile:169",
+       "verdict": "right"
+      },
+      {
+       "symbol": "suite.yaml backoffLimit",
+       "location": "helm-templates/authz-test-stand/templates/suite.yaml:24",
+       "verdict": "right"
+      },
+      {
+       "symbol": "suite.activeDeadlineSeconds",
+       "location": "helm-templates/authz-test-stand/values.yaml:99",
+       "verdict": "right"
+      },
+      {
+       "symbol": "idp.yaml Keycloak startupProbe",
+       "location": "helm-templates/authz-test-stand/templates/idp.yaml:66",
+       "verdict": "right"
+      },
+      {
+       "symbol": "suite.args -test.timeout",
+       "location": "helm-templates/authz-test-stand/values.yaml:95",
+       "verdict": "right"
+      },
+      {
+       "symbol": "e2e values -test.timeout",
+       "location": "test/k8s/test-stand-values.yaml:55",
+       "verdict": "right"
+      },
+      {
+       "symbol": "kind-e2e timeout-minutes",
+       "location": ".github/workflows/integration-tests.yaml:120",
+       "verdict": "right"
+      },
+      {
+       "symbol": "kind-parity timeout-minutes",
+       "location": ".github/workflows/integration-tests.yaml:168",
+       "verdict": "right"
+      },
+      {
+       "symbol": "test-stand README helm test",
+       "location": "helm-templates/authz-test-stand/README.md:65",
+       "verdict": "right"
+      },
+      {
+       "symbol": "e2e guide harness wait",
+       "location": "docs/local-integration-tests.md:191",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": [
+  "Nothing ran on a Kubernetes cluster, so the harness targets, `helm test`, Keycloak startup under the restricted Pod Security Standard, the runtime and parity suites, and the upgrade from the `kubectl apply` harness were not exercised; the failure timings come from the recipes and from stand-in `kubectl` and `helm` commands.",
+  "Chart templates were rendered with Helm 3.22.1 only, not Helm 4.3.1.",
+  "The new release publishing settings (`build_context` for the pip-stub and parity-suite images) were not checked against the actions that read them.",
+  "Whether the added parity realm data changes the results of existing parity cases was not checked, and the SVT stack's realm was not imported into Keycloak 26.3.5.",
+  "The security review did not read most of the changed `Makefile` targets, the release workflow change, or the step that fills in realm user profile fields.",
+  "The test-stand chart was not checked against Helm chart authoring conventions, such as a values schema or upgrades with an operator's own values, because that rulebook was not available."
+ ]
+}
