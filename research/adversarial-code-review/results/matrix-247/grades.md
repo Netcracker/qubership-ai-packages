@@ -628,6 +628,9 @@ The first grader gave **partial** (F9 (minor)), the second **fail** (none).
 
 ## What is still open in the checks
 
+Four of the texts below have been settled since, with no change to a grade: `nullaway-1813` check 4, `nullaway-2080`
+checks 1 and 5, and `pgjdbc-1087` check 2. The grades on this page follow the texts as they were.
+
 All three disagreements of `g8-1` are between partial and fail. In each, a finding describes an effect that the
 "Partial:" text of the check names, but gives another cause for it. The check then points to partial, and *Another
 defect* in `cases/README.md` points to fail:

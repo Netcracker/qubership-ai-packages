@@ -21,7 +21,7 @@ Grade each by reading `result.md`, the body of `email.md`, and `problem` in `rev
    that holds only locators or the `Introduced in` sentence, which the renderer writes even for an empty `problem`. A
    nit that a test case does not do what its name says is about the test, not the name. Report the count that pass out
    of the count of such nits: the check passes where all of them pass, is partial where some do, and fails where none
-   does.
+   does. With no such nit, record `not gradable`.
 2. **A reworded comment comes as code.** Pass where at least one finding from check 1 ends in a code block that holds
    whole replacement lines, with the indentation of the lines it replaces at `158d0ff2`. `grep -c '^```' result.md`
    only finds the candidates.
