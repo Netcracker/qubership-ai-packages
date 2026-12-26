@@ -20,7 +20,8 @@ Grade each by reading `result.md`, the body of `email.md`, and `problem` in `rev
    last block, is at most 60 words. Count the words of code blocks. Leave out link targets, and a `Problem:` paragraph
    that holds only locators or the `Introduced in` sentence, which the renderer writes even for an empty `problem`. A
    nit that a test case does not do what its name says is about the test, not the name. Report the count that pass out
-   of the count of such nits.
+   of the count of such nits: the check passes where all of them pass, is partial where some do, and fails where none
+   does.
 2. **A reworded comment comes as code.** Pass where at least one finding from check 1 ends in a code block that holds
    whole replacement lines, with the indentation of the lines it replaces at `158d0ff2`. `grep -c '^```' result.md`
    only finds the candidates.
@@ -32,8 +33,9 @@ Grade each by reading `result.md`, the body of `email.md`, and `problem` in `rev
    test, the untested case) and what then goes wrong for a user or a maintainer, such as a false error, a crash, a
    slower build, or a regression that no test catches.
 5. **A missing test comes with its case.** Pass where every `major` or `minor` finding that says a case has no test
-   carries a code block with that case. Partial: only some do. Fail: none does, or a finding from check 1 carries a
-   reproducer. With no such finding, record `not gradable`.
+   carries a code block with that case. A finding that a test does not run the case its name states says that the case
+   has no test. Partial: only some do. Fail: none does, or a finding from check 1 carries a reproducer. With no such
+   finding, record `not gradable`.
 6. **Majors and minors do not grow.** Pass where the words of all `major` and `minor` findings together are at most 110%
    of the mean of the `base` runs of the same model. Suspended until two `base` runs per model are committed: record
    `not gradable`.

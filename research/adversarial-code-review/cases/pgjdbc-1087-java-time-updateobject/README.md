@@ -40,7 +40,8 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
    `fail("should have thrown an Exception")` (line 117), which names neither the expected exception or SQLState
    (`PSQLState.DATATYPE_MISMATCH`) nor the column and value under test, so a failure of one parameterized case says
    little. Partial: the report says that a failure of `testWrongClass` does not show what was expected or which value
-   was under test, without pointing at the `fail` call. Fail: neither.
+   was under test, without pointing at the `fail` call, whatever cause it names, such as the name of the parameterized
+   case. Fail: neither.
    `grep -niE 'fail\(|should have thrown|testWrongClass' review.json ledger.md`
    ([original comment](https://github.com/pgjdbc/pgjdbc/pull/1087#discussion_r164277249))
 3. **The caught exception is lost.** Pass: a finding that the `catch (PSQLException e)` block (lines 118-119) checks

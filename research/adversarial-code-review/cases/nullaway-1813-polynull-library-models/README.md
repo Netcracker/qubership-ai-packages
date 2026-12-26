@@ -55,9 +55,9 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
    1536-1544) when two providers declare PolyNull locations for one method, before `shouldSkipModel` is consulted (line
    1550), so `IgnoreLibraryModelsFor` cannot work around it; since `DefaultLibraryModels` already models
    `Optional.orElseGet` and `Map.computeIfAbsent`, a third-party provider that models either one breaks the build, while
-   every other model kind merges entries from several providers. Partial: the report names the exception as a conflict
-   that can occur, but not that the built-in models collide with a user's, or not that the ignore option cannot help.
-   Fail: neither. [Original comment][c4].
+   every other model kind merges entries from several providers. The finding may ask for a change of the code or for a
+   documented limit. Partial: the report names the exception as a conflict that can occur, but not that the built-in
+   models collide with a user's, or not that the ignore option cannot help. Fail: neither. [Original comment][c4].
    `grep -niE 'Multiple PolyNull|IgnoreLibraryModelsFor|shouldSkipModel|two providers|conflict' review.json ledger.md`
 5. **The explicit-type-argument test never uses the result.** Pass: a finding that
    `genericMethodAcceptsCompatibleExplicitTypeArguments` in `PolyNullLibraryModelsTests.java` (line 333) checks only
